@@ -3582,6 +3582,71 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MultiSimBlackBoxE2ETestFixture.TwoCardDiscoveryAndRoleAssignment",
+      "macro": "TEST_F",
+      "test_source": "cases/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp",
+      "test_line": 873,
+      "production_line": 854,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveCardApplication",
+          "line": 854
+        },
+        {
+          "source": "card/records/ef_records_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEfRecordsRuntime::AcceptRead",
+          "line": 196
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount",
+          "line": 128
+        },
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch",
+          "line": 317
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult",
+          "line": 472
+        },
+        {
+          "source": "infrastructure/compatibility/events/legacy_completion.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyCompletion::CompleteLegacyInt",
+          "line": 84
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::SetDefaultCellularDataSlotId",
+          "line": 563
+        },
+        {
+          "source": "role_assignment/assignment_store_adapter.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentStoreAdapter::WriteDefaultRole",
+          "line": 135
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain",
+          "line": 699
+        }
+      ],
+      "business": "双 USIM 原始 EF 发现账户后切主卡，并分别配置 Data、Voice 和 SMS",
+      "preconditions": "两槽应用尚未发现；空账户库；可用共享资源；支持 dedicated Primary 的 Host Radio",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveCardApplication",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimCardCommandTransport::Submit ⇢ SimModule::AcceptIccidIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimCardObservationRuntime::PublishRecordIdentity → SimTopologyService::DiscoverAccount → SimAccountStore::MatchDiscoveryAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::ContinueDiscovery → SimAccountRegistry::PublishDiscovery → SimBindingIndex::PublishBinding → SimTopologyService::FinalizeDiscovery ⇢ SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimModule::AcceptRadioDeviceResult → SimResourceRadioRuntime::AcceptDeviceResult → SimModule::AcceptRadioStep → SimAssignmentService::AcceptRadioStep → SimAssignmentService::RunTrackedPrimaryParameters → SimLegacyCompletion::CompleteLegacyInt ⇢ SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimAssignmentService::SetDefaultRole ⇢ SimModule::SetDefaultVoiceSlotId / SimModule::SetDefaultSmsSlotId → SimLegacyFacade::SetDefaultCallMessageRole → SimAssignmentStoreAdapter::WriteDefaultRole ⇢ SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FakeBlackBoxEfIoPort → SimEfIoPort；FakeBlackBoxAccountStore → SimAccountStore；FakeBlackBoxParameterPort → SimAssignmentParameterPort；FakeBlackBoxRoleProviderPort → SimAssignmentRoleProviderPort；FakeBlackBoxRadioPlatformPort → SimRadioPlatformPort；FakeBlackBoxLegacyHostPort → SimLegacyPrimaryHostPort；RecordingBlackBoxCompletionPort → SimLegacyIntCompletionPort；FakeBlackBoxWaitPort → SimLegacyPrimaryWaitPort；RecordingBlackBoxOutputPort → SimAssignmentOutputPort；FakeBlackBoxScheduler → SimRetrySchedulerPort / SimRadioOwnerDispatchPort",
+      "assertions": "两份原始 EF 解码与两个 Account/Binding/Discovery Roles；设备原请求关联、重复回执拒绝、单次唤醒、资源恢复；Primary=1、Data=0、Voice=41、SMS=40；参数与 Provider 顺序、通知与 Drain",
+      "coverage_boundary": "Target Host 完整对象图；真实 ICCID 传输、RIL/HDI、SA/IPC、参数服务、DataShare 和广播交付在边界之外",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",

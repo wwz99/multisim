@@ -2,6 +2,7 @@
 sim_case_root = get_path_info(".", "abspath")
 sim_target_case_sources = [
   "$sim_case_root/target/account/discovery/topology_service_test.cpp",
+  "$sim_case_root/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp",
   "$sim_case_root/target/card/records/imsi_records_test.cpp",
   "$sim_case_root/target/card/runtime/physical_card_state_test.cpp",
   "$sim_case_root/target/compatibility/real_sim_count_test.cpp",
