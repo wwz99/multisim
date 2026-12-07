@@ -1,0 +1,52 @@
+{
+  "requested_targets": [
+    "sim_primary_slot_real_test"
+  ],
+  "dependencies": {
+    "googletest_inventory": 0.0036466239998844685,
+    "googletest": {
+      "seconds": 0.013161150000087218,
+      "reused": false,
+      "files": 247
+    },
+    "platform_headers": {
+      "seconds": 0.0010274239994032541,
+      "reused": false,
+      "files": 21
+    }
+  },
+  "lock_wait_seconds": 6.740100070601329e-05,
+  "source_manifest": {
+    "seconds": 0.06982935199994245,
+    "changed": false,
+    "inventory_reused": false,
+    "case_sources": 3
+  },
+  "target_source_manifest": {
+    "seconds": 0,
+    "changed": false,
+    "production_sources": 0,
+    "skipped": true,
+    "reason": "no_target_production_selected"
+  },
+  "gn": {
+    "seconds_including_compile_database": 8.009992598090321e-07,
+    "count": 0,
+    "reason": null
+  },
+  "compile_database_changed": false,
+  "compile_database_seconds": null,
+  "clangd_database": {
+    "seconds": 0.00015813699974387418,
+    "changed": false,
+    "commands": 168,
+    "excluded_reference_sources": 2,
+    "reused": true
+  },
+  "targets": [
+    "sim_primary_slot_real_test"
+  ],
+  "route_seconds": 1.6952999430941418e-05,
+  "error": "Real Primary requires prepared --openssl-root and --runtime-root",
+  "lock_hold_seconds": 0.09004410499983351
+}

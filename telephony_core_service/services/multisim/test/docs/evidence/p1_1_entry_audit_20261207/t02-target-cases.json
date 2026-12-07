@@ -1,0 +1,223 @@
+{
+  "cases": [
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {
+          "account_metadata_observation": "{\"accountNotifications\":\"5\",\"emptyName\":\"true\",\"identity\":\"true\",\"label\":\"3\",\"providerCalls\":\"7\"}"
+        },
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2AccountMetadata.LegacyFieldContract",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=AF2AccountMetadata.LegacyFieldContract",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/0000.xml"
+      ],
+      "xml": "0000.xml",
+      "log": "0000.log",
+      "timings": {
+        "process_seconds": 0.00418193100085773,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.00418193100085773,
+        "classification_seconds": 0.0023035469985188683
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/result.json",
+      "scope": "host_component",
+      "scenario": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL"
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/0001.xml"
+      ],
+      "xml": "0001.xml",
+      "log": "0001.log",
+      "timings": {
+        "process_seconds": 0.004024878000564058,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.004024878000564058,
+        "classification_seconds": 0.00040968399844132364
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/0002.xml"
+      ],
+      "xml": "0002.xml",
+      "log": "0002.log",
+      "timings": {
+        "process_seconds": 0.008263690000603674,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.008263690000603674,
+        "classification_seconds": 0.00039411500074493233
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/0003.xml"
+      ],
+      "xml": "0003.xml",
+      "log": "0003.log",
+      "timings": {
+        "process_seconds": 0.008239803999458672,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.008239803999458672,
+        "classification_seconds": 0.0005352989992388757
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/0004.xml"
+      ],
+      "xml": "0004.xml",
+      "log": "0004.log",
+      "timings": {
+        "process_seconds": 0.008301583000502433,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.008301583000502433,
+        "classification_seconds": 0.0003917600006388966
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/0005.xml"
+      ],
+      "xml": "0005.xml",
+      "log": "0005.log",
+      "timings": {
+        "process_seconds": 0.008006690999536659,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.008006690999536659,
+        "classification_seconds": 0.00036093999915465247
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-n_54ym26/target/sim_test_target_host/gtest-2ubqzvd1/result.json",
+      "scope": "host_component",
+      "scenario": null
+    }
+  ],
+  "status": "PASS"
+}

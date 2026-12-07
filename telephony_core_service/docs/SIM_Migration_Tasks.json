@@ -7405,7 +7405,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP11T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
-      "test_status": "HOST_SELECTED_10_PASS; EXACT_ENTRY_GAPS_NOT_RUN; PROPOSALS_NOT_RUN",
+      "test_status": "HOST_SELECTED_10_PASS; EXACT_ENTRY_GAPS_NOT_RUN; PROPOSALS_NOT_RUN; TARGET_6_RERUN_PASS_20261207; LEGACY_RERUN_BLOCKED_PINNED_DEPS",
       "product_gate": "真实 Provider 读写归因、EXT、Caller 权限与 SA/IPC，异常重复记录及占位值的产品可达性",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -7481,7 +7481,7 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::FindBinding\""
       },
       "stage_status": {
-        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T1": "ENTRY_EVIDENCE_AUDITED_20261207_WITH_GAPS",
         "T2": "READY_FOR_DETERMINISTIC_HOST_BRANCHES",
         "T3": "AWAIT_T2_AND_CONTRACT_EVIDENCE",
         "T4": "NOT_RUN"
@@ -7713,7 +7713,42 @@
             "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::FindBinding\""
           }
         }
-      ]
+      ],
+      "entry_evidence_audit": {
+        "date": "2026-12-07",
+        "head": "21cfc90723497a138ae401214bbec5ab1046fda9",
+        "record": "services/multisim/test/docs/evidence/p1_1_entry_audit_20261207/README.md",
+        "stage": "T1 account-entry evidence, read-only",
+        "previous_stage_status": "BASELINE_CAPTURED_WITH_GAPS",
+        "reused": "batch_2a_evidence and test_observations @ baf5e8f4; Legacy production byte-identical 7e4b665..HEAD; Legacy test bodies only mechanical renames; CD-04 approved contract reused",
+        "runs": [
+          {
+            "backend": "target",
+            "cases": 6,
+            "result": "PASS",
+            "sha": "21cfc907",
+            "report": ".host-out/results/sim-qq_69ajh/result.json"
+          },
+          {
+            "backend": "legacy",
+            "cases": 1,
+            "result": "BLOCKED",
+            "sha": "21cfc907",
+            "reason": "missing pinned openssl/runtime; host-build exit 2",
+            "report": ".host-out/results/sim-v7awxtf8/result.json"
+          }
+        ],
+        "open": [
+          "GetSimId error folding (LOCAL_PTR_NULL/NO_SIM_CARD/SLOTID_INVALID/CORE_ERR_SIM_CARD_LOAD_FAILED) not exercised",
+          "GetTargetSimId ARGUMENT_INVALID/out=0 not exercised",
+          "GetAllSimAccountInfoList/GetActiveSimAccountInfoList business/transport/proxy mapping and denied/slot trimming not exercised",
+          "reload failure/empty/null ResultSet not exercised",
+          "negative/upper/inactive/empty/duplicate-active first-match not exercised; 7/101 fixture absent (existing 41/49)",
+          "Target has no GetSlotId/GetSimId/list compatibility entry; MigrationP11T01 cases not registered",
+          "product Provider/EXT/caller permission/SA-IPC/placeholder reachability NOT_RUN"
+        ],
+        "stage_gate": "T1 exit met; may enter T2. T2 proposals remain. T3 blocked by exact-entry evidence and Target old-query entry."
+      }
     },
     "P1.1-T02": {
       "title": "单字段 Store CRUD",
@@ -7991,7 +8026,7 @@
       ],
       "suggested_target_case": "MigrationP11T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
-      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_COMBINED_NOT_RUN; PROPOSALS_NOT_RUN",
+      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_COMBINED_NOT_RUN; PROPOSALS_NOT_RUN; TARGET_6_RERUN_PASS_20261207; LEGACY_AND_BOTH_RERUN_BLOCKED_PINNED_DEPS",
       "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知 DECISION_REQUIRED",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -8070,7 +8105,7 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::UpdateMetadata\""
       },
       "stage_status": {
-        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T1": "ENTRY_EVIDENCE_AUDITED_20261207_WITH_GAPS",
         "T2": "READY_FOR_HOST_CHARACTERIZATION",
         "T3": "AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION",
         "T4": "NOT_RUN"
@@ -8441,7 +8476,42 @@
             "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::UpdateMetadata\""
           }
         }
-      ]
+      ],
+      "entry_evidence_audit": {
+        "date": "2026-12-07",
+        "head": "21cfc90723497a138ae401214bbec5ab1046fda9",
+        "record": "services/multisim/test/docs/evidence/p1_1_entry_audit_20261207/README.md",
+        "stage": "T1 account-entry evidence, read-only",
+        "previous_stage_status": "BASELINE_CAPTURED_WITH_GAPS",
+        "reused": "batch_2b_evidence and test_observations @ baf5e8f4; Legacy production byte-identical 7e4b665..HEAD; Legacy test bodies only mechanical renames; shared metadata scenario semantically unchanged; CD-01/CD-04 approved contracts reused",
+        "runs": [
+          {
+            "backend": "target",
+            "cases": 6,
+            "result": "PASS",
+            "sha": "21cfc907",
+            "report": ".host-out/results/sim-n_54ym26/result.json"
+          },
+          {
+            "backend": "both",
+            "scenario": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+            "result": "BLOCKED",
+            "sha": "21cfc907",
+            "reason": "missing pinned openssl/runtime; host-build exit 2",
+            "report": ".host-out/results/sim-kxs9siih/result.json"
+          }
+        ],
+        "open": [
+          "sparse 101@1 + Historical length 2 write-after-error not run; Current partial effect/ARRAY_OUT_OF_BOUNDS/no notification source-confirmed only",
+          "write-after-error/notification/partial-effect compatibility DECISION_REQUIRED",
+          "Target WriteRemoval/ForgetAllData unbind NotImplemented; M7 open",
+          "force/inactive/historical-only/empty/duplicate/concurrent slot replacement combos not run for Legacy",
+          "real Provider DataShare rows/commit causality, caller permission, SA/IPC, JS/ANI NOT_RUN",
+          "SetShowNumberToDB deferred to P1.4",
+          "Legacy current-SHA rerun blocked by pinned deps"
+        ],
+        "stage_gate": "T1 exit met; may enter T2. T3 blocked by sparse write characterization, compatibility decision, removal decision and product gates."
+      }
     },
     "P1.1-T03": {
       "title": "身份未知的原票恢复",

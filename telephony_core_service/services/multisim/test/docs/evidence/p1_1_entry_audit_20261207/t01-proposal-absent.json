@@ -1,0 +1,41 @@
+{
+  "head": "21cfc90723497a138ae401214bbec5ab1046fda9",
+  "started_utc": "2026-12-07T11:35:53.692171+00:00",
+  "commands": [],
+  "cases": [],
+  "status": "UNSUPPORTED",
+  "backend_config": {
+    "backend": "target",
+    "platform": "host",
+    "build_if_missing": false,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.0002789310001389822,
+    "discovery": [
+      {
+        "target": "sim_test_target_host",
+        "seconds": 0.00481159400078468,
+        "processes": 1,
+        "cases": 0
+      }
+    ],
+    "execution_lock_wait_seconds": 4.741200064017903e-05,
+    "report_seconds_before_write": 0
+  },
+  "capabilities": {
+    "target": []
+  },
+  "selected_targets": [
+    "sim_test_target_host"
+  ],
+  "selected_backends": [
+    "target"
+  ],
+  "discovery": {},
+  "reason": "No GoogleTest matched the filter in the selected Host executables",
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-12-07T11:35:53.697892+00:00"
+}

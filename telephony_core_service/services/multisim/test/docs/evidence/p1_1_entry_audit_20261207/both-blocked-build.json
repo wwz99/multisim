@@ -1,0 +1,58 @@
+{
+  "requested_targets": [
+    "sim_test_host",
+    "sim_component_test",
+    "sim_primary_slot_entry_test",
+    "sim_g2a_query_test",
+    "sim_upstream_query_test",
+    "sim_primary_slot_real_test",
+    "sim_bootstrap_characterization",
+    "sim_test_target_host"
+  ],
+  "dependencies": {
+    "googletest_inventory": 0.002640722999785794,
+    "googletest": {
+      "seconds": 0.013000069999179686,
+      "reused": false,
+      "files": 247
+    },
+    "platform_headers": {
+      "seconds": 0.0009930969990818994,
+      "reused": false,
+      "files": 21
+    }
+  },
+  "lock_wait_seconds": 0.0899105469998176,
+  "source_manifest": {
+    "seconds": 0.06180082799983211,
+    "changed": false,
+    "inventory_reused": false,
+    "case_sources": 3
+  },
+  "target_source_manifest": {
+    "seconds": 0.001215236999996705,
+    "changed": false,
+    "production_sources": 31
+  },
+  "gn": {
+    "seconds_including_compile_database": 5.209985829424113e-07,
+    "count": 0,
+    "reason": null
+  },
+  "compile_database_changed": false,
+  "compile_database_seconds": null,
+  "clangd_database": {
+    "seconds": 0.00011393100066925399,
+    "changed": false,
+    "commands": 168,
+    "excluded_reference_sources": 2,
+    "reused": true
+  },
+  "targets": [
+    "sim_primary_slot_real_test",
+    "sim_test_target_host"
+  ],
+  "route_seconds": 0.026858842000365257,
+  "error": "Real Primary requires prepared --openssl-root and --runtime-root",
+  "lock_hold_seconds": 0.10830866700052866
+}
