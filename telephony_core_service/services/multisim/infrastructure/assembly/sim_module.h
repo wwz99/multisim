@@ -17,7 +17,9 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 
+#include <condition_variable>
 #include <set>
+#include <thread>
 #include "infrastructure/assembly/sim_core_module_ports.h"
 #include "infrastructure/assembly/sim_module_factory.h"
 #include "infrastructure/assembly/primary_host_lifecycle.h"
@@ -189,6 +191,14 @@ public:
      * @return Original result from the shared Primary owner and success notification route.
      */
     int32_t SetManagerPrimarySlotId(int32_t slot, bool isUserSet);
+    /**
+     * @brief Applies an explicitly manual Core request, with priority over unstarted automatic work.
+     * @param[in] slot Requested legacy slot.
+     * @return The mapped legacy result; an expired or sealed admission is unavailable.
+     * @pre The trusted Core ingress already validated permissions and handled the preference write.
+     * @note May wait for the previous automatic frame and its device responsibility without holding the admission lock.
+     */
+    int32_t SetManualManagerPrimarySlotId(int32_t slot);
     /** @brief Starts a Primary switch directly and returns its qualified request identity. */
     std::optional<SimRequestId> StartPrimarySwitch(const SimSwitchPrimaryCommand &command);
     /** @brief Accepts a Radio transport/device result as completion of an existing operation. */
@@ -263,7 +273,19 @@ private:
      * @param[in] isUserSet Original branch selection flag.
      * @return Original compatibility result after the retained call frame completes.
      */
-    int32_t RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet);
+    /** @brief Separates trusted manual ingress from background Manager work and tracked reconciliation. */
+    enum class SimPrimaryCallAdmission { NEW_REQUEST, AUTOMATIC_MANAGER, MANUAL_MANAGER,
+        TRACKED_PARAMETER_RECONCILIATION };
+    /**
+     * @brief Runs the compatibility path and submits under one exclusive Primary lease.
+     * @param[in] slot Requested legacy slot.
+     * @param[in] caller Caller requiring authorization, absent for a validated Manager entry.
+     * @param[in] isUserSet Legacy input for branch selection, not scheduling priority.
+     * @param[in] admission Priority derived from the actual ingress.
+     * @return Mapped compatibility result, never success for an unadmitted call.
+     */
+    int32_t RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
+        SimPrimaryCallAdmission admission = SimPrimaryCallAdmission::NEW_REQUEST);
     /** @brief Maps a Primary close observation and module counters to the public drain result. */
     DrainResult ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const;
     /** @return True when Owners retain work requiring reconciliation or completion. */
@@ -281,8 +303,6 @@ private:
 
     /** @brief Selects ordinary new work or an existing operation's completion path during drain. */
     enum class SimModuleCallAdmission { NEW_REQUEST, EXISTING_OPERATION_COMPLETION };
-    /** @brief Selects exclusive new Primary work or reconciliation of its tracked projection. */
-    enum class SimPrimaryCallAdmission { NEW_REQUEST, TRACKED_PARAMETER_RECONCILIATION };
     /**
      * @brief RAII responsibility to keep the module alive and return one call frame.
      *
@@ -310,6 +330,14 @@ private:
      * @note `shared_from_this()` requires the module to already have a shared owner.
      */
     std::optional<SimModuleCallLease> AdmitPrimaryCall(SimPrimaryCallAdmission simPrimaryCallAdmission);
+    /**
+     * @brief Reserves the next frame for one manual caller while its automatic predecessor settles.
+     * @param[in,out] admissionLock Held on entry and return; released by the bounded wait.
+     * @return Whether the predecessor no longer owns a frame or outstanding device responsibility.
+     */
+    bool WaitForManualPrimaryAdmission(std::unique_lock<std::mutex> &admissionLock);
+    /** @return Whether the prior Primary operation still owns unresolved device or business effects. */
+    bool HasOutstandingPrimaryWork() const;
     /**
      * @brief Registers an ordinary call frame, allowing original completions after Stop but before drain completes.
      * @return RAII frame-return lease, or no value when admission is sealed for the selected path.
@@ -346,6 +374,10 @@ private:
     uint64_t simNextModuleCallFrameId_ {1}; // Monotonic frame token; exhaustion rejects admission.
     std::set<uint64_t> simActiveOrdinaryModuleCallFrameIds_; // Ordinary calls retaining frame return responsibility.
     std::optional<uint64_t> simActivePrimaryCallFrameId_; // The exclusive Primary call frame, when active.
+    std::optional<std::thread::id> simAutomaticPrimaryThread_; // Under admission lock; identifies reentrant callers.
+    // Written under admission lock; automatic requests retain a read-only flag, independent of module lifetime.
+    const std::shared_ptr<std::atomic<bool>> simManualPrimaryReserved_ {std::make_shared<std::atomic<bool>>(false)};
+    std::condition_variable simPrimaryAdmissionChanged_; // Signaled on frame return and Stop, not on timeout alone.
     bool simModuleDrainVerificationInProgress_ {false};
     bool simModuleCallAdmittedDuringDrainVerification_ {false}; // Invalidates an in-progress close observation.
     bool simModuleDrainCompleted_ {false}; // Latched only after stable Owner/callback/effect observations.

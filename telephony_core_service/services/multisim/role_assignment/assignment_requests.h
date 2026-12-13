@@ -17,6 +17,7 @@
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H
 
 #include <atomic>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -51,6 +52,8 @@ struct SimSwitchPrimaryCommand {
     std::optional<SimBindingRef> simExpectedBinding_;
     /** @brief The Manager contract leaves parameter writes to the caller, including automatic calls. */
     SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
+    /** Shared read-only reservation for explicitly automatic Manager requests; null for other ingress. */
+    std::shared_ptr<const std::atomic<bool>> simManualAdmissionReserved_ {};
 };
 /** @brief One Radio routing observation attached to an assignment compatibility view. */
 struct SimRadioAssignmentView {

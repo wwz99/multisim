@@ -337,7 +337,8 @@ SimRequestId SimAssignmentService::StartPrimarySwitch(const SimSwitchPrimaryComm
     SimPrimarySwitchMode mode {SimPrimarySwitchMode::AlreadyPrimary};
     if (!ReadInitialPrimarySwitchTarget(context) ||
         !ReadCurrentPrimarySwitchObservation(context, directPrimaryUpdateOnly, guard) ||
-        !PlanPreparedPrimarySwitch(context, directPrimaryUpdateOnly, mode)) {
+        !PlanPreparedPrimarySwitch(context, directPrimaryUpdateOnly, mode) ||
+        (command.simManualAdmissionReserved_ && command.simManualAdmissionReserved_->load(std::memory_order_acquire))) {
         fail();
         return request;
     }
@@ -475,6 +476,7 @@ void SimAssignmentService::ExecuteDedicatedPrimarySwitch(SimPrimarySwitchStartCo
         context.simTargetMember_->simNativeMember_, {*context.simTargetMember_}, {}, {},
         false, 0, false, false, false, 0, std::nullopt, std::nullopt};
     pending.simPreferenceWrite_ = context.simCommand_.simPreferenceWrite_;
+    pending.simManualAdmissionReserved_ = context.simCommand_.simManualAdmissionReserved_;
     simPendingPrimarySwitches_.emplace(context.simRequest_.simValue_, std::move(pending));
     SubmitDedicatedPrimarySwitch(context, sentStep, *preferenceSettled, guard);
 }
@@ -555,7 +557,7 @@ void SimAssignmentService::SubmitDedicatedPrimarySwitch(const SimPrimarySwitchSt
     guard.unlock();
     simOutputPort_.PublishPrimaryPhase(SimPrimaryPhaseNotification::STARTED, context.simCommand_.simUserSet_);
     guard.lock();
-    const auto handoff = SubmitRadioOutsideCommit(device, *context.simFacts_, guard);
+    const auto handoff = SubmitRadioOutsideCommit(device, *context.simFacts_, guard, /* firstInAttempt = */ true);
     if (handoff == SimRadioSubmitDisposition::HandoffAccepted) {
         return;
     }
@@ -626,6 +628,7 @@ void SimAssignmentService::ExecuteThreePhasePrimarySwitch(SimPrimarySwitchStartC
         context.simCommand_.simUserSet_, context.simCommand_.simCompletion_, SimPrimarySwitchMode::ThreePhaseProtocol, 1,
         simNextRadioProtocolSession_++, context.simTargetMember_->simNativeMember_, context.simObservation_->simRouting_->simMembers_, {},
         *oldParameters, false, 0, false, false, false, 0, std::nullopt, std::nullopt};
+    pending.simManualAdmissionReserved_ = context.simCommand_.simManualAdmissionReserved_;
     simPendingPrimarySwitches_.emplace(context.simRequest_.simValue_, std::move(pending));
     guard.unlock();
     simOutputPort_.PublishPrimaryPhase(
@@ -1576,7 +1579,8 @@ void SimAssignmentService::ScheduleFailedProtocolRadioRetry(PendingPrimaryIterat
     const SimRadioSwitchResult &result, std::unique_lock<std::recursive_mutex> &guard)
 {
     const auto domain = pending->second.simTarget_.simRadioDomain_.value();
-    if (pending->second.simAttemptCount_ < 5) {
+    // The old attempt has settled its rollback. Manual demand may suppress a retry but never an in-flight round.
+    if (pending->second.simAttemptCount_ < 5 && !pending->second.ManualPrimaryHasPriority()) {
         ++pending->second.simAttemptCount_;
         simAssignmentService_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
             SimTransitionPhase::DevicePending, SimTransitionPhase::Reconciling);
@@ -1869,7 +1873,8 @@ bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::uni
         simPendingPrimarySwitches_.erase(original);
         return true;
     };
-    if (simIsStopping_ || !observed || !(observed->simSlot_ == target.simSlot_) || observed->simObservationRevision_ == 0 ||
+    if (simIsStopping_ || round.ManualPrimaryHasPriority() ||
+        !observed || !(observed->simSlot_ == target.simSlot_) || observed->simObservationRevision_ == 0 ||
         !observed->simCurrentModemId_ || *observed->simCurrentModemId_ <= 0 || observed->simVendorMappingRequired_ ||
         !observed->simOrdinarySwitchAllowed_ ||
         !observed->simRouting_ || !simTopologyService_.WithCurrentPrimaryTarget(facts, [] {})) {
@@ -1920,10 +1925,16 @@ bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::uni
     return SubmitProtocolCheck(step, guard);
 }
 
-/** @brief Runs Radio handoff unlocked, with synchronous qualification under commit ownership. */
+/**
+ * @brief Runs Radio handoff unlocked, with synchronous qualification under commit ownership.
+ * @param[in] device Original, registered device step.
+ * @param[in] facts Account facts retained for this attempt.
+ * @param[in,out] guard Assignment lock; released across the Radio boundary and reacquired before return.
+ * @param[in] firstInAttempt First transmission of a new attempt, where an automatic request may still yield.
+ * @return Device handoff evidence, including proven unsent rejection.
+ */
 SimRadioSubmitDisposition SimAssignmentService::SubmitRadioOutsideCommit(const SimRadioSwitchRequest &device,
-    const SimPrimaryTargetFacts &facts,
-    std::unique_lock<std::recursive_mutex> &guard)
+    const SimPrimaryTargetFacts &facts, std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt)
 {
     // The original step and its write qualification are already registered.
     guard.unlock();
@@ -1933,6 +1944,7 @@ SimRadioSubmitDisposition SimAssignmentService::SubmitRadioOutsideCommit(const S
         const auto operation = simRuntimeOperationStore_.Read(device.simStep_.simRequest_);
         if (simIsStopping_ || pending == simPendingPrimarySwitches_.end() || !(pending->second.simStep_ == device.simStep_) ||
             pending->second.simProtocolSession_ != device.simProtocolSession_ || pending->second.simPhase_ != device.simPhase_ ||
+            (firstInAttempt && pending->second.ManualPrimaryHasPriority()) ||
             !operation || operation->simTerminal_ != SimTerminalState::Open ||
             !simAssignmentService_.OwnsRoleWriteSet(device.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet)) {
             return false;
@@ -1982,7 +1994,8 @@ bool SimAssignmentService::SubmitProtocolRound(const PendingPrimarySwitch &round
             member.simNativeMember_ == targetMember ? std::optional<SimBindingRef>{facts.simBinding_} : std::nullopt,
             protocolSession, phase, static_cast<uint32_t>(members.size()), member, SimRadioProtocolPayload {capability, status},
             members};
-        const auto handoff = SubmitRadioOutsideCommit(device, facts, guard);
+        // Once the first CHECK member is accepted, the remaining members and phases retain the original ownership.
+        const auto handoff = SubmitRadioOutsideCommit(device, facts, guard, phase == 1 && !issued);
         if (handoff != SimRadioSubmitDisposition::HandoffAccepted) {
             if (!issued && phase == 1 && handoff == SimRadioSubmitDisposition::ConfirmedNotSent) {
                 const auto original = simPendingPrimarySwitches_.find(step.simRequest_.simValue_);

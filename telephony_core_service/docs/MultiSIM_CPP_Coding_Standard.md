@@ -114,6 +114,8 @@ bool AcceptExistingOperationCompletion()
 | `SimModuleCallAdmission::NEW_REQUEST` | 在接纳新调用时登记普通调用帧。 |
 | `SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION` | 为已有操作收尾登记普通调用帧，Stop 后至 Drain 完成前仍可进入。入口和下游核对原操作资格。 |
 | `SimPrimaryCallAdmission::NEW_REQUEST` | 正在接纳新调用且没有待核对的 Primary 投影回执时，登记独占 Primary 调用帧。 |
+| `SimPrimaryCallAdmission::AUTOMATIC_MANAGER` | 接纳条件与一般新请求相同；已有手动保留位时，自动入口不能占用下一帧。 |
+| `SimPrimaryCallAdmission::MANUAL_MANAGER` | 真实手动入口可有界等待原自动帧与未解决的设备／业务责任，原绑定由 Assignment 复核。 |
 | `SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION` | 存在待核对的 Primary 投影回执时登记独占 Primary 调用帧。下游核对原操作与效果。 |
 
 两种准入都受 Drain 和帧序号耗尽约束。职责不同的策略应能从调用点辨认。评审此类接口 **MUST** 核对实现、错误和返回行为及全部直接调用方。

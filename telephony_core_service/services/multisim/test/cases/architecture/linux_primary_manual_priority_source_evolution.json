@@ -1,0 +1,34 @@
+{
+  "baseline": "6d7e73c0afe4d0a08079e2546bdcc0812b188b88",
+  "source_root": "telephony_core_service/services/multisim",
+  "files": {
+    "infrastructure/assembly/exports/sim_service_module.h": {
+      "before": "d934ed19c3b222af851276f045f6e422f42b48287fa757de16df0360031666a9",
+      "after": "4db471eb797340c1fdc353eef5f81915b9cb46d1a06e011fd779ada95cb03e0e"
+    },
+    "infrastructure/assembly/sim_module.h": {
+      "before": "be78122d7bc8ddc833eaa95457a67771702a9d052557f018b119b104353c3b6b",
+      "after": "1d4d64d0a8ae2153b5474aca60967b67a7975a888c5b1649345e60e5902ce45f"
+    },
+    "infrastructure/assembly/sim_module_factory.cpp": {
+      "before": "1680ba59db890e6e7db39300b5785dabd7faec18c16eb187267fb0b5037431e4",
+      "after": "8950734d442ae2b24ecf5be5177a3388f1226cef115ad5e65f65ad78b574a9d5"
+    },
+    "infrastructure/assembly/sim_service_module.cpp": {
+      "before": "7b9e6ff256e27c13b5d39e09273f7053c3c9d4f97db319ba53d2d2244e48666e",
+      "after": "334aa6ce6ee869a8b6937c105540e93c48636470f45417ac12384a7c91d9c268"
+    },
+    "role_assignment/assignment_requests.h": {
+      "before": "805867fefbf977a8902acd724c50fc9621c84223c355b4e51088ded1afdd7226",
+      "after": "7181843d1687e3066fb7fd448693108947a863bd28d4b6b0b731dd5679001813"
+    },
+    "role_assignment/assignment_service.cpp": {
+      "before": "5933f88406ba32d4195a9e20c05d6a715527046d0c1bf578baaff69171d33a95",
+      "after": "64a750bc3f99e281210dc6cd21521d321f77fb6b5af2c33678f89fd7767532cb"
+    },
+    "role_assignment/assignment_service.h": {
+      "before": "6a4dc64cc9b6072b177bdeba4813f3f563f4426e748d42fb4966c2b68ebb6498",
+      "after": "c34b87ead75468f35747329b95847fbf96107dc0591fa981839a62b15f7a81a7"
+    }
+  }
+}

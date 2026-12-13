@@ -253,6 +253,7 @@ executable("sim_core_manager_inner_benchmark") {
 }
 
 executable("sim_test_replacement_target_host") {
+  defines = [ "SIM_TARGET_REPLACEMENT_HOST" ]
   sources = sim_replacement_case_sources + [
               "$test_root/cases/internal/replacement/core_manager_inner_host_lifecycle.cpp",
               "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",

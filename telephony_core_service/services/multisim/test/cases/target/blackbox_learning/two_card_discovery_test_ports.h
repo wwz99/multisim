@@ -333,6 +333,10 @@ public:
     SimRadioSubmitResult SubmitPrimaryRadio(const SimRadioSwitchRequest &request, uint64_t token,
         const SimRadioSendPermit &permit) override
     {
+        // A test may suspend this external handoff before the production send permit is acquired.
+        if (simBeforePrimaryPermit_) {
+            simBeforePrimaryPermit_();
+        }
         if (!permit()) {
             return {SimRadioSubmitDisposition::ConfirmedNotSent, std::nullopt};
         }
@@ -350,6 +354,7 @@ public:
         simSenseEnds_.emplace_back(step, domain);
     }
 
+    std::function<void()> simBeforePrimaryPermit_; // Configured outside concurrent Radio calls by the test.
     std::vector<std::pair<SimRadioSwitchRequest, uint64_t>> simRequests_;
     size_t simPending_ {0};
     SimSlotId simPrimaryModemSlot_ {1};

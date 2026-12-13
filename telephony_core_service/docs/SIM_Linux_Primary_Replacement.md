@@ -11,7 +11,8 @@
 Core 依次检查系统应用、权限、Manager、能力、卡在位和激活，然后写用户偏好并调用 Manager。
 Legacy 进入 [SimManager](../services/sim/src/sim_manager.cpp#L469) 和
 [MultiSimController](../services/sim/src/multi_sim_controller.cpp#L1494)。
-Target Manager 转发三个实际使用的接口给
+Target Host 分别将 Core 和 CMI 的 Manager 入口适配到同一个 SO 对象图，
+不改 Core、CMI 或 `ISimManager`。两条来源通过
 [SO 的私有接口](../services/multisim/infrastructure/assembly/exports/sim_service_module.h)，
 经唯一的 `CreateSimServiceModule → CreateCoreSimModule` 创建同一个 `SimModule`。
 系统入口经实际 `CoreManagerInner::SetPrimarySlotId` 传递原来的 `isUserSet` 值。
@@ -114,14 +115,18 @@ RIL 替身扣留两个 CHECK 成员和原 B 回执，测试按明确顺序投递
   原待处理手动请求不得再发令，并且只返回一次明确的非成功结果。
   具体等待上限及公开返回码映射在实现前按接口契约确认，本裁决不修改公共接口或错误码定义。
 
-**验收要求（未执行）**：由真实 Core 入口发起手动切换，用可控无线替身覆盖发令前排序、
+**验收要求**：由真实 Core 入口发起手动切换，用可控无线替身覆盖发令前排序、
 自动 CHECK 在途后成功或失败、晚到／重复回执和旧重试，以及等待超时、拔卡、Binding 换代
 和 Stop/Drain。分别核对偏好只写一次、无线命令顺序、终态返回值、Primary/Data/ICCID
 与通知顺序；验证不并发发令、不误发给新绑定，也不在设备确认结束前释放资源。
 Legacy 的交错观察继续保留为历史证据，不改现有 Golden，不追加 Oracle 豁免。
 
-**当前实现仍是原 Target 独占逻辑**：遇到同域冲突时，手动请求返回现有忙错误。
-本次只确认目标行为；有限等待及其验证尚未交付，Linux Primary 里程碑与产品写权未改变。
+**Target Host 实现**：Core 手动入口与 CMI 自动入口连接同一对象图，但各自显式传递来源。
+等待上限沿用普通协议的 60 秒预算，范围仅为接纳，不包含被接纳后的设备执行；
+到期或停止映射现有 unavailable 返回值。一次只保留一个待处理手动调用。
+Assignment 在首次 Radio 许可处检查手动保留位；首个成员已获准后续成员与阶段继续归原请求，
+同轮结束后尚未发起的自动重试须让位。库和调用端须同构建，不声称已通过原生产品 ABI 验证。
+默认生产装配和写权未改变，C1 卡状态和缓存收尾仍独立待验。
 [Target 独占接纳](../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L520) ·
 [Legacy 交错测试](../services/multisim/test/cases/internal/replacement/legacy_ims_replacement_host.cpp)
 
@@ -170,6 +175,8 @@ python3 -B "$TEST/scripts/test.py" run --backend both --out "$OUT" \
   --filter SIM-CORE-PRIMARY --compare-with-oracle --full-evidence
 python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$OUT" \
   --target sim_test_replacement_legacy_host --filter SIM-LEGACY-PRIMARY-AUTOMATIC-USER-OVERLAP
+python3 -B "$TEST/scripts/test.py" run --backend target --out "$OUT" \
+  --target sim_test_replacement_target_host --filter 'PrimaryReplacement.Manual*' --full-evidence
 python3 -B "$TEST/scripts/test_flow_catalog.py" --check \
   --binary "$OUT/build/sim_test_replacement_target_host"
 ```

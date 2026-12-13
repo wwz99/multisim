@@ -15,16 +15,16 @@ def source_additions():
             for name in load_manifest(stage)['added']}
 
 
-def primary_replacement_predecessors(source, repo):
+def primary_replacement_predecessors(source, repo, overlay):
     """Replay the exact Primary replacement and Stop fixture changes across the frozen checks."""
     evolution = load_manifest('linux_primary_replacement')
-    predecessors = verified_primary_inputs(source, repo, evolution)
+    predecessors = verified_primary_inputs(source, repo, evolution, overlay)
     if (source / 'test').is_dir():
-        predecessors.update(verified_primary_inputs(source, repo, evolution['fixture']))
+        predecessors.update(verified_primary_inputs(source, repo, evolution['fixture'], overlay))
     return predecessors
 
 
-def verified_primary_inputs(source, repo, evolution):
+def verified_primary_inputs(source, repo, evolution, overlay):
     """Read an exact predecessor only after validating both committed and live inputs."""
     from check_directory_migration import committed_inputs
 
@@ -45,7 +45,7 @@ def verified_primary_inputs(source, repo, evolution):
             raise ValueError('Primary replacement source input differs: ' + name)
     # Unrecognized working-tree bytes still reach their original historical guards.
     return {name: data for name, data in before.items() if (source / name).is_file() and
-            (source / name).read_bytes() == after[name]}
+            (overlay[name] if name in overlay else (source / name).read_bytes()) == after[name]}
 
 
 def default_role_predecessors(source, repo, later_predecessors):
@@ -74,12 +74,32 @@ def default_role_predecessors(source, repo, later_predecessors):
             successors.get(name, paths[name])['after']}
 
 
+def primary_priority_predecessors(source, repo):
+    """Replay only the exact manual-priority candidate, leaving unrecognized bytes visible to frozen guards."""
+    from check_directory_migration import committed_inputs
+
+    evolution = load_manifest('linux_primary_manual_priority')
+    paths = evolution['files']
+    scope = {'infrastructure/assembly/exports/sim_service_module.h', 'infrastructure/assembly/sim_module.h',
+             'infrastructure/assembly/sim_module_factory.cpp', 'infrastructure/assembly/sim_service_module.cpp',
+             'role_assignment/assignment_requests.h', 'role_assignment/assignment_service.cpp',
+             'role_assignment/assignment_service.h'}
+    if set(paths) != scope:
+        raise ValueError('Manual Primary priority source scope differs')
+    baseline = committed_inputs(repo, evolution['baseline'], evolution['source_root'], sorted(paths))
+    if any(hashlib.sha256(data).hexdigest() != paths[name]['before'] for name, data in baseline.items()):
+        raise ValueError('Manual Primary priority predecessor differs')
+    return {name: data for name, data in baseline.items() if (source / name).is_file() and
+            hashlib.sha256((source / name).read_bytes()).hexdigest() == paths[name]['after']}
+
+
 def shared_library_predecessors(source, repo):
     """Replay changed historical inputs only after exact successor verification."""
     from check_directory_migration import committed_inputs
 
     revision = load_manifest('p6_2_t01_a')
-    primary = primary_replacement_predecessors(source, repo)
+    priority = primary_priority_predecessors(source, repo)
+    primary = priority | primary_replacement_predecessors(source, repo, priority)
     if (source / 'test').is_dir():
         closure = load_manifest('linux_primary_closure')
         name = 'test/framework/internal/host/primary/primary_environment.h'

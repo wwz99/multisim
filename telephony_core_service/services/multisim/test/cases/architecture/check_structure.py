@@ -333,6 +333,10 @@ def check(source=SOURCE):
             delimiter, include = literal.groups()
             if delimiter == "<":
                 # The closed skeleton has only standard-library angle includes.
+                # Only the synchronous Primary ingress owns blocking admission; do not allow it elsewhere.
+                if (name == "infrastructure/assembly/sim_module.h" and include in {"condition_variable", "thread"} or
+                        name == "infrastructure/assembly/sim_module_factory.cpp" and include == "chrono"):
+                    continue
                 if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "functional",
                                    "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "set", "sstream", "stdexcept", "string",
                                    "string_view", "tuple",

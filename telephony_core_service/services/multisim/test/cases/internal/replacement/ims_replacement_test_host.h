@@ -251,6 +251,14 @@ public:
      * @return Original Manager result with the system origin flag.
      */
     virtual int32_t SetAutomaticPrimary(int32_t slot) = 0;
+    /** @brief Selects whether the queued manual request retains its original Binding. */
+    enum class ManualPrimaryScenario { KEEP_BINDING, REMOVE_BINDING, AUTOMATIC_FAILURE, STOP_WHILE_WAITING, BEFORE_SEND };
+    /**
+     * @brief Exercises Target-only priority without requiring an equivalent Legacy Oracle result.
+     * @param[in] scenario Requested external interruption while the original automatic CHECK is pending.
+     * @note The Legacy executable keeps its independently recorded concurrent behavior.
+     */
+    virtual void ExpectManualPrimaryPriority(ManualPrimaryScenario scenario) { (void)scenario; }
     /** @return Current Primary slot published by the selected business graph. */
     virtual int32_t ReadPrimarySlot() = 0;
     /** @return External role observations for a Host initialized with StartDefaultRoles. */

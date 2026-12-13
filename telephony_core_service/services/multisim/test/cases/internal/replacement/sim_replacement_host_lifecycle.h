@@ -26,9 +26,16 @@ namespace OHOS::Telephony::MultiSim::Test {
  */
 class SimReplacementHostLifecycle final {
 public:
-    /** @brief Publishes an initialized Manager to CoreServiceSim and CMI with one host generation token. */
+    /**
+     * @brief Publishes one initialized SIM graph through the Core and CMI consumer routes.
+     * @param[in] manager Non-null CMI adapter and publication identity.
+     * @param[in] ril Optional RIL retained by the CMI registry.
+     * @param[in] core Non-null Core consumer, borrowed until revocation.
+     * @param[in] manualIngress Optional separate Core adapter from the same SIM graph; Core retains it until revocation.
+     * @return Whether both routes were published under one Host generation.
+     */
     bool Publish(const std::shared_ptr<ISimManager> &manager, const std::shared_ptr<ITelRilManager> &ril,
-        CoreServiceSim *core);
+        CoreServiceSim *core, const std::shared_ptr<ISimManager> &manualIngress = {});
     /** @brief Seals both supported consumers and waits for calls already accepted at those boundaries. */
     bool CloseAndWait(std::chrono::milliseconds timeout);
     /** @brief Waits until this CMI generation rejects all newly arrived IMS calls. */

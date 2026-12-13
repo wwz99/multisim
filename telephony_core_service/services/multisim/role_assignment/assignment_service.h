@@ -449,6 +449,13 @@ private:
         bool simProtocolDeviceEnded_ {false};
         /** Carries the original ingress contract through asynchronous device completion. */
         SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
+        /** Shares only the admission flag, not ownership of the module; checked before new attempts, never mid-round. */
+        std::shared_ptr<const std::atomic<bool>> simManualAdmissionReserved_ {};
+        /** @return True if this automatic request must yield its next unstarted attempt to a manual request. */
+        bool ManualPrimaryHasPriority() const
+        {
+            return simManualAdmissionReserved_ && simManualAdmissionReserved_->load(std::memory_order_acquire);
+        }
     };
     using PendingPrimaryIterator = std::map<uint64_t, PendingPrimarySwitch>::iterator;
     /** @brief Minimum facts needed to acknowledge an original completed protocol CHECK. */
@@ -482,7 +489,7 @@ private:
         std::unique_lock<std::recursive_mutex> &guard);
     bool AcceptProtocolRetryDue(SimRequestId request, std::unique_lock<std::recursive_mutex> &guard);
     SimRadioSubmitDisposition SubmitRadioOutsideCommit(const SimRadioSwitchRequest &device, const SimPrimaryTargetFacts &facts,
-        std::unique_lock<std::recursive_mutex> &guard);
+        std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt);
     void FinishPrimaryWithNoDeviceEffect(const SimStepRef &step);
     void FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch &round, std::unique_lock<std::recursive_mutex> &guard,
         bool wholeRoundVerified = false);

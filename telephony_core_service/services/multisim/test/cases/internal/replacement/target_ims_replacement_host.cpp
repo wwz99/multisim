@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 /** @file Binds the real CMI consumer to a single Target SO instance for the IMS read scenario. */
 
+#include <algorithm>
 #include <dlfcn.h>
 #include <future>
+#include <utility>
 #include "security_boundary.h"
 #include "telephony_permission.h"
 
@@ -37,11 +39,15 @@ namespace {
 /** @brief Marshals migrated CMI operations to the retained private SO interface. */
 class TargetImsManager final : public UnmigratedSimManager {
 public:
+    /** @brief Identifies the actual route; both adapters retain the same library instance. */
+    enum class PrimaryIngress { SYSTEM_CMI, MANUAL_CORE };
     /**
-     * @brief Retains the library instance behind the Manager interface.
+     * @brief Retains the library instance behind the selected consumer route.
      * @param[in] module Non-null result of the original SO factory.
+     * @param[in] primaryIngress Whether this adapter serves CMI or the real Core manual entry.
      */
-    explicit TargetImsManager(const SimServiceModuleHandle &module) : simQuery_(module), simModule_(module) {}
+    TargetImsManager(const SimServiceModuleHandle &module, PrimaryIngress primaryIngress)
+        : simQuery_(module), simModule_(module), simPrimaryIngress_(primaryIngress) {}
 
     /** @brief Forwards the original slot and output reference. @see SimManagerImsQuery::QueryImsSwitch */
     int32_t QueryImsSwitch(int32_t slotId, int32_t &preference) override
@@ -58,10 +64,11 @@ public:
     {
         return simModule_->IsManagerSimActive(slotId);
     }
-    /** @brief Forwards the original Manager arguments without a second parameter write. */
+    /** @brief Selects priority from the consumer route, not the legacy Radio-branch flag. */
     int32_t SetPrimarySlotId(int32_t slotId, bool isUserSet) override
     {
-        return simModule_->SetManagerPrimarySlotId(slotId, isUserSet);
+        return simPrimaryIngress_ == PrimaryIngress::MANUAL_CORE ? simModule_->SetManualManagerPrimarySlotId(slotId) :
+            simModule_->SetManagerPrimarySlotId(slotId, isUserSet);
     }
     /** @brief Forwards the CMI Data slot to the SO's Manager contract. */
     int32_t SetDefaultCellularDataSlotId(int32_t slotId) override
@@ -111,6 +118,7 @@ public:
 private:
     const SimManagerImsQuery simQuery_;
     const SimServiceModuleHandle simModule_;
+    const PrimaryIngress simPrimaryIngress_; // Fixed when Core or CMI publishes this adapter.
 };
 
 /** @brief Supplies platform error values and records any unexpected notifications. */
@@ -353,7 +361,7 @@ public:
         if (!simModule_) {
             return false;
         }
-        auto concrete = std::make_shared<TargetImsManager>(simModule_);
+        auto concrete = std::make_shared<TargetImsManager>(simModule_, TargetImsManager::PrimaryIngress::SYSTEM_CMI);
         simManager_ = concrete;
         EXPECT_EQ(simManager_.get(), static_cast<ISimManager *>(concrete.get()));
         EXPECT_FALSE(simManager_.owner_before(concrete));
@@ -365,7 +373,11 @@ public:
     /** @brief Publishes the prepared graph through the common Host lifecycle contract. */
     bool PublishPrepared() override
     {
-        if (!simManager_ || !simCore_ || !simLifecycle_.Publish(simManager_, nullptr, simCore_.get())) {
+        if (!simManager_ || !simCore_) {
+            return false;
+        }
+        auto manualIngress = std::make_shared<TargetImsManager>(simModule_, TargetImsManager::PrimaryIngress::MANUAL_CORE);
+        if (!simLifecycle_.Publish(simManager_, nullptr, simCore_.get(), manualIngress)) {
             return false;
         }
         ++simGeneration_;
@@ -458,6 +470,82 @@ public:
     int32_t SetAutomaticPrimary(int32_t slot) override
     {
         return InvokeDefaultRole([slot](auto &cmi) { return cmi.SetPrimarySlotId(slot, /* isUserSet = */ false); });
+    }
+
+    /** @see ImsReplacementTestHost::ExpectManualPrimaryPriority */
+    void ExpectManualPrimaryPriority(ManualPrimaryScenario scenario) override
+    {
+        ASSERT_NO_FATAL_FAILURE(StartPrimary(PrimaryRadioTestMode::PROTOCOL));
+        ASSERT_EQ(SetAutomaticPrimary(0), TELEPHONY_ERR_SUCCESS);
+        if (scenario == ManualPrimaryScenario::BEFORE_SEND) {
+            ExpectManualWinsBeforeAutomaticSend();
+            EXPECT_TRUE(Stop());
+            EXPECT_TRUE(Release());
+            return;
+        }
+        auto &platform = RolePlatform();
+        const auto originalManualIccid = platform.simStoredPrimaryIccid_;
+        ASSERT_FALSE(originalManualIccid.empty());
+        platform.TakeEffects();
+
+        // Two independent consumer threads; the wait-port handshake transfers the initial CHECK observations.
+        auto automatic = std::async(std::launch::async, [this] { return SetAutomaticPrimary(1); });
+        const auto automaticWaiter = simPrimaryWait_->AwaitEntry();
+        ASSERT_TRUE(automaticWaiter.has_value());
+        EXPECT_EQ(simRadio_->simRequests_.size(), 2u);
+        std::promise<void> manualPreference;
+        auto preferenceWritten = manualPreference.get_future();
+        platform.simAfterPrimaryPreferenceWrite_ = [&manualPreference] { manualPreference.set_value(); };
+        auto manual = std::async(std::launch::async, [this] { return SetPrimaryThroughCore(0); });
+        EXPECT_EQ(preferenceWritten.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+        EXPECT_EQ(manual.wait_for(std::chrono::milliseconds(100)), std::future_status::timeout);
+        EXPECT_EQ(simRadio_->simRequests_.size(), 2u) << "Only the original automatic CHECK can reach Radio";
+
+        if (scenario == ManualPrimaryScenario::REMOVE_BINDING) {
+            EXPECT_TRUE(simModule_->ObserveCardApplication({{0}, "USIM"}, 2).has_value());
+            EXPECT_FALSE(simModule_->FindBinding({0}).has_value());
+        }
+        const auto rejectedSchedules = simScheduler_->Audit().simRejected_;
+        const bool automaticFailure = scenario == ManualPrimaryScenario::AUTOMATIC_FAILURE;
+        const bool stopping = scenario == ManualPrimaryScenario::STOP_WHILE_WAITING;
+        CompletePrimaryProtocol(automaticFailure, stopping ? std::function<void()> {[&] {
+            EXPECT_FALSE(simLifecycle_.CloseAndWait(std::chrono::milliseconds::zero()));
+            EXPECT_FALSE(simModule_->StopAcceptingAndDrain());
+            EXPECT_EQ(manual.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+        }} : std::function<void()> {});
+        EXPECT_EQ(automatic.get(), automaticFailure ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_SUCCESS);
+        const auto manualResult = manual.get();
+        platform.simAfterPrimaryPreferenceWrite_ = {};
+        if (scenario == ManualPrimaryScenario::REMOVE_BINDING || stopping) {
+            EXPECT_EQ(manualResult, stopping ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_NO_SIM_CARD);
+            EXPECT_EQ(platform.simStoredPrimary_, "1");
+            EXPECT_EQ(platform.simStoredData_, "1");
+            EXPECT_NE(platform.simStoredPrimaryIccid_, originalManualIccid);
+        } else {
+            EXPECT_EQ(manualResult, TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(platform.simStoredPrimary_, "0");
+            EXPECT_EQ(platform.simStoredData_, "0");
+            EXPECT_EQ(platform.simStoredPrimaryIccid_, originalManualIccid);
+        }
+        // Role/parameter effects and fake transport logs are safe to read after both callers joined.
+        ASSERT_EQ(simRadio_->simRequests_.size(), 6u);
+        EXPECT_EQ(simRadio_->simPending_, 0u);
+        if (automaticFailure) {
+            EXPECT_EQ(simScheduler_->Audit().simRejected_, rejectedSchedules) << "No old retry may be scheduled";
+        }
+        const auto &[old, token] = simRadio_->simRequests_.back();
+        EXPECT_FALSE(simModule_->AcceptRadioDeviceResult({token,
+            {old.simStep_, old.simTarget_, old.simExpectedBinding_, old.simProtocolSession_, old.simPhase_, false,
+            SimEffectKnowledge::ConfirmedApplied, TELEPHONY_ERR_SUCCESS},
+            true, true, false, static_cast<int32_t>(token)}));
+        EXPECT_EQ(platform.simStoredPrimary_, manualResult == TELEPHONY_ERR_SUCCESS ? "0" : "1");
+        const auto effects = platform.TakeEffects();
+        EXPECT_EQ(std::count(effects.begin(), effects.end(), "ACCOUNT_NOTIFY"),
+            scenario == ManualPrimaryScenario::KEEP_BINDING ? 2 : 1);
+        EXPECT_EQ(std::count(effects.begin(), effects.end(),
+            "parameter:" + std::string(DefaultRoleTestPlatform::PREFERENCE_PARAMETER) + "=true"), 1);
+        EXPECT_TRUE(Stop());
+        EXPECT_TRUE(Release());
     }
 
     /** @see ImsReplacementTestHost::ReadPrimarySlot */
@@ -644,8 +732,47 @@ private:
         simPreviousPrimaryReply_ = reply;
     }
 
-    /** @brief Delivers two original member replies per round, with UPDATE following the notify path. */
-    void CompletePrimaryProtocol()
+    /**
+     * @brief Holds automatic work before its send permit and shows that manual priority creates no stray Radio command.
+     */
+    void ExpectManualWinsBeforeAutomaticSend()
+    {
+        std::promise<void> permitEntered;
+        auto entered = permitEntered.get_future();
+        std::promise<void> allowPermit;
+        auto release = allowPermit.get_future();
+        // Futures are joined before removing either external callback or its borrowed promises.
+        bool firstPermit = true; // Only the original automatic caller can reach this hook.
+        simRadio_->simBeforePrimaryPermit_ = [&] {
+            if (std::exchange(firstPermit, false)) {
+                permitEntered.set_value();
+                release.wait();
+            }
+        };
+        auto automatic = std::async(std::launch::async, [this] { return SetAutomaticPrimary(1); });
+        EXPECT_EQ(entered.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+        std::promise<void> manualPreference;
+        auto written = manualPreference.get_future();
+        RolePlatform().simAfterPrimaryPreferenceWrite_ = [&] { manualPreference.set_value(); };
+        auto manual = std::async(std::launch::async, [this] { return SetPrimaryThroughCore(0); });
+        EXPECT_EQ(written.wait_for(std::chrono::seconds(2)), std::future_status::ready);
+        EXPECT_EQ(manual.wait_for(std::chrono::milliseconds(100)), std::future_status::timeout);
+        allowPermit.set_value();
+        EXPECT_NE(automatic.get(), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(manual.get(), TELEPHONY_ERR_SUCCESS);
+        simRadio_->simBeforePrimaryPermit_ = {};
+        RolePlatform().simAfterPrimaryPreferenceWrite_ = {};
+        EXPECT_TRUE(simRadio_->simRequests_.empty());
+        EXPECT_EQ(RolePlatform().simStoredPrimary_, "0");
+        EXPECT_EQ(RolePlatform().simStoredData_, "0");
+    }
+
+    /**
+     * @brief Delivers two original member replies per round; UPDATE follows the notify path.
+     * @param[in] failUpdate Whether the device rejects the first UPDATE member.
+     * @param[in] beforeComplete Optional synchronous test check before returning terminal device evidence.
+     */
+    void CompletePrimaryProtocol(bool failUpdate = false, const std::function<void()> &beforeComplete = {})
     {
         const auto firstCommand = simRadio_->simRequests_.size() - simRadio_->simPending_;
         for (uint32_t phase : {1u, 2u, 4u}) {
@@ -660,7 +787,10 @@ private:
                     payload.simCapability_.simModemId_, payload.simCapability_.simTechnology_,
                     payload.simStatus_ == SimRadioProtocolStatus::Success);
             }
-            ASSERT_NO_FATAL_FAILURE(ReplyToProtocolMember(begin));
+            if (phase == 4 && beforeComplete) {
+                beforeComplete();
+            }
+            ASSERT_NO_FATAL_FAILURE(ReplyToProtocolMember(begin, failUpdate && phase == 2));
             ASSERT_NO_FATAL_FAILURE(ReplyToProtocolMember(begin + 1));
         }
     }
@@ -668,15 +798,17 @@ private:
     /**
      * @brief Settles one captured Radio ticket and checks that a duplicate cannot settle it again.
      * @param[in] index Position of the ticket owned by the test's device boundary.
+     * @param[in] rejected Whether this member reports a conclusive failure.
      */
-    void ReplyToProtocolMember(size_t index)
+    void ReplyToProtocolMember(size_t index, bool rejected = false)
     {
         const auto [request, token] = simRadio_->simRequests_[index];
         RolePlatform().Record("protocol_reply:" + std::to_string(request.simPhase_) + ":" +
             std::to_string(request.simTarget_.simLegacySlotId_));
         const SimRadioDeviceResult reply {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_,
             request.simProtocolSession_, request.simPhase_, request.simPhase_ == 2,
-            SimEffectKnowledge::ConfirmedApplied, TELEPHONY_ERR_SUCCESS},
+            rejected ? SimEffectKnowledge::ConfirmedNotApplied : SimEffectKnowledge::ConfirmedApplied,
+            rejected ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_SUCCESS},
             true, true, false, static_cast<int32_t>(token)};
         --simRadio_->simPending_;
         ASSERT_TRUE(simModule_->AcceptRadioDeviceResult(reply));

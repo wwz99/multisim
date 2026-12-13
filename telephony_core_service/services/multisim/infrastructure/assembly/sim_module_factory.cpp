@@ -14,9 +14,11 @@
  */
 #include "infrastructure/assembly/sim_module.h"
 #include "infrastructure/compatibility/api/legacy_sim_facade.h"
+#include "role_assignment/primary/primary_execution.h"
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <limits>
 #include <set>
 #include <utility>
@@ -520,22 +522,63 @@ std::optional<SimResourceState> SimModule::ReadPrimaryResourceState() const
 std::optional<SimModule::SimModuleCallLease> SimModule::AdmitPrimaryCall(
     SimPrimaryCallAdmission simPrimaryCallAdmission)
 {
-    std::lock_guard<std::mutex> simModuleAdmissionGuard(simModuleAdmissionMutex_);
-    if (simModuleDrainCompleted_ || simActivePrimaryCallFrameId_ || simNextModuleCallFrameId_ == std::numeric_limits<uint64_t>::max()) {
+    std::unique_lock<std::mutex> admissionLock(simModuleAdmissionMutex_);
+    const bool reconciliation = simPrimaryCallAdmission == SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION;
+    if (simModuleDrainCompleted_ || (!reconciliation && simManualPrimaryReserved_->load(std::memory_order_acquire))) {
+        return std::nullopt;
+    }
+    const bool automaticFrame = simAutomaticPrimaryThread_ && *simAutomaticPrimaryThread_ != std::this_thread::get_id();
+    const bool unframedWork = !simActivePrimaryCallFrameId_ &&
+        simPrimaryCallAdmission == SimPrimaryCallAdmission::MANUAL_MANAGER && HasOutstandingPrimaryWork();
+    if (simAcceptingNewModuleCalls_ && simPrimaryCallAdmission == SimPrimaryCallAdmission::MANUAL_MANAGER &&
+        (automaticFrame || unframedWork) && !WaitForManualPrimaryAdmission(admissionLock)) {
+        return std::nullopt;
+    }
+    if (simModuleDrainCompleted_ || simActivePrimaryCallFrameId_ ||
+        simNextModuleCallFrameId_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
     const bool hasOutstandingPrimaryProjectionReceipt = simAssignmentService_->ReadPrimaryProjectionReceipt().has_value();
-    const bool simIsParameterReconciliation =
-        simPrimaryCallAdmission == SimPrimaryCallAdmission::TRACKED_PARAMETER_RECONCILIATION;
-    if (simIsParameterReconciliation ? !hasOutstandingPrimaryProjectionReceipt :
+    if (reconciliation ? !hasOutstandingPrimaryProjectionReceipt :
         (!simAcceptingNewModuleCalls_ || hasOutstandingPrimaryProjectionReceipt)) {
         return std::nullopt;
     }
     simActivePrimaryCallFrameId_ = simNextModuleCallFrameId_++;
+    if (simPrimaryCallAdmission == SimPrimaryCallAdmission::AUTOMATIC_MANAGER) {
+        simAutomaticPrimaryThread_ = std::this_thread::get_id();
+    }
     if (simModuleDrainVerificationInProgress_) {
         simModuleCallAdmittedDuringDrainVerification_ = true;
     }
     return SimModuleCallLease {shared_from_this(), *simActivePrimaryCallFrameId_, true};
+}
+
+/** @see SimModule::WaitForManualPrimaryAdmission */
+bool SimModule::WaitForManualPrimaryAdmission(std::unique_lock<std::mutex> &admissionLock)
+{
+    simManualPrimaryReserved_->store(true, std::memory_order_release);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(LEGACY_ORDINARY_PRIMARY_WAIT_MS);
+    bool ready = false;
+    while (simAcceptingNewModuleCalls_ && std::chrono::steady_clock::now() < deadline) {
+        if (!simActivePrimaryCallFrameId_ && !HasOutstandingPrimaryWork()) {
+            ready = true;
+            break;
+        }
+        // Frame return and Stop wake immediately. Scheduler-owned reconciliation may finish without a Module frame.
+        const auto nextCheck = simActivePrimaryCallFrameId_ ? deadline :
+            std::min(deadline, std::chrono::steady_clock::now() + std::chrono::milliseconds(25));
+        simPrimaryAdmissionChanged_.wait_until(admissionLock, nextCheck);
+    }
+    // The lock stays held until the manual lease is registered, so background admission cannot overtake this caller.
+    simManualPrimaryReserved_->store(false, std::memory_order_release);
+    return ready;
+}
+
+/** @see SimModule::HasOutstandingPrimaryWork */
+bool SimModule::HasOutstandingPrimaryWork() const
+{
+    const auto effects = simAssignmentService_->ReadPrimaryCloseEffects();
+    return effects.simDevice_ || effects.HasBusinessEffects() || !simRadioPort_.DeviceResourcesDrained();
 }
 
 /** @see SimModule::SetPrimarySlotId */
@@ -547,7 +590,13 @@ int32_t SimModule::SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller)
 /** @see SimModule::SetManagerPrimarySlotId */
 int32_t SimModule::SetManagerPrimarySlotId(int32_t slot, bool isUserSet)
 {
-    return RunPrimarySlotSwitch(slot, std::nullopt, isUserSet);
+    return RunPrimarySlotSwitch(slot, std::nullopt, isUserSet, SimPrimaryCallAdmission::AUTOMATIC_MANAGER);
+}
+
+/** @see SimModule::SetManualManagerPrimarySlotId */
+int32_t SimModule::SetManualManagerPrimarySlotId(int32_t slot)
+{
+    return RunPrimarySlotSwitch(slot, std::nullopt, /* isUserSet = */ true, SimPrimaryCallAdmission::MANUAL_MANAGER);
 }
 
 /** @see SimModule::HasManagerSimCard */
@@ -578,10 +627,14 @@ bool SimModule::IsManagerSimActive(int32_t slot)
 }
 
 /** @see SimModule::RunPrimarySlotSwitch */
-int32_t SimModule::RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet)
+int32_t SimModule::RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
+    SimPrimaryCallAdmission admission)
 {
     if (!simModulePorts_.simPrimaryHost_) { return -1; }
-    const auto call = AdmitPrimaryCall(SimPrimaryCallAdmission::NEW_REQUEST);
+    // Preserve the original Binding across the wait. Assignment compares it against current topology again before effects.
+    const auto original = admission == SimPrimaryCallAdmission::MANUAL_MANAGER ?
+        simTopologyService_.ReadPrimaryTarget({slot}) : std::nullopt;
+    const auto call = AdmitPrimaryCall(admission);
     if (!call) { return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::Unavailable); }
     std::function<bool(SimRequestId, uint64_t)> timeout;
     if (simModulePorts_.simPrimaryWait_) {
@@ -593,8 +646,17 @@ int32_t SimModule::RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCal
     return SimLegacyFacade::SetPrimarySlotId({slot}, caller, isUserSet, *simSlotCatalog_,
         *simModulePorts_.simPrimaryHost_, simTopologyService_, simCompletionPort_,
         [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); },
-        [this](const SimSwitchPrimaryCommand &command) {
-            const auto request = StartLegacyPrimarySwitch(*simAssignmentService_, command);
+        [this, admission, &original](const SimSwitchPrimaryCommand &command) {
+            auto qualifiedCommand = command;
+            if (admission == SimPrimaryCallAdmission::AUTOMATIC_MANAGER) {
+                // The Owner consults this lock-free ingress signal only before a new attempt.
+                qualifiedCommand.simManualAdmissionReserved_ = simManualPrimaryReserved_;
+            }
+            if (admission == SimPrimaryCallAdmission::MANUAL_MANAGER) {
+                qualifiedCommand.simExpectedBinding_ = original && original->simActive_ ?
+                    std::make_optional(original->simBinding_) : std::nullopt;
+            }
+            const auto request = StartLegacyPrimarySwitch(*simAssignmentService_, qualifiedCommand);
             return SimLegacyFacade::PrimaryStart {request, simAssignmentService_->ReadLegacyPrimaryWaitBudget(request)};
         }, timeout);
 }
@@ -858,13 +920,15 @@ SimModule::DrainResult SimModule::StopAcceptingAndDrain()
         }
         if (simAcceptingNewModuleCalls_) {
             simAcceptingNewModuleCalls_ = false;
+            simPrimaryAdmissionChanged_.notify_all();
             simModuleKeepAlive_ = self;
             if (simModulePorts_.simPrimaryWait_) { simAssignmentService_->RequestStopAccepting(); }
             simCardCommandTransport_.SealLocalCommands();
             simTopologyService_.SealDiscovery();
             simTopologyService_.SealReload();
         }
-        if (simActivePrimaryCallFrameId_ || !simActiveOrdinaryModuleCallFrameIds_.empty() || simModuleDrainVerificationInProgress_) {
+        if (simActivePrimaryCallFrameId_ || simManualPrimaryReserved_->load(std::memory_order_acquire) ||
+            !simActiveOrdinaryModuleCallFrameIds_.empty() || simModuleDrainVerificationInProgress_) {
             return DrainResult::CallbacksStillInFlight;
         }
         simModuleDrainVerificationInProgress_ = true;
@@ -901,7 +965,8 @@ SimModule::DrainResult SimModule::ReadCloseStatus(SimPrimaryHostLifecycle::Drain
 {
     // Called with the admission lock. An original frame can both enter and
     // return between observations, leaving the in-flight counters at zero.
-    if (simModuleCallAdmittedDuringDrainVerification_ || simActivePrimaryCallFrameId_ || !simActiveOrdinaryModuleCallFrameIds_.empty() ||
+    if (simModuleCallAdmittedDuringDrainVerification_ || simActivePrimaryCallFrameId_ || simManualPrimaryReserved_->load(std::memory_order_acquire) ||
+        !simActiveOrdinaryModuleCallFrameIds_.empty() ||
         primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::CallbacksStillInFlight) {
         return DrainResult::CallbacksStillInFlight;
     }
@@ -947,11 +1012,15 @@ void SimModule::ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall)
     if (isPrimaryCall) {
         if (simActivePrimaryCallFrameId_ == callFrameId) {
             simActivePrimaryCallFrameId_.reset();
+            simAutomaticPrimaryThread_.reset();
         }
     } else {
         simActiveOrdinaryModuleCallFrameIds_.erase(callFrameId);
     }
     UpdateModuleKeepAlive();
+    if (simManualPrimaryReserved_->load(std::memory_order_acquire)) {
+        simPrimaryAdmissionChanged_.notify_all();
+    }
 }
 
 /**

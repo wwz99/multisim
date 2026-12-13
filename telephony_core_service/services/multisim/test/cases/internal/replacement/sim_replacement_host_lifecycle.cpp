@@ -8,8 +8,10 @@
 #include "infrastructure/assembly/manager_publication.h"
 
 namespace OHOS::Telephony::MultiSim::Test {
+/** @see SimReplacementHostLifecycle::Publish */
 bool SimReplacementHostLifecycle::Publish(const std::shared_ptr<ISimManager> &manager,
-    const std::shared_ptr<ITelRilManager> &ril, CoreServiceSim *core)
+    const std::shared_ptr<ITelRilManager> &ril, CoreServiceSim *core,
+    const std::shared_ptr<ISimManager> &manualIngress)
 {
     std::lock_guard<std::mutex> lock(simMutex_);
     if (simManager_ || !manager || !core) {
@@ -20,7 +22,8 @@ bool SimReplacementHostLifecycle::Publish(const std::shared_ptr<ISimManager> &ma
         simSequence_.reset();
         return false;
     }
-    core->SetSimManager(manager);
+    // The Target may distinguish entry provenance with two adapters retaining the same graph.
+    core->SetSimManager(manualIngress ? manualIngress : manager);
     const auto publication = CoreManagerInnerHostLifecycle::Publish(manager, ril);
     if (publication == 0 || !simSequence_->ConfirmSimPublished(manager)) {
         core->SetSimManager(nullptr);

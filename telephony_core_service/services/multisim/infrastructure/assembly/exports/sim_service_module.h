@@ -217,6 +217,14 @@ public:
      * @return The original Manager result.
      */
     virtual int32_t GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId) = 0;
+    /**
+     * @brief Routes a validated Core manual request to the priority admission path.
+     * @param[in] slot Requested legacy slot.
+     * @return The mapped synchronous Primary result or the legacy unavailable error.
+     * @pre Use a matching private Host SO; Core has already validated the call and handled the preference write.
+     * @note This may wait for an in-flight automatic request; do not invoke from the Radio owner thread.
+     */
+    virtual int32_t SetManualManagerPrimarySlotId(int32_t slot) = 0;
 
 protected:
     /** @brief Constructs the base of an instance created by the SIM shared library. */

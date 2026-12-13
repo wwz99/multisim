@@ -111,6 +111,12 @@ public:
         return simModule_->SetManagerPrimarySlotId(slot, isUserSet);
     }
 
+    /** @brief Routes explicit Core manual admission. @see SimServiceModule::SetManualManagerPrimarySlotId */
+    int32_t SetManualManagerPrimarySlotId(int32_t slot) override
+    {
+        return simModule_->SetManualManagerPrimarySlotId(slot);
+    }
+
     /** @brief Routes device completion for a previously admitted radio step.
      * @see SimServiceModule::AcceptRadioDeviceResult
      */
