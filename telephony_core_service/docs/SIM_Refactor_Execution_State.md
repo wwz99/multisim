@@ -46,12 +46,13 @@ P6.2-T01 仍为 `PRODUCT_GATED`，沿用 P6.1-T01、P6.1-T02 硬前置和 P7.3 �
 ## Linux Primary 替换
 
 真实 Core Primary 调用已接入现有双配置 Host。Target 在原 Factory 和 SO 中复用
-Assignment、Topology、RadioRuntime 和 Store。已定义的写权、分支证据、未决并发
-和原生产品边界见 [Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
+Assignment、Topology、RadioRuntime 和 Store。已定义的写权、分支证据和
+原生产品边界见 [Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
 
 收口轮增加在位未激活、Core 写偏好与业务接纳之间的 Binding 失效、真实 Core 请求在途
-排空与重建后旧票隔离的替换级覆盖。自动 C1 与用户 B 的同域接纳仍待裁决，
-Target 的 C1 卡状态和缓存收尾仍待闭环。Linux Primary 里程碑保持待完成。
+排空与重建后旧票隔离的替换级覆盖。同域冲突已裁决为手动优先、已发令的无线操作不抢占。
+Target 有限等待、释放后重新校验与回归尚未交付；C1 卡状态和缓存收尾仍待闭环。
+Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legacy。
 [实际收口范围及裁决](SIM_Linux_Primary_Replacement.md#primary-concurrent-admission)
 
 ## B. 已完成
