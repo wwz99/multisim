@@ -125,9 +125,10 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 | --- | --- |
 | 2E · 账户 | P1.3 已有 CD-01/CD-02、常规双端 Oracle 和原票隔离。P1.2 与 P1.4 分别复用发现/Reload、号码回退/CD-03 样板。可先做窄取证，实施分别等 P1.2 的查询及失效契约、P1.3 的 P1.1-T02、P1.4 的 P2.6-T02。 |
 | 2F · 卡态与安全 | P2.1-T01 Card 组件通过独立复审。P2.3、P2.5 和 P4.3 可复用原 Session、同 raw 换代及输出意图准备 T1/T2，正式实施沿原硬前置。 [阶段准入](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission) |
+| 2026-12-13 实现核对 | P3.2-T01、P3.3-T01、P3.4-T02、P3.5-T01/T02 的 Host 实现已存在，只补产品证据或复核前置；P3.1-T01、P3.2-T02、P3.3-T02、P3.4-T01、P2.5-T01、P2.6-T01/T02 部分实现；ADN（P2.5-T02 → P2.6-T01 → P4.1）未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) · [可领取任务视图](SIM_Claimable_Tasks.md) |
 | 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
 
-P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由台账指定维护人协调。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
+P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由台账登记的维护角色评审，具体人员待项目负责人指定（`shared_file_governance`）。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
 
 <a id="ai-task-prompt"></a>
 
@@ -146,8 +147,8 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
 2. 按 development_guide.status_definitions 解释 status，核对可用的 stage_status 和
    claim_notes。逐项读取 depends_on 中前置任务的阶段、契约和证据。
    parallel_candidates 和 successors 用于分工。同时核对顶层
-   shared_file_ownership、其他人的未提交改动和适用 product_gate。开工前先报告任务号、
-   选择的阶段、前置证据或缺口、拟改文件和共享维护人。继续最早尚未闭合且当前允许的阶段：
+   shared_file_ownership（paths、maintainer_role、reviewer_role）、其他人的未提交改动和适用 product_gate。
+   开工前先报告任务号、选择的阶段、前置证据或缺口、拟改文件和共享维护角色。继续最早尚未闭合且当前允许的阶段：
    T1 定向只读取证，T2 刻画行为和建回归，T3 在硬前置、契约及测试证据齐备后实现，
    T4 交独立审查人。仅在本卡明确允许时提前做可分离的取证或测试，记录其余阻塞。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、

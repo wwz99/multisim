@@ -206,8 +206,9 @@ Host 已支持实库编译和跨 SO 测试，原生 OpenHarmony SO、产品 ABI/
 [私有接口](../services/multisim/infrastructure/assembly/exports/sim_service_module.h) · [执行状态](SIM_Refactor_Execution_State.md#current-status)
 
 Linux 替换设计采用同一份真实 CoreServiceSim/CMI 消费源码和两个独立 GN 配置。
-Legacy 复用生产源码闭包，Target 由宿主 Manager 兼容适配进入常驻 SO。
-业务增量继续按原 Owner 实现，宿主适配与产品接线由相应集成人负责。
+Legacy 复用生产源码闭包，Target 经测试树中的 Linux Host Manager 适配器（`TargetImsManager`）进入常驻 SO。
+该适配器和 Host 端口只用于 Linux 验证，不是产品适配；正式 `ISimManager` 生产适配器、原生 SO 装载和 ABI/CFI 归 P6.2-T01、P6.3-T02。
+业务增量继续按原 Owner 实现。
 [生产宿主集成设计](reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
 [CMI IMS 读取替换入口](SIM_Test_Engineering_Developer_Guide.md#linux-ims-replacement)
 
