@@ -90,6 +90,12 @@ def configure(target, specs, result, evidence, batch, resolve_only):
         source = spec.get('source')
         module = spec.get('module')
         bp = target.BreakpointCreateByName(symbol, module) if module else target.BreakpointCreateByName(symbol)
+        if not bp.GetNumLocations():
+            # LLDB's name index misses functions whose mangled name carries an ABI tag, such as any
+            # function returning std::string ("[abi:cxx11]"); match the same qualified name with the tag.
+            target.BreakpointDelete(bp.GetID())
+            pattern = '^' + re.escape(symbol) + r'(\[abi:[^]]+\])*(\(|$)'
+            bp = target.BreakpointCreateByRegex(pattern, module) if module else target.BreakpointCreateByRegex(pattern)
         matches = []
         for location in bp:
             address = location.GetAddress()
