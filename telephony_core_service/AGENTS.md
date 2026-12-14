@@ -50,9 +50,9 @@
 
 适用于 `services/multisim/` 的业务迁移和维护。操作方法见[开发指导 §业务入口](docs/SIM_Development_Guide.md#business-entry)和[测试工程指导 §跨 SO 调试](docs/SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)。
 
-- 业务条件、状态转换、角色选择、Binding 资格、持久化顺序、失败补偿和结果提交 MUST 归对应业务 Owner。Assembly（`SimModule`、Factory、SO 私有接口）只负责装配、注入、转发、调用租约、宿主生命周期、资源接纳协调和关闭排空，禁止新增业务判断。
-- 新业务 MUST 先复用已有入口、Owner 和 Request/Completion、ResourceBarrier、Stop/Drain 机制。只有确需跨 SO 的新入口才扩展 `SimServiceModule`。修改公开 API、IPC、IDL、广播或 `ISimManager` 虚表须单独授权。
-- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并经登记的维护角色评审。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
+- 业务条件、状态转换、角色选择、Binding 资格、持久化顺序、失败补偿和结果提交 MUST 归对应业务 Owner。Assembly（`SimModule`、Factory、SO 私有接口）只负责装配、注入、转发、调用租约、宿主生命周期、资源接纳协调和关闭排空，禁止新增业务判断。Adapter 禁止代行业务 Owner 的领域策略。
+- 新业务 MUST 先复用已有入口、Owner 和 Request/Completion、ResourceBarrier、Stop/Drain 机制，禁止另建业务对象图或资源管理机制，禁止无实际资源冲突依据的全局串行化。只有确需跨 SO 的新入口才扩展 `SimServiceModule`。修改公开 API、IPC、IDL、广播或 `ISimManager` 虚表须单独授权。
+- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并经登记的维护角色评审。核心多卡架构契约变更 MUST 遵循既有共享代码维护和架构评审流程。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
 - 交接基线之后，正常 Target 修改由结构规则、测试和评审保护，禁止为业务修改新增源码演进回放或哈希冻结清单。[历史证据、架构规则和负控](services/multisim/test/cases/architecture/README.md)、Legacy 基准和 Oracle 批准差异只能经架构评审修改，禁止通过修改门禁、放宽 Oracle 或修改 Legacy 掩盖违规。
 - 业务开发中发现公共框架缺陷时，MUST 先给出最小复现、证据和归属判断，交维护角色裁决，禁止在业务任务中自行重构公共机制。
 
@@ -60,18 +60,26 @@
 
 - 优先使用真实生产入口与实现。Fake/Mock 只隔离外部依赖。测试辅助代码放在测试工程，生产接口按业务职责设计。
 - 涉及并发或生命周期时验证异常、在途任务和最终释放。执行与改动相称的构建、回归及可用的内存、泄漏、未定义行为或竞态检查。
+- MultiSIM 修改涉及卡数量、拓扑、业务身份、激活容量、角色候选或设备资源时，MUST 执行适用的多卡参数化测试和工程门禁。按影响覆盖超过四个端点、超过两个 eSIM 端点、稀疏 `simId` 和槽号、配置与激活数量不同、动态角色候选集、Radio 协议成员与卡数量解耦、会话换代及旧回执隔离。缺失的专项测试和门禁由对应任务补齐。
 - 区分 Host、原生平台、真机和产品环境。记录实际证据及未执行项。
 
 ## 5. SIM 多卡重构专项约束
 
 MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改范围是 `services/multisim/`。目标是用新的 MultiSIM 架构替换 `services/sim/`，保持 Legacy 已定义的对外业务行为，使职责、写权和依赖可核查。重构范围限于 SIM 替换及必要的部件内集成。分别确认 Legacy 生产实现、Target 设计及实现、Host 证据、产品接入和写权迁移。
 
+演进目标是在设备能力和产品策略允许时支持 2pSIM + 2eSIM 全部激活，并可扩展到 2pSIM + NeSIM 的配置与激活，无需随卡数量或激活容量增加而重构通用架构。
+
 ### 5.1 业务职责和架构不变量
 
 - 一级源码目录固定为 `account`、`role_assignment`、`card`、`device`、`infrastructure`，职责见[架构快速指南](docs/SIM_Architecture_Quick_Guide.md)。`test/` 和 `tools/` 为工程支撑。禁止按 Domain、Application 等理论层替换业务一级目录。
-- 每类业务事实只有一个 Owner。Account、Binding、Card Session、Role、Device Resource 各守其边界。稀疏 `simId` 合法，禁止按稠密数组或下标推导身份。
+- Target 通用生产代码禁止固化 pSIM/eSIM 数量、激活数量及其上限或特定槽号。产品限制须有明确的产品配置、设备能力或已批准的兼容契约依据。
+- 已配置身份集、当前激活身份集和设备资源 MUST 分别建模。禁止在配置数、激活数、合法 Slot/Port 集合、最大激活容量、Modem 数、Radio 资源数和设备协议成员数之间作隐式推导。槽位合法性按设备和产品定义的合法槽位集合判断，禁止用配置数判界。
+- 每类业务事实只有一个 Owner。Account、Binding、Card Session、Role、Device Resource 各守其边界，禁止多处维护激活容量或设备资源事实。
+- 激活资格、容量及合法组合 MUST 统一依据设备能力和产品策略确定。并发激活时，资源校验与接纳须保持原子性，禁止仅凭事先查询的剩余容量放行。契约未明时按既有架构裁决流程处理，禁止自行假定。
+- 区分 eSIM Profile、Port、Account、Binding、Slot、`simId` 和 Card Session，禁止按槽号或标签推断 eSIM 类型。`simId` 和合法槽号均可稀疏，禁止按稠密数组或下标推导身份。
 - 跨业务只用窄契约。Store、Adapter、Request 和 Infrastructure 禁止成为第二写者。Request 提供关联和完成机制，Assembly 负责装配，业务调度和规则由对应 Owner 负责。
-- 迟到结果只结清原责任，禁止污染新账户、新 Binding 或后继请求。确认真实设备结束前禁止释放资源或承诺安全重试。Core 持有共享 RIL，SIM 不复制或擅自停止宿主资源。
+- 异步回执 MUST 关联原请求，由 Owner 核验原业务身份和会话代次。迟到结果及因换卡、Profile 切换或会话换代失效的回执只结清原责任，禁止污染新账户、新 Binding、新会话或后继请求。
+- 确认真实设备结束前禁止释放资源或承诺安全重试。Core 持有共享 RIL，SIM 不复制或擅自停止宿主资源。
 
 ### 5.2 Legacy 与 Target
 
@@ -90,10 +98,10 @@ MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改�
 
 ## 6. SIM 重构开发和迁移
 
-- 优先复用 Account、Assignment、Session、ResourceBarrier、Request 和现有关闭机制。新增能力明确唯一写者和实际写入位置。
+- 按第 3 节复用公共机制，优先复用 Account、Assignment 和 Session。新增能力明确唯一写者和实际写入位置。
 - 生产迁移须覆盖初始化、重载、后台任务、恢复、厂商入口及查询回写。Legacy 与 Target 禁止同一业务事实双写、同一设备命令双发或同时负责重试。
 - 分开记录架构设计、Host 实现、生产接入、写权切换和产品验收。仅以实际证据报告产品能力完成情况。
-- eSIM、vSIM、通信共享和多端点按实际协议、资源与事实归属设计，禁止机械复制 SIM 状态机。
+- eSIM、vSIM、通信共享和多端点按实际协议、资源与事实归属设计，禁止机械复制 SIM 状态机、为新增 eSIM 复制业务流程或为单张卡新增公共状态机。
 
 ## 7. 文档与 OpenHarmony 交付
 
