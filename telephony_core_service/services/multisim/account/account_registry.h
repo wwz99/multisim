@@ -121,6 +121,18 @@ public:
      */
     std::optional<SimAccountRecord> Read(SimSubscriptionId subscription) const;
     /**
+     * @brief Returns value copies of every accepted account.
+     * @return Accounts ordered by stable subscription identity; empty when none exist.
+     */
+    std::vector<SimAccountRecord> ReadAll() const;
+    /**
+     * @brief Clears every accepted account without touching reload protection tickets.
+     *
+     * Used by the legacy ForgetAllData full-clear boundary. It drops the account
+     * rows only; binding and store deletion remain the caller's responsibility.
+     */
+    void Clear();
+    /**
      * @brief Finds the subscription whose stable identity matches @p iccid.
      * @param[in] iccid Nonempty provider identity to match.
      * @return The unique subscription, or nullopt when no accepted row matches.

@@ -1,0 +1,69 @@
+structure: PASS {"files": 109, "includes": 195, "targets": 25}
+language: PASS {"files": 109, "forbidden_categories": ["RTTI", "exception API", "exception syntax"]}
+migration: PASS (73 original files; original token order preserved, with authorized C0 Assignment additions)
+layout revision: PASS (88 files; mapped layout preserved, with authorized C0 Assignment additions)
+directory migration: PASS (91 inputs; 90 module destinations; 1 canonical document; non-C0 mapped C++/GN bytes exact; authorized C0 additions only)
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 37.991s
+
+OK
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 8.085s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.005s
+
+OK
+open/closed declarations: PASS (enum/type assertions; 5 compiler negative controls; not product ABI)
+syntax: PASS (109 independent units and one combined header TU)
+PASS binding ABA/assembly, independent projections/field reload, discovery replacement, activation cleanup ownership
+topology: PASS (pure rules only)
+resource: PASS (pure rules only)
+assignment / completion / Profile protocol scenarios passed
+assignment: PASS (pure rules only)
+resource / factory publication scenarios passed
+runtime_protocol: PASS (pure rules only)
+Done. Made 27 targets from 4 files in 6ms
+ninja: Entering directory `/tmp/sim-architecture-u_xy16s0/architecture/gn'
+[1/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/role_assignment/assignment_store_adapter.cpp
+[2/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/role_assignment/assignment_aggregate.cpp
+[3/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp
+[4/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/role_assignment/primary/primary_switch_plan.cpp
+[5/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/api/legacy_account_entry.cpp
+[6/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/role_assignment/assignment_service.cpp
+[7/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/api/legacy_primary_entry.cpp
+[8/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/api/legacy_sim_facade.cpp
+[9/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp
+[10/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/events/legacy_output_adapter.cpp
+[11/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp
+[12/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/compatibility/events/legacy_completion.cpp
+[13/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/records/iccid_records_runtime.cpp
+[14/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/esim/local_card_requests.cpp
+[15/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/request/runtime_operation_store.cpp
+[16/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/runtime/card_observation_runtime.cpp
+[17/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/security/pin_unlock_runtime.cpp
+[18/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/records/ef_records_runtime.cpp
+[19/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/runtime/card_command_transport.cpp
+[20/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/records/load_session.cpp
+[21/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/runtime/card_runtime.cpp
+[22/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/device/resource/resource_barrier.cpp
+[23/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/runtime/msisdn_runtime.cpp
+[24/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/infrastructure/assembly/slot_catalog.cpp
+[25/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/card/state/session_registry.cpp
+[26/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/account_store_adapter.cpp
+[27/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp
+[28/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/activation/activate_sim_use_case.cpp
+[29/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/number/show_number_query.cpp
+[30/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/number/set_show_number_use_case.cpp
+[31/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/binding_index.cpp
+[32/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/topology_metadata.cpp
+[33/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/activation/activation_progress.cpp
+[34/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/account_registry.cpp
+[35/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/number/show_number_plan.cpp
+[36/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/topology_service.cpp
+[37/37] CXX ../../../../home/wwz/coreService/multisim/telephony_core_service/services/multisim/account/discovery/discovery_observation_ledger.cpp
+GN: PASS (all skeleton objects; no production link or startup)

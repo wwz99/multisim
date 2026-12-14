@@ -290,6 +290,37 @@ SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const
         (binding && !simBindingIndex_.StillMatches(*binding))) {
         return {SimAccountMetadataResult::Conflict};
     }
+    // CD-05 写后错误原子化：先按写者捕获的字段版本做只读预检，任何一视图在
+    // Provider I/O 窗口后缺失或版本已变，都整体拒绝，不在 Current 上留下半写。
+    // 这里只比版本相等（不含 MAX 耗尽边界）：即使命中 MAX，后续 Accept* 在失败
+    // 路径同样不落任何值，且幂等值分支本就不需要推进版本，因此不会产生半写。
+    const auto fieldRevisionMatches = [&](const SimAccountProjection &now, const SimAccountProjection &captured) {
+        switch (field) {
+            case SimAccountMetadataField::DisplayName:
+                return now.simRevisions_.simName_ == captured.simRevisions_.simName_;
+            case SimAccountMetadataField::DisplayNumber:
+                return now.simRevisions_.simNumber_ == captured.simRevisions_.simNumber_;
+            case SimAccountMetadataField::Label:
+                return now.simRevisions_.simLabel_ == captured.simRevisions_.simLabel_;
+            case SimAccountMetadataField::ImsPreference:
+                return now.simRevisions_.simImsPreference_ == captured.simRevisions_.simImsPreference_;
+        }
+        return false;
+    };
+    const auto *currentNow = current->simCurrent_ ? &*current->simCurrent_ : nullptr;
+    const auto *historicalNow = current->simHistorical_ ? &*current->simHistorical_ : nullptr;
+    const bool currentProjectable = !original.simCurrent_ ||
+        (currentNow && fieldRevisionMatches(*currentNow, *original.simCurrent_));
+    const bool historicalProjectable = !original.simHistorical_ ||
+        (historicalNow && fieldRevisionMatches(*historicalNow, *original.simHistorical_));
+    if (!currentProjectable || !historicalProjectable) {
+        return {SimAccountMetadataResult::Conflict};
+    }
+    if (!original.simHistorical_ &&
+        (field == SimAccountMetadataField::DisplayName || field == SimAccountMetadataField::DisplayNumber)) {
+        return {SimAccountMetadataResult::HistoricalMissing};
+    }
+    // 两视图均仍匹配写者捕获；在同一提交锁内落值并建立 reload 保护。
     MetadataWriteResult acceptance {SimAccountMetadataResult::Success};
     const auto apply = [&](SimAccountReadView view, const std::optional<SimAccountProjection> &projection) {
         if (!projection) { return true; }
@@ -330,9 +361,6 @@ SimTopologyService::MetadataWriteResult SimTopologyService::AcceptMetadata(const
     acceptance.simHistoricalAccepted_ = original.simHistorical_ && historicalAccepted;
     if (!currentAccepted || !historicalAccepted) {
         acceptance.simAcceptance_ = SimAccountMetadataResult::Conflict;
-    } else if (!original.simHistorical_ &&
-        (field == SimAccountMetadataField::DisplayName || field == SimAccountMetadataField::DisplayNumber)) {
-        acceptance.simAcceptance_ = SimAccountMetadataResult::HistoricalMissing;
     }
     return acceptance;
 }

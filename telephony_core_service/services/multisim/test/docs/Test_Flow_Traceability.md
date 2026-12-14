@@ -4,8 +4,8 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 43 |
-| `object_graph_integration` | 128 |
+| `component_integration` | 58 |
+| `object_graph_integration` | 129 |
 | `production_function_unit` | 1 |
 | `service_integration` | 116 |
 
@@ -13,685 +13,685 @@
 
 ### `AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5562) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5562) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Field And Row Isolation While Original Write Is In Flight。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent account") | EXPECT_EQ(module->ReadAccount({40})->legacyLabel, 8) | EXPECT_EQ(provider->Writes().size(), independent ? 3u : 2u)
 - 边界　真实产品数据库、权限和通知交付
-- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461)
+- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496)
 
 ### `AF2AccountMetadata.LegacyFieldContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5433) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5433) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Legacy Field Contract。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(*account->legacyLabel, 3) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 5u) | EXPECT_EQ(provider->Writes().size(), 7u)
 - 边界　真实产品数据库、权限和通知交付
-- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461)
+- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496)
 
 ### `AF2AccountMetadata.LiveDualSimMetadataAndFourRoles`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5346) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5346) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Live Dual Sim Metadata And Four Roles。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(historical->legacyLabel, account.legacyLabel) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 8u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 - 边界　真实产品数据库、权限和通知交付
-- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461)
+- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496)
 
 ### `AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5506) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5506) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Permission And Historical Identity Without Binding。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　ASSERT_EQ(provider->Writes().size(), 1u) | EXPECT_EQ(provider->Writes()[0].simOperation_.subscription.legacySimId, 41) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 - 边界　真实产品数据库、权限和通知交付
-- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461)
+- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496)
 
 ### `AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5664) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5664) · [`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Replacement Does Not Receive The Original Slot Write。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetShowName → SimLegacyFacade::SetShowName → SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_TRUE(module->ReadAccount({41}, SimAccountReadView::Historical)->displayName.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(provider->Writes().size(), 1u)
 - 边界　真实产品数据库、权限和通知交付
-- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L461)
+- 断点　[`SimModule::SetShowName`](../../infrastructure/assembly/sim_module_factory.cpp#L496)
 
 ### `AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5616) · [`SimModule::SetSimLabelIndexByIccId`](../../infrastructure/assembly/sim_module_factory.cpp#L481) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5616) · [`SimModule::SetSimLabelIndexByIccId`](../../infrastructure/assembly/sim_module_factory.cpp#L516) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户显示名称及标签 / Unknown Requires Exact Original Evidence After Stop。受控账户和资料 Provider 反馈
 - 生产路径　SimModule::SetSimLabelIndexByIccId → SimLegacyFacade::SetSimLabelIndexByIccId → SimTopologyService::SetSimLabel → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(module->ReadAccount({41})->displayName, u"independent") | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(provider->Writes().size(), 2u)
 - 边界　真实产品数据库、权限和通知交付
-- 断点　[`SimModule::SetSimLabelIndexByIccId`](../../infrastructure/assembly/sim_module_factory.cpp#L481)
+- 断点　[`SimModule::SetSimLabelIndexByIccId`](../../infrastructure/assembly/sim_module_factory.cpp#L516)
 
 ### `AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7261) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7304) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Mixed Graph Drains Original Owners Before Conflicting Rebuild。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::ReloadAccounts → SimModule::StartPrimarySwitch → SimModule::AcceptIccidIoEvidence → SimModule::RefreshIccid
 - 替身　FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　ASSERT_TRUE(newRecords) | EXPECT_EQ(newRecords->decimal, kRaw0) | EXPECT_EQ(current->ReadAssignment().lastPrimary, SimSlotId {0})
 - 边界　真实共享硬件、Provider 与重建上层接线
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2CardComposition.OriginalPinCompletionDuringCloseInvalidatesFirstReceipt`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3807) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3807) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Original Pin Completion During Close Invalidates First Receipt。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u) | EXPECT_EQ(fixture.simHost_->simResults_.front().simCallback_, 31u) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u)
 - 边界　真实共享硬件、Provider 与重建上层接线
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3710) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3710) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Pin And Ef Use Shared Resource And Original Request Namespace。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptPinIoEvidence → SimModule::RefreshIccid → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadLockState(*locked), SimCardLockState::NotReady) | ASSERT_EQ(iccid->simCommands_.size(), 2u) | EXPECT_TRUE(module->FindBinding({1}))
 - 边界　真实共享硬件、Provider 与重建上层接线
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2CardComposition.RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3864) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3864) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L944) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Rebuild Requires Predecessor Proof And Rejects Its Old Ef Evidence。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_FALSE(current->ReadIccidRecords(*currentSession)) | EXPECT_FALSE(current->FindBinding({1})) | EXPECT_TRUE(current->FindBinding({1}))
 - 边界　真实共享硬件、Provider 与重建上层接线
-- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909)
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L944)
 
 ### `AF2CardComposition.StopSeparatesPinDeviceAndIccidStoreEffects`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3762) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3762) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡侧跨操作资源与装配生命周期 / Stop Separates Pin Device And Iccid Store Effects。受控 Card/Radio/Store 边界的未结请求
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptIccidIoEvidence → SimModule::StopAcceptingAndDrain → SimModule::AcceptPinIoEvidence → SimModule::ReconcileDiscovery
 - 替身　FakePinIoPort → SimPinIoPort；FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_FALSE(module->FindBinding({0})) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u)
 - 边界　真实共享硬件、Provider 与重建上层接线
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4704) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4704) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Authorization Precedes Missing Card And Missing Binding。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_FALSE(f.simLive_.simModule_->FindBinding({1})) | EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.CompletedParameterFailurePreservesLegacyResultAndKnownDisposition`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4803) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4803) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Completed Parameter Failure Preserves Legacy Result And Known Disposition。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().defaultData, SimSubscriptionId {41}) | EXPECT_FALSE(f.simLive_.simModule_->ReadDataParameterReceipt()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4581) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4581) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Live Dual Sim Set Default Data Through Legacy Entry。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u) | EXPECT_TRUE(f.simLive_.simInput_.simCompletion_->simResults_.empty()) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.PrimaryAndDataRejectCompetingSharedWriteInBothOrders`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4748) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4748) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Primary And Data Reject Competing Shared Write In Both Orders。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadAssignment().defaultData, SimSubscriptionId {primaryFirst ? 40 : 41}) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.RepeatedSelectionAndMoveBackEachPublish`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4670) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4670) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Repeated Selection And Move Back Each Publish。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(input.simParameters_->simWrites_, (std::vector<std::pair<std::string, std::string>> { {kData, "1"}, {kData, "1"}, {kData, "0"}})) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 3u) | EXPECT_EQ(f.simLive_.simModule_->ReadAssignment().defaultData, SimSubscriptionId {40})
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.ReplacementDuringOriginalWritePreventsProjectionToNewBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4894) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4894) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Replacement During Original Write Prevents Projection To New Binding。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_FALSE(module->ReadDataParameterReceipt()) | EXPECT_EQ(module->ReadAssignment().defaultData, replacement->subscription)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.StopWaitsForParameterAndAccountNotification`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4938) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4938) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Stop Waits For Parameter And Account Notification。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_TRUE(receipt) | EXPECT_FALSE(module->ReconcileDataParameter(receipt->operation)) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Data.UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4837) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4837) · [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Data 与共享写集 / Unknown Retains Shared Write Until Original Evidence After Stop。受控双槽拓扑及参数结果
 - 生产路径　SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimTopologyService::ReadPrimaryTarget → SetLegacyDefaultData → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDataParameter
 - 替身　FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(parameters.simWrites_.size(), 1u) | EXPECT_EQ(module->ReadAssignment().defaultData, returned ? std::optional<SimSubscriptionId>(SimSubscriptionId {41}) : std::nullopt) | EXPECT_EQ(f.simHost_->simAccountsChanged_, returned ? 1u : 0u)
 - 边界　产品权限、系统参数及广播交付
-- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563)
+- 断点　[`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598)
 
 ### `AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L919) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L919) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Application Precedes Identity And Stale Promotion Cannot Create Binding。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.simModule_->FindBinding({1})->subscription, SimSubscriptionId {41}) | EXPECT_EQ(f.store->simWrites_, 1u)
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.CompleteColumnEvidenceStillNeedsOriginalSubscriptionAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1705) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1705) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Complete Column Evidence Still Needs Original Subscription After Stop。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.simModule_->FindBinding({1})->subscription, SimSubscriptionId {41}) | EXPECT_EQ(f.store->simWrites_, 1u)
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1743) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1743) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Known Card Reinsert Keeps Identity And Rejects Duplicate And Old Source。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simModule_->FindBinding({1})->subscription.legacySimId, 77) | EXPECT_EQ(f.store->simWrites_, 2u) | EXPECT_FALSE(f.store->simLastPlan_->roleFields.includeInStorage)
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2078) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2078) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Live Bindings Feed Existing C0 And Stale Target Cannot Advance。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simInput_.simParameters_->simWrites_.size(), before + 1) | EXPECT_FALSE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.simInput_.simCompletion_->simResults_, (std::vector<int32_t> {0, -1}))
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1668) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1668) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Live Card Discovery Creates Account And Binding。空账户图，槽 1 的 USIM 上传已确认 ICCID，Store 分配稀疏订阅 41
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery → SimAssignmentService::AcceptDiscoveredRoleProjection → SimBindingIndex::PrepareBinding → SimAccountRegistry::PublishDiscovery → SimBindingIndex::PublishBinding
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　Store 插入一次，生产当前/历史 Account 与 Binding 指向 41，角色回执完成，Drain 成功
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L251)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L252)
 
 ### `AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2000) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2000) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Lost Role Receipt Is Re Read Without Replaying Publish Or Write。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingAccountRolePlanningPort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）
 - 断言　EXPECT_EQ(f.simAccountStore_.simWrites_, 1u) | EXPECT_EQ(f.topology.FindBinding({1})->bindingRevision, receipt.simPublished_->bindingRevision) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
 - 边界　直接装配的服务与故障注入回执；SimModule、真实 Provider
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2035) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2035) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Reconcile Uses Original Confirmed Store Proof After Role Deferral。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingAccountRolePlanningPort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）
 - 断言　EXPECT_EQ(f.simAccountStore_.simWrites_, 1u) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.topology.ReadDiscoveryReceipt(original))
 - 边界　直接装配的服务与故障注入回执；SimModule、真实 Provider
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `AF2Discovery.SameSlotOriginalsRecoverIndependentlyInBothResultOrders`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1837) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1837) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Same Slot Originals Recover Independently In Both Result Orders。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(oldRoles->call == first.call) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u) | EXPECT_EQ(f.store->simWrites_, 2u)
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.StopBeforeSendGrantSealsNewWork`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1932) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1932) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Stop Before Send Grant Seals New Work。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.store->simWrites_, 0u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.simModule_->FindBinding({1}))
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.StopWhileWriteExecutesWaitsForRealReturnAndAllowsOriginalDisposition`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1960) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1960) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Stop While Write Executes Waits For Real Return And Allows Original Disposition。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.simModule_->FindBinding({1})) | EXPECT_EQ(f.store->simWrites_, 1u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u)
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.UnreturnedMatchKeepsOriginalAndNeverAuthorizesWrite`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1898) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1898) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Unreturned Match Keeps Original And Never Authorizes Write。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.store->simWrites_, 0u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u) | EXPECT_FALSE(f.simModule_->FindBinding({1}))
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Discovery.WrongProofAndPartialEvidenceKeepOriginalUntilAllColumnsAreProven`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1786) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1786) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户发现及原回执核销 / Wrong Proof And Partial Evidence Keep Original Until All Columns Are Proven。受控卡应用代次、可信 ICCID 和发现回执
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simModule_->ReadDiscoveryReceipt(original.call)) | EXPECT_EQ(f.store->simWrites_, 1u) | EXPECT_EQ(f.simModule_->PendingDiscoveryRoles(), 0u)
 - 边界　EF 读卡、真实 Provider 与产品观察接线
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1092) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1092) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　EF Records 隔离与加载 / Original Route Revision Gates Read Binary And Gid1 Failure Clears Its Field。受控卡应用、EF 命令和带路由代次的回复
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadGid1 → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptGid1IoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadGid1Records(*session), "ABc0") | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.store->simWrites_, 0u)
 - 边界　真实 EF 传输和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1010) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1010) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　EF Records 隔离与加载 / Refresh Iccid Leaves Same Card Gid1 And Neighbour In Flight。受控卡应用、EF 命令和带路由代次的回复
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_FALSE(module->ReadGid1Records(*current)) | EXPECT_TRUE(module->ReadIccidRecords(*current)) | EXPECT_TRUE(module->ReadIccidRecords(*neighbour))
 - 边界　真实 EF 传输和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1478) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1478) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Conflicting Identity In One Application Cannot Replace Records Or Binding。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1517) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1517) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Contradictory Early Reply Keeps Original Device Responsibility。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.FailedAndMalformedRepliesCannotCreateBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1232) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1232) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Failed And Malformed Replies Cannot Create Binding。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1394) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1394) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Fresh Read Can Discover After Prior Match Releases Same Identity。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_FALSE(module->FindBinding({1})) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.InlineRepliesRetainEachOriginalIoStep`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1198) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1198) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Inline Replies Retain Each Original Io Step。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(fixture.simIo_->simCommands_[1].first.step.request, *request) | EXPECT_TRUE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.LateProofAfterUnknownReadClosesResourceWithoutPublishing`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1596) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1596) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Late Proof After Unknown Read Closes Resource Without Publishing。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.PaddedEfRetainsIdentityAlreadyReadFromCardState`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1441) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1441) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Padded Ef Retains Identity Already Read From Card State。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L861)
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp#L896)
 
 ### `AF2Iccid.PreIdentityApplicationReadsRawEfAndDiscoversOneAccount`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1139) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1139) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Pre Identity Application Reads Raw Ef And Discovers One Account。只观察卡应用，不提供可信 ICCID；交付两阶段 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　校验 GET RESPONSE/READ BINARY 的原请求关联、解码 ICCID、生产 Records 与 Binding、一次 Store 写入
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
 
 ### `AF2Iccid.RefreshAfterGetResponseHandoffPreventsOldReadBinary`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1322) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1322) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Refresh After Get Response Handoff Prevents Old Read Binary。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.RefreshRejectsOldReadAndLeavesNeighbourRunning`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1276) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1276) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Refresh Rejects Old Read And Leaves Neighbour Running。两个独立卡应用会话各接收 GET RESPONSE，刷新槽 1 后交付原 READ BINARY
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit ⇢ 刷新使用 SimModule::RefreshIccid → SimEfRecordsRuntime::Refresh → SimLoadSession::InvalidateAffectedReadMembers ⇢ 原/邻槽/重载回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　旧回执不发布 Records/Binding，邻槽完成，槽 1 重载后建立 Binding，Store 共写两次，Drain 完成
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
 
 ### `AF2Iccid.RefreshRevokesOriginalProviderMatchBeforeItsWrite`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1353) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1353) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Refresh Revokes Original Provider Match Before Its Write。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.ReplacedApplicationCannotPublishOldIdentity`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1554) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1554) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Replaced Application Cannot Publish Old Identity。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadIccidRecords(*replaced)->decimal, "8900000000000000002") | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Iccid.StopRetainsOriginalGetResponseAndRejectsContinuation`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1638) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L1638) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 会话、加载与账户发现 / Stop Retains Original Get Response And Rejects Continuation。受控应用代次及 EF 命令证据
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 - 边界　真实 ICCID EF 传输、外部卡状态源和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6038) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6038) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Confirmed Write After Replacement Keeps Raw Return Without Advancing Versions。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u) | EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5874) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5874) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Field Isolation And Stop During Original Write。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(provider->Writes().size(), independent ? 4u : 2u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, independent ? 2u : 0u)
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2ImsPreference.LegacyProviderContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5774) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5774) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Legacy Provider Contract。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(std::get<int32_t>(writes[3].simValue_), 123) | EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 3u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5705) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5705) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Live Dual Sim Saves And Queries Provider Preference。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_TRUE(f.simHost_->simCalls_.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5837) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5837) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Missing Binding Does Not Address Empty Iccid。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　ASSERT_FALSE(module->FindBinding({0})) | EXPECT_TRUE(provider->Writes().empty())
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5930) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5930) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Replacement During Query Keeps Original Iccid And Open Call。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(running.get(), std::make_pair(0, 23)) | EXPECT_EQ(provider->Reads(), (std::vector<std::string> {kRaw1, replacementIccid})) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5988) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5988) · [`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMS 偏好读写 / Unknown Keeps The Exact Original Write Until Evidence After Stop。受控账户绑定及 Provider 反馈
 - 生产路径　SimModule::SaveImsSwitch → SimLegacyFacade::SaveImsSwitch → SimTopologyService::SaveImsPreference → SimTopologyService::UpdateMetadata ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
 - 替身　FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　EXPECT_EQ(module->ReadAccount({41})->fields.imsPreference, 0u) | EXPECT_EQ(module->ReadAccount({56})->fields.imsPreference, 0u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　IMS 服务和真实产品 Provider
-- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L443)
+- 断点　[`SimModule::SaveImsSwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L478)
 
 ### `AF2Imsi.ImsiRecordsValueContract`
 
-[测试源码](../cases/target/card/records/imsi_records_test.cpp#L89) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L89) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Imsi Records Value Contract。USIM 卡应用会话收到多组 IMSI EF，命令由 FakeEfIoPort 原样记录
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeImsi → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 - 断言　IMSI/MCC/MNC 读取正确，ICCID/GID1 通道拒绝 IMSI 回执，无 Account 发现和 Binding
 - 边界　真实 SIM EF、产品消息交付
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) → [`SimEfRecordsRuntime::Load`](../../card/records/ef_records_runtime.cpp#L119) → [`SimLoadSession::AddMember`](../../card/records/load_session.cpp#L28) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimLoadSession::TryConsumeRead`](../../card/records/load_session.cpp#L39)
 
 ### `AF2Imsi.RefreshInvalidatesOnlyImsiAndRetainsOriginalInFlightResource`
 
-[测试源码](../cases/target/card/records/imsi_records_test.cpp#L166) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L166) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Refresh Invalidates Only Imsi And Retains Original In Flight Resource。模拟 SIM/USIM 应用会话和 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 - 断言　EXPECT_EQ(currentBinding->subscription, binding->subscription) | EXPECT_EQ(currentBinding->bindingRevision, binding->bindingRevision) | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {1u, 1u}))
 - 边界　真实 SIM EF、产品消息交付
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Imsi.RejectsMalformedLengthsDigitsTypeParityAndPadding`
 
-[测试源码](../cases/target/card/records/imsi_records_test.cpp#L118) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L118) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Rejects Malformed Lengths Digits Type Parity And Padding。模拟 SIM/USIM 应用会话和 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 - 断言　EXPECT_FALSE(module->ReadImsiRecords(*session)) | EXPECT_EQ(module->ReadImsiRecords(*session), "001012") | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}))
 - 边界　真实 SIM EF、产品消息交付
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Imsi.ReplacementAndStopKeepTransportEvidenceOnOriginalSession`
 
-[测试源码](../cases/target/card/records/imsi_records_test.cpp#L226) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/card/records/imsi_records_test.cpp#L226) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　IMSI Records / Replacement And Stop Keep Transport Evidence On Original Session。模拟 SIM/USIM 应用会话和 EF 响应
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadImsi → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptImsiIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore（发现负控）
 - 断言　EXPECT_FALSE(module->ReadImsiRecords(*original)) | EXPECT_FALSE(module->ReadImsiRecords(*replacement)) | EXPECT_EQ(fixture.discoveryCalls(), (std::pair {0u, 0u}))
 - 边界　真实 SIM EF、产品消息交付
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L315) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L315) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Already Primary Uses Live Modem Mapping After Endpoint Remap。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(input.simCompletion_->simResults_, (std::vector<int32_t> {0, -1})) | EXPECT_EQ(input.simRadio_->simCommands_, 0u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {0})
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Module.ConcurrentStopDuringCompletionSealsOldEntryAndKeepsOriginalFrame`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L600) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L600) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Concurrent Stop During Completion Seals Old Entry And Keeps Original Frame。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(module->StartPrimarySwitch(command)) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0})
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Module.DeviceBranchesAreRejectedBeforeAnyWriteOrCommand`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L566) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L566) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Device Branches Are Rejected Before Any Write Or Command。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(input.simParameters_->simWrites_.empty()) | EXPECT_EQ(input.simRadio_->simCommands_, 0u) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {-1})
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Module.FactoryPublishesRealTopologyAndRunsC0`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L273) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L273) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L944) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Factory Publishes Real Topology And Runs C0。通过 Factory 注入双槽目录和可控端口
 - 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::StartPrimarySwitch → SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0}) | EXPECT_EQ(input.simRadio_->simCommands_, 0u)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909)
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L944)
 
 ### `AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L521) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L521) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L944) · component_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Missing Port And Bad Evidence Never Publish And Release Partial Graph。通过 Factory 注入双槽目录和可控端口
 - 生产路径　CreateCoreSimModule
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, {})).stage, Stage::InitializeResources) | EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.catalog, accounts)).stage, Stage::SeedAccount) | EXPECT_TRUE(input.simParameters_->simWrites_.empty())
 - 边界　Factory 失败路径无可用 SimModule；产品 Core/SA 组装及真实依赖不可用
-- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L909)
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp#L944)
 
 ### `AF2Module.SharedResourceAllowsOnlyOneCompetingOwner`
 
@@ -706,370 +706,370 @@
 
 ### `AF2Module.StopClaimsOwnerSealOnceWhenAcceptedPostThrows`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L487) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L487) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Claims Owner Seal Once When Accepted Post Throws。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->seals, 1u) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734)
 
 ### `AF2Module.StopRetainsAcknowledgedSchedulerSealWhenRadioAuditFails`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L388) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L388) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retains Acknowledged Scheduler Seal When Radio Audit Fails。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(input.simDispatch_->cancels, 0u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734)
 
 ### `AF2Module.StopRetriesAReportedSchedulerSealFailureBeforePostingOwnerClose`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L351) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L351) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retries A Reported Scheduler Seal Failure Before Posting Owner Close。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain ⇢ 后续输入/回执：SimModule::StartPrimarySwitch
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734)
 
 ### `AF2Module.StopRetriesFailedCancellationFromDeferredOwnerSeal`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L450) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L450) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retries Failed Cancellation From Deferred Owner Seal。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(input.simDispatch_->PendingOwnerTasks(), 1u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734)
 
 ### `AF2Module.StopRetriesUnpostedOwnerSealAfterDispatchException`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L419) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L419) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Stop Retries Unposted Owner Seal After Dispatch Exception。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(input.simDispatch_->cancels, 0u) | EXPECT_EQ(module->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(input.simDispatch_->cancels, 1u)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734)
 
 ### `AF2Module.UnknownParameterEffectRetainsOriginalResponsibility`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L652) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L652) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Host 装配与生命周期 / Unknown Parameter Effect Retains Original Responsibility。通过 Factory 注入双槽目录和可控端口
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　StubRejectingAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(input.simCompletion_->simResults_.empty()) | EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding))) | EXPECT_TRUE(*retained)
 - 边界　产品 Core/SA 组装、真实调度/存储/RIL
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4440) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4440) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Completed Legacy Parameter Errors Return Success And Retain Only Indeterminate Effects。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simLive_.simModule_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(parameters.simWrites_.size(), 4u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3116) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3116) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Dedicated Switch Awaits Original Completion Through Formal Module。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch → PlanPrimarySwitch → SimAssignmentService::SubmitRadioOutsideCommit → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(reply))
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1268)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1268)
 
 ### `AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4256) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4256) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Entry Preserves Permission Slot And Missing Binding Order。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.simLive_.simInput_.simParameters_->simWrites_.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u) | EXPECT_TRUE(f.simHost_->simCalls_.empty())
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2959) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2959) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Background Success Notifies Once After Original Caller Fails。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1})
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2783) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2783) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Complete Receipted Before Timeout Still Accepts Original Whole Round Proof。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_TRUE(pending.simAssignment_.primary.front().deviceEnded) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_TRUE(module->ReadCloseReceipt().simRadio_.endedRounds.empty())
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2729) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2729) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Late Failed Complete Does Not Consume Whole Round Recovery。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　ASSERT_EQ(sent.phase, 4u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2557) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2557) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Partial Update After Stop Retains Whole Round And Republishes Original Receipt。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery → SimModule::AcceptRadioDeviceResult
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_TRUE(input.simCompletion_->simResults_.empty()) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_FALSE(module->AcceptRadioDeviceResult(update))
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3048) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3048) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Protocol Deadline Cannot Consume The Original Store Restore。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_TRUE(module->AcceptRadioDeviceResult(reply)) | EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(6))) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2667) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2667) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Recovery Protects Original Store Receipt Until Completion。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::ReconcilePrimaryParameter → SimModule::AcceptRadioProtocolRoundRecovery
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL}) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_EQ(input.simCompletion_->simResults_.size(), 1u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3013) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3013) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Rejected Retry Leaves Confirmed Original Round Drained。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(fixture.simInput_.simDispatch_->Audit().scheduled, 1u) | EXPECT_EQ(fixture.simInput_.simRadio_->simHistory_.size(), 4u) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2385) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2385) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Retains Shared Card Resource Across Owner Stage Gaps。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::RefreshIccid → SimModule::AcceptIccidIoEvidence → SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadPrimaryResourceState(), phase == 4 ? SimResourceState::Available : SimResourceState::InFlight) | EXPECT_EQ(iccid->simCommands_.size(), before + (phase == 4 ? 1 : 0)) | ASSERT_EQ(iccid->simCommands_.size(), independentBefore + 1)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2445) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2445) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Stop Before Check Owner Consumption Requires Original Whole Round Evidence。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_TRUE(input.simCompletion_->simResults_.empty()) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2506) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2506) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Stop Before First Update Permit Recovers The Original Check。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery → SimModule::AcceptRadioDeviceResult
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0))) | ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1))) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2618) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2618) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Synchronous First Check Timeout Retains Frozen Unsent Members。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult → SimModule::AcceptRadioProtocolRoundRecovery
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　ASSERT_TRUE(module->AcceptRadioDeviceResult(check)) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined) | EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL})
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2906) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2906) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal C1 Wait Fallback Keeps Original Check Group Until Recovery After Stop。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_FALSE(module->AcceptRadioDeviceResult(reply)) | EXPECT_TRUE(module->AcceptRadioDeviceResult(reply)) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3216) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3216) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Dedicated Switch Handles Reply Before Submit Returns。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3165) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3165) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Dedicated Switch Retains Store Receipt Discovered After Start Returns。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(receipt->request, *original) | EXPECT_EQ(receipt->outstanding, SimAssignmentService::SimPrimaryProjectionStage::PrimaryParameters) | EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)))
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3248) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3248) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Dedicated Timeout Closes Only After Original Device Recovery。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(fixture.simInput_.simParameters_->simWrites_.size(), 1u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2845) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2845) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Three Phase Deadline And Legacy Wait Deny A Paused Original Send。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptPrimarySwitchTimeout → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(fixture.simHost_->simAccountsChanged_, 0u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2321) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L2321) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Formal Three Phase Uses Two Native Members And Original Wait。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch → PlanPrimarySwitch → SimAssignmentService::SubmitRadioOutsideCommit → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort（同步调用）
 - 断言　EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1}) | EXPECT_EQ(module->ReadAssignment().lastData, SimSlotId {1}) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt())
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1268)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimAssignmentService::AcceptRadioStep`](../../role_assignment/assignment_service.cpp#L1268)
 
 ### `AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4544) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4544) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Independent Repeated Selection Preserves Legacy Main Announcement Deduplication。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simLive_.simInput_.simParameters_->simWrites_.size(), 8u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4338) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4338) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Interrupted Iccid Write Retains Prefix And Only Accepts Original Evidence After Stop。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcilePrimaryParameter
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simLive_.simModule_->ReadPrimaryProjectionReceipt()) | EXPECT_EQ(parameters.simWrites_.size(), 3u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4212) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4212) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Live Dual Sim Set Primary Through Legacy Entry。两张可信 USIM 已发现，槽 1 已映射到 Radio 已主卡端点，调用者可写
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch → PlanPrimarySwitch → SimAssignmentService::RunTrackedPrimaryParameters → SimAssignmentService::WriteTrackedParameter → SimAssignmentStoreAdapter::WriteTrackedParameter → SimAssignmentService::CompleteOnce → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　返回成功，Primary/Data 都是槽 1，四个参数写入，primary/data 在账户通知前发出，Radio 命令与外部异步结果均为零，Drain 后释放
 - 边界　C0 已主卡路径。B/C1 Radio 发送和回执、产品 IPC、系统参数和真实通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) → [`SimLegacyFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L14) → [`SimTopologyService::ReadPrimaryTarget`](../../account/topology_service.cpp#L59) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimAssignmentService::RunTrackedPrimaryParameters`](../../role_assignment/assignment_service.cpp#L866)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) → [`SimLegacyFacade::SetPrimarySlotId`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp#L14) → [`SimTopologyService::ReadPrimaryTarget`](../../account/topology_service.cpp#L60) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimAssignmentService::RunTrackedPrimaryParameters`](../../role_assignment/assignment_service.cpp#L866)
 
 ### `AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3289) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3289) · [`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Original Radio Delivery Survives Unacknowledged Owner Post。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(fixture.simInput_.simCompletion_->simResults_.empty()) | EXPECT_EQ(fixture.simInput_.simCompletion_->simResults_, std::vector<int32_t> {0}) | EXPECT_EQ(module->ReadAssignment().lastPrimary, SimSlotId {1})
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L620)
+- 断点　[`SimModule::StartPrimarySwitch`](../../infrastructure/assembly/sim_module_factory.cpp#L655)
 
 ### `AF2Primary.OriginalStoreReceiptCanBeReconciledDuringCloseObservation`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4398) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4398) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Original Store Receipt Can Be Reconciled During Close Observation。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::ReconcilePrimaryParameter → SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(receipt && receipt->simWrites_[2]) | EXPECT_FALSE(module->ReadPrimaryProjectionReceipt())
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.ReplacementDuringPrimarySlotWriteRevokesRemainingKeys`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4296) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4296) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Replacement During Primary Slot Write Revokes Remaining Keys。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().lastPrimary) | EXPECT_FALSE(f.simLive_.simModule_->ReadAssignment().lastData) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Primary.StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4499) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4499) · [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　Primary 兼容入口与原请求完成 / Stop In Flight And During Original Notification Retains Call Until Return。双槽绑定和可控 Radio/参数/调用者条件
 - 生产路径　SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimTopologyService::ReadPrimaryTarget → StartLegacyPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.simHost_->simAccountsChanged_, 1u) | EXPECT_EQ(f.simLive_.simModule_->StopAcceptingAndDrain(), Drain::Drained) | EXPECT_EQ(f.simLive_.simInput_.simDispatch_->seals, 1u)
 - 边界　产品 IPC/权限、真实 Radio/参数和系统通知交付
-- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L544)
+- 断点　[`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L579)
 
 ### `AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7070) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7113) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Absent Membership Requires Coverage And Tombstone Rejects Reappearance。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1091,7 +1091,7 @@
 
 ### `AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7016) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7059) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Independent Views Validate Complete Membership And Exact Role Identity。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1102,7 +1102,7 @@
 
 ### `AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7120) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7163) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Later Attempt And Stop Prevent An In Flight Read From Publishing。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
@@ -1113,7 +1113,7 @@
 
 ### `AF2Reload.LiveAccountsAndRolesSurviveStaleReload`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6898) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6941) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Live Accounts And Roles Survive Stale Reload。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -1124,7 +1124,7 @@
 
 ### `AF2Reload.ReadWhileMetadataWriteIsUnresolved`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7208) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7251) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Read While Metadata Write Is Unresolved。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
@@ -1135,7 +1135,7 @@
 
 ### `AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7173) · [`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L149) · component_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7216) · [`SimAccountRoleProtocol::AcceptReloadSet`](../../role_assignment/account_role_protocol.h#L149) · component_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Role Receipt Can Be Read Again Without Reapplying。独立视图及可控加载回执
 - 生产路径　SimAccountRoleProtocol::AcceptReloadSet
@@ -1157,7 +1157,7 @@
 
 ### `AF2Reload.SparseAccountsRebindToTheObservedApplications`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6818) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6861) · [`SimModule::ReloadAccounts`](../../infrastructure/assembly/sim_module_factory.cpp#L137) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　账户与角色重载 / Sparse Accounts Rebind To The Observed Applications。独立视图及可控加载回执
 - 生产路径　SimModule::ReloadAccounts → SimTopologyService::ReloadAccounts → SimTopologyService::PrepareAccountReload → SimTopologyService::AcceptAccountReload ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
@@ -1168,223 +1168,223 @@
 
 ### `AF2SharedIccid.IccidFullDecimalContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L977) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L977) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　ICCID 完整值和十进制投影 / Iccid Full Decimal Contract。受控 GET RESPONSE 及 READ BINARY
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 - 替身　FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 - 断言　ASSERT_TRUE(records) | EXPECT_EQ(records->full, full) | EXPECT_EQ(records->decimal, decimal)
 - 边界　真实 EF 传输和 Provider
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889)
 
 ### `AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6658) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L185) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6658) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L220) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Backwrite Rejects Stale Number Revision On Same Binding。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::GetShowNumber → SimLegacyFacade::CheckNumberEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(current->bindingRevision, binding->bindingRevision) | EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"111") | EXPECT_EQ(module->ReadAccount({41}, SimAccountReadView::Historical)->displayNumber, u"111")
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L185)
+- 断点　[`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L220)
 
 ### `AF2ShowNumber.CardFailureAndReplacementDoNotPersist`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6476) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6476) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Card Failure And Replacement Do Not Persist。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty()) | EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}, {32, TELEPHONY_ERR_FAIL}}))
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6388) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6388) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Early Reply And Store Failure Preserve Separate Effects。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(f.simDevice_->simRecords_.back().simNumber_, u"555") | EXPECT_EQ(f.simDevice_->simCommands_.size(), 1u) | EXPECT_EQ(f.simDb_->Writes().size(), 1u)
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6259) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6259) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Live Card Number Write Updates Account And Completes。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(f.simHost_->simEvents_, (std::vector<std::string> {"notify", "callback"})) | EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, 0}})) | EXPECT_TRUE(f.simHost_->simRetained_.empty())
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6605) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6605) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Provider Account Fallback After Original Card Failure。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　ASSERT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(f.simDb_->Writes().empty()) | EXPECT_EQ(read.simSource_, SimNumberSource::AccountDisplay)
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6327) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L185) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6327) · [`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L220) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Query Uses Real Sources And Backwrite Pins Original Account。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::GetShowNumber → SimLegacyFacade::CheckNumberEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(f.simDb_->Writes().size(), 1u) | EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(f.simDevice_->simCommands_.empty())
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L185)
+- 断点　[`SimModule::GetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L220)
 
 ### `AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6563) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6563) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Queue Admission And Execution Point Use Legacy Order。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(f.simDevice_->simCommands_[0].simTicket_.simSession_.simSession_Generation, 2u) | ASSERT_EQ(f.simDb_->Writes().size(), 1u) | EXPECT_EQ(f.simDb_->Writes()[0].simOperation_.subscription.legacySimId, 56)
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6206) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6206) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Replacement Before Card Send Permission Does Not Issue Original Command。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(fixture.simDevice_->simCommands_.front().simTicket_.simSession_.simSession_Generation, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().simOperation_.subscription, SimSubscriptionId {56})
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6429) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6429) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Timeout Quarantines Original Resources Until Correlated Proof After Stop。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptMsisdnEvidence
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(f.simDb_->Writes().empty()) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6515) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6515) · [`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　卡号码 EF 与账户更新/查询 / Unresolved Store Retains Number Field And Uses Original Evidence。受控号码回调、账户及 MSISDN 设备状态
 - 生产路径　SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
 - 替身　FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 - 断言　EXPECT_TRUE(module->ReconcileAccountMetadata(original)) | EXPECT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty())
 - 边界　产品调用权限、真实号码 EF 及 Provider
-- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L179)
+- 断点　[`SimModule::SetShowNumber`](../../infrastructure/assembly/sim_module_factory.cpp#L214)
 
 ### `AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4176) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4176) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Permissions And Queue Rejection Precede Transport。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_TRUE(fixture.simIo_->simCommands_.empty()) | EXPECT_TRUE(fixture.simHost_->simResults_.empty())
 - 边界　真实 SIM PIN 和产品回调传输
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3933) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3933) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Pre Identity Application Completes Inline And Moves Only To Not Ready。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(fixture.simHost_->simResults_[0].simRemaining_, 3) | EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady) | EXPECT_FALSE(module->FindBinding({1}))
 - 边界　真实 SIM PIN 和产品回调传输
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4065) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4065) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Replaced Application Keeps Its Own Locked State。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u) | EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL) | EXPECT_EQ(module->ReadLockState(*replacement), SimCardLockState::Locked)
 - 边界　真实 SIM PIN 和产品回调传输
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4020) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4020) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Transport Failure And Wait Expiration Use Distinct Original Errors。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(fixture.simHost_->simResults_[1].simStatus_, CORE_ERR_SIM_CARD_UPDATE_FAILED) | EXPECT_FALSE(fixture.simHost_->simResults_[1].simUnlockResult_) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 2u)
 - 边界　真实 SIM PIN 和产品回调传输
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3979) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3979) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Wrong Password Preserves Successful Api And Remaining Attempts Across Two Cards。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(wrong.simUnlockResult_, -1) | EXPECT_EQ(module->ReadLockState(*first), SimCardLockState::Locked) | EXPECT_EQ(module->ReadLockState(*second), SimCardLockState::NotReady)
 - 边界　真实 SIM PIN 和产品回调传输
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3484) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3484) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PIN 解锁和兼容回执 / Wrong Then Successful Uses Original Api Contract。受控会话、锁状态和 PIN 设备回执
 - 生产路径　SimModule::UnlockPin → SimModule::QueuePinEntry → SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked) | EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady)
 - 边界　真实 SIM PIN 和产品回调传输
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L368)
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp#L403)
 
 ### `AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3656) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L374) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3656) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L409) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PUK 解锁和原设备请求 / Characterizes Unobserved Removed And Unavailable Device。受控会话、锁状态和 PUK 设备回执
 - 生产路径　SimModule::UnlockPuk → SimModule::QueuePinEntry → SimPinUnlockRuntime::UnlockPuk → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(fixture.simIo_->simPukCommands_.front().simTicket_.simSession_, *application) | EXPECT_FALSE(module->ReadLockState(*application)) | EXPECT_EQ(fixture.simIo_->simPukCommands_.size(), 1u)
 - 边界　真实 SIM PUK 和产品回调传输
-- 断点　[`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L374)
+- 断点　[`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L409)
 
 ### `AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3589) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L374) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3589) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L409) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PUK 解锁和原设备请求 / Confirms Only Original Command And Retains Shared Resource Until Device End。受控会话、锁状态和 PUK 设备回执
 - 生产路径　SimModule::UnlockPuk → SimModule::QueuePinEntry → SimPinUnlockRuntime::UnlockPuk → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(fixture.simHost_->simResults_[2].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL) | EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked) | EXPECT_EQ(fixture.simHost_->simResults_.size(), 3u)
 - 边界　真实 SIM PUK 和产品回调传输
-- 断点　[`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L374)
+- 断点　[`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L409)
 
 ### `AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3526) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L374) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L3526) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L409) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　PUK 解锁和原设备请求 / Wrong Then Successful Uses Original Api Contract。受控会话、锁状态和 PUK 设备回执
 - 生产路径　SimModule::UnlockPuk → SimModule::QueuePinEntry → SimPinUnlockRuntime::UnlockPuk → SimPinUnlockRuntime::UnlockCard ⇢ 后续输入/回执：SimModule::AcceptPinIoEvidence → SimModule::StopAcceptingAndDrain
 - 替身　FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
 - 断言　EXPECT_EQ(fixture.simHost_->simResults_.size(), 2u) | EXPECT_TRUE(fixture.simIo_->simCommands_.empty()) | EXPECT_FALSE(module->FindBinding({0}))
 - 边界　真实 SIM PUK 和产品回调传输
-- 断点　[`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L374)
+- 断点　[`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp#L409)
 
 ### `AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload`
 
@@ -1399,80 +1399,113 @@
 
 ### `AF2VoiceSms.DefaultSmsProviderAndNotificationContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5108) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L577) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5108) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L612) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Default Sms Provider And Notification Contract。两张已发现卡；选择与清除角色，模拟一次 Provider 拒绝及通知失败
 - 生产路径　SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　角色选择/清除返回值，按 simId 的 Provider 写入序列，最终清除偏好，角色及账户通知，参数写入为零
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L577)
+- 断点　[`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L612)
 
 ### `AF2VoiceSms.DefaultVoiceProviderAndNotificationContract`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5088) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5088) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Default Voice Provider And Notification Contract。两张已发现卡；选择与清除角色，模拟一次 Provider 拒绝及通知失败
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　角色选择/清除返回值，按 simId 的 Provider 写入序列，最终清除偏好，角色及账户通知，参数写入为零
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
+- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607)
 
 ### `AF2VoiceSms.InFlightVoiceOrdersOnlyIntersectingWriters`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5128) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5128) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / In Flight Voice Orders Only Intersecting Writers。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::ReconcileRoleProvider
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　EXPECT_FALSE(module->ReconcileRoleProvider(pending->operation)) | EXPECT_EQ(provider->simWrites_.size(), independent ? 2u : 1u) | EXPECT_EQ(module->ReadAssignment().defaultVoice, SimSubscriptionId {41})
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
+- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607)
 
 ### `AF2VoiceSms.KnownPartialAndStaleAppliedNeverCommitCurrentRoles`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5237) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L577) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5237) · [`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L612) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Known Partial And Stale Applied Never Commit Current Roles。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultSmsSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　EXPECT_FALSE(module->ReadAssignment().defaultVoice) | EXPECT_TRUE(f.simLive_.simInput_.simOutput_->roleChanges.empty()) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 0u)
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L577)
+- 断点　[`SimModule::SetDefaultSmsSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L612)
 
 ### `AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4985) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L4985) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Live Dual Sim Selects Four Roles Through Legacy Entries。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　EXPECT_EQ(provider->simPersisted_[SimDefaultRole::Sms], 40) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 4u) | EXPECT_EQ(f.simLive_.simInput_.simRadio_->simCommands_, 0u)
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
+- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607)
 
 ### `AF2VoiceSms.PermissionsAndBindingRejectBeforeProvider`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5277) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5277) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Permissions And Binding Reject Before Provider。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　EXPECT_EQ(f.simLive_.simModule_->SetDefaultSmsSlotId(-1, {7}), TELEPHONY_ERR_FAIL) | EXPECT_TRUE(provider->simWrites_.empty()) | EXPECT_TRUE(f.simLive_.simModule_->ReconcileDiscovery(plan.call))
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
+- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607)
 
 ### `AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet`
 
-[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5182) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L5182) · [`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　默认 Voice/SMS 分配和回执 / Stale Unknown Voice Effect Retains Only Its Original Write Set。受控双槽拓扑及角色 Provider 事务结果
 - 生产路径　SimModule::SetDefaultVoiceSlotId → SimModule::SetDefaultCallMessageRole → SimLegacyFacade::SetDefaultCallMessageRole → SetLegacyDefaultCallMessage → SimAssignmentService::SetDefaultRole ⇢ 后续输入/回执：SimModule::InvalidateVerifiedCard → SimModule::ReconcileRoleProvider → SimModule::StopAcceptingAndDrain
 - 替身　FakeAssignmentRoleProviderPort → SimAssignmentRoleProviderPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingAssignmentOutputPort → SimAssignmentOutputPort
 - 断言　EXPECT_EQ(provider->simWrites_.size(), 2u) | EXPECT_EQ(f.simLive_.simInput_.simOutput_->roleChanges.size(), 1u) | EXPECT_EQ(f.simHost_->simAccountsChanged_, 2u)
 - 边界　真实 Provider、产品权限及广播交付
-- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L572)
+- 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L607)
+
+### `MigrationP11T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L77) · [`SimLegacyAccountQuery::GetSlotId`](../../account/legacy_entry.h#L69) · component_integration · sim_test_target_host
+
+- 业务与输入　账户查询与历史身份 / Preserves Characterized Behavior。通过生产发现入口接纳 7/101 稀疏账户与绑定，未注入私有账户容器
+- 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindLegacyActiveSlot → SimAccountRegistry::ReadAll
+- 替身　FakeDiscoveryAccountStore → SimAccountStore
+- 断言　EXPECT_EQ(query.GetSlotId(101), 1) | EXPECT_EQ(query.GetSlotId(7), -1) | EXPECT_EQ(currentLookup.simAccount_->simSimId_, 101) | EXPECT_EQ(query.GetTargetSimId({1}, target), SimLegacyTargetSimIdStatus::Success)
+- 边界　真实 Provider、Caller 权限、SA/IPC、产品 DTO 传输
+- 断点　[`SimLegacyAccountQuery::GetSlotId`](../../account/legacy_entry.h#L69) → [`SimTopologyService::FindLegacyActiveSlot`](../../account/topology_service.cpp#L520) → [`SimTopologyService::ReadLegacyAccountAtSlot`](../../account/topology_service.cpp#L545)
+
+### `MigrationP11T01.SimModulePreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L6818) · [`SimModule::GetSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L145) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户查询与历史身份 / Sim Module Preserves Characterized Behavior。通过正式模块发现入口接纳 40/41 两个槽账户
+- 生产路径　SimModule::GetSlotId → SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindLegacyActiveSlot
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+- 断言　EXPECT_EQ(module->GetSlotId(41), 1) | EXPECT_EQ(module->GetSimId(1), 41) | EXPECT_EQ(module->GetAllSimAccountInfoList(false).size(), 2u)
+- 边界　真实 Provider、Caller 权限、SA/IPC、产品 DTO 传输
+- 断点　[`SimModule::GetSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L145) → [`SimTopologyService::FindLegacyActiveSlot`](../../account/topology_service.cpp#L520) → [`SimTopologyService::ReadLegacyAccountAtSlot`](../../account/topology_service.cpp#L545)
+
+### `MigrationP11T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L122) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp#L30) · component_integration · sim_test_target_host
+
+- 业务与输入　单字段 Store CRUD / Preserves Characterized Behavior。通过生产发现入口接纳 101/7，使用受控 metadata provider
+- 生产路径　SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata → SimAccountStoreAdapter::WriteDisplayName
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeLegacyMetadataProvider → SimAccountMetadataProviderPort
+- 断言　EXPECT_EQ(f.simMetadata_.simWrites_.size(), 1u) | EXPECT_EQ(result, SimAccountMetadataResult::Success) | EXPECT_EQ(f.simTopology_.ReadAccount({101})->simDisplayName_, u"new") | CD-05 无 Historical 写后错误整体回滚：EXPECT_EQ(result, HistoricalMissing) 且 Current 保持 u"old"
+- 边界　真实 Provider、Caller 权限、SA/IPC、JS/ANI、产品通知
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp#L30) → [`SimTopologyService::UpdateMetadata`](../../account/topology_metadata.cpp#L158) → [`SimAccountStoreAdapter::WriteDisplayName`](../../account/account_store_adapter.cpp#L44)
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
@@ -1529,16 +1562,159 @@
 - 边界　Factory/SimModule、真实卡观察来源和 Provider
 - 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L44)
 
+### `MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L319) · [`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L44) · component_integration · sim_test_target_host
+
+- 业务与输入　可信观察与卡应用失效 / Two Slot Timeline Keeps Neighbor During Trusted Removal。两槽已装配、三行受控 Provider 数据；生产 Card 观察/会话与 Account 拓扑
+- 生产路径　SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimCardObservationRuntime::InvalidateVerifiedCard → SimSessionRegistry::ObservePhysicalCard
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；RecordingCardObservationSink 记录并委托 SimTopologyService
+- 断言　EXPECT_EQ(g2Binding->simSubscription_, kReplacementSubscription) | EXPECT_EQ(f.ReadAdjacentSnapshot(), adjacentBefore) | EXPECT_FALSE(f.simSessions_.ObservePhysicalCard(kSubjectSlot, 21, SimPhysicalIccStatus::Ready, SimPhysicalCardType::Usim, g2)) | EXPECT_EQ(f.CountEvents(RecordingCardObservationSink::EventKind::SessionInvalidated, kSubjectSlot), 2u)
+- 边界　真实映射来源/软件映射 ABSENT/标志部分失败、Registry/Observer/CES 通知、真实 Provider 与产品门禁均 NOT_RUN
+- 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp#L44) → [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp#L89)
+
+### `MigrationP22T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L112) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) · component_integration · sim_test_target_host
+
+- 业务与输入　设备资源键与组申请 / Preserves Characterized Behavior。单共享物理域已注册并初始化；受控提交回执与 Owner 队列
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire/CancelConfirmedNotSent/MarkSent/Complete ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+- 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　EXPECT_EQ(disposition, ConfirmedNotSent) | EXPECT_EQ(ReadResourceState, Available) | EXPECT_TRUE(DeviceResourcesDrained) | EXPECT_EQ(disposition2, HandoffAccepted) | EXPECT_TRUE(AcceptDeviceResult) | EXPECT_TRUE(StopAcceptingAndObserveDrained)
+- 边界　完整 SimModule、真实 RIL/HDI 物理域与产品门禁均 NOT_RUN
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceBarrier::CancelConfirmedNotSent`](../../device/resource/resource_barrier.cpp#L164)
+
+### `MigrationP22T01.RejectsDuplicateAndOverLimitSubmission`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L164) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) · component_integration · sim_test_target_host
+
+- 业务与输入　设备资源键与组申请 / Rejects Duplicate And Over Limit Submission。单共享物理域已注册并初始化；受控提交回执与 Owner 队列
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire/MarkSent/Complete ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
+- 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　EXPECT_EQ(SwitchPrimaryRadio(Request(1)), HandoffAccepted) | EXPECT_EQ(duplicate, HandoffUnknown) | EXPECT_EQ(overLimit, HandoffUnknown) | EXPECT_EQ(SubmittedCommands, 1u) | EXPECT_TRUE(AcceptDeviceResult(Reply(1)))
+- 边界　完整 SimModule、真实 RIL/HDI 物理域与产品门禁均 NOT_RUN
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258)
+
+### `MigrationP22T02.HandoffUnknownQuarantinesUntilRealRecovery`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L267) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) · component_integration · sim_test_target_host
+
+- 业务与输入　Device 资源结束/隔离/复用 / Handoff Unknown Quarantines Until Real Recovery。单个已注册并初始化的物理资源；平台返回 HandoffUnknown 的边界
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → Quarantine → SimResourceBarrier::Quarantine ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::AcceptRecoveryEvidence
+- 替身　FakeRadioPlatformPort → SimRadioPlatformPort；RecordingRadioResultSink → SimRadioResultSink；FakeInlineRadioOwnerDispatch → SimRadioOwnerDispatchPort
+- 断言　EXPECT_EQ(ReadResourceState(key),Quarantined) | EXPECT_FALSE(Acquire.has_value()) | EXPECT_FALSE(AcceptDeviceResult(incomplete)) | EXPECT_EQ(ReadResourceState(key),Quarantined) | EXPECT_TRUE(AcceptDeviceResult(recovery)) | EXPECT_EQ(ReadResourceState(key),Available) | EXPECT_EQ(simLate_.size(),1u)
+- 边界　真实 RIL/HDI 物理域、Provider 权限与通知、真机与产品门禁均 NOT_RUN
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472)
+
+### `MigrationP22T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L202) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) · component_integration · sim_test_target_host
+
+- 业务与输入　Device 资源结束/隔离/复用 / Preserves Characterized Behavior。单个已注册并初始化的物理资源；受控平台传输与 Owner 投递
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire/CancelConfirmedNotSent/Complete ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::Complete
+- 替身　FakeRadioPlatformPort → SimRadioPlatformPort；RecordingRadioResultSink → SimRadioResultSink；FakeInlineRadioOwnerDispatch → SimRadioOwnerDispatchPort
+- 断言　EXPECT_EQ(ReadResourceState(key),Available) | EXPECT_EQ(SwitchPrimaryRadio(denied),ConfirmedNotSent) | EXPECT_TRUE(DeviceResourcesDrained()) | EXPECT_EQ(ReadResourceState(key),InFlight) | EXPECT_EQ(SwitchPrimaryRadio(step4),ConfirmedNotSent) | EXPECT_FALSE(Acquire.has_value()) | EXPECT_FALSE(AcceptDeviceResult(duplicate)) | EXPECT_EQ(RejectedStaleResults(),1u) | EXPECT_EQ(ReadResourceState(key),Available)
+- 边界　真实 RIL/HDI 物理域、Provider 权限与通知、真机与产品门禁均 NOT_RUN
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp#L258) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472)
+
+### `MigrationP24T01.Gsm7bitDecodeMatchesLegacy`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L64) · [`Gsm7bitDecode`](../../card/records/codec/cphs_codec.cpp#L232) · component_integration · sim_test_target_host
+
+- 业务与输入　GSM 7-bit 解包 / Gsm7bitDecode Matches Legacy。无会话与命令；纯函数对打包 septet 解包
+- 生产路径　Gsm7bitDecode → kDefaultAlphabet → AppendUtf8
+- 替身　无（纯解码，无外部依赖）
+- 断言　EXPECT_EQ(Gsm7bitDecode({0x41},1,0),"A") | EXPECT_EQ(Gsm7bitDecode({0x41,0xE1,0x10},3,0),"ABC") | EXPECT_EQ(Gsm7bitDecode({0x41,0x21},2,7),"A")
+- 边界　真实 SPN/PNN EF 与产品读取 NOT_RUN
+- 断点　[`Gsm7bitDecode`](../../card/records/codec/cphs_codec.cpp#L232)
+
+### `MigrationP24T01.NumberDecodeMatchesLegacy`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L92) · [`NumberDecode`](../../card/records/codec/cphs_codec.cpp#L276) · component_integration · sim_test_target_host
+
+- 业务与输入　BCD 号码解码 / NumberDecode Matches Legacy。无会话与命令；纯函数对 BCD 号码解码
+- 生产路径　NumberDecode → DecodeBcdDigits → BcdNibbleToChar
+- 替身　无（纯解码，无外部依赖）
+- 断言　EXPECT_EQ(NumberDecode({0x81,0x21,0x43},3,0,3,Adn),"1234") | EXPECT_EQ(NumberDecode({0x91,0x21,0x43},3,0,3,Adn),"+1234") | EXPECT_EQ(NumberDecode({0x81,0x1A,0x32,0xFB},4,0,4,Adn),"*123#")
+- 边界　真实电话簿/号码 EF 与产品读取 NOT_RUN
+- 断点　[`NumberDecode`](../../card/records/codec/cphs_codec.cpp#L276)
+
+### `MigrationP24T01.ParseSpnMatchesLegacy`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L119) · [`ParseSpn`](../../card/records/codec/cphs_codec.cpp#L316) · component_integration · sim_test_target_host
+
+- 业务与输入　SPN 解码 / ParseSpn Matches Legacy。无会话与命令；纯函数对十六进制 SPN 负载解码
+- 生产路径　ParseSpn → DecodeCphsName | HexStringToBytes
+- 替身　无（纯解码，无外部依赖）
+- 断言　EXPECT_EQ(ParseSpn("41FF0042",OperatorName),"A") | EXPECT_EQ(ParseSpn("000041",General),"@A") | EXPECT_EQ(ParseSpn("008041",General),"")
+- 边界　真实 SPN EF、UCS2/Chinese 编码与产品读取 NOT_RUN
+- 断点　[`ParseSpn`](../../card/records/codec/cphs_codec.cpp#L316)
+
+### `MigrationP24T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L27) · [`DecodeCphsName`](../../card/records/codec/cphs_codec.cpp#L206) · component_integration · sim_test_target_host
+
+- 业务与输入　CPHS 7-bit 网络名 / Preserves Characterized Behavior。无会话与命令；纯函数对十六进制 CPHS 负载解码
+- 生产路径　DecodeCphsName → DecodeCodeUnit → AppendUtf8
+- 替身　无（纯解码，无外部依赖）
+- 断言　EXPECT_EQ(DecodeCphsName("41FF0042"), "A") | EXPECT_EQ(DecodeCphsName("1B6542"), "€B") | EXPECT_EQ(DecodeCphsName("1B1B42"), " B") | EXPECT_EQ(DecodeCphsName("410"), "A") | EXPECT_EQ(DecodeCphsName("FF41"), "")
+- 边界　真实 SPN EF、产品 CPHS 读取；号码/UCS/GSM7 解码仍为 T3 缺口
+- 断点　[`DecodeCphsName`](../../card/records/codec/cphs_codec.cpp#L206) → [`DecodeCodeUnit`](../../card/records/codec/cphs_codec.cpp#L86)
+
+### `MigrationP64T01.AccountCallbackNotifyUsesSnapshotOutsideLock`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L411) · [`SimAccountCallbackRegistry::Notify`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L325) · component_integration · sim_test_target_host
+
+- 业务与输入　通知与回调死亡 / Account Callback Notify Uses Snapshot Outside Lock。两个已注册回调，其中一个在其回调内反注册另一个
+- 生产路径　SimAccountCallbackRegistry::Notify → SimAccountCallbackPort::OnSimAccountChanged ⇢ 后续输入/回执：SimAccountCallbackRegistry::Unregister
+- 替身　FakeAccountCallback → SimAccountCallbackPort；FakeAccountCallbackHost → SimAccountCallbackHostPort
+- 断言　EXPECT_EQ(cb1->simNotifications_,1u) | EXPECT_EQ(cb2->simNotifications_,1u) | EXPECT_EQ(registry.RecordCount(),1u)
+- 边界　真实 Binder 死亡、Registry/CES/SA、产品消费均 NOT_RUN
+- 断点　[`SimAccountCallbackRegistry::Notify`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L325)
+
+### `MigrationP64T01.AccountCallbackRegisterUnregisterNotifyAndDeath`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L343) · [`SimAccountCallbackRegistry::Register`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L278) · component_integration · sim_test_target_host
+
+- 业务与输入　通知与回调死亡 / Account Callback Register Unregister Notify And Death。一个组件级账户回调注册器，接入记录型回调与死亡/账户更新主机
+- 生产路径　SimAccountCallbackRegistry::Register → SimAccountCallbackHostPort::AllocateDeathRecipient/AttachDeathRecipient → SimAccountCallbackRegistry::Notify → SimAccountCallbackPort::OnSimAccountChanged → SimAccountCallbackHostPort::UpdateIccAccount ⇢ 后续输入/回执：SimAccountCallbackRegistry::Unregister/OnRemoteDied
+- 替身　FakeAccountCallback → SimAccountCallbackPort；FakeAccountCallbackHost → SimAccountCallbackHostPort
+- 断言　EXPECT_EQ(Register(nullptr),ArgumentNull) | EXPECT_EQ(Register(cb1),Success) | EXPECT_EQ(RecordCount(),1u) | EXPECT_EQ(Register(cb1),Success) | EXPECT_EQ(Register(cb2),DeathRecipientAllocationFailed) | EXPECT_EQ(Register(cb3),Success) | EXPECT_EQ(Unregister(missing),MissingCallback) | EXPECT_EQ(cb3->simNotifications_,1u) | EXPECT_EQ(host.simAccountUpdates_,1u)
+- 边界　真实 Binder 对象去重、真实 DeathRecipient/AddDeathRecipient、Registry/CES/SA、产品消费均 NOT_RUN
+- 断点　[`SimAccountCallbackRegistry::Register`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L278) → [`SimAccountCallbackRegistry::Notify`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L325)
+
+### `MigrationP64T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L189) · [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp#L84) · component_integration · sim_test_target_host
+
+- 业务与输入　通知与回调死亡 / Preserves Characterized Behavior。一个受控的兼容完成适配器，接入记录型 Primary 主机/等待端口和回退端口，并已通过 SimLegacyCompletion::RetainRoleWaiter 取得一个模块角色 waiter
+- 生产路径　SimLegacyCompletion::CompleteLegacyInt → SimCompletionCell::Deliver → SimLegacyPrimaryHostPort::NotifyOriginalAccountChanged → SimLegacyCompletion::TakeRoleResult ⇢ 后续输入/回执：SimLegacyCompletion::RetainRoleWaiter
+- 替身　RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　EXPECT_TRUE(cell.Deliver(-23)) | EXPECT_FALSE(cell.Deliver(0)) | EXPECT_TRUE(ended.EndWait(reason)) | EXPECT_FALSE(ended.Deliver(0)) | EXPECT_EQ(host.simAccountNotifications_, 1u) | EXPECT_EQ(completion.TakeRoleResult(*waiter), std::optional<int32_t>{0}) | EXPECT_FALSE(completion.TakeRoleResult(*waiter))
+- 边界　六类公开通知输出、真实 Binder 死亡、Registry 重连与产品消费均 NOT_RUN；六类输出由 P6.4-T01 T3 领域事件实现后单独取证
+- 断点　[`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp#L84) → [`SimCompletionCell::Deliver`](../../infrastructure/compatibility/events/completion_cell.h#L34)
+
+### `MigrationP64T01.SixPublicNotificationOutputsPreserveOrderAndEnqueue`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L263) · [`SimPublicNotificationTimeline::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L166) · component_integration · sim_test_target_host
+
+- 业务与输入　通知与回调死亡 / Six Public Notification Outputs Preserve Order And Enqueue。一个记录型公开通知 sink 与一个公开通知时间线，输入受控的卡状态转换事实
+- 生产路径　SimPublicNotificationTimeline::PublishStateTransition → SimPublicNotificationSink::AcceptPublicNotification → SimPublicNotificationQueue::DispatchNext
+- 替身　RecordingPublicNotificationSink → SimPublicNotificationSink
+- 断言　EXPECT_EQ(sink.simNotifications_[0].simKind_, SimPublicNotificationKind::SimStateEvent) | EXPECT_EQ(sink.simNotifications_[1].simKind_, SimPublicNotificationKind::RegistryUpdate) | EXPECT_EQ(timeline.PendingCount(), 4u) | EXPECT_EQ(drained.simNotifications_[0].simKind_, SimPublicNotificationKind::CardTypeChanged)
+- 边界　真实 Registry/CES/ObserverHandler 交付、Binder 死亡与产品消费均 NOT_RUN
+- 断点　[`SimPublicNotificationTimeline::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_output_adapter.h#L166)
+
 ### `MultiSimBlackBoxE2ETestFixture.TwoCardDiscoveryAndRoleAssignment`
 
-[测试源码](../cases/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp#L873) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/blackbox_learning/multisim_cross_module_blackbox_test.cpp#L873) · [`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　双 USIM 原始 EF 发现账户后切主卡，并分别配置 Data、Voice 和 SMS。两槽应用尚未发现；空账户库；可用共享资源；支持 dedicated Primary 的 Host Radio
 - 生产路径　SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimCardCommandTransport::Submit ⇢ SimModule::AcceptIccidIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimCardObservationRuntime::PublishRecordIdentity → SimTopologyService::DiscoverAccount → SimAccountStore::MatchDiscoveryAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::ContinueDiscovery → SimAccountRegistry::PublishDiscovery → SimBindingIndex::PublishBinding → SimTopologyService::FinalizeDiscovery ⇢ SimModule::SetPrimarySlotId → SimLegacyFacade::SetPrimarySlotId → SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimModule::AcceptRadioDeviceResult → SimResourceRadioRuntime::AcceptDeviceResult → SimModule::AcceptRadioStep → SimAssignmentService::AcceptRadioStep → SimAssignmentService::RunTrackedPrimaryParameters → SimLegacyCompletion::CompleteLegacyInt ⇢ SimModule::SetDefaultCellularDataSlotId → SimLegacyFacade::SetDefaultCellularDataSlotId → SimAssignmentService::SetDefaultRole ⇢ SimModule::SetDefaultVoiceSlotId / SimModule::SetDefaultSmsSlotId → SimLegacyFacade::SetDefaultCallMessageRole → SimAssignmentStoreAdapter::WriteDefaultRole ⇢ SimModule::StopAcceptingAndDrain
 - 替身　FakeBlackBoxEfIoPort → SimEfIoPort；FakeBlackBoxAccountStore → SimAccountStore；FakeBlackBoxParameterPort → SimAssignmentParameterPort；FakeBlackBoxRoleProviderPort → SimAssignmentRoleProviderPort；FakeBlackBoxRadioPlatformPort → SimRadioPlatformPort；FakeBlackBoxLegacyHostPort → SimLegacyPrimaryHostPort；RecordingBlackBoxCompletionPort → SimLegacyIntCompletionPort；FakeBlackBoxWaitPort → SimLegacyPrimaryWaitPort；RecordingBlackBoxOutputPort → SimAssignmentOutputPort；FakeBlackBoxScheduler → SimRetrySchedulerPort / SimRadioOwnerDispatchPort
 - 断言　两份原始 EF 解码与两个 Account/Binding/Discovery Roles；设备原请求关联、重复回执拒绝、单次唤醒、资源恢复；Primary=1、Data=0、Voice=41、SMS=40；参数与 Provider 顺序、通知与 Drain
 - 边界　Target Host 完整对象图；真实 ICCID 传输、RIL/HDI、SA/IPC、参数服务、DataShare 和广播交付在边界之外
-- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L854) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp#L84) → [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L563) → [`SimAssignmentStoreAdapter::WriteDefaultRole`](../../role_assignment/assignment_store_adapter.cpp#L135) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L699)
+- 断点　[`SimModule::ObserveCardApplication`](../../infrastructure/assembly/sim_module_factory.cpp#L889) → [`SimEfRecordsRuntime::AcceptRead`](../../card/records/ef_records_runtime.cpp#L196) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) → [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp#L317) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp#L472) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp#L84) → [`SimModule::SetDefaultCellularDataSlotId`](../../infrastructure/assembly/sim_module_factory.cpp#L598) → [`SimAssignmentStoreAdapter::WriteDefaultRole`](../../role_assignment/assignment_store_adapter.cpp#L135) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp#L734)
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
 
@@ -2895,168 +3071,168 @@
 
 ### `TargetTopologyIntegration.T1ConcurrentInvalidationRejectsBlockedProviderReturn`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L466) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L466) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Concurrent Invalidation Rejects Blocked Provider Return。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(accepted.bindingAccepted) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1ConfirmedNotAppliedDoesNotCreateBinding`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L526) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L526) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Confirmed Not Applied Does Not Create Binding。首次 USIM 观察，Store 报告 ConfirmedNotApplied
 - 生产路径　SimTopologyService::DiscoverAccount → SimDiscoveryObservationLedger::BeginStore → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery（Store 原回执为 ConfirmedNotApplied）
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　写请求一次，返回 bindingAccepted=false，目标槽没有 Binding；未直接读取 Account 或 Store 行
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L251)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) → [`SimTopologyService::ContinueDiscovery`](../../account/topology_service.cpp#L252)
 
 ### `TargetTopologyIntegration.T1DuplicateObservationDoesNotRepeatStore`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L411) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L411) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Duplicate Observation Does Not Repeat Store。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(duplicate.bindingAccepted) | EXPECT_EQ(f.accountStore.matches,1u) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1KnownAccountAlreadyBoundCannotShadowMove`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L383) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L383) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Known Account Already Bound Cannot Shadow Move。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.FindBinding({0}).has_value()) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1KnownIccidReusesIdentityWithoutNewInsertSemantics`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L357) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L357) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Known Iccid Reuses Identity Without New Insert Semantics。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(acceptance.bindingAccepted) | EXPECT_EQ(f.topology.FindBinding({1})->subscription.legacySimId,7) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1MatchFailureBeforeWriteDoesNotReserveProviderEffect`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L605) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L605) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Match Failure Before Write Does Not Reserve Provider Effect。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(result.bindingAccepted) | EXPECT_EQ(f.accountStore.matches,1u) | EXPECT_EQ(f.accountStore.writes,0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L288) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L288) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 New Discovery Executes One Provider Write And Accepts TA Roles。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(binding.has_value()) | EXPECT_EQ(binding->subscription.legacySimId,41) | ASSERT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Current).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1ObservationInvalidatedDuringWriteKeepsEffectWithoutBinding`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L437) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L437) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Observation Invalidated During Write Keeps Effect Without Binding。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(acceptance.bindingAccepted) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1OldEpochCannotEnterNewTopology`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1045) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1045) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Old Epoch Cannot Enter New Topology。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(old).bindingAccepted) | EXPECT_EQ(f.accountStore.matches,0u) | EXPECT_EQ(f.accountStore.writes,0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1PendingDiscoveryPreventsReloadedRoleReplacement`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L550) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L550) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Pending Discovery Prevents Reloaded Role Replacement。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(acceptance.bindingAccepted) | EXPECT_TRUE(f.topology.FindBinding({1})) | EXPECT_TRUE(f.topology.ReadAccount({41}, SimAccountReadView::Current))
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704)
 
 ### `TargetTopologyIntegration.T1ProviderIdentityMismatchForKnownIccidIsRejected`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L580) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L580) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Identity Mismatch For Known Iccid Is Rejected。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value()) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1ProviderIoDoesNotHoldTLockAcrossAReadWrite`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L325) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L325) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Io Does Not Hold T Lock Across A Read Write。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(zero.has_value()) | ASSERT_EQ(primary.wait_for(std::chrono::seconds(3)),std::future_status::ready) | EXPECT_TRUE(f.topology.DiscoverAccount(Discovery(1,2,kRaw1)).bindingAccepted)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1ProviderReconnectRequiresFreshObservationNotCachedRetry`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L718) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L718) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Provider Reconnect Requires Fresh Observation Not Cached Retry。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.topology.ReconcileDiscovery(*f.accountStore.lastMatchCall)) | EXPECT_TRUE(f.topology.DiscoverAccount(Discovery(1,2,kRaw1)).bindingAccepted) | EXPECT_EQ(f.accountStore.writes,1u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1SameSlotNewCardDoesNotInheritOldCompletedWrite`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L751) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L751) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Same Slot New Card Does Not Inherit Old Completed Write。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_EQ(f.topology.FindBinding({1})->subscription.legacySimId, 42) | EXPECT_FALSE(f.topology.ReadAccount({41},SimAccountReadView::Current)) | EXPECT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Historical))
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T1UnknownStoreEffectIsNotRetriedByDuplicateObservation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L500) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L500) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T1 Unknown Store Effect Is Not Retried By Duplicate Observation。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(observation).bindingAccepted) | EXPECT_EQ(f.accountStore.writes,1u) | EXPECT_FALSE(f.topology.FindBinding({1}).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2AcceptedRoleReservationSurvivesLaterUnrelatedRoleMutation`
 
@@ -3071,110 +3247,110 @@
 
 ### `TargetTopologyIntegration.T2C1InFlightDoesNotBlockUnrelatedDiscoveryReservation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L819) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L819) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 C1 In Flight Does Not Block Unrelated Discovery Reservation。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimAssignmentService::StartPrimarySwitch
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(f.topology.DiscoverAccount(Discovery(1,2,kRaw1)).bindingAccepted) | EXPECT_TRUE(f.topology.FindBinding({0}).has_value()) | EXPECT_TRUE(f.topology.FindBinding({1}).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2FailedViewDoesNotClearOtherOrSameView`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L922) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L922) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Failed View Does Not Clear Other Or Same View。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Current).has_value()) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Current)->identityRevision, original->identityRevision) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Historical)->displayName,u"history")
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L955) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L955) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Older Reload Cannot Overwrite Field Updated After Attempt。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_EQ(f.topology.AcceptActivationProjection({41},SimAccountReadView::Current, before->fields.active,false),SimAccountAcceptance::Accepted) | EXPECT_FALSE(f.topology.ReadAccount({41},SimAccountReadView::Current)->activeProjection)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704)
 
 ### `TargetTopologyIntegration.T2OutOfOrderAttemptsUseLatestOnly`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L985) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L985) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Out Of Order Attempts Use Latest Only。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Current)->displayName,u"latest")
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2RecoveryDoesNotReleaseRoleForMissingProviderRow`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L687) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L687) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Recovery Does Not Release Role For Missing Provider Row。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.accountStore.lastPlan) | EXPECT_TRUE(f.topology.FindBinding({1})) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2ReloadCurrentAndHistoricalAcceptIndependentAttempts`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L887) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L887) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Reload Current And Historical Accept Independent Attempts。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Current)->displayName,u"loaded") | EXPECT_EQ(f.topology.ReadAccount({41},SimAccountReadView::Historical)->displayName,u"loaded")
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704)
 
 ### `TargetTopologyIntegration.T2ReloadDoesNotRemovePostAttemptNewAccount`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1015) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L1015) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Reload Does Not Remove Post Attempt New Account。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::PrepareAccountReload ⇢ 后续输入/回执：SimTopologyService::AcceptAccountReload
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(1,1,kRaw1)).bindingAccepted) | ASSERT_TRUE(f.topology.DiscoverAccount(Discovery(0,2,"second-card")).bindingAccepted) | EXPECT_TRUE(f.topology.ReadAccount({42},SimAccountReadView::Current).has_value())
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L546)
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp#L704)
 
 ### `TargetTopologyIntegration.T2SameIccidDifferentSlotIsRejectedBeforeProviderWrite`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L785) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L785) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Same Iccid Different Slot Is Rejected Before Provider Write。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.DiscoverAccount(Discovery(0,2,kRaw1)).bindingAccepted) | EXPECT_EQ(f.accountStore.writes,1u) | EXPECT_TRUE(first.get().bindingAccepted)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2StaleAppliedCanReconcileWithoutRestoringOldBinding`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L657) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L657) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Stale Applied Can Reconcile Without Restoring Old Binding。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_FALSE(f.topology.ReadAccount({41},SimAccountReadView::Current)) | EXPECT_TRUE(f.topology.ReadAccount({41},SimAccountReadView::Historical)) | EXPECT_EQ(f.service.PendingDiscoveryRoles(), 0u)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)
 
 ### `TargetTopologyIntegration.T2UnrelatedDiscoveryDoesNotSharePendingRoleReservation`
 
-[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L848) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128) · service_integration · sim_test_target_host
+[测试源码](../cases/target/account/discovery/topology_service_test.cpp#L848) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129) · service_integration · sim_test_target_host
 
 - 业务与输入　账户发现、绑定与角色投影 / T2 Unrelated Discovery Does Not Share Pending Role Reservation。受控账户行/ICCID 观察和回执
 - 生产路径　SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery
 - 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
 - 断言　EXPECT_TRUE(second.bindingAccepted) | EXPECT_TRUE(first.get().bindingAccepted)
 - 边界　完整 SimModule、真实 Provider 和 Radio
-- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L128)
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp#L129)

@@ -1,0 +1,21 @@
+{
+ "baseline": "73f309e02a453c1744e905c2967f0e177fd61ed3",
+ "files": {
+  "BUILD.gn": "95f89c706f0af289a0a8b922f9c9f897f2f748a9939d3576b726488990bec197",
+  "account/account_registry.cpp": "600d2ef037d693fba361ab7c8760dd2f4392fe7da48d5101a71c245b11a84ade",
+  "account/account_registry.h": "1adfe3740bdb461c6e43e7475c195f5680c54d0e2cdc4237bb78215e4ab72970",
+  "account/account_store.h": "71bf93fda81354dac690fe91b469842ddb4fc2207bc51065b3215bfb3dde1d41",
+  "account/account_store_adapter.cpp": "03072259eab1c7e3ffefda823a51119702ca49f1248467c00e8d898c8ca70b21",
+  "account/account_store_adapter.h": "41284871dd8077f568196f0d27daf8a84d487b90572b9acde520deb35b526abc",
+  "account/legacy_entry.h": "d4722da9b41f7246a497f974d12a2e4279c87a8bf3955abbc85940d91acda0dd",
+  "account/topology_metadata.cpp": "b688b571b735728d4c71873edac312ee4f5cf9e5cde201d8e05855723e92a9da",
+  "account/topology_service.cpp": "8e72c13aee1be1ea7246420b69b8a3ff544b85b3bb9dec6a90f6adab70931eca",
+  "account/topology_service.h": "18a4f0cfd69af60f572e2254266abc573ba34cc5cee4be7e82a6c1d4410842b0",
+  "infrastructure/assembly/sim_module.h": "d0d47cbbabac7a4761f43817533141cf981ce14a783e2ecb12ffe9ec68804d6e",
+  "infrastructure/assembly/sim_module_factory.cpp": "d41e4e6e8ff3c920b520b7cfe10fde4fe345f6b84d0ec2dd5d13131d5eeda7df",
+  "infrastructure/compatibility/events/legacy_output_adapter.h": "8d97a95e34a80782feafaa0c4e363f86d89a6ece511a410f4f15c8c5ce15c70b"
+ },
+ "test_files": {
+  "test/cases/target/infrastructure/sim_module_integration_test.cpp": "a4e4d2a0a96aee6f402fe06a77769fcbfe0a9b0650215b3e0fd21401bd20b086"
+ }
+}

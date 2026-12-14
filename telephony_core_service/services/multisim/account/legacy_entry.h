@@ -19,12 +19,68 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_LEGACY_ENTRY_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_API_LEGACY_ENTRY_H
 
+#include <optional>
+#include <string>
+#include <vector>
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
 class SimSetShowNumberUseCase;
 class SimShowNumberQuery;
 class SimActivateUseCase;
+class SimTopologyService;
+
+/** @brief Typed result of one legacy account lookup without flattening target states. */
+enum class SimLegacyAccountLookup { Success, NoCard, NotLoaded };
+
+/** @brief Legacy target-resolution outcome; ArgumentInvalid maps the original argument error. */
+enum class SimLegacyTargetSimIdStatus { Success, ArgumentInvalid };
+
+/** @brief Read-only Account fields exposed through the legacy query seam. */
+struct SimLegacyAccountInfo {
+    int32_t simSimId_ {-1};
+    int32_t simSlotIndex_ {-1};
+    std::u16string simShowName_;
+    std::u16string simShowNumber_;
+    std::u16string simIccId_;
+    bool simActive_ {false};
+    std::optional<int32_t> simLegacyLabel_;
+};
+
+/** @brief One typed lookup result; @c simAccount_ is present only on Success. */
+struct SimLegacyAccountLookupResult {
+    SimLegacyAccountLookup simLookup_ {SimLegacyAccountLookup::NoCard};
+    std::optional<SimLegacyAccountInfo> simAccount_;
+};
+
+/**
+ * @brief Legacy-compatible query facade over the Account Owner.
+ *
+ * The facade preserves the original sparse-simId and active-first behavior while
+ * keeping Account identity, Binding, and reload ownership in SimTopologyService.
+ * A missing active Current row maps to INVALID_VALUE; a slot lookup returns
+ * a typed NoCard/NotLoaded result instead of inventing a row.
+ */
+class SimLegacyAccountQuery final {
+public:
+    /** @brief Borrows the Account owner for the query lifetime. */
+    explicit SimLegacyAccountQuery(const SimTopologyService &service) : simService_(service) {}
+    /** @brief Returns the active Current slot for @p simId, or INVALID_VALUE (-1). */
+    int32_t GetSlotId(int32_t simId) const;
+    /** @brief Returns the Current simId for @p slot, or the legacy generic error (-1). */
+    int32_t GetSimId(SimSlotId slot) const;
+    /** @brief Returns the typed account projection for @p slot. */
+    SimLegacyAccountLookupResult ReadAccount(SimSlotId slot) const;
+    /** @brief Reads the legacy target simId for @p slot; sets zero on failure. */
+    SimLegacyTargetSimIdStatus GetTargetSimId(SimSlotId slot, int32_t &simId) const;
+    /** @brief Lists all accepted accounts; @p denied trims visible ICCID/number. */
+    std::vector<SimLegacyAccountInfo> GetAllSimAccountInfoList(bool denied) const;
+    /** @brief Lists active Current accounts; @p denied trims visible ICCID/number. */
+    std::vector<SimLegacyAccountInfo> GetActiveSimAccountInfoList(bool denied) const;
+private:
+    /** @brief Borrowed Account owner; the facade owns no business state. */
+    const SimTopologyService &simService_;
+};
 /**
  * @brief Delegates the legacy ordinary-activation entry to the Account use case.
  *

@@ -19,9 +19,11 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_MODULE_H
 
+#include <atomic>
 #include <set>
 #include "infrastructure/assembly/sim_module_factory.h"
 #include "infrastructure/assembly/primary_host_lifecycle.h"
+#include "account/legacy_entry.h"
 #include "account/topology_service.h"
 #include "infrastructure/compatibility/events/legacy_completion.h"
 #include "card/runtime/card_observation_runtime.h"
@@ -77,6 +79,16 @@ public:
     /** @return Account projection for a sparse subscription identity and requested read view. */
     std::optional<SimAccountView> ReadAccount(SimSubscriptionId subscription,
         SimAccountReadView view = SimAccountReadView::Current) const;
+    /** @return Legacy active-first slot for @p simId, or -1 after Stop/absence. */
+    int32_t GetSlotId(int32_t simId) const;
+    /** @return Legacy current simId for @p slotId, or -1 after Stop/absence. */
+    int32_t GetSimId(int32_t slotId) const;
+    /** @return Legacy target result; out is zero on failure. */
+    SimLegacyTargetSimIdStatus GetTargetSimId(int32_t slotId, int32_t &simId) const;
+    /** @return Legacy all-account projection, empty after Stop/absence. */
+    std::vector<SimLegacyAccountInfo> GetAllSimAccountInfoList(bool denied) const;
+    /** @return Legacy active-account projection, empty after Stop/absence. */
+    std::vector<SimLegacyAccountInfo> GetActiveSimAccountInfoList(bool denied) const;
     /** @brief Reloads the requested Account view under new-call admission. */
     SimReloadResult ReloadAccounts(SimAccountReadView view);
     /** @return Stored role fragment for a sparse subscription and requested view. */
@@ -319,7 +331,7 @@ private:
     std::shared_ptr<SimAssignmentService> simAssignmentService_;
     SimPrimaryHostLifecycle simPrimaryHostLifecycle_;
     mutable std::mutex simModuleAdmissionMutex_; // Protects admission, frame registry, and drain state.
-    bool simAcceptingNewModuleCalls_ {true}; // Sealed permanently by the first Stop.
+    std::atomic<bool> simAcceptingNewModuleCalls_ {true}; // Sealed permanently by the first Stop.
     uint64_t simNextModuleCallFrameId_ {1}; // Monotonic frame token; exhaustion rejects admission.
     std::set<uint64_t> simActiveOrdinaryModuleCallFrameIds_; // Ordinary calls retaining frame return responsibility.
     std::optional<uint64_t> simActivePrimaryCallFrameId_; // The exclusive Primary call frame, when active.

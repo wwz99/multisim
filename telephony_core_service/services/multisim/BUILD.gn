@@ -309,6 +309,26 @@ source_set("runtime_cases") {
   deps = [ ":runtime_contracts" ]
 }
 
+source_set("runtime_codec") {
+  testonly = true
+  visibility = [
+    ":*",
+    "//services/multisim/test/cases/architecture:*",
+  ]
+  check_includes = true
+  public_configs = [ ":skeleton_includes" ]
+  sources = [
+    "card/records/codec/cphs_codec.cpp",
+    "card/records/codec/cphs_codec.h",
+    "card/records/codec/plmn_tlv_codec.cpp",
+    "card/records/codec/plmn_tlv_codec.h",
+  ]
+  public = [
+    "card/records/codec/cphs_codec.h",
+    "card/records/codec/plmn_tlv_codec.h",
+  ]
+}
+
 source_set("runtime_contracts") {
   testonly = true
   visibility = [
@@ -395,6 +415,7 @@ source_set("runtime_mechanisms") {
     "device/resource/resource_barrier.h",
     "device/resource/resource_radio_runtime.cpp",
     "device/resource/resource_radio_runtime.h",
+    "device/radio/routing_freezer.h",
     "card/state/session_registry.cpp",
     "card/state/session_registry.h",
   ]
@@ -402,6 +423,7 @@ source_set("runtime_mechanisms") {
     "card/records/load_session.h",
     "device/resource/resource_barrier.h",
     "device/resource/resource_radio_runtime.h",
+    "device/radio/routing_freezer.h",
     "card/state/session_registry.h",
   ]
   public_deps = [
@@ -620,6 +642,7 @@ group("skeleton") {
     ":request_mechanism",
     ":request_protocol",
     ":runtime_cases",
+    ":runtime_codec",
     ":runtime_contracts",
     ":runtime_core",
     ":runtime_mechanisms",

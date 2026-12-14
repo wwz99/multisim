@@ -6801,6 +6801,49 @@ TEST(AF2Reload, SparseAccountReloadKeepsPersistedIdentity)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.SimModulePreservesCharacterizedBehavior
+// business: 账户查询与历史身份 / Sim Module Preserves Characterized Behavior
+// preconditions: 通过正式模块发现入口接纳 40/41 两个槽账户
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::GetSlotId
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::GetSlotId → SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindLegacyActiveSlot
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
+// assertions: EXPECT_EQ(module->GetSlotId(41), 1) | EXPECT_EQ(module->GetSimId(1), 41) | EXPECT_EQ(module->GetAllSimAccountInfoList(false).size(), 2u)
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetSlotId | account/topology_service.cpp#SimTopologyService::FindLegacyActiveSlot | account/topology_service.cpp#SimTopologyService::ReadLegacyAccountAtSlot
+// coverage_boundary: 真实 Provider、Caller 权限、SA/IPC、产品 DTO 传输
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, SimModulePreservesCharacterizedBehavior)
+{
+    LivePrimaryTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.DiscoverBoth());
+    auto &module = fixture.simLive_.simModule_;
+    EXPECT_EQ(module->GetSlotId(41), 1);
+    EXPECT_EQ(module->GetSlotId(40), 0);
+    EXPECT_EQ(module->GetSlotId(42), -1);
+    EXPECT_EQ(module->GetSimId(1), 41);
+    EXPECT_EQ(module->GetSimId(0), 40);
+    int32_t target = -1;
+    EXPECT_EQ(module->GetTargetSimId(1, target), SimLegacyTargetSimIdStatus::Success);
+    EXPECT_EQ(target, 41);
+    target = -1;
+    EXPECT_EQ(module->GetTargetSimId(9, target), SimLegacyTargetSimIdStatus::ArgumentInvalid);
+    EXPECT_EQ(target, 0);
+    EXPECT_EQ(module->GetAllSimAccountInfoList(false).size(), 2u);
+    EXPECT_EQ(module->GetActiveSimAccountInfoList(false).size(), 2u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(module->GetSlotId(41), -1);
+    EXPECT_EQ(module->GetSimId(1), -1);
+    EXPECT_TRUE(module->GetAllSimAccountInfoList(false).empty());
+    EXPECT_TRUE(module->GetActiveSimAccountInfoList(false).empty());
+    int32_t stoppedTarget = -1;
+    EXPECT_EQ(module->GetTargetSimId(1, stoppedTarget), SimLegacyTargetSimIdStatus::ArgumentInvalid);
+    EXPECT_EQ(stoppedTarget, 0);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: AF2Reload.SparseAccountsRebindToTheObservedApplications
 // business: 账户与角色重载 / Sparse Accounts Rebind To The Observed Applications
 // preconditions: 独立视图及可控加载回执

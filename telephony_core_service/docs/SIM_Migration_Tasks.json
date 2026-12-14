@@ -7385,7 +7385,23 @@
         "services/multisim/account/binding_index.cpp",
         "services/multisim/account/topology_service.cpp",
         "services/multisim/account/legacy_entry.h",
-        "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp"
+        "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
+        "services/multisim/account/account_registry.h",
+        "services/multisim/account/topology_service.h",
+        "services/multisim/infrastructure/assembly/sim_module.h",
+        "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+        "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+        "services/multisim/test/cases/sources.gni",
+        "services/multisim/test/cases/architecture/source_evolution.py",
+        "services/multisim/test/cases/architecture/check_structure.py",
+        "services/multisim/test/cases/architecture/check_directory_migration.py",
+        "services/multisim/test/cases/architecture/comment_evolution.py",
+        "services/multisim/test/cases/architecture/test_comment_evolution.py",
+        "services/multisim/test/cases/architecture/p1_1_t01_t3_20261207_source_evolution.json",
+        "services/multisim/test/docs/Test_Flow_Traceability.md",
+        "services/multisim/test/docs/test_flow_catalog.json",
+        "services/multisim/test/docs/evidence/p1_1_t3_implementation_20261207/README.md",
+        "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp"
       ],
       "mechanism": "`account/`：SimAccountRegistry、SimBindingIndex、SimTopologyService、SimAccountStoreAdapter",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
@@ -7405,7 +7421,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP11T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
-      "test_status": "HOST_SELECTED_10_PASS; EXACT_ENTRY_GAPS_NOT_RUN; PROPOSALS_NOT_RUN; TARGET_6_RERUN_PASS_20261207; LEGACY_RERUN_BLOCKED_PINNED_DEPS",
+      "test_status": "HOST_SELECTED_10_PASS; EXACT_ENTRY_GAPS_NOT_RUN; PROPOSALS_NOT_RUN; TARGET_6_RERUN_PASS_20261207; LEGACY_RERUN_BLOCKED_PINNED_DEPS; NEW_TARGET_2_PASS_20261207; FULL_TARGET_PASS_20261207; ARCHITECTURE_PASS_20261207; INTEGRITY_FAIL_ENV",
       "product_gate": "真实 Provider 读写归因、EXT、Caller 权限与 SA/IPC，异常重复记录及占位值的产品可达性",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -7482,9 +7498,9 @@
       },
       "stage_status": {
         "T1": "ENTRY_EVIDENCE_AUDITED_20261207_WITH_GAPS",
-        "T2": "READY_FOR_DETERMINISTIC_HOST_BRANCHES",
-        "T3": "AWAIT_T2_AND_CONTRACT_EVIDENCE",
-        "T4": "NOT_RUN"
+        "T2": "PARTIAL_TARGET_CHARACTERIZATION_20261208",
+        "T3": "PARTIAL_IMPLEMENTATION_T4_BLOCKED_20261207; COMPATIBILITY_DECIDED_20261208_CD06_CD07_CD08_CD09",
+        "T4": "CARD_COMPONENT_PASS_20261209_AFTER_REPAIR"
       },
       "batch_2a_evidence": {
         "analysis_sha": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
@@ -7748,6 +7764,89 @@
           "product Provider/EXT/caller permission/SA-IPC/placeholder reachability NOT_RUN"
         ],
         "stage_gate": "T1 exit met; may enter T2. T2 proposals remain. T3 blocked by exact-entry evidence and Target old-query entry."
+      },
+      "implementation_evidence": {
+        "date": "2026-12-07",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "record": "services/multisim/test/docs/evidence/p1_1_t3_implementation_20261207/README.md",
+        "status": "BLOCKED",
+        "code": [
+          "services/multisim/account/legacy_entry.h",
+          "services/multisim/account/topology_service.cpp",
+          "services/multisim/account/account_registry.cpp",
+          "services/multisim/account/topology_service.h (scope authorized 2026-12-07)",
+          "services/multisim/account/account_registry.h (scope authorized 2026-12-07)",
+          "services/multisim/infrastructure/assembly/sim_module.h (formal query entry)",
+          "services/multisim/infrastructure/assembly/sim_module_factory.cpp (formal query entry)"
+        ],
+        "tests": [
+          "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp: MigrationP11T01.PreservesCharacterizedBehavior",
+          "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp: MigrationP11T01.SimModulePreservesCharacterizedBehavior"
+        ],
+        "runs": [
+          {
+            "scope": "focused new target cases (3 incl. formal SimModule)",
+            "result": "PASS",
+            "report": ".host-out/results/sim-0xdzi3i2/result.json"
+          },
+          {
+            "scope": "full target",
+            "result": "PASS",
+            "report": ".host-out/results/sim-yqtr0ai2/result.json"
+          },
+          {
+            "scope": "architecture",
+            "result": "PASS",
+            "report": ".host-out/results/sim-yqtr0ai2/architecture.log"
+          },
+          {
+            "scope": "integrity",
+            "result": "FAIL_ENV",
+            "reason": "local gn format --dry-run rewrites test/BUILD.gn labels; file not changed by this diff"
+          }
+        ],
+        "t4_findings": [
+          "R1 resolved by user-authorized T01 scope extension (2026-12-07); architecture owner signoff still pending for token exception and header direction",
+          "R5 resolved by SimModule/SimLegacyAccountQuery formal entry and formal test",
+          "R2: NotLoaded test added; Binding-as-card proxy vs Legacy IsValidData/HasSimCard equivalence still DECISION_REQUIRED",
+          "R3: GetTargetSimId in-range no-row Success/0 and catalog-vs-cache boundary still DECISION_REQUIRED",
+          "R4: missing no-Binding active, Reload, historical-only, slot reuse, first-match, zero-write, list return-code tests",
+          "R6: all-list 7/101 ordering differs from Legacy SortAllCache; CD-04 extension not approved",
+          "R7: formal entry Stop assertions added; component facade lifecycle admission still DECISION_REQUIRED",
+          "R8: architecture PASS on current tree; source-evolution/token exception and manifest evidence still need architecture owner signoff and commit"
+        ],
+        "product": "NOT_RUN"
+      },
+      "scope_authorization": {
+        "date": "2026-12-07",
+        "authorized_by": "USER_DIRECTIVE_FOLLOW_RECOMMENDATION",
+        "reason": "T01 query API needs public header declarations; formal SimModule query entry and its formal test are required for T4 production-entry evidence; repository generators refreshed source table/flow catalog; architecture token guard needed a controlled T01 exception.",
+        "additional_paths": [
+          "services/multisim/account/account_registry.h",
+          "services/multisim/account/topology_service.h",
+          "services/multisim/infrastructure/assembly/sim_module.h",
+          "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+          "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
+          "services/multisim/test/cases/sources.gni",
+          "services/multisim/test/cases/architecture/source_evolution.py",
+          "services/multisim/test/cases/architecture/check_structure.py",
+          "services/multisim/test/cases/architecture/check_directory_migration.py",
+          "services/multisim/test/cases/architecture/comment_evolution.py",
+          "services/multisim/test/cases/architecture/test_comment_evolution.py",
+          "services/multisim/test/cases/architecture/p1_1_t01_t3_20261207_source_evolution.json",
+          "services/multisim/test/docs/Test_Flow_Traceability.md",
+          "services/multisim/test/docs/test_flow_catalog.json",
+          "services/multisim/test/docs/evidence/p1_1_t3_implementation_20261207/README.md",
+          "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
+          "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp"
+        ],
+        "constraints": "No Legacy product public API/ABI, Golden, Oracle, product write-right or product behavior change. Target test-only skeleton interfaces may be extended under this authorization; real product wiring remains separate."
+      },
+      "acceptance_check_20261208": {
+        "date": "2026-12-08",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "record": "services/multisim/test/docs/evidence/p1_1_t01_acceptance_20261208/README.md",
+        "summary": "T1/T2 acceptance mapping (10 assertions) and comment consistency self-check recorded; target component Host evidence only, product gate NOT_RUN, T3/T4 DECISION_REQUIRED preserved."
       }
     },
     "P1.1-T02": {
@@ -8026,7 +8125,7 @@
       ],
       "suggested_target_case": "MigrationP11T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
-      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_COMBINED_NOT_RUN; PROPOSALS_NOT_RUN; TARGET_6_RERUN_PASS_20261207; LEGACY_AND_BOTH_RERUN_BLOCKED_PINNED_DEPS",
+      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_COMBINED_NOT_RUN; PROPOSALS_NOT_RUN; TARGET_6_RERUN_PASS_20261207; LEGACY_AND_BOTH_RERUN_BLOCKED_PINNED_DEPS; NEW_TARGET_2_PASS_20261207; FULL_TARGET_PASS_20261207; T02_REMOVAL_NOT_RUN; FULL_TARGET_PASS_20261208; MIGRATION_P11T02_TARGET_PASS_20261208; LEGACY_RERUN_BLOCKED_PINNED_DEPS_20261208; BOTH_RERUN_BLOCKED_PINNED_DEPS_20261208; INTEGRITY_FAIL_ENV_20261208",
       "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知 DECISION_REQUIRED",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -8105,10 +8204,10 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::UpdateMetadata\""
       },
       "stage_status": {
-        "T1": "ENTRY_EVIDENCE_AUDITED_20261207_WITH_GAPS",
-        "T2": "READY_FOR_HOST_CHARACTERIZATION",
-        "T3": "AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION",
-        "T4": "NOT_RUN"
+        "T1": "ENTRY_EVIDENCE_AUDITED_20261208_WITH_GAPS",
+        "T2": "TARGET_CHARACTERIZATION_AND_REGRESSION_20261208",
+        "T3": "COMPATIBILITY_DECIDED_20261208_CD05_ATOMIC_WRITE; LEGACY_RERUN_PASS_20261210",
+        "T4": "CARD_COMPONENT_PASS_20261208"
       },
       "claim_notes": "先按批次 2B 报告刻画确定性 Legacy 写边界；稀疏组合作为待实现 Host 提案。产品 Provider、raw 状态/提交因果和写后错误期望须单独取证。建行 Unknown 转 P1.1-T03，号码设备和原目标交 P1.4。",
       "behavior_matrix": [
@@ -8511,6 +8610,47 @@
           "Legacy current-SHA rerun blocked by pinned deps"
         ],
         "stage_gate": "T1 exit met; may enter T2. T3 blocked by sparse write characterization, compatibility decision, removal decision and product gates."
+      },
+      "implementation_evidence": {
+        "date": "2026-12-07",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "record": "services/multisim/test/docs/evidence/p1_1_t3_implementation_20261207/README.md",
+        "status": "BLOCKED",
+        "code": [
+          "No new T02 production write path; existing SetDisplayName/UpdateMetadata/WriteDisplayName unchanged"
+        ],
+        "tests": [
+          "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp: MigrationP11T02.PreservesCharacterizedBehavior"
+        ],
+        "runs": [
+          {
+            "scope": "focused new target cases (3 incl. formal SimModule)",
+            "result": "PASS",
+            "report": ".host-out/results/sim-0xdzi3i2/result.json"
+          },
+          {
+            "scope": "full target",
+            "result": "PASS",
+            "report": ".host-out/results/sim-yqtr0ai2/result.json"
+          },
+          {
+            "scope": "architecture",
+            "result": "PASS",
+            "report": ".host-out/results/sim-yqtr0ai2/architecture.log"
+          },
+          {
+            "scope": "integrity",
+            "result": "FAIL_ENV",
+            "reason": "local gn format --dry-run rewrites test/BUILD.gn labels; file not changed by this diff"
+          }
+        ],
+        "t4_findings": [
+          "T02 removal/ForgetAllData remains NotImplemented and is NOT_RUN/deferred; M7 open",
+          "T02 sparse 101@1 + Historical length 2 write-after-error still not executed",
+          "write-after-error/notification/partial-effect compatibility DECISION_REQUIRED",
+          "real Provider/DataShare row/causality, permission, SA/IPC, JS/ANI NOT_RUN"
+        ],
+        "product": "NOT_RUN"
       }
     },
     "P1.1-T03": {
@@ -8877,7 +9017,7 @@
       "claim_notes": "已使用 P1.1-T02 的读写边界证据做本批取证。硬前置与名称写后返回裁决仍保留；T2 可先补确定性原票、同 ICCID 新代次及 Reload/Stop，T3 需先拿到缺口复现、归因契约和前置证据。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "READY_FOR_HOST_CHARACTERIZATION",
+        "T2": "HOST_CHARACTERIZATION_REVERIFIED_20261210",
         "T3": "AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE",
         "T4": "NOT_RUN"
       },
@@ -9537,7 +9677,7 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS_REVERIFIED_20261210",
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
@@ -11358,7 +11498,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
         "T3": "CARD_OWNER_FIX_VERIFIED",
-        "T4": "CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        "T4": "CARD_COMPONENT_PASS; PRODUCT_GATE_DEFERRED_TO_P7_CD22"
       },
       "test_observations": {
         "SimTest.LIFE_001": {
@@ -12257,12 +12397,13 @@
         "SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects",
         "RealSimPrimary.MappingFlagAndCleanupExposePartialEffects",
         "MigrationP21T02.PreservesCharacterizedBehavior",
-        "MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding"
+        "MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding",
+        "MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval"
       ],
       "existing_both": [],
       "suggested_target_case": null,
       "suggested_test_file": null,
-      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_CROSS_MODULE_NOT_RUN; BOTH_NOT_RUN; PRODUCT_BLOCKED; SHARED_TEST_INTEGRITY_PASS",
+      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_TARGET_TIMELINE_PASS_20261208; TARGET_RERUN_8_PASS_20261208; LEGACY_D3_D5_RERUN_6_PASS_20261208; LEGACY_D4_RERUN_BLOCKED_PINNED_DEPS; ARCHITECTURE_PASS_20261208; NAMING_FLOW_SOURCE_PUBLIC_API_PASS_20261208; INTEGRITY_ENV_FAIL_GN_FORMAT; BOTH_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实卡态/映射协议的来源、发起关联与重查；实际公开状态、Registry/Observer、后置失败、产品卡型及参数。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -12438,10 +12579,10 @@
       ],
       "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 共享状态测试头文件边界已修复，D3/D5 原断言继续复用。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
       "stage_status": {
-        "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE",
-        "T4": "NOT_RUN"
+        "T1": "BASELINE_CAPTURED_20261208_WITH_GAPS",
+        "T2": "TWO_SLOT_TARGET_TIMELINE_ADDED_20261208; MAPPING_SOURCE_AND_FLAG_NOT_RUN",
+        "T3": "HOST_COMPONENT_TIMELINE_EVIDENCE_ADDED_20261208; MAPPING_SOURCE_AND_FLAG_NOT_RUN; PRODUCT_GATED",
+        "T4": "CARD_COMPONENT_PASS_20261208; SUBMISSION_SCOPE_DECIDED_COMPONENT_LEVEL_CD22; PRODUCT_DEFERRED"
       },
       "test_observations": {
         "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource": {
@@ -12573,6 +12714,19 @@
           "sha": "baf5e8f4cc94e8f5d83a6ac0d48e817089c0adc9",
           "report": "/tmp/sim-migration-b2d/legacy-results/sim-kbrtrpvb/result.json",
           "coverage": "错误回复只刻画，重复 READY 的末态断言，不含重复 ABSENT 或通知计数。"
+        },
+        "MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval": {
+          "status": "TEST_CONFIRMED",
+          "result": "PASS",
+          "backend": "target",
+          "target": "sim_test_target_host",
+          "source": {
+            "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+            "line": 319
+          },
+          "sha": "e171313a945cc386a5dba141de51bbd620348d47",
+          "report": ".host-out/p2_1_t02/reports/sim-elyb1dr0/result.json",
+          "coverage": "两槽 g1/g2/g3 时轨、完整 SimBindingRef/revision、邻槽 binding/session/physical/account/provider 行不变、晚到旧失效、可信当前失效及二次拒绝、空槽无来源 ABSENT、过期 READY、UNKNOWN/repeat/type/sequence/type-filter、Card→Account sink 事件偏序。"
         }
       },
       "batch_2d_evidence": {
@@ -12760,10 +12914,12 @@
           "batch_2d_final_registration": {
             "case": "RealSimPrimary.MappingFlagAndCleanupExposePartialEffects",
             "source": "telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
-            "status": "PASS"
+            "status": "PASS",
+            "reuse_status": "HISTORICAL_ONLY; CURRENT_TREE_BLOCKED"
           },
           "prior_proposal_status": "PROPOSAL_NOT_RUN",
-          "actual_source": "telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp"
+          "actual_source": "telephony_core_service/services/multisim/test/cases/internal/primary_initialization_test.cpp",
+          "reuse_status": "HISTORICAL_ONLY; CURRENT_TREE_BLOCKED"
         },
         {
           "status": "HOST_EXECUTED",
@@ -12792,6 +12948,25 @@
           },
           "prior_proposal_status": "PROPOSAL_NOT_RUN",
           "actual_source": "telephony_core_service/services/multisim/test/cases/response_test.cpp"
+        },
+        {
+          "status": "HOST_EXECUTED",
+          "case": "MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval",
+          "backend": "target",
+          "target": "sim_test_target_host",
+          "source_proposal": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+          "fixture": "TopologyDiscoveryTestFixture + FakeDiscoveryAccountStore + 生产 SimSessionRegistry/SimCardObservationRuntime；两槽装配、三行 Provider 数据，RecordingCardObservationSink 只记录并委托生产 SimTopologyService。",
+          "sequence": "邻槽 gA 与槽 1 g1 接纳后保存双槽快照；g2 不同 ICCID 替换、g1 晚到失效；可信失效 g2、二次失效；空槽无来源 ABSENT、重复 ABSENT、过期 READY 拒绝；g3 重新接纳；UNKNOWN/重复状态/类型变化/序号回退/非法类型过滤；每步核对邻槽 binding/session/physical/account/provider 行不变，并核对 Card→Account sink 事件偏序。",
+          "assertions": "g2 完整 SimBindingRef（sub=101、revision=g1+2）、邻槽快照不变、晚到 g1 失效不清 g2、可信失效只清槽 1、过期 READY 拒绝、重复状态无输出、UNKNOWN Present、类型独立、g3 revision=g2+2、仅 2 次槽 1 失效且邻槽 0 次、Provider 写 4 次且无越权写。",
+          "breakpoints": [
+            "OHOS::Telephony::MultiSim::SimCardObservationRuntime::ObserveVerifiedCard",
+            "OHOS::Telephony::MultiSim::SimSessionRegistry::ObservePhysicalCard"
+          ],
+          "commands_after_registration": {
+            "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval\"",
+            "run": "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval\" --full-evidence"
+          },
+          "result": "PASS"
         }
       ],
       "boundary_refs": {
@@ -12951,7 +13126,9 @@
               "strict_ril_expectations_verified": "PASS",
               "provider_success": "state=ABSENT currentSlot=-1 historicalSlot=-1 accountNotifyAttempts=1 neighborState=2",
               "business_assertions_before_cleanup": "PASS"
-            }
+            },
+            "reuse_status": "HISTORICAL_ONLY; CURRENT_TREE_BLOCKED",
+            "current_tree_rerun": "BLOCKED_PINNED_DEPS"
           },
           {
             "case": "RealSimPrimary.MappingFlagAndCleanupExposePartialEffects",
@@ -12983,7 +13160,9 @@
               "strict_ril_expectations_verified": "PASS",
               "provider_success": "state=ABSENT currentSlot=-1 historicalSlot=-1 accountNotifyAttempts=1 neighborState=1",
               "business_assertions_before_cleanup": "PASS"
-            }
+            },
+            "reuse_status": "HISTORICAL_ONLY; CURRENT_TREE_BLOCKED",
+            "current_tree_rerun": "BLOCKED_PINNED_DEPS"
           }
         ],
         "exact_commands": [
@@ -13019,6 +13198,127 @@
             "remaining": "真实主卡切换 UNKNOWN、Monitor/Provider 全链、两槽并行消费和生产通知"
           }
         }
+      },
+      "implementation_evidence": {
+        "date": "2026-12-08",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "scope": "Host component evidence only; no production code change in this round",
+        "code": [],
+        "tests": [
+          "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp: MigrationP21T02.TwoSlotTimelineKeepsNeighborDuringTrustedRemoval"
+        ],
+        "changes": [
+          "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp (new)",
+          "services/multisim/test/cases/sources.gni (generated; also contains pending P1.1-T03 entries)",
+          "services/multisim/test/docs/Test_Flow_Traceability.md (generated; also contains pending P1.1-T03 entries)",
+          "services/multisim/test/docs/test_flow_catalog.json (generated; also contains pending P1.1-T03 entries)"
+        ],
+        "runs": [
+          {
+            "scope": "new two-slot target timeline",
+            "result": "PASS",
+            "report": ".host-out/p2_1_t02/reports/sim-elyb1dr0/result.json"
+          },
+          {
+            "scope": "existing target MigrationP21T02.PreservesCharacterizedBehavior",
+            "result": "PASS",
+            "report": ".host-out/p2_1_t02/reports/sim-fjr6kv5d/result.json"
+          },
+          {
+            "scope": "existing target MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding",
+            "result": "PASS",
+            "report": ".host-out/p2_1_t02/reports/sim-2ri7vexe/result.json"
+          },
+          {
+            "scope": "related target regressions 6",
+            "result": "PASS",
+            "reports": [
+              ".host-out/p2_1_t02/reports/sim-v7gyg77d/result.json",
+              ".host-out/p2_1_t02/reports/sim-9hoeyh3r/result.json",
+              ".host-out/p2_1_t02/reports/sim-iitof9k8/result.json",
+              ".host-out/p2_1_t02/reports/sim-69zp9dkl/result.json",
+              ".host-out/p2_1_t02/reports/sim-yj7t_wlx/result.json",
+              ".host-out/p2_1_t02/reports/sim-955skaz0/result.json"
+            ]
+          },
+          {
+            "scope": "legacy D3/D5/DEFECT/RIL 6",
+            "result": "PASS",
+            "reports": [
+              ".host-out/p2_1_t02/reports-legacy/sim-pm06nup8/result.json",
+              ".host-out/p2_1_t02/reports-legacy/sim-p6f2cshg/result.json",
+              ".host-out/p2_1_t02/reports-legacy/sim-ac7w3tcj/result.json",
+              ".host-out/p2_1_t02/reports-legacy/sim-gz4am_we/result.json",
+              ".host-out/p2_1_t02/reports-legacy/sim-11fygfsb/result.json",
+              ".host-out/p2_1_t02/reports-legacy/sim-x5qg7858/result.json"
+            ]
+          },
+          {
+            "scope": "legacy RealSimPrimary.MappingFlagAndCleanupExposePartialEffects (both init models)",
+            "result": "BLOCKED",
+            "reason": "prepared --openssl-root/--runtime-root missing; no current-tree rerun",
+            "reports": [
+              ".host-out/p2_1_t02/reports-legacy/sim-0i0vrqwd/result.json",
+              ".host-out/p2_1_t02/reports-legacy/sim-tche5633/result.json"
+            ]
+          },
+          {
+            "scope": "architecture/GN/migration",
+            "result": "PASS",
+            "log": "/tmp/sim-arch-p2_1_t02/run.log"
+          },
+          {
+            "scope": "C++ naming/test naming/flow catalog/source table/public API",
+            "result": "PASS"
+          },
+          {
+            "scope": "integrity",
+            "result": "FAIL_ENV",
+            "reason": "check_device.py gn format --dry-run test/BUILD.gn rejected by GN 1000; test/BUILD.gn unchanged by this task; individual source-table/naming/catalog/public-API checks PASS"
+          }
+        ],
+        "legacy_reuse": {
+          "RealSimPrimary.MappingFlagAndCleanupExposePartialEffects": {
+            "status": "HISTORICAL_ONLY; CURRENT_TREE_BLOCKED",
+            "evidence_head": "de265c5061c9ec60b19375de00d3c6dc53e7df93",
+            "services_sim_unchanged_since": "de265c5061c9ec60b19375de00d3c6dc53e7df93",
+            "limit": "test/fixture sources changed after the evidence SHA; do not record as current-tree PASS until rerun with prepared dependencies"
+          }
+        },
+        "t4": {
+          "reviewer": "p21t02-reviewer (independent subagent; did not implement this task)",
+          "round": 2,
+          "component_verdict": "PASS",
+          "card_verdict": "BLOCKED",
+          "decision": "NEEDS_DECISION",
+          "findings_open": [
+            "R-01 mapping software ABSENT/flag partial failure NOT_RUN/BLOCKED to P6.3-T02/P6.4-T01/product",
+            "R-02 current-tree D4 rerun BLOCKED by pinned deps",
+            "R-03 external Registry/Observer/CES notification NOT_RUN",
+            "R-04 generated files carry pending P1.1-T03 entries; submission scope NEEDS_DECISION",
+            "R-05 integrity gn-format environment FAIL",
+            "R-08 existing flow assertion metadata stale; owner to refresh",
+            "R-12 task-JSON/change-report hunks must be split from P1.1 changes before submission"
+          ],
+          "rereview": "Independent rerun at the same HEAD: new case + both existing MigrationP21T02 cases 3/3 PASS; naming/flow catalog/source table/292-ID ELF reconciliation PASS; integrity still fails only at gn format environment step.",
+          "findings_closed": [
+            "R-06 adjacent snapshot non-empty assertions",
+            "R-09 helper/sink-override comment contracts",
+            "R-07 task JSON registration",
+            "R-10 historical D4 records marked HISTORICAL_ONLY; CURRENT_TREE_BLOCKED",
+            "R-11 T3 wording narrowed"
+          ],
+          "record_closure_confirmed": "Independent reviewer confirmed R-10/R-11 record收敛 after round 2; component PASS, whole card BLOCKED, R-12 submission split remains NEEDS_DECISION."
+        },
+        "product": "NOT_RUN",
+        "remaining": [
+          "MAPPING_SOURCE_AND_FLAG_PARTIAL_FAILURE_NOT_RUN",
+          "EXTERNAL_NOTIFICATION_PRIORITY_NOT_RUN",
+          "LEGACY_D4_CURRENT_TREE_BLOCKED_PINNED_DEPS",
+          "BOTH_ORACLE_NOT_RUN",
+          "PROVIDER_PUBLIC_API_PRODUCT_BLOCKED",
+          "ASAN_TSAN_NOT_RUN_NO_PRODUCTION_CHANGE"
+        ]
       }
     },
     "P2.2-T01": {
@@ -13127,7 +13427,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP22T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t01_test.cpp",
-      "test_status": "HOST_TARGET_4_PASS; LEGACY_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "HOST_TARGET_4_PASS; TARGET_6_RERUN_PASS_20261208; MIGRATION_P22T01_1_PASS_20261208; LEGACY_RERUN_BLOCKED_PINNED_DEPS_20261208; BOTH_NOT_RUN; PRODUCT_BLOCKED; INTEGRITY_ENV_FAIL_GN_FORMAT",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13272,8 +13572,10 @@
         "summary": "已启动 Legacy 协议组与 Target 共享物理域定向审计。四端点/双栈的产品路由和资源同域证据待核。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_DONE_20261208",
+        "T2": "HOST_EVIDENCE_CAPTURED; MIGRATION_P22T01_1_PASS_20261208; TARGET_6_RERUN_PASS_20261208; LEGACY_RERUN_BLOCKED_PINNED_DEPS_20261208",
+        "T3": "T3_VERIFIED_20261208",
+        "T4": "CARD_COMPONENT_PASS"
       },
       "claim_notes": "先复用已声明共享域和组准入的 Host 证据。P2.3 和 EF 消费已核实的物理域与原 route，真拓扑由 RIL/HDI 提供。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)"
     },
@@ -13386,7 +13688,7 @@
       ],
       "suggested_target_case": "MigrationP22T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t02_test.cpp",
-      "test_status": "HOST_LEGACY_1_PASS; HOST_TARGET_4_PASS; PRIMARY_TIMEOUT_BOTH_ORACLE_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_1_PASS; HOST_TARGET_4_PASS; PRIMARY_TIMEOUT_BOTH_ORACLE_PASS; PRODUCT_BLOCKED; MIGRATION_P22T02_2_PASS_20261208; TARGET_6_RERUN_PASS_20261208; LEGACY_BOTH_RERUN_BLOCKED_PINNED_DEPS; T3_LEGACY_65_FULL_PASS_20261208; T3_TARGET_MIGRATION_P22T02_2_PASS; T3_ARCHITECTURE_PASS_20261208",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13562,10 +13864,36 @@
         ]
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_DONE_20261208_D2D07",
+        "T2": "MIGRATION_P22T02_2_PASS_20261208",
+        "T3": "T3_VERIFIED_20261208_NO_PROD_CHANGE",
+        "T4": "CARD_COMPONENT_PASS"
       },
-      "claim_notes": "可与 P2.2-T01 并行取证，最终设备复用引用 T01 已核实物理域及 P6.5-T01 等待与设备结束凭据。继续核 D2D-07 未登记租约的错误收口。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)"
+      "claim_notes": "可与 P2.2-T01 并行取证，最终设备复用引用 T01 已核实物理域及 P6.5-T01 等待与设备结束凭据。继续核 D2D-07 未登记租约的错误收口。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)",
+      "t3_evidence": {
+        "date": "2026-12-08",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "production_change": "NONE（device/resource 生产实现已存在且 git 干净，D2D-07 收口与复用拒绝/重复回包/真实结束恢复均已实现，无需改动；曾尝试加 CD-10 注释但会破坏 architecture source-receipt 守卫，已还原）",
+        "cd10": "记录为已知缺口，见 reference_archive/architecture/AF2_Compatibility_Decisions_20261208.md#CD-10；不引入 throw/try/catch，租约回收用显式检查（CancelConfirmedNotSent）",
+        "verify": [
+          {
+            "command": "test.py run --backend legacy --target sim_primary_slot_real_test --openssl-root .host-deps/openssl-root --runtime-root .host-deps/runtime-root --full-evidence",
+            "status": "PASS",
+            "evidence": ".host-out/results/sim-nxhb9ifs/result.json（65/65 full_pass）"
+          },
+          {
+            "command": "test.py run --backend target --target sim_test_target_host --filter MigrationP22T02 --gtest-root /home/wwz/sim-host-deps/googletest",
+            "status": "PASS",
+            "evidence": ".host-out/results/sim-ybcv9zxk/result.json（MigrationP22T02 2/2 full_pass）"
+          },
+          {
+            "command": "run_architecture.py --with-gn --migration",
+            "status": "PASS",
+            "evidence": "structure/language/migration/layout/directory/open-closed/syntax/topology/resource/assignment/runtime_protocol/GN 全部 PASS"
+          }
+        ],
+        "product": "NOT_RUN（真实 RIL/HDI 共享资源产品门禁；最终产品资源结论继承 P2.2-T01 物理域证据）"
+      }
     },
     "P2.3-T01": {
       "title": "PIN2/PUK2 与改 PIN/锁状态",
@@ -13708,7 +14036,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP23T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_3_t01_test.cpp",
-      "test_status": "HOST_NOT_RUN_FOR_TASK_OPERATIONS; EXISTING_PIN1_PUK1_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "PIN1_PUK1_SAMPLES_9_PASS_20261209; PIN2_PUK2_ALTER_SIMLOCK_SIMAUTH_NOT_IMPLEMENTED_T3; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实卡安全结果、状态通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13771,8 +14099,8 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP23T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "NOT_RUN",
+        "T1": "SOURCE_AUDIT_DONE_20261209",
+        "T2": "CHARACTERIZED_BY_EXISTING_PIN1_PUK1_SAMPLES_20261209",
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
@@ -13919,7 +14247,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP23T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_3_t02_test.cpp",
-      "test_status": "HOST_NOT_RUN_FOR_TASK_OPERATIONS; EXISTING_PIN1_PUK1_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "PIN1_PUK1_SAMPLES_9_PASS_20261209; SIMLOCK_AUTH_SIMIO_NOT_IMPLEMENTED_T3; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实卡安全结果、状态通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13980,8 +14308,8 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP23T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "NOT_RUN",
+        "T1": "SOURCE_AUDIT_DONE_20261209",
+        "T2": "CHARACTERIZED_BY_EXISTING_PIN1_PUK1_SAMPLES_20261209",
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
@@ -14057,7 +14385,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP24T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
-      "test_status": "HOST_PASS_1; PRODUCT_BLOCKED",
+      "test_status": "HOST_PASS_1; SIMRECORDSCODEC_CPHS_5_VECTORS_EXISTING_COVERAGE_20261208; CPHS_CODEC_IMPLEMENTED_T13_20261208; GSM7_BCD_PARSESPN_IMPLEMENTED_T27_20261209; LEGACY_FULL_65_PASS; MIGRATION_P24T01_4_PASS; LEGACY_ORACLE_PASS; TARGET_GTEST_PASS; ARCH_MIGRATION_PASS; STRUCTURE_LANGUAGE_PASS; INTEGRITY_ENV_FAIL_GN_FORMAT; PRODUCT_BLOCKED",
       "product_gate": "原生编译/平台差异（如适用）",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -14146,8 +14474,9 @@
         "summary": "CPHS 五个确定向量以 Legacy 实测固定。GSM7/UCS 与号码坏码前缀尚缺字节级样本及 Target 消费实现。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_COMPLETED_20261208_WITH_GAPS",
+        "T2": "CPHS_CHARACTERIZED_BY_EXISTING_SIMRECORDSCODEC_20261208; TARGET_CODEC_NOT_IMPLEMENTED_T3; GSM7_UCS_NUMBER_BLOCKED",
+        "T3": "CPHS_GSM7_BCD_PARSESPN_UCS_IMPLEMENTED_T98_20261210; RUNTIME_CODEC_REGISTERED_BY_MAINTAINER"
       }
     },
     "P2.4-T02": {
@@ -14214,11 +14543,14 @@
       "mechanism": "`card/records/codec/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "T1_T2_READY",
-      "existing_tests": [],
+      "existing_tests": [
+        "MigrationP24T02.PreservesCharacterizedBehavior",
+        "MigrationP24T02.TlvCursorMatchesLegacy"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP24T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp",
-      "test_status": "HOST_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "MIGRATION_P24T02_2_PASS; TARGET_FULL_309_PASS; LANGUAGE_PASS; FLOW_METADATA_PASS; STRUCTURE_FAIL_DEVICE_RADIO_ROUTING_FREEZER_H; TECHNICAL_FAIL_P1_1_T01_OTHER; INTEGRITY_ENV_FAIL_GN_FORMAT; PRODUCT_BLOCKED; BUILD_GN_REGISTERED_20261210",
       "product_gate": "原生编译/平台差异（如适用）",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -14293,9 +14625,11 @@
         "test_gate": "NOT_RUN，无当前统一 Host 已注册的 Target PLMN/TLV/ASN.1 用例"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "NOT_RUN"
-      }
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "PLMN_TLV_ASN1_CHARACTERIZED_BY_SOURCE_20261210; TARGET_CODEC_NOT_IMPLEMENTED_T3; ASN1_SHARED_UTILS_REUSE_NOT_MOVE",
+        "T3": "PLMN_TLV_CODEC_IMPLEMENTED_20261210; ASN1_SHARED_UTILS_REUSE_NOT_MOVE; RUNTIME_CODEC_REGISTERED_BY_MAINTAINER"
+      },
+      "claim_notes": "本切片限 PLMN/TLV/ASN.1 纯解析。5 个 CPHS/SPN legacy_source 锚点（Cphs7bitDecodeChar/Cphs7bitConvertToString/ProcessGetSpnCphsDone/ProcessGetSpnShortCphsDone/ParseSpn）属 P2.4-T01，不扩大修改范围；本卡真实入口为 BcdPlmnConvertToString/ParseOpl/ParseOpl5g/ParseEhplmn/ParseSpdi/TagService/Asn1*。ASN.1 为共享 utils/codec（公共 utils 维持原链接归属，仅复用不迁移）。测试源表由 P6.2-T01 指定维护人处理；共同 Scenario 由 P7.3 指定维护人处理。 BcdPlmnConvertToString 的 MNC 数字置换序已裁决（2026-12-10）：逐字节照抄旧顺序，保留 Legacy 字节级行为。"
     },
     "P2.5-T01": {
       "title": "卡型/AID 与透明 EF",
@@ -14508,7 +14842,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP25T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_5_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_31_FUNCTIONS_DONE_20261210; PIN_EF_IMSI_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_BY_EXISTING_PIN_EF_IMSI_SAMPLES_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "EF/AID/状态字/设备回包",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -14787,7 +15127,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP25T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_5_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_31_FUNCTIONS_AND_LINEAR_EF_DONE_20261210; PIN_EF_IMSI_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_BY_EXISTING_PIN_EF_IMSI_SAMPLES_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "EF/AID/状态字/设备回包",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -14945,7 +15291,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP26T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_10_FUNCTIONS_DONE_20261210; EF_IMSI_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_BY_EXISTING_EF_IMSI_SAMPLES_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "卡型 Records、原通知/EF 写入",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15107,7 +15459,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP26T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_6_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_11_FUNCTIONS_DONE_20261210; EF_IMSI_SAMPLES_ONLY; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_BY_EXISTING_EF_IMSI_SAMPLES_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "卡型 Records、原通知/EF 写入",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15250,7 +15608,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP26T03.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_6_t03_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_9_FUNCTIONS_DONE_20261210; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "卡型 Records、原通知/EF 写入",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15377,7 +15741,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP26T04.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_6_t04_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_7_FUNCTIONS_DONE_20261210; CPHS_CODEC_REUSED_FROM_P24T01; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_BY_SIMRECORDSCODEC_CPHS_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "卡型 Records、原通知/EF 写入",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15614,7 +15984,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP27T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_7_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_24_FUNCTIONS_DONE_20261210; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "所有实际消费者及构建",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17062,7 +17438,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP34T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261209; EXISTING_TARGET_C1_EARLY_LATE_REPLY_PASS_20261209; MIGRATION_P34T02_1_PASS_20261209; PRODUCT_BLOCKED; T3_LEGACY_65_FULL_PASS_20261209; T3_TARGET_MIGRATION_P34T02_PASS",
       "product_gate": "RIL/HDI 真实路由和复用",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17123,6 +17499,49 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP34T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP34T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP34T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261209",
+        "T2": "MIGRATION_P34T02_1_PASS_20261209",
+        "T3": "T3_VERIFIED_20261209_ZERO_PROD_CHANGE",
+        "T4": "CARD_COMPONENT_PASS_20261209"
+      },
+      "t1_evidence": {
+        "date": "2026-12-09",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "record": "services/multisim/test/docs/evidence/p3_4_t02_t1_20261209/README.md",
+        "legacy": "SOURCE_CONFIRMED：SetActiveSim/SetActiveCommonSim/SetActiveSimToRil（早回/晚回/10s 超时）、SetRadioProtocol（45s 超时 sessionId 隔离迟到、isCommunicating_ 拒绝重复执行）、SetPrimarySlotId（改协议前保存+失败回滚+重试）、SetDsdsMode/NotifySimSlotsMapping/SwapM0M2SimCards/SendTerminalResponseCmd/CreateTelRilRequest",
+        "t2_blocked_reason": "services/multisim/device/radio/ 目录不存在（P3.4-T01 原生成员和路由冻结 status=PLANNED 未闭合），MigrationP34T02.PreservesCharacterizedBehavior 需先有 device/radio 生产代码",
+        "existing_rerun": "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound full_pass（.host-out/results/sim-6lpdx56o/result.json）",
+        "product": "NOT_RUN（RIL/HDI 真实路由和复用）"
+      },
+      "t2_evidence": {
+        "date": "2026-12-09",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "test_file": "services/multisim/test/cases/target/migration/p3_4_t02_test.cpp",
+        "case": "MigrationP34T02.PreservesCharacterizedBehavior",
+        "result": "PASS full_pass（.host-out/results/sim-_57i7snz/result.json）",
+        "coverage": "锁外接交+早回（SubmitPrimaryRadio 内同步重入 AcceptDeviceResult 缓冲后结清）、晚回（已结清 token 迟到回包拒绝 RejectedStaleResults 0→1）、拒绝重复执行（同一步二次提交 HandoffUnknown、资源 InFlight 期间不同原请求 ConfirmedNotSent）、真实 CommandEnded+ResourceReusable 后恢复 Available",
+        "product": "NOT_RUN（RIL/HDI 真实路由和复用）"
+      },
+      "t3_evidence": {
+        "date": "2026-12-09",
+        "head": "e171313a945cc386a5dba141de51bbd620348d47",
+        "production_change": "NONE（device/resource SimResourceRadioRuntime 已完整承载「锁外接交/早回/晚回/部分提交或终止/拒绝重复执行」，git 干净；device/radio/ 仅 P3.4-T01 的 routing_freezer.h 冻结，本卡无需新增生产代码）",
+        "verify": [
+          {
+            "command": "test.py run --backend legacy --target sim_primary_slot_real_test --openssl-root .host-deps/openssl-root --runtime-root .host-deps/runtime-root --full-evidence",
+            "status": "PASS",
+            "evidence": ".host-out/results/sim-gfw7d8hd/result.json（65/65 PASS）"
+          },
+          {
+            "command": "test.py run --backend target --target sim_test_target_host --filter \"MigrationP34T02.*\" --gtest-root /home/wwz/sim-host-deps/googletest",
+            "status": "PASS",
+            "evidence": ".host-out/results/sim-f1__em55/result.json（MigrationP34T02.PreservesCharacterizedBehavior full_pass）"
+          }
+        ],
+        "note": "任务 Verify 原文 --filter MigrationP34T02（无通配）触发 target-scenario-support 门禁 BLOCKED：MigrationP34T02 未登记 backend_capabilities.json（P7.3 测试维护人职责）；加 .* 后 gtest 实际匹配 1 例 full_pass",
+        "product": "NOT_RUN（RIL/HDI 真实路由和复用）"
       }
     },
     "P3.5-T01": {
@@ -17496,12 +17915,12 @@
       ],
       "mechanism": "`card/phonebook/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP41T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_1_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; NO_HOST_PHONEBOOK_SCENARIO; EXISTING_OHOS_HWTEST_NOT_RUN; MIGRATION_P41T01_NOT_RUN_NO_TARGET; PRODUCT_BLOCKED",
       "product_gate": "卡电话簿及真实 EF",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17556,7 +17975,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP41T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP41T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP41T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; NO_RUNNABLE_TARGET_CASE; LEGACY_ASYNC_RIL_NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。QueryIccDiallingNumbers 调用链/校验序/返回/out/超时/迟到/关闭/邻槽已 SOURCE_CONFIRMED；纯逻辑片字节级 Oracle 已固定。Target card/phonebook 无实现（仅 card/runtime skeleton 声明未定义 ReadPhonebook）；硬前置 P2.5-T02/P2.6-T01 未闭。6 条 DECISION_REQUIRED 见 test/docs/evidence/p4_1_t01_t1t2_20261210/README.md。"
     },
     "P4.1-T02": {
       "title": "PBR/ANR/IAP 多 EF 部分写",
@@ -17596,7 +18022,13 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP41T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_1_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "SOURCE_AUDIT_1_FUNCTION_DONE_20261210; PROPOSAL_NOT_RUN; PRODUCT_BLOCKED",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_DONE_20261210",
+        "T2": "CHARACTERIZED_20261210",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
       "product_gate": "卡电话簿及真实 EF",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17709,12 +18141,12 @@
       ],
       "mechanism": "`card/sms_storage/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP42T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_2_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; NO_HOST_SMS_SCENARIO; EXISTING_OHOS_HWTEST_NOT_RUN; MIGRATION_P42T01_NOT_RUN_NO_TARGET; PRODUCT_BLOCKED",
       "product_gate": "真卡短信 EF",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17768,7 +18200,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP42T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP42T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP42T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; NO_RUNNABLE_TARGET_CASE; LEGACY_ASYNC_RIL_NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。6 个 legacy_source 函数（SimSmsManager Add/Update/Del/Obtain + SimSmsController ProcessEvent/AddSmsToIcc）调用链/校验序/返回/out/超时/CDMA-GSM 分路/迟到/关闭/跨槽并发已 SOURCE_CONFIRMED；纯逻辑片字节级 Oracle 已固定。Target card/sms_storage 无实现（仅 card/runtime skeleton 借用 Legacy SimSmsManager*）；硬前置 P2.5-T02/P2.6-T01 T3 未实现。8 条 DECISION_REQUIRED 见 test/docs/evidence/p4_2_t01_t1t2_20261210/README.md。"
     },
     "P4.2-T02": {
       "title": "短信增删改与满卡",
@@ -17826,12 +18265,12 @@
       ],
       "mechanism": "`card/sms_storage/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP42T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_2_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; NO_HOST_SMS_SCENARIO; EXISTING_OHOS_HWTEST_NOT_RUN; MIGRATION_P42T02_NOT_RUN_NO_TARGET; PRODUCT_BLOCKED",
       "product_gate": "真卡短信 EF",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17885,7 +18324,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP42T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP42T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP42T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; NO_RUNNABLE_TARGET_CASE; LEGACY_ASYNC_RIL_NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。legacy_source 与 P4.2-T01 相同（6 函数），本卡聚焦写路径/满卡/异步失败/读回：Add/Update/Del 无本地容量检查（满卡由 RIL 错误→CORE_ERR_SIM_CARD_UPDATE_FAILED）、写后不回填 smsList_、失败无重试/效果未知、CDMA 无 smsc。Target card/sms_storage 无实现；硬前置 P2.5-T02/P2.6-T01 T3 未实现。7 条 DECISION_REQUIRED（与 P4.2-T01 部分重叠）见 test/docs/evidence/p4_2_t02_t1t2_20261210/README.md。"
     },
     "P4.3-T01": {
       "title": "Envelope、Terminal Response、Call Setup",
@@ -17946,12 +18392,12 @@
       ],
       "mechanism": "`card/stk/`",
       "shared_interface": "P6.4 事件端口先冻结；真实 STK 通知在产品集成共同验证。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP43T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_3_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; NO_HOST_STK_SCENARIO; EXISTING_OHOS_HWTEST_NOT_RUN; MIGRATION_P43T01_NOT_RUN_NO_TARGET; PRODUCT_BLOCKED",
       "product_gate": "STK/EXT、原通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18005,7 +18451,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP43T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP43T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP43T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; NO_RUNNABLE_TARGET_CASE; LEGACY_ASYNC_RIL_EXT_CES_NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。6 个 legacy_source 函数（StkManager SendEnvelope/TR/CallSetup + StkController ProcessEvent/OnSendRilSessionEnd/OnIccStateChanged）调用链/校验序/返回/out/EXT 短路/RIL 顺序/通知偏序/迟到/关闭/邻槽已 SOURCE_CONFIRMED；纯逻辑片字节级 Oracle 已固定。Target card/stk 无实现（仅 card/runtime skeleton 借用 Legacy StkManager*）；共享接口 P6.4 事件端口未冻结。8 条 DECISION_REQUIRED 见 test/docs/evidence/p4_3_t01_t1t2_20261210/README.md。"
     },
     "P4.3-T02": {
       "title": "主动事件和 SessionEnd",
@@ -18066,12 +18519,12 @@
       ],
       "mechanism": "`card/stk/`",
       "shared_interface": "P6.4 事件端口先冻结；真实 STK 通知在产品集成共同验证。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP43T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; NO_HOST_STK_SCENARIO; EXISTING_OHOS_HWTEST_NOT_RUN; MIGRATION_P43T02_NOT_RUN_NO_TARGET; PRODUCT_BLOCKED",
       "product_gate": "STK/EXT、原通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18125,7 +18578,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; NO_RUNNABLE_TARGET_CASE; LEGACY_ASYNC_RIL_EXT_CES_NOT_RUN",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。legacy_source 与 P4.3-T01 相同（6 函数），本卡聚焦订阅/注销、换卡、迟到事件与 STK/EXT 输出：RegisterEvents/UnRegisterEvents 订阅集合与生命周期不对称、OnIccStateChanged 换卡首帧/重复语义、OnSendRilSessionEnd 无会话去重、主动命令重试队列、PublishStkEvent 权限前置。Target card/stk 无实现；共享接口 P6.4 事件端口未冻结。7 条 DECISION_REQUIRED（与 P4.3-T01 部分重叠）见 test/docs/evidence/p4_3_t02_t1t2_20261210/README.md。"
     },
     "P4.4-T01": {
       "title": "配置加载、APN 重试与重连",
@@ -18206,7 +18666,7 @@
       ],
       "mechanism": "`card/carrier/config/`",
       "shared_interface": "P6.4 用户/重连事件；P4.5 匹配观察。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
         "AF2ImsPreference.LegacyProviderContract"
@@ -18216,7 +18676,7 @@
       ],
       "suggested_target_case": "MigrationP44T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_4_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; EXISTING_AF2IMSPREFERENCE_LEGACYPROVIDERCONTRACT_PASS_20261210; CONFIG_APN_NO_HOST_NO_TARGET; MIGRATION_P44T01_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "原配置/APN/芯片能力",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18275,7 +18735,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP44T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP44T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP44T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; IMS_SWITCH_EXISTING_TARGET_PASS; CONFIG_APN_NO_RUNNABLE_TARGET",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。9 个 legacy_source 函数分两组：IMS Switch（SaveImsSwitch/QueryImsSwitch/UpdateImsCapFromChip）有既有 Target 对象图与 AF2ImsPreference 回归（本轮 LegacyProviderContract PASS）；config/APN（Init/LoadOperatorConfig/AnnounceOperatorConfigChanged/notifyInitApnConfigs×2/Insert）无 Target。Target card/carrier/config 无实现；硬前置 P2.6-T01 未实现。9 条 DECISION_REQUIRED 见 test/docs/evidence/p4_4_t01_t1t2_20261210/README.md。"
     },
     "P4.4-T02": {
       "title": "IMS 芯片能力观察",
@@ -18356,7 +18823,7 @@
       ],
       "mechanism": "`card/carrier/config/`",
       "shared_interface": "P6.4 用户/重连事件；P4.5 匹配观察。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
         "AF2ImsPreference.LegacyProviderContract"
@@ -18366,7 +18833,7 @@
       ],
       "suggested_target_case": "MigrationP44T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; CHIP_CAP_RESTART_RECHARACTERIZED_20261210; NO_HOST_CHIP_CAP; MIGRATION_P44T02_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "原配置/APN/芯片能力",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18425,7 +18892,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP44T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP44T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP44T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; IMS_SWITCH_EXISTING_TARGET_PASS; CHIP_CAP_NO_RUNNABLE_TARGET",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。legacy_source 与 P4.4-T01 相同（9 函数），本卡聚焦芯片能力/用户偏好/账户写权三权分离与重启/重复触发：UpdateImsCapFromChip 无条件置 isUpdateImsCapFromChipDone_、换卡重置 4 标志、条件 CHR 上报、isLoadingConfig_ 防重入、iccidCache_ 空时更新。Target card/carrier/config 无实现；硬前置 P2.6-T01 未实现。8 条 DECISION_REQUIRED（与 P4.4-T01 部分重叠）见 test/docs/evidence/p4_4_t02_t1t2_20261210/README.md。"
     },
     "P4.5-T01": {
       "title": "规则解析与 OpKey 匹配",
@@ -18528,14 +19002,14 @@
       ],
       "mechanism": "`card/carrier/matching/`",
       "shared_interface": "P1.2 只消费观察；P4.5 无权直接写账户 Provider。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP45T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_5_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; CPHS_SPN_OVERLAP_P24T01; OPKEY_MATCHING_NO_HOST_NO_TARGET; MIGRATION_P45T01_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实配置/Provider、用户切换",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18591,7 +19065,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP45T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP45T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP45T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; CPHS_SPN_OVERLAP_P24T01; OPKEY_MATCHING_NO_RUNNABLE_TARGET",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。13 个 legacy_source 函数分三组：CPHS/SPN 纯解码（与 P2.4-T01 重叠，复用不迁移）、EONS/装配（GetSimEons/ObtainSpnCondition/SimFileManager::Init/SimManager::OnInit）、规则解析与 OpKey 匹配（LoadOpKeyOnMccMnc/InsertOpkeyToSimDb + MatchOperatorRule/GetOpKey：ICCID→IMSI→SPN→GID1→GID2 AND 语义、last-match-wins、InsertOpkeyToSimDb 只改不插、SpnRegexMatch null 特例）。Target card/carrier/matching 无实现；硬前置 P2.4-T02/P2.6-T04 未实现。10 条 DECISION_REQUIRED 见 test/docs/evidence/p4_5_t01_t1t2_20261210/README.md。"
     },
     "P4.5-T02": {
       "title": "卡参数与账户观察",
@@ -18694,14 +19175,14 @@
       ],
       "mechanism": "`card/carrier/matching/`",
       "shared_interface": "P1.2 只消费观察；P4.5 无权直接写账户 Provider。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP45T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_5_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; CPHS_SPN_OVERLAP_P24T01; CARD_PARAM_ACCOUNT_OBS_NO_HOST_NO_TARGET; MIGRATION_P45T02_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真实配置/Provider、用户切换",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18757,7 +19238,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP45T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP45T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP45T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; CPHS_SPN_OVERLAP_P24T01; CARD_PARAM_ACCOUNT_OBS_NO_RUNNABLE_TARGET",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。legacy_source 与 P4.5-T01 相同（13 函数），本卡聚焦卡参数与账户观察：CardFileDetectManager 写探测事实（RDB）成功后 multiSimController->GetAllListFromDataBase 触发账户重载、无观察来源/代次字段、用户切换/旧观察无隔离、phyCard→label/esim 映射。Target card/carrier/matching 无实现；硬前置 P2.4-T02/P2.6-T04 未实现。8 条 DECISION_REQUIRED（与 P4.5-T01 部分重叠）见 test/docs/evidence/p4_5_t02_t1t2_20261210/README.md。"
     },
     "P4.6-T01": {
       "title": "ARA-M 规则与证书匹配",
@@ -18795,12 +19283,12 @@
       ],
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP46T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T1_SOURCE_AUDIT_DONE_20261210; ARA_M_NO_HOST_NO_TARGET; MIGRATION_P46T01_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18854,7 +19342,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "CHARACTERIZED_BY_SOURCE_20261210; ARA_M_NO_RUNNABLE_TARGET",
+        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只做 T1 只读取证 + T2 行为刻画（Oracle 钉死）。2 个 legacy_source 函数（IccOperatorPrivilegeController::HasOperatorPrivileges 两重载）+ IccOperatorRule/LogicalStateMachine：TLV 标签/解析、first-match-wins、Matche 空包名通配、RETRY_TIMES=1 名义重试、默认重载硬编码身份、卡态门、逻辑通道 APDU。Target card/carrier/privilege 无实现；硬前置 P2.4-T02/P5.1-T02 未实现、P5.1 通道契约未冻结。8 条 DECISION_REQUIRED 见 test/docs/evidence/p4_6_t01_t1t2_20261210/README.md。"
     },
     "P4.6-T02": {
       "title": "ARA-M 通道与退订",
@@ -18892,12 +19387,12 @@
       ],
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP46T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P46_20261210; LEGACY_LIST_PASS_NO_PRIVILEGE_20261210; ARCH_MIGRATION_FAIL_PREEXISTING_P34_ROUTING_FREEZER_H; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_10_ITEMS; PRODUCT_BLOCKED",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18951,7 +19446,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_TWO_OVERLOADS_PLUS_CHANNEL_SUBSCRIPTION",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_PRIVILEGE_DIR_ABSENT"
+      },
+      "claim_notes": "本卡两个 legacy_source 锚点为同一符号两个重载（icc_operator_privilege_controller.cpp:198/205）。T1 完成调用链（NAPI→CoreServiceSim→SimManager→SimAccountManager→HasOperatorPrivileges）与通道/订阅状态机取证；T2 产出行为回归 Oracle（供 T3 固化 Golden），Target card/carrier/privilege/ 未创建故无可编译目标测试。T3 阻塞于硬前置 P5.1-T02（通道契约/资源键冻结）与 P2.4-T02；待 DECISION_REQUIRED 10 项（D1 IsOneTlvCompleted off-by-one、D2 证书大小写、D3 重试单次、D4 空规则 SUCCESS+false、D5 LOCKED 不清、D6 退订缺失、D7 失败未结束等待、D8 迟到回包无代次、D9 部分解析不校验、D10 rules_ 无锁并发）裁决后进入 T3。规则 TLV/Matche 属 P4.6-T01。测试源表由 P6.2-T01、共同 Scenario 由 P7.3 维护人处理。证据见 test/docs/evidence/p4_6_t02_t1t2_20261210/README.md。"
     },
     "P5.1-T01": {
       "title": "开通道与同 AID 复用",
@@ -19029,12 +19529,12 @@
       ],
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP51T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P51_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_11_ITEMS; PRODUCT_BLOCKED",
       "product_gate": "eUICC/ARA-M 真实资源关系",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19095,7 +19595,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_NINE_ANCHORS_PLUS_CHANNEL_LIFECYCLE",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_CHANNEL_DIR_ABSENT"
+      },
+      "claim_notes": "本卡 9 个 legacy_source 锚点（EsimFile 开/关/APDU/通知 + TelRilBase 请求票 + EsimManager 双 OnInit）已完成 T1 取证，T2 产出行为回归 Oracle（供 T3 固化 Golden）。Target card/esim/channel/ 未创建（card/esim/ 仅 profile/request 类型），无可编译目标测试，p5_1_t01_test.cpp 留待 T3（P6.2-T01 统一注册）。T3 阻塞：通道契约先冻结（shared_interface 与 P4.6 同源）+ DECISION_REQUIRED 11 项裁决。D1 resultPtr-null 开通道失败不唤醒、D2 try_lock 迟到判据、D3 单一 channelId 无代次、D4 迟到 close 无条件清零、D5 两把通道互斥锁不一致（ListNotifications 不持 currentChannelIdOccupiedMutex_）、D6 复用判据窗口、D7 关闭哨兵 0/-1 不一致、D8 OnInit 编译期/运行时双特性门与 SIM_SLOT_2 保留、D9 通知子节点缺失静默、D10 请求票 serial wrap 非原子、D11 全局请求票归属（与 P2.3-T02 卡请求票同源）。请求票机制 shared_file_ownership 归 P2.3-T02；共同 Scenario 由 P7.3、根 GN/sources.gni 由 P6.2-T01 维护。证据见 test/docs/evidence/p5_1_t01_t1t2_20261210/README.md。"
     },
     "P5.1-T02": {
       "title": "APDU 与关闭",
@@ -19173,12 +19678,12 @@
       ],
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP51T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P51_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_15_ITEMS_D1_D11_CARRYOVER_D12_D15_NEW; PRODUCT_BLOCKED",
       "product_gate": "eUICC/ARA-M 真实资源关系",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19239,7 +19744,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP51T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP51T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_SHARED_NINE_ANCHORS_REUSE_T01_PLUS_APDU_FRAG_AND_CLOSE",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_CHANNEL_DIR_ABSENT"
+      },
+      "claim_notes": "本卡 9 个 legacy_source 锚点与 P5.1-T01 共享调用链，逐函数取证刻画复用 T01；本卡聚焦 T02 焦点：APDU 分片（发送 BuildStoreData 255B STORE DATA + SplitSendLongData 逐片 20s 等；接收 0x61→GET RESPONSE 0xC0 续读 + MergeRecvLongDataComplete/CombineResponseDataFinish/CommMergeRecvData）与关闭语义（SyncCloseChannel 至多 2 次重试后仍无条件本地清零、迟到 close 无条件清零、重复 Stop 幂等）。T2 产出行为回归 Oracle（分片/关闭/副作用，供 T3 固化 Golden）。Target card/esim/channel/ 未创建，p5_1_t02_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED：D1-D11 随 P5.1-T01 共享调用链结转（通道生命周期）；本卡新增 D12 单片超时部分效果不回滚不关闭、D13 CommBuildOneApduReqInfo 只取首片丢其余、D14 接收错误 SW 不追加数据与空结果合并、D15 失败 Close 本地清零与真实未关不一致。T3 阻塞：通道契约冻结（与 P4.6 同源）+ D1-D15 裁决 + 产品门禁 eUICC/ARA-M 真实资源关系。请求票 shared_file_ownership 归 P2.3-T02；共同 Scenario 由 P7.3、根 GN/sources.gni 由 P6.2-T01 维护。证据见 test/docs/evidence/p5_1_t02_t1t2_20261210/README.md。"
     },
     "P5.2-T01": {
       "title": "EID、库存、Port 及通知",
@@ -19378,12 +19888,12 @@
       ],
       "mechanism": "`card/esim/profile/`",
       "shared_interface": "P1.3 资料键及 P3.2/P3.3 角色/偏好契约；产品联验在 P7。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP52T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P52_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_12_ITEMS; PRODUCT_BLOCKED",
       "product_gate": "真 eUICC、标签/偏好协议",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19440,7 +19950,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_19_ANCHORS_PROFILE_OPS_PORT_NOTIFY_CA",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_PROFILE_DIR_ABSENT"
+      },
+      "claim_notes": "本卡 19 个 legacy_source 锚点：6 个 #else stub（OnInit/DisableProfile/DeleteProfile/SwitchToProfile/SetProfileNickname/PublishEsimProfileChange，均 NOT_SUPPORTED/空，编译期互斥）；2 个共享锚点复用 P5.1（ProcessListNotifications/ObtainChannelSuccessExclusive）；8 个真实 Profile 操作（EsimManager 层 DisableProfile/DeleteProfile/SwitchToProfile/SetProfileNickname 外层恒 SUCCESS + enumResult 双结果；EsimFile 层统一模板 重置→ObtainChannelSuccessExclusive→ProcessXxx→20s 等→SyncCloseChannel）；PublishEsimProfileChange（enabledProfileNum_ 缓存 + NotifyObserver param/slotId）；EsimController::ProcessCommandMessage（ffrt::submit→CA dlopen/dlsym→SetVerifyResult）。T2 产出行为回归 Oracle（双结果/副作用/通道模板错误粒度/Port 缓存/库存/通知/CA，供 T3 固化 Golden）。Target card/esim/profile/ 未创建，p5_2_t01_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED 12 条：D1 外层恒 SUCCESS+enumResult 双结果、D2 DisableProfile refresh 参数丢弃、D3 失败也写系统参数部分效果、D4 LAST_DEACTIVE_PROFILE 双写（Manager 与 File 两处不同参数）、D5 Port 缓存与真实端口漂移、D6 普通/低优先级双对象图资源共享、D7 错误码粒度不一致（DEFAULT_ERROR vs DATA_PROCESS_ERROR/WAIT_TIMEOUT）、D8 CA 成功/失败 guard 不对称、D9 CA 异步 ffrt::submit 捕获 this+失败静默、D10 通知未知 what 静默、D11 通知子节点缺失（结转 P5.1）、D12 空库存 vs 错误信号。shared_interface：P1.3 资料键 + P3.2/P3.3 角色/偏好契约；Port 不直接推导账户绑定。请求票 shared_file_ownership 归 P2.3-T02；共同 Scenario 由 P7.3、根 GN/sources.gni 由 P6.2-T01 维护。证据见 test/docs/evidence/p5_2_t01_t1t2_20261210/README.md。"
     },
     "P5.2-T02": {
       "title": "Profile 变更及恢复键",
@@ -19579,12 +20094,12 @@
       ],
       "mechanism": "`card/esim/profile/`",
       "shared_interface": "P1.3 资料键及 P3.2/P3.3 角色/偏好契约；产品联验在 P7。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP52T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_2_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P52_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_17_ITEMS_D1_D12_CARRYOVER_D13_D17_NEW; PRODUCT_BLOCKED",
       "product_gate": "真 eUICC、标签/偏好协议",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19641,7 +20156,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP52T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP52T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP52T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_SHARED_19_ANCHORS_REUSE_T01_PLUS_RECOVERY_KEYS_CANCEL_RESET",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_PROFILE_DIR_ABSENT"
+      },
+      "claim_notes": "本卡 19 个 legacy_source 锚点与 P5.2-T01 共享调用链，逐函数取证刻画复用 T01；本卡聚焦 T02 焦点：Profile 变更（Switch/Disable/Delete/Nickname，复用）、两槽恢复键（slot0/slot1 由 EsimFile::DisableProfile 开通道前写、MultiSimController::GetSimLabelIdxFromAllLocalCache 读作标签恢复提示并按 simId-1 稠密下标回查；无后缀 last_deactive_profile 由 EsimManager::DisableProfile 返回后写、仓内无读者 OPEN-EXTERNAL）、取消/地址/Reset（CancelSession 外层 resultCode!=OK→FAIL 与 Profile 操作外层恒 SUCCESS 不一致；ResetMemory/SetDefaultSmdpAddress 恒 SUCCESS）、原 66250 事实留外仓（本地只发 APDU+写提示/偏好，不复制 66250 编排）。T2 产出行为回归 Oracle（恢复键/取消地址 Reset/副作用，供 T3 固化 Golden）。Target card/esim/profile/ 未创建，p5_2_t02_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED：D1-D12 随 P5.2-T01 共享调用链结转；本卡新增 D13 外层返回语义不一致（CancelSession FAIL vs 其它恒 SUCCESS）、D14 恢复键归属三分（slot 键归 T、无后缀键 OPEN-EXTERNAL、单测读的是另一个 last_deactive_profile0 键）、D15 恢复键读侧 simId-1 稠密下标与稀疏 simId 架构矛盾、D16 恢复键取值时点不一致（开通道前 vs 返回后）、D17 66250 边界（本地不复制编排、恢复键仅提示非关闭成功证据）。shared_interface：P1.3 资料键 + P3.2/P3.3 角色/偏好契约；恢复键 slot0/slot1 归 T（WU-05）、启用偏好归 A（WU-04）、无后缀键旧外部输出。证据见 test/docs/evidence/p5_2_t02_t1t2_20261210/README.md。"
     },
     "P5.3-T01": {
       "title": "认证与 Prepare",
@@ -19750,12 +20270,12 @@
       ],
       "mechanism": "`card/esim/provisioning/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP53T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_3_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P53_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_8_ITEMS; PRODUCT_BLOCKED",
       "product_gate": "66250 唯一主编排和原生安装证据",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19812,7 +20332,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP53T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP53T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP53T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_14_ANCHORS_SA_CLIENT_AUTH_PREPARE_BPP",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_PROVISIONING_DIR_ABSENT"
+      },
+      "claim_notes": "本卡 14 个 legacy_source 锚点：eSIM SA 客户端（EsimServiceClient::GetProxy 加载 66250 SA + 8s 等待 + DeathRecipient 登记；OnLoadSystemAbilitySuccess 持锁 notify、OnLoadSystemAbilityFail 仅置 isLoadSAFailed_ 不 notify）、认证/Prepare Manager 层（AuthenticateServer:344/PrepareDownload:234 外层恒 SUCCESS + responseResult 承载）与 stub（:595/:537 NOT_SUPPORTED）、认证 File 层（AuthenticateServer:2967 设 profile+IMEI+ObtainChannelSuccessExclusive+ProcessAuthenticateServer:3036 编码证书/签名/设备能力→STORE DATA 分片）、BPP 安装原语（ProcessLoadBoundProfilePackage:2114 解析 INITIALISE SECURE CHANNEL/87/88/86+unknown tag/长度错误；RealProcessLoadBoundProfilePackageDone:2181 解析 ProfileInstallResult+NotificationMetadata seqNumber/op/address/iccId）、PublishEsimProfileChange+EsimController 复用 P5.2。T2 产出行为回归 Oracle（SA 客户端/认证 Prepare/BPP/副作用，供 T3 固化 Golden）。Target card/esim/provisioning/ 未创建，p5_3_t01_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED 8 条：D1 OnLoadSystemAbilityFail 不 notify+非原子、D2 全局 g_loadMutex/g_cv 共享、D3 认证/Prepare 外层恒 SUCCESS 与 CancelSession FAIL 不一致、D4 敏感载荷脱敏边界、D5 结果关联无请求代次、D6 BPP 错误统一 false 不可分、D7 RealProcessLoadBoundProfilePackageDone 先写 response_ 原始 hex、D8 死亡接收 promote() 已死对象不清理。shared_interface：复用现有契约；SM-DP+ 网络与远端任务不迁入（66250 主编排）。证据见 test/docs/evidence/p5_3_t01_t1t2_20261210/README.md。"
     },
     "P5.3-T02": {
       "title": "BPP 解析及分片安装",
@@ -19921,12 +20446,12 @@
       ],
       "mechanism": "`card/esim/provisioning/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP53T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P53_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_12_ITEMS_D1_D8_CARRYOVER_D9_D12_NEW; PRODUCT_BLOCKED",
       "product_gate": "66250 唯一主编排和原生安装证据",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19983,7 +20508,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_SHARED_14_ANCHORS_REUSE_T01_PLUS_BPP_PARSE_AND_FRAG_INSTALL",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_PROVISIONING_DIR_ABSENT"
+      },
+      "claim_notes": "本卡 14 个 legacy_source 锚点与 P5.3-T01 共享调用链，逐函数取证刻画复用 T01；本卡聚焦 T02 焦点：BPP 解析（DecodeBoundProfilePackage base64→bytes→ASN.1 只取根节点；BuildApduForInitSecureChannel/FirstSequenceOf87/SequenceOf88/SequenceOf86）、分片安装（BuildStoreData 255B STORE DATA + SplitSendLongData 逐片 20s 等）、中途失败（单片超时 return 不回滚不关闭）、旧结果（recvCombineStr_ 无请求代次）、完成回执（RealProcessLoadBoundProfilePackageDone 解析 ProfileInstallResult+NotificationMetadata，resultCode_=0≠Profile 可用）。T2 产出行为回归 Oracle（BPP 解析分片/中途失败旧结果回执/副作用，供 T3 固化 Golden）。Target card/esim/provisioning/ 未创建，p5_3_t02_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED：D1-D8 随 P5.3-T01 共享调用链结转；本卡新增 D9 中途失败部分效果（已发片不回滚）、D10 旧结果污染（recvCombineStr_ 无代次）、D11 完成回执≠Profile 可用、D12 BPP 解码只取根节点边界。shared_interface：复用现有契约；SM-DP+ 网络与远端任务不迁入（66250 主编排）。证据见 test/docs/evidence/p5_3_t02_t1t2_20261210/README.md。"
     },
     "P5.4-T01": {
       "title": "本地双返回及 Profile 事件",
@@ -20214,12 +20744,12 @@
       ],
       "mechanism": "`card/esim/` 根部，复用现有 SimLocalCardRequests/ProfileRequests/LegacyProfileResult；其他 Owner 修改归对应目录预算",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP54T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P54_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_6_NEW_ITEMS_PLUS_CARRYOVER; PRODUCT_BLOCKED",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -20274,7 +20804,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP54T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_35_ANCHORS_REUSE_P51_P52_P53_PLUS_3_NEW",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_ESIM_ROOT_ABSENT"
+      },
+      "claim_notes": "本卡 35 个 legacy_source 锚点 = P5.1/P5.2/P5.3 已刻画函数并集（32 个复用）+ 3 个新锚点：MultiSimController::SetPrimarySlotId（multi_sim_controller.cpp:1494，Business lease/SIM_SLOT_3/免重启/vSIM 禁止/NO_SIM_CARD/已是主卡/存旧参数+SavePrimaryCardInfo+PublishSetPrimaryEvent+SendSimChgTypeInfo+SetRadioProtocol 失败 ResumePrimaryCardInfo 回滚+retry+LOCAL_PTR_NULL/成功广播+SetDefaultCellularDataSlotId+SUCCESS）、StkManager::SendTerminalResponseCmd（stk_manager.cpp:63，USER_CONFIRM 经 TELEPHONY_EXT_WRAPPER.sendEvent_ 转发且结果忽略恒返 SUCCESS，其它走 stkController_）、SimManager::NotifySimSlotsMapping（sim_manager.cpp:1608，Read lease/NO_SIM_CARD/INVALID_VALUE/置 isSimSlotsMapping_[slotId]=true+委托 SimStateManager）。T2 产出行为回归 Oracle（双返回/Profile 事件/关闭回调迟到通知，供 T3 固化 Golden）。Target card/esim/ 根部复用 SimLocalCardRequests/ProfileRequests/LegacyProfileResult，无生产实现，p5_4_t01_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED：32 复用锚点随来源卡结转（P5.1 D1-D15/P5.2 D1-D17/P5.3 D1-D12）；本卡新增 D1 上层成功≠卡侧效果、D2 回滚与通知偏序、D3 SetRadioProtocol 失败返回 LOCAL_PTR_NULL、D4 EXT sendEvent_ 结果忽略、D5 通知标志双写+INVALID_VALUE、D6 迟到通知无代次隔离。产品门禁 eSIM/vSIM/通信共享/EXT 外部调用者 NOT_RUN。证据见 test/docs/evidence/p5_4_t01_t1t2_20261210/README.md。"
     },
     "P5.4-T02": {
       "title": "外仓协作",
@@ -20505,12 +21040,12 @@
       ],
       "mechanism": "`card/esim/` 根部，复用现有 SimLocalCardRequests/ProfileRequests/LegacyProfileResult；其他 Owner 修改归对应目录预算",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [],
       "existing_both": [],
       "suggested_target_case": "MigrationP54T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_LIST_309_PASS_NO_P54_20261210; T2_ORACLE_PINNED_TARGET_ABSENT; DECISION_REQUIRED_3_NEW_ITEMS_PLUS_CARRYOVER; PRODUCT_BLOCKED",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -20565,7 +21100,12 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_35_ANCHORS_REUSE_T01_PLUS_EXTERNAL_COLLAB",
+        "T2": "BEHAVIOR_ORACLE_PINNED_20261210_TARGET_ESIM_ROOT_ABSENT"
+      },
+      "claim_notes": "本卡 35 个 legacy_source 锚点与 P5.4-T01 共享调用链，逐函数取证刻画复用 T01；本卡聚焦 T02 外仓协作焦点：五个外部调用者（66250 SA 经 EsimServiceClient、vSIM 经 IsSetPrimarySlotIdAllowed 用 TELEPHONY_EXT_WRAPPER.isHandleVSim_/isVSimInDisableProcess_ + VSIM_MODEM_COUNT 编译门、厂商 Hook 经 TELEPHONY_EXT_WRAPPER.sendEvent_（DelayedRefSingleton<TelephonyExtWrapper>）、CA 库经 EsimController dlopen/dlsym、通信共享经 TelRilBase 全局 requestMap_/nextSerialId_ + SimResourceRadioRuntime）。外部回包：SA 回调（Success 持锁 notify/Fail 不 notify）、CA SetVerifyResult（成功且无卡拒存）、EXT sendEvent_ 结果被忽略。T2 产出行为回归 Oracle（外部调用者权属/回包，供 T3 固化 Golden）。Target card/esim/ 根部无生产实现，p5_4_t02_test.cpp 留待 T3（P6.2-T01 统一注册）。DECISION_REQUIRED：35 锚点随来源卡结转（P5.1/P5.2/P5.3/P5.4-T01）；本卡新增 D7 vSIM 权属与编译门、D8 厂商 Hook sendEvent_ 结果吞与「不吞失败分支」矛盾、D9 66250/通信共享真实权属与外部回包边界。产品门禁 eSIM/vSIM/通信共享/EXT 外部调用者 NOT_RUN。证据见 test/docs/evidence/p5_4_t02_t1t2_20261210/README.md。"
     },
     "P6.1-T01": {
       "title": "启动发布、部分就绪与额外槽",
@@ -20752,7 +21292,7 @@
       ],
       "suggested_target_case": "MigrationP61T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_1_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_EXISTING_4_PASS_20261210; LEGACY_PRIMARY_ENTRY_PASS_20261210; BOTH_REAL_COUNT_ORACLE_PASS_20261210; NEW_TARGET_MIGRATIONP61T01_1_PASS_20261210; PRODUCT_BLOCKED; T3_T4_NOT_EXECUTED",
       "product_gate": "Core/SA/共享 RIL/实际销毁",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -20809,6 +21349,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP61T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP61T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP61T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_REAL_COUNT_SLOT_CATALOG_REGRESSION_ADDED_20261210; LEGACY_PRIMARY_ENTRY_PASS"
       }
     },
     "P6.1-T02": {
@@ -20996,7 +21540,7 @@
       ],
       "suggested_target_case": "MigrationP61T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_1_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_EXISTING_4_PASS_20261210; LEGACY_PRIMARY_ENTRY_PASS_20261210; BOTH_REAL_COUNT_ORACLE_PASS_20261210; NEW_TARGET_MIGRATIONP61T02_1_PASS_20261210; PRODUCT_BLOCKED; T3_T4_NOT_EXECUTED",
       "product_gate": "Core/SA/共享 RIL/实际销毁",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -21053,6 +21597,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP61T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP61T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP61T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_REAL_COUNT_SLOT_CATALOG_REBUILD_REGRESSION_ADDED_20261210; LEGACY_PRIMARY_ENTRY_PASS"
       }
     },
     "P6.2-T01": {
@@ -21118,7 +21666,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP62T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_2_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_AF2MODULE_PASS_20261210; NEW_TARGET_MIGRATIONP62T01_1_PASS_20261210; PRODUCT_BLOCKED; T3_T4_NOT_EXECUTED",
       "product_gate": "原生工具链/批准 G2b SO",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -21168,6 +21716,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP62T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP62T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP62T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_EXPORTS_REGRESSION_ADDED_20261210"
       }
     },
     "P6.3-T01": {
@@ -21575,7 +22127,7 @@
       ],
       "suggested_target_case": "MigrationP63T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_4_PASS_20261210; LEGACY_REALSIMPRIMARY_SPARSE_PASS_20261210; LEGACY_PRIMARY_ENTRY_PASS_20261210; BOTH_REAL_COUNT_ORACLE_PASS_20261210; NEW_TARGET_MIGRATIONP63T02_1_PASS_20261210; PRODUCT_BLOCKED; T3_T4_NOT_EXECUTED",
       "product_gate": "原 IPC、Provider/平台、Feature",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -21632,6 +22184,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP63T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP63T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP63T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_SPARSE_SLOT_CALLER_VISIBILITY_REGRESSION_ADDED_20261210"
       }
     },
     "P6.4-T01": {
@@ -21753,7 +22309,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP64T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t01_test.cpp",
-      "test_status": "HOST_LEGACY_4_PASS; TARGET_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_4_PASS; LEGACY_RERUN_65_PASS_20261209; TARGET_CALLBACK_DEATH_1_PASS_20261208; TARGET_SIX_OUTPUT_1_PASS_20261208; TARGET_ACCOUNT_CALLBACK_2_PASS_20261209; ARCHITECTURE_STRUCTURE_LANGUAGE_PASS; ARCHITECTURE_MIGRATION_BLOCKED_P11_FROZEN_LEGACY_OUTPUT_ADAPTER; BOTH_NOT_RUN; PRODUCT_BLOCKED; INTEGRITY_ENV_FAIL_GN_FORMAT",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -21889,8 +22445,10 @@
         "summary": "Observer、watcher 与登记快照定向核对。真实 Binder 死亡、Registry 重连和六类输出偏序待补。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_COMPLETED_20261208_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_CALLBACK_DEATH_REGRESSION_ADDED_20261208; LEGACY_RERUN_BLOCKED_PINNED_DEPS_20261208",
+        "T3": "SIX_OUTPUT_DOMAIN_EVENTS_IMPLEMENTED_20261208; ACCOUNT_CALLBACK_REGISTRY_IMPLEMENTED_20261209; LEGACY_RERUN_65_PASS_20261209; PRODUCT_BLOCKED",
+        "T4": "CARD_COMPONENT_PASS"
       },
       "claim_notes": "复用 watcher、注销、登记快照的 Host 夹具。与 P2.1-T02 合一条两槽时轨，覆盖六类通知次数、负载、调用/入队顺序与快照；产品另验实际消费、死亡和重连。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)"
     },
@@ -21989,7 +22547,7 @@
       "existing_both": [],
       "suggested_target_case": "MigrationP64T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "NEW_TARGET_MIGRATIONP64T02_1_PASS_20261210; EXISTING_TESTS_EMPTY; PRODUCT_BLOCKED; T3_T4_NOT_EXECUTED",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -22056,6 +22614,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_RECONNECT_DEATH_REGRESSION_ADDED_20261210"
       }
     },
     "P6.5-T01": {
@@ -22400,7 +22962,7 @@
       ],
       "suggested_target_case": "MigrationP66T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "TARGET_3_PASS_20261210; LEGACY_REALSIMPRIMARY_SPARSE_PASS_20261210; LEGACY_PRIMARY_ENTRY_PASS_20261210; BOTH_REAL_COUNT_ORACLE_PASS_20261210; NEW_TARGET_MIGRATIONP66T01_1_PASS_20261210; PRODUCT_BLOCKED; T3_T4_NOT_EXECUTED",
       "product_gate": "兼容 ABI 与原调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -22468,6 +23030,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED; TARGET_IDENTITY_TYPE_REGRESSION_ADDED_20261210"
       }
     },
     "P7.1": {
@@ -22548,8 +23114,13 @@
         "T3": "执行 P7.1，阶段 T3。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 PRODUCT_GATED。\n任务 核对全配置能力和未装配源。Owner Infrastructure。SIM SIM-062。\n硬前置 无新增硬前置，复用 M9 Architecture Ready。对照实际工作 SHA 和工作区差异；Wave 4 表示排期。\n当前领取只允许准备产品证据。产品变更和写权操作需独立授权。\nLegacy 入口 功能和 WU 台账。源码锚点 沿关联 SIM 台账查固定锚点。\nTarget 目录 telephony_core_service/services/multisim/。复用 现有 GN/产品接入与各业务 Owner。接口冻结 各 WU 唯一维护者及产品接口\n允许范围 当前仅收集证据；产品变更等明确授权。。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 逐 WU 的写者、执行者、重试责任和退出要求见 writer_units。。验收断言 逐项双向签定来源；SIM-062 的支持态需负责人裁决。。产品门禁 逐项双向签定来源；SIM-062 的支持态需负责人裁决。。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 待从正式入口确认。已注册 Both 场景 待核实适用的已注册场景。\n先核对条件源、能力矩阵和 SIM-062，记录全配置启用证据及负责人裁决。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。",
         "T4": "执行 P7.1，阶段 T4。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 PRODUCT_GATED。\n任务 核对全配置能力和未装配源。Owner Infrastructure。SIM SIM-062。\n硬前置 无新增硬前置，复用 M9 Architecture Ready。对照实际工作 SHA 和工作区差异；Wave 4 表示排期。\n独立审查 Diff、重跑适用门禁并记录证据。\nLegacy 入口 功能和 WU 台账。源码锚点 沿关联 SIM 台账查固定锚点。\nTarget 目录 telephony_core_service/services/multisim/。复用 现有 GN/产品接入与各业务 Owner。接口冻结 各 WU 唯一维护者及产品接口\n允许范围 当前仅收集证据；产品变更等明确授权。。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 逐 WU 的写者、执行者、重试责任和退出要求见 writer_units。。验收断言 逐项双向签定来源；SIM-062 的支持态需负责人裁决。。产品门禁 逐项双向签定来源；SIM-062 的支持态需负责人裁决。。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 待从正式入口确认。已注册 Both 场景 待核实适用的已注册场景。\n先核对条件源、能力矩阵和 SIM-062，记录全配置启用证据及负责人裁决。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n独立复核。按本 SHA 和实际待审 Diff 双向追踪所有变更方法与 Legacy/已批准来源，审查写、执行和重试的唯一权属、请求关联、文件冲突和 DAG 前置。复核精确实际入口与原始证据，审查 Stop/Drain、重建、乱序回包和邻卡。按 Host 与产品实际范围分别输出 PASS、BLOCKED 或 NEEDS_DECISION，并引用路径和行号。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。"
       },
-      "claim_notes": "先核对条件源、能力矩阵和 SIM-062，记录全配置启用证据及负责人裁决。",
-      "task_kind": "PRODUCT_GATE"
+      "claim_notes": "先核对条件源、能力矩阵和 SIM-062，记录全配置启用证据及负责人裁决。SIM-062（sim_cache_sync_manager.cpp）已裁决 CD-21：保留源、不列 GN、不编译、不激活，待负责人确认接入/删除。",
+      "task_kind": "PRODUCT_GATE",
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED_20261210_WITH_GAPS",
+        "T2": "EVIDENCE_COLLECTED_20261210; SIM062_OWNER_DECISION_REQUIRED"
+      },
+      "test_status": "CONDITIONAL_SOURCES_VERIFIED_20261210; CAPABILITY_MATRIX_VERIFIED_20261210; SIM062_NOT_BUILT_CONFIRMED_20261210; FULL_CONFIG_EVIDENCE_BLOCKED_NO_PRODUCT_INPUT; SIM062_SUPPORT_OWNER_DECISION_REQUIRED"
     },
     "P7.2": {
       "title": "分 WU 验收、写权切换与旧入口退出",

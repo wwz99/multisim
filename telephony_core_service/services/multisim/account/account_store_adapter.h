@@ -72,6 +72,42 @@ public:
         const std::string &, std::string_view) { return {}; }
     /** @brief Reads retained evidence for the exact operation, if available. */
     virtual std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) = 0;
+    /**
+     * @brief Writes one field without original-operation correlation (untracked legacy route).
+     *
+     * This is the raw SetShowName/SetShowNumber/SetSimLabelIndex single-column
+     * update; unlike UpdateAccountField it carries no effect-knowledge receipt.
+     * @return Legacy result and independent write/call-completion facts.
+     */
+    virtual SimAccountStoreWriteResult WriteUntrackedField(std::string_view, std::string_view,
+        const std::string &, std::string_view, const SimAccountMetadataValue &)
+    { return {-1, false, false}; }
+    /**
+     * @brief Applies the ForgetAllData removal update.
+     *
+     * The original unbind sets position to INVALID_VALUE and, under the original
+     * conditions, writes the label and active columns. It must not carry role columns.
+     * @return Legacy result and independent write/call-completion facts.
+     */
+    virtual SimAccountStoreWriteResult WriteRemovalField(std::string_view, const SimAccountRemovalPatch &)
+    { return {-1, false, false}; }
+    /**
+     * @brief Persists the full ForgetAllData unbind across every provider row.
+     *
+     * Equivalent to SimRdbHelper::ForgetAllData() (no-arg): Update every row
+     * SLOT_INDEX=-1 while retaining identity, ICCID, and other account fields.
+     * It is not a Delete.
+     * @return Legacy update result and independent call/write-completion facts.
+     */
+    virtual SimAccountStoreWriteResult WriteRemovalAllField(std::string_view) { return {-1, false, false}; }
+    /**
+     * @brief Clears provider rows with the legacy SIM_ID > -1 delete predicate.
+     *
+     * ClearData is the Delete boundary; no production account notification accepts
+     * its result and the adapter never applies it to account caches.
+     * @return Legacy delete result and independent call-completion facts.
+     */
+    virtual SimAccountStoreWriteResult ClearData(std::string_view) { return {-1, false, false}; }
 };
 // The platform port encodes the typed value in the original DataShare values bucket.
 
@@ -131,6 +167,10 @@ public:
     SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override;
     /** @brief Rejects the not-yet-implemented removal route. */
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override;
+    /** @brief Persists the full ForgetAllData unbind through the metadata provider. */
+    SimAccountStoreWriteResult WriteRemovalAll() override;
+    /** @brief Clears provider rows through the legacy Delete boundary. */
+    SimAccountStoreWriteResult ClearData() override;
     /** @brief Queries IMS preference by ICCID through the metadata provider. */
     SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &iccid) override;
 private:

@@ -56,6 +56,10 @@ AUTHORIZED_NEW_FILES = {
     'role_assignment/assignment_store_adapter.cpp',
     'infrastructure/compatibility/api/legacy_account_entry.cpp',
                         'infrastructure/compatibility/api/legacy_primary_entry.cpp',
+    'card/records/codec/cphs_codec.cpp',
+    'card/records/codec/cphs_codec.h',
+    'card/records/codec/plmn_tlv_codec.cpp',
+    'card/records/codec/plmn_tlv_codec.h',
 }
 
 # Explicit semantic boundaries: physical groups do not define layers.
@@ -101,6 +105,8 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                        'infrastructure/request/runtime_operation_store.h'),
  'request_protocol': ('infrastructure/request/request_context.h',),
  'runtime_cases': ('card/esim/local_card_requests.cpp',),
+ 'runtime_codec': ('card/records/codec/cphs_codec.cpp', 'card/records/codec/cphs_codec.h',
+                   'card/records/codec/plmn_tlv_codec.cpp', 'card/records/codec/plmn_tlv_codec.h'),
  'runtime_contracts': ('card/esim/local_card_requests.h',
                        'card/esim/profile_requests.h',
                        'card/records/ef_requests.h',
@@ -126,6 +132,7 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                         'device/resource/resource_barrier.h',
                         'device/resource/resource_radio_runtime.cpp',
                         'device/resource/resource_radio_runtime.h',
+                        'device/radio/routing_freezer.h',
                         'card/state/session_registry.cpp',
                         'card/state/session_registry.h'),
  'sim_values': ('infrastructure/request/request_ref.h',
@@ -435,7 +442,7 @@ def current_token_sequence_matches(original, current):
 def check_migration():
     manifest = json.loads(((_TEST / 'cases/architecture') / "source_migration.json").read_text())
     repo = ROOT.parent
-    from source_evolution import matches_prior_layout_delta, migration_inputs, source_additions
+    from source_evolution import matches_prior_layout_delta, migration_inputs, p1_1_t01_t3_targets, source_additions
     inputs_before_m1 = migration_inputs(SOURCE, repo)
 
     def migration_text(name):
@@ -603,7 +610,7 @@ def check_migration():
                     "infrastructure/assembly/sim_module.h",
                     "infrastructure/assembly/sim_module_factory.cpp",
                 }
-                if entry["target"] not in authorized_c0_targets:
+                if entry["target"] not in authorized_c0_targets and entry["target"] not in p1_1_t01_t3_targets():
                     raise ValueError("Layout changed code tokens: " + entry["old"])
                 original = token_sequence(before.decode())
                 current = token_sequence(after)

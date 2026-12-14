@@ -92,7 +92,7 @@ def check_directory_migration(source, token_sequence, *, repo=None):
     outputs = [r['target'] for r in rows]
     from documentation_migration import documentation_moves, module_destinations
     moved_docs = documentation_moves(source)
-    from source_evolution import matches_prior_layout_delta, migration_inputs, source_additions
+    from source_evolution import matches_prior_layout_delta, migration_inputs, p1_1_t01_t3_targets, source_additions
     inputs_before_m1 = migration_inputs(source, repo)
     before_naming_governance = committed_inputs(
         repo, NAMING_MANIFEST["baseline"], prefix, sorted(NAMING_SOURCE_FILES))
@@ -106,7 +106,11 @@ def check_directory_migration(source, token_sequence, *, repo=None):
         'device/resource/resource_radio_runtime.h',
         'infrastructure/request/runtime_operation_store.cpp',
         'role_assignment/assignment_store_adapter.cpp',
-        'infrastructure/compatibility/api/legacy_primary_entry.cpp'} - source_additions()
+        'infrastructure/compatibility/api/legacy_primary_entry.cpp',
+        'card/records/codec/cphs_codec.cpp',
+        'card/records/codec/cphs_codec.h',
+        'card/records/codec/plmn_tlv_codec.cpp',
+        'card/records/codec/plmn_tlv_codec.h'} - source_additions()
     if len(set(outputs)) != len(rows) or module_destinations(outputs, moved_docs) != actual:
         raise ValueError('Directory map destinations differ from actual module files')
     before = committed_inputs(repo, manifest['baseline'], prefix, names)
@@ -175,6 +179,17 @@ def check_directory_migration(source, token_sequence, *, repo=None):
                         b'using RealSimCountHostPort = SimRealCountHostPort;\n'
                         b'using RealSimCountQuery = SimRealCountQuery;\n'
                         b'#endif\n', b'')
+                if target in p1_1_t01_t3_targets():
+                    predecessor_tokens = token_sequence(predecessor.decode())
+                    current_tokens = token_sequence(raw_current.decode())
+                    cursor = 0
+                    for token in predecessor_tokens:
+                        try:
+                            cursor = next(index for index in range(cursor, len(current_tokens))
+                                          if current_token_matches(token, current_tokens[index])) + 1
+                        except StopIteration:
+                            raise ValueError('P1.1 T3 changed original token order: ' + target)
+                    continue
                 if not current_token_sequence_matches(
                         token_sequence(predecessor.decode()), token_sequence(raw_current.decode())):
                     raise ValueError('Naming governance changed code tokens: ' + target)

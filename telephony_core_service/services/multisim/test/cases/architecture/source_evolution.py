@@ -8,6 +8,10 @@ def load_manifest(name):
     return json.loads(Path(__file__).with_name(name + '_source_evolution.json').read_text())
 
 
+def p1_1_t01_t3_targets():
+    return set(load_manifest('p1_1_t01_t3_20261207')['files'])
+
+
 def source_additions():
     return {name for stage in ('af2_m6', 'af2_m7b', 'af2_m9_d02_transport', 'af2_m9_d03_iccid', 'af2_m9_d03_pin',
                                'af2_m9_d04_ef')
@@ -33,13 +37,15 @@ def migration_inputs(source, repo):
     remediation = load_manifest('target_cpp_coding_standard')
     naming_governance = load_manifest('multisim_naming_governance_20261204')
     comment_enrichment = load_comment_manifest(Path(__file__).parent)
+    p1_1_t01_t3 = load_manifest('p1_1_t01_t3_20261207')
     before_comment_enrichment, _ = validate_manifest(repo, comment_enrichment)
     for name, expected in r1['files'].items():
         current = hashlib.sha256((source / name).read_bytes()).hexdigest()
         approved_after_r1 = (
             (name in remediation['files'] and current == remediation['files'][name]) or
             (name in naming_governance['files'] and current == naming_governance['files'][name]) or
-            (name in comment_enrichment['files'] and current == comment_enrichment['files'][name])
+            (name in comment_enrichment['files'] and current == comment_enrichment['files'][name]) or
+            (name in p1_1_t01_t3['files'] and current == p1_1_t01_t3['files'][name])
         )
         if current != expected and not approved_after_r1:
             raise ValueError('Semantic naming R1 source input differs: ' + name)
@@ -50,7 +56,7 @@ def migration_inputs(source, repo):
     before_r1 = committed_inputs(repo, r1['baseline'], prefix, sorted(r1['files']))
 
     def pre_comment_enrichment(name):
-        current = (source / name).read_bytes()
+        current = pre_t3(name)
         expected = comment_enrichment['files'].get(name)
         return before_comment_enrichment[name] if expected and hashlib.sha256(current).hexdigest() == expected else current
 
@@ -58,6 +64,13 @@ def migration_inputs(source, repo):
         current = pre_comment_enrichment(name)
         expected = naming_governance['files'][name]
         return before_governance[name] if hashlib.sha256(current).hexdigest() == expected else current
+
+    p1_1_t01_t3_before = committed_inputs(repo, p1_1_t01_t3['baseline'], prefix, sorted(p1_1_t01_t3['files']))
+
+    def pre_t3(name):
+        current = (source / name).read_bytes()
+        expected = p1_1_t01_t3['files'].get(name)
+        return p1_1_t01_t3_before[name] if expected and hashlib.sha256(current).hexdigest() == expected else current
 
     def current_before_governance(name):
         return pre_governance(name) if name in before_governance else pre_comment_enrichment(name)
@@ -70,7 +83,7 @@ def migration_inputs(source, repo):
     def pre_r1(name):
         return before_r1[name] if name in before_r1 else (
             pre_remediation(name) if name in before_remediation else (
-                pre_governance(name) if name in before_governance else (source / name).read_bytes()))
+                pre_governance(name) if name in before_governance else pre_t3(name)))
 
     before_card_status = {
         name: pre_remediation(name) for name in before_remediation
@@ -212,7 +225,15 @@ def migration_inputs(source, repo):
         contents = before_m2[name] if name in before_m2 else pre_m3(name)
         if hashlib.sha256(contents).hexdigest() != expected:
             raise ValueError('AF2 M1 source input differs: ' + name)
-    verify_current_source(source, comment_enrichment)
+    t3_test_files = p1_1_t01_t3.get('test_files', {})
+    verify_current_source(source, comment_enrichment, set(p1_1_t01_t3['files']) | set(t3_test_files))
+    for name, expected in p1_1_t01_t3['files'].items():
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
+            raise ValueError('P1.1 T01 T3 approved source input differs: ' + name)
+    for name, expected in t3_test_files.items():
+        path = source / name
+        if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise ValueError('P1.1 T01 T3 approved test input differs: ' + name)
     return before_m9 | before_m8 | before_m7b | before_m7a | before_m6 | before_m5 | before_m4 | before_m3 | before_m2 | before_m1
 
 

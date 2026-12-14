@@ -119,6 +119,96 @@
         "reason": "Pure Host business-decision rule; it is not a device integration test."
       },
       "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "MigrationP11T01",
+      "legacy": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE"
+      },
+      "target": {
+        "test": "MigrationP11T01.PreservesCharacterizedBehavior:MigrationP11T01.SimModulePreservesCharacterizedBehavior:MigrationP11T01.ForgetAllDataAndIsValidData",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host exercises Target sparse-account identity queries, the legacy read facade and forget-all-data through production SimTopologyService/SimAccountRegistry and the formal SimModule entry; real Provider/DataShare, SA/IPC, JS/ANI and device behavior remain unverified."
+      },
+      "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "MigrationP11T02",
+      "legacy": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE"
+      },
+      "target": {
+        "test": "MigrationP11T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host exercises Target single-field Account metadata CRUD through production SimTopologyService and SimAccountStoreAdapter; real Provider, caller permission, SA/IPC, JS/ANI and device behavior remain unverified."
+      },
+      "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "MigrationP22T01",
+      "legacy": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE"
+      },
+      "target": {
+        "test": "MigrationP22T01.PreservesCharacterizedBehavior:MigrationP22T01.RejectsDuplicateAndOverLimitSubmission",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host drives production SimResourceBarrier and SimResourceRadioRuntime over controlled transport and Owner ports; full SimModule, real RIL/HDI physical domain and product gates remain unverified."
+      },
+      "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "MigrationP22T02",
+      "legacy": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE"
+      },
+      "target": {
+        "test": "MigrationP22T02.PreservesCharacterizedBehavior:MigrationP22T02.HandoffUnknownQuarantinesUntilRealRecovery",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host composes production SimResourceBarrier and SimResourceRadioRuntime for resource end, isolation and reuse; real RIL/HDI physical domain, Provider permission/notification, device and product gates remain unverified."
+      },
+      "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "MigrationP24T01",
+      "legacy": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE"
+      },
+      "target": {
+        "test": "MigrationP24T01.PreservesCharacterizedBehavior:MigrationP24T01.Gsm7bitDecodeMatchesLegacy:MigrationP24T01.NumberDecodeMatchesLegacy:MigrationP24T01.ParseSpnMatchesLegacy",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host pure CPHS 7-bit, GSM7 septet, BCD number decode and SPN parse vectors through the production codec; real SPN EF and product reads remain unverified."
+      },
+      "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "MigrationP64T01",
+      "legacy": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE"
+      },
+      "target": {
+        "test": "MigrationP64T01.PreservesCharacterizedBehavior:MigrationP64T01.SixPublicNotificationOutputsPreserveOrderAndEnqueue:MigrationP64T01.AccountCallbackRegisterUnregisterNotifyAndDeath:MigrationP64T01.AccountCallbackNotifyUsesSnapshotOutsideLock",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host characterizes one-shot completion, silent caller death, account callback register/unregister/notify/death, and six public notification outputs over production compatibility events; real Registry/CES/ObserverHandler, Binder death and product consumption remain unverified."
+      },
+      "differential": "NOT_APPLICABLE"
     }
   ]
 }

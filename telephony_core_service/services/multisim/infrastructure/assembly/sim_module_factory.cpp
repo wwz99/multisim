@@ -141,6 +141,41 @@ SimReloadResult SimModule::ReloadAccounts(SimAccountReadView view)
     return simTopologyService_.ReloadAccounts(view);
 }
 
+/** @brief Legacy-compatible active-first query through the formal module entry. */
+int32_t SimModule::GetSlotId(int32_t simId) const
+{
+    if (!simAcceptingNewModuleCalls_) { return -1; }
+    return SimLegacyAccountQuery(simTopologyService_).GetSlotId(simId);
+}
+
+/** @brief Legacy-compatible current simId query through the formal module entry. */
+int32_t SimModule::GetSimId(int32_t slotId) const
+{
+    if (!simAcceptingNewModuleCalls_) { return -1; }
+    return SimLegacyAccountQuery(simTopologyService_).GetSimId(SimSlotId {slotId});
+}
+
+/** @brief Legacy-compatible target resolution through the formal module entry. */
+SimLegacyTargetSimIdStatus SimModule::GetTargetSimId(int32_t slotId, int32_t &simId) const
+{
+    if (!simAcceptingNewModuleCalls_) { simId = 0; return SimLegacyTargetSimIdStatus::ArgumentInvalid; }
+    return SimLegacyAccountQuery(simTopologyService_).GetTargetSimId(SimSlotId {slotId}, simId);
+}
+
+/** @brief Legacy-compatible all-account list through the formal module entry. */
+std::vector<SimLegacyAccountInfo> SimModule::GetAllSimAccountInfoList(bool denied) const
+{
+    if (!simAcceptingNewModuleCalls_) { return {}; }
+    return SimLegacyAccountQuery(simTopologyService_).GetAllSimAccountInfoList(denied);
+}
+
+/** @brief Legacy-compatible active-account list through the formal module entry. */
+std::vector<SimLegacyAccountInfo> SimModule::GetActiveSimAccountInfoList(bool denied) const
+{
+    if (!simAcceptingNewModuleCalls_) { return {}; }
+    return SimLegacyAccountQuery(simTopologyService_).GetActiveSimAccountInfoList(denied);
+}
+
 std::optional<SimStoredAccountRoleFragment> SimModule::ReadStoredAccountRoles(SimSubscriptionId id,
     SimAccountReadView view) const
 {

@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/home/wwz/coreService/multisim/telephony_core_service/services/multisim/test/scripts/check_test_integrity.py", line 78, in <module>
+    if __name__=='__main__':check()
+                            ~~~~~^^
+  File "/home/wwz/coreService/multisim/telephony_core_service/services/multisim/test/scripts/check_test_integrity.py", line 67, in check
+    device_check()
+    ~~~~~~~~~~~~^^
+  File "/home/wwz/coreService/multisim/telephony_core_service/services/multisim/test/scripts/check_device.py", line 9, in check
+    subprocess.run(['gn','format','--dry-run',str(TEST/'BUILD.gn')],check=True,stdout=subprocess.DEVNULL)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['gn', 'format', '--dry-run', '/home/wwz/coreService/multisim/telephony_core_service/services/multisim/test/BUILD.gn']' returned non-zero exit status 2.

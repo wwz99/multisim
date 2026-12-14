@@ -290,9 +290,11 @@ def validate_manifest(repo, manifest):
     return before, after
 
 
-def verify_current_source(source, manifest):
+def verify_current_source(source, manifest, skip=frozenset()):
     after = manifest["files"]
     for name, expected in after.items():
+        if name in skip:
+            continue
         path = source / name
         if not path.exists():
             if name.startswith("test/") and not (source / "test").exists():

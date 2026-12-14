@@ -10,6 +10,8 @@ sim_target_core_sources = [
   "$sim_target_root/account/number/show_number_query.cpp",
   "$sim_target_root/account/topology_metadata.cpp",
   "$sim_target_root/account/topology_service.cpp",
+  "$sim_target_root/card/records/codec/cphs_codec.cpp",
+  "$sim_target_root/card/records/codec/plmn_tlv_codec.cpp",
   "$sim_target_root/card/records/ef_records_runtime.cpp",
   "$sim_target_root/card/records/iccid_records_runtime.cpp",
   "$sim_target_root/card/records/load_session.cpp",

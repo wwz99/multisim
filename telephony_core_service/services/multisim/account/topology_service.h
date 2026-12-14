@@ -23,6 +23,8 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <vector>
+#include "account/legacy_entry.h"
 #include "account/topology_requests.h"
 #include "infrastructure/request/runtime_operation_store.h"
 #include "account/account_registry.h"
@@ -95,6 +97,32 @@ public:
      */
     std::optional<SimAccountView> ReadAccount(SimSubscriptionId subscription,
         SimAccountReadView view = SimAccountReadView::Current) const;
+    /**
+     * @brief Finds the first active Current account for legacy @p simId.
+     * @param[in] simId Sparse legacy subscription identity.
+     * @return Slot of the first active Current match, or nullopt when absent/inactive.
+     */
+    std::optional<SimSlotId> FindLegacyActiveSlot(int32_t simId) const;
+    /**
+     * @brief Reads the legacy projection at @p slot without allocating identity.
+     * @param[in] slot Sparse legacy slot identity.
+     * @return Typed lookup result; no synthetic row is produced for absent data.
+     */
+    SimLegacyAccountLookupResult ReadLegacyAccountAtSlot(SimSlotId slot) const;
+    /**
+     * @brief Reads the legacy target simId for @p slot.
+     * @param[in] slot Sparse legacy slot identity.
+     * @param[out] simId Zero on failure; persisted account simId on success.
+     * @return Success or ArgumentInvalid, preserving the original internal error shape.
+     */
+    SimLegacyTargetSimIdStatus ReadLegacyTargetSimId(SimSlotId slot, int32_t &simId) const;
+    /**
+     * @brief Lists accepted accounts in legacy view order.
+     * @param[in] activeOnly Select the active Current projection only.
+     * @param[in] denied Trim visible ICCID and number.
+     * @return Value snapshots; empty when no account qualifies.
+     */
+    std::vector<SimLegacyAccountInfo> ListLegacyAccounts(bool activeOnly, bool denied) const;
     /** @brief Resolves @p origin's current binding. @return Current account snapshot or nullopt. */
     std::optional<SimAccountView> ReadAccountAtSlot(SimSlotTarget origin) const;
     /** @brief Sets @p name for the account bound at @p origin. @return Metadata acceptance. */
@@ -154,6 +182,8 @@ public:
     bool ReconcileDiscovery(SimDiscoveryCallRef call);
     /** @brief Prevents new discovery admissions while preserving pending completion. */
     void SealDiscovery();
+    /** @brief Returns false once discovery admission has been sealed (CD-09). */
+    bool IsAcceptingDiscovery() const;
     /** @brief Returns the number of discovery calls awaiting settlement. */
     size_t PendingDiscoveryCount() const;
     /** @brief States of the Account discovery storage and finalization pipeline. */
@@ -187,6 +217,29 @@ public:
         const SimAccountRecord &account, const SimAccountDiscoveryStoreResult &stored);
     /** @brief Removes exact @p expected binding and advances its slot revision. */
     void AcceptCardRemoval(const SimBindingRef &expected);
+    /**
+     * @brief Runs the legacy ForgetAllData full-clear boundary.
+     *
+     * Calls the store Delete boundary, then drops every in-memory account and
+     * accepted binding. @return True when the store clear succeeds.
+     */
+    bool ForgetAllData();
+    /**
+     * @brief Runs the legacy per-slot ForgetAllData removal boundary.
+     *
+     * Unbinds the exact current binding at @p slot and issues the store removal
+     * patch. eSIM/MEP/simLabel-state product routing stays out of Account scope.
+     * @return True when the binding is removed and the store patch succeeds.
+     */
+    bool ForgetAllData(SimSlotId slot);
+    /**
+     * @brief Reports the legacy IsValidData result for @p slot.
+     *
+     * Valid means the slot belongs to the catalog and a physical Card instance is
+     * assembled; it does not consult the business Binding (CD-06).
+     * @return True when the slot is valid and a Card is present.
+     */
+    bool IsValidData(SimSlotId slot) const;
     /** @brief Prepares @p transition without starting it. @return Qualified transition or nullopt. */
     std::optional<SimActivationTransition> PrepareActivationProgress(const SimActivationTransition &transition);
     /** @brief Starts previously prepared @p transition. @return Acceptance. */
@@ -219,6 +272,8 @@ public:
     /** @brief Reserved route hook for @p parent/@p target; currently admits no route. */
     std::optional<SimRequestId> BeginRouteMapping(const SimStepRef &parent, SimSlotTarget target) override;
 private:
+    /** @brief Reports physical slot assembly from the Card runtime fact (CD-06). */
+    bool IsSlotAssembled(SimSlotId slot) const;
     /** @brief Continues storage/evidence acceptance and dispatches finalization. */
     SimDiscoveryAcceptance ContinueDiscovery(SimDiscoveryCallRef call,
         const std::optional<SimAccountDiscoveryStoreResult> &result);

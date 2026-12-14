@@ -1,0 +1,383 @@
+{
+  "head": "e171313a945cc386a5dba141de51bbd620348d47",
+  "started_utc": "2026-12-07T13:43:08.769764+00:00",
+  "commands": [
+    {
+      "name": "host-build",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/wwz/coreService/multisim/telephony_core_service/services/multisim/test/scripts/build_replacement.py",
+        "--out",
+        "/home/wwz/coreService/multisim/.host-out",
+        "--jobs",
+        "3",
+        "--target",
+        "sim_test_target_host",
+        "--result",
+        "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/build.json"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "host-build.log",
+      "seconds": 103.96445830599987
+    },
+    {
+      "name": "target-sim_test_target_host",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/wwz/coreService/multisim/telephony_core_service/services/multisim/test/scripts/run_gtest.py",
+        "--binary",
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--output",
+        "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host",
+        "--filter",
+        "MigrationP11T01.*:MigrationP11T02.*",
+        "--discovery-file",
+        "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/sim_test_target_host-discovery.txt"
+      ],
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "target-sim_test_target_host.log",
+      "seconds": 0.33379596400118317
+    }
+  ],
+  "cases": [
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "MigrationP11T01.SimModulePreservesCharacterizedBehavior",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=MigrationP11T01.SimModulePreservesCharacterizedBehavior",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/0000.xml"
+      ],
+      "xml": "0000.xml",
+      "log": "0000.log",
+      "timings": {
+        "process_seconds": 0.008130963000439806,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.008130963000439806,
+        "classification_seconds": 0.001855779999459628
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "MigrationP11T01.PreservesCharacterizedBehavior",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=MigrationP11T01.PreservesCharacterizedBehavior",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/0001.xml"
+      ],
+      "xml": "0001.xml",
+      "log": "0001.log",
+      "timings": {
+        "process_seconds": 0.008181111999874702,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.008181111999874702,
+        "classification_seconds": 0.0006671139999525622
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/result.json",
+      "scope": "host_component",
+      "scenario": null
+    },
+    {
+      "unsafe_runtime": false,
+      "valid_xml": true,
+      "details": {
+        "gtest": "PASS",
+        "business": "PASS",
+        "lifecycle": "PASS",
+        "classification": "full_pass",
+        "properties": {},
+        "failures": [],
+        "post_destruction_callback_safety": "NOT_RUN"
+      },
+      "id": "MigrationP11T02.PreservesCharacterizedBehavior",
+      "status": "PASS",
+      "exit_code": 0,
+      "reason": "",
+      "command": [
+        "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+        "--gtest_filter=MigrationP11T02.PreservesCharacterizedBehavior",
+        "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/0002.xml"
+      ],
+      "xml": "0002.xml",
+      "log": "0002.log",
+      "timings": {
+        "process_seconds": 0.004073782001796644,
+        "timeout_kill_seconds": null,
+        "gtest_seconds": 0.0,
+        "outside_gtest_seconds": 0.004073782001796644,
+        "classification_seconds": 0.00048479100223630667
+      },
+      "target": "sim_test_target_host",
+      "backend": "target",
+      "report": "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/result.json",
+      "scope": "host_component",
+      "scenario": null
+    }
+  ],
+  "status": "PASS",
+  "backend_config": {
+    "backend": "target",
+    "platform": "host",
+    "build_if_missing": true,
+    "compare_with_oracle": true,
+    "output_dir": ".host-out"
+  },
+  "init_model": "single-active",
+  "timings": {
+    "initial_resolution_seconds": 0.00024252100047306158,
+    "discovery": [
+      {
+        "target": "sim_test_target_host",
+        "seconds": 0.0035009419989364687,
+        "processes": 1,
+        "cases": 3
+      }
+    ],
+    "report_seconds_before_write": 0.002042572999926051,
+    "execution_lock_wait_seconds": 4.4235999666852877e-05
+  },
+  "capabilities": {
+    "target": []
+  },
+  "build": {
+    "requested_targets": [
+      "sim_test_target_host"
+    ],
+    "dependencies": {
+      "googletest_inventory": 0.004193324002699228,
+      "googletest": {
+        "seconds": 0.015874761000304716,
+        "reused": false,
+        "files": 247
+      },
+      "platform_headers": {
+        "seconds": 0.0016215650030062534,
+        "reused": false,
+        "files": 21
+      }
+    },
+    "lock_wait_seconds": 1.703300222288817e-05,
+    "source_manifest": {
+      "seconds": 0.08123710200015921,
+      "changed": false,
+      "inventory_reused": false,
+      "case_sources": 3
+    },
+    "target_source_manifest": {
+      "seconds": 0.0011199319997103885,
+      "changed": false,
+      "production_sources": 31
+    },
+    "gn": {
+      "seconds_including_compile_database": 5.610017979051918e-07,
+      "count": 0,
+      "reason": null
+    },
+    "compile_database_changed": false,
+    "compile_database_seconds": null,
+    "clangd_database": {
+      "seconds": 0.00011108499893452972,
+      "changed": false,
+      "commands": 171,
+      "excluded_reference_sources": 2,
+      "reused": true
+    },
+    "targets": [
+      "sim_test_target_host"
+    ],
+    "route_seconds": 9.438001143280417e-06,
+    "configuration_changed": false,
+    "ninja": {
+      "seconds": 103.72538042499946,
+      "count": 1,
+      "actions": {
+        "CXX": 5,
+        "LINK": 1,
+        "SOLINK": 0,
+        "AR": 0,
+        "Regenerating": 0
+      }
+    },
+    "archive_ownership": "PASS",
+    "binary_identities": {
+      "sim_test_target_host": [
+        2096,
+        202737,
+        44095440,
+        1796651092404131972,
+        1796651092656131974
+      ]
+    },
+    "lock_hold_seconds": 103.88196017699738
+  },
+  "selected_targets": [
+    "sim_test_target_host"
+  ],
+  "selected_backends": [
+    "target"
+  ],
+  "discovery": {
+    "sim_test_target_host": [
+      "MigrationP11T01.SimModulePreservesCharacterizedBehavior",
+      "MigrationP11T01.PreservesCharacterizedBehavior",
+      "MigrationP11T02.PreservesCharacterizedBehavior"
+    ]
+  },
+  "backend_reports": {
+    "target": {
+      "cases": [
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {},
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "MigrationP11T01.SimModulePreservesCharacterizedBehavior",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+            "--gtest_filter=MigrationP11T01.SimModulePreservesCharacterizedBehavior",
+            "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/0000.xml"
+          ],
+          "xml": "0000.xml",
+          "log": "0000.log",
+          "timings": {
+            "process_seconds": 0.008130963000439806,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.0,
+            "outside_gtest_seconds": 0.008130963000439806,
+            "classification_seconds": 0.001855779999459628
+          },
+          "target": "sim_test_target_host",
+          "backend": "target",
+          "report": "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/result.json",
+          "scope": "host_component",
+          "scenario": null
+        },
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {},
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "MigrationP11T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+            "--gtest_filter=MigrationP11T01.PreservesCharacterizedBehavior",
+            "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/0001.xml"
+          ],
+          "xml": "0001.xml",
+          "log": "0001.log",
+          "timings": {
+            "process_seconds": 0.008181111999874702,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.0,
+            "outside_gtest_seconds": 0.008181111999874702,
+            "classification_seconds": 0.0006671139999525622
+          },
+          "target": "sim_test_target_host",
+          "backend": "target",
+          "report": "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/result.json",
+          "scope": "host_component",
+          "scenario": null
+        },
+        {
+          "unsafe_runtime": false,
+          "valid_xml": true,
+          "details": {
+            "gtest": "PASS",
+            "business": "PASS",
+            "lifecycle": "PASS",
+            "classification": "full_pass",
+            "properties": {},
+            "failures": [],
+            "post_destruction_callback_safety": "NOT_RUN"
+          },
+          "id": "MigrationP11T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "exit_code": 0,
+          "reason": "",
+          "command": [
+            "/home/wwz/coreService/multisim/.host-out/build/sim_test_target_host",
+            "--gtest_filter=MigrationP11T02.PreservesCharacterizedBehavior",
+            "--gtest_output=xml:/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/0002.xml"
+          ],
+          "xml": "0002.xml",
+          "log": "0002.log",
+          "timings": {
+            "process_seconds": 0.004073782001796644,
+            "timeout_kill_seconds": null,
+            "gtest_seconds": 0.0,
+            "outside_gtest_seconds": 0.004073782001796644,
+            "classification_seconds": 0.00048479100223630667
+          },
+          "target": "sim_test_target_host",
+          "backend": "target",
+          "report": "/home/wwz/coreService/multisim/.host-out/results/sim-0xdzi3i2/target/sim_test_target_host/gtest-sowff63_/result.json",
+          "scope": "host_component",
+          "scenario": null
+        }
+      ],
+      "status": "PASS"
+    }
+  },
+  "primary_contracts": [],
+  "protected_profile_unchanged": true,
+  "finished_utc": "2026-12-07T13:44:53.079801+00:00"
+}

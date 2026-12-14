@@ -55,6 +55,24 @@ std::optional<SimAccountRecord> SimAccountRegistry::Read(SimSubscriptionId subsc
     return account == simAccounts_.end() ? std::nullopt : std::optional<SimAccountRecord>(account->second);
 }
 
+/** @brief Copies every accepted account without exposing registry iterators. */
+std::vector<SimAccountRecord> SimAccountRegistry::ReadAll() const
+{
+    std::vector<SimAccountRecord> accounts;
+    accounts.reserve(simAccounts_.size());
+    for (const auto &[subscription, account] : simAccounts_) {
+        (void)subscription;
+        accounts.push_back(account);
+    }
+    return accounts;
+}
+
+/** @brief Clears all accepted account rows for the legacy ForgetAllData full-clear boundary. */
+void SimAccountRegistry::Clear()
+{
+    simAccounts_.clear();
+}
+
 /** @brief Performs sparse-key ICCID lookup while preserving provider-assigned identity. */
 std::optional<SimSubscriptionId> SimAccountRegistry::FindByIccid(const std::string &iccid) const
 {

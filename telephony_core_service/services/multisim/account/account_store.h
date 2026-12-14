@@ -197,6 +197,23 @@ public:
     virtual SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) = 0;
     /** @brief Applies account-owned removal @p patch. @param[in] patch Fields/identity. @return Original write outcome. */
     virtual SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) = 0;
+    /**
+     * @brief Persists the legacy full ForgetAllData unbind.
+     *
+     * Equivalent to SimRdbHelper::ForgetAllData() (no-arg): Update every row
+     * SLOT_INDEX=-1 while retaining the account rows. It is not a Delete and must
+     * not remove identity, ICCID, or other account fields.
+     * @return Legacy update result and independent call/write-completion facts.
+     */
+    virtual SimAccountStoreWriteResult WriteRemovalAll() { return {-1, false, false}; }
+    /**
+     * @brief Clears provider rows with the legacy SIM_ID > -1 delete predicate.
+     *
+     * This is the ClearData delete boundary; only the original maintenance/test
+     * consumer uses it, and no production account notification accepts its result.
+     * @return Legacy delete result and independent call/write-completion facts.
+     */
+    virtual SimAccountStoreWriteResult ClearData() { return {-1, false, false}; }
     /** @brief Reads IMS preference by ICCID. @return Failed, NoRow, or Value with its value. */
     virtual SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &) { return {}; }
 protected:

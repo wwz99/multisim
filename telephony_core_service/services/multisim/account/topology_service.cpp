@@ -18,6 +18,7 @@
 /** @file Implements Account discovery, binding publication, reload, and Primary fact exposure. */
 
 #include "account/topology_service.h"
+#include <algorithm>
 #include <set>
 
 namespace OHOS::Telephony::MultiSim {
@@ -440,6 +441,13 @@ void SimTopologyService::SealDiscovery()
     simIsAcceptingDiscovery_ = false;
 }
 
+/** @brief Reports discovery admission so the legacy read facade can gate queries (CD-09). */
+bool SimTopologyService::IsAcceptingDiscovery() const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simIsAcceptingDiscovery_;
+}
+
 /** @brief Counts retained discovery responsibilities under the commit domain. */
 size_t SimTopologyService::PendingDiscoveryCount() const
 {
@@ -491,6 +499,50 @@ void SimTopologyService::AcceptCardRemoval(const SimBindingRef &expected)
     simBindingIndex_.RemoveBinding(expected);
 }
 
+/**
+ * @brief Runs the legacy full ForgetAllData boundary as an unbind, not a delete.
+ *
+ * Legacy SimRdbHelper::ForgetAllData (no-arg) updates every row SLOT_INDEX=-1 and
+ * retains the account rows; it is not a Delete. The store WriteRemovalAll port
+ * persists that unbind, then the service drops every accepted in-memory binding
+ * while keeping the account rows. It must not call ClearData (Delete) or clear
+ * the registry, which would lose rows.
+ * @return True when the store unbind succeeds and the in-memory unbind completes.
+ */
+bool SimTopologyService::ForgetAllData()
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto result = simStorePort_.WriteRemovalAll();
+    if (result.simLegacyResult_ == -1) { return false; }
+    for (const auto &entry : simBindingIndex_.ReadRuntimeSlots()) {
+        if (entry.simAcceptedBinding_) { simBindingIndex_.RemoveBinding(*entry.simAcceptedBinding_); }
+    }
+    return true;
+}
+
+/** @brief Runs the legacy per-slot ForgetAllData removal boundary. */
+bool SimTopologyService::ForgetAllData(SimSlotId slot)
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto binding = simBindingIndex_.Find(slot);
+    if (!binding) { return false; }
+    SimAccountRemovalPatch patch;
+    patch.simSubscription_ = binding->simSubscription_;
+    const auto result = simStorePort_.WriteRemoval(patch);
+    if (result.simLegacyResult_ == -1) { return false; }
+    simBindingIndex_.RemoveBinding(*binding);
+    return true;
+}
+
+/** @brief Reports the legacy IsValidData result: dense slot bound + physical Card presence. */
+bool SimTopologyService::IsValidData(SimSlotId slot) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    const auto slotCount = simBindingIndex_.ReadRuntimeSlots().size();
+    if (static_cast<uint32_t>(slot.simLegacySlotId_) >= slotCount) { return false; }
+    return IsSlotAssembled(slot);
+}
+
 /** @brief Reads a binding snapshot under the Account commit lock. */
 std::optional<SimBindingRef> SimTopologyService::FindBinding(SimSlotId slot) const
 {
@@ -506,6 +558,156 @@ std::optional<SimAccountView> SimTopologyService::ReadAccount(SimSubscriptionId 
     if (!record || !projection) { return std::nullopt; }
     return SimAccountView {subscription, view, projection->simDisplayName_, projection->simDisplayNumber_,
         projection->simActive_, record->simIdentityRevision_, projection->simRevisions_, projection->simLegacyLabel_};
+}
+
+/** @brief Finds the first active Current account for a legacy sparse simId. */
+std::optional<SimSlotId> SimTopologyService::FindLegacyActiveSlot(int32_t simId) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    std::optional<SimSlotId> first;
+    for (const auto &record : simAccounts_.ReadAll()) {
+        if (record.simSubscription_.simLegacySimId_ != simId || !record.simCurrent_ ||
+            !record.simCurrent_->simActive_ || !record.simCurrent_->simLegacyPosition_) {
+            continue;
+        }
+        const auto slot = *record.simCurrent_->simLegacyPosition_;
+        if (!first || slot < *first) { first = slot; }
+    }
+    return first;
+}
+
+/** @brief Reports the physical slot assembly fact owned by the Card runtime (CD-06). */
+bool SimTopologyService::IsSlotAssembled(SimSlotId slot) const
+{
+    for (const auto &entry : simBindingIndex_.ReadRuntimeSlots()) {
+        if (entry.simSlot_ == slot) { return entry.simInstanceAssembled_; }
+    }
+    return false;
+}
+
+/** @brief Builds one typed legacy projection from the accepted Current row. */
+SimLegacyAccountLookupResult SimTopologyService::ReadLegacyAccountAtSlot(SimSlotId slot) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    if (!simBindingIndex_.ReadPositionRevision(slot)) { return {SimLegacyAccountLookup::NoCard, std::nullopt}; }
+    // CD-06: "has card" follows the physical Card runtime assembly fact, never the business Binding.
+    const bool hasCard = IsSlotAssembled(slot);
+    for (const auto &record : simAccounts_.ReadAll()) {
+        if (!record.simCurrent_ || !record.simCurrent_->simLegacyPosition_ ||
+            !(*record.simCurrent_->simLegacyPosition_ == slot)) {
+            continue;
+        }
+        if (record.simIccid_.empty()) { return {SimLegacyAccountLookup::NotLoaded, std::nullopt}; }
+        SimLegacyAccountInfo info;
+        info.simSimId_ = record.simSubscription_.simLegacySimId_;
+        info.simSlotIndex_ = slot.simLegacySlotId_;
+        info.simShowName_ = record.simCurrent_->simDisplayName_;
+        info.simShowNumber_ = record.simCurrent_->simDisplayNumber_;
+        info.simIccId_ = std::u16string(record.simIccid_.begin(), record.simIccid_.end());
+        info.simActive_ = record.simCurrent_->simActive_;
+        info.simLegacyLabel_ = record.simCurrent_->simLegacyLabel_;
+        return {SimLegacyAccountLookup::Success, info};
+    }
+    return {hasCard ? SimLegacyAccountLookup::NotLoaded : SimLegacyAccountLookup::NoCard, std::nullopt};
+}
+
+/** @brief Reads the persisted row simId for an internal legacy caller (CD-07). */
+SimLegacyTargetSimIdStatus SimTopologyService::ReadLegacyTargetSimId(SimSlotId slot, int32_t &simId) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    simId = 0;
+    // CD-07: the unsigned slot bound is the dense catalog slot count, matching
+    // Legacy localCacheInfo_.size(); a negative slot overflows unsigned and rejects.
+    const auto slotCount = simBindingIndex_.ReadRuntimeSlots().size();
+    if (static_cast<uint32_t>(slot.simLegacySlotId_) >= slotCount) {
+        return SimLegacyTargetSimIdStatus::ArgumentInvalid;
+    }
+    for (const auto &record : simAccounts_.ReadAll()) {
+        if (record.simCurrent_ && record.simCurrent_->simLegacyPosition_ &&
+            (*record.simCurrent_->simLegacyPosition_ == slot)) {
+            simId = record.simSubscription_.simLegacySimId_;
+            return SimLegacyTargetSimIdStatus::Success;
+        }
+    }
+    // In-range empty slot keeps the success shape and exposes the zero sentinel.
+    return SimLegacyTargetSimIdStatus::Success;
+}
+
+/**
+ * @brief Lists accepted accounts; all-list compares simId values, active-list compares slot (CD-08).
+ *
+ * Sparse simId is a comparison key only. It must never be used (directly or as
+ * simId-1) as a dense array index, which is the Legacy SortAllCache sparse-row bug.
+ */
+std::vector<SimLegacyAccountInfo> SimTopologyService::ListLegacyAccounts(bool activeOnly, bool denied) const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    std::vector<SimLegacyAccountInfo> result;
+    for (const auto &record : simAccounts_.ReadAll()) {
+        const auto *projection = record.simCurrent_ ? &*record.simCurrent_ :
+            (record.simHistorical_ ? &*record.simHistorical_ : nullptr);
+        if (!projection) { continue; }
+        if (activeOnly && (!record.simCurrent_ || !record.simCurrent_->simActive_)) { continue; }
+        SimLegacyAccountInfo info;
+        info.simSimId_ = record.simSubscription_.simLegacySimId_;
+        info.simSlotIndex_ = record.simCurrent_ && record.simCurrent_->simLegacyPosition_ ?
+            record.simCurrent_->simLegacyPosition_->simLegacySlotId_ : -1;
+        info.simShowName_ = projection->simDisplayName_;
+        info.simShowNumber_ = denied ? std::u16string {} : projection->simDisplayNumber_;
+        info.simIccId_ = denied ? std::u16string {} : std::u16string(record.simIccid_.begin(), record.simIccid_.end());
+        info.simActive_ = record.simCurrent_ ? record.simCurrent_->simActive_ : projection->simActive_;
+        info.simLegacyLabel_ = projection->simLegacyLabel_;
+        result.push_back(std::move(info));
+    }
+    std::sort(result.begin(), result.end(), [activeOnly](const SimLegacyAccountInfo &left,
+        const SimLegacyAccountInfo &right) {
+        return activeOnly ? left.simSlotIndex_ < right.simSlotIndex_ : left.simSimId_ < right.simSimId_;
+    });
+    return result;
+}
+
+/** @brief Legacy facade: active-first slot query with the original invalid sentinel. */
+int32_t SimLegacyAccountQuery::GetSlotId(int32_t simId) const
+{
+    if (!simService_.IsAcceptingDiscovery()) { return -1; } // CD-09: sealed facade rejects reads.
+    const auto slot = simService_.FindLegacyActiveSlot(simId);
+    return slot ? slot->simLegacySlotId_ : -1;
+}
+
+/** @brief Legacy facade: current simId query with the original generic error. */
+int32_t SimLegacyAccountQuery::GetSimId(SimSlotId slot) const
+{
+    if (!simService_.IsAcceptingDiscovery()) { return -1; } // CD-09: sealed facade rejects reads.
+    const auto lookup = simService_.ReadLegacyAccountAtSlot(slot);
+    return lookup.simAccount_ ? lookup.simAccount_->simSimId_ : -1;
+}
+
+/** @brief Legacy facade: typed account projection at the requested slot. */
+SimLegacyAccountLookupResult SimLegacyAccountQuery::ReadAccount(SimSlotId slot) const
+{
+    if (!simService_.IsAcceptingDiscovery()) { return {SimLegacyAccountLookup::NoCard, std::nullopt}; }
+    return simService_.ReadLegacyAccountAtSlot(slot);
+}
+
+/** @brief Legacy facade: target resolution with out=0 on failure. */
+SimLegacyTargetSimIdStatus SimLegacyAccountQuery::GetTargetSimId(SimSlotId slot, int32_t &simId) const
+{
+    if (!simService_.IsAcceptingDiscovery()) { simId = 0; return SimLegacyTargetSimIdStatus::ArgumentInvalid; }
+    return simService_.ReadLegacyTargetSimId(slot, simId);
+}
+
+/** @brief Legacy facade: all accepted accounts without an active filter. */
+std::vector<SimLegacyAccountInfo> SimLegacyAccountQuery::GetAllSimAccountInfoList(bool denied) const
+{
+    if (!simService_.IsAcceptingDiscovery()) { return {}; }
+    return simService_.ListLegacyAccounts(false, denied);
+}
+
+/** @brief Legacy facade: active Current accounts only. */
+std::vector<SimLegacyAccountInfo> SimLegacyAccountQuery::GetActiveSimAccountInfoList(bool denied) const
+{
+    if (!simService_.IsAcceptingDiscovery()) { return {}; }
+    return simService_.ListLegacyAccounts(true, denied);
 }
 
 /** @brief Accepts and protects an activation-owned active projection change. */
