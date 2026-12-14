@@ -182,7 +182,9 @@ def main():
                 process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,
                                            env=env, cwd=session, start_new_session=True)
                 try:
-                    code = process.wait(timeout=args.timeout)
+                    # The real admission budget alone takes 60 seconds. Keep all other case limits intact.
+                    budget = 90 if case == "PrimaryReplacement.ManualAdmissionTimeoutThroughCore" and args.timeout == 60 else args.timeout
+                    code = process.wait(timeout=budget)
                 except subprocess.TimeoutExpired:
                     termination_start = perf_counter()
                     os.killpg(process.pid, signal.SIGKILL)

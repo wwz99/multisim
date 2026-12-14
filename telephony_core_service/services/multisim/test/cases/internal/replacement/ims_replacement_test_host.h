@@ -237,6 +237,8 @@ public:
      * @return Presence followed by activation, including the present and inactive case.
      */
     virtual std::pair<bool, bool> ReadPrimaryCardFacts(int32_t slot) = 0;
+    /** @brief Delivers held status responses after Primary return and checks the real Card projection. */
+    virtual void VerifyProtocolRefresh() = 0;
     /** @return Whether the slot 1 device event retired the previously available subscription. */
     virtual bool LosePrimaryCardBinding() = 0;
     /** @return Whether Core and CMI closures drained all admitted consumers without waiting. */
@@ -252,7 +254,8 @@ public:
      */
     virtual int32_t SetAutomaticPrimary(int32_t slot) = 0;
     /** @brief Selects whether the queued manual request retains its original Binding. */
-    enum class ManualPrimaryScenario { KEEP_BINDING, REMOVE_BINDING, AUTOMATIC_FAILURE, STOP_WHILE_WAITING, BEFORE_SEND };
+    enum class ManualPrimaryScenario { KEEP_BINDING, REMOVE_BINDING, AUTOMATIC_FAILURE, STOP_WHILE_WAITING, BEFORE_SEND,
+        TIMEOUT, REPLACE_BINDING, REPLACE_BEFORE_ADMISSION, DEDICATED_SUCCESS, DEDICATED_FAILURE };
     /**
      * @brief Exercises Target-only priority without requiring an equivalent Legacy Oracle result.
      * @param[in] scenario Requested external interruption while the original automatic CHECK is pending.

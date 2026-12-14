@@ -1,0 +1,51 @@
+{
+  "baseline": "670c4b802c52c1f069c4eed48836e78d255e493d",
+  "commit": "1bd93b9a56587da9c38b7732f46caa4590d80880",
+  "source_root": "telephony_core_service/services/multisim",
+  "files": {
+    "card/runtime/card_observation_runtime.cpp": {
+      "before": "66959603ce64b7d218cbb010f96c0948b704ec5992ce4824f42ca20f69460e2a",
+      "after": "7111b9ad378a2622f7bff284ab11886531e69182bb337c104345bfc220bfa087"
+    },
+    "card/runtime/card_observation_runtime.h": {
+      "before": "864cfd89ec0ea6b7bfe39cf8eb2967dde7abcadf2b0039fccf35f28fde55c846",
+      "after": "2d155dec09784875b2c9235d1bb088bb328b8d69eabbb486f5bc024be5406e66"
+    },
+    "card/state/session_registry.cpp": {
+      "before": "4c81ad91b99c23462897ca3c9a92e0b488bd2fda0138630108820739318ea91b",
+      "after": "716c7ad1edb7f85a792e83ab05c252cadcc91f57bda4955a26f6c29c3f30b2bd"
+    },
+    "card/state/session_registry.h": {
+      "before": "611ddec952ee72e297584f0f0e8cdaf5057fae05140dd9158aebe433fccc172f",
+      "after": "689efdafe8908f3639accba86dc2af68c5e07db0a360e398363251760acabe3a"
+    },
+    "infrastructure/assembly/exports/sim_service_module.h": {
+      "before": "4db471eb797340c1fdc353eef5f81915b9cb46d1a06e011fd779ada95cb03e0e",
+      "after": "c02024cae4e341811a619afdbe4419eb2ada9c1f8002ec1777cf1a8182f03fcf"
+    },
+    "infrastructure/assembly/sim_core_module_ports.h": {
+      "before": "561c8e55c98dbb2baa58facc80514cb01a569a06583b077deb43bc91f858ab44",
+      "after": "79cfac14187c46f741de92b37ff7ccd98efc6db70e8cb2feee8150bf1e444e82"
+    },
+    "infrastructure/assembly/sim_module.h": {
+      "before": "1d4d64d0a8ae2153b5474aca60967b67a7975a888c5b1649345e60e5902ce45f",
+      "after": "d055416bb92b53a60f8f948d29e45f9b14bd50df8f3e4e23481ccf3728dce2ca"
+    },
+    "infrastructure/assembly/sim_module_factory.cpp": {
+      "before": "8950734d442ae2b24ecf5be5177a3388f1226cef115ad5e65f65ad78b574a9d5",
+      "after": "8c9dfa84aacda0c6941d7b6f4de1064bd9c5b4615b8d27b6d4752a3b3d413aef"
+    },
+    "infrastructure/assembly/sim_service_module.cpp": {
+      "before": "334aa6ce6ee869a8b6937c105540e93c48636470f45417ac12384a7c91d9c268",
+      "after": "6ea4fdbcbfcdef7aa2146eba44af39e002713ceba91051616f6d2eb9e7a11f57"
+    },
+    "role_assignment/assignment_service.cpp": {
+      "before": "64a750bc3f99e281210dc6cd21521d321f77fb6b5af2c33678f89fd7767532cb",
+      "after": "c4c0b9452ccfdb93c941f4e8060b53f4971c06135cd3bddc01b52c6835c7514c"
+    },
+    "role_assignment/assignment_service.h": {
+      "before": "c34b87ead75468f35747329b95847fbf96107dc0591fa981839a62b15f7a81a7",
+      "after": "2c7b7618f7c1b3bacce547f0f166d1e054277a2735d6eef196ec481ec22a1da6"
+    }
+  }
+}

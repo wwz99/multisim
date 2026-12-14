@@ -430,6 +430,23 @@ public:
         return {present, simManager_->IsSimActive(slot)};
     }
 
+    /** @see ImsReplacementTestHost::VerifyProtocolRefresh */
+    void VerifyProtocolRefresh() override
+    {
+        ASSERT_EQ(simStatusReplies_.size(), 2u);
+        EXPECT_FALSE(simModule_->ReadPhysicalState({0}));
+        EXPECT_FALSE(simModule_->ReadPhysicalState({1}));
+        simStatusReplies_[0](SimPhysicalIccStatus::Pin, SimPhysicalCardType::Usim);
+        EXPECT_EQ(simModule_->ReadPhysicalState({0}), SimPublicCardState::Locked);
+        simStatusReplies_[0](SimPhysicalIccStatus::Absent, SimPhysicalCardType::Unknown);
+        EXPECT_EQ(simModule_->ReadPhysicalState({0}), SimPublicCardState::Locked);
+        EXPECT_TRUE(simModule_->FindBinding({0}));
+        simStatusReplies_[1](std::nullopt, SimPhysicalCardType::Unknown);
+        EXPECT_FALSE(simModule_->ReadPhysicalState({1}));
+        EXPECT_EQ(RolePlatform().simStoredPrimary_, "1");
+        EXPECT_EQ(RolePlatform().simStoredData_, "1");
+    }
+
     /** @see ImsReplacementTestHost::LosePrimaryCardBinding */
     bool LosePrimaryCardBinding() override
     {
@@ -475,9 +492,25 @@ public:
     /** @see ImsReplacementTestHost::ExpectManualPrimaryPriority */
     void ExpectManualPrimaryPriority(ManualPrimaryScenario scenario) override
     {
+        if (scenario == ManualPrimaryScenario::REPLACE_BINDING) {
+            simEf_->simResource_ = {"independent-uicc"};
+        }
         ASSERT_NO_FATAL_FAILURE(StartPrimary(PrimaryRadioTestMode::PROTOCOL));
         ASSERT_EQ(SetAutomaticPrimary(0), TELEPHONY_ERR_SUCCESS);
+        if (scenario == ManualPrimaryScenario::REPLACE_BEFORE_ADMISSION) {
+            auto &platform = RolePlatform();
+            platform.simAfterPrimaryPreferenceWrite_ = [this] { EXPECT_TRUE(ReplaceFirstCard()); };
+            EXPECT_EQ(SetPrimaryThroughCore(0), TELEPHONY_ERR_SUCCESS);
+            platform.simAfterPrimaryPreferenceWrite_ = {};
+            EXPECT_EQ(platform.simStoredPrimaryIccid_,
+                "FFEFA0214D486E1662DAC1D09C5A6F50542A1F96B0F9ECC528E6EC3CCBF3A8C7");
+            EXPECT_TRUE(simRadio_->simRequests_.empty());
+            EXPECT_TRUE(Stop());
+            EXPECT_TRUE(Release());
+            return;
+        }
         if (scenario == ManualPrimaryScenario::BEFORE_SEND) {
+            simHoldStatus_ = false;
             ExpectManualWinsBeforeAutomaticSend();
             EXPECT_TRUE(Stop());
             EXPECT_TRUE(Release());
@@ -488,6 +521,20 @@ public:
         ASSERT_FALSE(originalManualIccid.empty());
         platform.TakeEffects();
 
+        simHoldStatus_ = scenario == ManualPrimaryScenario::KEEP_BINDING ||
+            scenario == ManualPrimaryScenario::DEDICATED_FAILURE;
+        const bool timeout = scenario == ManualPrimaryScenario::TIMEOUT;
+        const bool replaced = scenario == ManualPrimaryScenario::REPLACE_BINDING;
+        const bool dedicatedFailure = scenario == ManualPrimaryScenario::DEDICATED_FAILURE;
+        const bool dedicated = scenario == ManualPrimaryScenario::DEDICATED_SUCCESS || dedicatedFailure;
+        if (timeout) {
+            simPrimaryWait_->simWatchdog_ = std::chrono::seconds(80);
+        }
+        if (dedicated) {
+            // The same modem supports B throughout. Only a user-set request selects it.
+            simRadio_->simDedicatedPrimary_ = true;
+            simPrimaryWait_->simNextBudget_ = LEGACY_DEDICATED_PRIMARY_WAIT_MS;
+        }
         // Two independent consumer threads; the wait-port handshake transfers the initial CHECK observations.
         auto automatic = std::async(std::launch::async, [this] { return SetAutomaticPrimary(1); });
         const auto automaticWaiter = simPrimaryWait_->AwaitEntry();
@@ -496,6 +543,7 @@ public:
         std::promise<void> manualPreference;
         auto preferenceWritten = manualPreference.get_future();
         platform.simAfterPrimaryPreferenceWrite_ = [&manualPreference] { manualPreference.set_value(); };
+        const auto started = std::chrono::steady_clock::now();
         auto manual = std::async(std::launch::async, [this] { return SetPrimaryThroughCore(0); });
         EXPECT_EQ(preferenceWritten.wait_for(std::chrono::seconds(2)), std::future_status::ready);
         EXPECT_EQ(manual.wait_for(std::chrono::milliseconds(100)), std::future_status::timeout);
@@ -504,6 +552,21 @@ public:
         if (scenario == ManualPrimaryScenario::REMOVE_BINDING) {
             EXPECT_TRUE(simModule_->ObserveCardApplication({{0}, "USIM"}, 2).has_value());
             EXPECT_FALSE(simModule_->FindBinding({0}).has_value());
+        }
+        if (timeout) {
+            EXPECT_EQ(manual.wait_for(std::chrono::seconds(65)), std::future_status::ready);
+            EXPECT_GE(std::chrono::steady_clock::now() - started, std::chrono::seconds(60));
+            EXPECT_EQ(simRadio_->simPending_, 2u);
+            EXPECT_EQ(simRadio_->simRequests_.size(), 2u);
+        }
+        if (replaced) {
+            EXPECT_TRUE(ReplaceFirstCard());
+            EXPECT_EQ(ReadPrimaryCardFacts(0), std::make_pair(true, true));
+        }
+        if (dedicated) {
+            // After C1 the modem reports slot one as primary and supports a dedicated switch back.
+            simRadio_->simPrimaryModemSlot_ = {1};
+            platform.simRejectPrimaryRadio_ = dedicatedFailure;
         }
         const auto rejectedSchedules = simScheduler_->Audit().simRejected_;
         const bool automaticFailure = scenario == ManualPrimaryScenario::AUTOMATIC_FAILURE;
@@ -514,10 +577,24 @@ public:
             EXPECT_EQ(manual.wait_for(std::chrono::seconds(2)), std::future_status::ready);
         }} : std::function<void()> {});
         EXPECT_EQ(automatic.get(), automaticFailure ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_SUCCESS);
+        if (dedicated && simPrimaryWait_->AwaitEntry(automaticWaiter)) {
+            EXPECT_EQ(simRadio_->simRequests_.size(), 7u);
+            const auto &command = simRadio_->simRequests_.back();
+            EXPECT_FALSE(command.first.simStep_.simRequest_ == simRadio_->simRequests_.front().first.simStep_.simRequest_);
+            for (size_t i = 0; i < 6; ++i) {
+                EXPECT_NE(command.second, simRadio_->simRequests_[i].second);
+            }
+            EXPECT_EQ(manual.wait_for(std::chrono::seconds(0)), std::future_status::timeout);
+            EXPECT_EQ(platform.simStoredPrimary_, "1");
+            EXPECT_EQ(platform.simStoredData_, "1");
+            CompleteDedicatedPrimary(0);
+        }
         const auto manualResult = manual.get();
         platform.simAfterPrimaryPreferenceWrite_ = {};
-        if (scenario == ManualPrimaryScenario::REMOVE_BINDING || stopping) {
-            EXPECT_EQ(manualResult, stopping ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_NO_SIM_CARD);
+        if (scenario == ManualPrimaryScenario::REMOVE_BINDING || stopping || timeout || replaced || dedicatedFailure) {
+            const auto failure = replaced ? TELEPHONY_ERR_FAIL :
+                (stopping || timeout || dedicatedFailure) ? TELEPHONY_ERR_LOCAL_PTR_NULL : TELEPHONY_ERR_NO_SIM_CARD;
+            EXPECT_EQ(manualResult, failure);
             EXPECT_EQ(platform.simStoredPrimary_, "1");
             EXPECT_EQ(platform.simStoredData_, "1");
             EXPECT_NE(platform.simStoredPrimaryIccid_, originalManualIccid);
@@ -528,22 +605,65 @@ public:
             EXPECT_EQ(platform.simStoredPrimaryIccid_, originalManualIccid);
         }
         // Role/parameter effects and fake transport logs are safe to read after both callers joined.
-        ASSERT_EQ(simRadio_->simRequests_.size(), 6u);
+        ASSERT_EQ(simRadio_->simRequests_.size(), dedicated ? 7u : 6u);
         EXPECT_EQ(simRadio_->simPending_, 0u);
         if (automaticFailure) {
             EXPECT_EQ(simScheduler_->Audit().simRejected_, rejectedSchedules) << "No old retry may be scheduled";
         }
-        const auto &[old, token] = simRadio_->simRequests_.back();
+        const auto &[old, token] = simRadio_->simRequests_[5];
         EXPECT_FALSE(simModule_->AcceptRadioDeviceResult({token,
             {old.simStep_, old.simTarget_, old.simExpectedBinding_, old.simProtocolSession_, old.simPhase_, false,
             SimEffectKnowledge::ConfirmedApplied, TELEPHONY_ERR_SUCCESS},
             true, true, false, static_cast<int32_t>(token)}));
-        EXPECT_EQ(platform.simStoredPrimary_, manualResult == TELEPHONY_ERR_SUCCESS ? "0" : "1");
+        const bool committed = manualResult == TELEPHONY_ERR_SUCCESS;
+        EXPECT_EQ(platform.simStoredPrimary_, committed ? "0" : "1");
+        EXPECT_EQ(platform.simStoredData_, committed ? "0" : "1");
+        EXPECT_EQ(platform.simStoredPrimaryIccid_, committed ? originalManualIccid :
+            "AB2FA72FFEABDAB4E56CB9230C9A119AB236ECE269144D4E335A36E2D26558F2");
         const auto effects = platform.TakeEffects();
         EXPECT_EQ(std::count(effects.begin(), effects.end(), "ACCOUNT_NOTIFY"),
-            scenario == ManualPrimaryScenario::KEEP_BINDING ? 2 : 1);
+            (scenario == ManualPrimaryScenario::KEEP_BINDING || scenario == ManualPrimaryScenario::DEDICATED_SUCCESS) ? 2 : 1);
         EXPECT_EQ(std::count(effects.begin(), effects.end(),
             "parameter:" + std::string(DefaultRoleTestPlatform::PREFERENCE_PARAMETER) + "=true"), 1);
+        if (dedicated) {
+            const auto send = std::find(effects.begin(), effects.end(), "radio:0");
+            ASSERT_NE(send, effects.end());
+            EXPECT_EQ(std::count(effects.begin(), send, "phase:1:0"), 1);
+            EXPECT_EQ(std::count(effects.begin(), send, "ACCOUNT_NOTIFY"), 1);
+            const std::vector<std::string> success {
+                "radio:0", "reply:1", "parameter:persist.telephony.MainSlotId=0",
+                "parameter:persist.telephony.MainCard.Iccid=" + originalManualIccid, "main:0:2",
+                "parameter:persist.telephony.MainCellularDataSlotId=0",
+                "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:2",
+                "SET_DEFAULT_CELLULAR_DATA", "phase:1:1", "ACCOUNT_NOTIFY"};
+            const std::vector<std::string> failure {"radio:0", "reply:0", "phase:1:1"};
+            EXPECT_EQ(std::vector<std::string>(send, effects.end()), dedicatedFailure ? failure : success);
+        }
+        if (dedicatedFailure) {
+            ASSERT_EQ(simStatusReplies_.size(), 2u);
+            simStatusReplies_[0](SimPhysicalIccStatus::Absent, SimPhysicalCardType::Unknown);
+            EXPECT_EQ(simModule_->ReadPhysicalState({0}), SimPublicCardState::Absent);
+            EXPECT_FALSE(simModule_->FindBinding({0}));
+            EXPECT_TRUE(simModule_->FindBinding({1}));
+            EXPECT_TRUE(simModule_->ObserveCardApplication({{0}, "USIM"}, 2));
+            EXPECT_FALSE(simModule_->ReadPhysicalState({0}));
+            simStatusReplies_[1](std::nullopt, SimPhysicalCardType::Unknown);
+        }
+        if (scenario == ManualPrimaryScenario::KEEP_BINDING) {
+            ASSERT_EQ(simStatusReplies_.size(), 2u);
+            EXPECT_TRUE(simModule_->ObserveCardApplication({{0}, "USIM"}, 2));
+            simStatusReplies_[0](SimPhysicalIccStatus::Ready, SimPhysicalCardType::Usim);
+            EXPECT_FALSE(simModule_->ReadPhysicalState({0}));
+            EXPECT_FALSE(simModule_->StopAcceptingAndDrain());
+            simStatusReplies_[1](std::nullopt, SimPhysicalCardType::Unknown);
+        }
+        if (timeout || replaced) {
+            EXPECT_EQ(SetPrimaryThroughCore(0), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(platform.simStoredPrimary_, "0");
+            EXPECT_EQ(platform.simStoredData_, "0");
+            EXPECT_EQ(platform.simStoredPrimaryIccid_, replaced ? "FFEFA0214D486E1662DAC1D09C5A6F50542A1F96B0F9ECC528E6EC3CCBF3A8C7" : originalManualIccid);
+            EXPECT_EQ(simRadio_->simRequests_.size(), 6u);
+        }
         EXPECT_TRUE(Stop());
         EXPECT_TRUE(Release());
     }
@@ -572,8 +692,8 @@ public:
             if (!RolePlatform().simPrimaryMode_.has_value()) {
                 EXPECT_TRUE(simRadio_->simRequests_.empty());
             }
-            EXPECT_TRUE(simEf_->simCommands_.empty());
-            EXPECT_TRUE(simAccounts_->simWrites_.empty());
+            EXPECT_EQ(simEf_->simCommands_.size(), simReplacementDiscovered_ ? 2u : 0u);
+            EXPECT_EQ(simAccounts_->simWrites_.size(), simReplacementDiscovered_ ? 1u : 0u);
         }
         return simDrained_;
     }
@@ -708,13 +828,42 @@ public:
     }
 
 private:
-    /** @brief Delivers device-end evidence for the original dedicated switch and checks duplicate rejection. */
-    void CompleteDedicatedPrimary()
+    /** @brief Replaces slot zero through session retirement and both real ICCID EF steps.
+     * @return True when the new identity was discovered and bound.
+     */
+    bool ReplaceFirstCard()
+    {
+        const auto session = simModule_->ObserveCardApplication({{0}, "USIM"}, 2);
+        if (!session || simModule_->FindBinding({0}) || !simModule_->LoadIccid(*session)) {
+            return false;
+        }
+        for (const std::string &bytes : {std::string(ICCID_METADATA), std::string("980000000000000000F2")}) {
+            if (simEf_->simPending_ != 1u) {
+                return false;
+            }
+            --simEf_->simPending_;
+            if (!simModule_->AcceptIccidIoEvidence({simEf_->simCommands_.back().simTicket_,
+                SimEffectKnowledge::ConfirmedApplied, true, true, true, false, bytes})) {
+                return false;
+            }
+        }
+        simReplacementDiscovered_ = simModule_->FindBinding({0}).has_value();
+        return simReplacementDiscovered_;
+    }
+
+    std::vector<SimStatusReply> simStatusReplies_;
+    bool simHoldStatus_ {true};
+    bool simReplacementDiscovered_ {false};
+
+    /** @brief Delivers device-end evidence for the original dedicated switch and checks duplicate rejection.
+     * @param[in] slot Expected physical destination.
+     */
+    void CompleteDedicatedPrimary(int32_t slot = 1)
     {
         ASSERT_EQ(simRadio_->simPending_, 1u);
         const auto [request, token] = simRadio_->simRequests_.back();
         EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::WithoutModemRestart);
-        EXPECT_EQ(request.simTarget_.simLegacySlotId_, 1);
+        EXPECT_EQ(request.simTarget_.simLegacySlotId_, slot);
         RolePlatform().Record("radio:" + std::to_string(request.simTarget_.simLegacySlotId_));
         if (RolePlatform().simBeforePrimaryRadioReply_) {
             RolePlatform().simBeforePrimaryRadioReply_();
@@ -831,7 +980,10 @@ private:
         ports.simRadio_ = simRadio_;
         ports.simScheduler_ = simScheduler_;
         ports.simOwnerDispatch_ = simScheduler_;
-        ports.simInitialEvidence_ = MakeTwoCardTestInitialEvidence;
+        ports.simInitialEvidence_ = [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
+            return key.simVerifiedPhysicalDomain_ == "independent-uicc" ?
+                std::make_optional(SimInitialRecoveryEvidence {epoch, true, true}) : MakeTwoCardTestInitialEvidence(key, epoch);
+        };
         ports.simPrimaryHost_ = simHost_;
         ports.simEfIo_ = simEf_;
         // The synchronous Provider closure borrows this Host only while the graph is alive.
@@ -900,6 +1052,22 @@ private:
                 simPreviousPrimaryWaiter_.reset();
                 simPrimaryWait_ = std::make_shared<FakeBlackBoxWaitPort>();
                 if (RolePlatform().simPrimaryMode_ == PrimaryRadioTestMode::PROTOCOL) {
+                    ports.simGetSimStatus_ = [this](const SimStepRef &origin, SimSlotId slot, SimStatusReply reply) {
+                        EXPECT_EQ(simRadio_->simPending_, 0u);
+                        // FINISHED also follows pre-send cancellation, which has no transport ticket.
+                        EXPECT_NE(origin.simRequest_.simValue_, 0u);
+                        if (!simRadio_->simRequests_.empty()) {
+                            const auto &last = simRadio_->simRequests_.back().first;
+                            EXPECT_TRUE(origin.simRequest_ == last.simStep_.simRequest_);
+                        }
+                        if (simHoldStatus_) {
+                            EXPECT_EQ(slot.simLegacySlotId_, static_cast<int32_t>(simStatusReplies_.size()));
+                            simStatusReplies_.push_back(std::move(reply));
+                        } else {
+                            reply(std::nullopt, SimPhysicalCardType::Unknown);
+                        }
+                        return true;
+                    };
                     simPrimaryWait_->simExpectedWait_ = LEGACY_ORDINARY_PRIMARY_WAIT_MS;
                     simScheduler_->simAllowProtocolDeadline_ = true;
                 }

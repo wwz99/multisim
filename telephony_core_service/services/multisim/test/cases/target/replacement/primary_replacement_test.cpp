@@ -139,10 +139,10 @@ TEST(PrimaryReplacement, DedicatedRadioThroughCore)
 // entry_type: direct_service
 // production_entry: CoreServiceSim::SetPrimarySlotId
 // production_source: ../../services/core/src/core_service_sim.cpp
-// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::SwitchPrimaryRadio
-// test_doubles: Correlated modem-member replies, system identity and parameters, and platform notifications
-// assertions: Six correlated commands with frozen capabilities and prewrite/commit ordering
-// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::SwitchPrimaryRadio → SimAssignmentService::FinishProtocolPhase → SimModule::RefreshProtocolCards
+// test_doubles: Correlated modem-member and status replies, system identity and parameters, and platform notifications
+// assertions: Six correlated commands with frozen capabilities and prewrite/commit ordering, deferred PIN and failed status responses
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | infrastructure/assembly/sim_module_factory.cpp#SimModule::RefreshProtocolCards | card/runtime/card_observation_runtime.cpp#SimCardObservationRuntime::PrepareStatusRead
 // coverage_boundary: Linux replacement Host with controlled platform responses, no native IPC or physical device
 // binary_target: sim_test_replacement_target_host
 // SIM_TEST_FLOW_END
@@ -160,6 +160,7 @@ TEST(PrimaryReplacement, ProtocolThroughCore)
     EXPECT_EQ(platform.simStoredPrimary_, "1");
     EXPECT_EQ(platform.simStoredData_, "1");
     RecordPrimaryTrace(trace);
+    host->VerifyProtocolRefresh();
     EXPECT_TRUE(host->Stop());
     EXPECT_TRUE(host->Release());
 }
@@ -342,7 +343,7 @@ TEST(PrimaryReplacement, InFlightDedicatedSwitchThroughCore)
 
 #if defined(SIM_TARGET_REPLACEMENT_HOST)
 // SIM_TEST_FLOW_BEGIN
-// id: PrimaryReplacement.ManualWaitsForAutomaticThroughCore
+// id: PrimaryReplacement.ManualAdmissionTimeoutThroughCore
 // business: Manual Primary priority through the real Core entry
 // preconditions: Confirmed dual-card Target graph with an automatic CMI CHECK in flight
 // level: service_integration
@@ -350,9 +351,114 @@ TEST(PrimaryReplacement, InFlightDedicatedSwitchThroughCore)
 // production_entry: CoreServiceSim::SetPrimarySlotId
 // production_source: ../../services/core/src/core_service_sim.cpp
 // call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimModule::AdmitPrimaryCall
+// test_doubles: System identity, parameter store, EF transport, Account Store and timed Radio replies
+// assertions: 60 second unavailable result leaves original CHECK outstanding and permits a fresh call
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::WaitForManualPrimaryAdmission
+// coverage_boundary: Target-specific Host policy, not a historical Both/Oracle expectation
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, ManualAdmissionTimeoutThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    host->ExpectManualPrimaryPriority(ImsReplacementTestHost::ManualPrimaryScenario::TIMEOUT);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.ManualReplacementBeforeAdmissionThroughCore
+// business: Manual Primary priority through the real Core entry
+// preconditions: Active slot replaced at Core preference write before Manager admission
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimModule::AdmitPrimaryCall
+// test_doubles: System identity, parameter store, EF transport, Account Store and timed Radio replies
+// assertions: Slot-only Core contract selects the active account present at Manager admission
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | account/topology_service.cpp#SimTopologyService::DiscoverAccount
+// coverage_boundary: Target-specific Host policy, not a historical Both/Oracle expectation
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, ManualReplacementBeforeAdmissionThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    host->ExpectManualPrimaryPriority(ImsReplacementTestHost::ManualPrimaryScenario::REPLACE_BEFORE_ADMISSION);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.ManualRejectsReplacementThroughCore
+// business: Manual Primary priority through the real Core entry
+// preconditions: Confirmed dual-card Target graph with an automatic CMI CHECK in flight
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimModule::AdmitPrimaryCall
+// test_doubles: System identity, parameter store, EF transport, Account Store and timed Radio replies
+// assertions: Newly discovered active ICCID cannot inherit a waiting request
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | account/topology_service.cpp#SimTopologyService::DiscoverAccount
+// coverage_boundary: Target-specific Host policy, not a historical Both/Oracle expectation
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, ManualRejectsReplacementThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    host->ExpectManualPrimaryPriority(ImsReplacementTestHost::ManualPrimaryScenario::REPLACE_BINDING);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.ManualDedicatedAfterProtocolThroughCore
+// business: Manual Primary priority through the real Core entry
+// preconditions: Confirmed dual-card Target graph with an automatic CMI CHECK in flight
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimModule::AdmitPrimaryCall → SimAssignmentService::FinishProtocolPhase → SimModule::RefreshProtocolCards → SimResourceRadioRuntime::SwitchPrimaryRadio
+// test_doubles: System identity, parameter store, EF transport, Account Store and timed Radio replies
+// assertions: Independent dedicated ticket after six protocol replies commits the manual destination
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::RefreshProtocolCards | card/runtime/card_observation_runtime.cpp#SimCardObservationRuntime::PrepareStatusRead | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: Target-specific Host policy, not a historical Both/Oracle expectation
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, ManualDedicatedAfterProtocolThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    host->ExpectManualPrimaryPriority(ImsReplacementTestHost::ManualPrimaryScenario::DEDICATED_SUCCESS);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.ManualDedicatedFailureAfterProtocolThroughCore
+// business: Manual Primary priority through the real Core entry
+// preconditions: Confirmed dual-card Target graph with an automatic CMI CHECK in flight
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimModule::AdmitPrimaryCall → SimAssignmentService::FinishProtocolPhase → SimModule::RefreshProtocolCards → SimResourceRadioRuntime::SwitchPrimaryRadio
+// test_doubles: System identity, parameter store, EF transport, Account Store and timed Radio replies
+// assertions: Dedicated rejection preserves automatic state after six protocol replies
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::RefreshProtocolCards | card/runtime/card_observation_runtime.cpp#SimCardObservationRuntime::PrepareStatusRead | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio
+// coverage_boundary: Target-specific Host policy, not a historical Both/Oracle expectation
+// binary_target: sim_test_replacement_target_host
+// SIM_TEST_FLOW_END
+TEST(PrimaryReplacement, ManualDedicatedFailureAfterProtocolThroughCore)
+{
+    auto host = MakeImsReplacementTestHost();
+    host->ExpectManualPrimaryPriority(ImsReplacementTestHost::ManualPrimaryScenario::DEDICATED_FAILURE);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: PrimaryReplacement.ManualWaitsForAutomaticThroughCore
+// business: Manual Primary priority through the real Core entry
+// preconditions: Confirmed dual-card Target graph with an automatic CMI CHECK in flight
+// level: service_integration
+// entry_type: direct_service
+// production_entry: CoreServiceSim::SetPrimarySlotId
+// production_source: ../../services/core/src/core_service_sim.cpp
+// call_chain: CoreServiceSim::SetPrimarySlotId → ISimManager ⇢ SimModule::SetManualManagerPrimarySlotId → SimModule::AdmitPrimaryCall → SimAssignmentService::FinishProtocolPhase → SimModule::RefreshProtocolCards
 // test_doubles: System identity, parameter store, and externally timed original Radio replies
 // assertions: Manual preference is written once and manual Primary/Data commit after the original CHECK/UPDATE/COMPLETE
-// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId
+// breakpoints: ../../services/core/src/core_service_sim.cpp#CoreServiceSim::SetPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::SetManualManagerPrimarySlotId | infrastructure/assembly/sim_module_factory.cpp#SimModule::RefreshProtocolCards | card/runtime/card_observation_runtime.cpp#SimCardObservationRuntime::PrepareStatusRead
 // coverage_boundary: Target-specific Host policy, not a historical Both/Oracle expectation
 // binary_target: sim_test_replacement_target_host
 // SIM_TEST_FLOW_END

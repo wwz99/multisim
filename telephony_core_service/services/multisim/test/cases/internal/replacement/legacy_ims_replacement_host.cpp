@@ -138,6 +138,29 @@ public:
         return {present, simEnvironment_->simManager_->IsSimActive(slot)};
     }
 
+    /** @see ImsReplacementTestHost::VerifyProtocolRefresh */
+    void VerifyProtocolRefresh() override
+    {
+        using Environment = Sim028Host::PrimaryEnvironment;
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+        ASSERT_EQ(simStatusReads_.size(), 3u);
+        for (const auto &read : simStatusReads_) {
+            if (read.simSlot_ == 1) {
+                auto failure = std::make_shared<RadioResponseInfo>();
+                failure->error = ErrType::ERR_GENERIC_FAILURE;
+                Environment::Reply(read, failure);
+            } else {
+                Environment::Reply(read, Environment::CardStatus(read.simSlot_, true));
+            }
+        }
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+        SimState state {};
+        EXPECT_EQ(simEnvironment_->simManager_->GetSimState(0, state), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(state, SimState::SIM_STATE_LOCKED);
+        EXPECT_EQ(RolePlatform().simStoredPrimary_, "1");
+        EXPECT_EQ(RolePlatform().simStoredData_, "1");
+    }
+
     /** @see ImsReplacementTestHost::LosePrimaryCardBinding */
     bool LosePrimaryCardBinding() override
     {
@@ -408,11 +431,14 @@ private:
         using testing::_;
         using Environment = Sim028Host::PrimaryEnvironment;
         const bool expectRetry = simRejectProtocolUpdate_;
-        // Hold status replies after the protocol has ended. The commanded radio change remains observable
-        // without beginning a second card discovery workflow in this Primary scenario.
+        // Preserve the real receiver and sequence for delivery after the Core caller returns.
         for (const auto slot : {0, 1, 2}) {
             EXPECT_CALL(*simRil_, GetSimStatus(slot, _)).Times(expectRetry ? 2 : 1)
-                .WillRepeatedly(testing::Return(0));
+                .WillRepeatedly([this](int position, const auto &event) {
+                    simStatusReads_.push_back({position, event->GetOwner(), event->GetInnerEventId(), 0,
+                        event->GetParam()});
+                    return TELEPHONY_ERR_SUCCESS;
+                });
         }
         const auto failFileRead = [](int slot, const auto &info, const auto &event) {
             EXPECT_EQ(info.command, 0xc0);
@@ -560,6 +586,7 @@ private:
     std::vector<std::pair<Sim028Host::PrimaryEnvironment::Pending, RadioProtocol>> simProtocolReplies_;
     std::function<void(std::function<void()>)> simHoldPrimaryCheck_;
     std::function<void(std::function<void()>)> simHoldPrimaryDedicated_;
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> simStatusReads_;
     bool simRejectProtocolUpdate_ {false};
     SimReplacementHostLifecycle simLifecycle_;
     std::weak_ptr<ISimManager> simPreviousManager_;

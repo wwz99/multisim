@@ -66,10 +66,11 @@ inline constexpr BlackBoxCardTestRecord CARD_B {{1}, {41},
  */
 class FakeBlackBoxEfIoPort final : public SimEfIoPort {
 public:
+    SimResourceKey simResource_ {"primary-shared"};
     /** @brief Identifies the host's shared card transport domain. @see SimEfIoPort::InitialResources */
     std::vector<SimResourceKey> InitialResources() const override
     {
-        return {{"primary-shared"}};
+        return {simResource_};
     }
 
     /** @brief Offers the MF route for the fixture's USIM ICCID. @see SimEfIoPort::ResolveEfRoute */
@@ -78,7 +79,7 @@ public:
         if (field != SimEfField::Iccid || session.simApplication_.simApplicationKey_ != "USIM") {
             return std::nullopt;
         }
-        return SimEfIoRoute {{{"primary-shared"}}, "3F00", 1};
+        return SimEfIoRoute {{simResource_}, "3F00", 1};
     }
 
     /** @brief Captures accepted APDU handoffs in submission order. @see SimEfIoPort::SubmitEfIo */
@@ -443,12 +444,12 @@ public:
         const std::function<bool()> &ready) override
     {
         std::unique_lock<std::mutex> lock(simMutex_);
-        EXPECT_EQ(budget, simExpectedWait_);
+        EXPECT_EQ(budget, simWaits_ == 0 ? simExpectedWait_ : simNextBudget_.value_or(simExpectedWait_));
         ++simWaits_;
         simWaiter_ = waiter;
         EXPECT_FALSE(ready());
         simChanged_.notify_all();
-        const bool completed = simChanged_.wait_for(lock, std::chrono::seconds(15), ready);
+        const bool completed = simChanged_.wait_for(lock, simWatchdog_, ready);
         EXPECT_TRUE(completed) << "Original Primary waiter did not become ready";
         return completed;
     }
@@ -481,6 +482,8 @@ public:
     // Read by the test only after joining the original caller.
     size_t simWaits_ {0};
     std::vector<SimSynchronousWaitRef> simWakes_;
+    std::chrono::seconds simWatchdog_ {15};
+    std::optional<uint64_t> simNextBudget_;
     uint64_t simExpectedWait_ {LEGACY_DEDICATED_PRIMARY_WAIT_MS};
 private:
     std::mutex simMutex_;

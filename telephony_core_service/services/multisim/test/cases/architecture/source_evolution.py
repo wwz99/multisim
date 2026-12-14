@@ -74,7 +74,7 @@ def default_role_predecessors(source, repo, later_predecessors):
             successors.get(name, paths[name])['after']}
 
 
-def primary_priority_predecessors(source, repo):
+def primary_priority_predecessors(source, repo, overlay):
     """Replay only the exact manual-priority candidate, leaving unrecognized bytes visible to frozen guards."""
     from check_directory_migration import committed_inputs
 
@@ -90,7 +90,7 @@ def primary_priority_predecessors(source, repo):
     if any(hashlib.sha256(data).hexdigest() != paths[name]['before'] for name, data in baseline.items()):
         raise ValueError('Manual Primary priority predecessor differs')
     return {name: data for name, data in baseline.items() if (source / name).is_file() and
-            hashlib.sha256((source / name).read_bytes()).hexdigest() == paths[name]['after']}
+            hashlib.sha256(overlay.get(name, (source / name).read_bytes())).hexdigest() == paths[name]['after']}
 
 
 def shared_library_predecessors(source, repo):
@@ -98,7 +98,8 @@ def shared_library_predecessors(source, repo):
     from check_directory_migration import committed_inputs
 
     revision = load_manifest('p6_2_t01_a')
-    priority = primary_priority_predecessors(source, repo)
+    refresh = verified_primary_inputs(source, repo, load_manifest('linux_primary_refresh'), {})
+    priority = refresh | primary_priority_predecessors(source, repo, refresh)
     primary = priority | primary_replacement_predecessors(source, repo, priority)
     if (source / 'test').is_dir():
         closure = load_manifest('linux_primary_closure')
