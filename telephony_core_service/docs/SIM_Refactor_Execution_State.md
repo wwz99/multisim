@@ -51,7 +51,7 @@ Assignment、Topology、RadioRuntime 和 Store。已定义的写权、分支证�
 
 收口轮增加在位未激活、Core 写偏好与业务接纳之间的 Binding 失效、真实 Core 请求在途
 排空与重建后旧票隔离的替换级覆盖。同域冲突已裁决为手动优先、已发令的无线操作不抢占。
-Target 已实现有限等待、释放后重新校验与自动重试让位；C1 卡状态和缓存收尾仍待闭环。
+Target 已实现有限等待、释放后重新校验与自动重试让位。已补 C1 物理槽异步回取与 Card 回包。SIM-037、SIM-038 的电话簿缓存预热尚无 Target 实现。
 Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legacy。
 [实际收口范围及裁决](SIM_Linux_Primary_Replacement.md#primary-concurrent-admission)
 

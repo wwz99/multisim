@@ -1,7 +1,7 @@
 # Linux Host Primary 替换
 
 真实入口实施基线为 `783f35a1aadf148605375e72f528c8ef52a21c15`。
-收口轮开始时，本地 HEAD、main、origin/main 和 GitHub 的 `refs/heads/main`
+前序收口轮开始时，本地 HEAD、main、origin/main 和 GitHub 的 `refs/heads/main`
 均为 `f4bc7109122d2de95eb86a6f8a5d7cb3438e328e`。两个替换可执行文件各自装配一个 SIM 图。
 里程碑 `MULTISIM_LINUX_PRIMARY_REPLACEMENT_READY` 以双端真实入口、顺序 Oracle、工程门禁和最终 SHA 为准。
 
@@ -39,8 +39,8 @@ C0 已在主 modem 的路径没有切换命令。相同 Primary 身份和槽的�
 通过通知回执关联，COMPLETE 携带原协议轮标识。C1 状态广播的用户标志是 `false`。
 C1 同步返回前 Legacy 还发起卡状态回取和缓存刷新。实际驱动这段刷新和后续账户变化，
 以及厂商 `SendSimChgTypeInfo`，需要分别验证。Legacy 共同用例观察到三个
-`GetSimStatus` 请求及双卡的电话簿 EF 查询。Target 的现有 `EndLegacySenseSwitch`
-端口完成了 Radio 收尾，Linux 共同用例尚未证明等价的 Card/Account 刷新。
+`GetSimStatus` 请求及双卡的电话簿 EF 查询。Target 在 `EndLegacySenseSwitch`
+之后独立提交物理槽查询。电话簿缓存与厂商能力仍需分别验证。
 
 ## 真实入口实施轮证据
 
@@ -54,7 +54,7 @@ B 比较失败与成功回执的持久化和通知顺序。C1 记录六条有序
 四个共同场景各自在 Legacy 和 Target 通过，Oracle 对写参数、主卡/默认 Data
 投影、六条 C1 切换命令及回执、业务通知和返回值的有序比较为零差异。
 C1 对照还确认，旧参数快照必须先读 ICCID 再读槽位。对照范围包括 Primary 切换，
-Legacy C1 收尾发出的 Card/Account 刷新单独保留为待验证项。
+当时尚未验证 C1 状态回包，最新证据见下文。
 全量回归还复现了既有 `HostLifecycleConcurrentStopCannotDrainBeforeSeals` 测试的不确定性。
 用例现在保持 Owner 队列关闭直至第一次 Stop 返回，原 GTest ID、观察值和断言均保留。
 全量模式把 Legacy 子报告交给历史迁移比较器，Both/Oracle 继续使用两个后端的报告。
@@ -113,7 +113,7 @@ RIL 替身扣留两个 CHECK 成员和原 B 回执，测试按明确顺序投递
   手动切换提交后，旧自动请求的迟到／重复回执、回滚及重试不得覆盖它。
 - **失败与终态**：等待必须有上限。超时、卡移除、Binding 换代或服务停止时，
   原待处理手动请求不得再发令，并且只返回一次明确的非成功结果。
-  具体等待上限及公开返回码映射在实现前按接口契约确认，本裁决不修改公共接口或错误码定义。
+  接纳上限及返回码映射见下文实测结果，本裁决不修改公共接口或错误码定义。
 
 **验收要求**：由真实 Core 入口发起手动切换，用可控无线替身覆盖发令前排序、
 自动 CHECK 在途后成功或失败、晚到／重复回执和旧重试，以及等待超时、拔卡、Binding 换代
@@ -126,15 +126,15 @@ Legacy 的交错观察继续保留为历史证据，不改现有 Golden，不追
 到期或停止映射现有 unavailable 返回值。一次只保留一个待处理手动调用。
 Assignment 在首次 Radio 许可处检查手动保留位；首个成员已获准后续成员与阶段继续归原请求，
 同轮结束后尚未发起的自动重试须让位。库和调用端须同构建，不声称已通过原生产品 ABI 验证。
-默认生产装配和写权未改变，C1 卡状态和缓存收尾仍独立待验。
-[Target 独占接纳](../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L520) ·
+默认生产装配和写权未改变，状态回取与 ADN 的不同完成范围见下文。
+[Target 独占接纳](../services/multisim/infrastructure/assembly/sim_module_factory.cpp#L555) ·
 [Legacy 交错测试](../services/multisim/test/cases/internal/replacement/legacy_ims_replacement_host.cpp)
 
 ## Linux 收口验证范围
 
 | 工作项 | 验证路径与边界 |
 | --- | --- |
-| C1 卡状态与缓存 | Legacy 在 FINISHED 通知后从状态管理器调用异步 `GetSimStatus`，状态结果由 `SimStateHandle::GetSimCardData` 接收。随后 `SimManager::RefreshCache` 另行调度 ADN 缓存查询。既有 L3 保持三个状态请求和电话簿边界断言，状态回包仍由替身扣留。Target 的阶段收尾尚缺卡状态命令和缓存接收的双端证据。 |
+| C1 卡状态与缓存 | 共同 ProtocolThroughCore 在 Core 返回后才交付状态。两端对物理槽 0 回 PIN、槽 1 回错误。Legacy 还查询槽 2 和电话簿，Target 槽 2 是 Virtual，未向它写物理事实。 |
 | 在位未激活 | 使用实际已在位卡和两端持久账户初态。负向请求走真实 Core，区分在位与激活，检查错误码、偏好和业务投影。 |
 | Binding 校验后失效 | 通过原参数写入边界投递真实 Legacy 拔卡事件和 Target 的 Card 会话换代。旧 Binding 失效后进入实际 Manager，继续保留已经写入的用户偏好。同一槽新 Binding 已完整建立后才继续的情形仍需独立判定。 |
 | Core 请求在途 Stop/Drain | B 原始回执扣留时，关闭真实 Core 和 CMI。Target 同时从模块边界尝试 SO 排空。验证拒绝新入口，资源保留，原回执完成，重试排空和释放。 |
@@ -146,16 +146,47 @@ Assignment 在首次 Radio 许可处检查手动保留位；首个成员已获�
 [卡状态接收](../services/sim/src/sim_state_handle.cpp#L640) ·
 [ADN 缓存刷新](../services/sim/src/sim_manager.cpp#L1271)
 
-**Target 收尾缺口。** 现有 SO 的 Card 入口可以接受应用会话和已发 EF 的设备证据，
-`EndLegacySenseSwitch` 负责收尾 Radio 所有权。两者之间尚无已装配的状态查询及回包路径。
-物理状态有 Card 内部真值模型。ADN 缓存有单独的 Legacy 读链，Target 的
-`SimCardRuntime::ReadPhonebook` 仍是接口声明。收口需要明确 ADN 维持现有缓存入口的
-装配方式，并将实际状态回包送入 Card Owner，带上原查询和会话身份。
+### 2026-12-14 手动接纳与 C1 收尾
+
+输入为 `670c4b802c52c1f069c4eed48836e78d255e493d`。下表列出新增的
+`PrimaryReplacement` 用例，均从真实 Core 进入同一 SO。自动入口仍通过 CMI。
+手动来源由 Manager 转发入口区分，`isUserSet` 另用于分支和通知。
+
+| 用例 | 观察与边界 |
+| --- | --- |
+| ManualAdmissionTimeoutThroughCore | 自动两条 CHECK 保留 60 秒。接纳等待使用 steady_clock，返回 unavailable，即 TELEPHONY_ERR_LOCAL_PTR_NULL（83886087）。原票随后完成，独立新请求成功。 |
+| ManualRejectsReplacementThroughCore | 测试将 EF 路由到独立 UICC 资源，避免占用 C1 已持有的 primary-shared。槽 0 的 USIM g2 取代 g1，经两次 ICCID EF 回执、Store 插入和 DiscoverAccount 建立激活账户。旧请求返回 TELEPHONY_ERR_FAIL（83886080），后续调用保存新卡含填充位的完整 ICCID 摘要。 |
+| ManualReplacementBeforeAdmissionThroughCore | 在 Core 写偏好时完成同槽换代。Core 的 HasSimCard、IsSimActive 不返回 Binding，SimManager 和 MultiSimController 按收到的槽位读取当前账户。Target 在 Manager 接纳前首次读取身份，此窗口选择新账户。若要求从 Core 最初校验起锁定身份，需另裁决跨入口传递身份的契约。 |
+| ManualDedicatedAfterProtocolThroughCore、ManualDedicatedFailureAfterProtocolThroughCore | 设备全程支持专用切换。自动请求 isUserSet=false，按普通协议执行六条命令。切换后主 modem 在槽 1，手动 isUserSet=true 进入 WithoutModemRestart。第七条命令请求号和票均独立。应答前仍为槽 1，成功后按参数、主卡广播、Data、行为事件、FINISHED、账户通知顺序提交。失败保持槽 1，旧 COMPLETE 重放被拒绝。 |
+
+**状态回取。** Legacy 的 SetPrimarySlotIdDone(false) 在成功和回滚路径均发布 FINISHED，
+退出 sense switch，并对已装配状态管理器调用 ObtainIccStatus。GetSimCardData 检查原事件序号、
+切换阶段和载荷。当前 Legacy 模型查询 0、1、2，第三槽返回缺卡。次数随装配和重试变化。
+Target 的 FinishProtocolPhase 在锁外结束 sense switch，调用 RefreshProtocolCards。
+每个物理槽通过 simGetSimStatus_ 向外部设备端口提交原步骤、槽和独立回调。
+宿主不能安全并发读取时须拒绝交接。已接收的请求持有普通模块调用租约，
+设备终态首次到达才释放。同步拒绝和错误均不写 Card，也不改变 Primary 结果。
+
+Card 在 PrepareStatusRead 内保存原应用会话及发起顺序。返回时在观察锁下复核来源，
+再交给 SimSessionRegistry::ObservePhysicalCard。ReadPhysicalState 直接读该注册表。
+重复回调不能再写。当前卡确认缺席时沿原 Account 失效路径撤销 Binding，
+新会话不会沿用旧缺卡读数。ManualWaitsForAutomaticThroughCore 在换代后交付旧 READY，
+再扣住邻槽回执，验证 Drain 未完成，交付后才可释放。共同场景的状态断言在两个后端
+分别执行，原顺序 Oracle 未添加差异豁免。
+
+**ADN 仍阻塞完整替换。** Legacy 的 RefreshCache 在线程任务内调用 QueryIccDiallingNumbers，
+经 IccDiallingNumbersManager 和 IccDiallingNumbersCache::ObtainAllDiallingNumberFiles
+预热后续查询使用的列表。现有双卡替身对 PBR/ADN 元数据请求返回错误，只证明发起及失败处理。
+Target 的 ReadPhonebook 只有声明，现有 ICCID/EF 读链没有电话簿文件选择、列表装载及缓存消费者。
+Target 未发 ADN 请求，未收 ADN 回包，也未刷新缓存。缺少预热会改变后续查询的缓存命中和设备访问。
+按 SIM-037、SIM-038 恢复单一电话簿 Owner 的列表加载与缓存，接入 C1，补上同输入下成功回读、
+失败和换代验证后再评估 READY。沿用已分配职责无需新裁决。该依赖不延长 Primary 返回等待。
+
 [SO Card 入口](../services/multisim/infrastructure/assembly/exports/sim_service_module.h) ·
 [Card 状态注册表](../services/multisim/card/state/session_registry.h) ·
 [电话簿入口声明](../services/multisim/card/runtime/card_runtime.h)
 
-收口候选的 Legacy 和 Target 各通过 7 个共同 Primary 场景，Legacy 交错用例独立连续通过
+前序候选的 Legacy 和 Target 各通过 7 个共同 Primary 场景，Legacy 交错用例独立连续通过
 三次。两个 Host 全量分别通过 187 和 312 个用例。Target Flow Trace 的 317 个登记包括
 全量 Both 中的 291 个对象图用例、21 个真实替换用例，以及独立运行的 5 个 shared Host
 用例。ASan/LSan 和 TSan 都执行了后两组共 26 个用例。原有 4 条 Primary Oracle 保留，
@@ -183,7 +214,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check \
 
 Legacy 断点为 `CoreServiceSim::SetPrimarySlotId`、`SimManager::SetPrimarySlotId`
 及 `MultiSimController::SetPrimarySlotId`。Target 从相同 Core 方法进入 Manager
-转发，经 `SimModule::SetManagerPrimarySlotId` 到 `SimAssignmentService::StartPrimarySwitch`。
+转发，经 `SimModule::SetManualManagerPrimarySlotId` 到 `SimAssignmentService::StartPrimarySwitch`。
 在 GDB 用 `bt` 和 `info symbol $pc` 确认实际源码路径与 ELF 归属。优化构建可能折叠
 转发帧，在 `StartPrimarySwitch` 停住能观察 SO 中的实际实现。端口参数与重复/晚到反馈
 可从 `SimResourceRadioRuntime::SwitchPrimaryRadio` 和 `AcceptDeviceResult` 观察。
@@ -203,3 +234,44 @@ Core 入口；第二个由真实 B 请求等待回执时的 Host 调用触发；
 
 OpenHarmony 产品侧的 Core 发布、共享库 ABI/CFI、真实 SA/IPC、通信栈和厂商设备验证继续待验。
 现有 CD-ROLE-02 记录仍适用。
+
+## 2026-12-14 验收记录
+
+生产提交 `1bd93b9a56587da9c38b7732f46caa4590d80880`，代码、门禁和测试候选
+`40b476686dd7009b28314926cf463d38bc81f041`。状态为 **BLOCKED**，保留上述 ADN 预热缺口。
+本轮没有变更 WU-01～WU-09、DAG、CD-ROLE-02 或默认产品装配。
+
+| 口径 | 候选实测 |
+| --- | --- |
+| Legacy | 187/187，其中替换 ELF 22 个。使用 Both 全量的 Legacy 子报告和命令集执行 ci_gate.evaluate |
+| Target | 322/322，其中对象图 291、真实替换 31。独立 Shared Host 另跑 5/5，Flow Trace 登记 327 |
+| ASan/LSan、TSan | 各 36/36，覆盖替换 31 与 Shared Host 5。未覆盖其余对象图用例 |
+| 原五项及新增五项 | 10/10，超时用例 XML 计时 60.016 秒 |
+| Both/Oracle | 26 个共同场景，未批准差异 0。仅保留 CD-ROLE-02 原有差异 |
+| 工程 | GN、独立 SO/ELF、Architecture、Technical、Integrity、Flow Trace、命名、文档引用、迁移比较及 Mutation 见下方重跑记录 |
+
+用 test.py 的 `all --backend both --compare-with-oracle` 运行全量。另以
+`run --backend target --target sim_test_target_shared_host --full-evidence` 检查独立共享库场景。
+两种插桩均使用 `all --backend target --target sim_test_target_shared_host sim_test_replacement_target_host`
+并分别指定 `--sanitizer asan` 和 `--sanitizer tsan`。早期插桩发现发令前取消也进入收尾，
+测试端口曾访问空命令列表，修正后两组全量重跑。首次 Mutation 检出两处变异，恢复用例通过，
+但缓存基线 ELF 与重链接结果摘要不同，该轮作失败保留。未更改校验逻辑，独立重跑恢复前后均为
+`923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e`。
+
+GDB 使用 `--debug-build` 生成的替换 ELF，单进程每次执行一个完整 GTest ID。
+在 libtel_sim_service_host.so 的 sim_module_factory.cpp 第 590、579 行观察等待及接纳，
+上层为真实 CoreServiceSim。在 resource_radio_runtime.cpp 第 268 行记录自动请求 2 的
+六次 ThreePhaseProtocol 与手动请求 3 的一次 WithoutModemRestart。第 434 行的
+SimModule::RefreshProtocolCards 触发查询。卡回包在 card_observation_runtime.cpp 第 162 行
+核对来源，正常 PIN 进入 session_registry.cpp 第 105 行，旧 READY 在前者返回，没有进入后者。
+
+独立反审核对了换代、回执前状态和端口保活契约。新增函数及异步捕获注释已按实现核对。
+GDB 进程内负控分别保留超时保留位、放过 Binding 比较、允许旧重试、提前结束接纳等待、
+撤去专用能力、重复记录偏好、跳过状态提交或 Card 接收、改写响应来源代次、
+阻塞状态提交和放过旧票，均触发对应失败。未用负控代替正常运行。ADN 尚无 Target 完成路径，
+缺少该缓存的成功验证与遗漏负控。
+
+第二轮完整 Both 全量及上述工程门禁均通过，Mutation 两个变异均检出，恢复摘要与独立复跑相同。
+本机 `.host-out/results` 下的报告目录为 `sim-b0eus66b`（全量）、`sim-t24xd2m6`（Shared）、
+`sim-fbou99vv`（ASan/LSan）和 `sim-cvv64jn9`（TSan）。失败轮为 `sim-8voen_b2`。
+构建产物、调试命令文件及运行目录均不入库。

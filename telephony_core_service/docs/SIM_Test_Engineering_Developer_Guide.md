@@ -1689,3 +1689,12 @@ Core 写入的用户偏好、原 Radio 命令及回执、Primary/Data/ICCID 持�
 Binding 失效及真实 B 请求在途排空。Target 在同一用例中覆盖同进程重建和原 Radio 票拒绝。
 Legacy 自动 C1 与用户 B 的交错按 `SIM-LEGACY-PRIMARY-AUTOMATIC-USER-OVERLAP`
 单独运行，输出为具名观察，保留在当前共同 Oracle 范围之外。
+
+用 `--backend target --target sim_test_replacement_target_host --filter 'PrimaryReplacement.Manual*'`
+运行手动专项。ManualAdmissionTimeoutThroughCore 实等 60 秒，仅该用例默认进程看门狗为 90 秒。
+保持测试替身的自动 CHECK 等待窗口大于接纳预算。ManualDedicatedAfterProtocolThroughCore
+在 SwitchPrimaryRadio 观察六次 ThreePhaseProtocol 后的独立 WithoutModemRestart。
+ProtocolThroughCore 在 Core 返回后交付状态，断点依次选 RefreshProtocolCards、
+PrepareStatusRead 返回的回调和 ObservePhysicalCard。用 ManualWaitsForAutomaticThroughCore
+核对旧会话在进入注册表前被拒绝，并检查最后一份租约释放前无法排空。
+ADN 与状态回包独立，现有 Legacy EF 错误回执不能证明成功装载。

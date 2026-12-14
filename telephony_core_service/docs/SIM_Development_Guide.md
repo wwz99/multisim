@@ -203,6 +203,10 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | Store 与 Port | `assignment_store.h`、`assignment_store_adapter.*`、`primary/primary_topology_port.h`、`primary/radio_execution_port.h` | Account/持久化/Radio 通过窄端口进入业务，不直接暴露具体实现 |
 | 测试 | `test/cases/primary_test.cpp`；`test/cases/target/infrastructure/sim_module_integration_test.cpp`；`test/cases/target/replacement/primary_replacement_test.cpp` | 历史 Legacy 契约、Target 对象图与两端真实 Core 替换分别由对应套件验证。运行和断点见 [Linux Primary 替换](SIM_Linux_Primary_Replacement.md#primary-build-debug) |
 
+C1 的 FINISHED 由 Assignment 发起异步物理槽读取。状态仅写 Card 注册表，
+账户失效沿用原观察路径。参见[手动接纳、回包与电话簿依赖](SIM_Linux_Primary_Replacement.md)。
+电话簿缓存仍归 SIM-037、SIM-038，保持原迁移顺序和生产写权。
+
 ### Account
 
 | 节点 | 路径、类和关键方法 | 主要职责 |
