@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
 from check_shared_binary import (
     FACTORY, VERSION, LIBRARY, SOURCE, verify_product_target,
     check_compile_options, check_dependencies, check_export_names, check_imports, check_link_inputs,
+    check_consumer_sources,
 )
 
 
@@ -50,6 +51,13 @@ class SharedBinaryBoundaryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'embeds production objects'):
             check_link_inputs(production, production, tests | production)
         check_link_inputs(production, production, tests)
+
+    def test_executable_cannot_compile_a_second_copy_of_target_sources(self):
+        production = {'card/records/load_session.cpp', 'infrastructure/assembly/sim_module_factory.cpp'}
+        with self.assertRaisesRegex(ValueError, 'compiles Target production sources.*load_session'):
+            check_consumer_sources({'test/cases/target/shared/flow_test.cpp', 'card/records/load_session.cpp'},
+                                   production)
+        check_consumer_sources({'test/cases/target/shared/flow_test.cpp'}, production)
 
     def test_external_reference_requires_a_legal_provider(self):
         provider = {'memcpy@GLIBC_2.14': 'libc.so.6'}

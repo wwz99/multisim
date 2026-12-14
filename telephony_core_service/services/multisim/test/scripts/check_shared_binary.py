@@ -171,6 +171,30 @@ def check_link_inputs(production_objects, library_objects, consumer_inputs):
     require_exact('Shared test archive inputs', archives, allowed_consumer_archives)
 
 
+def check_consumer_sources(consumer_sources, production_sources):
+    """Reject a test executable that compiles a Target production source into its own objects.
+
+    GN names an object after the target that compiles it, so a second copy of a production source in the
+    executable never shares an object path with the SO; the source path is the identity that must stay unique.
+    """
+    embedded = sorted(set(consumer_sources) & set(production_sources))
+    if embedded:
+        raise ValueError(f'Shared test compiles Target production sources: {embedded}')
+
+
+def object_sources(build, objects):
+    """Return the MultiSIM-relative source of each object compiled for a link; other sources are omitted."""
+    sources = set()
+    for row in json.loads((build / 'compile_commands.json').read_text()):
+        args = shlex.split(row['command'])
+        if '-o' not in args or args[args.index('-o') + 1] not in objects:
+            continue
+        source = (Path(row['directory']) / row['file']).resolve()
+        if source.is_relative_to(SOURCE):
+            sources.add(source.relative_to(SOURCE).as_posix())
+    return sources
+
+
 def check_compile_options(command, source):
     args = shlex.split(command)
     features = target_compile_effect(command)
@@ -280,6 +304,7 @@ def verify_host_binary(build, consumer_target=CONSUMER):
         raise ValueError('Duplicate compiled source in SIM SO linker input')
     test_inputs = {arg for arg in test_link if not arg.startswith('-') and arg.endswith(('.o', '.a', '.so'))}
     check_link_inputs(set(objects), supplied, test_inputs)
+    check_consumer_sources(object_sources(build, test_inputs), sources)
     allowed_objects = (consumer_target + '.', 'test_entry.')
     if consumer_target == REPLACEMENT_CONSUMER:
         allowed_objects += (
