@@ -1,0 +1,167 @@
+{
+  "candidate": "ce8b8f5142f2733ccd467b8e028c7ccb2937a810 (static controls); 491d7c829 check_shared_binary for E1b/E2c",
+  "method": "each control starts from a clean checkout of the candidate in a scratch clone, applies one change, runs the named gate and restores; nothing enters main",
+  "static": [
+    {
+      "control": "N1-forbidden-include",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: Forbidden include: card/records/ef_records_runtime.cpp -> infrastructure/assembly/sim_module.h"
+    },
+    {
+      "control": "N2-illegal-gn-dep",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: Forbidden GN dependency: runtime_core -> :assembly_core"
+    },
+    {
+      "control": "N3-file-not-in-gn",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: Each C++ source/header must belong to exactly one GN target"
+    },
+    {
+      "control": "N3b-gn-not-gni",
+      "gate": "structure",
+      "rc": 0,
+      "message": "structure does not own this rule; integrity catches it"
+    },
+    {
+      "control": "N3b-gn-not-gni",
+      "gate": "integrity",
+      "rc": 1,
+      "message": "check_shared_binary.py failed: ValueError: Stale SIM production source list. Review the dispositions and run target_sources.py --update."
+    },
+    {
+      "control": "N4-unregistered-target",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: Duplicate target or missing check_includes: probe_extra",
+      "variant": "probe target without check_includes"
+    },
+    {
+      "control": "N5-legacy-change",
+      "gate": "upstream",
+      "rc": 1,
+      "message": "RuntimeError: Local repair provenance differs: services/sim/src/sim_manager.cpp"
+    },
+    {
+      "control": "N5-legacy-change",
+      "gate": "integrity",
+      "rc": 1,
+      "message": "check_upstream_sync.py failed: RuntimeError: Local repair provenance differs: services/sim/src/sim_manager.cpp"
+    },
+    {
+      "control": "N6-public-interface",
+      "gate": "upstream",
+      "rc": 1,
+      "message": "RuntimeError: Upstream file differs: interfaces/innerkits/include/core_service_proxy.h"
+    },
+    {
+      "control": "N7a-frozen-evidence",
+      "gate": "history",
+      "rc": 1,
+      "message": "historical source evolution: FAIL: Historical evidence changed after the handoff baseline: telephony_core_service/services/multisim/test/cases/architecture/af2_m1_source_evolution.json"
+    },
+    {
+      "control": "N7b-handoff-anchor",
+      "gate": "history",
+      "rc": 1,
+      "message": "historical source evolution: FAIL: Handoff baseline manifest must name one full commit SHA",
+      "variant": "short SHA"
+    },
+    {
+      "control": "N8-oracle-edit",
+      "gate": "docrefs",
+      "rc": 0,
+      "message": "not byte-frozen; protected at run time by Both/Oracle (see oracle O1)"
+    },
+    {
+      "control": "N9-gate-weakened",
+      "gate": "test_structure",
+      "rc": 1,
+      "message": "FAIL: test_forbidden_includes (__main__.BoundaryGuard.test_forbidden_includes) (source='infrastructure/compatibility/api/real_sim_count_query.h', included='account/topology_service.h')"
+    },
+    {
+      "control": "N10-stale-task-view",
+      "gate": "taskboard",
+      "rc": 1,
+      "message": "SIM_Claimable_Tasks.md is stale: run task_board.py"
+    },
+    {
+      "control": "N11-unclassified-repair",
+      "gate": "upstream",
+      "rc": 1,
+      "message": "RuntimeError: Every local repair and addition must belong to exactly one behavior baseline group"
+    },
+    {
+      "control": "N4-unregistered-target-variant-2",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: GN skeleton group must cover every source set exactly",
+      "variant": "probe target with check_includes, not in skeleton"
+    },
+    {
+      "control": "N7b-handoff-anchor-variant-2",
+      "gate": "history",
+      "rc": 1,
+      "message": "historical source evolution: FAIL: Handoff baseline tree differs: telephony_core_service/services/multisim",
+      "variant": "another full commit SHA"
+    },
+    {
+      "control": "N8a-golden-edit",
+      "gate": "integrity",
+      "rc": 1,
+      "message": "RuntimeError: Immutable expectation/reference changed: cases/data/primary_golden.json"
+    },
+    {
+      "control": "N12-business-in-assembly",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: New source must join a target that already owns its directory: assembly_core: role_assignment/role_policy_probe.cpp"
+    },
+    {
+      "control": "N4b-unregistered-target-in-skeleton",
+      "gate": "structure",
+      "rc": 1,
+      "message": "structure: FAIL: Unregistered GN target needs an architecture rule: probe_extra",
+      "variant": "probe target with check_includes, in skeleton"
+    }
+  ],
+  "elf": [
+    {
+      "control": "E0-baseline",
+      "result": "build PASS, check_shared_binary PASS"
+    },
+    {
+      "control": "E1-static-duplicate (production source added to the shared test executable, test flags)",
+      "result": "build FAIL: host build contract \"Target production compile flag is not finally disabled: card/records/load_session.cpp: exceptions\""
+    },
+    {
+      "control": "E1b-static-duplicate (same source with production flags)",
+      "result": "before 491d7c829: check_shared_binary PASS (gap); after: test.py build shared-binary-boundary FAIL and check FAIL \"Shared test compiles Target production sources: [card/records/load_session.cpp]\""
+    },
+    {
+      "control": "E2-version-script pattern for CreateCoreSimModule",
+      "result": "INVALID control: CreateCoreSimModule has no standalone exported symbol (inlined, hidden), so nothing was exported; replaced by E2c"
+    },
+    {
+      "control": "E2c-second-factory (default-visibility CreateSecondSimModuleProbe listed in the version script)",
+      "result": "test.py build shared-binary-boundary FAIL; check FAIL \"Host SIM versioned exports: missing [], unexpected [CreateSecondSimModuleProbe@@SIM_SERVICE_PRIVATE]\""
+    },
+    {
+      "control": "E9-restore",
+      "result": "build PASS, check PASS"
+    }
+  ],
+  "oracle": [
+    {
+      "control": "O0 SIM-CORE-PRIMARY-PROTOCOL both/oracle on 49f292cf1",
+      "result": "PASS, oracle_differences []"
+    },
+    {
+      "control": "O1 last expected trace step removed from primary_replacement_contract.json",
+      "result": "rc=1; legacy PASS, target PASS, oracle FAIL with a trace difference on both backends"
+    }
+  ]
+}

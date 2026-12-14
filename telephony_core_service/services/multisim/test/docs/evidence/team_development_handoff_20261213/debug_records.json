@@ -1,0 +1,264 @@
+{
+  "head": "491d7c8294c223610b9d496c79e74cfa012efcda",
+  "gui": "GUI_NOT_RUN (VS Code launch configurations were not operated in this round)",
+  "scenarios": {
+    "target_primary": {
+      "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py debug --filter PrimaryReplacement.ProtocolThroughCore --boundary-breakpoint 'TargetImsManager::SetPrimarySlotId' --boundary-breakpoint 'OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio'",
+      "result": "PASS",
+      "hits": [
+        {
+          "symbol": "TargetImsManager::SetPrimarySlotId",
+          "image": "sim_test_replacement_target_host",
+          "source": "telephony_core_service/services/multisim/test/cases/internal/replacement/target_ims_replacement_host.cpp:70",
+          "stack": [
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:70",
+            "OHOS::Telephony::CoreManagerInner::SetPrimarySlotId @ core_manager_inner.cpp:2050",
+            "auto OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:489",
+            "auto std::__invoke_impl<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<auto, OHOS::Telephony::MultiSim::Test:: @ invoke.h:114",
+            "std::_Function_handler<int  @ std_function.h:290",
+            "std::function<int  @ std_function.h:591",
+            "OHOS::Telephony::MultiSim::Test::CoreManagerInnerHostLifecycle::InvokeDefaultRole @ core_manager_inner_host_lifecycle.cpp:188",
+            "OHOS::Telephony::MultiSim::Test::ImsReplacementTestHost::InvokeDefaultRole @ ims_replacement_test_host.h:276",
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:489"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/role_assignment/assignment_service.cpp:322",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch @ assignment_service.cpp:322",
+            "OHOS::Telephony::MultiSim::StartLegacyPrimarySwitch @ assignment_service.cpp:53",
+            "OHOS::Telephony::MultiSim::SimModule::RunPrimarySlotSwitch @ sim_module_factory.cpp:692",
+            "OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart std::__invoke_impl<OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart, OHOS::Telephony::MultiSim::SimModule::RunPrimarySlotSwitch @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart, OHOS::Telephony::MultiSim::SimModule::RunPrimarySlotSwitch @ invoke.h:114",
+            "std::_Function_handler<OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart  @ std_function.h:290",
+            "std::function<OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart  @ std_function.h:591",
+            "OHOS::Telephony::MultiSim::SimLegacyFacade::SetPrimarySlotId @ legacy_primary_entry.cpp:45",
+            "OHOS::Telephony::MultiSim::SimModule::RunPrimarySlotSwitch @ sim_module_factory.cpp:679",
+            "OHOS::Telephony::MultiSim::SimModule::SetManagerPrimarySlotId @ sim_module_factory.cpp:626"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId",
+          "image": "sim_test_replacement_target_host",
+          "source": "telephony_core_service/services/core/src/core_service_sim.cpp:517",
+          "stack": [
+            "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId @ core_service_sim.cpp:517",
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:411",
+            "int std::__invoke_impl<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::__invoke_result<OHOS::Telephony::MultiSim::Test:: @ invoke.h:96",
+            "int std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ std_thread.h:292",
+            "std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ std_thread.h:299",
+            "std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ future:1409",
+            "std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter> std::__invoke_impl<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter>, std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ invoke.h:114",
+            "std::_Function_handler<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter>  @ std_function.h:290"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::SetManualManagerPrimarySlotId",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp:631",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimModule::SetManualManagerPrimarySlotId @ sim_module_factory.cpp:631",
+            "OHOS::Telephony::MultiSim:: @ sim_service_module.cpp:123",
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:70",
+            "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId @ core_service_sim.cpp:547",
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:411",
+            "int std::__invoke_impl<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::__invoke_result<OHOS::Telephony::MultiSim::Test:: @ invoke.h:96",
+            "int std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ std_thread.h:292",
+            "std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ std_thread.h:299",
+            "std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ future:1409"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp:260",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio @ resource_radio_runtime.cpp:260",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::SubmitRadioOutsideCommit @ assignment_service.cpp:1950",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::SubmitProtocolRound @ assignment_service.cpp:2007",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::SubmitProtocolCheck @ assignment_service.cpp:2042",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::ExecuteThreePhasePrimarySwitch @ assignment_service.cpp:644",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::ExecutePreparedPrimarySwitch @ assignment_service.cpp:453",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch @ assignment_service.cpp:357",
+            "OHOS::Telephony::MultiSim::StartLegacyPrimarySwitch @ assignment_service.cpp:53",
+            "OHOS::Telephony::MultiSim::SimModule::RunPrimarySlotSwitch @ sim_module_factory.cpp:692",
+            "OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart std::__invoke_impl<OHOS::Telephony::MultiSim::SimLegacyFacade::PrimaryStart, OHOS::Telephony::MultiSim::SimModule::RunPrimarySlotSwitch @ invoke.h:61"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::RefreshProtocolCards",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp:435",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimModule::RefreshProtocolCards @ sim_module_factory.cpp:435",
+            "OHOS::Telephony::MultiSim::CreateCoreSimModule @ sim_module_factory.cpp:1148",
+            "void std::__invoke_impl<void, OHOS::Telephony::MultiSim::CreateCoreSimModule @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<void, OHOS::Telephony::MultiSim::CreateCoreSimModule @ invoke.h:111",
+            "std::_Function_handler<void  @ std_function.h:290",
+            "std::function<void  @ std_function.h:591",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::FinishProtocolPhase @ assignment_service.cpp:1033",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::RunTrackedPrimaryParameters @ assignment_service.cpp:989",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::CompleteTrackedPrimaryRadioSuccess @ assignment_service.cpp:1623",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::CompleteAcceptedPrimaryRadioResult @ assignment_service.cpp:1525"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimCardObservationRuntime::PrepareStatusRead",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/card/runtime/card_observation_runtime.cpp:152",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimCardObservationRuntime::PrepareStatusRead @ card_observation_runtime.cpp:152",
+            "OHOS::Telephony::MultiSim::SimModule::RefreshProtocolCards @ sim_module_factory.cpp:440",
+            "OHOS::Telephony::MultiSim::CreateCoreSimModule @ sim_module_factory.cpp:1148",
+            "void std::__invoke_impl<void, OHOS::Telephony::MultiSim::CreateCoreSimModule @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<void, OHOS::Telephony::MultiSim::CreateCoreSimModule @ invoke.h:111",
+            "std::_Function_handler<void  @ std_function.h:290",
+            "std::function<void  @ std_function.h:591",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::FinishProtocolPhase @ assignment_service.cpp:1033",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::RunTrackedPrimaryParameters @ assignment_service.cpp:989",
+            "OHOS::Telephony::MultiSim::SimAssignmentService::CompleteTrackedPrimaryRadioSuccess @ assignment_service.cpp:1623"
+          ]
+        }
+      ]
+    },
+    "target_role": {
+      "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py debug --filter DefaultRoleReplacement.AssignThroughCoreManagerInner --boundary-breakpoint 'OHOS::Telephony::MultiSim::SimLegacyFacade::SetManagerDefaultRole'",
+      "result": "PASS",
+      "hits": [
+        {
+          "symbol": "OHOS::Telephony::CoreManagerInner::SetDefaultCellularDataSlotId",
+          "image": "sim_test_replacement_target_host",
+          "source": "telephony_core_service/frameworks/native/src/core_manager_inner.cpp:2036",
+          "stack": [
+            "OHOS::Telephony::CoreManagerInner::SetDefaultCellularDataSlotId @ core_manager_inner.cpp:2036",
+            "OHOS::Telephony::MultiSim::Test:: @ default_role_replacement_test.cpp:62",
+            "OHOS::Telephony::MultiSim::Test::DefaultRoleReplacement_AssignThroughCoreManagerInner_Test::TestBody @ default_role_replacement_test.cpp:164",
+            "void testing::internal::HandleSehExceptionsInMethodIfSupported<testing::Test, void> @ gtest.cc:2638",
+            "void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void> @ gtest.cc:2674",
+            "testing::Test::Run @ gtest.cc:2713",
+            "testing::TestInfo::Run @ gtest.cc:2859",
+            "testing::TestSuite::Run @ gtest.cc:3037",
+            "testing::internal::UnitTestImpl::RunAllTests @ gtest.cc:5967",
+            "bool testing::internal::HandleSehExceptionsInMethodIfSupported<testing::internal::UnitTestImpl, bool> @ gtest.cc:2638"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyFacade::SetManagerDefaultRole",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/infrastructure/compatibility/api/legacy_primary_entry.cpp:151",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimLegacyFacade::SetManagerDefaultRole @ legacy_primary_entry.cpp:151",
+            "OHOS::Telephony::MultiSim::SimModule::SetManagerDefaultRole @ sim_module_factory.cpp:728",
+            "OHOS::Telephony::MultiSim:: @ sim_service_module.cpp:237",
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:76",
+            "OHOS::Telephony::CoreManagerInner::SetDefaultCellularDataSlotId @ core_manager_inner.cpp:2041",
+            "_ZZN4OHOS9Telephony8MultiSim4Test12_GLOBAL__N_17SetRoleERNS2_22ImsReplacementTestHostERKNS3_21DefaultRoleTestRecordEiENK3$_0clINS0_16CoreManagerInnerEEEDaRT_ @ default_role_replacement_test.cpp:42",
+            "int std::__invoke_impl<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:114",
+            "std::_Function_handler<int  @ std_function.h:290",
+            "std::function<int  @ std_function.h:591"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::SetDefaultRole",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/role_assignment/assignment_service.cpp:1280",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimAssignmentService::SetDefaultRole @ assignment_service.cpp:1280",
+            "OHOS::Telephony::MultiSim::SetLegacyManagerRole @ assignment_service.cpp:66",
+            "OHOS::Telephony::MultiSim::SimLegacyFacade::SetManagerDefaultRole @ legacy_primary_entry.cpp:185",
+            "OHOS::Telephony::MultiSim::SimModule::SetManagerDefaultRole @ sim_module_factory.cpp:728",
+            "OHOS::Telephony::MultiSim:: @ sim_service_module.cpp:237",
+            "OHOS::Telephony::MultiSim::Test:: @ target_ims_replacement_host.cpp:76",
+            "OHOS::Telephony::CoreManagerInner::SetDefaultCellularDataSlotId @ core_manager_inner.cpp:2041",
+            "_ZZN4OHOS9Telephony8MultiSim4Test12_GLOBAL__N_17SetRoleERNS2_22ImsReplacementTestHostERKNS3_21DefaultRoleTestRecordEiENK3$_0clINS0_16CoreManagerInnerEEEDaRT_ @ default_role_replacement_test.cpp:42",
+            "int std::__invoke_impl<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:114"
+          ]
+        }
+      ]
+    },
+    "shared_host": {
+      "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py debug --target sim_test_target_shared_host --filter SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment",
+      "result": "PASS",
+      "hits": [
+        {
+          "symbol": "OHOS::Telephony::MultiSim::CreateSimServiceModule",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/infrastructure/assembly/sim_service_module.cpp:259",
+          "stack": [
+            "OHOS::Telephony::MultiSim::CreateSimServiceModule @ sim_service_module.cpp:259",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:62",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:77",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:153",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:239",
+            "void testing::internal::HandleSehExceptionsInMethodIfSupported<testing::Test, void> @ gtest.cc:2638",
+            "void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void> @ gtest.cc:2674",
+            "testing::Test::Run @ gtest.cc:2713",
+            "testing::TestInfo::Run @ gtest.cc:2859",
+            "testing::TestSuite::Run @ gtest.cc:3037"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::CreateCoreSimModule",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp:1114",
+          "stack": [
+            "OHOS::Telephony::MultiSim::CreateCoreSimModule @ sim_module_factory.cpp:1114",
+            "OHOS::Telephony::MultiSim::CreateSimServiceModule @ sim_service_module.cpp:275",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:62",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:77",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:153",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:239",
+            "void testing::internal::HandleSehExceptionsInMethodIfSupported<testing::Test, void> @ gtest.cc:2638",
+            "void testing::internal::HandleExceptionsInMethodIfSupported<testing::Test, void> @ gtest.cc:2674",
+            "testing::Test::Run @ gtest.cc:2713",
+            "testing::TestInfo::Run @ gtest.cc:2859"
+          ]
+        },
+        {
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId",
+          "image": "libtel_sim_service_host.so",
+          "source": "telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp:619",
+          "stack": [
+            "OHOS::Telephony::MultiSim::SimModule::SetPrimarySlotId @ sim_module_factory.cpp:619",
+            "OHOS::Telephony::MultiSim:: @ sim_service_module.cpp:99",
+            "OHOS::Telephony::MultiSim::Test:: @ sim_service_shared_test.cpp:247",
+            "int std::__invoke_impl<int, OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::__invoke_result<OHOS::Telephony::MultiSim::Test:: @ invoke.h:96",
+            "int std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ std_thread.h:292",
+            "std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ std_thread.h:299",
+            "std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ future:1409",
+            "std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter> std::__invoke_impl<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ invoke.h:61",
+            "std::enable_if<is_invocable_r_v<std::unique_ptr<std::__future_base::_Result_base, std::__future_base::_Result_base::_Deleter>, std::__future_base::_Task_setter<std::unique_ptr<std::__future_base::_Result<int>, std::__future_base::_Result_base::_Deleter>, std::thread::_Invoker<std::tuple<OHOS::Telephony::MultiSim::Test:: @ invoke.h:114"
+          ]
+        }
+      ]
+    },
+    "legacy_primary": {
+      "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py debug --backend legacy --filter RealSimPrimary.C0CoreToRealManagerAndController --breakpoint 'OHOS::Telephony::MultiSimController::SetPrimarySlotId'",
+      "result": "PASS",
+      "hits": [
+        {
+          "symbol": "OHOS::Telephony::MultiSimController::SetPrimarySlotId (inlined into SimManager::SetPrimarySlotId)",
+          "image": "sim_primary_slot_real_test",
+          "source": "telephony_core_service/services/sim/src/multi_sim_controller.cpp",
+          "arguments": "slotId=1, isUserSet=true",
+          "stack": [
+            "OHOS::Telephony::MultiSimController::SetPrimarySlotId @ multi_sim_controller.cpp:1495",
+            "OHOS::Telephony::SimManager::SetPrimarySlotId @ sim_manager.cpp:480",
+            "OHOS::Telephony::CoreServiceSim::SetPrimarySlotId @ core_service_sim.cpp:547",
+            "Sim028Host::PrimaryEnvironment::SetPrimarySlotId @ primary_environment.h:195",
+            "SimGuard::SimTest::SelectPrimary @ primary_api.cpp:194"
+          ]
+        }
+      ]
+    }
+  }
+}

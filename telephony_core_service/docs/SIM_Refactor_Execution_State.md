@@ -55,6 +55,25 @@ Target 已实现有限等待、释放后重新校验与自动重试让位。已�
 Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legacy。
 [实际收口范围及裁决](SIM_Linux_Primary_Replacement.md#primary-concurrent-admission)
 
+<a id="team-development"></a>
+
+## 团队并行开发准入（2026-12-13）
+
+结论为 **CONDITIONAL_READY**，未宣布 `MULTISIM_TEAM_DEVELOPMENT_READY`。H01～H17 中只有 H07 未满足：共享文件的维护角色、评审范围和审批边界已经登记，具体人员尚未确认（`shared_file_governance.assignment_status = PENDING_PERSON_ASSIGNMENT`）。H17 以本轮推送结果为准。
+[验收报告](../services/multisim/test/docs/evidence/team_development_handoff_20261213/README.md)
+
+| 事项 | 现行规则 |
+| --- | --- |
+| 历史保护边界 | 交接基线 `32b201672f34` 及以前的源码演进证据冻结，`test.py architecture`（`--migration`）在固定快照上用基线自带脚本回放；交接后不再新增逐文件回放 [门禁说明](../services/multisim/test/cases/architecture/README.md) |
+| 正常修改的门禁 | 现有文件保留登记的 GN 目标；新文件只能进入同目录（新目录取最近已登记目录）已有文件所在的 source_set；include、GN 依赖、单一目标归属、生成源表、ELF（含测试可执行文件不得再编译 Target 生产源码）、命名、流程目录和 Legacy 字节基准照常检查。合并冲突中的生成文件重新生成，不手工合并 |
+| 入口模板与共享代码 | 查询、同步写入、异步操作三类模板，以及需要定向评审的共享路径 [业务入口模板](SIM_Development_Guide.md#business-entry) · [部件约束](../AGENTS.md#team-development) |
+| 任务领取 | [可领取任务视图](SIM_Claimable_Tasks.md)由任务 JSON 生成；已实现与剩余范围见[实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
+| T1/T2 | 按 `status_definitions` 开放：`T1_T2_READY` 可直接领取；`T1_T2_AFTER_PREDECESSOR` 与 `PLANNED` 只做任务卡允许的窄取证；`PRODUCT_GATED` 只准备允许的证据 |
+| T3 | 立即开放：Owner 内部、不改共享路径的任务，范围按视图中“可领取”分组及其前置。修改共享路径的 T3 由架构负责人临时兼任维护角色逐次评审。全面开放的最小条件：项目负责人为各 `maintainer_role` 指定人员并写入 `assignee` |
+| 跨 SO 调试 | [真实入口跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)；VS Code GUI 本轮未执行 |
+| Legacy 行为基准 | Oracle 参照为上游 `26ab42bff` 加登记的本地修复，不是纯上游：[同步记录](../services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json)（受保护）与[行为分类](../services/multisim/test/docs/Legacy_Behavior_Baseline.json) |
+| Host 与产品 | Linux Host Manager 适配器和 Host 端口只用于验证；正式 `ISimManager` 适配器、原生 SO、ABI/CFI 归 P6.2-T01、P6.3-T02 |
+
 ## B. 已完成
 
 - AF-1 核心架构签收：T/A 事实 Owner、原票、Binding、角色准入、资源资格和关闭契约。

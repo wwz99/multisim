@@ -1,0 +1,37 @@
+{
+  "base": "ce8b8f514 (static gates and merges); builds, tests and debug on the A-first merge",
+  "branches": {
+    "A": "P2.5-T01 Card: card/records/files/ef_path.{h,cpp}, FindSimElementFilePath, MigrationP25T01.SimPathsFollowLegacyControllerTables",
+    "B": "P1.1-T01 Account query: SimLegacyFacade::GetTargetSimId, MigrationP11T01.TargetSimIdResetsOutputAndRejectsUnknownSlot"
+  },
+  "static_and_merge": [
+    "fa=9b33a04b5",
+    "fb=acdebb08f",
+    "fm-a-first merge_rc=1 conflicted=[sources.gni ] parents=2",
+    "fm-b-first merge_rc=1 conflicted=[sources.gni ] parents=2",
+    "fr-linear rebase_rc=0 regenerated_steps=1 parents=1",
+    "fa structure=0 test_structure=0 integrity=0 docrefs=0",
+    "fb structure=0 test_structure=0 integrity=0 docrefs=0",
+    "fm-a-first structure=0 test_structure=0 integrity=0 docrefs=0",
+    "fm-b-first structure=0 test_structure=0 integrity=0 docrefs=0",
+    "fr-linear structure=0 test_structure=0 integrity=0 docrefs=0",
+    "trees a-first=62100d5bc313 b-first=62100d5bc313 linear=62100d5bc313",
+    "fm-a-first run_architecture=0",
+    "fm-b-first run_architecture=0"
+  ],
+  "build_test": {
+    "A alone (49f292cf1 base)": "PASS",
+    "B alone (49f292cf1 base)": "PASS",
+    "A-first merge (49f292cf1 base), both tests": "PASS (both cases PASS)"
+  },
+  "debug": {
+    "A before 98c18f51c": "SYMBOL_UNRESOLVED for FindSimElementFilePath (std::string return carries [abi:cxx11]; LLDB name lookup misses it)",
+    "A after 98c18f51c (final-candidate A-first merge)": "HIT FindSimElementFilePath[abi:cxx11](unsigned short) at card/records/files/ef_path.cpp:41 <- p2_5_t01_test.cpp:27",
+    "B (final-candidate A-first merge)": "HIT SimLegacyFacade::GetTargetSimId at infrastructure/compatibility/api/legacy_account_entry.cpp:103 <- p1_1_t01_test.cpp:45; HIT SimTopologyService::FindBinding at account/topology_service.cpp:509"
+  },
+  "notes": [
+    "integrity first FAILED on drill B: test double TargetSimIdHostPort lacks the Stub/Fake/... prefix; renamed StubTargetSimIdHostPort",
+    "first draft of B returned TELEPHONY_ERR codes from the Account Owner; moved to the compatibility layer per the entry template",
+    "the only textual conflict in either merge order is the generated test/cases/sources.gni; resolved by regeneration (development guide step 7)"
+  ]
+}
