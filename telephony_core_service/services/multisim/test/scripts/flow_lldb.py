@@ -3,14 +3,29 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shlex
+import subprocess
 
 import lldb
 
 TEST = Path(__file__).resolve().parents[1]
 BREAKPOINTS = {}
+SIM_LIBRARY = 'libtel_sim_service_host.so'
+
+
+def expected_source(source):
+    """Catalog paths are relative to services/multisim; Core and CMI entries climb out with ../../."""
+    return os.path.normpath('services/multisim/' + source)
+
+
+def needs_sim_library(executable):
+    """Return the SIM SO image an executable loads at run time, or None when it links none."""
+    library = executable.with_name(SIM_LIBRARY).resolve()
+    dynamic = subprocess.run(['readelf', '-dW', str(executable)], capture_output=True, text=True).stdout
+    return library if f'[{SIM_LIBRARY}]' in dynamic and library.is_file() else None
 
 
 def __lldb_init_module(debugger, _):
@@ -72,7 +87,7 @@ def configure(target, specs, result, evidence, batch, resolve_only):
             address = location.GetAddress()
             line = address.GetLineEntry()
             file = str(line.GetFileSpec()) if line.IsValid() else ''
-            if source and not file.endswith('/services/multisim/' + source):
+            if source and not file.endswith('/' + expected_source(source)):
                 location.SetEnabled(False)
                 continue
             function = address.GetFunction()
@@ -127,12 +142,15 @@ def install(debugger, command, result, _):
         if row['binary_target'] != target.GetExecutable().GetFilename():
             raise ValueError(f'{args.test_id}: expected {row["binary_target"]}')
         specs = [{**spec, 'kind': 'production'} for spec in row['breakpoints']]
-        if row['binary_target'] == 'sim_test_target_shared_host':
-            library = Path(str(target.GetExecutable())).with_name('libtel_sim_service_host.so').resolve()
-            if not library.is_file() or not target.AddModule(str(library), None, None).IsValid():
+        # The SO is loaded only at process start; register its debug image so SO breakpoints resolve now
+        # and pin every Target symbol to it. Core/CMI consumer symbols stay in the executable.
+        library = needs_sim_library(Path(str(target.GetExecutable())))
+        if library:
+            if not target.AddModule(str(library), None, None).IsValid():
                 raise ValueError(f'Could not register the shared SIM debug image: {library}')
             for spec in specs:
-                spec['module'] = library.name
+                if expected_source(spec['source']).startswith('services/multisim/'):
+                    spec['module'] = library.name
         specs += [{'symbol': symbol, 'kind': 'boundary'} for symbol in args.boundary]
         unresolved = configure(target, specs, result, args.evidence, args.batch, args.resolve_only)
         if unresolved and not (args.batch or args.resolve_only):

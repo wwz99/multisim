@@ -1489,6 +1489,37 @@ Target 调试自动选择独立 Developer ELF，并按 ID 解析生产断点。�
 首停后打开调用堆栈，继续到 SimAssignmentService，使用 F10 或 F11 观察参数、绑定和请求步。
 完整命令、诊断状态和 GUI 实测见[调试操作](../services/multisim/test/docs/Host_Usage.md#target-按-googletest-id-调试)。
 
+<a id="cross-so-debug"></a>
+
+## 7.7 真实入口跨 SO 调试
+
+替换用例（`sim_test_replacement_target_host`）从真实 `CoreServiceSim`/`CoreManagerInner` 进入，再经 Host Manager 适配器跨进 `libtel_sim_service_host.so`。从 Git 根运行：
+
+```sh
+TEST=telephony_core_service/services/multisim/test
+# 1. 找真实入口用例：流程目录中 binary_target 为 sim_test_replacement_target_host 的条目
+grep -n "PrimaryReplacement\|DefaultRoleReplacement\|ImsReplacement" "$TEST/docs/Test_Flow_Traceability.md" | head
+# 2. Target：自动使用独立 Debug ELF（.host-out/debug），按流程目录设断点；可追加边界断点
+python3 -B "$TEST/scripts/test.py" debug --filter PrimaryReplacement.ProtocolThroughCore \
+  --boundary-breakpoint 'TargetImsManager::SetPrimarySlotId' \
+  --boundary-breakpoint 'OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio'
+python3 -B "$TEST/scripts/test.py" debug --filter DefaultRoleReplacement.AssignThroughCoreManagerInner
+# 3. Legacy：Verify ELF，单个断点，打印首停调用栈
+python3 -B "$TEST/scripts/test.py" debug --backend legacy --filter RealSimPrimary.C0CoreToRealManagerAndController \
+  --breakpoint 'OHOS::Telephony::MultiSimController::SetPrimarySlotId'
+```
+
+结果目录的 `result.json` 和 `breakpoints.jsonl` 记录每个断点的 `HIT`/未命中状态、实际源行、调用栈和 `actual_module`。Target 生产断点（源码在 `services/multisim/`）固定解析到 `libtel_sim_service_host.so`。命中模块不是该 SO 时判 FAIL，因此可排除历史副本或静态重复链接。Core/CMI 断点留在可执行文件中。
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| SO 内断点 `SYMBOL_UNRESOLVED` | 进程启动前 SO 尚未加载。`flow_lldb.py` 会对 `NEEDED` 含该 SO 的可执行文件预先注册调试镜像；仍失败时检查 `.host-out/debug/build/libtel_sim_service_host.so` 是否存在 |
+| Core 断点 `SYMBOL_WITHOUT_EXPECTED_SOURCE` | 流程块 `breakpoints` 的源码路径与实际编译路径不一致。Core/CMI 用 `../../services/core/...` 形式，按 `services/multisim/` 规范化后比较 |
+| `RESOLVED_NOT_EXECUTED` | 断点有效但用例未执行该函数，换用覆盖该路径的用例 |
+| Legacy 首停不在预期路径 | Legacy 只取首次命中；选首个调用即为目标路径的用例，或把断点设在更深的函数并看调用栈 |
+
+VS Code GUI 使用同一 `flow_lldb.py`。本轮只验证了 CLI/LLDB，GUI 未操作（GUI_NOT_RUN）。
+
 ---
 
 <a id="test-evidence"></a>

@@ -49,6 +49,10 @@ def check():
         if (name in upstream_paths or Path(name).is_absolute() or '..' in Path(name).parts or
                 not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != item['sha256']):
             raise RuntimeError('Local addition provenance differs: ' + name)
+    baseline = json.loads((TEST / 'docs/Legacy_Behavior_Baseline.json').read_text())
+    classified = [name for group in baseline['groups'] for name in group['files']]
+    if len(classified) != len(set(classified)) or set(classified) != set(repairs) | set(additions):
+        raise RuntimeError('Every local repair and addition must belong to exactly one behavior baseline group')
     for name in ['include/legacy_sim_query_binding.h', 'src/legacy_sim_query_binding.cpp']:
         if (CORE / 'services/core' / name).exists():
             raise RuntimeError('Production binding remains: ' + name)

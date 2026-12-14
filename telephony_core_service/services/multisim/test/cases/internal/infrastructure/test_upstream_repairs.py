@@ -34,9 +34,14 @@ class UpstreamRepairProvenance(unittest.TestCase):
             item.size = len(b'upstream')
             archive.addfile(item, io.BytesIO(b'upstream'))
         self.archive = stream.getvalue()
+        self.groups = None
 
     def check(self):
         (self.root / 'docs/Upstream_Sync_Test_Adaptation.json').write_text(json.dumps(self.spec))
+        groups = self.groups
+        if groups is None:
+            groups = [{'files': sorted(set(self.spec['local_repairs']) | set(self.spec.get('local_additions', {})))}]
+        (self.root / 'docs/Legacy_Behavior_Baseline.json').write_text(json.dumps({'groups': groups}))
         with patch.object(sync, 'TEST', self.root), patch.object(sync, 'CORE', self.root), \
                 patch.object(sync.subprocess, 'check_output', return_value=self.archive):
             return sync.check()
@@ -91,6 +96,18 @@ class UpstreamRepairProvenance(unittest.TestCase):
         self.spec['local_additions'] = {'../escape.h': {'sha256': 'wrong'}}
         with self.assertRaisesRegex(RuntimeError, 'Local addition provenance differs'):
             self.check()
+
+    def test_behavior_baseline_classifies_every_repair(self):
+        self.groups = [{'files': ['source.cpp']}]
+        self.assertEqual(self.check()['local_repairs'], ['source.cpp'])
+
+    def test_unclassified_or_duplicated_repair_is_rejected(self):
+        for groups in ([], [{'files': ['source.cpp']}, {'files': ['source.cpp']}],
+                       [{'files': ['source.cpp', 'unknown.cpp']}]):
+            with self.subTest(groups=groups):
+                self.groups = groups
+                with self.assertRaisesRegex(RuntimeError, 'exactly one behavior baseline group'):
+                    self.check()
 
 
 if __name__ == '__main__':
