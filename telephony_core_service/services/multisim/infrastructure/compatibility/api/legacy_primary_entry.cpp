@@ -3,6 +3,7 @@
  * Licensed under the Apache License, Version 2.0.
  */
 #include "infrastructure/compatibility/api/legacy_sim_facade.h"
+#include <algorithm>
 
 namespace OHOS::Telephony::MultiSim {
 /**
@@ -117,6 +118,73 @@ int32_t SimLegacyFacade::SetDefaultCallMessageRole(SimDefaultRole role, SimSlotI
         {SimSynchronousCompletionRoute {*waiter}, true});
     const auto result = static_cast<SimLegacyRoleResult>(completion.TakeRoleResult(*waiter).value_or(-1));
     switch (result) {
+        case SimLegacyRoleResult::Success: return 0;
+        case SimLegacyRoleResult::StoreFailed: return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);
+        case SimLegacyRoleResult::PublicationFailed: return host.PrimaryError(SimLegacyPrimaryError::BroadcastFailed);
+        case SimLegacyRoleResult::Failed: return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
+    return host.PrimaryError(SimLegacyPrimaryError::Failed);
+}
+
+/**
+ * @brief Validates an internal ISimManager role request in the Manager's order and runs the Assignment route.
+ *
+ * The trusted Manager performs no permission check. Slot -1 clears Voice/SMS only while some slot still has a
+ * current Account. Voice/SMS need a verified, active card; Data accepts an empty or unactivated slot and passes a
+ * binding only when the slot has an allocated SIM ID.
+ *
+ * @param[in] role Data, Voice or SMS.
+ * @param[in] slot Legacy slot, or -1 to clear a Voice/SMS preference.
+ * @param[in] catalog Installed-slot view and configured capacity.
+ * @param[in,out] host Legacy error-code mapper.
+ * @param[in] topology Port that resolves the current Account binding for a slot.
+ * @param[in,out] completion Owns the temporary waiter and supplies the final role result.
+ * @param[in,out] assignment Assignment Owner that receives the admitted role request.
+ * @param[in] hasVerifiedCard Predicate for an inserted and verified physical card.
+ * @param[in] hasBinding Predicate for a current Account binding at a slot.
+ * @return Zero on success; otherwise the first validation error or the mapped Store, broadcast or generic failure.
+ */
+int32_t SimLegacyFacade::SetManagerDefaultRole(SimDefaultRole role, int32_t slot, const SimSlotCatalog &catalog,
+    SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+    SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard,
+    const std::function<bool(SimSlotId)> &hasBinding)
+{
+    if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument);
+    }
+    const auto slotCount = catalog.Capacities().simConfigured_.value_or(0);
+    const int32_t firstSlot = role == SimDefaultRole::Data ? 0 : -1;
+    if (slot < firstSlot || (slot >= 0 && static_cast<uint32_t>(slot) >= slotCount)) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
+    }
+    std::optional<SimBindingRef> binding;
+    if (slot == -1) {
+        const auto &slots = catalog.Slots();
+        const bool hasAccounts = std::any_of(slots.begin(), slots.end(),
+            [&hasBinding](const auto &candidate) { return hasBinding(candidate.simSlot_); });
+        if (!hasAccounts) {
+            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+        }
+    } else {
+        if (role != SimDefaultRole::Data && !hasVerifiedCard({slot})) {
+            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+        }
+        const auto target = topology.ReadPrimaryTarget({slot});
+        if (role != SimDefaultRole::Data && (!target || !target->simActive_)) {
+            return host.PrimaryError(SimLegacyPrimaryError::InactiveCard);
+        }
+        if (target && (role != SimDefaultRole::Data || target->simBinding_.simSubscription_.simLegacySimId_ > 0)) {
+            binding = target->simBinding_;
+        }
+    }
+    const auto waiter = completion.RetainRoleWaiter();
+    if (!waiter) {
+        return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
+    // The existing completion route delivers the Account notification once, only on success.
+    SetLegacyManagerRole(assignment, {role, binding ? std::make_optional(binding->simSubscription_) : std::nullopt, {slot}},
+        binding, {SimSynchronousCompletionRoute {*waiter}, true});
+    switch (static_cast<SimLegacyRoleResult>(completion.TakeRoleResult(*waiter).value_or(-1))) {
         case SimLegacyRoleResult::Success: return 0;
         case SimLegacyRoleResult::StoreFailed: return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);
         case SimLegacyRoleResult::PublicationFailed: return host.PrimaryError(SimLegacyPrimaryError::BroadcastFailed);

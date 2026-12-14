@@ -86,6 +86,11 @@ public:
         const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
         SimLegacyCompletion &completion, SimAssignmentService &assignment,
         const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    /** @brief Sets a CMI Data/Voice/SMS role and maps the Target result to the Manager error categories. */
+    static int32_t SetManagerDefaultRole(SimDefaultRole role, int32_t slot, const SimSlotCatalog &catalog,
+        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
+        SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard,
+        const std::function<bool(SimSlotId)> &hasBinding);
     /** @brief Checks number-entry permission, availability, callback, and slot support in legacy order. */
     static int32_t CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
         bool writing, bool available, SimLegacyPrimaryHostPort &host);

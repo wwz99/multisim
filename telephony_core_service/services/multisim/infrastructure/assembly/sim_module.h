@@ -265,14 +265,6 @@ private:
     /** @brief Publishes one startup-confirmed session/account into the Session and Account Owners. */
     bool SeedAccount(const SimConfirmedSlotAccount &confirmed);
     /**
-     * @brief Validates the role target and runs the existing Assignment completion route.
-     * @param[in] role Data, Voice or SMS.
-     * @param[in] slot Manager-validated slot or Voice/SMS clear sentinel.
-     * @param[in,out] host Borrowed host error and notification adapter.
-     * @return The result of the validated role operation, or its first validation error.
-     */
-    int32_t AssignManagerRole(SimDefaultRole role, SimSlotId slot, SimLegacyPrimaryHostPort &host);
-    /**
      * @brief Shares Primary admission, dispatch and result collection across the two ingress contracts.
      * @param[in] slot Original legacy position.
      * @param[in] caller Identity for standalone permission checks, or absent for a trusted Manager.

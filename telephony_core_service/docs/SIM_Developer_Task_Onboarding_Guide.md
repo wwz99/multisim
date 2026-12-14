@@ -28,7 +28,7 @@
 1. 从总览的领域表进入任务清单。负责 `account` 时，先看“账户、绑定、资料与 IMS 偏好”。负责账户激活时，继续看“账户激活与主卡”中目标模块为 `account/activation` 的任务。 [业务迁移全景](SIM_Migration_Overview.md#domains) · [账户任务](SIM_Development_Guide.md#account-tasks) · [账户激活与主卡](SIM_Development_Guide.md#primary-tasks)
 2. 在任务表读“业务功能”“已有证据／当前可做”“剩余工作／验收结果”。第一列给出任务号和目标模块。以 `P1.1-T01` 为例，`P1.1` 是查询、资料更新和未知身份恢复等工作所属的业务包，`T01` 是包内第一个任务。编号后缀与执行阶段 T1～T4 分别使用。产品任务可以直接用 `P7.1` 这类编号。
 3. 用同一个编号打开 JSON 的 `tasks[任务编号]`。先查 `status`、`stage_status` 和可用的 `claim_notes`，再沿 `depends_on` 打开前置任务，核对本阶段所需的契约、交付和证据。前置卡已有 Host 样板时，要确认样板是否覆盖本任务所需条件。
-4. 展开 `permitted_scope` 到本轮实际会改的文件，与同时进行的任务对照，并查 JSON 顶层的 `shared_file_ownership`，按 `files` 找对应条目，再读 `integrator` 和 `rule` 确认维护任务与分工。装配、生产 GN 或测试源表、共同 Scenario 和 Oracle 由指定维护任务协调。生产文件有重叠时，由相应维护人集中改动，或先分出互不冲突的范围再并行。
+4. 展开 `permitted_scope` 到本轮实际会改的文件，与同时进行的任务对照，并查 JSON 顶层的 `shared_file_ownership`，按 `paths` 找对应条目，读 `maintainer_role`、`reviewer_role`、`approval` 和 `rule` 确认评审责任（`integration_task` 只是历史集中接线任务，不是维护人；人员指定状态见 `shared_file_governance`）。只在 Owner 内部开发时无需维护角色批准。改到共享路径时，按[业务入口开发模板](SIM_Development_Guide.md#business-entry)判断是否确有必要，并在提交说明写明影响面。
 5. 与团队确认没有人在做同一阶段，再通过团队已有的协作方式登记任务号、实际开发人员、领取阶段、拟改文件、共享文件对接人和证据位置。仓内的 `owner` 表示负责该业务的模块或团队，个人领取人按团队渠道登记。
 
 开工前逐项核对下面的条件。

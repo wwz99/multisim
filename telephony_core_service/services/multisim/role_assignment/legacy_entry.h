@@ -43,6 +43,16 @@ SimRequestId StartLegacyPrimarySwitch(SimAssignmentService &entry, const SimSwit
 void SetLegacyDefaultCallMessage(SimAssignmentService &entry, const SimSetRoleCommand &command,
     const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion);
 /**
+ * @brief Forwards an internal ISimManager (CMI) Data, Voice or SMS role update to the assignment owner.
+ *
+ * @param[in] entry Assignment service that executes the role update.
+ * @param[in] command Requested role, subscription, and legacy slot.
+ * @param[in] binding Validated original binding, or no value for a clear or empty-slot route.
+ * @param[in] completion Compatibility completion route.
+ */
+void SetLegacyManagerRole(SimAssignmentService &entry, const SimSetRoleCommand &command,
+    const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion);
+/**
  * @brief Constructs and forwards the legacy default-Data role update.
  *
  * @param[in] entry Assignment service that owns default-Data parameters.

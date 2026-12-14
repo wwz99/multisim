@@ -185,6 +185,55 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | <a id="p73"></a>**P7.3**<br>各业务模块 | 用真实产品组合验收待切换的候选版本 | 未登记。<br>**验收等前置及产品门禁** | 对照原生接口、数据服务、无线设备及外仓行为。<br>验收时，配置、设备联验结果与每个写权单元的证据齐备。 |
 | <a id="p74"></a>**P7.4**<br>基础设施／产品装配 | 在替代完成后退出旧生产入口并清理构建和文档 | 未登记。<br>**验收等前置及产品门禁** | 复核所有配置和消费者，再验证发布及升级回退。<br>验收时，各产品的生产链接中已无应退出的旧业务，回退验证通过。 |
 
+<a id="business-entry"></a>
+
+## 业务入口开发模板
+
+先判断改动属于哪一类，再只改该类需要的文件。不是每个业务增量都要改 `SimServiceModule`、`SimModule`、Factory 和 Manager 适配器四处。
+
+| 改动类型 | 典型场景 | 需要修改 | 不应修改 |
+| --- | --- | --- | --- |
+| 新增内部业务能力 | Card 增加一类 EF、Records 字段或解码；Account 增加一项资料字段 | Owner 目录下的源码、头文件、`BUILD.gn` 所在 source_set、`sim_target_sources.gni`（`target_sources.py --update` 生成）、对应测试 | 任何 Assembly 和 SO 文件 |
+| 扩展已有业务接口 | 已有入口新增一个分支、错误码映射或参数取值 | Owner 实现；兼容映射在 `infrastructure/compatibility/api/` 的 `SimLegacyFacade` | `SimServiceModule` 签名 |
+| 新增跨 SO 私有入口 | Core/CMI 新调用一项尚未迁移的 `ISimManager` 方法 | `exports/sim_service_module.h` 增纯虚方法，`sim_service_module.cpp` 的 `SimServiceModuleBoundary` 转发，`sim_module.h`/`sim_module_factory.cpp` 增一个准入后委托的 `SimModule` 方法，Host Manager 适配器转发 | 不在 Factory/`SimModule` 写业务判断；不改 `CreateSimServiceModule` 及导出符号 |
+| 修改公开 API | `ISimManager` 虚表、IPC/IDL、广播、`interfaces/` | 本轮及普通任务均不允许，须单独授权 | — |
+
+### 文件职责
+
+| 位置 | 允许 | 禁止 |
+| --- | --- | --- |
+| `exports/sim_service_module.h`、`sim_service_module.cpp` | 私有接口声明及一行转发 | 业务判断、缓存、第二对象图 |
+| `SimModule`（`sim_module.h`、`sim_module_factory.cpp`） | 创建与注入 Owner；`AdmitModuleCall`/`AdmitPrimaryCall` 准入、调用租约、Stop/Drain；把 Card/Topology 查询以谓词或端口传给兼容层 | 资格判断、状态转换、角色选择、持久化顺序、失败补偿 |
+| `SimLegacyFacade`（`infrastructure/compatibility/api/`） | 按 Legacy 顺序做权限、参数、卡/Binding 前置检查及错误码映射，经 `role_assignment/legacy_entry.h`、`account/legacy_entry.h` 的转发函数交给 Owner | 保存业务状态、重试或调度 |
+| 业务 Owner（`account/`、`role_assignment/`、`card/`、`device/`） | 业务规则、唯一写权、Request/Completion、设备提交和回执 | 依赖 Assembly 或其他 Owner 的具体实现 |
+| Manager 适配器 | 当前只有 Linux Host 版本 `test/cases/internal/replacement/target_ims_replacement_host.cpp` 的 `TargetImsManager`，逐方法转发到 `SimServiceModule` | 业务判断；正式生产适配器尚未建设，归产品集成任务 |
+
+### 三类入口样板
+
+| 项目 | 查询类：IMS 开关 | 同步写入类：CMI 默认角色 | 异步操作类：手动 Primary |
+| --- | --- | --- | --- |
+| 适用场景 | 只读一个 Owner 的事实并返回 out 参数 | 一次调用内完成准入、Owner 写入、持久化和通知 | 需要请求身份、设备执行、回执、超时和 Stop/Drain |
+| Legacy 入口 | `frameworks/native/src/core_manager_inner.cpp` 的 `CoreManagerInner::QueryImsSwitch` → `SimManager::QueryImsSwitch` | `CoreManagerInner::SetDefaultVoiceSlotId` 等 → `SimManager` → `MultiSimController` | `CoreServiceSim::SetPrimarySlotId` → `SimManager::SetPrimarySlotId` → `MultiSimController::SetPrimarySlotId` |
+| Target Owner | Account：`SimTopologyService` | Role Assignment：`SimAssignmentService::SetDefaultRole` | Role Assignment：`SimAssignmentService::StartPrimarySwitch`；Device：`SimResourceRadioRuntime::SwitchPrimaryRadio` |
+| SO 私有接口 | `SimServiceModule::QueryImsSwitch` | `SimServiceModule::SetManagerDefaultRole` | `SimServiceModule::SetManualManagerPrimarySlotId` |
+| `SimModule` | `QueryImsSwitch`：`AdmitModuleCall` 后委托 `SimLegacyFacade::QueryImsSwitch` | `SetManagerDefaultRole`：准入和端口可用性检查后委托 `SimLegacyFacade::SetManagerDefaultRole` | `SetManualManagerPrimarySlotId` → `RunPrimarySlotSwitch`：`AdmitPrimaryCall`（单帧、手动优先、Stop）后委托 `SimLegacyFacade::SetPrimarySlotId` |
+| Factory | 不改 | 不改 | 只有新增 Owner 或端口时在 `CreateCoreSimModule` 注入 |
+| Request/Completion | 不需要 | `SimLegacyCompletion::RetainRoleWaiter` + `SimSynchronousCompletionRoute` | `SimRuntimeOperationStore` 的 request/step/attempt；`SimResourceBarrier` 资源准入；结果经 `AcceptRadioStep` 回到原请求 |
+| 测试 | Target：`AF2ImsPreference.*`；真实入口：`ImsReplacement.QueryThroughCoreManagerInner` | `DefaultRoleReplacement.*` | `PrimaryReplacement.*ThroughCore`；对象图：`sim_module_integration_test.cpp` 的 `AF2Primary.*` |
+| Oracle | `SIM024-CMI-IMS-REPLACEMENT` | `SIM-CMI-DEFAULT-ROLE-REPLACEMENT` 等 `SIM-CMI-*` | `SIM-CORE-PRIMARY-*` |
+| 需定向评审的公共文件 | 新增 SO 方法时的 `exports/sim_service_module.h` | 同左；`role_assignment/legacy_entry.h` 新转发函数 | 同左；`AdmitPrimaryCall` 准入顺序 |
+
+Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复用 `SimLoadSession` 和 `SimCardCommandTransport`，不新增 SO 入口，按“新增内部业务能力”处理。
+
+### 实施步骤
+
+1. 按任务编号在[任务卡](#business-tasks)和[任务 JSON](SIM_Migration_Tasks.json) 读取 `stage_status`、`implemented_scope` 和 `remaining_scope`，确认已有实现，不重复开发。
+2. 从 Legacy 入口读到真实写入点，确定唯一 Owner，再按上表选择改动类型。
+3. 在 Owner 中实现。新增文件登记到对应 source_set 和 `sim_target_sources.gni`，不改 `SOURCE_GROUPS`；新文件只能放进已有 source_set。
+4. 补 Target 用例和流程块（`SIM_TEST_FLOW_BEGIN`），重新生成 `test_flow_catalog.py`；有 Legacy 对照时登记 Both/Oracle。
+5. 运行精确用例、`test.py debug` 断点（见[跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)）、`test.py architecture` 和 `test.py integrity`。
+6. 修改了共享文件时，在提交说明中写明影响面，并请[共享文件维护角色](SIM_Migration_Tasks.json)评审。
+
 <a id="source-navigation"></a>
 
 ## 源码阅读路径

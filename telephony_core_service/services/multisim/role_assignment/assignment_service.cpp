@@ -59,6 +59,13 @@ void SetLegacyDefaultCallMessage(SimAssignmentService &entry, const SimSetRoleCo
     entry.SetDefaultRole(command, binding, completion);
 }
 
+/** @brief Forwards a CMI role command with the Core Manager ingress, without creating another owner. */
+void SetLegacyManagerRole(SimAssignmentService &entry, const SimSetRoleCommand &command,
+    const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion)
+{
+    entry.SetDefaultRole(command, binding, completion, SimRoleIngress::CORE_MANAGER);
+}
+
 /** @brief Adapts an original binding into the tracked default-Data command. */
 void SetLegacyDefaultData(SimAssignmentService &entry, const SimBindingRef &binding, const SimCompletionPlan &completion)
 {

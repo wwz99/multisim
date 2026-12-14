@@ -25624,48 +25624,171 @@
   "shared_file_ownership": [
     {
       "files": "SimModule / sim_module_factory.cpp / HostPorts",
-      "integrator": "P6.1-T01",
-      "rule": "P1～P5 提交注入端口和 Host 最小装配需求，集中登记。"
+      "rule": "P1～P5 提交注入端口和 Host 最小装配需求，集中登记。",
+      "integration_task": "P6.1-T01",
+      "paths": [
+        "services/multisim/infrastructure/assembly/sim_module.h",
+        "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+        "services/multisim/infrastructure/assembly/sim_service_module.cpp",
+        "services/multisim/infrastructure/assembly/exports/",
+        "services/multisim/infrastructure/assembly/host_ports.h",
+        "services/multisim/infrastructure/assembly/sim_core_module_ports.h",
+        "services/multisim/infrastructure/assembly/primary_host_lifecycle.*"
+      ],
+      "maintainer_role": "装配与 SO 接口维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "新增 SO 纯虚方法、导出符号/versionscript、Factory 链或准入顺序须架构负责人批准",
+      "assignee": null
     },
     {
       "files": "SimCardCommandKind / 卡请求票",
-      "integrator": "P2.3-T02",
-      "rule": "P2.5、P4、P5 提供操作种类、回执和结束条件；避免扩张通用协议。"
+      "rule": "P2.5、P4、P5 提供操作种类、回执和结束条件；避免扩张通用协议。",
+      "integration_task": "P2.3-T02",
+      "paths": [
+        "services/multisim/card/runtime/card_command_transport.*"
+      ],
+      "maintainer_role": "Card 运行时维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "新增命令种类须给出回执与结束条件",
+      "assignee": null
     },
     {
       "files": "SimSessionRegistry",
-      "integrator": "P2.1-T02",
-      "rule": "发现、Records、安全及 eSIM 使用冻结会话接口。"
+      "rule": "发现、Records、安全及 eSIM 使用冻结会话接口。",
+      "integration_task": "P2.1-T02",
+      "paths": [
+        "services/multisim/card/state/session_registry.*"
+      ],
+      "maintainer_role": "Card 运行时维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "会话接口冻结，修改须架构负责人批准",
+      "assignee": null
     },
     {
       "files": "SimResourceBarrier / SimResourceRadioRuntime",
-      "integrator": "P2.2-T02",
-      "rule": "P3.4 改自身 radio 路由，P4.6/P5.1 消费设备资格；由 Device 统一接线。"
+      "rule": "P3.4 改自身 radio 路由，P4.6/P5.1 消费设备资格；由 Device 统一接线。",
+      "integration_task": "P2.2-T02",
+      "paths": [
+        "services/multisim/device/resource/"
+      ],
+      "maintainer_role": "Device 资源维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "资源键、隔离与排空语义变更须架构负责人批准",
+      "assignee": null
     },
     {
       "files": "SimAssignmentService / 写集 / SimAccountRoleProtocol",
-      "integrator": "P3.2-T01",
-      "rule": "Account、Role、Profile 依协议提交 patch；同一集成人合并共享文件。"
+      "rule": "Account、Role、Profile 依协议提交 patch；同一集成人合并共享文件。",
+      "integration_task": "P3.2-T01",
+      "paths": [
+        "services/multisim/role_assignment/assignment_service.*",
+        "services/multisim/role_assignment/account_role_protocol.h",
+        "services/multisim/role_assignment/legacy_entry.h"
+      ],
+      "maintainer_role": "Role Assignment 维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "跨 Owner 协议和写集变更须架构负责人批准",
+      "assignee": null
     },
     {
       "files": "SimEfRecordsRuntime / SimLoadSession",
-      "integrator": "P2.6-T01",
-      "rule": "P2.5 提供 EF IO，P2.6 各叶子定义字段；P4 只消费类型化视图。"
+      "rule": "P2.5 提供 EF IO，P2.6 各叶子定义字段；P4 只消费类型化视图。",
+      "integration_task": "P2.6-T01",
+      "paths": [
+        "services/multisim/card/records/ef_records_runtime.*",
+        "services/multisim/card/records/load_session.*"
+      ],
+      "maintainer_role": "Card Records 维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "LoadSession 轮次语义变更须架构负责人批准",
+      "assignee": null
     },
     {
       "files": "共同 Scenario / backend_capabilities.json / Oracle",
-      "integrator": "P7.3 指定测试维护人",
-      "rule": "测试先证可双跑，批准差异引用对应 CD，维护人统一注册，冻结样本单独审查。"
+      "rule": "测试先证可双跑，批准差异引用对应 CD，维护人统一注册，冻结样本单独审查。",
+      "integration_task": "P7.3 指定测试维护人",
+      "paths": [
+        "services/multisim/test/config/backend_capabilities.json",
+        "services/multisim/test/cases/data/",
+        "services/multisim/test/scripts/compare_backends.py"
+      ],
+      "maintainer_role": "测试工程维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "批准差异须引用对应 CD 裁决；冻结样本不得改写",
+      "assignee": null
     },
     {
       "files": "根 GN / source_set / cases/sources.gni",
-      "integrator": "P6.2-T01 指定构建维护人",
-      "rule": "开发人追加独立测试源，维护人统一注册；根生产 GN 只在批准切换后变更。"
+      "rule": "开发人追加独立测试源，维护人统一注册；根生产 GN 只在批准切换后变更。",
+      "integration_task": "P6.2-T01 指定构建维护人",
+      "paths": [
+        "services/multisim/BUILD.gn",
+        "sim_target_sources.gni",
+        "services/multisim/test/cases/sources.gni"
+      ],
+      "maintainer_role": "构建维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "新增 source_set 或依赖边须同步架构规则并经架构负责人批准；在已有 source_set 中追加文件为普通改动",
+      "assignee": null
     },
     {
       "files": "兼容契约文件",
-      "integrator": "架构与业务负责人",
-      "rule": "凭旧源码、现有证据和业务裁决提交变更请求。"
+      "rule": "凭旧源码、现有证据和业务裁决提交变更请求。",
+      "integration_task": "架构与业务负责人",
+      "paths": [
+        "services/multisim/infrastructure/compatibility/api/",
+        "services/multisim/infrastructure/compatibility/events/"
+      ],
+      "maintainer_role": "架构与业务负责人",
+      "reviewer_role": "架构负责人",
+      "approval": "凭旧源码、现有证据和业务裁决提交变更请求",
+      "assignee": null
+    },
+    {
+      "files": "架构门禁规则与历史证据",
+      "rule": "普通业务修改不得改动；门禁失败时修正代码而非规则。",
+      "integration_task": null,
+      "paths": [
+        "services/multisim/test/cases/architecture/check_structure.py",
+        "services/multisim/test/cases/architecture/handoff_baseline.json",
+        "services/multisim/test/cases/architecture/historical_baseline.py",
+        "services/multisim/test/cases/architecture/*_source_evolution.json",
+        "services/multisim/test/cases/architecture/test_structure.py"
+      ],
+      "maintainer_role": "架构负责人",
+      "reviewer_role": "软件教练",
+      "approval": "SOURCE_GROUPS、allowed_edge、冻结证据、交接基线和负控的任何修改须架构评审",
+      "assignee": null
+    },
+    {
+      "files": "Legacy 行为基准",
+      "rule": "Legacy 仅接受经授权的缺陷修复或上游同步，并同步登记。",
+      "integration_task": null,
+      "paths": [
+        "services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json",
+        "services/sim/",
+        "services/core/",
+        "utils/",
+        "interfaces/",
+        "frameworks/"
+      ],
+      "maintainer_role": "架构负责人",
+      "reviewer_role": "业务负责人",
+      "approval": "修改须用户授权，更新 local_repairs/patch/behavior_baseline 并重跑 Legacy 全量与 Both/Oracle",
+      "assignee": null
+    },
+    {
+      "files": "Request/Completion 等公共框架",
+      "rule": "业务任务只复用，不扩大职责；发现缺陷先最小复现并交维护角色。",
+      "integration_task": null,
+      "paths": [
+        "services/multisim/infrastructure/request/",
+        "services/multisim/infrastructure/compatibility/events/completion_cell.h"
+      ],
+      "maintainer_role": "公共框架维护人",
+      "reviewer_role": "架构负责人",
+      "approval": "语义或接口变更须架构负责人批准",
+      "assignee": null
     }
   ],
   "source_inputs": {
@@ -25819,5 +25942,11 @@
         ]
       }
     }
+  },
+  "shared_file_governance": {
+    "updated": "2026-12-13",
+    "policy": "维护角色负责评审并合并所登记路径的改动；普通任务在 Owner 内部开发不需要维护角色批准。共享路径改动须在提交说明写明影响面，并经 reviewer_role 评审。integration_task 只表示历史上负责集中接线的任务，不是维护人。",
+    "assignment_status": "PENDING_PERSON_ASSIGNMENT",
+    "pending": "仓内没有经确认的人员分工。需要项目负责人为每个 maintainer_role 指定具体人员（可一人兼多个角色），写入 assignee。在指定前，T3 只对不修改共享路径的任务全面开放；修改共享路径的 T3 由架构负责人临时兼任全部维护角色并逐次评审。"
   }
 }

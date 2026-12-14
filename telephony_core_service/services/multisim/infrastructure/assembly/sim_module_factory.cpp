@@ -724,61 +724,11 @@ int32_t SimModule::SetManagerDefaultRole(SimDefaultRole role, int32_t slot)
     if (!call || !simModulePorts_.simManagerRolePreferences_) {
         return host->PrimaryError(SimLegacyPrimaryError::Unavailable);
     }
-    if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
-        return host->PrimaryError(SimLegacyPrimaryError::InvalidArgument);
-    }
-    const auto slotCount = simSlotCatalog_->Capacities().simConfigured_.value_or(0);
-    const int32_t firstSlot = role == SimDefaultRole::Data ? 0 : -1;
-    if (slot < firstSlot || (slot >= 0 && static_cast<uint32_t>(slot) >= slotCount)) {
-        return host->PrimaryError(SimLegacyPrimaryError::InvalidSlot);
-    }
-    return AssignManagerRole(role, {slot}, *host);
-}
-
-/** @see SimModule::AssignManagerRole */
-int32_t SimModule::AssignManagerRole(SimDefaultRole role, SimSlotId slot, SimLegacyPrimaryHostPort &host)
-{
-    std::optional<SimBindingRef> binding;
-    if (slot.simLegacySlotId_ == -1) {
-        const auto &slots = simSlotCatalog_->Slots();
-        const bool hasAccounts = std::any_of(slots.begin(), slots.end(), [this](const auto &candidate) {
-            return simTopologyService_.FindBinding(candidate.simSlot_).has_value();
-        });
-        if (!hasAccounts) {
-            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
-        }
-    } else {
-        if (role != SimDefaultRole::Data && !simCardObservationRuntime_.HasVerifiedCard(slot)) {
-            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
-        }
-        const auto target = simTopologyService_.ReadPrimaryTarget(slot);
-        if (role != SimDefaultRole::Data && (!target || !target->simActive_)) {
-            return host.PrimaryError(SimLegacyPrimaryError::InactiveCard);
-        }
-        if (target && (role != SimDefaultRole::Data || target->simBinding_.simSubscription_.simLegacySimId_ > 0)) {
-            binding = target->simBinding_;
-        }
-    }
-    const auto waiter = simCompletionPort_.RetainRoleWaiter();
-    if (!waiter) {
-        return host.PrimaryError(SimLegacyPrimaryError::Failed);
-    }
-    // The existing completion route delivers the Account notification once, only on success.
-    const SimCompletionPlan completion {SimSynchronousCompletionRoute {*waiter}, true};
-    const SimSetRoleCommand command {
-        role, binding ? std::make_optional(binding->simSubscription_) : std::nullopt, slot};
-    simAssignmentService_->SetDefaultRole(command, binding, completion, SimRoleIngress::CORE_MANAGER);
-    switch (static_cast<SimLegacyRoleResult>(simCompletionPort_.TakeRoleResult(*waiter).value_or(-1))) {
-        case SimLegacyRoleResult::Success:
-            return 0;
-        case SimLegacyRoleResult::StoreFailed:
-            return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);
-        case SimLegacyRoleResult::PublicationFailed:
-            return host.PrimaryError(SimLegacyPrimaryError::BroadcastFailed);
-        case SimLegacyRoleResult::Failed:
-            return host.PrimaryError(SimLegacyPrimaryError::Failed);
-    }
-    return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    // Eligibility and error mapping belong to the compatibility entry; Assembly only admits and wires.
+    return SimLegacyFacade::SetManagerDefaultRole(role, slot, *simSlotCatalog_, *host, simTopologyService_,
+        simCompletionPort_, *simAssignmentService_,
+        [this](SimSlotId target) { return simCardObservationRuntime_.HasVerifiedCard(target); },
+        [this](SimSlotId target) { return simTopologyService_.FindBinding(target).has_value(); });
 }
 
 /** @see SimModule::GetManagerDefaultRoleSlot */
