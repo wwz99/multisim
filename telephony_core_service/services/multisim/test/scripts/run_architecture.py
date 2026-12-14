@@ -50,7 +50,8 @@ def main():
     parser.add_argument("--compiler", default="clang++")
     parser.add_argument("--check-syntax", action="store_true", help="Check each header/source independently")
     parser.add_argument("--with-gn", action="store_true", help="Also check headers and build all GN objects")
-    parser.add_argument("--migration", action="store_true", help="Verify the recorded 73-file baseline map")
+    parser.add_argument("--migration", action="store_true",
+                        help="Verify the source-evolution history closed at the handoff baseline")
     parser.add_argument("--output", type=Path, help="Keep results in this directory outside the repository")
     args = parser.parse_args()
     tests = (_TEST / 'cases/architecture')
@@ -58,9 +59,9 @@ def main():
     print("structure: PASS " + json.dumps(check(source), sort_keys=True), flush=True)
     print("language: PASS " + json.dumps(check_language_compliance(source), sort_keys=True), flush=True)
     if args.migration:
-        check_migration()
+        # The baseline's own replay, structure and comment-evolution guards run on its committed bytes.
+        check_migration(args.output / "historical-replay" if args.output else None)
     subprocess.run([sys.executable, "-B", str(tests / "test_structure.py")], check=True)
-    subprocess.run([sys.executable, "-B", str(tests / "test_comment_evolution.py")], check=True)
     subprocess.run([sys.executable, "-B", str(tests / "test_language_compliance.py")], check=True)
     check_external_declarations(args.compiler)
     suites = {

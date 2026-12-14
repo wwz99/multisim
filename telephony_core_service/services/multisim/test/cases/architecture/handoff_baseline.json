@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "purpose": "Closes file-by-file Target source-evolution replay at the team-development handoff baseline. Later Target changes are guarded by structural rules, tests and review, not by new replay manifests.",
+  "commit": "32b201672f3446cb267299365dc6c16c3d152b90",
+  "reason": "Input baseline of the MULTISIM_TEAM_DEVELOPMENT_READY handoff; the last commit whose live Target tree passed run_architecture.py --migration (327/327 Target, 187/187 Legacy admission on 2026-12-13).",
+  "trees": {
+    "telephony_core_service/services/multisim": "37969b9b27b6cf6134016c47c445a3ddd87bb8e1",
+    "telephony_core_service/docs": "4ebf9004f9807aa226cbf56cd4d0fe2bfcef57c4"
+  },
+  "snapshot": {
+    "include": [
+      "telephony_core_service/services/multisim",
+      "telephony_core_service/docs"
+    ],
+    "exclude": [
+      "telephony_core_service/services/multisim/test/docs"
+    ]
+  },
+  "replay": [
+    [
+      "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "--migration"
+    ],
+    [
+      "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py"
+    ],
+    [
+      "telephony_core_service/services/multisim/test/cases/architecture/test_comment_evolution.py"
+    ]
+  ],
+  "frozen_evidence": [
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m1_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m2_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m3_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m4_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m5_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m6_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m7a_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m7b_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m8_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_b_store_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_c1_completion_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_c1_prewrite_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_c1_protocol_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_c1_restore_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_disposition_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_formal_b_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_formal_c1_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_permission_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_routing_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d01_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d02_admission_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d02_transport_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d03_iccid_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d03_pin_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_c1_completion_receipt_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_c1_recovery_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_c1_round_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_close_gate_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_close_observation_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_close_receipts_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_ef_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_radio_evidence_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d04_radio_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d05_imsi_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_d05_puk_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_ir_original_receipts_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_wp02_puk_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_wp03_imsi_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/af2_m9_wp05_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_default_role_compatibility_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_default_role_replacement_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_host_lifecycle_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_ims_replacement_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_primary_closure_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_primary_manual_priority_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_primary_refresh_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/linux_primary_replacement_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/multisim_comment_enrichment_20261207_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/multisim_design_comment_reference_governance_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/multisim_naming_governance_20261204_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/p2_1_t01_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/p2_1_t01_t4_fix_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/p6_2_t01_a_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/semantic_naming_r1_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/target_cpp_coding_standard_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/upstream_sync_20261202_source_evolution.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/source_migration.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/directory_migration_20261112.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/documentation_migration.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/directory-gn-comparison.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/multisim_naming_governance_20261204_map.json",
+    "telephony_core_service/services/multisim/test/cases/architecture/source_evolution.py",
+    "telephony_core_service/services/multisim/test/cases/architecture/check_directory_migration.py",
+    "telephony_core_service/services/multisim/test/cases/architecture/comment_evolution.py",
+    "telephony_core_service/services/multisim/test/cases/architecture/documentation_migration.py",
+    "telephony_core_service/services/multisim/test/cases/architecture/test_comment_evolution.py"
+  ]
+}

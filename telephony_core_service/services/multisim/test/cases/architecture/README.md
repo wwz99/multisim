@@ -1,5 +1,21 @@
 # 多 SIM 架构边界与纯规则检查
 
+## 团队开发模式（2026-12-13 起）
+
+逐文件源码演进回放已在交接基线 `32b201672f3446cb267299365dc6c16c3d152b90` 收口，登记见 [handoff_baseline.json](handoff_baseline.json)。
+
+| 保护对象 | 方式 | 普通业务修改是否需要改它 |
+| --- | --- | --- |
+| 历史演进证据（各 `*_source_evolution.json`、`source_migration.json`、回放脚本等 67 个文件） | `historical_baseline.py` 校验基线提交与树对象，要求这些文件与基线字节相同，再用基线自带的 `check_structure.py --migration`、`test_structure.py`、`test_comment_evolution.py` 对基线快照重放 | 否。修改即失败 |
+| 当前模块边界 | `check_structure.py`：一级目录、GN 归属、`allowed_edge` 依赖方向、public 头、include/target 环、关键类型单一定义 | 新文件只需登记 GN（含 `sim_target_sources.gni`）；新文件归属取自所在 source_set |
+| 交接前已有文件的归属和 target 集合 | `SOURCE_GROUPS` 固定已有文件所属 target；未登记的新 GN target 失败 | 否。调整归属或新增 target 属架构变更 |
+| 语言准入、开闭契约、纯规则、GN 编译 | `run_architecture.py` 其余阶段 | 否 |
+
+`run_architecture.py --migration` 和 `test.py architecture` 的用法不变。交接后不得再为普通 Target 修改新增 `*_source_evolution.json` 或扩展回放链。修改 `handoff_baseline.json`、冻结证据、`SOURCE_GROUPS`、`allowed_edge` 或本目录负控须经架构评审（见部件 [AGENTS.md](../../../../../AGENTS.md#team-development)）。
+
+以下为交接前的历史说明，保留原文。
+
+
 当前物理组织为[五组目录](../../../../../docs/reference_archive/architecture/SIM重构代码目录结构设计方案.md)，本批迁移见[映射及验收](../../../../../docs/reference_archive/migration/SIM_Directory_Migration_20261112.md)。以下有日期的B+/G2a记录保留当时路径；当前运行由SOURCE_GROUPS、source_migration的live destinations及directory_migration_20261112.json精确约束。新增校验要求91个输入全部有Owner，88个C++单元和GN仅允许映射路径字节变化；历史输入摘要不重写。目录白名单拒绝重新引入common/support/integration/startup等顶层代码池。
 
 2026-11-16文档归位及2026-11-30治理：`documentation_migration.json`单独记录模块内带空格旧副本→部件`docs/reference_archive/architecture/SIM重构代码目录结构设计方案.md`，历史清单及SHA保持原文。检查91项历史输入的去向为90项模块文件及1份权威文档，验证权威文档与登记提交字节相同，并拒绝恢复旧副本、权威文档缺失/漂移及未登记模块文档。测试工程冻结快照不改写，工具和本导航的后续摘要由`docs/Test_Architecture_Followups_20261116.json`显式记录；业务、JSON历史清单和证据资产仍保持原校验。
