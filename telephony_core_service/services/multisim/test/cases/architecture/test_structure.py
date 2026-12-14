@@ -148,12 +148,12 @@ class BoundaryGuard(unittest.TestCase):
                              "already owns its directory")
 
     def test_new_directory_uses_nearest_registered_directory(self):
-        path = self.source / "card/records/files"
-        path.mkdir()
+        # The probe directory must not collide with a directory a real change may already add.
+        path = Path(tempfile.mkdtemp(prefix="boundary_probe_", dir=self.source / "card/records"))
+        name = path.relative_to(self.source).as_posix() + "/probe.cpp"
         try:
-            self.with_new_source("card/records/files/ef_path.cpp", "namespace {}\n", "runtime_core")
-            self.with_new_source("card/records/files/ef_path.cpp", "namespace {}\n", "assembly_core",
-                                 "already owns its directory")
+            self.with_new_source(name, "namespace {}\n", "runtime_core")
+            self.with_new_source(name, "namespace {}\n", "assembly_core", "already owns its directory")
         finally:
             path.rmdir()
 
