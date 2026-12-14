@@ -1022,6 +1022,8 @@ void SimAssignmentService::FinishProtocolPhase(const SimStepRef &step, const Sim
     guard.unlock();
     simOutputPort_.PublishPrimaryPhase(SimPrimaryPhaseNotification::FINISHED, false);
     simRadioPort_.EndLegacySenseSwitch(step, domain);
+    // The original C1 FINISHED owns submission only. Status evidence never completes Primary.
+    if (simProtocolRefresh_) { simProtocolRefresh_(step); }
     guard.lock();
 }
 

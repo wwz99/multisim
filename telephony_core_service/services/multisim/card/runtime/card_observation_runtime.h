@@ -115,6 +115,17 @@ public:
      * @return Whether invalidation was emitted and the session retired.
      */
     bool InvalidateVerifiedCard(const SimSessionRef &session);
+    /** @brief Captures the application and issue order before external submission.
+     * @param[in] slot Physical destination.
+     * @return Completion bound to this owner, or empty on exhaustion or ambiguous identity.
+     * The caller retains the graph until delivery. A failed query supplies no observation.
+     */
+    std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> PrepareStatusRead(SimSlotId slot);
+    /** @brief Reads the current Card projection under the observation lock.
+     * @param[in] slot Physical destination.
+     * @return No state before the first valid response or after session retirement.
+     */
+    std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot);
 private:
     /** @brief Accepts or replaces a validated physical card application session. */
     bool AcceptApplication(const SimSessionRef &session);

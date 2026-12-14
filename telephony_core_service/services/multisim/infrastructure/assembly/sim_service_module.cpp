@@ -60,6 +60,12 @@ public:
      * @param[in] simModule Usable graph created by CreateCoreSimModule.
      */
     explicit SimServiceModuleBoundary(SimCoreModuleHandle simModule) : simModule_(std::move(simModule)) {}
+    /** @see SimServiceModule::ReadPhysicalState */
+    std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot) override
+    {
+        return simModule_->ReadPhysicalState(slot);
+    }
+
     /** @brief Opens a session for a verified card application. @see SimServiceModule::ObserveCardApplication */
     std::optional<SimSessionRef> ObserveCardApplication(
         const SimCardApplicationTarget &application, uint64_t generation) override

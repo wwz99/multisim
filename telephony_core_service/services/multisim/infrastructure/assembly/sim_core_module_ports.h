@@ -26,6 +26,11 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
+enum class SimPhysicalIccStatus;
+enum class SimPhysicalCardType;
+struct SimStepRef;
+/** Terminal device evidence, with no status on transport failure. */
+using SimStatusReply = std::function<void(std::optional<SimPhysicalIccStatus>, SimPhysicalCardType)>;
 class SimAssignmentStore;
 class SimAssignmentOutputPort;
 class SimLegacyIntCompletionPort;
@@ -71,6 +76,11 @@ struct SimCoreModulePorts {
     std::shared_ptr<SimLegacyPrimaryWaitPort> simPrimaryWait_ {};
     // Presence requests initialization of the internal Core Manager role contract.
     std::optional<SimManagerRolePreferences> simManagerRolePreferences_ {};
+    /** Nonblocking independent GetSimStatus. Return false without issuing when concurrent reads are unsafe.
+     * True requires retaining the reply and delivering terminal evidence at actual device end, including failure.
+     * Copy the borrowed origin before returning if the transport needs it for later correlation.
+     */
+    std::function<bool(const SimStepRef &, SimSlotId, SimStatusReply)> simGetSimStatus_ {};
 };
 
 /** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */

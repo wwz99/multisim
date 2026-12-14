@@ -26,6 +26,7 @@
 #include "infrastructure/sim_identity.h"
 
 namespace OHOS::Telephony::MultiSim {
+enum class SimPublicCardState;
 enum class SimDefaultRole;
 class SimAssignmentParameterPort;
 class SimAssignmentRoleProviderPort;
@@ -61,6 +62,12 @@ struct SimServiceAssignmentPorts {
  */
 class SimServiceModule {
 public:
+    /** @brief Queries the Card Owner through the active module.
+     * @param[in] slot Physical position.
+     * @return Current public state or no fact when stopped, stale or unknown to the registry.
+     */
+    virtual std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot) = 0;
+
     /**
      * @brief Opens a session for a verified card application.
      * @param[in] application Verified slot and application identity.

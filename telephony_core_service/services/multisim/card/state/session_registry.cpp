@@ -42,6 +42,17 @@ std::optional<SimSessionRef> SimSessionRegistry::Current(SimCardApplicationTarge
     return found == simSessionRegistry_.end() ? std::nullopt : std::optional<SimSessionRef>(found->second.simSession_);
 }
 
+/** @see SimSessionRegistry::PhysicalSource */
+std::optional<SimSessionRef> SimSessionRegistry::PhysicalSource(SimSlotId slot) const
+{
+    auto entry = simSessionRegistry_.lower_bound({slot, {}});
+    if (entry == simSessionRegistry_.end() || !(entry->first.simSlot_ == slot)) { return std::nullopt; }
+    const auto source = entry->second.simSession_;
+    ++entry;
+    if (entry != simSessionRegistry_.end() && entry->first.simSlot_ == slot) { return std::nullopt; }
+    return source;
+}
+
 bool SimSessionRegistry::HasVerifiedSession(SimSlotId slot) const
 {
     const auto first = simSessionRegistry_.lower_bound({slot, {}});

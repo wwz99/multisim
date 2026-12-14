@@ -422,6 +422,39 @@ bool SimModule::ObservePinLocked(const SimSessionRef &session)
     return simCardObservationRuntime_.ObservePinLocked(session);
 }
 
+/** @see SimModule::ReadPhysicalState */
+std::optional<SimPublicCardState> SimModule::ReadPhysicalState(SimSlotId slot)
+{
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    if (!call) { return std::nullopt; }
+    return simCardObservationRuntime_.ReadPhysicalState(slot);
+}
+
+/** @see SimModule::RefreshProtocolCards */
+void SimModule::RefreshProtocolCards(const SimStepRef &origin)
+{
+    for (const auto &endpoint : simSlotCatalog_->Slots()) {
+        if (endpoint.simKind_ != SimEndpointKind::Physical) { continue; }
+        auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+        if (!call) { return; }
+        auto accept = simCardObservationRuntime_.PrepareStatusRead(endpoint.simSlot_);
+        if (!accept) { continue; }
+        // Copies held by the transport share one module frame. Release it on the first terminal
+        // reply, including rejection, even if the host retains a duplicate callback.
+        auto lease = std::make_shared<std::optional<SimModuleCallLease>>(std::move(call));
+        auto claimed = std::make_shared<std::atomic<bool>>(false);
+        SimStatusReply reply = [lease, claimed, accept = std::move(accept)](
+            std::optional<SimPhysicalIccStatus> status, SimPhysicalCardType type) {
+            if (claimed->exchange(true)) { return; }
+            if (status) { accept(*status, type); }
+            lease->reset();
+        };
+        if (!simModulePorts_.simGetSimStatus_(origin, endpoint.simSlot_, reply)) {
+            reply(std::nullopt, SimPhysicalCardType::Unknown);
+        }
+    }
+}
+
 std::optional<SimCardLockState> SimModule::ReadLockState(const SimSessionRef &session)
 {
     const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
@@ -1159,6 +1192,11 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
     }
     if (const auto &preferences = module->simModulePorts_.simManagerRolePreferences_) {
         module->simAssignmentService_->InitializeManagerRoleProjection(preferences->simVoice_, preferences->simSms_);
+    }
+    if (module->simModulePorts_.simGetSimStatus_) {
+        module->simAssignmentService_->BindProtocolRefresh([weak = module->weak_from_this()](const SimStepRef &step) {
+            if (const auto owner = weak.lock()) { owner->RefreshProtocolCards(step); }
+        });
     }
     module->simRadioPort_.BindResultSink(module);
     return module;

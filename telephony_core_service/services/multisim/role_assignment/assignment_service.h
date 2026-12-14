@@ -273,7 +273,15 @@ public:
     std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id, bool historical) const;
     /** @brief Atomically accepts a runtime-epoch and conflict-qualified role reload batch. */
     void AcceptReloadedRoleProjectionSet(const SimRoleReloadDelivery &delivery) override;
+    /** @brief Wires the asynchronous Card refresh before publication.
+     * @param[in] refresh Nonblocking submission bound to the owning graph by weak reference.
+     */
+    void BindProtocolRefresh(std::function<void(const SimStepRef &)> refresh)
+    {
+        simProtocolRefresh_ = std::move(refresh);
+    }
 private:
+    std::function<void(const SimStepRef &)> simProtocolRefresh_;
     /** @brief Serializes all service-owned projections, receipts, pending rounds, and write sets. */
     mutable std::recursive_mutex simPrimaryCommitMutex_;
     /** @brief Start-time snapshots assembled before request admission into a device branch. */

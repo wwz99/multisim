@@ -146,6 +146,39 @@ bool SimCardObservationRuntime::RefreshRecordIdentity(const SimSessionRef &sessi
     return true;
 }
 
+/** @see SimCardObservationRuntime::PrepareStatusRead */
+std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> SimCardObservationRuntime::PrepareStatusRead(
+    SimSlotId slot)
+{
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    const auto source = simSessionRegistry_.PhysicalSource(slot);
+    if ((!source && simSessionRegistry_.HasVerifiedSession(slot)) ||
+        simSequence_ >= std::numeric_limits<uint64_t>::max() - 1) {
+        return {};
+    }
+    const auto sequence = ++simSequence_;
+    return [this, slot, source, sequence](SimPhysicalIccStatus raw, SimPhysicalCardType type) {
+        std::lock_guard<std::mutex> lock(simStateMutex_);
+        if (!(source == simSessionRegistry_.PhysicalSource(slot))) { return; }
+        if (source && raw == SimPhysicalIccStatus::Absent &&
+            simSequence_ == std::numeric_limits<uint64_t>::max()) { return; }
+        const auto accepted = simSessionRegistry_.ObservePhysicalCard(slot, sequence, raw, type, source);
+        if (accepted && source && raw == SimPhysicalIccStatus::Absent) {
+            simResultSink_.AcceptCardSessionInvalidation({*source, ++simSequence_});
+            simSessionRegistry_.InvalidateForVerifiedReplacement(*source);
+        }
+    };
+}
+
+/** @see SimCardObservationRuntime::ReadPhysicalState */
+std::optional<SimPublicCardState> SimCardObservationRuntime::ReadPhysicalState(SimSlotId slot)
+{
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    const auto state = simSessionRegistry_.ReadPhysicalCard(slot);
+    if (state && !state->Present() && simSessionRegistry_.HasVerifiedSession(slot)) { return std::nullopt; }
+    return state ? std::make_optional(state->simState_) : std::nullopt;
+}
+
 bool SimCardObservationRuntime::HasVerifiedCard(SimSlotId slot)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);

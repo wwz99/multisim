@@ -35,6 +35,12 @@
 namespace OHOS::Telephony::MultiSim {
 class SimModule final : public std::enable_shared_from_this<SimModule>, public SimRadioResultSink {
 public:
+    /** @brief Queries the Card Owner through the active module.
+     * @param[in] slot Physical position.
+     * @return Current public state or no fact when stopped, stale or unknown to the registry.
+     */
+    std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot);
+
     /** @brief Classifies the distinct Stop/Drain reasons visible to the object-graph owner. */
     enum class DrainResult { Drained, CallbacksStillInFlight, DeviceEffectsUnresolved, BusinessEffectsUnresolved };
     /** @return Epoch that isolates all requests and sessions created by this module instance. */
@@ -346,7 +352,11 @@ private:
     /** @brief Returns one exact frame identity under the admission mutex and refreshes self-retention. */
     void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 
-    // Owns instance adapters; host/platform ports remain borrowed/shared by their contract.
+    /** @brief Issues independent reads under existing module leases, outside the Assignment lock.
+     * @param[in] origin Original C1 step identifying the completed round.
+     */
+    void RefreshProtocolCards(const SimStepRef &origin);
+    // Owns instance adapters. Host ports remain borrowed or shared by contract.
     SimCoreModulePorts simModulePorts_;
     // Immutable identity/capability catalog assembled by the host.
     const std::shared_ptr<const SimSlotCatalog> simSlotCatalog_;

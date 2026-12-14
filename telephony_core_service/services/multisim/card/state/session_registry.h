@@ -273,6 +273,11 @@ public:
      * @param[in] effect Reconciled command effect.
      */
     void EndExpectedWait(const SimStepRef &origin, SimEffectKnowledge effect);
+    /** @brief Selects the sole physical application for a status read.
+     * @param[in] slot Physical destination.
+     * @return No identity for a vacant or ambiguous slot.
+     */
+    std::optional<SimSessionRef> PhysicalSource(SimSlotId slot) const;
 private:
     SimRuntimeEpoch simRuntimeEpoch_;
     struct ApplicationKey {
