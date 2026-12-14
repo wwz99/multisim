@@ -6,7 +6,7 @@
 
 从总览的领域表进入负责的业务。每行是一项已批准任务。先读业务功能、目标模块、已有证据和待验收结果，再按任务号核对 JSON 中的阶段、硬前置和许可范围。与团队确认领取人、负责阶段和共享文件分工。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
 
-完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
+完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt) · [Legacy 函数跨任务归属](SIM_Migration_LegacySource_Ownership_Map.md)
 
 <a id="account-tasks"></a>
 
