@@ -189,7 +189,7 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 
 ## 实现核对（2026-12-13）
 
-本节按代码提交 `12fdb5b62` 的源码符号和真实 GTest ID，把任务登记与已有实现对齐。JSON 的 `implementation_audit` 记录范围，逐任务结论写在 `stage_status.T3` 和 `claim_notes`。
+本节按代码提交 `89f463198` 的源码符号和真实 GTest ID，把任务登记与已有实现对齐。JSON 的 `implementation_audit` 记录范围，逐任务结论写在 `stage_status.T3` 和 `claim_notes`。
 
 | 结论 | 任务 | 依据 |
 | --- | --- | --- |
@@ -248,6 +248,7 @@ Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复�
 4. 补 Target 用例和流程块（`SIM_TEST_FLOW_BEGIN`），重新生成 `test_flow_catalog.py`；有 Legacy 对照时登记 Both/Oracle。
 5. 运行精确用例、`test.py debug` 断点（见[跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)）、`test.py architecture` 和 `test.py integrity`。
 6. 修改了共享文件时，在提交说明中写明影响面，并请[共享文件维护角色](SIM_Migration_Tasks.json)评审。
+7. 合并或变基时，生成文件常因多人在同一有序列表中追加而冲突：`services/multisim/test/cases/sources.gni`、`sim_target_sources.gni`、`services/multisim/test/docs/Test_Flow_Traceability.md`、`test_flow_catalog.json` 和 `SIM_Claimable_Tasks.md`。不要手工合并这些文件。先解决 `BUILD.gn`、源码和任务 JSON 的真实冲突，生成文件可先取任一侧，再从 `telephony_core_service/` 依次运行 `services/multisim/test/scripts/` 下的 `target_sources.py --update`、`update_case_sources.py`、`test_flow_catalog.py` 和 `task_board.py`，之后提交。`test.py integrity` 会检查生成结果是否一致。
 
 <a id="source-navigation"></a>
 

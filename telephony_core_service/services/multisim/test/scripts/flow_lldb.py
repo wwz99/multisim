@@ -22,10 +22,18 @@ def expected_source(source):
 
 
 def needs_sim_library(executable):
-    """Return the SIM SO image an executable loads at run time, or None when it links none."""
+    """Return the SIM SO image an executable loads at run time, or None when it links none.
+
+    An executable that names the SO in DT_NEEDED but has no copy beside it cannot pin SO breakpoints,
+    so that case is an error rather than a silent fallback to unresolved breakpoints.
+    """
     library = executable.with_name(SIM_LIBRARY).resolve()
-    dynamic = subprocess.run(['readelf', '-dW', str(executable)], capture_output=True, text=True).stdout
-    return library if f'[{SIM_LIBRARY}]' in dynamic and library.is_file() else None
+    dynamic = subprocess.run(['readelf', '-dW', str(executable)], capture_output=True, text=True, check=True).stdout
+    if f'[{SIM_LIBRARY}]' not in dynamic:
+        return None
+    if not library.is_file():
+        raise RuntimeError(f'Could not register {SIM_LIBRARY} beside {executable}')
+    return library
 
 
 def __lldb_init_module(debugger, _):

@@ -3,7 +3,7 @@
   "register": "Upstream_Sync_Test_Adaptation.json",
   "note": "Upstream_Sync_Test_Adaptation.json 是受保护的同步记录，不在交接后改写；本文件对其中每个 local_repairs 与 local_additions 做行为分类，check_upstream_sync.py 校验二者一一对应。",
   "reference": "Legacy 行为对照基准 = 固定上游 26ab42bff（gitcode openharmony/telephony_core_service master，2026-12-02 同步）+ 下列 43 个指纹化本地修复 + 3 个本地新增。它不是纯官方上游。Both/Oracle 的 Legacy 端和 Target 替换程序的 Core/CMI 消费者均编译这份源码。",
-  "gate": "check_upstream_sync.py（test.py integrity）：上游 1031 个文件逐字节相同；修复和新增按 SHA-256 及 patch 指纹核对；每个修复和新增必须且只能归入一个 behavior_baseline 分组。新增或修改 Legacy 须经授权，同时更新 local_repairs、patch 和分组，并重跑 Legacy 全量及 Both/Oracle。",
+  "gate": "check_upstream_sync.py（test.py integrity）：上游 1031 个文件逐字节相同；Upstream_Sync_Test_Adaptation.json 登记的修复和新增按 SHA-256 及 patch 指纹核对；每个修复和新增必须且只能归入本文件的一个分组。新增或修改 Legacy 须经用户授权和架构评审：受保护的同步记录不改写，修复按新的同步记录登记，同时更新本文件分组，并重跑 Legacy 全量及 Both/Oracle。",
   "mode_only_differences": {
     "count": 49,
     "change": "100755 -> 100644",

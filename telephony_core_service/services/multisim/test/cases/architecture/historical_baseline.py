@@ -15,12 +15,24 @@ import tarfile
 import tempfile
 
 MANIFEST = Path(__file__).with_name('handoff_baseline.json')
+ARCHITECTURE = 'telephony_core_service/services/multisim/test/cases/architecture/'
+# The replay and the protected set are fixed here as well as in the manifest, so shortening either
+# in the manifest alone fails the gate instead of silently narrowing the historical protection.
+REQUIRED_REPLAY = [[ARCHITECTURE + 'check_structure.py', '--migration'], [ARCHITECTURE + 'test_structure.py'],
+                   [ARCHITECTURE + 'test_comment_evolution.py']]
+REQUIRED_EVIDENCE = {ARCHITECTURE + name for name in (
+    'source_migration.json', 'directory_migration_20261112.json', 'documentation_migration.json',
+    'directory-gn-comparison.json', 'multisim_naming_governance_20261204_map.json', 'source_evolution.py',
+    'check_directory_migration.py', 'comment_evolution.py', 'documentation_migration.py',
+    'test_comment_evolution.py')}
 
 
 def load_manifest(path=MANIFEST):
     manifest = json.loads(path.read_text())
     if manifest.get('schema_version') != 1 or len(manifest.get('commit', '')) != 40:
         raise ValueError('Handoff baseline manifest must name one full commit SHA')
+    if manifest.get('replay') != REQUIRED_REPLAY:
+        raise ValueError('Handoff baseline replay must run the fixed baseline guards')
     return manifest
 
 
@@ -40,6 +52,11 @@ def verify_objects(repo, manifest):
             raise ValueError('Handoff baseline tree differs: ' + path)
     if subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=repo).returncode:
         raise ValueError('Handoff baseline is not an ancestor of HEAD')
+    baseline_names = git(repo, 'ls-tree', '-r', '--name-only', commit, '--', ARCHITECTURE).decode().split('\n')
+    required = REQUIRED_EVIDENCE | {name for name in baseline_names if name.endswith('_source_evolution.json')}
+    if not required <= set(manifest['frozen_evidence']):
+        raise ValueError('Frozen evidence list omits baseline records: ' +
+                         ', '.join(sorted(required - set(manifest['frozen_evidence']))))
 
 
 def baseline_blobs(repo, commit, names):

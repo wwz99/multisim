@@ -15,6 +15,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import json
 import unittest
 from unittest.mock import patch
 
@@ -137,6 +138,25 @@ class BoundaryGuard(unittest.TestCase):
                              '#include "role_assignment/assignment_service.h"\n', "assignment_domain",
                              "Forbidden include")
 
+    def test_new_source_cannot_join_foreign_target(self):
+        # A business source placed into Assembly or another Owner's target is rejected even
+        # when every include it makes would be visible from that target.
+        self.with_new_source("role_assignment/role_policy.cpp",
+                             '#include "role_assignment/assignment_service.h"\n', "assembly_core",
+                             "already owns its directory")
+        self.with_new_source("card/records/linear_ef_reader.cpp", "namespace {}\n", "assignment_cases",
+                             "already owns its directory")
+
+    def test_new_directory_uses_nearest_registered_directory(self):
+        path = self.source / "card/records/files"
+        path.mkdir()
+        try:
+            self.with_new_source("card/records/files/ef_path.cpp", "namespace {}\n", "runtime_core")
+            self.with_new_source("card/records/files/ef_path.cpp", "namespace {}\n", "assembly_core",
+                                 "already owns its directory")
+        finally:
+            path.rmdir()
+
     def test_new_source_without_gn_target(self):
         path = self.source / "card/records/linear_ef_reader.cpp"
         try:
@@ -183,6 +203,21 @@ class BoundaryGuard(unittest.TestCase):
             historical_baseline.verify_objects(repo, changed)
         with self.assertRaisesRegex(ValueError, "Handoff baseline commit is not available"):
             historical_baseline.verify_objects(repo, dict(manifest, commit="f" * 40))
+
+    def test_historical_manifest_cannot_be_narrowed(self):
+        manifest = historical_baseline.load_manifest()
+        repo = SOURCE.parents[2]
+        narrowed = dict(manifest, frozen_evidence=[name for name in manifest["frozen_evidence"]
+                                                   if not name.endswith("af2_m1_source_evolution.json")])
+        with self.assertRaisesRegex(ValueError, "Frozen evidence list omits baseline records"):
+            historical_baseline.verify_objects(repo, narrowed)
+        path = SOURCE / "test/cases/architecture/handoff_baseline.json"
+        for replay in ([], manifest["replay"][:2]):
+            with tempfile.TemporaryDirectory() as directory:
+                copy = Path(directory) / path.name
+                copy.write_text(json.dumps(dict(manifest, replay=replay)))
+                with self.assertRaisesRegex(ValueError, "replay must run the fixed baseline guards"):
+                    historical_baseline.load_manifest(copy)
 
     def test_retired_top_level_directory(self):
         for name in ("common", "support", "integration", "startup", "compatibility", "card_selection"):

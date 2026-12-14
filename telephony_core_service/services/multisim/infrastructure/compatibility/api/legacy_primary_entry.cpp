@@ -182,8 +182,9 @@ int32_t SimLegacyFacade::SetManagerDefaultRole(SimDefaultRole role, int32_t slot
         return host.PrimaryError(SimLegacyPrimaryError::Failed);
     }
     // The existing completion route delivers the Account notification once, only on success.
-    SetLegacyManagerRole(assignment, {role, binding ? std::make_optional(binding->simSubscription_) : std::nullopt, {slot}},
-        binding, {SimSynchronousCompletionRoute {*waiter}, true});
+    SetLegacyManagerRole(assignment,
+        {role, binding ? std::make_optional(binding->simSubscription_) : std::nullopt, {slot}}, binding,
+        {SimSynchronousCompletionRoute {*waiter}, true});
     switch (static_cast<SimLegacyRoleResult>(completion.TakeRoleResult(*waiter).value_or(-1))) {
         case SimLegacyRoleResult::Success: return 0;
         case SimLegacyRoleResult::StoreFailed: return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);

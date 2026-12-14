@@ -150,6 +150,22 @@ def category(name):
     return None
 
 
+def directory_targets(name):
+    """Return the targets registered for the nearest ancestor directory that held files at the handoff.
+
+    A later file may only join a target that already owns registered files in that directory, so a
+    business source cannot be placed into Assembly or another Owner's target by editing BUILD.gn.
+    """
+    directory = name.rsplit("/", 1)[0] if "/" in name else ""
+    while True:
+        found = {target for target, files in SOURCE_GROUPS.items()
+                 for registered in files if registered.rsplit("/", 1)[0] == directory or
+                 (not directory and "/" not in registered)}
+        if found or not directory:
+            return found
+        directory = directory.rsplit("/", 1)[0] if "/" in directory else ""
+
+
 def allowed_edge(user, provider):
     if user == provider:
         return True
@@ -272,6 +288,8 @@ def check(source=SOURCE):
         for name in data["sources"]:
             if name not in files or category(name) not in (None, target):
                 raise ValueError(f"GN source misclassified or missing: {target}: {name}")
+            if category(name) is None and target not in directory_targets(name):
+                raise ValueError(f"New source must join a target that already owns its directory: {target}: {name}")
             membership[name] += 1
             owner[name] = target
         if set(data["public"]) - set(data["sources"]):
