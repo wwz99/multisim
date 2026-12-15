@@ -58,6 +58,14 @@ struct SimSwitchPrimaryCommand {
     SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
     /** Shared read-only reservation for explicitly automatic Manager requests; null for other ingress. */
     std::shared_ptr<const std::atomic<bool>> simManualAdmissionReserved_ {};
+    /**
+     * @return True if this automatic request must yield to a manual one.
+     * @note Read before a new attempt, never during a round that already reached the device.
+     */
+    bool ManualPrimaryHasPriority() const
+    {
+        return simManualAdmissionReserved_ && simManualAdmissionReserved_->load(std::memory_order_acquire);
+    }
 };
 /** @brief One Radio routing observation attached to an assignment compatibility view. */
 struct SimRadioAssignmentView {

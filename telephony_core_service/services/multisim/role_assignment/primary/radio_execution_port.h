@@ -67,6 +67,14 @@ struct SimPrimaryRadioObservation {
     bool simOrdinarySwitchAllowed_ {true};
     std::optional<SimPrimaryProtocolRouting> simRouting_ {};
 };
+/**
+ * Values of simPhase_ in a three-phase round; the dedicated command uses zero. The modem receives these numbers, so
+ * they are the ones of RadioProtocolPhase in telephony_types.h. Its NOTIFY value has no command of its own: it marks
+ * the notification that carries the result of UPDATE.
+ */
+inline constexpr uint32_t PROTOCOL_PHASE_CHECK = 1;
+inline constexpr uint32_t PROTOCOL_PHASE_UPDATE = 2;
+inline constexpr uint32_t PROTOCOL_PHASE_COMPLETE = 4;
 /** @brief UPDATE payload status for the three-phase protocol; None is used before COMPLETE. */
 enum class SimRadioProtocolStatus { None, Success, Fail };
 /** @brief Capability and protocol status encoded in an UPDATE/COMPLETE request. */

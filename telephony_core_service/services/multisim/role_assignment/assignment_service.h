@@ -316,29 +316,119 @@ private:
         /** @brief Catalog target borrowed only while the catalog remains alive. */
         const SimSlotDescriptor *simTarget_ {nullptr};
         /** @brief Account/binding facts revalidated before effects. */
-        std::optional<SimPrimaryTargetFacts> simFacts_;
+        std::optional<SimPrimaryTargetFacts> simFacts_ {};
         /** @brief Radio observation used to select the branch. */
-        std::optional<SimPrimaryRadioObservation> simObservation_;
+        std::optional<SimPrimaryRadioObservation> simObservation_ {};
         /** @brief Routing member selected for the target logical endpoint. */
-        std::optional<SimRadioProtocolMember> simTargetMember_;
+        std::optional<SimRadioProtocolMember> simTargetMember_ {};
+        /** @brief Route chosen by PlanPreparedPrimarySwitch. */
+        SimPrimarySwitchMode simMode_ {SimPrimarySwitchMode::AlreadyPrimary};
+        /** @return Radio domain of the target. ReadInitialPrimarySwitchTarget proved that it has one. */
+        const SimRadioDomainId &Domain() const { return *simTarget_->simRadioDomain_; }
     };
+    /**
+     * @brief Mutable state retained for one in-flight or reconciling Primary switch.
+     *
+     * Step, binding, protocol session, member set, old parameters, scheduler
+     * generations, and late evidence all belong to the original request. The
+     * entry is erased only after its device/Store responsibility is settled.
+     */
+    struct PendingPrimarySwitch {
+        /** Current device step. A result for any other step or attempt does not belong to this state. */
+        SimStepRef simStep_;
+        /** Account relation captured before the first effect. */
+        SimPrimaryTargetFacts simFacts_;
+        SimSlotDescriptor simTarget_;
+        /** Original input, including the completion route and the ownership of the preference write. */
+        SimSwitchPrimaryCommand simCommand_;
+        SimPrimarySwitchMode simMode_;
+        /** One of the PROTOCOL_PHASE values, or zero for the dedicated command. */
+        uint32_t simPhase_ {0};
+        uint32_t simProtocolSession_ {0};
+        /** Native member of simMembers_ that shall become the main modem. */
+        uint32_t simTargetMember_ {0};
+        std::vector<SimRadioProtocolMember> simMembers_;
+        /** Members that have answered the current phase. */
+        std::vector<SimSlotId> simCompletedMembers_;
+        /** Parameters to store again when the three-phase round fails. */
+        SimPrimaryParameterSnapshot simOldParameters_;
+        bool simRoundFailed_ {false};
+        /** Number of automatic attempts started after the first round. */
+        uint32_t simAttemptCount_ {0};
+        bool simRetryReady_ {false};
+        bool simRetryScheduled_ {false};
+        /** Scheduler generation of the armed retry; an event with another generation is obsolete. */
+        uint64_t simRetryScheduleGeneration_ {0};
+        std::optional<uint64_t> simRetrySchedulerTask_;
+        /** Conclusive effect of the dedicated command that arrived outside the normal result path. */
+        std::optional<SimEffectKnowledge> simLateDeviceEffect_;
+        /** True while the timeout answer is delivered without the lock; settlement waits for its end. */
+        bool simTimeoutDeliveryInFlight_ {false};
+        /** Set when the effect was proven absent during that delivery. */
+        bool simNoDeviceEffect_ {false};
+        uint64_t simProtocolDeadlineGeneration_ {0};
+        std::optional<uint64_t> simProtocolDeadlineTask_ {};
+        /** Late answers of the current phase, by member route. */
+        std::map<SimSlotId, SimRadioSwitchResult> simLateProtocolEvidence_ {};
+        /** CHECK step that opened the current round; it names the round for acknowledgement and recovery. */
+        std::optional<SimStepRef> simOriginalProtocolCheck_ {};
+        /** Whether FINISHED was already published for the current round. */
+        bool simProtocolPhaseEndStarted_ {false};
+        /** Whether Radio reported that the device has ended the round. */
+        bool simProtocolDeviceEnded_ {false};
+
+        bool UsesThreePhaseProtocol() const { return simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol; }
+        const SimRadioDomainId &Domain() const { return *simTarget_.simRadioDomain_; }
+        /** @return True when the result is the last COMPLETE answer of this very round. */
+        bool EndedBy(const SimRadioSwitchResult &result) const
+        {
+            return result.simPhase_ == PROTOCOL_PHASE_COMPLETE && result.simCompletedProtocolCheck_ &&
+                simOriginalProtocolCheck_ == result.simCompletedProtocolCheck_;
+        }
+    };
+    /**
+     * @brief Finds the switch that is still waiting at exactly this step.
+     *
+     * Replies, timers and code that has just taken the lock again use this lookup. The original request may have
+     * ended or moved on in the meantime.
+     *
+     * @return Null when the step is no longer current.
+     */
+    PendingPrimarySwitch *FindPendingSwitch(const SimStepRef &step);
+    /** @brief Finds a pending switch by its request, whatever step it has reached. */
+    PendingPrimarySwitch *FindPendingSwitch(SimRequestId request);
+    /**
+     * @brief Ends a request whose effect is unknown, but keeps its roles reserved for the original evidence.
+     * @param[in] request Request that can no longer succeed or fail normally.
+     * @param[in] domain Radio domain of its target.
+     * @param[in] from Phase that the request has reached.
+     * @param[in] to Reconciling while a stored parameter is unknown, so that Legacy readers still see a switch in
+     *               progress; NeedsReconciliation once the device effect is unknown.
+     */
+    void RetainForReconciliation(SimRequestId request, const SimRadioDomainId &domain, SimTransitionPhase from,
+        SimTransitionPhase to);
+    /** @brief Frees the roles of an ended request with known effects, and forgets the request. */
+    void ReleasePrimaryRequest(SimRequestId request);
+    /** @brief Fails a request that needs no further completion, and releases it. */
+    void EndFailedPrimaryRequest(SimRequestId request, const SimRadioDomainId &domain, SimTransitionPhase from);
     bool ReadInitialPrimarySwitchTarget(SimPrimarySwitchStartContext &context);
-    bool ReadCurrentPrimarySwitchObservation(SimPrimarySwitchStartContext &context, bool directPrimaryUpdateOnly,
+    bool ReadCurrentPrimarySwitchObservation(SimPrimarySwitchStartContext &context,
         std::unique_lock<std::recursive_mutex> &guard);
-    bool PlanPreparedPrimarySwitch(SimPrimarySwitchStartContext &context, bool directPrimaryUpdateOnly,
-        SimPrimarySwitchMode &mode);
-    void ExecutePreparedPrimarySwitch(SimPrimarySwitchStartContext &context, SimPrimarySwitchMode mode,
-        bool trackedHost, std::unique_lock<std::recursive_mutex> &guard);
-    void ExecuteDedicatedPrimarySwitch(SimPrimarySwitchStartContext &context, SimPrimarySwitchMode mode,
+    bool PlanPreparedPrimarySwitch(SimPrimarySwitchStartContext &context);
+    void ExecutePreparedPrimarySwitch(SimPrimarySwitchStartContext &context,
+        std::unique_lock<std::recursive_mutex> &guard);
+    std::optional<SimStepRef> BeginDeviceStep(const SimPrimarySwitchStartContext &context, const SimStepRef &step,
+        SimTransitionPhase from, std::unique_lock<std::recursive_mutex> &guard);
+    PendingPrimarySwitch MakePendingSwitch(const SimPrimarySwitchStartContext &context,
+        const SimStepRef &deviceStep);
+    void ExecuteDedicatedPrimarySwitch(SimPrimarySwitchStartContext &context,
         std::unique_lock<std::recursive_mutex> &guard);
     std::optional<bool> WritePrimaryPreferenceBeforeDedicatedSwitch(
         SimPrimarySwitchStartContext &simPrimarySwitchContext, SimStepRef &simPrimaryPreferenceStep,
         std::unique_lock<std::recursive_mutex> &simPrimaryCommitGuard);
-    void SubmitDedicatedPrimarySwitch(const SimPrimarySwitchStartContext &context, const SimStepRef &sentStep,
-        bool preferenceSettled, std::unique_lock<std::recursive_mutex> &guard);
+    void SubmitDedicatedPrimarySwitch(const SimPrimarySwitchStartContext &context,
+        const PendingPrimarySwitch &pending, bool preferenceSettled, std::unique_lock<std::recursive_mutex> &guard);
     void ExecuteThreePhasePrimarySwitch(SimPrimarySwitchStartContext &context,
-        std::unique_lock<std::recursive_mutex> &guard);
-    std::optional<SimPrimaryParameterSnapshot> ReadThreePhaseOldParameters(
         std::unique_lock<std::recursive_mutex> &guard);
     bool PrepareThreePhaseParameters(SimPrimarySwitchStartContext &context, SimStepRef &step,
         const SimPrimaryParameterSnapshot &oldParameters, std::unique_lock<std::recursive_mutex> &guard);
@@ -427,102 +517,30 @@ private:
     SimLegacyIntCompletionPort &simCompletionPort_;
     /** @brief Sole initial-role reservation and current/historical role projection owner. */
     SimAccountRoleProtocol simAccountRoleProtocol_;
-    /** @brief Assignment conflict ownership categories. */
-    enum class ConflictKind { Primary, Activation };
-    /** @brief One complete token-qualified conflict registration. */
-    struct AssignmentConflictRegistration {
-        SimStepRef simOwner_;
-        ConflictKind simKind_;
-        std::optional<SimSessionRef> simSentSession_;
-        std::vector<SimRadioDomainId> simRadioDomains_;
-        bool simReservesPrimaryParameterDomain_;
-        bool simReconciling_;
-    };
-    /**
-     * Complete Primary/Activation conflict registrations must be admitted once;
-     * release/transfer requires the original owner, step, session, domain, and
-     * token so a late completion cannot clear a replacement registration.
-     */
-    std::map<uint64_t, AssignmentConflictRegistration> simAssignmentConflictsByToken_;
-    /**
-     * @brief Mutable state retained for one in-flight or reconciling Primary switch.
-     *
-     * Step, binding, protocol session, member set, old parameters, scheduler
-     * generations, and late evidence all belong to the original request. The
-     * entry is erased only after its device/Store responsibility is settled.
-     */
-    struct PendingPrimarySwitch {
-        SimStepRef simStep_;
-        SimPrimaryTargetFacts simFacts_;
-        SimSlotDescriptor simTarget_;
-        std::string simIccid_;
-        bool simUserSet_;
-        SimCompletionPlan simCompletion_;
-        SimPrimarySwitchMode simMode_;
-        uint32_t simPhase_ {0};
-        uint32_t simProtocolSession_ {0};
-        uint32_t simTargetMember_;
-        std::vector<SimRadioProtocolMember> simMembers_;
-        std::vector<SimSlotId> simCompletedMembers_;
-        SimPrimaryParameterSnapshot simOldParameters_;
-        bool simRoundFailed_ {false};
-        uint32_t simAttemptCount_ {0};
-        bool simCompletionDelivered_ {false};
-        bool simRetryReady_ {false};
-        bool simRetryScheduled_ {false};
-        uint64_t simRetryScheduleGeneration_ {0};
-        std::optional<uint64_t> simRetrySchedulerTask_;
-        std::optional<SimEffectKnowledge> simLateDeviceEffect_;
-        bool simTimeoutDeliveryInFlight_ {false};
-        bool simNoDeviceEffect_ {false};
-        uint64_t simProtocolDeadlineGeneration_ {0};
-        std::optional<uint64_t> simProtocolDeadlineTask_ {};
-        std::map<SimSlotId, SimRadioSwitchResult> simLateProtocolEvidence_ {};
-        std::optional<SimStepRef> simOriginalProtocolCheck_ {};
-        bool simProtocolPhaseEndStarted_ {false};
-        bool simProtocolDeviceEnded_ {false};
-        /** Carries the original ingress contract through asynchronous device completion. */
-        SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
-        /** Shares the admission flag, not ownership of the module. Read before a new attempt, never during a round. */
-        std::shared_ptr<const std::atomic<bool>> simManualAdmissionReserved_ {};
-        /** @return True if this automatic request must yield its next unstarted attempt to a manual request. */
-        bool ManualPrimaryHasPriority() const
-        {
-            return simManualAdmissionReserved_ && simManualAdmissionReserved_->load(std::memory_order_acquire);
-        }
-    };
-    using PendingPrimaryIterator = std::map<uint64_t, PendingPrimarySwitch>::iterator;
-    /** @brief Minimum facts needed to acknowledge an original completed protocol CHECK. */
-    struct SimRadioProtocolRoundAcknowledgement {
-        /** @brief Original CHECK step after COMPLETE ended the round. */
-        std::optional<SimStepRef> simCompletedCheck_;
-        /** @brief Session isolating the completed round. */
-        uint32_t simProtocolSession_;
-    };
     bool MatchesPendingPrimaryRadioResult(const PendingPrimarySwitch &pending,
         const SimRadioSwitchResult &result) const;
     bool ConsumeProtocolPhaseResult(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
         std::unique_lock<std::recursive_mutex> &guard);
-    void CompleteAcceptedPrimaryRadioResult(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
+    void CompleteAcceptedPrimaryRadioResult(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
         std::unique_lock<std::recursive_mutex> &guard);
-    void AcknowledgeCompletedRadioProtocolRound(const SimRadioProtocolRoundAcknowledgement &acknowledgement);
-    void CompleteFailedProtocolRadioResult(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
-        const SimRadioProtocolRoundAcknowledgement &acknowledgement,
+    void AcknowledgeEndedProtocolRound(const std::optional<SimStepRef> &endedCheck, uint32_t protocolSession);
+    void CompleteFailedProtocolRadioResult(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
+        const std::optional<SimStepRef> &endedCheck, std::unique_lock<std::recursive_mutex> &guard);
+    void ScheduleFailedProtocolRadioRetry(PendingPrimarySwitch &pending, SimRequestId request,
         std::unique_lock<std::recursive_mutex> &guard);
-    void ScheduleFailedProtocolRadioRetry(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
-        std::unique_lock<std::recursive_mutex> &guard);
-    void CompleteTrackedPrimaryRadioSuccess(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
-        const SimRadioProtocolRoundAcknowledgement &acknowledgement, bool prewrittenProtocol,
-        std::unique_lock<std::recursive_mutex> &guard);
-    void CompleteLegacyPrimaryRadioSuccess(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
-        const SimRadioProtocolRoundAcknowledgement &acknowledgement, std::unique_lock<std::recursive_mutex> &guard);
-    void CompleteUnsuccessfulPrimaryRadioResult(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
-        bool bindingCurrent, const SimRadioProtocolRoundAcknowledgement &acknowledgement,
-        std::unique_lock<std::recursive_mutex> &guard);
-    void FinishUnsuccessfulPrimaryRadioDevice(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
-        bool needsReconciliation, const SimRadioProtocolRoundAcknowledgement &acknowledgement,
+    void CompleteTrackedPrimaryRadioSuccess(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
+        const std::optional<SimStepRef> &endedCheck, std::unique_lock<std::recursive_mutex> &guard);
+    void CompleteLegacyPrimaryRadioSuccess(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
+        const std::optional<SimStepRef> &endedCheck, std::unique_lock<std::recursive_mutex> &guard);
+    void CompleteUnsuccessfulPrimaryRadioResult(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
+        bool bindingCurrent, const std::optional<SimStepRef> &endedCheck,
         std::unique_lock<std::recursive_mutex> &guard);
     bool AcceptProtocolRetryDue(SimRequestId request, std::unique_lock<std::recursive_mutex> &guard);
+    bool CanStartRetryRound(const PendingPrimarySwitch &round, const SimPrimaryRadioObservation &observed) const;
+    bool PrepareRetryParameters(PendingPrimarySwitch &round, SimStepRef &step,
+        std::unique_lock<std::recursive_mutex> &guard);
+    bool StartRetryRound(PendingPrimarySwitch &round, const SimStepRef &preparedStep,
+        const SimPrimaryProtocolRouting &routing, std::unique_lock<std::recursive_mutex> &guard);
     SimRadioSubmitDisposition SubmitRadioOutsideCommit(const SimRadioSwitchRequest &device,
         const SimPrimaryTargetFacts &facts, std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt);
     void FinishPrimaryWithNoDeviceEffect(const SimStepRef &step);
@@ -530,7 +548,12 @@ private:
         bool wholeRoundVerified = false);
     void AcceptLateRadioEvidenceLocked(const SimRadioSwitchResult &result,
         std::unique_lock<std::recursive_mutex> &guard);
+    void RetainLateProtocolEvidence(PendingPrimarySwitch &round, const SimRadioSwitchResult &result,
+        bool callerTimedOut, std::unique_lock<std::recursive_mutex> &guard);
+    void RetainLateDedicatedEvidence(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
+        bool callerTimedOut);
     bool SubmitProtocolCheck(const SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
+    static std::vector<SimRadioSwitchRequest> BuildProtocolRequests(const PendingPrimarySwitch &round);
     bool SubmitProtocolRound(const PendingPrimarySwitch &round, std::unique_lock<std::recursive_mutex> &guard);
     /** @brief Original request state keyed by request token; retained until effects settle. */
     std::map<uint64_t, PendingPrimarySwitch> simPendingPrimarySwitches_;
