@@ -1,104 +1,507 @@
 #!/usr/bin/env python3
-"""Generates the claimable-task view from the migration task JSON."""
+"""Derives task admission from the migration task JSON, checks the ledger and generates the claimable-task view."""
 
 import argparse
 import fnmatch
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 COMPONENT = Path(__file__).resolve().parents[4]
 TASKS = COMPONENT / 'docs' / 'SIM_Migration_Tasks.json'
 VIEW = COMPONENT / 'docs' / 'SIM_Claimable_Tasks.md'
+OVERVIEW = COMPONENT / 'docs' / 'SIM_Migration_Overview.md'
 HOST_DONE = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
+STAGES = ('T1', 'T2', 'T3', 'T4')
 GROUPS = (
-    ('ready', '可领取（前置已在 Host 满足）', '前置不再阻塞；按任务卡和 stage_status 推进，T3 仍须满足任务约束，产品证据受 product_gate 约束。'),
-    ('t1t2', '可领取 T1/T2，T3 等待前置', '可做取证和 Host 测试；实施前等待列出的前置。'),
-    ('blocked', '等待前置', '前置未在 Host 满足，暂不领取实施。'),
-    ('host', 'Host 已实现，产品证据待补', '不重复开发；只补产品证据或按 claim_notes 的剩余范围领取。'),
-    ('product', '产品门禁', '受 product_gate 和授权约束，不作普通开发领取。'),
+    ('ready', '可以领取，没有未满足的前置', '可以领取 T1 和 T2。能否修改 Target 生产代码看 T3 一列，具体缺项见表后清单。'),
+    ('blocked', '前置未满足', '现在可以做 T1 和 Legacy 刻画。Target 侧测试和生产代码要等列出的前置。'),
+    ('host', 'Host 已实现，等待验收', '不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、独立审查和产品证据。'),
+    ('product', '受产品门禁约束', '不作为普通开发任务领取，只准备任务允许的证据。'),
+    ('accepted', '整卡已验收', '全部适用验收条件都有证据。'),
 )
+LABELS = {
+    'OPEN': '可以开始', 'OPEN_PARTIAL': '部分可以开始', 'AFTER_T2': '先完成本卡 T2', 'BLOCKED': '不能开始',
+    'LEGACY_ONLY': '只做 Legacy 刻画', 'HOST_DONE': 'Host 已实现', 'HOST_PARTIAL': 'Host 部分实现', 'COMPONENT_DONE': '组件已实现',
+    'PRODUCT_ONLY': '仅限产品验证', 'EVIDENCE_ONLY': '只准备证据', 'REVIEW_READY': '可提交独立审查',
+    'AFTER_T3': '等 T3 交付', 'RECORDED': '已有审查记录', 'ACCEPTED': '已验收',
+}
+FACT_TEXT_REQUIRED = {'SOURCE_CONFIRMED', 'TEST_CONFIRMED', 'APPROVED_CONTRACT', 'SOURCE_CONFIRMED_PARTIAL',
+                      'DECISION_REQUIRED'}
+SHARED_FIELDS = ('paths', 'business_owner', 'editors', 'maintainer_role', 'approval', 'reviewer_role',
+                 'test_gate_maintainer_role', 'gate', 'conflict')
 
 
 def overlaps(path, pattern):
     """Returns whether a task path and a shared path cover the same files."""
     path, pattern = path.rstrip('/'), pattern.rstrip('/')
     if any(mark in pattern for mark in '*?['):
-        return fnmatch.fnmatch(path, pattern) or fnmatch.fnmatch(path + '/x', pattern)
+        return (fnmatch.fnmatch(path, pattern) or fnmatch.fnmatch(path + '/x', pattern) or
+                pattern.startswith(path + '/'))
     return path == pattern or path.startswith(pattern + '/') or pattern.startswith(path + '/')
 
 
-def shared_roles(task, ownership):
-    """Lists maintainer roles whose registered paths the task may change."""
-    paths = set(task.get('permitted_scope', [])) | set(task.get('target_existing_files', []))
-    roles = []
-    for row in ownership:
-        registered = row.get('paths', [])
-        if any(overlaps(path, shared) for path in paths for shared in registered):
-            roles.append(row['maintainer_role'])
-    return list(dict.fromkeys(roles))
+def shared_rows(task, ownership):
+    """Lists the shared registrations a task may edit and those it only reads."""
+    scope = task.get('permitted_scope', [])
+    reads = [path for path in task.get('target_existing_files', []) if not any(overlaps(path, own) for own in scope)]
+
+    def touched(paths):
+        return [row for row in ownership if any(overlaps(path, shared) for path in paths for shared in row['paths'])]
+    editable = touched(scope)
+    return editable, [row for row in touched(reads) if row not in editable]
 
 
 def satisfied(task_id, tasks, seen=()):
     """Returns whether a predecessor and, transitively, all of its own predecessors are Host-implemented."""
     task = tasks[task_id]
-    return task['status'] == HOST_DONE and all(
+    partial = (task.get('admission') or {}).get('host_remaining')
+    return task['status'] in (HOST_DONE, 'ACCEPTED') and not partial and all(
         satisfied(dep, tasks, seen + (task_id,)) for dep in task['depends_on'] if dep not in seen)
 
 
 def classify(task, tasks):
     """Returns the view group and blocking predecessors of one task."""
-    if task['status'] == 'PRODUCT_GATED':
-        return 'product', []
-    if task['status'] == HOST_DONE:
-        return 'host', []
+    fixed = {'PRODUCT_GATED': 'product', HOST_DONE: 'host', 'ACCEPTED': 'accepted'}.get(task['status'])
+    if fixed:
+        return fixed, []
     blockers = [dep for dep in task['depends_on'] if not satisfied(dep, tasks)]
-    if not blockers:
-        return 'ready', []
-    return ('t1t2' if task['status'] == 'T1_T2_READY' else 'blocked'), blockers
+    return ('blocked' if blockers else 'ready'), blockers
+
+
+def task_items(task_id, data):
+    """Lists (fact id, open item) pairs that the task is responsible for."""
+    facts = data['behavior_facts']
+    return [(key, entry) for key in data['tasks'][task_id].get('sim_ids', []) if key in facts
+            for entry in facts[key].get('open_items', []) if task_id in entry['tasks']]
+
+
+def task_decisions(task_id, data):
+    """Lists the register entries that name the task."""
+    return [(key, entry) for key, entry in data['decision_register']['items'].items() if task_id in entry['tasks']]
+
+
+def admission(task_id, data):
+    """Derives the state and the reasons of every stage of one task."""
+    tasks = data['tasks']
+    task = tasks[task_id]
+    group, waiting = classify(task, tasks)
+    items = task_items(task_id, data)
+    later = [f"{key} {entry['item']}（{entry['follow_up']}）" for key, entry in items if entry['blocks'] == 'T4']
+    record = (task.get('stage_status') or {}).get('T4', 'NOT_RUN')
+    final = ('RECORDED', [record] + later) if record != 'NOT_RUN' else ('AFTER_T3', later)
+    if group == 'product':
+        gate = [str(task.get('product_gate'))]
+        return {'T1': ('EVIDENCE_ONLY', []), 'T2': ('EVIDENCE_ONLY', []), 'T3': ('PRODUCT_ONLY', gate),
+                'T4': ('PRODUCT_ONLY', gate)}
+    if group in ('host', 'accepted'):
+        state = 'HOST_DONE' if group == 'host' else 'ACCEPTED'
+        remaining = (task.get('admission') or {}).get('host_remaining')
+        left = [remaining] if remaining else []
+        early = [dep for dep in task['depends_on'] if not satisfied(dep, tasks)]
+        left += [f"前置 {'、'.join(early)} 收口后复核本任务用例"] if early else []
+        if group == 'host' and record == 'NOT_RUN':
+            final = ('AFTER_T3' if remaining else 'REVIEW_READY', later)
+        return {'T1': (state, []), 'T2': (state, []), 'T3': ('HOST_PARTIAL' if remaining else state, left), 'T4': final}
+
+    inferred = [key for key in task.get('sim_ids', []) if data['behavior_facts'][key]['status'] == 'INFERRED']
+    unknown = [f'{key} 仍是推断，先在 T1 用源码证实' for key in inferred]
+    own = [f"{key} {entry['item']}（本任务补齐）" for key, entry in items
+           if entry['blocks'] == 'T3' and entry['kind'] != 'external']
+    outside = [f"{key} {entry['item']}（{entry['follow_up']} 提供）" for key, entry in items
+               if entry['blocks'] == 'T3' and entry['kind'] == 'external']
+    before = [f'前置 {dep} 或它的上游未在 Host 完成' for dep in waiting]
+    branches = [f"{key} {entry['title']}：{entry['blocks']}，等{entry['decider_role']}裁决"
+                for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED']
+    extra = task.get('admission') or {}
+    if before or unknown or outside:
+        third = 'BLOCKED'
+    elif extra.get('t3_done_scope'):
+        third = 'COMPONENT_DONE'
+    elif not own:
+        third = 'OPEN'
+    else:
+        third = 'OPEN_PARTIAL' if extra.get('t3_open_scope') else 'AFTER_T2'
+    scope = [text for text in (extra.get('t3_done_scope'), extra.get('t3_open_scope')) if text]
+    second = 'BLOCKED' if unknown else ('LEGACY_ONLY' if waiting else 'OPEN')
+    legacy_tests = data['development_guide'].get('admission_rules', {}).get('legacy_tests')
+    placement = [legacy_tests] if legacy_tests and any(entry['kind'] == 'test' for _, entry in items) else []
+    return {'T1': ('OPEN', []), 'T2': (second, unknown + placement),
+            'T3': (third, scope + before + unknown + outside + own + branches), 'T4': final}
+
+
+def problems(data):
+    """Returns every contradiction in the ledger that would mislead a developer."""
+    tasks, facts = data['tasks'], data['behavior_facts']
+    return (dependency_problems(tasks) + task_problems(data) + fact_problems(data, facts, tasks) +
+            decision_problems(data, facts, tasks) + responsibility_problems(data))
+
+
+def dependency_problems(tasks):
+    """Checks that the dependency graph is closed, mirrored and acyclic."""
+    found = []
+    for key, task in tasks.items():
+        found += [f'{key}: unknown dependency {dep}' for dep in task['depends_on'] if dep not in tasks]
+        expected = {other for other, row in tasks.items() if key in row['depends_on']}
+        if set(task['successors']) != expected:
+            found.append(f'{key}: successors differ from depends_on of {sorted(set(task["successors"]) ^ expected)}')
+        found += [f'{key}: parallel_candidates is not mutual with {other}'
+                  for other in task.get('parallel_candidates', [])
+                  if other not in tasks or key not in tasks[other].get('parallel_candidates', [])]
+    rest = {key: {dep for dep in task['depends_on'] if dep in tasks} for key, task in tasks.items()}
+    while True:
+        free = {key for key, deps in rest.items() if not deps}
+        if not free:
+            break
+        rest = {key: deps - free for key, deps in rest.items() if key not in free}
+    if rest:
+        found.append(f'dependency cycle among {sorted(rest)}')
+    return found
+
+
+def task_problems(data):
+    """Checks task states against the evidence they need."""
+    found = []
+    statuses = data['development_guide']['status_definitions']
+    facts = data['behavior_facts']
+    for key, task in data['tasks'].items():
+        if task['status'] not in statuses:
+            found.append(f"{key}: status {task['status']} is not defined")
+        found += [f'{key}: {fact} does not list this task' for fact in task.get('sim_ids', [])
+                  if key not in facts.get(fact, {}).get('task_ids', [])]
+        stages = task.get('stage_status') or {}
+        if task['status'] == 'ACCEPTED' and (
+                any(stages.get(stage, 'NOT_RUN') == 'NOT_RUN' for stage in STAGES) or task_items(key, data)):
+            found.append(f'{key}: ACCEPTED needs T1 to T4 records and no open item')
+        extra = task.get('admission') or {}
+        if extra.get('t3_open_scope'):
+            if classify(task, data['tasks'])[0] != 'ready':
+                found.append(f'{key}: t3_open_scope needs satisfied predecessors')
+            known = {test['case'] for fact in task.get('sim_ids', []) if fact in facts
+                     for test in facts[fact].get('existing_tests', [])}
+            if not extra.get('t3_evidence') or not set(extra['t3_evidence']) <= known:
+                found.append(f'{key}: t3_evidence must name registered tests of its facts')
+    return found
+
+
+def fact_problems(data, facts, tasks):
+    """Checks that a fact claims no more than its evidence."""
+    found = []
+    review = data['legacy_evidence_review']
+    for key, fact in facts.items():
+        if fact['status'] not in review['status_definitions']:
+            found.append(f"{key}: status {fact['status']} is not defined")
+        if fact['status'] == 'INFERRED' and fact.get('confirmed_behavior'):
+            found.append(f'{key}: INFERRED fact must not carry confirmed_behavior')
+        if fact['status'] in FACT_TEXT_REQUIRED and not (
+                fact.get('confirmed_behavior') and fact.get('legacy_current_definitions')):
+            found.append(f'{key}: confirmed fact needs behavior text and Legacy definitions')
+        for entry in fact.get('open_items', []):
+            name = f"{key}: open item '{entry.get('item')}'"
+            if fact['status'] == 'SOURCE_CONFIRMED' and entry['kind'] in ('source', 'external'):
+                found.append(f'{name} contradicts SOURCE_CONFIRMED')
+            if entry['kind'] not in review['open_item_kinds'] or entry['aspect'] not in review['aspects']:
+                found.append(f'{name} has an undefined kind or aspect')
+            if entry['blocks'] not in ('T3', 'T4') or not entry.get('follow_up'):
+                found.append(f'{name} needs blocks T3 or T4 and a follow_up')
+            found += [f'{name} names unrelated task {task}' for task in entry['tasks']
+                      if task not in fact['task_ids'] or task not in tasks]
+    return found
+
+
+def decision_problems(data, facts, tasks):
+    """Checks that decisions are linked both ways and only closed with a resolution."""
+    found = []
+    register = data['decision_register']
+    for key, entry in register['items'].items():
+        if entry['handling'] not in register['handling_definitions'] and not entry.get('resolution'):
+            found.append(f"{key}: handling {entry['handling']} needs a resolution")
+        found += [f'{key}: unknown task {task}' for task in entry['tasks'] if task not in tasks]
+        found += [f'{key}: {fact} does not reference it' for fact in entry['facts']
+                  if key not in facts.get(fact, {}).get('decisions', [])]
+        found += [f'{key}: {field} is empty' for field in ('finding', 'recommendation', 'decider_role', 'blocks')
+                  if not entry.get(field)]
+    for fact_id, fact in facts.items():
+        found += [f'{fact_id}: decision {key} does not reference it' for key in fact.get('decisions', [])
+                  if fact_id not in register['items'].get(key, {}).get('facts', [])]
+    return found
+
+
+def responsibility_problems(data):
+    """Checks shared-file rows, person assignment and milestone separation."""
+    found = []
+    for row in data['shared_file_ownership']:
+        name = f"shared files {row.get('files') or row['paths']}"
+        found += [f'{name}: {field} is empty' for field in SHARED_FIELDS if not row.get(field)]
+        if row.get('assignee') and not row.get('assignment_source'):
+            found.append(f'{name}: assignee needs assignment_source')
+        if (row['assignment_state'] == 'PERSON_ASSIGNED') != bool(row.get('assignee')):
+            found.append(f'{name}: assignment_state and assignee disagree')
+    pending = any(not row.get('assignee') for row in data['shared_file_ownership'])
+    if pending and data['shared_file_governance']['assignment_status'] != 'PENDING_PERSON_ASSIGNMENT':
+        found.append('shared_file_governance: assignment_status hides missing persons')
+    state = data.get('project_state')
+    if state:
+        found += [f"milestone {row['id']} differs from project_state.{row['dimension']}"
+                  for row in data['milestones'] if state.get(row['dimension']) != row['id']]
+    return found
+
+
+def statistics(data):
+    """Counts each dimension of the ledger separately."""
+    tasks = data['tasks']
+    states = {key: admission(key, data) for key in tasks}
+    return {
+        'groups': {key: sum(classify(task, tasks)[0] == key for task in tasks.values()) for key, _, _ in GROUPS},
+        't3': Counter(state['T3'][0] for state in states.values()),
+        'stages': {stage: Counter((task.get('stage_status') or {}).get(stage, '') for task in tasks.values())
+                   for stage in STAGES},
+        'facts': Counter(fact['status'] for fact in data['behavior_facts'].values()),
+        'without_target_case': sum(fact['target_inventory_status'] == 'NO_VERIFIED_TARGET_CASE'
+                                   for fact in data['behavior_facts'].values()),
+        'decisions': Counter(entry['handling'] for entry in data['decision_register']['items'].values()),
+        'assignments': Counter(row['assignment_state'] for row in data['shared_file_ownership']),
+    }
+
+
+def link(task_id):
+    """Links a task to its card in the development guide."""
+    return f"[{task_id}](SIM_Development_Guide.md#{task_id.lower().replace('.', '')})"
+
+
+def missing_summary(task_id, data):
+    """Summarizes in one cell what still separates the task from T3."""
+    group, waiting = classify(data['tasks'][task_id], data['tasks'])
+    if group == 'host':
+        return '；'.join(admission(task_id, data)['T3'][1]) or '—'
+    items = [entry for _, entry in task_items(task_id, data) if entry['blocks'] == 'T3']
+    own = sum(entry['kind'] != 'external' for entry in items)
+    decisions = [key for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED']
+    parts = [f"前置 {'、'.join(waiting)}"] if waiting else []
+    parts += [f'本卡刻画 {own} 项'] if own else []
+    parts += [f'外部输入 {len(items) - own} 项'] if len(items) > own else []
+    parts += [f"分支裁决 {'、'.join(decisions)}"] if decisions else []
+    return '；'.join(parts) or '—'
+
+
+def shared_cell(task, ownership):
+    """Names the maintainer roles of shared files, marking those the task only reads."""
+    editable, reads = shared_rows(task, ownership)
+    names = list(dict.fromkeys(row['maintainer_role'] for row in editable))
+    names += [f'{role}（只读）' for role in dict.fromkeys(row['maintainer_role'] for row in reads) if role not in names]
+    return '、'.join(names) or '—'
+
+
+def render_statistics(data):
+    """Renders the separate counts with their meaning."""
+    counts = statistics(data)
+    total = len(data['tasks'])
+    titles = {key: title for key, title, _ in GROUPS}
+    lines = ['<a id="statistics"></a>', '', '## 分类统计', '',
+             '每张表是一个独立维度，不同表的数字不能相加，也不能合成完成率。', '',
+             f'**任务分组。** 每张任务只属于一组，合计 {total} 张。', '', '| 分组 | 任务数 |', '| --- | ---: |']
+    lines += [f'| {titles[key]} | {counts["groups"][key]} |' for key in titles]
+    lines += ['', '**T3 准入。** 同一批任务按能否修改 Target 生产代码再分一次，合计相同。', '',
+              '| T3 状态 | 任务数 |', '| --- | ---: |']
+    lines += [f'| {label} | {counts["t3"][key]} |' for key, label in LABELS.items() if counts['t3'][key]]
+    lines += ['', '**阶段记录。** 各阶段分别统计台账登记值，同一任务会出现在多个阶段。有记录不等于该阶段完成。', '',
+              '| 阶段 | 有登记的任务 | 登记值 |', '| --- | ---: | --- |']
+    for stage in STAGES:
+        rows = {key: number for key, number in counts['stages'][stage].items() if key}
+        text = '、'.join(f'`{key}` {number}' for key, number in sorted(rows.items(), key=lambda row: (-row[1], row[0])))
+        lines.append(f'| {stage} | {sum(rows.values())} | {text or "—"} |')
+    definitions = data['legacy_evidence_review']['status_definitions']
+    lines += ['', f'**Legacy 证据。** {len(data["behavior_facts"])} 条行为事实，每条只有一个状态。', '',
+              '| 状态 | 条数 | 含义 |', '| --- | ---: | --- |']
+    lines += [f'| `{key}` | {counts["facts"][key]} | {text} |' for key, text in definitions.items()]
+    lines += ['', f'其中 {counts["without_target_case"]} 条还没有经过核对的 Target 业务用例。'
+              '这是行为事实的数量，与任务数口径不同：一张任务可以对应多条事实，一条事实也可以由多张任务承接。', '',
+              '**待裁决与旧行为登记。**', '', '| 处理方式 | 条数 | 含义 |', '| --- | ---: | --- |']
+    lines += [f'| `{key}` | {counts["decisions"][key]} | {text} |'
+              for key, text in data['decision_register']['handling_definitions'].items()]
+    lines += ['', '**共享文件责任。**', '', '| 状态 | 登记项 | 含义 |', '| --- | ---: | --- |']
+    lines += [f'| `{key}` | {counts["assignments"][key]} | {text} |'
+              for key, text in data['shared_file_governance']['assignment_states'].items()]
+    return lines + [''] + render_domains(data)
+
+
+def render_domains(data):
+    """Renders the group counts of every business domain."""
+    tasks = data['tasks']
+    lines = ['**业务领域。** 每张任务按领域计一次。', '',
+             '| 领域 | 任务数 | 可以领取 | 前置未满足 | Host 已实现 | 产品门禁 | 已验收 | 有阶段记录 |',
+             '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+    for anchor, domain in data['development_guide']['domains'].items():
+        rows = [task for task in tasks.values() if task['package'] in domain['packages']]
+        groups = Counter(classify(task, tasks)[0] for task in rows)
+        numbers = [len(rows)] + [groups[key] for key, _, _ in GROUPS] + [sum(bool(t.get('stage_status')) for t in rows)]
+        lines.append(f"| [{domain['name']}](SIM_Development_Guide.md#{anchor}) | "
+                     f"{' | '.join(str(number) for number in numbers)} |")
+    return lines + ['']
+
+
+def render_groups(data):
+    """Renders one table per task group and the missing items of claimable tasks."""
+    tasks, ownership = data['tasks'], data['shared_file_ownership']
+    lines = []
+    for key, title, meaning in GROUPS:
+        members = [name for name, task in tasks.items() if classify(task, tasks)[0] == key]
+        if not members:
+            continue
+        lines += [f'<a id="group-{key}"></a>', '', f'## {title}（{len(members)}）', '', meaning, '',
+                  '| 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |',
+                  '| --- | --- | --- | --- | --- | --- | --- | --- |']
+        for name in members:
+            states = admission(name, data)
+            cells = ' | '.join(LABELS[states[stage][0]] for stage in STAGES[:3])
+            lines.append(f"| {link(name)} | {tasks[name]['title']} | {tasks[name]['owner']} | {cells} | "
+                         f"{missing_summary(name, data)} | {shared_cell(tasks[name], ownership)} |")
+        lines.append('')
+        if key == 'ready':
+            lines += ['### 可领取任务离 T3 还差什么', '']
+            for name in members:
+                state, reasons = admission(name, data)['T3']
+                lines += [f'**{link(name)} {tasks[name]["title"]}**：{LABELS[state]}', '']
+                lines += [f'- {reason}' for reason in reasons] + ['']
+    return lines
+
+
+def render_decisions(data):
+    """Renders the register entries a person has to decide."""
+    lines = ['<a id="decisions"></a>', '', '## 待裁决事项', '',
+             '建议不等于结论。未裁决前只停下“影响范围”所写的分支。证据和源码位置见任务 JSON 的 `decision_register`。', '',
+             '| 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |', '| --- | --- | --- | --- | --- | --- |']
+    lines += [f"| {key} | {entry['title']} | {entry['question']} | {entry['recommendation']} | "
+              f"{entry['decider_role']} | {entry['blocks']} |"
+              for key, entry in data['decision_register']['items'].items() if entry['handling'] == 'DECISION_REQUIRED']
+    return lines + ['']
+
+
+def render_shared(data):
+    """Renders the responsibility matrix of shared files."""
+    governance = data['shared_file_governance']
+    lines = ['<a id="shared-files"></a>', '', '## 共享文件责任', '', governance['policy'], '',
+             f"人员状态：`{governance['assignment_status']}`。{governance['pending']}", '',
+             f"待指定人员的角色：{'、'.join(governance['pending_roles'])}。", '',
+             '| 路径 | 业务 Owner | 谁可以改 | 维护角色 | 跨 Owner 评审 | 接口变更批准 | 测试与门禁 | 并发冲突 | 人员 |',
+             '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+    for row in data['shared_file_ownership']:
+        lines.append(f"| {'<br>'.join(f'`{path}`' for path in row['paths'])} | {row['business_owner']} | "
+                     f"{row['editors']} | {row['maintainer_role']} | {row['reviewer_role']} | {row['approval']} | "
+                     f"{row['gate']}（{row['test_gate_maintainer_role']}） | {row['conflict']} | "
+                     f"{row.get('assignee') or '待指定'} |")
+    return lines + ['']
 
 
 def render(data):
     """Renders the Markdown view for the task JSON content."""
-    tasks = data['tasks']
-    ownership = data.get('shared_file_ownership', [])
-    rows = {key: [] for key, _, _ in GROUPS}
-    for task_id, task in tasks.items():
-        group, blockers = classify(task, tasks)
-        rows[group].append((task_id, task, blockers))
+    rules = data['development_guide']['admission_rules']
     lines = [
-        '# SIM 可领取任务视图', '',
+        '# SIM 任务准入和可领取任务', '',
         '<!-- Generated by services/multisim/test/scripts/task_board.py; do not edit. -->', '',
-        f"由 [任务 JSON](SIM_Migration_Tasks.json)（{data['date']}）生成，test.py integrity 校验一致。",
-        f"前置“已满足”指前置任务及其全部上游前置均为 `{HOST_DONE}`，即 Host 实现已存在；不代表产品通过。",
-        '“共享路径”列出任务允许范围涉及的维护角色，改到这些路径须按'
-        '[共享文件规则](SIM_Developer_Task_Onboarding_Guide.md#claim)评审。'
-        '领取步骤见[领取指导](SIM_Developer_Task_Onboarding_Guide.md#claim)。', '',
-    ]
+        f"由[任务 JSON](SIM_Migration_Tasks.json)（{data['date']}）生成，test.py integrity 检查是否一致。"
+        '第一次领取先看[领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim)。', '',
+        '查看一张任务的完整准入说明，或取出已填好任务号的 AI 提示词（在 `telephony_core_service/` 下运行）：', '',
+        '```bash', 'python3 -B services/multisim/test/scripts/task_board.py --task P2.4-T01',
+        'python3 -B services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt', '```', '',
+        '[可以领取](#group-ready) · [前置未满足](#group-blocked) · [Host 已实现](#group-host) · '
+        '[产品门禁](#group-product) · [待裁决事项](#decisions) · [共享文件责任](#shared-files) · [分类统计](#statistics)', '',
+        '<a id="stages"></a>', '', '## 四个阶段的准入条件', '',
+        '| 阶段 | 什么时候可以开始 | 可以做什么 | 交付条件 |', '| --- | --- | --- | --- |']
+    lines += [f"| {stage} {rule['name']} | {rule['enter']} | {rule['allows']} | {rule['exit']} |"
+              for stage, rule in rules['stages'].items()]
+    lines += ['', rules['legacy_tests'], '', rules['registration'], '']
+    lines += [f'- {text}。' for text in rules['not_equivalent']]
+    lines += [f'- 前置“已满足”指前置任务和它的全部上游都是 `{HOST_DONE}` 或 `ACCEPTED`，且没有 `host_remaining`。', '']
     contract = data.get('activation_evolution_contract')
     if contract:
-        bound = '、'.join(task_id for task_id, task in tasks.items() if task.get('multi_card_contract'))
-        lines += [f"多卡演进架构契约（`{contract['milestone']}`）：{contract['design']}。"
-                  f"{bound} 的任务卡在 `multi_card_contract` 字段写明须遵守的容量准入、Port 路由与角色候选约束。", '']
-    for key, title, meaning in GROUPS:
-        lines += [f'## {title}（{len(rows[key])}）', '', meaning, '',
-                  '| 任务 | 标题 | Owner | 状态 | T3 记录 | 阻塞前置 | 共享路径 |',
-                  '| --- | --- | --- | --- | --- | --- | --- |']
-        for task_id, task, blockers in rows[key]:
-            stage = (task.get('stage_status') or {}).get('T3', '')
-            roles = '、'.join(shared_roles(task, ownership)) or '—'
-            lines.append(f"| {task_id} | {task['title']} | {task['owner']} | `{task['status']}` | "
-                         f"{stage or '—'} | {', '.join(blockers) or '—'} | {roles} |")
-        lines.append('')
+        bound = '、'.join(name for name, task in data['tasks'].items() if task.get('multi_card_contract'))
+        lines += [f"多卡演进契约（`{contract['milestone']}`）：{contract['design']}。"
+                  f"{bound} 须遵守任务卡 `multi_card_contract` 中的容量准入、Port 路由和角色候选约束。", '']
+    lines += render_groups(data) + render_decisions(data) + render_shared(data) + render_statistics(data)
     return '\n'.join(lines)
 
 
+def task_card(task_id, data):
+    """Renders the admission, evidence and scope of one task as plain text."""
+    task = data['tasks'][task_id]
+    states = admission(task_id, data)
+    editable, reads = shared_rows(task, data['shared_file_ownership'])
+    scope = task.get('permitted_scope', [])
+    lines = [f"{task_id} {task['title']}（{task['owner']}）",
+             f"状态：{task['status']}。{data['development_guide']['status_definitions'][task['status']]}", '', '准入']
+    names = data['development_guide']['admission_rules']['stages']
+    for stage in STAGES:
+        state, reasons = states[stage]
+        lines.append(f"  {stage} {names[stage]['name']}：{LABELS[state]}")
+        lines += [f'     - {reason}' for reason in reasons]
+    if task.get('claim_notes') or task.get('stage_status'):
+        lines += ['', '已有进展']
+        lines += [f'  {stage}：{value}' for stage, value in (task.get('stage_status') or {}).items()]
+        lines += [f"  {task['claim_notes']}"] if task.get('claim_notes') else []
+    lines += ['', '允许修改'] + [f'  {path}' for path in scope]
+    registration = data['development_guide']['admission_rules'].get('registration')
+    if registration and task['status'] != 'PRODUCT_GATED':
+        lines.append(f'  {registration}')
+    references = [path for path in task.get('target_existing_files', []) if not any(overlaps(path, own) for own in scope)]
+    if references:
+        lines += ['只读参考，需要修改时先找维护角色'] + [f'  {path}' for path in references]
+    for title, rows in (('允许范围内的共享文件，改动须评审', editable), ('只读的共享文件', reads)):
+        if rows:
+            lines += [title] + [f"  {'、'.join(row['paths'])}：{row['maintainer_role']}维护，{row['reviewer_role']}评审。"
+                                f"{row['approval']}" for row in rows]
+    sources = [f"  {row['path']}:{row['line']} {row['symbol']}" for row in task.get('legacy_source', [])]
+    lines += ['', 'Legacy 源码'] + (sources or ['  未登记'])
+    sim_ids = task.get('sim_ids', [])
+    lines += ['', '行为事实（open_items 和源码位置见任务 JSON 的 behavior_facts）']
+    if task['status'] == 'PRODUCT_GATED':
+        lines.append(f"  {'、'.join(sim_ids) or '未登记'}")
+    else:
+        for key in sim_ids:
+            fact = data['behavior_facts'][key]
+            lines.append(f"  {key} {fact['label']}（{fact['status']}）：{fact.get('confirmed_behavior') or '未证实'}")
+    notes = [f"  {key} {entry['title']}（{entry['handling']}）：{entry['recommendation']}"
+             for key, entry in task_decisions(task_id, data)]
+    if notes:
+        lines += ['', '旧行为登记与裁决'] + notes
+    commands = task.get('commands') or {}
+    lines += ['', '测试', f"  已有用例：{'、'.join(task.get('existing_tests') or []) or '无'}",
+              f"  建议测试文件：{task.get('suggested_test_file') or '未指定'}"]
+    lines += [f'  {name}：{commands[name]}' for name in ('setup', 'list') if commands.get(name)]
+    lines += [f'  {name}：{text}' for name in ('legacy', 'target', 'both')
+              for text in ([commands[name]] if isinstance(commands.get(name), str) and commands[name]
+                           else commands.get(name) or [])]
+    lines += ['', f"验收：{task.get('acceptance_assertions')}", f"产品证据：{task.get('product_gate')}", '',
+              f'统一 AI 开发提示词：task_board.py --task {task_id} --prompt（正文在 docs/SIM_Migration_Overview.md#ai-task-prompt）']
+    return '\n'.join(lines)
+
+
+def prompt(task_id):
+    """Returns the authoritative prompt of the overview with the task number filled in."""
+    section = OVERVIEW.read_text(encoding='utf-8').split('<a id="ai-task-prompt"></a>', 1)[1]
+    return section.split('```text\n', 1)[1].split('\n```', 1)[0].replace('<任务编号>', task_id)
+
+
 def main():
-    """Writes or checks the generated view."""
+    """Writes or checks the generated view, or prints one task."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check', action='store_true', help='fail when the view is stale')
+    parser.add_argument('--check', action='store_true', help='fail when the ledger is inconsistent or the view is stale')
+    parser.add_argument('--task', help='print admission, evidence and scope of one task')
+    parser.add_argument('--prompt', action='store_true', help='with --task, print the AI prompt instead')
     args = parser.parse_args()
-    text = render(json.loads(TASKS.read_text(encoding='utf-8')))
+    data = json.loads(TASKS.read_text(encoding='utf-8'))
+    if args.task:
+        if args.task not in data['tasks']:
+            print(f'unknown task {args.task}', file=sys.stderr)
+            return 1
+        print(prompt(args.task) if args.prompt else task_card(args.task, data))
+        return 0
+    found = problems(data)
+    if found:
+        print('\n'.join(found), file=sys.stderr)
+        return 1
+    text = render(data)
     if args.check:
         if not VIEW.is_file() or VIEW.read_text(encoding='utf-8') != text:
             print('SIM_Claimable_Tasks.md is stale: run task_board.py', file=sys.stderr)
