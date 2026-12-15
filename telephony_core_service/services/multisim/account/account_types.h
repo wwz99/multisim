@@ -30,7 +30,7 @@ enum SimAccountReloadColumn : uint8_t {
     ReloadAllFields = (1 << 6) - 1
 };
 /** @brief Number of columns in ReloadAllFields. */
-constexpr size_t RELOAD_COLUMNS = 6;
+inline constexpr size_t RELOAD_COLUMNS = 6;
 /** @brief Correlates a store load with its read view, attempt, and runtime epoch. */
 struct SimAccountLoadRequest {
     SimAccountReadView simView_;
