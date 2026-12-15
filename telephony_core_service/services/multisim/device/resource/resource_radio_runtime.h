@@ -11,7 +11,6 @@
 #include <mutex>
 #include <optional>
 #include <set>
-#include <tuple>
 #include <variant>
 #include <vector>
 #include "device/resource/resource_barrier.h"
@@ -286,7 +285,8 @@ private:
      * @brief Keeps the Device-to-Owner transfer visible across callback preparation and queue acceptance.
      *
      * Begin is called under the runtime lock after the delivery source is
-     * classified and before pending state is retired. The destructor takes the
+     * classified and before pending state is retired. It also takes the strong
+     * sink and dispatcher references for the delivery. The destructor takes the
      * runtime lock and releases its frame on every return path, providing RAII
      * accounting for the interval in which the dispatcher may still accept work.
      */
@@ -304,6 +304,10 @@ private:
          * @pre The runtime mutex is held.
          */
         void Begin();
+        /** @return Owner of the results, or null before Begin and after the Owner has gone. */
+        const std::shared_ptr<SimRadioResultSink> &Sink() const { return simSink_; }
+        /** @return Task queue of the Owner, or null before Begin and after the dispatcher has gone. */
+        const std::shared_ptr<SimRadioOwnerDispatchPort> &Dispatch() const { return simDispatch_; }
         /** Copying is disabled because one stack frame represents one distinct delivery responsibility. */
         OwnerDeliveryFrame(const OwnerDeliveryFrame &) = delete;
         /** Assignment is disabled because an active frame cannot be re-owned. */
@@ -313,6 +317,8 @@ private:
         SimResourceRadioRuntime &simRuntimeOwner_;
         /** Whether destruction must return one registered frame. */
         bool simIsActive_ {false};
+        std::shared_ptr<SimRadioResultSink> simSink_;
+        std::shared_ptr<SimRadioOwnerDispatchPort> simDispatch_;
     };
 
     /**
@@ -330,17 +336,17 @@ private:
         /** Required number of protocol/ordinary members. */
         uint32_t simExpected_;
         /** Normal results accepted for the current phase or round. */
-        std::vector<SimRadioSwitchResult> simAccepted_;
+        std::vector<SimRadioSwitchResult> simAccepted_ {};
         /** Late recovery results accepted after quarantine. */
-        std::vector<SimRadioSwitchResult> simRecovered_;
-        /** Native member IDs admitted to the group. */
-        std::set<int32_t> simAdmittedMembers_;
-        /** Member slots with accepted normal completion. */
-        std::set<int32_t> simAcceptedMembers_;
+        std::vector<SimRadioSwitchResult> simRecovered_ {};
+        /** Routes of the members admitted to the current phase. */
+        std::set<SimSlotId> simAdmittedMembers_ {};
+        /** Routes of the members whose normal completion was accepted in the current phase. */
+        std::set<SimSlotId> simAcceptedMembers_ {};
         /** Tokens whose handoff may have crossed the platform boundary. */
-        std::set<uint64_t> simSubmittedTransmissions_;
+        std::set<uint64_t> simSubmittedTransmissions_ {};
         /** Tokens whose quarantined effects were individually recovered. */
-        std::set<uint64_t> simRecoveredTransmissions_;
+        std::set<uint64_t> simRecoveredTransmissions_ {};
         /** Normal completion is prohibited until recovery evidence closes the group. */
         bool simQuarantined_ {false};
         /** At least one group member crossed the submit boundary. */
@@ -368,7 +374,7 @@ private:
         /** Immutable request snapshot retained for result correlation. */
         SimRadioSwitchRequest simRequest_;
         /** Platform serial returned after handoff; absent while unknown or pending. */
-        std::optional<int32_t> simTransportSerial_;
+        std::optional<int32_t> simTransportSerial_ {};
         /** The business qualification permit ran successfully at irreversible send admission. */
         bool simSendPermitted_ {false};
         /** Legacy UPDATE error retained until its NOTIFY result arrives. */
@@ -381,12 +387,16 @@ private:
      * @brief Buffers a callback that re-enters before SubmitPrimaryRadio returns.
      */
     struct BufferedSubmissionEvidence {
-        /** First device result used for that token/result key. */
+        /** First result for its token. Notifications and answers with another serial are kept separately. */
         SimRadioDeviceResult simFirst_;
-        /** Runtime ordering value used to preserve callback arrival order. */
-        uint64_t simOrder_;
-        /** True when repeated evidence for the same key differs materially. */
+        /** True when the same result was repeated with different evidence; neither version is trusted then. */
         bool simConflict_ {false};
+    };
+
+    /** @brief Answer to a request for a transmission: a token, or the disposition of the rejected request. */
+    struct TransmissionAdmission {
+        std::optional<uint64_t> simToken_ {};
+        SimRadioSubmitDisposition simRejection_ {SimRadioSubmitDisposition::HandoffUnknown};
     };
 
     /**
@@ -456,13 +466,6 @@ private:
     static bool SameGroup(const SimRadioSwitchRequest &left, const SimRadioSwitchRequest &right);
 
     /**
-     * @brief Compares the optional Binding snapshot carried by a request and result.
-     * @param[in] request Original request snapshot.
-     * @param[in] result Returned result snapshot.
-     * @return True when both are absent or all subscription, slot, and revision fields match.
-     */
-
-    /**
      * @brief Correlates a device result with the original command and notification role.
      * @param[in] request Original request associated with the transport token.
      * @param[in] result Candidate radio result.
@@ -478,41 +481,94 @@ private:
      */
     std::optional<int32_t> CloseUpdateAssociations(const SimStepRef &owner);
 
+    // Sending a command. Each of these functions requires simRuntimeMutex_, except PermitSend, which takes it.
+
+    /**
+     * @brief Checks the runtime and the request before anything is reserved.
+     * @param[in] request Command to submit.
+     * @param[in] qualify Business gate of the command; it is only checked for presence here.
+     * @param[in] group Group that already serves this round, or null.
+     */
+    bool CanSubmit(const SimRadioSwitchRequest &request, const SimRadioSendQualification &qualify,
+        const Group *group) const;
+    /** @brief Acquires the complete resource set for a new command or round; returns null when it is not available. */
+    Group *OpenGroup(const SimRadioSwitchRequest &request);
+    /** @brief Finds or opens the group of a command and registers its transmission under a new token. */
+    TransmissionAdmission AdmitTransmission(const SimRadioSwitchRequest &request,
+        const SimRadioSendQualification &qualify);
+    /**
+     * @brief Decides at the last moment before the irreversible send whether the command may still leave.
+     * @param[in] token Transmission that the platform is about to send.
+     * @param[in] stillAccepting Stop check of the Owner.
+     * @return True at most once for each token.
+     */
+    bool PermitSend(uint64_t token, const SimRadioSendPermit &stillAccepting);
+    /**
+     * @brief Classifies the return of the platform submit call and replays results that arrived before it.
+     * @param[in] token Transmission of the call.
+     * @param[in] handoff What the platform reported about the handoff.
+     * @param[in,out] deliveries Receives the Owner deliveries of the replayed results.
+     * @return ConfirmedNotSent only when no member of the group can have reached the modem.
+     */
+    SimRadioSubmitDisposition SettleHandoff(uint64_t token, const SimRadioSubmitResult &handoff,
+        std::vector<OwnerDelivery> &deliveries);
+    /** @brief Records that a command may have reached the modem; returns whether the platform confirmed it. */
+    bool RecordHandoff(Group &group, uint64_t token, Transmission &transmission, const SimRadioSubmitResult &handoff);
+    /**
+     * @brief Removes early results with another transport serial and reports whether the command has any left.
+     * @param[in] token Transmission whose submit call has returned.
+     * @param[in] serial Transport serial of the command; without it no result can be excluded.
+     */
+    bool KeepOwnEarlyResults(uint64_t token, std::optional<int32_t> serial);
+    void DropEarlyResults(uint64_t token);
+    /** @brief Accepts the buffered results of a group in their arrival order, after its last submit call returned. */
+    void ReplayEarlyResults(Group &group, std::vector<OwnerDelivery> &deliveries);
+
+    // Accepting a result. Each of these functions requires simRuntimeMutex_.
+
     /**
      * @brief Accepts, buffers, reconciles, or quarantines a correlated Device result without calling Owner code.
      * @param[in] deviceResult Candidate token, result, serial, termination, state, and reuse evidence.
-     * @param[out] normal Ordered ordinary Owner deliveries accumulated by this call.
-     * @param[out] late Ordered recovery/late deliveries accumulated by this call.
+     * @param[in,out] deliveries Receives the Owner deliveries in order; the caller sends them after unlocking.
      * @return True when the Device result was accepted for its original responsibility.
-     * @pre simRuntimeMutex_ is held; the caller delivers outputs only after unlocking.
      */
-    bool AcceptDeviceResultLocked(const SimRadioDeviceResult &deviceResult, std::vector<SimRadioSwitchResult> &normal,
-        std::vector<SimRadioSwitchResult> &late);
-
+    bool AcceptDeviceResultLocked(const SimRadioDeviceResult &deviceResult, std::vector<OwnerDelivery> &deliveries);
+    /** @brief Counts a result that does not belong to any open command; always returns false. */
+    bool RejectStaleResult();
+    /** @brief Keeps a result that arrived before its submit call returned. */
+    bool BufferEarlyResult(const SimRadioSwitchRequest &request, const Group *group,
+        const SimRadioDeviceResult &deviceResult);
+    /** @brief Stores the error answer to UPDATE, which the modem sends besides the notification. */
+    bool AcceptUpdateErrorAck(Transmission &transmission, Group &group, const SimRadioSwitchResult &errorAck);
     /**
-     * @brief Converts normal and late Device results into one ordered Owner delivery sequence.
-     * @param[in] normal Results representing the Owner's current completion path.
-     * @param[in] late Results that reconcile an earlier unresolved or quarantined path.
-     * @param[in] sink Strong sink snapshot obtained while the result source was locked.
-     * @param[in] dispatch Strong dispatch snapshot obtained with the same source.
-     * @return The delivery acceptance result from DeliverOwnerResults.
+     * @brief Accepts a result for a quarantined group; it needs a verified end and a fresh state.
+     * @param[in,out] group Quarantined group, removed when this result proves the end of all its commands.
+     * @param[in] request Original command.
+     * @param[in] deviceResult Result with its evidence.
+     * @param[in,out] deliveries Receives the results as late evidence.
      */
-    bool DeliverDeviceResults(const std::vector<SimRadioSwitchResult> &normal,
-        const std::vector<SimRadioSwitchResult> &late, const std::shared_ptr<SimRadioResultSink> &sink,
-        const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
+    bool AcceptRecoveredResult(Group &group, const SimRadioSwitchRequest &request,
+        const SimRadioDeviceResult &deviceResult, std::vector<OwnerDelivery> &deliveries);
+    /** @brief Reports whether every modem proved that CHECK, the only phase so far, had no effect. */
+    static bool ProvesCheckChangedNothing(const Group &group, const SimRadioSwitchRequest &request);
+    /** @brief Accepts a normal result, or quarantines the group when the result does not prove the command's end. */
+    bool AcceptCommandResult(Group &group, const SimRadioSwitchRequest &request,
+        const SimRadioDeviceResult &deviceResult, std::vector<OwnerDelivery> &deliveries);
+    /** @brief Ends a phase that all members have answered, and returns the lease after the last one. */
+    bool CompletePhase(Group &group, const SimRadioSwitchRequest &request, std::vector<OwnerDelivery> &deliveries);
+    /** @brief Removes a recovered group together with its transmissions. */
+    void EraseGroup(uint64_t fence);
 
     /**
      * @brief Posts Owner callbacks while retaining every unposted or uncertain delivery responsibility.
      * @param[in] deliveries Ordered normal, late, or whole-round values to deliver.
-     * @param[in] sink Strong sink captured by each queued task.
-     * @param[in] dispatch Strong dispatcher used to post tasks and later audit quiescence.
+     * @param[in] frame Active frame with the sink that each queued task captures and the dispatcher that posts it.
      * @return True when delivery was accepted or safely retained; false for an
      *         unavailable dispatcher or uncertain queue transition requiring replay.
      * @note QueueStateUnknown keeps the receipt that may already be executing and
      *       retains only later items as pending; neither path captures a raw pointer.
      */
-    bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries,
-        const std::shared_ptr<SimRadioResultSink> &sink, const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
+    bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries, const OwnerDeliveryFrame &frame);
 
     /**
      * @brief Retires executed receipts and checks local Owner-delivery state.
@@ -520,6 +576,8 @@ private:
      * @pre simRuntimeMutex_ is held.
      */
     bool LocalOwnerCallbacksDrained() const;
+    /** @return True when no command holds or has lost any of the resources that a Primary command needs. */
+    bool PrimaryResourcesAvailable() const;
 
     /**
      * @brief Audits external Owner quiescence without holding the runtime lock across dispatch.
@@ -557,8 +615,6 @@ private:
     bool simIsStopping_ {false};
     /** Next runtime-local opaque token; exhaustion rejects handoff without wrapping. */
     uint64_t simNextRadioTransportToken_ {1};
-    /** Next callback ordering value used only while Submit is racing with early evidence. */
-    uint64_t simNextBufferedOrder_ {1};
     /** Count of handoffs classified as having reached submission. */
     size_t simSubmittedCommands_ {0};
     /** Count of stale, conflicting, duplicate, or otherwise invalid device results. */
@@ -569,10 +625,8 @@ private:
     std::map<uint64_t, Transmission> simTransmissions_;
     /** Tokens whose platform Submit call has not yet returned. */
     std::set<uint64_t> simSubmittingTransmissions_;
-    /** Buffered identity: transport token, notification role, and completion serial when applicable. */
-    using BufferedKey = std::tuple<uint64_t, bool, std::optional<int32_t>>;
-    /** Early or reentrant results buffered while a token's Submit call is unresolved. */
-    std::map<BufferedKey, BufferedSubmissionEvidence> simPendingSubmissionResults_;
+    /** Early or reentrant results in arrival order, buffered while a token's Submit call is unresolved. */
+    std::vector<BufferedSubmissionEvidence> simPendingSubmissionResults_;
     /** Deliveries retained because no sink/dispatcher or no confirmed queue state exists. */
     std::vector<OwnerDelivery> simPendingOwnerDeliveries_;
     /** Shared receipts retained by runtime until posted tasks publish delivery. */

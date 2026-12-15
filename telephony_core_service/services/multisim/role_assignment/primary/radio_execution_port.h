@@ -101,11 +101,13 @@ struct SimRadioSwitchRequest {
     std::optional<SimRadioProtocolMember> simMember_ {};
     std::optional<SimRadioProtocolPayload> simPayload_ {};
     std::vector<SimRadioProtocolMember> simRoundMembers_ {};
+
+    bool UsesThreePhaseProtocol() const { return simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol; }
 };
 /**
  * @brief Result returned for one correlated Primary Radio step/member.
  *
- * For protocol phase 2, UPDATE is delivered as a notification and its
+ * The result of UPDATE is delivered as a notification and its
  * compatibility result can be attached to the result. Effect knowledge,
  * recovery verification, and the completed CHECK reference are independent facts.
  */
