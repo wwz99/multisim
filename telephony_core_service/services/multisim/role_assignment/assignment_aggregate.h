@@ -115,12 +115,6 @@ public:
     /** @brief Reads the slot part of the last accepted Data projection, if any. */
     std::optional<SimSlotId> ReadLastData() const
     { return simLastDataSelection_ ? std::make_optional(simLastDataSelection_->first) : std::nullopt; }
-    /** @brief Reads a copy of one domain transition, if present. */
-    std::optional<SimAssignmentTransition> ReadTransition(const SimRadioDomainId &domain) const
-    {
-        const auto found = simTransitions_.find(domain);
-        return found == simTransitions_.end() ? std::nullopt : std::make_optional(found->second);
-    }
     /** @brief Reads the assignment revision incremented by accepted projections/transitions. */
     uint64_t Revision() const { return simAssignmentRevision_; }
 private:

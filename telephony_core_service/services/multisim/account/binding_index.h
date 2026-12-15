@@ -121,8 +121,6 @@ public:
      * @return False when it is no longer current or the revision counter is exhausted.
      */
     bool RemoveBinding(const SimBindingRef &expected);
-    /** @brief Returns a copy of every slot entry in slot order. */
-    std::vector<SimSlotRuntimeEntry> ReadRuntimeSlots() const;
 private:
     /** @brief Borrowed catalog whose lifetime covers this index. */
     const SimSlotCatalog &simSlotCatalog_;

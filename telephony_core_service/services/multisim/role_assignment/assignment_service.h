@@ -239,8 +239,6 @@ public:
      * @return True when the operation matched and the evidence was accepted for retry/settlement.
      */
     bool ReconcileTrackedParameter(const SimTrackedParameterOperation &operation);
-    /** @brief Placeholder hook; the current implementation intentionally does not retry. */
-    void RetryPrimaryAfterReconciliation(SimRequestId request);
     /** @brief Returns the accepted legacy-observable assignment projection. */
     SimAssignmentView ReadLegacyAssignment() const;
     /**

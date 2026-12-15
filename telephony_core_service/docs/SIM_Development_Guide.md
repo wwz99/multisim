@@ -218,7 +218,7 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | 位置 | 允许 | 禁止 |
 | --- | --- | --- |
 | `exports/sim_service_module.h`、`sim_service_module.cpp` | 私有接口声明及一行转发 | 业务判断、缓存、第二对象图 |
-| `SimModule`（`sim_module.h`、`sim_module_factory.cpp`） | 创建与注入 Owner；`AdmitModuleCall`/`AdmitPrimaryCall` 准入、调用租约、Stop/Drain；把 Card/Topology 查询以谓词或端口传给兼容层 | 资格判断、状态转换、角色选择、持久化顺序、失败补偿 |
+| `SimModule`（`sim_module.h`、`sim_module_factory.cpp`） | 创建与注入 Owner；调用准入（见[准入方式](#module-admission)）、调用租约、Stop/Drain；把 Card/Topology 查询以谓词或端口传给兼容层 | 资格判断、状态转换、角色选择、持久化顺序、失败补偿 |
 | `SimLegacyFacade`（`infrastructure/compatibility/api/`） | 按 Legacy 顺序做权限、参数、卡/Binding 前置检查及错误码映射，经 `role_assignment/legacy_entry.h`、`account/legacy_entry.h` 的转发函数交给 Owner | 保存业务状态、重试或调度 |
 | 业务 Owner（`account/`、`role_assignment/`、`card/`、`device/`） | 业务规则、唯一写权、Request/Completion、设备提交和回执 | 依赖 Assembly 或其他 Owner 的具体实现 |
 | Manager 适配器 | 当前只有 Linux Host 版本 `test/cases/internal/replacement/target_ims_replacement_host.cpp` 的 `TargetImsManager`，逐方法转发到 `SimServiceModule` | 业务判断；正式生产适配器尚未建设，归产品集成任务 |
@@ -231,7 +231,7 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | Legacy 入口 | `frameworks/native/src/core_manager_inner.cpp` 的 `CoreManagerInner::QueryImsSwitch` → `SimManager::QueryImsSwitch` | `CoreManagerInner::SetDefaultVoiceSlotId` 等 → `SimManager` → `MultiSimController` | `CoreServiceSim::SetPrimarySlotId` → `SimManager::SetPrimarySlotId` → `MultiSimController::SetPrimarySlotId` |
 | Target Owner | Account：`SimTopologyService` | Role Assignment：`SimAssignmentService::SetDefaultRole` | Role Assignment：`SimAssignmentService::StartPrimarySwitch`；Device：`SimResourceRadioRuntime::SwitchPrimaryRadio` |
 | SO 私有接口 | `SimServiceModule::QueryImsSwitch` | `SimServiceModule::SetManagerDefaultRole` | `SimServiceModule::SetManualManagerPrimarySlotId` |
-| `SimModule` | `QueryImsSwitch`：`AdmitModuleCall` 后委托 `SimLegacyFacade::QueryImsSwitch` | `SetManagerDefaultRole`：准入和端口可用性检查后委托 `SimLegacyFacade::SetManagerDefaultRole` | `SetManualManagerPrimarySlotId` → `RunPrimarySlotSwitch`：`AdmitPrimaryCall`（单帧、手动优先、Stop）后委托 `SimLegacyFacade::SetPrimarySlotId` |
+| `SimModule` | `QueryImsSwitch`：`AdmitLegacyEntry` 后委托 `SimLegacyFacade::QueryImsSwitch` | `SetManagerDefaultRole`：准入和端口可用性检查后委托 `SimLegacyFacade::SetManagerDefaultRole` | `SetManualManagerPrimarySlotId` → `RunPrimarySlotSwitch`：`AdmitPrimaryCall`（单帧、手动优先、Stop）后委托 `SimLegacyFacade::SetPrimarySlotId` |
 | Factory | 不改 | 不改 | 只有新增 Owner 或端口时在 `CreateCoreSimModule` 注入 |
 | Request/Completion | 不需要 | `SimLegacyCompletion::RetainRoleWaiter` + `SimSynchronousCompletionRoute` | `SimRuntimeOperationStore` 的 request/step/attempt；`SimResourceBarrier` 资源准入；结果经 `AcceptRadioStep` 回到原请求 |
 | 测试 | Target：`AF2ImsPreference.*`；真实入口：`ImsReplacement.QueryThroughCoreManagerInner` | `DefaultRoleReplacement.*` | `PrimaryReplacement.*ThroughCore`；对象图：`sim_module_integration_test.cpp` 的 `AF2Primary.*` |
@@ -239,6 +239,24 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 | 需定向评审的公共文件 | 新增 SO 方法时的 `exports/sim_service_module.h` | 同左；`role_assignment/legacy_entry.h` 新转发函数 | 同左；`AdmitPrimaryCall` 准入顺序 |
 
 Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复用 `SimLoadSession` 和 `SimCardCommandTransport`，不新增 SO 入口，按“新增内部业务能力”处理。
+
+<a id="module-admission"></a>
+
+### `SimModule` 方法的准入方式
+
+每个方法先取得调用租约，再委托 Owner 或兼容层。取不到租约就返回拒绝结果，不再做别的事。按调用的性质选择准入函数，不要在方法里重写端口判断：
+
+| 调用性质 | 准入函数 | 未准入时的结果 |
+| --- | --- | --- |
+| 带错误码的 Legacy/Manager 入口 | `AdmitLegacyEntry` | `LegacyEntryUnavailable()` |
+| 新的 EF 加载、刷新和读取 | `AdmitEfEntry` | 空值或 `false` |
+| 其他新请求和观察 | `AdmitModuleCall(NEW_REQUEST)` | 空值或 `false` |
+| 卡命令的回执 | `AcceptCardEvidence`（同时核对请求 Owner） | `false` |
+| 等待 Modem 的 Primary 回执、超时和投递 | `AdmitRadioCompletion` | `false` |
+| 其他原操作的回执和对账，Stop 之后仍须能进入 | `AdmitModuleCall(EXISTING_OPERATION_COMPLETION)` | `false` |
+| 启动 Primary 切换或对账其参数 | `AdmitPrimaryCall`，同一时刻只有一个 | 带错误码的入口用 `LegacyEntryUnavailable()`，其余为空值或 `false` |
+
+调用者、权限和槽位的检查放在 `SimLegacyFacade`：先 `CheckCaller`，有回调的入口用 `CheckCallbackEntry`。
 
 ### 实施步骤
 
@@ -297,6 +315,7 @@ C1 的 FINISHED 由 Assignment 发起异步物理槽读取。状态仅写 Card �
 | 激活容量准入 | `device/resource/activation_capacity_admission.h`、`device/resource/resource_barrier.h` | 按主机能力声明的计数池原子准入激活；`Evaluate` 只读不预留；预留经 MarkCapacitySent/SettleCapacity/CancelCapacityNotSent 结算。见[目标架构 §12.3.1](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity) |
 | 槽合法性 | `infrastructure/assembly/slot_catalog.h` 的 `Find` | 槽值合法只看目录成员；配置度量只用 `IsLegacySingleSlotConfiguration` 表达单槽模式，不给槽值划界 |
 | 设备运行与回执 | `device/resource/resource_radio_runtime.*` | 接纳设备结果和排空责任，不持有角色或账户事实 |
+| 存储镜像保护 | `infrastructure/sim_identity.h` 的 `SimStoreImageFloor` | 异步读回的存储镜像可能早于内存中已写入的值。写入后 `AcceptWrite`，读回前用 `CoveredBy` 判断能否覆盖。账户字段和角色投影共用这一规则 |
 | 卡应用会话 | `card/state/session_registry.*` | 管理有效 Card Session 代次 |
 | EF/Records 加载 | `card/records/load_session.*` | 管理一次卡文件加载轮次 |
 | Store 访问 | `account/account_store.h`、`role_assignment/assignment_store.h` | 只暴露各 Owner 的持久化端口 |

@@ -133,14 +133,4 @@ bool SimBindingIndex::RemoveBinding(const SimBindingRef &expected)
     entry.simAcceptedBinding_.reset();
     return true;
 }
-
-std::vector<SimSlotRuntimeEntry> SimBindingIndex::ReadRuntimeSlots() const
-{
-    std::vector<SimSlotRuntimeEntry> result;
-    for (const auto &[slot, entry] : simSlots_) {
-        (void)slot;
-        result.push_back(entry);
-    }
-    return result;
-}
 } // namespace OHOS::Telephony::MultiSim

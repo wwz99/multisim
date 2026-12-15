@@ -2424,8 +2424,6 @@ void SimAssignmentService::FinishPrimaryWithNoDeviceEffect(const SimStepRef &ste
     EndFailedPrimaryRequest(step.simRequest_, pending->Domain(), SimTransitionPhase::NeedsReconciliation);
 }
 
-void SimAssignmentService::RetryPrimaryAfterReconciliation(SimRequestId)
-{}
 SimLegacyActivationWaitResult SimAssignmentService::WaitForLegacyPrimaryBeforeActivation(SimSlotId)
 { return {false, true}; }
 std::optional<SimActivationConflictLease> SimAssignmentService::AdmitActivationBeforeDevice(

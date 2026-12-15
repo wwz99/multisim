@@ -228,8 +228,6 @@ struct SimRadioOwnerTaskPost {
     SimRadioOwnerTaskDisposition simDisposition_;
     /** @brief Returns true only for proven queue admission. */
     bool ConfirmedQueued() const { return simDisposition_ == SimRadioOwnerTaskDisposition::Queued; }
-    /** @brief Returns true unless the operation is proven not to have queued. */
-    bool MayHaveQueued() const { return simDisposition_ != SimRadioOwnerTaskDisposition::ConfirmedNotQueued; }
 };
 /** @brief Thread/queue boundary owned by the Radio implementation. */
 class SimRadioOwnerDispatchPort {
