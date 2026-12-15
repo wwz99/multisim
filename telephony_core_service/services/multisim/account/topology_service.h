@@ -54,11 +54,6 @@ struct SimReloadResult {
     SimAccountReloadResult simAccounts_ {};
     SimRoleReloadDisposition simRoles_ {SimRoleReloadDisposition::Rejected};
 };
-/** @brief Account-local conflict token; it is not a database lock. */
-struct SimAccountFieldReservation {
-    uint64_t simToken_;
-    SimSubscriptionId simSubscription_;
-};
 /**
  * @brief Owns Account discovery, binding, reload, metadata, and activation facts.
  *
@@ -313,17 +308,41 @@ public:
     /** @brief Reserved route hook for @p parent/@p target; currently admits no route. */
     std::optional<SimRequestId> BeginRouteMapping(const SimStepRef &parent, SimSlotTarget target) override;
 private:
+    /** @brief Reserves the ICCID of an observation; returns null when the discovery may not start. */
+    std::optional<SimDiscoveryStoreTicket> AdmitDiscovery(const SimCardDiscoveryObservation &observation);
+    /** @brief Checks that the stored row, if any, belongs to the observed card and can be bound to its slot. */
+    bool AcceptDiscoveryMatch(const SimDiscoveryStoreTicket &ticket, const SimAccountIdentityMatch &matched);
+    /** @brief Records the plan and allows its only write, unless the card or the service state has changed. */
+    bool GrantDiscoveryWrite(const SimDiscoveryStoreTicket &ticket, const SimAccountDiscoveryWritePlan &plan,
+        const std::optional<SimAccountStorageRow> &existing);
     /** @brief Continues storage/evidence acceptance and dispatches finalization. */
     SimDiscoveryAcceptance ContinueDiscovery(SimDiscoveryCallRef call,
         const std::optional<SimAccountDiscoveryStoreResult> &result);
+    /** @return False when an owner did not accept the row yet; the discovery is then retained for a retry. */
+    bool PublishDiscoveredAccount(SimDiscoveryCallRef call, SimDiscoveryAcceptance &acceptance);
     /** @brief Settles the exact original Role Assignment reservation. */
     bool FinalizeDiscovery(SimDiscoveryCallRef call);
     /** @brief Marks an executing discovery as returned to a waiting phase. */
     void MarkDiscoveryReturned(SimDiscoveryCallRef call);
     /** @brief Finishes a discovery whose write is known not sent or not attempted. */
     void FinishWithoutWrite(SimDiscoveryCallRef call);
+
+    /** @brief Legacy addresses name, number and IMS preference by slot, and the label by ICCID. */
     using MetadataTarget = std::variant<SimSlotTarget, std::string>;
-    using MetadataValue = std::variant<std::u16string, int32_t>;
+    /** @brief New value of one field: name and number are text, label and IMS preference are integers. */
+    struct MetadataValue {
+        SimAccountMetadataField simField_;
+        std::u16string simText_;
+        int32_t simInteger_;
+        static MetadataValue Text(SimAccountMetadataField field, const std::u16string &text)
+        { return {field, text, 0}; }
+        static MetadataValue Integer(SimAccountMetadataField field, int32_t integer) { return {field, {}, integer}; }
+    };
+    /** @brief Account that a metadata write starts from, and its binding when the write addresses a slot. */
+    struct MetadataAccount {
+        SimAccountRecord simAccount_;
+        std::optional<SimBindingRef> simBinding_;
+    };
     /** @brief Result of one metadata storage call and its Account cache acceptances. */
     struct MetadataWriteResult {
         SimAccountMetadataResult simAcceptance_;
@@ -333,9 +352,19 @@ private:
         int32_t RawResult() const { return simOutcome_.simCallFinished_ ? simOutcome_.simLegacyResult_ : -1; }
     };
     /** @brief Runs metadata conflict checks, external write, and original-result acceptance. */
-    MetadataWriteResult UpdateMetadata(SimAccountMetadataField field, const MetadataTarget &target,
-        const MetadataValue &value, const SimCompletionPlan &completion,
-        const SimNumberExecutionTarget *number = nullptr, std::optional<SimStepRef> parent = std::nullopt);
+    MetadataWriteResult UpdateMetadata(const MetadataTarget &target, const MetadataValue &value,
+        const SimCompletionPlan &completion, const SimNumberExecutionTarget *number = nullptr,
+        std::optional<SimStepRef> parent = std::nullopt);
+    std::optional<MetadataAccount> FindMetadataAccount(const MetadataTarget &target) const;
+    /** @brief Registers the write as pending; returns null when it overlaps another write to the same account. */
+    std::optional<SimAccountMetadataOperation> BeginMetadataWrite(const SimAccountRecord &account,
+        SimAccountMetadataField field, const SimCompletionPlan &completion, std::optional<SimStepRef> parent);
+    /** @brief Calls the store. The commit lock must not be held. */
+    SimAccountMetadataOutcome StoreMetadata(const SimAccountMetadataOperation &operation,
+        const SimAccountRecord &account, const MetadataValue &value);
+    /** @brief Ends the request. A write with an unknown effect stays pending until ReconcileMetadata settles it. */
+    MetadataWriteResult SettleMetadataWrite(const SimAccountMetadataOperation &operation,
+        const MetadataAccount &target, const MetadataValue &value, const SimAccountMetadataOutcome &outcome);
     /** @brief Runs the common tracked number metadata write. */
     SimNumberAcceptance WriteNumber(const SimNumberExecutionTarget &target, const std::u16string &number,
         std::optional<SimStepRef> parent);
@@ -345,16 +374,28 @@ private:
     /** @brief Revalidates every identity and number revision in the original target. */
     bool StillMatchesNumberTarget(const SimNumberExecutionTarget &target) const;
     /** @brief Applies an accepted metadata write to still-matching account projections. */
-    MetadataWriteResult AcceptMetadata(const SimAccountRecord &original,
-        const std::optional<SimBindingRef> &binding, SimAccountMetadataField field, const MetadataValue &value,
-        std::optional<SimStorePosition> position);
-    /** @brief Reports whether pending metadata or discovery conflicts on the ICCID. */
-    bool MetadataConflictsWithDiscovery(const std::string &iccid) const;
+    MetadataWriteResult AcceptMetadata(const MetadataAccount &target, const MetadataValue &value,
+        const SimAccountMetadataOutcome &outcome);
+    /** @return False when the field was written by someone else since @p expected was read. */
+    bool AcceptMetadataInView(SimSubscriptionId subscription, SimAccountReadView view,
+        const SimAccountFieldRevisions &expected, const MetadataValue &value, std::optional<SimStorePosition> position);
+    /** @brief Reports a pending metadata write to the field, or to any field if the store writes whole rows. */
+    bool HasPendingMetadata(SimSubscriptionId subscription, SimAccountMetadataField field) const;
+    /** @brief Reports a pending discovery that may write the field. */
+    bool HasPendingDiscoveryWrite(const std::string &iccid, SimAccountMetadataField field) const;
     /** @brief Retained evidence and whether it may be reconciled later. */
     struct PendingMetadata {
         SimAccountMetadataEvidence simEvidence_;
         bool simReconcilable_ {false};
     };
+
+    /** @brief Checks that a load answers exactly this request and that its rows can replace the view. */
+    bool IsCompleteLoad(const SimReloadRequest &request, const SimAccountLoadResult &loaded) const;
+    /** @brief Packs the role columns of a complete load; null when they do not match its account rows. */
+    std::shared_ptr<SimRoleReloadDelivery> MakeRoleDelivery(const SimReloadRequest &request,
+        const SimAccountLoadResult &loaded) const;
+    /** @brief Lists the fields that a reload must not overwrite, because their store write is still in progress. */
+    std::vector<SimAccountReloadPending> PendingReloadFields() const;
     /** @brief Revokes reload deliveries that have not been accepted yet. */
     void RevokeReloadRoles();
     /** @brief Maps a metadata field to its reload bit. */
@@ -394,6 +435,13 @@ private:
         std::optional<SimInitialRoleFinalizationEvidence> simFinalization_ {};
         std::optional<SimBindingRef> simPublished_ {};
         std::optional<SimStorePosition> simPosition_ {};
+
+        /** @brief Adds column evidence of the original write; contradictory evidence makes the discovery ambiguous. */
+        void MergeEvidence(const SimAccountDiscoveryStoreResult &result);
+        /** @return True when the call has returned, every planned column is stored and the identity is known. */
+        bool ProvesApplied() const;
+        /** @return True when the call has returned and no planned column is stored. */
+        bool ProvesNotApplied() const;
     };
     /** @brief Builds a value receipt from one pending discovery. */
     static DiscoveryReceipt MakeDiscoveryReceipt(SimDiscoveryCallRef call, const PendingDiscovery &pending);
