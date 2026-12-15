@@ -29,10 +29,15 @@ bool SimCardObservationRuntime::AcceptApplication(const SimSessionRef &session)
         return true;
     }
     if (const auto previous = simSessionRegistry_.Current(application)) {
-        simResultSink_.AcceptCardSessionInvalidation({*previous, ++simSequence_});
-        simSessionRegistry_.InvalidateForVerifiedReplacement(*previous);
+        EndSession(*previous);
     }
     return simSessionRegistry_.PublishApplicationSession(session);
+}
+
+void SimCardObservationRuntime::EndSession(const SimSessionRef &session)
+{
+    simResultSink_.AcceptCardSessionInvalidation({session, ++simSequence_});
+    simSessionRegistry_.InvalidateForVerifiedReplacement(session);
 }
 
 std::optional<SimSessionRef> SimCardObservationRuntime::ObserveCardApplication(
@@ -190,8 +195,7 @@ std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> SimCardObservatio
         }
         const auto accepted = simSessionRegistry_.ObservePhysicalCard(slot, sequence, raw, type, source);
         if (accepted && source && raw == SimPhysicalIccStatus::Absent) {
-            simResultSink_.AcceptCardSessionInvalidation({*source, ++simSequence_});
-            simSessionRegistry_.InvalidateForVerifiedReplacement(*source);
+            EndSession(*source);
         }
     };
 }
@@ -218,8 +222,7 @@ bool SimCardObservationRuntime::InvalidateVerifiedCard(const SimSessionRef &sess
     if (!simSessionRegistry_.StillCurrent(session) || simSequence_ == std::numeric_limits<uint64_t>::max()) {
         return false;
     }
-    simResultSink_.AcceptCardSessionInvalidation({session, ++simSequence_});
-    simSessionRegistry_.InvalidateForVerifiedReplacement(session);
+    EndSession(session);
     return true;
 }
 } // namespace OHOS::Telephony::MultiSim

@@ -161,13 +161,26 @@ private:
     static Key ApplicationKey(const SimSessionRef &session, SimEfField field);
     /** @brief Checks the token against the scope's current session, member, and generation. */
     bool IsCurrentLoad(const Scope &scope, const SimLoadToken &token) const;
+    /** What stays the same for both commands of one EF read. */
+    struct EfRead {
+        SimLoadToken simToken_;
+        SimEfField simField_;
+        SimCardCommandKind simKind_;
+        SimEfIoRoute simRoute_;
+    };
     /** @brief Submits one GET_RESPONSE or READ_BINARY phase and retains phase continuity. */
-    void Submit(const SimStepRef &step, const SimLoadToken &token, SimEfField field, SimCardCommandKind kind,
-        const SimEfIoRoute &route, SimEfIoCommand::Code code, uint16_t requestedBytes);
+    void Submit(const SimStepRef &step, const EfRead &read, SimEfIoCommand::Code code, uint16_t requestedBytes);
+    /**
+     * @brief Handles the result of one phase: sends READ_BINARY after GET_RESPONSE, or accepts the data.
+     * @return True when READ_BINARY continues the request; otherwise the caller closes it.
+     */
+    bool ContinueRead(const SimStepRef &step, const EfRead &read, const SimEfIoCommand &command,
+        const SimCardCommandEvidence &evidence, const SimCardCommandDelivery &delivery);
     /** @brief Decodes and conditionally accepts the terminal raw read for its original token. */
     void AcceptRead(const SimLoadToken &token, SimEfField field, const std::optional<std::string> &raw);
     /** @brief Reads one accepted record alternative under the current-application commit domain. */
     std::optional<Record> Read(const SimSessionRef &session, SimEfField field);
+    std::optional<std::string> ReadText(const SimSessionRef &session, SimEfField field);
 
     SimCardObservationRuntime &simCardObservationRuntime_;
     SimCardCommandTransport &simCommandTransport_;

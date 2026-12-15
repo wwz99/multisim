@@ -130,6 +130,8 @@ public:
 private:
     /** @brief Accepts or replaces a validated physical card application session. */
     bool AcceptApplication(const SimSessionRef &session);
+    /** @brief Tells Account first that a card is gone, and then ends its session. Uses one sequence number. */
+    void EndSession(const SimSessionRef &session);
     const SimSlotCatalog &simSlotCatalog_;
     SimSessionRegistry &simSessionRegistry_;
     SimCardObservationSink &simResultSink_;

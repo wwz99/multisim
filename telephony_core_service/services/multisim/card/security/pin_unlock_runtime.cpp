@@ -17,8 +17,7 @@ SimPinUnlockRuntime::SimPinUnlockRuntime(SimCardObservationRuntime &card, SimCar
 void SimPinUnlockRuntime::Unlock(SimSlotId slot, const std::u16string &pin, SimCompletionId callback)
 {
     // The handoff captures a borrowed `pin` only for the synchronous Submit call.
-    UnlockCard(slot, callback, SimCardCommandKind::UnlockPin, SimPinCredentialKind::PinEnable, pin,
-        [&](const SimCardCommandTicket &ticket) {
+    UnlockCard(slot, callback, SimCardCommandKind::UnlockPin, pin, [&](const SimCardCommandTicket &ticket) {
         return simCardIoPort_.SubmitUnlockPin(ticket, pin);
     });
 }
@@ -28,36 +27,27 @@ void SimPinUnlockRuntime::UnlockPuk(
 {
     // PUK and replacement PIN are captured only until the handoff copies/submits
     // the command; completion retains the replacement credential by value.
-    UnlockCard(slot, callback, SimCardCommandKind::UnlockPuk, SimPinCredentialKind::PinAlter, newPin,
-        [&](const SimCardCommandTicket &ticket) {
+    UnlockCard(slot, callback, SimCardCommandKind::UnlockPuk, newPin, [&](const SimCardCommandTicket &ticket) {
         return simCardIoPort_.SubmitUnlockPuk(ticket, puk, newPin);
     });
 }
 
 void SimPinUnlockRuntime::UnlockCard(SimSlotId slot, SimCompletionId callback, SimCardCommandKind kind,
-    SimPinCredentialKind credentialKind, const std::u16string &credential,
-    const SimCardCommandTransport::Handoff &handoff)
+    const std::u16string &credential, const SimCardCommandTransport::Handoff &handoff)
 {
     const auto route = simCardIoPort_.ResolvePinRoute(slot);
-    const auto *failure = std::get_if<SimPinRouteFailure>(&route);
-    if (failure) {
+    const auto *resolved = std::get_if<SimPinIoRoute>(&route);
+    if (!resolved) {
+        const auto *failure = std::get_if<SimPinRouteFailure>(&route);
+        const bool noCard = failure && *failure == SimPinRouteFailure::NoCard;
         simCompletionPort_.CompletePin(callback,
-            {*failure == SimPinRouteFailure::NoCard ? SimPinReplyStatus::NoCard : SimPinReplyStatus::Unavailable, 0});
-        return;
-    }
-    const auto *resolvedRoute = std::get_if<SimPinIoRoute>(&route);
-    if (!resolvedRoute) {
-        simCompletionPort_.CompletePin(callback, {SimPinReplyStatus::Unavailable, 0});
-        return;
-    }
-    const auto &resolved = *resolvedRoute;
-    if (!(resolved.simApplication_.simSlot_ == slot)) {
-        simCompletionPort_.CompletePin(callback, {SimPinReplyStatus::Unavailable, 0});
+            {noCard ? SimPinReplyStatus::NoCard : SimPinReplyStatus::Unavailable, 0});
         return;
     }
     // Resolve the current session only after the route has proved it belongs to
     // the requested slot. The route itself is not a fresh session authority.
-    const auto session = simCardObservationRuntime_.ReadCurrentApplication(resolved.simApplication_);
+    const auto session = resolved->simApplication_.simSlot_ == slot ?
+        simCardObservationRuntime_.ReadCurrentApplication(resolved->simApplication_) : std::nullopt;
     const auto step = session ?
         simCommandTransport_.BeginLocalRequest(*session, {SimCallbackCompletionRoute {callback}, false}) :
         std::nullopt;
@@ -65,42 +55,50 @@ void SimPinUnlockRuntime::UnlockCard(SimSlotId slot, SimCompletionId callback, S
         simCompletionPort_.CompletePin(callback, {SimPinReplyStatus::Unavailable, 0});
         return;
     }
-    simCommandTransport_.Submit({*step, *session, std::move(resolved.simResources_),
-                                    SimEffectRequirement::VerifyWriteEffect, {}, kind},
-        handoff,
-        {{},
-            [this, step = *step, session = *session, callback, credentialKind,
-                credential](const SimCardCommandEvidence &reply, const SimCardCommandDelivery &delivery) {
-                // The completion lambda retains credential and original session snapshots
-                // for exactly the transport-owned callback lifetime.
-                simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
-                if (!delivery.simIsInitialResultDelivery_) {
-                    return true;
-                }
-                SimPinReply result {SimPinReplyStatus::Failed, 0};
-                const auto *device = std::get_if<SimPinReply>(&reply.simResponse_);
-                if (device && device->simStatus_ == SimPinReplyStatus::TimedOut) {
-                    result.simStatus_ = SimPinReplyStatus::TimedOut;
-                } else if (delivery.simIsTransportSettled_ && device) {
-                    if (device->simStatus_ == SimPinReplyStatus::Unlocked &&
-                        delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
-                        // Accept state change and credential publication together only
-                        // for the original session that remains current and locked.
-                        if (const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session)) {
-                            result = *device;
-                            if (*changed) {
-                                simCompletionPort_.PublishPinStateChange(session);
-                                simCompletionPort_.PublishSuccessfulPinCredential(session, credentialKind, credential);
-                            }
-                        }
-                    } else if (device->simStatus_ == SimPinReplyStatus::Incorrect &&
-                        delivery.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied &&
-                        simCardObservationRuntime_.StillCurrent(session)) {
-                        result = *device;
-                    }
-                }
-                simCompletionPort_.CompletePin(callback, result);
-                return true;
-            }});
+    // The handler keeps the credential and the original session until the transport has settled the command.
+    const auto deliver = [this, step = *step, session = *session, callback, credential](
+        const SimCardCommandEvidence &evidence, const SimCardCommandDelivery &delivery) {
+        simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
+        if (delivery.simIsInitialResultDelivery_) {
+            simCompletionPort_.CompletePin(callback, AcceptReply(session, evidence, delivery, credential));
+        }
+    };
+    simCommandTransport_.Submit(
+        {*step, *session, resolved->simResources_, SimEffectRequirement::VerifyWriteEffect, {}, kind}, handoff,
+        {{}, deliver});
+}
+
+SimPinReply SimPinUnlockRuntime::AcceptReply(const SimSessionRef &session, const SimCardCommandEvidence &evidence,
+    const SimCardCommandDelivery &delivery, const std::u16string &credential)
+{
+    const SimPinReply failed {SimPinReplyStatus::Failed, 0};
+    const auto *reply = std::get_if<SimPinReply>(&evidence.simResponse_);
+    if (reply && reply->simStatus_ == SimPinReplyStatus::TimedOut) {
+        return {SimPinReplyStatus::TimedOut, 0};
+    }
+    if (!reply || !delivery.simIsTransportSettled_) {
+        return failed;
+    }
+    if (reply->simStatus_ == SimPinReplyStatus::Incorrect) {
+        const bool stillValid = delivery.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied &&
+            simCardObservationRuntime_.StillCurrent(session);
+        return stillValid ? *reply : failed;
+    }
+    if (reply->simStatus_ != SimPinReplyStatus::Unlocked ||
+        delivery.simEffect_ != SimEffectKnowledge::ConfirmedApplied) {
+        return failed;
+    }
+    // Only the card that received the credential can be unlocked by this reply.
+    const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session);
+    if (!changed) {
+        return failed;
+    }
+    if (*changed) {
+        const auto kind = evidence.simTicket_.simKind_ == SimCardCommandKind::UnlockPuk ?
+            SimPinCredentialKind::PinAlter : SimPinCredentialKind::PinEnable;
+        simCompletionPort_.PublishPinStateChange(session);
+        simCompletionPort_.PublishSuccessfulPinCredential(session, kind, credential);
+    }
+    return *reply;
 }
 } // namespace OHOS::Telephony::MultiSim

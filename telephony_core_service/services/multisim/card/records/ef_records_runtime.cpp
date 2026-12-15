@@ -148,7 +148,7 @@ std::optional<SimRequestId> SimEfRecordsRuntime::Load(const SimSessionRef &sessi
 
     std::optional<SimLoadToken> token;
     std::optional<SimStepRef> step;
-    if (!simCardObservationRuntime_.WithCurrentApplication(session, [&] {
+    const bool registered = simCardObservationRuntime_.WithCurrentApplication(session, [&] {
         // The scope token, local step, load member, and in-flight marker are
         // registered atomically with the current-session check.
         auto &scope = simScopes_.try_emplace(ApplicationKey(session, field), Scope {session}).first->second;
@@ -169,63 +169,63 @@ std::optional<SimRequestId> SimEfRecordsRuntime::Load(const SimSessionRef &sessi
             {token->simMember_, std::nullopt, true, SimLoadAccess::Read, SimLoadMemberState::Pending});
         scope.simInFlight_ = token;
         return true;
-    })) {
+    });
+    if (!registered) {
         return std::nullopt;
     }
 
     // GET_RESPONSE determines the transparent EF length before READ_BINARY is admitted.
-    Submit(*step, *token, field, registration->simCommand_, *route, SimEfIoCommand::Code::GetResponse,
+    Submit(*step, {*token, field, registration->simCommand_, *route}, SimEfIoCommand::Code::GetResponse,
         GET_RESPONSE_BYTES);
     return step->simRequest_;
 }
 
-void SimEfRecordsRuntime::Submit(const SimStepRef &step, const SimLoadToken &token, SimEfField field,
-    SimCardCommandKind kind, const SimEfIoRoute &route, SimEfIoCommand::Code code, uint16_t requestedBytes)
+void SimEfRecordsRuntime::Submit(const SimStepRef &step, const EfRead &read, SimEfIoCommand::Code code,
+    uint16_t requestedBytes)
 {
-    const SimEfIoCommand command {code, static_cast<uint16_t>(field), route.simPath_, requestedBytes};
-    simCommandTransport_.Submit({step, token.simSession_, route.simResources_, SimEffectRequirement::NoBusinessWrite,
-                                    [this, &token, field] {
-                                        // The scope predicate runs during synchronous submission. Its token is
-                                        // valid by reference for that interval and is copied by value only into
-                                        // the later completion lambda.
-                                        const auto found = simScopes_.find(ApplicationKey(token.simSession_, field));
-                                        return found != simScopes_.end() && IsCurrentLoad(found->second, token);
-                                    },
-                                    kind},
-        [&](const SimCardCommandTicket &ticket) { return simCardIoPort_.SubmitEfIo(ticket, route, command); },
-        {{},
-            [this, step, token, field, kind, route, code, requestedBytes](const SimCardCommandEvidence &evidence,
-                const SimCardCommandDelivery &delivery) {
-                // A second delivery closes the original operation but is not replayed as
-                // a new EF result.
-                if (!delivery.simIsInitialResultDelivery_) {
-                    simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
-                    return true;
-                }
-                const auto *raw = std::get_if<std::string>(&evidence.simResponse_);
-                const bool validResponse = delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied &&
-                    evidence.simLegacyWaitSucceeded_ && raw;
-                if (validResponse && code == SimEfIoCommand::Code::GetResponse) {
-                    const auto length = FileSize(*raw);
-                    const bool validLength = length && (field != SimEfField::Imsi || *length == IMSI_FILE_BYTES);
-                    const auto next = validLength ? simCommandTransport_.AdvanceLocalRequest(step) : std::nullopt;
-                    if (next) {
-                        // Preserve the same load token and route across the second protocol phase.
-                        Submit(*next, token, field, kind, route, SimEfIoCommand::Code::ReadBinary, *length);
-                        return true;
-                    }
-                }
+    const SimEfIoCommand command {code, static_cast<uint16_t>(read.simField_), read.simRoute_.simPath_,
+        requestedBytes};
+    const auto &session = read.simToken_.simSession_;
+    // The scope check and the handoff run during Submit and may borrow `read`. The handler runs later and copies it.
+    const auto stillWanted = [this, &read] {
+        const auto found = simScopes_.find(ApplicationKey(read.simToken_.simSession_, read.simField_));
+        return found != simScopes_.end() && IsCurrentLoad(found->second, read.simToken_);
+    };
+    const auto deliver = [this, step, read, command](const SimCardCommandEvidence &evidence,
+        const SimCardCommandDelivery &delivery) {
+        // A second delivery closes the original operation but is not replayed as
+        // a new EF result.
+        if (!delivery.simIsInitialResultDelivery_ || !ContinueRead(step, read, command, evidence, delivery)) {
+            simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
+        }
+    };
+    simCommandTransport_.Submit({step, session, read.simRoute_.simResources_, SimEffectRequirement::NoBusinessWrite,
+        stillWanted, read.simKind_},
+        [&](const SimCardCommandTicket &ticket) { return simCardIoPort_.SubmitEfIo(ticket, read.simRoute_, command); },
+        {{}, deliver});
+}
 
-                std::optional<std::string> data;
-                if (validResponse && code == SimEfIoCommand::Code::ReadBinary &&
-                    raw->size() == static_cast<size_t>(requestedBytes) * 2 &&
-                    std::all_of(raw->begin(), raw->end(), [](char value) { return DecodeNibble(value) >= 0; })) {
-                    data = *raw;
-                }
-                AcceptRead(token, field, data);
-                simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
-                return true;
-            }});
+bool SimEfRecordsRuntime::ContinueRead(const SimStepRef &step, const EfRead &read, const SimEfIoCommand &command,
+    const SimCardCommandEvidence &evidence, const SimCardCommandDelivery &delivery)
+{
+    const auto *raw = std::get_if<std::string>(&evidence.simResponse_);
+    const bool validResponse = delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied &&
+        evidence.simLegacyWaitSucceeded_ && raw;
+    if (validResponse && command.simCode_ == SimEfIoCommand::Code::GetResponse) {
+        const auto length = FileSize(*raw);
+        const bool validLength = length && (read.simField_ != SimEfField::Imsi || *length == IMSI_FILE_BYTES);
+        const auto next = validLength ? simCommandTransport_.AdvanceLocalRequest(step) : std::nullopt;
+        if (next) {
+            // Preserve the same load token and route across the second protocol phase.
+            Submit(*next, read, SimEfIoCommand::Code::ReadBinary, *length);
+            return true;
+        }
+    }
+    const bool complete = validResponse && command.simCode_ == SimEfIoCommand::Code::ReadBinary &&
+        raw->size() == static_cast<size_t>(command.simRequestedBytes_) * 2 &&
+        std::all_of(raw->begin(), raw->end(), [](char value) { return DecodeNibble(value) >= 0; });
+    AcceptRead(read.simToken_, read.simField_, complete ? std::make_optional(*raw) : std::nullopt);
+    return false;
 }
 
 void SimEfRecordsRuntime::AcceptRead(const SimLoadToken &token, SimEfField field, const std::optional<std::string> &raw)
@@ -273,7 +273,8 @@ void SimEfRecordsRuntime::AcceptRead(const SimLoadToken &token, SimEfField field
 
 bool SimEfRecordsRuntime::Refresh(const SimSessionRef &session, SimEfField field)
 {
-    const auto invalidate = [&](std::optional<uint64_t> &sequence) {
+    // Only ICCID has published an identity that must be withdrawn. Other fields leave the sequence empty.
+    return simCardObservationRuntime_.RefreshRecordIdentity(session, [&](std::optional<uint64_t> &sequence) {
         const auto found = simScopes_.find(ApplicationKey(session, field));
         if (found == simScopes_.end() || !(found->second.simSession_ == session)) {
             return false;
@@ -288,13 +289,6 @@ bool SimEfRecordsRuntime::Refresh(const SimSessionRef &session, SimEfField field
         scope.simAccepted_.reset();
         sequence = std::exchange(scope.simIdentityObservation_, std::nullopt);
         return true;
-    };
-    if (field == SimEfField::Iccid) {
-        return simCardObservationRuntime_.RefreshRecordIdentity(session, invalidate);
-    }
-    return simCardObservationRuntime_.WithCurrentApplication(session, [&] {
-        std::optional<uint64_t> unused;
-        return invalidate(unused);
     });
 }
 
@@ -319,18 +313,21 @@ std::optional<SimIccidRecords> SimEfRecordsRuntime::ReadIccid(const SimSessionRe
     return records ? std::make_optional(*records) : std::nullopt;
 }
 
+std::optional<std::string> SimEfRecordsRuntime::ReadText(const SimSessionRef &session, SimEfField field)
+{
+    const auto data = Read(session, field);
+    const auto *text = data ? std::get_if<std::string>(&*data) : nullptr;
+    return text ? std::make_optional(*text) : std::nullopt;
+}
+
 std::optional<std::string> SimEfRecordsRuntime::ReadGid1(const SimSessionRef &session)
 {
-    auto data = Read(session, SimEfField::Gid1);
-    const auto *value = data ? std::get_if<std::string>(&*data) : nullptr;
-    return value ? std::make_optional(*value) : std::nullopt;
+    return ReadText(session, SimEfField::Gid1);
 }
 
 std::optional<std::string> SimEfRecordsRuntime::ReadImsi(const SimSessionRef &session)
 {
-    auto data = Read(session, SimEfField::Imsi);
-    const auto *value = data ? std::get_if<std::string>(&*data) : nullptr;
-    return value ? std::make_optional(*value) : std::nullopt;
+    return ReadText(session, SimEfField::Imsi);
 }
 
 std::optional<std::string> SimEfRecordsRuntime::ReadImsiMcc(const SimSessionRef &session)
