@@ -162,9 +162,9 @@ public:
      */
     std::optional<SimSessionRef> Current(SimCardApplicationTarget target) const;
     /**
-     * @brief Reports whether at least one current application session is verified for a slot.
+     * @brief Reports whether a card session is published for a slot.
      * @param[in] slot Slot whose published applications are inspected.
-     * @return Whether any published application for the slot is verified.
+     * @return True even if the identity of the card has not been read yet.
      */
     bool HasVerifiedSession(SimSlotId slot) const;
     /**

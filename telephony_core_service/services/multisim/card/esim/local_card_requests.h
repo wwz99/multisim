@@ -96,7 +96,6 @@ public:
 private:
     SimLocalCardPort &simRuntimePort_;
     SimProfilePreferencePort &simPreferences_;
-    // Only short-request association is retained; credentials and full BPP state are not persisted here.
 };
 // Download/OSU operations continue through the existing EsimServiceClient/66250 path;
 // this short-request type intentionally does not duplicate that remote state machine.

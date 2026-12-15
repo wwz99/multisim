@@ -104,7 +104,7 @@ B 场景结果：`SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0`、`SIM028-LEGACY-B-ERRO
 
 正执行审计要求 `SimAssignmentService::AcceptRadioStep/AcceptPrimarySwitchTimeout` 和 `SimRuntimeOperationStore::RecordSent/AcceptResult` 在真实 Target 二进制中非零计数。真实 Radio/HDI、产品 SA/IPC、Device 仍未验收。
 
-M7.1 增加换卡、Unknown、ConfirmedApplied+非零结果及错误/迟到关联负控。已发命令后绑定变化或 Unknown/效果冲突不提交角色；外层 Completion 可按 Legacy 语义结束，但 transition 与 SimRuntimeOperationStore 留在 NeedsReconciliation，复用同域 `AdmitTransition` 仍会拒绝新请求。只有显式晚证据可记录到原请求，不能重播完成或通知。
+M7.1 增加换卡、Unknown、ConfirmedApplied+非零结果及错误/迟到关联负控。已发命令后绑定变化或 Unknown/效果冲突不提交角色；外层 Completion 可按 Legacy 语义结束，但 transition 与 SimRuntimeOperationStore 留在 NeedsReconciliation，复用同域 `AdmitTransitionWithRoleWriteSet` 仍会拒绝新请求。只有显式晚证据可记录到原请求，不能重播完成或通知。
 
 M9.1/M9.2 在 A 中按完整角色写集原子登记跨 RadioDomain 资格：Primary 参数/通知、Data 参数/通知与用户偏好共同排序；Voice/SMS 未包含在 Primary 操作写集中，可独立推进；独立 Data setter 使用同一 Data 写集。A/R 设备租约仍分离。`SimRuntimeOperationStore` 将 Step 消费、终态、Completion 一次领取与晚设备效果分开；C1 首次 API 失败使用受控 early claim，但终态保留 Open 供预算内后台重试。`AcceptResult` 已归位 `runtime_operation_store.cpp`，不再定义在 SimAssignmentService。晚证据只允许首个与当前 Step/NeedsReconciliation 匹配的结果；冲突或重复结果不覆盖，A 接纳后可回收原 Store 记录，但不能释放 R 设备或重播业务效果。
 

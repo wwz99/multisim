@@ -34,7 +34,7 @@ public:
     /** @brief Destroys the borrowed polymorphic port. */
     virtual ~SimActivationAssignmentPort() = default;
     /**
-     * @brief Waits, as Legacy does, for a running Primary switch before an activation starts.
+     * @brief Waits, as Legacy does, for a running Primary switch before an activation starts. Not implemented yet.
      * @param[in] slot Slot to activate.
      * @return Whether a switch is still running and whether the wait expired.
      */

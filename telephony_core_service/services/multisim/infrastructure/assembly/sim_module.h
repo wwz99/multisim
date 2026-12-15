@@ -40,9 +40,10 @@ namespace OHOS::Telephony::MultiSim {
  * and forwards calls. It makes no business decision: eligibility, state changes and persistence order belong to the
  * owner, and the order of legacy checks belongs to SimLegacyFacade.
  *
- * A method that starts work, changes state or accepts a result has three steps: admit the call, return the legacy
- * unavailable result if that fails, and delegate. Methods that only copy the present state, such as ReadAccount and
- * FindBinding, take no lease; their caller must hold a handle to the module.
+ * A public method has three steps: admit the call, return a refusal if that fails, and delegate. The refusal is the
+ * legacy unavailable result for entries with an error code, and false or no value for the others. Two groups take no
+ * lease. The const methods copy bindings, accounts, receipts, resource state and capacity; their caller must hold a
+ * handle to the module. StopAcceptingAndDrain must still work after the gate is closed.
  *
  * New requests use SimModuleCallAdmission::NEW_REQUEST. Methods that deliver the result of earlier work use
  * EXISTING_OPERATION_COMPLETION, because that work must still be able to finish after Stop. Only one Primary switch

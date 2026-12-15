@@ -117,8 +117,8 @@ bool SimResourceBarrier::MatchesAll(const SimResourceLease &lease, SimResourceSt
         if (record == simRecordsByResource_.end() || record->second.simState_ != state || !record->second.simLease_) {
             return false;
         }
-        // The resource set must be the registered one as a whole. Otherwise a list that repeats or replaces a key
-        // could release a part of somebody else's lease.
+        // The resource set must be the registered one as a whole. Otherwise a list that omits or repeats a key could
+        // release only a part of this lease.
         const auto &registered = *record->second.simLease_;
         return registered.simFence_ == lease.simFence_ && registered.simHolder_ == lease.simHolder_ &&
             registered.simEffectRequirement_ == lease.simEffectRequirement_ &&

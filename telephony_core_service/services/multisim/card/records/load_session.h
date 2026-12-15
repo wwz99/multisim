@@ -33,7 +33,7 @@ struct SimLoadToken {
     std::string simScope_;
     /** Scope-local load generation. */
     uint64_t simRecordsGeneration_;
-    /** Load-local request identity. */
+    /** Request number that the card transport issued for this read. */
     uint64_t simMember_;
 };
 /**

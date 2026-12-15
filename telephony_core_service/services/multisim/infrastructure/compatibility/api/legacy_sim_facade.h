@@ -96,7 +96,7 @@ public:
      * @brief Returns the account of a default role the way the legacy Manager query does.
      * @param[in] role Queried role.
      * @param[in] slot Slot that holds the role, negative when none does.
-     * @param[in] account Account bound to that slot, if any.
+     * @param[in] account Account bound to that slot, or no value when the slot has no account or no card session.
      * @param[in] host Legacy error mapping.
      * @param[out] simId Legacy account ID. A Voice or SMS query without an account succeeds with -1; a Data query fails
      *             and leaves this value unchanged.

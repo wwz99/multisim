@@ -78,8 +78,8 @@ struct SimRequestContext {
     SimResolvedTarget simOriginTarget_;
     std::optional<SimSessionRef> simSentSession_;
     SimCompletionPlan simCompletion_;
-    // The host adapter keeps the original RIL serial or event association. A reply is matched through it and is never
-    // attributed to whichever session happens to be current when it arrives.
+    // True once the current step is registered for the device, which happens before the handoff. A timeout or a device
+    // result can belong to the step from then on. It does not prove that anything was sent.
     bool simDeviceStepRegistered_ {false};
 };
 /**

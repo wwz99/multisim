@@ -244,7 +244,7 @@ Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复�
 
 ### `SimModule` 方法的准入方式
 
-每个方法先取得调用租约，再委托 Owner 或兼容层。取不到租约就返回拒绝结果，不再做别的事。按调用的性质选择准入函数，不要在方法里重写端口判断：
+公有方法先取得调用租约，再委托 Owner 或兼容层。取不到租约就返回拒绝结果，不再做别的事。不取租约的只有两类：`const` 方法（复制绑定、账户、回执、资源状态和容量，如 `FindBinding`、`ReadAccount`、`ReadCloseReceipt`），由调用方持有模块句柄保证存活；以及 `StopAcceptingAndDrain`。按调用的性质选择准入函数，不要在方法里重写端口判断：
 
 | 调用性质 | 准入函数 | 未准入时的结果 |
 | --- | --- | --- |
@@ -253,10 +253,10 @@ Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复�
 | 其他新请求和观察 | `AdmitModuleCall(NEW_REQUEST)` | 空值或 `false` |
 | 卡命令的回执 | `AcceptCardEvidence`（同时核对请求 Owner） | `false` |
 | 等待 Modem 的 Primary 回执、超时和投递 | `AdmitRadioCompletion` | `false` |
-| 其他原操作的回执和对账，Stop 之后仍须能进入 | `AdmitModuleCall(EXISTING_OPERATION_COMPLETION)` | `false` |
+| 其他原操作的回执和对账，以及拔卡通知 `InvalidateVerifiedCard`，Stop 之后仍须能进入 | `AdmitModuleCall(EXISTING_OPERATION_COMPLETION)` | `false` |
 | 启动 Primary 切换或对账其参数 | `AdmitPrimaryCall`，同一时刻只有一个 | 带错误码的入口用 `LegacyEntryUnavailable()`，其余为空值或 `false` |
 
-调用者、权限和槽位的检查放在 `SimLegacyFacade`：先 `CheckCaller`，有回调的入口用 `CheckCallbackEntry`。
+调用者、权限和宿主支持的槽位范围在 `SimLegacyFacade` 检查：先 `CheckCaller`，有回调的入口用 `CheckCallbackEntry`。槽目录成员检查通常也在兼容层，`SimModule` 只保留三处：号码任务（执行时）、PIN 入口（排队前）和 `HasManagerSimCard`。
 
 ### 实施步骤
 

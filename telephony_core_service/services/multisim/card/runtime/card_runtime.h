@@ -39,7 +39,7 @@ class SimAccountManager;
 class RadioProtocolController;
 class EsimManager;
 class ITelRilManager;
-}
+} // namespace OHOS::Telephony
 namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Legacy production services borrowed for one physical slot.

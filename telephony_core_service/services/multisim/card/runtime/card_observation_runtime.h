@@ -105,9 +105,9 @@ public:
     bool RefreshRecordIdentity(const SimSessionRef &session,
         const std::function<bool(std::optional<uint64_t> &sequence)> &refresh);
     /**
-     * @brief Reports whether the slot has at least one verified current session.
+     * @brief Reports whether the slot has at least one published card session.
      * @param[in] slot Physical slot to query.
-     * @return Whether at least one verified session is published for the slot.
+     * @return True even if the identity of the card has not been read yet.
      */
     bool HasVerifiedCard(SimSlotId slot);
     /**

@@ -332,8 +332,8 @@ struct SimResourceRecord {
  *
  * One command uses it in this order:
  * 1. Acquire reserves every resource of the command, or none of them.
- * 2. MarkSent is called immediately before the platform call. From then on the effect counts as Unknown.
- *    CancelConfirmedNotSent is the way back while nothing has left the module.
+ * 2. MarkSent is called when the platform call has returned without proof that nothing was sent. From then on only
+ *    evidence can end the lease. With that proof, CancelConfirmedNotSent frees the resources at once.
  * 3. Complete frees the resources once the command has ended, its effect is known and the hardware is reusable.
  * 4. Quarantine keeps them when that proof is missing, for example after a timeout. AcceptRecoveryEvidence frees them
  *    when the original command is finally settled.
@@ -387,10 +387,10 @@ public:
     std::optional<SimResourceLease> Acquire(const std::vector<SimResourceKey> &keys, SimStepRef requester,
         SimEffectRequirement requirement = SimEffectRequirement::VerifyWriteEffect);
     /**
-     * @brief Records that a matching lease crossed the platform submission boundary.
+     * @brief Records that the command of a lease was, or may have been, sent.
      * @param[in] lease Lease returned by Acquire.
      * @return True once all records match the InFlight lease and have not previously been marked sent.
-     * @post On success, all records carry Unknown effect and can no longer be cancelled as unsent.
+     * @post On success the lease counts as sent and can no longer be cancelled as unsent.
      */
     bool MarkSent(const SimResourceLease &lease);
     /**

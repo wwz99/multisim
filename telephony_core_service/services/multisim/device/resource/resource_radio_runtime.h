@@ -451,8 +451,8 @@ private:
     /**
      * @brief Advances an awaiting three-phase group to its next legal phase.
      * @param[in,out] group Original group that keeps the physical lease and fence.
-     * @param[in] request Next CHECK/UPDATE/COMPLETE transition submitted by the Owner.
-     * @return True when state, phase, request step, and member identity permit advancement.
+     * @param[in] request First command of the UPDATE or COMPLETE phase, submitted by the Owner.
+     * @return True when the group state, the phase and the request step permit it. Members are checked by the caller.
      * @pre simRuntimeMutex_ is held.
      */
     static bool AdvanceProtocolPhase(Group &group, const SimRadioSwitchRequest &request);
@@ -533,7 +533,7 @@ private:
      * @return True when the Device result was accepted for its original responsibility.
      */
     bool AcceptDeviceResultLocked(const SimRadioDeviceResult &deviceResult, std::vector<OwnerDelivery> &deliveries);
-    /** @brief Counts a result that does not belong to any open command; always returns false. */
+    /** @brief Counts a result that is not accepted: stale, repeated, or without the required proof. Returns false. */
     bool RejectStaleResult();
     /** @brief Keeps a result that arrived before its submit call returned. */
     bool BufferEarlyResult(const SimRadioSwitchRequest &request, const Group *group,

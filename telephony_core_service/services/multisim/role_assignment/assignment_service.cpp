@@ -919,7 +919,7 @@ bool SimAssignmentService::PrepareTrackedProtocolParameters(SimStepRef &step, co
         (void)WriteTrackedParameter(key, step, &facts, preference.value_or(false), guard, nullptr, true);
         const auto &original = simPrimaryProjectionReceipt_->simWrites_[static_cast<size_t>(key)];
         // Legacy SavePrimaryCardInfo ignores the results of its parameter calls. Here an unknown effect stops the
-        // preparation, and the old values are restored once that effect is known.
+        // preparation.
         return original && IsTrackedParameterEffectSettled(original->simOutcome_);
     };
     const bool ready = (!preference || write(SimTrackedParameterKey::Preference)) &&

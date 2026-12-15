@@ -63,8 +63,8 @@ void SimSetShowNumberUseCase::StartAtExecutionPoint(const SimSetShowNumberComman
 /**
  * @brief Accepts a normal Card result and conditionally performs Account persistence.
  *
- * Unknown effect is never converted into success or a safe retry. The operation
- * is retired and the compatibility completion is emitted only once.
+ * An unknown effect is never converted into success or a safe retry. The caller is completed once. The request is then
+ * forgotten, unless its effect is still unknown.
  */
 void SimSetShowNumberUseCase::AcceptMsisdnResult(const SimMsisdnWriteResult &result)
 {

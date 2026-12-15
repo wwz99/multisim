@@ -64,7 +64,8 @@ struct SimReloadResult {
  * A new card becomes an account in four steps: reserve the observation, look the ICCID up in the store, let Role
  * Assignment reserve the initial roles, and write the row once. After each call made without the lock the service
  * checks again that the same card is present and that the reservations still hold. A row that was written for a card
- * removed meanwhile is kept for reconciliation and is never bound to the next card.
+ * removed meanwhile becomes a Historical account only and is never bound to the next card. A write with an unknown
+ * result is kept for reconciliation.
  *
  * Current and Historical reloads are separate attempts. A failed or outdated load leaves its view unchanged, does not
  * stop the other view, and never overwrites a field that was written after the load started.
@@ -111,7 +112,8 @@ public:
      * @param[in] origin Slot selected by the caller.
      * @param[in] name New display name.
      * @param[in] completion Route for the legacy result.
-     * @return Whether the write was accepted, refused or left for reconciliation.
+     * @return Success, or the first reason why the write was not accepted in every view. The row can already be stored
+     *         then. DatabaseWriteFailed also covers an unknown effect, which stays pending for reconciliation.
      */
     SimAccountMetadataResult SetDisplayName(SimSlotTarget origin, const std::u16string &name,
         const SimCompletionPlan &completion);
@@ -120,7 +122,7 @@ public:
      * @param[in] iccid Stable card identity.
      * @param[in] legacyLabel Legacy label index, 1 to 10.
      * @param[in] completion Route for the legacy result.
-     * @return Whether the write was accepted, refused or left for reconciliation.
+     * @return Same meaning as for SetDisplayName, or InvalidLabel for a label outside the range or an empty ICCID.
      */
     SimAccountMetadataResult SetSimLabel(const std::string &iccid, int32_t legacyLabel,
         const SimCompletionPlan &completion);

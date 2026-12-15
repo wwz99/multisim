@@ -447,7 +447,7 @@ bool SimTopologyService::FinalizeDiscovery(SimDiscoveryCallRef call)
         role = pending.simRolePlan_;
         disposition = pending.simFinalization_;
     }
-    // A retains the exact result until T acknowledges the returned disposition.
+    // Account keeps this disposition until Role Assignment has confirmed it, so that a failed call can be repeated.
     if (!simAccountRolePlanningPort_->FinalizeInitialRoleReservation(*role, *disposition)) {
         MarkDiscoveryReturned(call);
         return false;
@@ -774,7 +774,8 @@ SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &
         }
         simReloadDeliveries_[historical] = delivery;
     }
-    // Any later account change revokes the delivery until Role Assignment has accepted it.
+    // A newly published discovery, another reload of this view or the end of reloads can still revoke the delivery
+    // until Role Assignment has accepted it.
     simAccountRolePlanningPort_->AcceptReloadedRoleProjectionSet(*delivery);
     result.simRoles_ = delivery->simReceipt_.load();
     return result;

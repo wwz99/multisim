@@ -56,6 +56,7 @@ public:
      * @param[in] ticket Original transport correlation.
      * @param[in] puk PUK value for this handoff only.
      * @param[in] newPin Replacement PIN for this handoff only.
+     * @return `false` only when the bridge proves no command was sent.
      * @note Reply evidence, including wait expiration, must return with the original ticket.
      */
     virtual bool SubmitUnlockPuk(

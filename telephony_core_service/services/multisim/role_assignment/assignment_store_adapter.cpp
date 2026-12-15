@@ -37,7 +37,11 @@ constexpr std::array<uint32_t, 64> SHA256_ROUND_CONSTANTS {
     0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
 /** @brief Rotates a 32-bit SHA-256 word right by the requested bit count. */
-uint32_t Rotr(uint32_t x, uint32_t n) { return (x >> n) | (x << (32 - n)); }
+uint32_t Rotr(uint32_t x, uint32_t n)
+{
+    return (x >> n) | (x << (32 - n));
+}
+
 /** @brief Mixes one 64-byte block into the hash state, as the SHA-256 standard defines it. */
 void AddSha256Block(std::array<uint32_t, 8> &state, const uint8_t *block)
 {

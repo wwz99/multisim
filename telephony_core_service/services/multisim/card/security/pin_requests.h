@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// Request and result types do not provide a false success or a device execution path.
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_STATE_PIN_REQUESTS_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_STATE_PIN_REQUESTS_H

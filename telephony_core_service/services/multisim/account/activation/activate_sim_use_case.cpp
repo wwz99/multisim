@@ -20,7 +20,9 @@
 
 namespace OHOS::Telephony::MultiSim {
 SimRequestId StartLegacyOrdinaryActivation(SimActivateUseCase &entry, const SimActivateCommand &command)
-{ return entry.StartOrdinaryActivation(command); }
+{
+    return entry.StartOrdinaryActivation(command);
+}
 
 SimActivateUseCase::SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
     SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion,
@@ -32,6 +34,7 @@ SimActivateUseCase::SimActivateUseCase(SimTopologyService &topology, SimActivati
       simCompletionPort_(completion),
       simRuntimeOperationStore_(epoch, SimRequestOwner::Activation)
 {}
+
 /*
  * StartOrdinaryActivation and AcceptDeviceResult have no executable definition here.
  * Account owns activation progress and active projections. Assignment owns conflict

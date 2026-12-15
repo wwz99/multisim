@@ -123,7 +123,7 @@ struct SimStorePosition {
  * A row can be read before the module writes a newer value and arrive after it. Each accepted write or read therefore
  * sets a floor: the image that contains the value. A later image may replace the value only if it covers the floor.
  * When the position of a write is unknown, no image can prove that it contains the write, and the value stays
- * protected until a write or read with a position sets a new floor.
+ * protected until a later write with a position sets a new floor.
  */
 struct SimStoreImageFloor {
     /** False until the first write or read; any image may then supply the value. */

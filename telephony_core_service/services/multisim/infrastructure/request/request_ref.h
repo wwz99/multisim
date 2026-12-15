@@ -80,8 +80,10 @@ struct SimStepRef {
 /**
  * @brief Describes what is currently known about an external side effect.
  *
- * NotSent and Rejected mean that nothing left the module, so the work can be retried or released at once. Unknown means
- * that the command may have taken effect: the resource stays held until original evidence proves the outcome.
+ * - NotSent: nothing left the module, so the work can be retried or released at once.
+ * - Rejected: the receiver refused the command. A resource may be released only once the command has also ended.
+ * - ConfirmedApplied, ConfirmedNotApplied: the outcome is proven.
+ * - Unknown: the command may have taken effect. The resource stays held until original evidence proves the outcome.
  */
 enum class SimEffectKnowledge { NotSent, Rejected, ConfirmedApplied, ConfirmedNotApplied, Unknown };
 } // namespace OHOS::Telephony::MultiSim

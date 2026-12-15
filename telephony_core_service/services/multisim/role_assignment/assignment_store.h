@@ -23,8 +23,8 @@ namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Last-confirmed Primary parameter strings used for reversible prewrite.
  *
- * Restoration is permitted only when the snapshot was confirmed and contains a
- * nonempty decimal slot plus the corresponding encoded ICCID value.
+ * Restoration is permitted only when the snapshot was confirmed and contains a nonempty decimal slot. As in Legacy, the
+ * encoded ICCID may be empty.
  */
 struct SimPrimaryParameterSnapshot {
     std::string simSlotText_;

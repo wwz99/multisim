@@ -22,8 +22,10 @@ namespace {
 constexpr auto kSimInfoUri = "datashare:///com.ohos.simability/sim/sim_info";
 /** @brief Produces the explicit unimplemented store outcome without a false success. */
 SimAccountStoreWriteResult NotImplemented()
-{ return {-1, false, false}; }
+{
+    return {-1, false, false};
 }
+} // namespace
 
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountNumberPatch &)
 {
@@ -50,7 +52,11 @@ SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayName(const SimAcc
     return NotImplemented();
 }
 
-SimAccountStoreWriteResult SimAccountStoreAdapter::WriteLabel(const SimAccountLabelPatch &) { return NotImplemented(); }
+SimAccountStoreWriteResult SimAccountStoreAdapter::WriteLabel(const SimAccountLabelPatch &)
+{
+    return NotImplemented();
+}
+
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayName(const SimAccountMetadataOperation &operation,
     const SimAccountNamePatch &patch)
 {
@@ -88,7 +94,10 @@ SimAccountMetadataOutcome SimAccountStoreAdapter::WriteImsPreference(const SimAc
 }
 
 SimAccountLoadResult SimAccountStoreAdapter::LoadAccounts(const SimAccountLoadRequest &request)
-{ return simDiscovery_ ? simDiscovery_->LoadAccounts(request) : simLegacy_.simLoad_(*simLegacy_.simStore_, request); }
+{
+    return simDiscovery_ ? simDiscovery_->LoadAccounts(request) : simLegacy_.simLoad_(*simLegacy_.simStore_, request);
+}
+
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &)
 {
     return NotImplemented();

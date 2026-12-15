@@ -186,8 +186,8 @@ private:
     SimCardCommandTransport &simCommandTransport_;
     SimEfIoPort &simCardIoPort_;
     /**
-     * Scope generation and accepted fields are changed only inside
-     * `SimCardObservationRuntime::WithCurrentApplication` commits.
+     * Scope generation and accepted fields are changed only in callbacks that SimCardObservationRuntime runs under its
+     * state mutex, after it has checked that the session is still current.
      */
     std::map<Key, Scope> simScopes_;
 };
