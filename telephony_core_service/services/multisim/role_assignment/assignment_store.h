@@ -99,8 +99,12 @@ struct SimRoleStoreResult { int32_t simLegacyResult_; bool simWriteConfirmed_; b
  *
  * The production adapter preserves the original parameter keys and Provider URI;
  * the interface does not define a new schema or transfer business write authority.
- * Optional evidence methods let the owner reconcile calls whose transport
- * returned Unknown.
+ *
+ * A result from this port says what happened to the stored value. It does not change the role: the Assignment owner
+ * accepts the new role only after it has matched the result with the original request. A write can also end without a
+ * usable answer. Its outcome is then Unknown, which is neither success nor failure. The owner keeps the operation as
+ * a receipt and later asks for its evidence by the same operation identity; it does not write the value again to find
+ * out.
  */
 class SimAssignmentStore {
 public:
@@ -130,10 +134,10 @@ public:
     /** @brief Reads the currently stored Primary slot and encoded ICCID snapshot. */
     virtual SimPrimaryParameterSnapshot ReadPrimaryParameters() = 0;
     /**
-     * @brief Writes the Primary slot and encoded ICCID parameters.
+     * @brief Writes the Primary slot first and the encoded ICCID second, as Legacy does.
      * @param[in] slot New Primary slot.
      * @param[in] encodedIccid Raw ICCID input; the adapter performs the Legacy encoding.
-     * @return Outcome of the Legacy ordered writes.
+     * @return The slot result, unless the ICCID write reported an error or did not finish.
      */
     virtual SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &encodedIccid) = 0;
     /** @brief Restores the original Primary parameters when the snapshot is valid. */

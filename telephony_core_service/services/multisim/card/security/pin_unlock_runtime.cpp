@@ -6,7 +6,6 @@
 
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures the Card authorities used for PIN and PUK reconciliation. */
 SimPinUnlockRuntime::SimPinUnlockRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
     SimPinIoPort &io, SimPinCompletionPort &completion)
     : simCardObservationRuntime_(card), simCommandTransport_(transport), simCardIoPort_(io), simCompletionPort_(completion) {}

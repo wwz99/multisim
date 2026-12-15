@@ -17,11 +17,9 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Adopts the host-provided immutable slot and capacity snapshots. */
 SimSlotCatalog::SimSlotCatalog(std::vector<SimSlotDescriptor> slots, SimLegacyCapacityMeasures capacities)
     : simSlots_(std::move(slots)), simCapacities_(std::move(capacities)) {}
 
-    /** @brief Performs exact sparse-slot lookup and returns a catalog-lifetime descriptor borrow. */
 const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
 {
     for (const auto &entry : simSlots_) {
@@ -29,7 +27,7 @@ const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
             return &entry;
         }
     }
-    return nullptr; // 真实的目录缺项；不把 Unknown 映射为槽0或 Modem0。
+    return nullptr; // The host does not offer this slot. Never fall back to slot 0 or modem 0.
 }
 
 bool SimSlotCatalog::IsLegacySingleSlotConfiguration() const

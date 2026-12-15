@@ -12,8 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// This pure registry logic does not send commands, fabricate success, or release device resources.
-
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_SESSION_SESSION_REGISTRY_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_SESSION_SESSION_REGISTRY_H
 
@@ -137,6 +135,11 @@ struct SimExpectedContinuation {
 };
 /**
  * @brief Owns Card application-session generations and bounded transition expectations.
+ *
+ * Card reads, PIN results and account discovery all finish some time after they started, and the card can be pulled
+ * and replaced in between. The registry answers the one question each of them must ask first: is the session that I
+ * captured still the current one (StillCurrent)? It only records facts. It sends no command and frees no device
+ * resource.
  *
  * Card alone advances session generations; card/application replacement retires
  * old write eligibility while profile data edits do not synthesize a new session.
@@ -269,6 +272,9 @@ public:
     bool CancelExpectedConfirmedNotSent(const SimStepRef &origin);
     /**
      * @brief Ends the original wait while retaining unknown effects for reconciliation.
+     *
+     * The end of a wait does not prove that the device is idle, and it never revives the original completion route.
+     *
      * @param[in] origin Exact original request step.
      * @param[in] effect Reconciled command effect.
      */
@@ -312,7 +318,6 @@ private:
     std::map<ApplicationKey, uint64_t> simGenerations_;
     /** One-shot expectations retained until consumed, cancelled, or expired. */
     std::vector<SimExpectedTransition> simExpected_;
-    // Ending a wait never proves device quiescence or recreates the original completion route.
 };
 } // namespace OHOS::Telephony::MultiSim
 

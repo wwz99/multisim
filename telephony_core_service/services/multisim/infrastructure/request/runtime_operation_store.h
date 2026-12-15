@@ -94,8 +94,23 @@ public:
     /** @return Snapshot of scheduler admission, pending/running work, and delivery/cancellation counters. */
     virtual SimRetrySchedulerAudit Audit() const = 0;
 };
-// 消费方：T SetShowNumber/ActivateSim，A SimAssignmentService。每个 Owner 自有容器。
-// 不是业务聚合/持久日志，不存账户、角色、进行中标志，不安排重试或调用端口。
+/**
+ * @brief Remembers the original requests of one business Owner until their results and effects are settled.
+ *
+ * A legacy call can return before the device or the Store has answered, and the same answer can arrive twice or after a
+ * timeout. The store keeps the identity of every request so that its Owner can tell these cases apart:
+ * - Begin issues the identity and captures the original target and completion route.
+ * - AdvanceStep and RecordSent name the step that is about to leave the module, before it is sent.
+ * - AcceptResult admits the first result of exactly that step; duplicates and other steps are refused.
+ * - ClaimCompletion lets one caller answer the original API, however many paths reach the end.
+ * - AcceptLateEvidence settles a request that was answered while its effect was still unknown.
+ *
+ * Show-number writes, account metadata writes, role assignment and local card commands each hold a private instance.
+ * The store keeps no account or role facts, schedules no retry, calls no port and is not a persistent log.
+ *
+ * @note Not internally synchronized: the Owner calls it inside its own short commit domain and never holds that domain
+ *       across I/O. Identities are not recovered after a restart; the module epoch rejects older ones.
+ */
 class SimRuntimeOperationStore final {
 public:
     /** @brief Classifies acceptance of evidence for the expected current request step. */
@@ -231,15 +246,13 @@ private:
         found->second.simContext_.simDeviceStepRegistered_ = true;
         return true;
     }
-    // 由所属 Owner 的短提交域保护；未来实现使用 FFRT，不持锁跨 I/O。
     SimRuntimeEpoch simRuntimeEpoch_;
     SimRequestOwner simRuntimeOwner_;
     std::map<uint64_t, SimRuntimeOperation> simRuntimeOperationStore_;
     std::map<uint64_t, bool> simStepConsumed_;
     std::map<uint64_t, bool> simCompletionClaimed_;
     std::map<uint64_t, SimEffectKnowledge> simLateEffects_;
-    uint64_t simNextRuntimeOperationId_ {1}; // Begin/Read/Accept均核验epoch+owner；无跨重启恢复。
-    // Parent等待不占Owner短提交域；同一冲突集合须在唯一准入处一次登记，不能跨Owner持资格嵌套等。
+    uint64_t simNextRuntimeOperationId_ {1};
 };
 
 inline SimRequestId SimRuntimeOperationStore::Begin(SimResolvedTarget origin, SimCompletionPlan completion,

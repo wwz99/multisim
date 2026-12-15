@@ -140,6 +140,14 @@ struct SimCardCommandHandoffResult {
  * `SimResourceLease` for each admitted command. Capability owners supply only
  * their projection and delivery policy for the original session.
  *
+ * A new asynchronous card capability (another EF, another APDU) follows this sequence:
+ * 1. BeginLocalRequest issues the step and refuses it after Stop.
+ * 2. Submit leases the resources, registers the ticket, and then calls the handoff function that talks to the
+ *    platform. Evidence may arrive before that function returns.
+ * 3. The host reports the result with the same ticket through AcceptEvidence. The transport calls the handlers once
+ *    for the business result and keeps the lease until the device command has really ended.
+ * 4. AdvanceLocalRequest continues with a second command of the same request; CloseLocalRequest ends it.
+ *
  * @note Pending state is protected by `simStateMutex_`. Asynchronous evidence
  *       must carry an exact ticket; a newer request cannot consume it.
  */
@@ -216,7 +224,7 @@ private:
     /** @brief State retained until business delivery and resource completion both settle. */
     struct Pending {
         SimCardCommandTicket simTicket_;
-        /** RAII lease whose release/recovery is completed before entry removal. */
+        /** Resources of this command. The barrier must accept their release or recovery before the entry is removed. */
         SimResourceLease simLease_;
         /** Shared immutable callback bundle retained through drain. */
         std::shared_ptr<const SimCardCommandHandlers> simHandlers_;

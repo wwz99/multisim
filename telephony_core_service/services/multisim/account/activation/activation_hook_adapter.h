@@ -22,17 +22,18 @@ namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Executes vendor hooks at the legacy nodes selected by the activation owner.
  *
- * A hook return is not device completion and does not accept any Account fact.
+ * A hook return is not device completion and does not accept any Account fact. The account owner clears the progress
+ * flag itself at the original node. The adapter neither changes the hook ABI nor decides the business result.
+ *
+ * @note The member functions are declared only; no host installs the vendor hooks through this class yet.
  */
 class SimActivationHookAdapter final : public SimActivationHookPort {
 public:
-    /** @brief Applies the hook for @p slot/@p enable. @param[in] slot Target. @param[in] enable Requested state. */
+    /** @brief Calls the vendor hook for a changed subscription state. @see SimActivationHookPort */
     void ApplyLegacySubStateHook(SimSlotId slot, bool enable) override;
-    /** @brief Applies final hook for @p slot/@p enable. @param[in] slot Target. @param[in] enable Requested state. */
+    /** @brief Calls the vendor hook at the end of an activation. @see SimActivationHookPort */
     void ApplyLegacyActiveCompleteHook(SimSlotId slot, bool enable) override;
 };
-// 仍仅声明：按T的原节点复用UpdateSubState/SetActiveSimFunc厂商Hook；
-// 原进度清零仍交T接纳，不持T可写状态，不修改Hook ABI或决定业务完成。
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ADAPTERS_ACTIVATION_HOOK_ADAPTER_H

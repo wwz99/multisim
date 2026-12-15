@@ -7,7 +7,6 @@
 #include <tuple>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures weak asynchronous Owners and shared lifecycle task state while borrowing synchronous ports. */
 SimPrimaryHostLifecycle::SimPrimaryHostLifecycle(const std::shared_ptr<SimAssignmentService> &assignment,
     SimResourceRadioRuntime &radio, SimRetrySchedulerPort &scheduler,
     const std::shared_ptr<SimRadioOwnerDispatchPort> &ownerDispatch)
@@ -33,7 +32,6 @@ SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDr
     return observation.simResult_;
 }
 
-/** @brief Compares scheduler and Owner activity counters for stability across close observations. */
 bool SimPrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservation &other) const
 {
     return simRadioOwnerActivity_ == other.simRadioOwnerActivity_ &&
@@ -149,7 +147,6 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
     return {DrainResult::Drained, scheduler, radioOwnerActivity};
 }
 
-/** @brief Reads the stopped latch under the lifecycle mutex. */
 bool SimPrimaryHostLifecycle::IsStopped() const
 {
     std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);

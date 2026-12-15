@@ -73,7 +73,6 @@ int32_t SimLegacyFacade::CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef cal
     return host.SupportsPrimarySlot(slot) ? 0 : host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
 }
 
-/** @brief Builds the immutable legacy number-error bundle from the host's exact mappings. */
 SimNumberLegacyErrors SimLegacyFacade::NumberErrors(const SimLegacyPrimaryHostPort &host)
 {
     return {host.PrimaryError(SimLegacyPrimaryError::NoCard), host.PrimaryError(SimLegacyPrimaryError::Unavailable),
@@ -81,7 +80,6 @@ SimNumberLegacyErrors SimLegacyFacade::NumberErrors(const SimLegacyPrimaryHostPo
         host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed), host.PrimaryError(SimLegacyPrimaryError::HistoricalMissing)};
 }
 
-/** @brief Writes an IMS preference after validating the compatibility slot. */
 int32_t SimLegacyFacade::SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
     SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue)
 {
@@ -89,7 +87,6 @@ int32_t SimLegacyFacade::SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &cat
     return CompleteAccountWrite(completion, issue, false, -1);
 }
 
-/** @brief Reads an IMS preference after validating the compatibility slot. */
 int32_t SimLegacyFacade::QueryImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
     const std::function<int32_t()> &read)
 {
@@ -115,7 +112,6 @@ int32_t SimLegacyFacade::SetShowName(SimSlotId slot, SimLegacyCallerRef caller, 
         true, host.PrimaryError(SimLegacyPrimaryError::Failed));
 }
 
-/** @brief Adapts the original ICCID label route while preserving Account metadata result priority. */
 int32_t SimLegacyFacade::SetSimLabelIndexByIccId(SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion,
     const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue)
 {

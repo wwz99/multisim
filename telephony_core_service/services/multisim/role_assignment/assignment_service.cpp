@@ -48,31 +48,26 @@ bool CanPlanRadioProtocolSwitch(const SimPrimaryRadioObservation &observed, cons
 }
 } // namespace
 
-/** @brief Forwards the compatibility Primary entry to the assignment owner. */
 SimRequestId StartLegacyPrimarySwitch(SimAssignmentService &entry, const SimSwitchPrimaryCommand &command)
 { return entry.StartPrimarySwitch(command); }
 
-/** @brief Forwards a legacy Voice/SMS command without creating another owner. */
 void SetLegacyDefaultCallMessage(SimAssignmentService &entry, const SimSetRoleCommand &command,
     const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion)
 {
     entry.SetDefaultRole(command, binding, completion);
 }
 
-/** @brief Forwards a CMI role command with the Core Manager ingress, without creating another owner. */
 void SetLegacyManagerRole(SimAssignmentService &entry, const SimSetRoleCommand &command,
     const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion)
 {
     entry.SetDefaultRole(command, binding, completion, SimRoleIngress::CORE_MANAGER);
 }
 
-/** @brief Adapts an original binding into the tracked default-Data command. */
 void SetLegacyDefaultData(SimAssignmentService &entry, const SimBindingRef &binding, const SimCompletionPlan &completion)
 {
     entry.SetDefaultRole({SimDefaultRole::Data, binding.simSubscription_, binding.simSlot_}, binding, completion);
 }
 
-/** @brief Initializes the epoch-qualified owners over borrowed execution ports. */
 SimAssignmentService::SimAssignmentService(const SimSlotCatalog &catalog, SimAssignmentStore &store,
     SimRadioExecutionPort &radio, SimAssignmentOutputPort &output, SimPrimaryTopologyPort &topology,
     SimLegacyIntCompletionPort &completion, SimRuntimeEpoch epoch, SimPrimarySwitchScope primaryScope)
@@ -96,7 +91,6 @@ void SimAssignmentService::CompleteOnce(SimRequestId request, const SimCompletio
     }
 }
 
-/** @brief Retains only a weak scheduler observation for retry callbacks. */
 void SimAssignmentService::BindRetryScheduler(const std::shared_ptr<SimRetrySchedulerPort> &scheduler)
 {
     simAssignmentRetrySchedulerPort_ = scheduler;
@@ -191,7 +185,6 @@ void SimAssignmentService::CancelProtocolDeadline(const SimStepRef &step, std::u
     CancelScheduledTask(task, guard);
 }
 
-/** @brief Dispatches scheduler events only after purpose, request, generation, and attempt qualification. */
 bool SimAssignmentService::AcceptScheduledProtocolRetry(const SimScheduledRetryEvent &event)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -218,13 +211,11 @@ bool SimAssignmentService::AcceptScheduledProtocolRetry(const SimScheduledRetryE
     return AcceptProtocolRetryDue(event.simRequest_, guard);
 }
 
-/** @brief Atomically seals new Primary admission before close processing. */
 void SimAssignmentService::RequestStopAccepting()
 {
     simIsStopping_.store(true, std::memory_order_release);
 }
 
-/** @brief Seals admission, retires cancellable waits, and audits pending work plus scheduler cancellation. */
 SimAssignmentService::ScheduledRetryStopResult SimAssignmentService::StopAcceptingAndObserveScheduledRetries()
 {
     RequestStopAccepting();
@@ -253,25 +244,21 @@ SimAssignmentService::ScheduledRetryStopResult SimAssignmentService::StopAccepti
     return {noPending, cancellationAcknowledged};
 }
 
-/** @brief Compatibility wrapper returning the pending-work observation. */
 bool SimAssignmentService::StopAcceptingAndCancelScheduledRetries()
 {
     return StopAcceptingAndObserveScheduledRetries().simNoPending_;
 }
 
-/** @brief Reads the atomic admission seal with acquire visibility. */
 bool SimAssignmentService::IsStoppingPrimaryRequests() const
 {
     return simIsStopping_.load(std::memory_order_acquire);
 }
 
-/** @brief Reports whether close audit still observes an unended device step. */
 bool SimAssignmentService::HasPendingDeviceEffects() const
 {
     return ReadPrimaryCloseEffects().simDevice_;
 }
 
-/** @brief Snapshots device, Store, and completed-device reconciliation responsibilities. */
 SimAssignmentService::PrimaryCloseEffects SimAssignmentService::ReadPrimaryCloseEffects() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -283,7 +270,6 @@ SimAssignmentService::PrimaryCloseEffects SimAssignmentService::ReadPrimaryClose
     return effects;
 }
 
-/** @brief Copies all close-relevant retained work while holding the commit mutex. */
 SimAssignmentService::CloseReceipt SimAssignmentService::ReadCloseReceipt() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -302,14 +288,12 @@ SimAssignmentService::CloseReceipt SimAssignmentService::ReadCloseReceipt() cons
     return receipt;
 }
 
-/** @brief Copies the retained Primary projection receipt under synchronization. */
 std::optional<SimAssignmentService::SimPrimaryProjectionReceipt> SimAssignmentService::ReadPrimaryProjectionReceipt() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simPrimaryProjectionReceipt_ && simPrimaryProjectionReceipt_->simWriteSet_ == kPrimaryRoleWriteSet ? simPrimaryProjectionReceipt_ : std::nullopt;
 }
 
-/** @brief Copies the retained default-Data parameter evidence. */
 std::optional<SimTrackedParameterEvidence> SimAssignmentService::ReadDataParameterReceipt() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -317,7 +301,6 @@ std::optional<SimTrackedParameterEvidence> SimAssignmentService::ReadDataParamet
     return simPrimaryProjectionReceipt_->simWrites_[static_cast<size_t>(SimTrackedParameterKey::DefaultData)];
 }
 
-/** @brief Admits a request, validates current binding/Radio facts, and dispatches the selected branch. */
 SimRequestId SimAssignmentService::StartPrimarySwitch(const SimSwitchPrimaryCommand &command)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -639,7 +622,7 @@ void SimAssignmentService::ExecuteThreePhasePrimarySwitch(SimPrimarySwitchStartC
     simPendingPrimarySwitches_.emplace(context.simRequest_.simValue_, std::move(pending));
     guard.unlock();
     simOutputPort_.PublishPrimaryPhase(
-        SimPrimaryPhaseNotification::STARTED, false); // Legacy C1 status ignores the user-set flag.
+        SimPrimaryPhaseNotification::STARTED, false); // Legacy ignores the user-set flag on the three-phase route.
     guard.lock();
     (void)SubmitProtocolCheck(sentStep, guard);
 }
@@ -1029,12 +1012,11 @@ void SimAssignmentService::FinishProtocolPhase(const SimStepRef &step, const Sim
     guard.unlock();
     simOutputPort_.PublishPrimaryPhase(SimPrimaryPhaseNotification::FINISHED, false);
     simRadioPort_.EndLegacySenseSwitch(step, domain);
-    // The original C1 FINISHED owns submission only. Status evidence never completes Primary.
+    // A finished three-phase round only starts this card status read. The status never completes the Primary request.
     if (simProtocolRefresh_) { simProtocolRefresh_(step); }
     guard.lock();
 }
 
-/** @brief Accepts fresh Store evidence only for the exact retained original operation. */
 bool SimAssignmentService::ReconcileTrackedParameter(const SimTrackedParameterOperation &operation)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1090,7 +1072,6 @@ bool SimAssignmentService::ReconcileTrackedParameter(const SimTrackedParameterOp
 }
 
 
-/** @brief Builds a legacy projection from accepted aggregate state and active topology. */
 SimAssignmentView SimAssignmentService::ReadLegacyAssignment() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1123,7 +1104,6 @@ SimAssignmentView SimAssignmentService::ReadLegacyAssignment() const
     return view;
 }
 
-/** @see SimAssignmentService::FindEffectiveCallMessageBindings */
 std::array<std::optional<SimBindingRef>, 2> SimAssignmentService::FindEffectiveCallMessageBindings(
     std::optional<SimSubscriptionId> voice, std::optional<SimSubscriptionId> sms) const
 {
@@ -1177,7 +1157,6 @@ SimSlotId SimAssignmentService::ReadManagerRoleSlot(SimDefaultRole role) const
     return selected ? selected->simSlot_ : SimSlotId {-1};
 }
 
-/** @brief Executes the overload-specific Voice/SMS, Provider, or tracked Data role flow. */
 int32_t SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command)
 {
     // Retain the old recording-store component tests. Formal and Provider graphs use original operations.
@@ -1199,14 +1178,12 @@ int32_t SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command)
     return result.simLegacyResult_;
 }
 
-/** @see SimAssignmentService::SetDefaultRole */
 void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding,
     const SimCompletionPlan &completion, SimRoleIngress ingress)
 {
     SetDataRole(command, binding, completion, ingress);
 }
 
-/** @see SimAssignmentService::SetDataRole */
 void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
     const SimCompletionPlan &completion, SimRoleIngress ingress)
 {
@@ -1249,7 +1226,8 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
     }
     if (success) {
         guard.unlock();
-        // CD-ROLE-02 publishes a subscription event only for an originally qualified identity.
+        // Approved difference from Legacy: the subscription event is published only for an identity that was qualified
+        // when the request started.
         if (binding) { simOutputPort_.PublishDefaultDataChanged(slot, binding->simSubscription_); }
         simOutputPort_.ReportDefaultDataSelection(slot);
         guard.lock();
@@ -1364,7 +1342,6 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
     }
 }
 
-/** @brief Returns retained Provider evidence for a non-Data role. */
 std::optional<SimRoleProviderEvidence> SimAssignmentService::ReadRoleProviderReceipt(SimDefaultRole role) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1373,7 +1350,6 @@ std::optional<SimRoleProviderEvidence> SimAssignmentService::ReadRoleProviderRec
     return receipt ? std::make_optional(receipt->simEvidence_) : std::nullopt;
 }
 
-/** @brief Releases an original role write set only after exact settled Provider evidence. */
 bool SimAssignmentService::ReconcileRoleProvider(const SimRoleProviderOperation &operation)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1399,7 +1375,6 @@ bool SimAssignmentService::ReconcileRoleProvider(const SimRoleProviderOperation 
     return true;
 }
 
-/** @brief Qualifies normal Radio results by original step, session, phase, member, and ownership. */
 void SimAssignmentService::AcceptRadioStep(const SimRadioSwitchResult &result)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1412,7 +1387,8 @@ void SimAssignmentService::AcceptRadioStep(const SimRadioSwitchResult &result)
         return;
     }
     if (operation->simTerminal_ == SimTerminalState::NeedsReconciliation && operation->simWait_ == SimWaitState::TimedOut) {
-        // R may have queued normal, already verified device evidence just before A consumed the timeout.
+        // The verified device result was already queued for delivery when the timeout ended the caller's wait. It is
+        // no longer an answer for the caller, but it still settles the device effect.
         AcceptLateRadioEvidenceLocked(result, guard);
         return;
     }
@@ -1742,14 +1718,12 @@ void SimAssignmentService::FinishUnsuccessfulPrimaryRadioDevice(PendingPrimaryIt
     }
 }
 
-/** @brief Acquires commit ownership and forwards late evidence to qualification. */
 void SimAssignmentService::AcceptLateRadioEvidence(const SimRadioSwitchResult &result)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     AcceptLateRadioEvidenceLocked(result, guard);
 }
 
-/** @brief Accepts complete verified no-effect recovery for an exact original round. */
 void SimAssignmentService::ForwardRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1825,8 +1799,8 @@ void SimAssignmentService::AcceptLateRadioEvidenceLocked(const SimRadioSwitchRes
         })) {
         return;
     }
-    // The pending original retains the evidence even if R recovered the transport
-    // before the original Submit returned. Store and role responsibility remain with A.
+    // The radio runtime may recover the round before the original submission returns. The evidence is kept with the
+    // pending request in that case too, because its stored parameters and roles are still to be settled here.
     if (!pending->second.simLateDeviceEffect_.has_value()) {
         pending->second.simLateDeviceEffect_ = result.simEffect_;
     }
@@ -1836,7 +1810,6 @@ void SimAssignmentService::AcceptLateRadioEvidenceLocked(const SimRadioSwitchRes
     }
 }
 
-/** @brief Reads retained late effect knowledge for the exact pending step. */
 std::optional<SimEffectKnowledge> SimAssignmentService::ReadPrimaryDeviceEvidence(const SimStepRef &original) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -1845,14 +1818,12 @@ std::optional<SimEffectKnowledge> SimAssignmentService::ReadPrimaryDeviceEvidenc
     return pending->second.simLateDeviceEffect_;
 }
 
-/** @brief Revalidates state and starts the next eligible protocol session when due. */
 bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return AcceptProtocolRetryDue(request, guard);
 }
 
-/** @brief Revalidates state and starts the next eligible protocol session when due. */
 bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::unique_lock<std::recursive_mutex> &guard)
 {
     const auto pending = simPendingPrimarySwitches_.find(request.simValue_);
@@ -2090,7 +2061,6 @@ void SimAssignmentService::FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch
     simPendingPrimarySwitches_.erase(request.simValue_);
 }
 
-/** @brief Returns mode-specific legacy wait milliseconds for a live request. */
 std::optional<uint64_t> SimAssignmentService::ReadLegacyPrimaryWaitBudget(SimRequestId request) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -2101,7 +2071,6 @@ std::optional<uint64_t> SimAssignmentService::ReadLegacyPrimaryWaitBudget(SimReq
         LEGACY_ORDINARY_PRIMARY_WAIT_MS : LEGACY_DEDICATED_PRIMARY_WAIT_MS;
 }
 
-/** @brief Applies a timeout only after the request-specific compatibility budget. */
 bool SimAssignmentService::AcceptPrimarySwitchTimeout(SimRequestId request, uint64_t elapsedMilliseconds)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -2182,33 +2151,24 @@ void SimAssignmentService::FinishPrimaryWithNoDeviceEffect(const SimStepRef &ste
     simPendingPrimarySwitches_.erase(pending);
 }
 
-/** @brief Current placeholder intentionally creates no new Primary retry. */
 void SimAssignmentService::RetryPrimaryAfterReconciliation(SimRequestId)
 {}
-/** @brief Current placeholder reports no in-progress Primary and an expired bounded wait. */
 SimLegacyActivationWaitResult SimAssignmentService::WaitForLegacyPrimaryBeforeActivation(SimSlotId)
 { return {false, true}; }
-/** @brief Current placeholder admits no Activation/Primary conflict lease. */
 std::optional<SimActivationConflictLease> SimAssignmentService::AdmitActivationBeforeDevice(const SimActivationConflictRequest &)
 { return std::nullopt; }
-/** @brief Current placeholder rejects release because no activation lease is admitted. */
 bool SimAssignmentService::ReleaseActivationConflict(const SimActivationConflictLease &, const SimActivationConflictEndEvidence &)
 { return false; }
-/** @brief Current placeholder rejects transfer because no activation lease is admitted. */
 bool SimAssignmentService::TransferActivationConflictToReconciliation(const SimActivationConflictLease &, SimEffectKnowledge)
 { return false; }
-/** @brief Forwards entry preference directly to the parameter Store. */
 void SimAssignmentService::AcceptEntryPrimaryPreference(bool userSet) { simStorePort_.WriteUserPrimaryPreference(userSet); }
-/** @brief Current placeholder intentionally performs no Primary reevaluation. */
 void SimAssignmentService::RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &)
 {}
-/** @brief Writes the user-set preference after the original profile File return. */
 void SimAssignmentService::AcceptLocalProfilePreference(const SimStepRef &, SimSlotId)
 {
     // Written after the original File return; Store failure must not replace prior roles.
     simStorePort_.WriteUserPrimaryPreference(true);
 }
-/** @brief Serializes and reserves initial account-role planning. */
 std::optional<SimAccountRoleFragment> SimAssignmentService::PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input)
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -2216,19 +2176,16 @@ std::optional<SimAccountRoleFragment> SimAssignmentService::PrepareAccountRoleFr
         (simRoleProviderReceipts_[0] || simRoleProviderReceipts_[1])) { return std::nullopt; }
     return simAccountRoleProtocol_.Prepare(input);
 }
-/** @brief Serializes binding of a discovered identity to its reservation. */
 bool SimAssignmentService::AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &planned, SimSubscriptionId assigned)
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.AcceptDiscovered(planned, assigned);
 }
-/** @brief Serializes the original reservation ownership check. */
 bool SimAssignmentService::StillOwnsInitialRoleReservation(const SimAccountRoleFragment &planned) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.StillOwns(planned);
 }
-/** @brief Serializes removal of an exact retained role receipt. */
 void SimAssignmentService::ConfirmInitialRoleReceipt(const SimAccountRoleFragment &planned,
     const SimInitialRoleFinalizationEvidence &evidence)
 {
@@ -2236,28 +2193,24 @@ void SimAssignmentService::ConfirmInitialRoleReceipt(const SimAccountRoleFragmen
     simAccountRoleProtocol_.ConfirmReceipt(planned, evidence);
 }
 
-/** @brief Reads one confirmed persisted discovery role snapshot. */
 std::optional<SimConfirmedDiscoveryRoles> SimAssignmentService::ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.ReadConfirmedDiscoveryRoles(id);
 }
 
-/** @brief Counts retained asynchronous discovery reservations. */
 size_t SimAssignmentService::PendingDiscoveryRoles() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.PendingDiscoveryRoles();
 }
 
-/** @brief Serializes token and evidence-qualified reservation finalization. */
 bool SimAssignmentService::FinalizeInitialRoleReservation(const SimAccountRoleFragment &planned,
     const SimInitialRoleFinalizationEvidence &evidence)
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.Finalize(planned, evidence);
 }
-/** @brief Reads one sparse-identity row from a Legacy-shaped projection. */
 std::optional<SimStoredAccountRoleFragment> SimAssignmentService::ReadStoredAccountRoles(SimSubscriptionId id,
     bool historical) const
 {
@@ -2267,7 +2220,6 @@ std::optional<SimStoredAccountRoleFragment> SimAssignmentService::ReadStoredAcco
     return row == projection.end() ? std::nullopt : std::make_optional(row->second);
 }
 
-/** @brief Reads the selected projection revision. */
 uint64_t SimAssignmentService::ReadRoleProjectionRevision(bool historicalView) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);

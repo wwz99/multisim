@@ -24,7 +24,7 @@ namespace OHOS::Telephony::MultiSim {
 /** @brief Card-number write request retaining the original step and session. */
 struct SimMsisdnWriteRequest {
     SimStepRef simStep_;
-    SimSessionRef simSession_; // 发起时固定，R 保存号码/tag 与原传输关联。
+    SimSessionRef simSession_; // Captured at start; the result is valid for this card access only.
     std::u16string simAlphaTag_;
     std::u16string simNumber_;
 };
@@ -38,8 +38,7 @@ struct SimMsisdnWriteResult {
     SimStepRef simStep_;
     SimSessionRef simSentSession_;
     SimEffectKnowledge simEffect_;
-    bool simLegacyWaitSucceeded_;
-    // false 可能为错误或等待超时；无证据时 effect=Unknown，不能推断未写卡。
+    bool simLegacyWaitSucceeded_; // False covers both an error and a timeout; only simEffect_ says what the card did.
 };
 /** @brief Narrow Card runtime sink that separates ordinary and late results. */
 class SimMsisdnResultSink {
@@ -67,7 +66,11 @@ class SimShowNumberRuntimePort {
 public:
     /** @brief Destroys the borrowed runtime port. */
     virtual ~SimShowNumberRuntimePort() = default;
-    /** @brief Returns the cache for exact @p session. @return Number/tag view, or nullopt. */
+    /**
+     * @brief Returns the number that was last read from or written to the card of this session.
+     * @param[in] session Card session captured by the caller.
+     * @return No value when the session was replaced or nothing is cached.
+     */
     virtual std::optional<SimCardNumberView> ReadMsisdnCache(const SimSessionRef &session) const = 0;
     /** @brief Submits correlated Card MSISDN @p request. */
     virtual void WriteMsisdn(const SimMsisdnWriteRequest &request) = 0;

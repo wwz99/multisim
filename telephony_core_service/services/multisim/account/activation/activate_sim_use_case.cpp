@@ -19,11 +19,9 @@
 #include "account/legacy_entry.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Compatibility delegation to the ordinary activation request owner. */
 SimRequestId StartLegacyOrdinaryActivation(SimActivateUseCase &entry, const SimActivateCommand &command)
 { return entry.StartOrdinaryActivation(command); }
 
-/** @brief Retains borrowed cross-owner ports and constructs the activation operation store. */
 SimActivateUseCase::SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
     SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion, SimRuntimeEpoch epoch)
     : simTopologyService_(topology), simAssignmentService_(assignment), simRuntimePort_(runtime), simHooks_(hooks), simCompletionPort_(completion),

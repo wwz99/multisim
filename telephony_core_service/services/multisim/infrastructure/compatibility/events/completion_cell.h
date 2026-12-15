@@ -18,9 +18,14 @@
 #include <optional>
 #include "infrastructure/request/request_context.h"
 namespace OHOS::Telephony::MultiSim {
-// C宿主按SynchronousWaitRef/原完成路由持有一个cell；所有调用由宿主的同一受控域保护。
-// 此类仅是一次完成状态机。真实等待/唤醒由CallbackHostPort使用FFRT实现；
-// 应用提交域不得等待，宿主在投递前建立cell，完成先于等待时也不能丢失结果。
+/**
+ * @brief Holds the one result of a synchronous legacy call until its caller picks it up.
+ *
+ * The cell is created before the request is submitted. A result that arrives before the caller starts waiting is
+ * therefore kept, and a result that arrives after the wait has ended is refused.
+ *
+ * @note Not synchronized: its holder guards every call. The cell never blocks; waiting and waking belong to the host.
+ */
 class SimCompletionCell final {
 public:
     /**

@@ -6,7 +6,6 @@
 
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Initializes the local operation store with the module epoch and Card owner identity. */
 SimCardCommandTransport::SimCardCommandTransport(SimCardObservationRuntime &card, SimResourceBarrier &resources,
     SimRuntimeEpoch epoch) : simCardObservationRuntime_(card), simResourceBarrier_(resources), simLocalCommandOperationStore_(epoch, SimRequestOwner::LocalCard) {}
 

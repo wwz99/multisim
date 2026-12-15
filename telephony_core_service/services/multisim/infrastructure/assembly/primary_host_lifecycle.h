@@ -17,6 +17,9 @@ namespace OHOS::Telephony::MultiSim {
  * It seals Assignment, retry scheduling, and Radio admission; posts the final Owner seal onto the Radio owner
  * dispatcher; and observes callbacks, tasks, device resources, and unresolved business effects. It does not own Core,
  * shared RIL, a public Manager API, or physical device shutdown.
+ *
+ * The last seal runs as a task on the Radio owner thread. Results that were queued there earlier are then processed
+ * before it, so the request that a result belongs to is still present when the result arrives.
  */
 class SimPrimaryHostLifecycle final {
 public:

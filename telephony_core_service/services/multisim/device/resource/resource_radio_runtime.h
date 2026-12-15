@@ -28,6 +28,10 @@ namespace OHOS::Telephony::MultiSim {
  * outside the runtime lock; platform results may race with Submit return and are
  * therefore correlated under the original token and request identity.
  *
+ * A dedicated Primary command is one transmission with its own lease. A three-phase switch (CHECK, UPDATE, COMPLETE)
+ * sends one command per modem in every phase. All of them share one lease, because the modems are only reusable after
+ * the whole round has ended; the round is kept as a Group until then.
+ *
  * @note The assembly object graph owns the runtime. The runtime borrows the
  *       barrier and platform port, weakly references Owner-facing sinks, and
  *       strongly retains only queued delivery receipts until execution is proved.

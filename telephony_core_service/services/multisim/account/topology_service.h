@@ -42,7 +42,7 @@ struct SimReloadAccountInput {
 /** @brief Correlated store request, registry ticket, and role snapshot revision. */
 struct SimReloadRequest {
     SimAccountLoadRequest simStoreRequest_;
-    SimAccountReloadTicket simAcceptance_; // T生成独立view/attempt及成员快照，实际读源仍由storeRequest指定。
+    SimAccountReloadTicket simAcceptance_; // Account's own attempt and membership snapshot for this view.
     uint64_t simExpectedRoleProjectionRevision_;
     std::vector<SimReloadAccountInput> simAffected_;
 };
@@ -63,6 +63,14 @@ struct SimAccountFieldReservation { uint64_t simToken_; SimSubscriptionId simSub
  * changes under @c simCommitMutex_ and perform store or cross-owner calls after
  * releasing that lock, then revalidate original identities and versions.
  *
+ * A new card becomes an account in four steps: reserve the observation, look the ICCID up in the store, let Role
+ * Assignment reserve the initial roles, and write the row once. After each call made without the lock the service
+ * checks again that the same card is present and that the reservations still hold. A row that was written for a card
+ * removed meanwhile is kept for reconciliation and is never bound to the next card.
+ *
+ * Current and Historical reloads are separate attempts. A failed or outdated load leaves its view unchanged, does not
+ * stop the other view, and never overwrites a field that was written after the load started.
+ *
  * @note Store calls, Role Assignment calls, and runtime I/O must not execute while
  *       this service's commit lock is held.
  */
@@ -80,9 +88,14 @@ public:
      * @param[in] roles Borrowed Role Assignment implementation.
      * @pre Called before account operations that require role planning.
      */
-    void BindRolePlanner(SimAccountRolePlanningPort &roles); // H在A创建后、发布前绑定，未绑定即初始化失败。
-    /** @brief Accepts assembly fact @p assembled for @p slot. @return Binding-index acceptance. */
-    bool AcceptSlotAssembly(SimSlotId slot, bool assembled); // H/R assembly fact; no account fact mutation.
+    void BindRolePlanner(SimAccountRolePlanningPort &roles);
+    /**
+     * @brief Records whether the card objects of a slot have been created.
+     * @param[in] slot Configured slot.
+     * @param[in] assembled New state.
+     * @return False for an unknown slot, or when a slot that still has a binding would be cleared.
+     */
+    bool AcceptSlotAssembly(SimSlotId slot, bool assembled);
     /** @brief Returns the current binding for @p slot, or nullopt when absent. */
     std::optional<SimBindingRef> FindBinding(SimSlotId slot) const;
     /**
@@ -93,19 +106,41 @@ public:
      */
     std::optional<SimAccountView> ReadAccount(SimSubscriptionId subscription,
         SimAccountReadView view = SimAccountReadView::Current) const;
-    /** @brief Resolves @p origin's current binding. @return Current account snapshot or nullopt. */
+    /** @brief Returns the Current account bound to a slot, or no value when the slot has none. */
     std::optional<SimAccountView> ReadAccountAtSlot(SimSlotTarget origin) const;
-    /** @brief Sets @p name for the account bound at @p origin. @return Metadata acceptance. */
+    /**
+     * @brief Stores a display name for the account bound to a slot and updates the cache after the write.
+     * @param[in] origin Slot selected by the caller.
+     * @param[in] name New display name.
+     * @param[in] completion Route for the legacy result.
+     * @return Whether the write was accepted, refused or left for reconciliation.
+     */
     SimAccountMetadataResult SetDisplayName(SimSlotTarget origin, const std::u16string &name, const SimCompletionPlan &completion);
-    /** @brief Sets @p legacyLabel (1..10) for @p iccid. @return Metadata acceptance. */
+    /**
+     * @brief Stores a label for the account with the given ICCID, whether or not its card is inserted.
+     * @param[in] iccid Stable card identity.
+     * @param[in] legacyLabel Legacy label index, 1 to 10.
+     * @param[in] completion Route for the legacy result.
+     * @return Whether the write was accepted, refused or left for reconciliation.
+     */
     SimAccountMetadataResult SetSimLabel(const std::string &iccid, int32_t legacyLabel, const SimCompletionPlan &completion);
     /** @brief Returns the number of metadata writes awaiting reconciliation. */
     size_t PendingMetadataCount() const;
     /** @brief Returns value snapshots of metadata operations awaiting reconciliation. */
     std::vector<SimAccountMetadataEvidence> ReadPendingMetadata() const;
-    /** @brief Reconciles retained evidence for exact @p operation. @return True when settled. */
+    /**
+     * @brief Settles a metadata write whose result was unknown, using evidence for that same write.
+     * @param[in] operation Identity of the original write.
+     * @return True when the evidence was conclusive and the operation is settled.
+     */
     bool ReconcileMetadata(const SimAccountMetadataOperation &operation);
-    /** @brief Saves @p preference for @p origin. @return Original provider result. */
+    /**
+     * @brief Stores the IMS preference of the account bound to a slot.
+     * @param[in] origin Slot selected by the caller.
+     * @param[in] preference Legacy preference value.
+     * @param[in] completion Route for the legacy result.
+     * @return The provider result, or -1 when the write did not finish.
+     */
     int32_t SaveImsPreference(SimSlotTarget origin, int32_t preference, const SimCompletionPlan &completion);
     /**
      * @brief Queries IMS preference by the current bound ICCID.
@@ -114,27 +149,70 @@ public:
      * @return Legacy call result; zero preserves the successful fallback path.
      */
     int32_t QueryImsPreference(SimSlotTarget origin, int32_t &preference);
-    /** @brief Captures a number target for @p origin and exact @p session. @return Target or nullopt. */
+    /**
+     * @brief Captures the binding and field revisions that a number write must still match when it finishes.
+     * @param[in] origin Slot selected by the caller.
+     * @param[in] session Card session that the number belongs to.
+     * @return The captured target, or no value when the slot is no longer bound through this session.
+     */
     std::optional<SimNumberExecutionTarget> PrepareNumberTarget(SimSlotTarget origin, const SimSessionRef &session) const;
-    /** @brief Accepts @p number for exact @p target and original @p original step. @return Acceptance. */
+    /**
+     * @brief Stores a number in the account after the card accepted it.
+     * @param[in] target Target captured before the card write.
+     * @param[in] number Number written to the card.
+     * @param[in] original Request step of the card write.
+     * @return Acceptance of the store write and of both account projections.
+     */
     SimNumberAcceptance AcceptNumberAfterCardWrite(const SimNumberExecutionTarget &target, const std::u16string &number,
         SimStepRef original);
-    /** @brief Stores @p number for exact @p target without a Card write. @return Acceptance. */
+    /**
+     * @brief Stores a number that a query found on the card or in IMS. The card itself is not written.
+     * @param[in] target Target captured by the query.
+     * @param[in] number Number to store.
+     * @return Acceptance of the store write and of both account projections.
+     */
     SimNumberAcceptance AcceptIndependentNumberBackwrite(const SimNumberExecutionTarget &target,
         const std::u16string &number);
-    /** @brief Prepares a reload for @p view without external I/O. @return Correlated request. */
+    /**
+     * @brief Captures the revisions of one view before its rows are loaded.
+     * @param[in] view Current or Historical accounts.
+     * @return Request that AcceptAccountReload compares with the state at that time.
+     */
     SimReloadRequest PrepareAccountReload(SimAccountReadView view);
-    /** @brief Accepts correlated @p loaded for exact @p request. @return Separate Account/Role disposition. */
+    /**
+     * @brief Merges loaded rows into the view unless it changed in the meantime.
+     * @param[in] request Request returned by PrepareAccountReload.
+     * @param[in] loaded Rows and result of the matching store call.
+     * @return Separate results for the account fields and for the role fields.
+     */
     SimReloadResult AcceptAccountReload(const SimReloadRequest &request, const SimAccountLoadResult &loaded);
-    /** @brief Runs a complete reload for @p view. @return The load and acceptance disposition. */
+    /**
+     * @brief Prepares, loads and accepts one view.
+     * @param[in] view Current or Historical accounts.
+     * @return Separate results for the account fields and for the role fields.
+     */
     SimReloadResult ReloadAccounts(SimAccountReadView view);
     /** @brief Prevents new reloads and revokes outstanding role deliveries. */
     void SealReload();
-    /** @brief Registers Card @p observation in Account ordering. @return True if current/admissible. */
+    /**
+     * @brief Records an ordered card observation without starting store I/O.
+     * @param[in] observation Session, sequence and ICCID reported by Card.
+     * @return False when it is older than the recorded one or discovery is closed.
+     */
     bool RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) override;
-    /** @brief Compares @p iccid for exact @p session. @return Match, mismatch, or unknown as nullopt. */
+    /**
+     * @brief Compares an ICCID with the one recorded for a session.
+     * @param[in] session Card session to look up.
+     * @param[in] iccid Identity to compare.
+     * @return No value when this session has no recorded observation.
+     */
     std::optional<bool> MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const override;
-    /** @brief Revokes exact @p session/@p sequence if it no longer owns a binding. @return Acceptance. */
+    /**
+     * @brief Withdraws an observed identity that has not produced a binding yet.
+     * @param[in] session Session that reported the identity.
+     * @param[in] sequence Sequence of that observation.
+     * @return True when the observation was current and is now withdrawn.
+     */
     bool RevokePendingIdentity(const SimSessionRef &session, uint64_t sequence) override;
     /** @brief Receives @p observation and initiates the normal discovery pipeline. */
     void AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) override;
@@ -146,9 +224,17 @@ public:
      * and binding effects against the original observation.
      */
     SimDiscoveryAcceptance DiscoverAccount(const SimCardDiscoveryObservation &observation) override;
-    /** @brief Reconciles pending discovery selected by exact @p observation. @return True when advanced/finished. */
+    /**
+     * @brief Continues a discovery that waits for store or role evidence.
+     * @param[in] observation Observation that started the discovery.
+     * @return True when it advanced or finished.
+     */
     bool ReconcileDiscovery(const SimCardDiscoveryObservation &observation);
-    /** @brief Advances retained evidence for exact @p call. @return True when advanced/finished. */
+    /**
+     * @brief Continues a discovery that waits for store or role evidence.
+     * @param[in] call Identity of the original store call.
+     * @return True when it advanced or finished.
+     */
     bool ReconcileDiscovery(SimDiscoveryCallRef call);
     /** @brief Prevents new discovery admissions while preserving pending completion. */
     void SealDiscovery();
@@ -185,11 +271,11 @@ public:
         const SimAccountRecord &account, const SimAccountDiscoveryStoreResult &stored);
     /** @brief Removes exact @p expected binding and advances its slot revision. */
     void AcceptCardRemoval(const SimBindingRef &expected);
-    /** @brief Prepares @p transition without starting it. @return Qualified transition or nullopt. */
+    /** @brief Issues the admission for an activation before its device call. @see SimActivationProgress::Prepare */
     std::optional<SimActivationTransition> PrepareActivationProgress(const SimActivationTransition &transition);
-    /** @brief Starts previously prepared @p transition. @return Acceptance. */
+    /** @brief Sets the legacy progress flag for a prepared activation. @see SimActivationProgress::Begin */
     bool BeginActivationProgress(const SimActivationTransition &transition);
-    /** @brief Accepts @p inProgress for exact @p owner and @p session. @return Acceptance. */
+    /** @brief Updates the flag on behalf of the activation that owns it. @see SimActivationProgress::Accept */
     bool AcceptActivationProgress(const SimStepRef &owner, const SimSessionRef &session, bool inProgress);
     /** @brief Reads the legacy progress fact for @p slot. */
     bool ReadLegacyActivationProgress(SimSlotId slot) const;
@@ -319,9 +405,6 @@ private:
     std::map<SimRequestId, PendingMetadata> simPendingMetadata_;
     /** @brief Account-owned compatibility activation-progress state. */
     SimActivationProgress simActivationProgress_;
-    // 发现：R顺序观察进入observations_；预留旧/新键；Match→A角色预留→一次原Insert/Update。
-    // 返回后复核observations_/绑定键/角色资格，分别接纳；已写但失效进入核对。
-    // 加载：Current/Historical独立尝试/失败/重试，按identity和相关字段版本接纳。
 };
 } // namespace OHOS::Telephony::MultiSim
 

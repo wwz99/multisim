@@ -76,6 +76,17 @@ struct SimStkTerminalResponse {
  * Borrows legacy State/File/SMS/STK/Account/eSIM services. Device command declarations
  * retain their original protocol destinations and require a platform implementation.
  *
+ * @note This class is the registered contract for card capabilities that are not migrated yet; the module does not
+ *       create it. Most device commands are declared without a definition. An implementation must:
+ *       - use the initiating session and keep the original transport association, and stay alive until admitted work
+ *         has drained;
+ *       - keep the existing file route to EF-MSISDN, and let late write evidence settle only the card effect without
+ *         completing the account update again;
+ *       - keep scoped file dependencies and the installed loaded-state and notification order on a records refresh;
+ *       - leave parameter order and retry of radio commands to Role Assignment, and the legacy integer and enum
+ *         outputs of local profile commands unchanged;
+ *       - never treat the return of a command as the release of a physical domain.
+ *
  * @warning Borrowed managers, Radio, RIL, and eSIM objects must outlive this
  *          runtime. Shared RIL remains host-owned and is not initialized or
  *          stopped here.

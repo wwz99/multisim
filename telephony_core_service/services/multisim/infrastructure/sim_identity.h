@@ -25,10 +25,13 @@ namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Identifies a subscription account using the legacy sparse SIM identifier.
  *
- * @note This value object does not guarantee identity stability across account deletion or device reprovisioning.
+ * It wraps the simId that the Provider already assigned and never allocates a new identity. Values are sparse, so a
+ * container must look them up as keys and must not derive them from an index or a row number.
+ *
+ * @note The identity is not guaranteed to be stable across account deletion or device reprovisioning.
  */
 struct SimSubscriptionId {
-    int32_t simLegacySimId_; // 包装旧 simId；不分配新身份，不承诺跨删除/重装稳定。
+    int32_t simLegacySimId_;
     /** @return True when the legacy SIM IDs sort in ascending order. */
     bool operator<(const SimSubscriptionId &other) const { return simLegacySimId_ < other.simLegacySimId_; }
     /** @return True when both values name the same legacy sparse SIM ID. */
@@ -36,6 +39,9 @@ struct SimSubscriptionId {
 };
 /**
  * @brief Identifies a legacy-compatible logical slot without implying account identity.
+ *
+ * A slot is only a position. The card or account behind it can change while a request is in flight, so asynchronous
+ * work also carries a SimSessionRef (which card access) or a SimBindingRef (which account in that slot).
  */
 struct SimSlotId {
     int32_t simLegacySlotId_;
@@ -48,12 +54,12 @@ struct SimSlotId {
  * @brief Names a shared physical radio domain supplied by the host.
  */
 struct SimRadioDomainId {
-    std::string simKey_; // 真实资源域经 H 提供；不能直接由槽数推导独立性。
+    std::string simKey_; // Supplied by the host; the number of slots never proves that two radios are independent.
     /** @return True when this host-defined domain key sorts before the other key. */
     bool operator<(const SimRadioDomainId &other) const { return simKey_ < other.simKey_; }
 };
 /** @brief Resolves an operation by a slot while allowing the slot to be empty. */
-struct SimSlotTarget { SimSlotId simSlot_; }; // 空槽也合法。
+struct SimSlotTarget { SimSlotId simSlot_; };
 /**
  * @brief Identifies a card application that is currently reachable through a slot.
  *
@@ -61,20 +67,23 @@ struct SimSlotTarget { SimSlotId simSlot_; }; // 空槽也合法。
  */
 struct SimCardApplicationTarget {
     SimSlotId simSlot_;
-    std::string simApplicationKey_; // 已知卡应用路由；不凭空填默认 Port=0。
+    std::string simApplicationKey_;
 };
 /** @brief Resolves an operation to an account, including an account no longer bound to a slot. */
-struct SimSubscriptionTarget { SimSubscriptionId simSubscription_; }; // 允许离线账户资料。
+struct SimSubscriptionTarget { SimSubscriptionId simSubscription_; };
 /**
  * @brief Closed set of target forms used to retain the original owner and routing intent.
  */
 using SimResolvedTarget = std::variant<SimSlotTarget, SimCardApplicationTarget, SimSubscriptionTarget>;
 /**
- * @brief Tokens that isolate request and session identities across module instances.
+ * @brief Token that isolates request and session identities across module instances.
  *
- * @note The host supplies a fresh epoch for each module instance; counters are not reset as a substitute for an epoch.
+ * Request values and call frames restart from one in every new module instance. The epoch is what keeps a reply
+ * addressed to the previous instance from matching an equal number in the current one.
+ *
+ * @note Each module instance receives a fresh epoch at creation; resetting counters is not a substitute.
  */
-using SimRuntimeEpoch = std::array<uint64_t, 2>; // H 每次实例创建提供新令牌，非从零重置计数。
+using SimRuntimeEpoch = std::array<uint64_t, 2>;
 
 /**
  * @brief Identifies an ordered position within one authenticated Store lineage.
@@ -101,8 +110,12 @@ struct SimStorePosition {
 /**
  * @brief Identifies one generation of access to a specific card application.
  *
- * The card Session owner issues the generation and invalidates stale references. Other domains only transport the
- * value; they do not own the running session.
+ * A slotId alone cannot identify the card a request was sent to: the slot may hold a different card, or the same card
+ * inserted again, before the reply arrives. The generation changes each time, so a late reply for the previous card
+ * fails the comparison instead of updating the new card's records, lock state or account.
+ *
+ * The Card session registry admits each generation and invalidates stale references. Other domains capture the value
+ * when they send and pass it back with the result; they never rebuild it from the card present at reply time.
  */
 struct SimSessionRef {
     SimRuntimeEpoch simEpoch_;
@@ -117,14 +130,20 @@ struct SimSessionRef {
     }
 };
 /**
- * @brief Captures the account, slot, and revision of one Account-owned binding.
+ * @brief Captures which account occupies which slot, as one revision of an Account-owned binding.
  *
- * @note A binding revision is local to the binding key and is not a global topology revision.
+ * Roles and stored parameters follow the account, while radio commands address the slot. A binding joins the two for
+ * the duration of one request. It becomes valid when Account accepts the discovered account for the slot, and stops
+ * being valid when that account is unbound or replaced. Reinserting the same card creates a new revision, so a
+ * request that captured the old binding is rejected even though subscription and slot look the same.
+ *
+ * @note The revision belongs to the slot; it is not a global topology revision. Compare a captured binding with the
+ *       current one before every effect that happens after a wait or an asynchronous callback.
  */
 struct SimBindingRef {
     SimSubscriptionId simSubscription_;
     SimSlotId simSlot_;
-    uint64_t simBindingRevision_; // T 按绑定键维护；不是全局 TopologyRevision。
+    uint64_t simBindingRevision_;
 };
 } // namespace OHOS::Telephony::MultiSim
 

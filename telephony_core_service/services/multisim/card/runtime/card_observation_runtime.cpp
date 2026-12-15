@@ -6,7 +6,6 @@
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures borrowed Card authorities and the runtime epoch. */
 SimCardObservationRuntime::SimCardObservationRuntime(const SimSlotCatalog &catalog, SimSessionRegistry &sessions,
     SimCardObservationSink &sink, SimRuntimeEpoch epoch)
     : simSlotCatalog_(catalog), simSessionRegistry_(sessions), simResultSink_(sink), simRuntimeEpoch_(epoch) {}
@@ -146,7 +145,6 @@ bool SimCardObservationRuntime::RefreshRecordIdentity(const SimSessionRef &sessi
     return true;
 }
 
-/** @see SimCardObservationRuntime::PrepareStatusRead */
 std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> SimCardObservationRuntime::PrepareStatusRead(
     SimSlotId slot)
 {
@@ -170,7 +168,6 @@ std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> SimCardObservatio
     };
 }
 
-/** @see SimCardObservationRuntime::ReadPhysicalState */
 std::optional<SimPublicCardState> SimCardObservationRuntime::ReadPhysicalState(SimSlotId slot)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);

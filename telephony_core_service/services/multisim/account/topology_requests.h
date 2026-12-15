@@ -108,7 +108,7 @@ struct SimAccountMetadataEvidence {
 struct SimAccountStoreWriteResult {
     int32_t simLegacyResult_;
     bool simWriteConfirmed_;
-    bool simCallFinished_; // 不确定调用已结束时保留原冲突资格，不盲重写。
+    bool simCallFinished_; // False keeps the account reserved; the write is never repeated blindly.
 };
 /** @brief Expected number revisions for whichever account projections exist. */
 struct SimNumberFieldRevisions {
@@ -128,7 +128,7 @@ struct SimNumberExecutionTarget {
     SimBindingRef simBinding_;
     SimSessionRef simSession_;
     uint64_t simIdentityRevision_;
-    SimNumberFieldRevisions simNumberRevisions_; // 改名/IMS/active不应使合法号码结果失效。
+    SimNumberFieldRevisions simNumberRevisions_;
 };
 /** @brief Account acceptance and per-view cache outcomes after a card write. */
 struct SimNumberAcceptance {

@@ -66,6 +66,11 @@ inline constexpr uint32_t kPrimaryRoleWriteSet = kUserPreference | kPrimaryParam
 /**
  * @brief Assignment owner's in-memory projection, transition, and write-set state.
  *
+ * Primary, Data, Voice and SMS selections are stored in shared parameters and account rows, so two requests can
+ * overwrite each other even when they set different roles. A request therefore reserves every member it is going to
+ * write before the first write, and a conflicting request is refused instead of being interleaved. The reservation
+ * outlives the caller when a write or device effect is still unknown.
+ *
  * The aggregate is a non-thread-safe value owned behind SimAssignmentService's
  * commit mutex. It admits one live transition per Radio domain, reserves
  * overlapping role write members, and records accepted projections. Tokens and

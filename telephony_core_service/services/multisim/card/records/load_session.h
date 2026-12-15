@@ -67,6 +67,10 @@ struct SimLoadMember {
 /**
  * @brief Tracks completion eligibility for one Card records load generation.
  *
+ * A refresh starts a new load while reads of the previous one may still be on their way. Each read carries a token
+ * with its session, scope, generation and member, and TryConsumeRead accepts it at most once and only in the load that
+ * issued it. Old file content can therefore never fill the cache of a newer load.
+ *
  * Card retains the real card-type algorithm and PBR/ANR/IAP dependency closure.
  * This object only verifies member admission and consumption; it is not an
  * Account aggregate or a generic business orchestrator. Refresh invalidation is

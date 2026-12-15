@@ -30,8 +30,12 @@ class SimCardObservationSink {
 public:
     /** @brief Destroys the borrowed observation sink. */
     virtual ~SimCardObservationSink() = default;
-    // These registrations are short; the provider call runs after R leaves its observation domain.
-    /** @brief Registers ordered @p observation. @param[in] observation Card event. @return Admissibility. */
+    // These registrations are short; the provider call runs after Card has left its observation lock.
+    /**
+     * @brief Records an ordered card observation without starting store I/O.
+     * @param[in] observation Session, sequence and ICCID reported by Card.
+     * @return False when it is older than the recorded one or discovery is closed.
+     */
     virtual bool RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) = 0;
     /**
      * @brief Reports ICCID equality for an exact registered session.
@@ -40,13 +44,25 @@ public:
      * @return Equality, or nullopt when no exact session is registered.
      */
     virtual std::optional<bool> MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const = 0;
-    /** @brief Revokes exact @p session/@p sequence. @return Acceptance. */
+    /**
+     * @brief Withdraws an observed identity that has not produced a binding yet.
+     * @param[in] session Session that reported the identity.
+     * @param[in] sequence Sequence of that observation.
+     * @return True when the observation was current and is now withdrawn.
+     */
     virtual bool RevokePendingIdentity(const SimSessionRef &session, uint64_t sequence) = 0;
-    /** @brief Runs discovery for @p observation. @param[in] observation Exact source. @return Disposition. */
+    /**
+     * @brief Finds or creates the account for a registered observation. Performs store I/O.
+     * @param[in] observation Observation registered before.
+     * @return Legacy result with separate facts for the stored row and the accepted binding.
+     */
     virtual SimDiscoveryAcceptance DiscoverAccount(const SimCardDiscoveryObservation &observation) = 0;
-    /** @brief Accepts and starts @p observation. @param[in] observation Exact Card event. */
+    /** @brief Registers an observation and runs its discovery. */
     virtual void AcceptCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) = 0;
-    /** @brief Invalidates session/binding in @p invalidation. @param[in] invalidation Ordered event. */
+    /**
+     * @brief Removes the binding that came from a session which no longer exists.
+     * @param[in] invalidation Ended session with its ordered sequence.
+     */
     virtual void AcceptCardSessionInvalidation(const SimCardSessionInvalidation &invalidation) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

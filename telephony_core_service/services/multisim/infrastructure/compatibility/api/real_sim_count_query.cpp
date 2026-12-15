@@ -16,13 +16,11 @@
 #include "real_sim_count_query.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Forwards the read without caching or recalculating the host-owned count. */
 int32_t SimRealCountQuery::Read()
 {
     return simHostPort_.ReadLegacyRealSimCount();
 }
 
-/** @brief Applies only the approved legacy visibility adjustment for a raw three-slot result. */
 int32_t SimRealCountQuery::ReadForCaller(bool mayAccessThirdSlot)
 {
     constexpr int32_t THREE_SLOT_COUNT = 3;

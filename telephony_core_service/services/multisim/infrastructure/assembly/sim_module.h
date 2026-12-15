@@ -33,6 +33,27 @@
 #include "account/number/show_number_query.h"
 
 namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief One complete SIM object graph and the gate through which every call and device reply enters it.
+ *
+ * The module creates the business owners (account, role assignment, card, device), connects them through their ports
+ * and forwards calls. It makes no business decision: eligibility, state changes and persistence order belong to the
+ * owner, and the order of legacy checks belongs to SimLegacyFacade.
+ *
+ * A public method has the same three steps: admit the call, return the legacy unavailable result if that fails, and
+ * delegate. New requests use SimModuleCallAdmission::NEW_REQUEST. Methods that deliver the result of earlier work use
+ * EXISTING_OPERATION_COMPLETION, because that work must still be able to finish after Stop. Only one Primary switch
+ * runs at a time, so those entries use AdmitPrimaryCall.
+ *
+ * Shutdown has three separate steps. Stop refuses new requests, and takes effect at once. The modem and the stores can
+ * still owe answers to requests admitted before, and these answers arrive through callbacks that point into this
+ * graph. Drain asks whether all of them have been settled; the host repeats the question until the answer is Drained.
+ * Only then may the last handle be released. Destroying the graph earlier would leave a running modem command without
+ * an owner and a callback without a target.
+ *
+ * @note Every admitted call holds a lease that keeps the graph alive until the call returns. The graph also keeps
+ *       itself alive while device or storage effects are unresolved.
+ */
 class SimModule final : public std::enable_shared_from_this<SimModule>, public SimRadioResultSink {
 public:
     /** @brief Queries the Card Owner through the active module.
@@ -62,7 +83,7 @@ public:
     int32_t GetShowNumber(int32_t slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     /** @brief Accepts conclusive MSISDN write transport evidence for an original show-number request. */
     bool AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence);
-    /** @brief Starts ICCID loading for a verified session. @return Issued request identity or no admission value. */
+    /** @brief Starts ICCID loading for a verified session and returns its request identity unless refused. */
     std::optional<SimRequestId> LoadIccid(const SimSessionRef &session);
     /** @brief Reissues ICCID loading for the verified session after admission. */
     bool RefreshIccid(const SimSessionRef &session);
@@ -277,13 +298,6 @@ private:
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     /** @brief Publishes one startup-confirmed session/account into the Session and Account Owners. */
     bool SeedAccount(const SimConfirmedSlotAccount &confirmed);
-    /**
-     * @brief Shares Primary admission, dispatch and result collection across the two ingress contracts.
-     * @param[in] slot Original legacy position.
-     * @param[in] caller Identity for standalone permission checks, or absent for a trusted Manager.
-     * @param[in] isUserSet Original branch selection flag.
-     * @return Original compatibility result after the retained call frame completes.
-     */
     /** @brief Separates trusted manual ingress from background Manager work and tracked reconciliation. */
     enum class SimPrimaryCallAdmission { NEW_REQUEST, AUTOMATIC_MANAGER, MANUAL_MANAGER,
         TRACKED_PARAMETER_RECONCILIATION };
@@ -358,7 +372,7 @@ private:
     void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 
     /** @brief Issues independent reads under existing module leases, outside the Assignment lock.
-     * @param[in] origin Original C1 step identifying the completed round.
+     * @param[in] origin Original three-phase step identifying the completed round.
      */
     void RefreshProtocolCards(const SimStepRef &origin);
     // Owns instance adapters. Host ports remain borrowed or shared by contract.

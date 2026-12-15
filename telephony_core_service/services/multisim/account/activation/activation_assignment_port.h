@@ -25,12 +25,19 @@ namespace OHOS::Telephony::MultiSim {
  * The port registers complete activation conflicts and preserves original leases
  * until a confirmed end or reconciliation transfer. It never exposes the
  * AssignmentService aggregate to Account.
+ *
+ * @note The legacy wait only delays the caller. It is not an admission: reading an "in progress" flag neither reserves
+ *       the roles nor proves, once false, that a lease may be released.
  */
 class SimActivationAssignmentPort {
 public:
     /** @brief Destroys the borrowed polymorphic port. */
     virtual ~SimActivationAssignmentPort() = default;
-    /** @brief Performs the bounded legacy wait for @p slot. @param[in] slot Target slot. @return Wait disposition. */
+    /**
+     * @brief Waits, as Legacy does, for a running Primary switch before an activation starts.
+     * @param[in] slot Slot to activate.
+     * @return Whether a switch is still running and whether the wait expired.
+     */
     virtual SimLegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SimSlotId slot) = 0;
     /**
      * @brief Atomically admits a complete activation conflict before device submission.
@@ -39,13 +46,22 @@ public:
      */
     virtual std::optional<SimActivationConflictLease> AdmitActivationBeforeDevice(
         const SimActivationConflictRequest &request) = 0;
-    /** @brief Releases exact @p lease with @p evidence. @return True when the owner matches. */
+    /**
+     * @brief Releases a lease after its activation has ended.
+     * @param[in] lease Lease returned by AdmitActivationBeforeDevice.
+     * @param[in] evidence Proof that the original device step ended.
+     * @return True when the lease was held and is now released.
+     */
     virtual bool ReleaseActivationConflict(const SimActivationConflictLease &lease,
         const SimActivationConflictEndEvidence &evidence) = 0;
-    /** @brief Transfers exact @p lease using @p effect. @return True when reconciliation is admitted. */
+    /**
+     * @brief Keeps a lease for reconciliation when the device effect is unknown.
+     * @param[in] lease Lease returned by AdmitActivationBeforeDevice.
+     * @param[in] effect Best knowledge of the device effect.
+     * @return True when the lease was held and is now kept for reconciliation.
+     */
     virtual bool TransferActivationConflictToReconciliation(const SimActivationConflictLease &lease,
         SimEffectKnowledge effect) = 0;
-    // G3按完整请求登记/释放；G2仅保留旧等待，禁止用查询bool冒充准入或因进度false释放。
     /** @brief Records the @p userSet preference fact from the legacy public entry. */
     virtual void AcceptEntryPrimaryPreference(bool userSet) = 0;
     /** @brief Rechecks primary ownership from accepted Account change @p cause. */

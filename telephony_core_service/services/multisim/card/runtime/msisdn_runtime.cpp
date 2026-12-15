@@ -5,7 +5,6 @@
 #include "card/runtime/msisdn_runtime.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures the authorities required by the MSISDN capability slice. */
 SimMsisdnRuntime::SimMsisdnRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
     SimMsisdnPlatformPort &platform) : simCardObservationRuntime_(card), simCommandTransport_(transport), simPlatformPort_(platform) {}
 

@@ -46,14 +46,12 @@ void ContinueAfterRemoval(SimAccountFieldRevisions &revisions, const SimAccountF
 }
 } // namespace
 
-/** @brief Returns an independent value copy so callers cannot mutate registry ownership state. */
 std::optional<SimAccountRecord> SimAccountRegistry::Read(SimSubscriptionId subscription) const
 {
     auto account = simAccounts_.find(subscription);
     return account == simAccounts_.end() ? std::nullopt : std::optional<SimAccountRecord>(account->second);
 }
 
-/** @brief Performs sparse-key ICCID lookup while preserving provider-assigned identity. */
 std::optional<SimSubscriptionId> SimAccountRegistry::FindByIccid(const std::string &iccid) const
 {
     for (const auto &[subscription, account] : simAccounts_) {
@@ -62,13 +60,11 @@ std::optional<SimSubscriptionId> SimAccountRegistry::FindByIccid(const std::stri
     return std::nullopt;
 }
 
-/** @brief Selects the mutable projection corresponding to the requested read view. */
 std::optional<SimAccountProjection> &SimAccountRegistry::Projection(SimAccountRecord &record, SimAccountReadView view)
 {
     return view == SimAccountReadView::Current ? record.simCurrent_ : record.simHistorical_;
 }
 
-/** @brief Returns one projection as a value without exposing internal optional storage. */
 std::optional<SimAccountProjection> SimAccountRegistry::ReadProjection(SimSubscriptionId subscription, SimAccountReadView view) const
 {
     auto account = simAccounts_.find(subscription);
@@ -195,7 +191,6 @@ SimAccountAcceptance SimAccountRegistry::PublishDiscovery(SimAccountRecord accou
     return SimAccountAcceptance::Accepted;
 }
 
-/** @brief Advances the number revision only when the original field still matches. */
 SimAccountAcceptance SimAccountRegistry::AcceptNumberVisibility(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedNumberRevision, const std::u16string &number)
 {
@@ -215,7 +210,6 @@ SimAccountAcceptance SimAccountRegistry::AcceptNumberVisibility(SimSubscriptionI
     return SimAccountAcceptance::Accepted;
 }
 
-/** @brief Advances the active revision only when its original value generation matches. */
 SimAccountAcceptance SimAccountRegistry::AcceptActiveProjection(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedActiveRevision, bool active)
 {
@@ -235,7 +229,6 @@ SimAccountAcceptance SimAccountRegistry::AcceptActiveProjection(SimSubscriptionI
     return SimAccountAcceptance::Accepted;
 }
 
-/** @brief Accepts a display-name value with idempotent-value revision protection. */
 SimAccountAcceptance SimAccountRegistry::AcceptDisplayName(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedNameRevision, const std::u16string &name)
 {
@@ -259,7 +252,6 @@ SimAccountAcceptance SimAccountRegistry::AcceptDisplayName(SimSubscriptionId sub
     return SimAccountAcceptance::Accepted;
 }
 
-/** @brief Accepts a label with idempotent-value revision protection. */
 SimAccountAcceptance SimAccountRegistry::AcceptLabel(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedLabelRevision, int32_t legacyLabel)
 {
@@ -283,7 +275,6 @@ SimAccountAcceptance SimAccountRegistry::AcceptLabel(SimSubscriptionId subscript
     return SimAccountAcceptance::Accepted;
 }
 
-/** @brief Advances IMS write visibility without creating a fabricated cached value. */
 SimAccountAcceptance SimAccountRegistry::ConfirmImsPreferenceWrite(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedImsRevision)
 {
@@ -299,7 +290,6 @@ SimAccountAcceptance SimAccountRegistry::ConfirmImsPreferenceWrite(SimSubscripti
     return SimAccountAcceptance::Accepted;
 }
 
-/** @brief Accepts an observed IMS preference at its expected field generation. */
 SimAccountAcceptance SimAccountRegistry::AcceptImsPreference(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedImsRevision, int32_t preference)
 {
@@ -398,14 +388,12 @@ SimAccountReloadAcceptance SimAccountRegistry::AcceptReloadProjection(SimSubscri
     }
     return accepted;
 }
-/** @brief Creates empty protection members for both views before external I/O. */
 void SimAccountRegistry::ReserveReloadFieldProtection(SimSubscriptionId id)
 {
     simReloadMembers_[SimAccountReadView::Current].try_emplace(id);
     simReloadMembers_[SimAccountReadView::Historical].try_emplace(id);
 }
 
-/** @brief Marks each selected field with the provider image that now covers it. */
 void SimAccountRegistry::ProtectReloadFields(SimSubscriptionId id, SimAccountReadView view, uint8_t fields,
     std::optional<SimStorePosition> position)
 {
@@ -415,7 +403,6 @@ void SimAccountRegistry::ProtectReloadFields(SimSubscriptionId id, SimAccountRea
     }
 }
 
-/** @brief Applies discovery membership and field protection after confirmed publication. */
 void SimAccountRegistry::ProtectDiscovery(SimSubscriptionId id, bool current, bool label,
     std::optional<SimStorePosition> position)
 {
@@ -434,7 +421,6 @@ void SimAccountRegistry::ProtectDiscovery(SimSubscriptionId id, bool current, bo
     }
 }
 
-/** @brief Issues an independent, monotonic reload ticket from the selected view snapshot. */
 SimAccountReloadTicket SimAccountRegistry::BeginReload(SimAccountReadView view)
 {
     auto &issued = simIssuedLoads_[view];
@@ -473,7 +459,7 @@ SimAccountReloadResult SimAccountRegistry::AcceptReload(const SimAccountReloadTi
         return result;
     }
 
-    // Prepare the whole T candidate before publishing. The private copy is never used as a second read source.
+    // Prepare the complete new state before publishing it. The private copy is never used as a second read source.
     auto accounts = simAccounts_;
     auto members = simReloadMembers_[ticket.simView_];
     auto versions = simMembershipVersions_[ticket.simView_];

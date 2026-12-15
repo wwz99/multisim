@@ -50,7 +50,7 @@ public:
     /** @brief Accepts ordinary Card @p result and conditionally performs Account acceptance. */
     void AcceptMsisdnResult(const SimMsisdnWriteResult &result) override;
     /** @brief Settles retained late @p result without replaying the original success path. */
-    void AcceptLateEvidence(const SimMsisdnWriteResult &result) override; // 不复活账户写入/原成功完成。
+    void AcceptLateEvidence(const SimMsisdnWriteResult &result) override;
 private:
     /** @brief Original target, requested number, and legacy failure mapping. */
     struct PendingNumber {

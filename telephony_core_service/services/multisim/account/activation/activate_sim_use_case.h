@@ -45,9 +45,9 @@ public:
      */
     void AcceptDeviceResult(const SimActivationDeviceResult &result) override;
     // Force and satellite activation are declaration-only here and require separate legacy ordering.
-    /** @brief Starts the separate force @p command path. @param[in] command Force request. @return Request identity. */
+    /** @brief Starts the forced activation route and returns its request identity. */
     SimRequestId StartForceActivation(const SimActivateCommand &command);
-    /** @brief Starts the separate satellite @p command path. @param[in] command Satellite request. @return Request identity. */
+    /** @brief Starts the satellite activation route and returns its request identity. */
     SimRequestId StartSatelliteActivation(const SimActivateCommand &command);
 private:
     /** @brief Borrowed Account owner for binding, progress, and active acceptance. */

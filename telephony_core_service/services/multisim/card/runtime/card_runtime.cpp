@@ -18,7 +18,6 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Retains borrowed platform services and owns session tracking for this runtime epoch. */
 SimCardRuntime::SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch, std::vector<SimProductionSlotBindings> slots,
     RadioProtocolController &radio, ITelRilManager &sharedRil, EsimManager *euicc)
     : simSlotCatalog_(catalog), simSlots_(std::move(slots)), simRadioPort_(radio), simSharedRil_(sharedRil), simEuicc_(euicc),
@@ -67,18 +66,4 @@ void SimCardRuntime::EndLocalProfileWait(const SimLocalProfileTransitionRef &tra
         simSessionRegistry_.EndExpectedWait(transition.simStep_, effect);
     }
 }
-
-/*
- * Platform implementations of the declaration-only commands must use their initiating
- * session and original transport association. An MSISDN write keeps the existing File
- * route to EF-MSISDN. Late evidence may settle the original Card effect without reviving
- * Account completion. Records refresh must preserve scoped file dependencies and the
- * installed loaded-state and notification ordering.
- *
- * The Radio branch follows the verified route. Role Assignment owns parameter ordering
- * and business retry. Local profile results keep the legacy integer and enum outputs,
- * preference-node reachability and channel evidence. Command return alone does not
- * release a physical domain. The platform event bridge must retain original correlation
- * and remain alive until admitted work drains.
- */
 } // namespace OHOS::Telephony::MultiSim

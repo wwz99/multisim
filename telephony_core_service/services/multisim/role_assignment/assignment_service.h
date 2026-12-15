@@ -38,8 +38,22 @@ namespace OHOS::Telephony::MultiSim {
  * The service coordinates narrow Store, Radio, topology, output, and account
  * ports behind one recursive commit mutex. Request/step tokens, binding revisions,
  * protocol sessions, and write-set ownership qualify every mutable handoff.
- * Shared ownership is enabled only so scheduler callbacks may weakly observe the
- * already-published service; no port takes lasting ownership here.
+ *
+ * Every role change follows the same outline. The service reserves the roles that the request will write, persists
+ * the values and sends device commands with the mutex released, and takes the mutex again to check that the request and
+ * the account binding are still the original ones before it publishes the role and completes the caller. If an effect
+ * stays unknown the caller gets its legacy answer, while the reservation and a receipt are kept until the original
+ * evidence arrives. A later request can thus never be overwritten by the remains of an earlier one.
+ *
+ * A Primary switch takes one of three routes, chosen once per request by PlanPrimarySwitch:
+ * - The slot already uses the main modem: only the stored parameters and the notifications change.
+ * - The modem has a dedicated command: the user preference is stored first, one command is sent, and the Primary
+ *   parameters follow its success.
+ * - Otherwise all modems run CHECK, UPDATE and COMPLETE. The new parameters are stored before the first command, as in
+ *   Legacy, and are restored when the round fails.
+ *
+ * @note Shared ownership is enabled only so scheduler callbacks may weakly observe the already-published service; no
+ *       port takes lasting ownership here.
  */
 class SimAssignmentService final : public SimRadioResultSink, public SimProfilePreferencePort,
     public SimAccountRolePlanningPort, public SimActivationAssignmentPort, public SimScheduledRetrySink,
@@ -281,6 +295,7 @@ public:
         simProtocolRefresh_ = std::move(refresh);
     }
 private:
+    // Asks Card for a fresh physical status after a finished three-phase round; empty when the host has no such read.
     std::function<void(const SimStepRef &)> simProtocolRefresh_;
     /** @brief Serializes all service-owned projections, receipts, pending rounds, and write sets. */
     mutable std::recursive_mutex simPrimaryCommitMutex_;
@@ -457,7 +472,7 @@ private:
         bool simProtocolDeviceEnded_ {false};
         /** Carries the original ingress contract through asynchronous device completion. */
         SimPrimaryPreferenceWrite simPreferenceWrite_ {SimPrimaryPreferenceWrite::ASSIGNMENT};
-        /** Shares only the admission flag, not ownership of the module; checked before new attempts, never mid-round. */
+        /** Shares the admission flag, not ownership of the module. Read before a new attempt, never during a round. */
         std::shared_ptr<const std::atomic<bool>> simManualAdmissionReserved_ {};
         /** @return True if this automatic request must yield its next unstarted attempt to a manual request. */
         bool ManualPrimaryHasPriority() const

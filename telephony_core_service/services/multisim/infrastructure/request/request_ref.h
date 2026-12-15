@@ -35,7 +35,8 @@ enum class SimRequestOwner { Unspecified, ShowNumber, Activation, Assignment, Lo
 /**
  * @brief Identifies a runtime request by value, module epoch, and business owner.
  *
- * @note The numeric value is not globally unique and must not be used alone by shared barriers.
+ * Every Owner numbers its own requests, so two Owners can hold the same value at the same time. Shared mechanisms such
+ * as the resource barrier compare the whole identity and never the number alone.
  */
 struct SimRequestId {
     uint64_t simValue_;
@@ -52,7 +53,12 @@ struct SimRequestId {
         return std::tie(simEpoch_, simOwner_, simValue_) < std::tie(other.simEpoch_, other.simOwner_, other.simValue_);
     }
 };
-/** @brief Identifies one step and attempt of an already-issued request. */
+/**
+ * @brief Identifies one step and attempt of an already-issued request.
+ *
+ * A device reply is accepted only for the exact step and attempt that sent it. A reply to a timed-out attempt is
+ * therefore never mistaken for the answer to its retry.
+ */
 struct SimStepRef {
     SimRequestId simRequest_;
     uint32_t simStep_;
@@ -66,7 +72,8 @@ struct SimStepRef {
 /**
  * @brief Describes what is currently known about an external side effect.
  *
- * `Unknown` requires reconciliation and prevents a safe assumption that a resource may be retried or released.
+ * NotSent and Rejected mean that nothing left the module, so the work can be retried or released at once. Unknown means
+ * that the command may have taken effect: the resource stays held until original evidence proves the outcome.
  */
 enum class SimEffectKnowledge { NotSent, Rejected, ConfirmedApplied, ConfirmedNotApplied, Unknown };
 } // namespace OHOS::Telephony::MultiSim

@@ -39,15 +39,14 @@ struct SimAccountProjection {
     std::optional<int32_t> simImsPreference_;
     bool simActive_ {false};
     SimAccountFieldRevisions simRevisions_;
-    std::optional<SimSlotId> simLegacyPosition_; // current/all的旧位置读源可暂不同；不代替已接受Binding。
+    std::optional<SimSlotId> simLegacyPosition_; // May differ between the two views; the accepted binding decides.
 };
-// WU-01/02/05 同一 T Owner 的两个兼容投影，不是两个独立业务写者。
-// 原 QueryAllValidData/QueryAllData 分别加载、失败、重试；同字段也可能暂时不同。
 /**
  * @brief Stores the stable subscription identity and its read projections.
  *
- * Current and Historical projections remain independent even though they share
- * the same subscription and identity revision.
+ * Legacy keeps two account caches: the accounts of the cards in use (Current, QueryAllValidData) and every account
+ * ever seen (Historical, QueryAllData). Each cache is loaded, fails and retries on its own, so one field can differ
+ * between the two for a while. They are read views of one Account owner, not two writers.
  */
 struct SimAccountRecord {
     SimSubscriptionId simSubscription_;
@@ -232,8 +231,6 @@ public:
      */
     SimAccountAcceptance AcceptImsPreference(SimSubscriptionId subscription, SimAccountReadView view,
         uint64_t expectedImsRevision, int32_t preference);
-    // 仅首次导入已由旧provider分配的身份；已有账户通过字段接纳，不整行覆盖。
-    // Publishes only prepared nodes; every potentially allocating operation precedes the first visible change.
     /**
      * @brief Publishes account and projection fields prepared by discovery.
      *
@@ -248,6 +245,10 @@ public:
         std::optional<SimStorePosition> position);
     /**
      * @brief Imports a new provider-assigned account identity.
+     *
+     * Only the first import takes a whole record. An account that already exists is updated field by field, so a
+     * newer name or number is never overwritten by an older row.
+     *
      * @param[in] account Complete record with a nonzero identity revision.
      * @return Accepted or ChangedInputs when the identity is invalid or reused.
      */
@@ -276,9 +277,13 @@ private:
     std::map<SimAccountReadView, uint64_t> simConsumedLoads_;
     /** @brief Membership generations used to reject stale removals. */
     std::map<SimAccountReadView, std::map<SimSubscriptionId, uint64_t>> simMembershipVersions_;
-    /** @brief Revisions retained across projection removal to prevent recreation rollback. */
+    /**
+     * @brief Field revisions of projections that were removed.
+     *
+     * A recreated projection continues these revisions. Otherwise a number write prepared for the old projection could
+     * match the new one by chance.
+     */
     std::map<SimAccountReadView, std::map<SimSubscriptionId, SimAccountFieldRevisions>> simRetiredFieldRevisions_;
-    // 移除投影只撤销内容；重建时字段版本继续，防旧号码资格在同一绑定上ABA。
     /** @brief Tracks the oldest provider image allowed to replace protected state. */
     struct Protection {
         bool simKnown_ {false};

@@ -82,7 +82,6 @@ std::string Sha256Hex(const std::string &input)
 }
 } // namespace
 
-/** @brief Correlates the semantic operation with its platform write result and effect knowledge. */
 SimTrackedParameterOutcome SimAssignmentStoreAdapter::WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
     const std::string &rawIccid, bool userSet)
 {
@@ -101,14 +100,12 @@ SimTrackedParameterOutcome SimAssignmentStoreAdapter::WriteTrackedParameter(cons
     return {};
 }
 
-/** @brief Forwards reconciliation lookup to the borrowed parameter port. */
 std::optional<SimTrackedParameterEvidence> SimAssignmentStoreAdapter::ReadTrackedParameterEvidence(
     const SimTrackedParameterOperation &operation)
 {
     return simAssignmentParameterPort_.ReadTrackedParameterEvidence(operation);
 }
 
-/** @brief Writes one original Primary key or returns the invalid-snapshot no-effect outcome. */
 SimTrackedParameterOutcome SimAssignmentStoreAdapter::RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
     const SimPrimaryParameterSnapshot &old)
 {
@@ -122,7 +119,6 @@ SimTrackedParameterOutcome SimAssignmentStoreAdapter::RestorePrimaryParameter(co
     return {{-1, true}, SimEffectKnowledge::ConfirmedNotApplied};
 }
 
-/** @brief Executes the overload-specific Provider or legacy role write behavior. */
 SimRoleProviderOutcome SimAssignmentStoreAdapter::WriteDefaultRole(const SimRoleProviderOperation &operation)
 {
     if (!simRoleProviderPort_ || operation.simRole_ == SimDefaultRole::Data) {
@@ -134,14 +130,12 @@ SimRoleProviderOutcome SimAssignmentStoreAdapter::WriteDefaultRole(const SimRole
     return simRoleProviderPort_->UpdateDefaultCard(operation, uri, {{{"sim_id", simId}, {"card_type", cardType}}});
 }
 
-/** @brief Forwards exact Provider evidence lookup when a Provider port exists. */
 std::optional<SimRoleProviderEvidence> SimAssignmentStoreAdapter::ReadRoleProviderEvidence(
     const SimRoleProviderOperation &operation)
 {
     return simRoleProviderPort_ ? simRoleProviderPort_->ReadRoleProviderEvidence(operation) : std::nullopt;
 }
 
-/** @brief Executes the overload-specific Provider or legacy role write behavior. */
 SimRoleStoreResult SimAssignmentStoreAdapter::WriteDefaultRole(const SimSetRoleCommand &)
 { return {-1, false, true}; }
 
@@ -160,7 +154,6 @@ SimPrimaryParameterSnapshot SimAssignmentStoreAdapter::ReadPrimaryParameters()
     return result;
 }
 
-/** @brief Writes slot then ICCID in Legacy order and preserves nonfinished/error evidence. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WritePrimaryParameters(SimSlotId slot, const std::string &rawIccid)
 {
     const auto slotWrite = simAssignmentParameterPort_.Write(kPrimarySlot, std::to_string(slot.simLegacySlotId_));
@@ -168,11 +161,10 @@ SimAssignmentParameterResult SimAssignmentStoreAdapter::WritePrimaryParameters(S
     const auto iccidWrite = simAssignmentParameterPort_.Write(kPrimaryIccid, Sha256Hex(rawIccid));
     if (!iccidWrite.simCallFinished_) { return iccidWrite; }
     // Preserve both Legacy writes. The completed parameter errors are intentionally
-    // observable to A, but C0's Legacy outer contract does not propagate them.
+    // observable to Role Assignment, but the legacy return value of this route does not report them.
     return iccidWrite.simParameterResult_ != 0 ? iccidWrite : slotWrite;
 }
 
-/** @brief Restores slot then ICCID only for a restorable confirmed snapshot. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old)
 {
     if (!old.CanRestore()) { return {0, true}; }
@@ -183,7 +175,6 @@ SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyVa
     return iccid.simParameterResult_ != 0 ? iccid : slot;
 }
 
-/** @brief Writes the Legacy default-Data slot parameter. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteDefaultData(SimSlotId slot)
 { return simAssignmentParameterPort_.Write(kDefaultDataSlot, std::to_string(slot.simLegacySlotId_)); }
 
@@ -200,7 +191,6 @@ SimSlotId SimAssignmentStoreAdapter::ReadDefaultDataSlot()
     return {slotValue >> slot ? slot : 0};
 }
 
-/** @brief Writes the Legacy user-preference flag. */
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteUserPrimaryPreference(bool userSet)
 { return simAssignmentParameterPort_.Write(kUserPreference, userSet ? "true" : "false"); }
 } // namespace OHOS::Telephony::MultiSim

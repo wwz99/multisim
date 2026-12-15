@@ -39,24 +39,60 @@ struct SimDiscoveryStoreAcceptance { bool simBindingAccepted_; bool simNeedsFiel
  */
 class SimDiscoveryObservationLedger final {
 public:
-    /** @brief Constructs state scoped to @p epoch. @param[in] epoch Accepted observation generation. */
+    /**
+     * @brief Creates an empty ledger for one module instance.
+     * @param[in] epoch Instance that accepted observations must belong to.
+     */
     explicit SimDiscoveryObservationLedger(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
-    /** @brief Accepts newer valid @p observation. @param[in] observation Exact event. @return Acceptance. */
+    /**
+     * @brief Records an observation as the latest one of its application.
+     * @param[in] observation Session, sequence and ICCID reported by Card.
+     * @return False for an older sequence or session, or when one session suddenly reports a different ICCID.
+     */
     bool AcceptDiscovery(const SimCardDiscoveryObservation &observation);
-    /** @brief Accepts exact/newer @p invalidation. @param[in] invalidation Ordered event. @return Acceptance. */
+    /**
+     * @brief Records that a session ended.
+     * @param[in] invalidation Ended session with its ordered sequence.
+     * @return False when the event is older, or when another card has already taken the place of this session.
+     */
     bool AcceptInvalidation(const SimCardSessionInvalidation &invalidation);
-    /** @brief Tests exact current @p observation. @param[in] observation Candidate event. @return Current validity. */
+    /**
+     * @brief Checks that an observation is still the latest valid one of its application.
+     * @param[in] observation Observation captured before an external call.
+     */
     bool StillCurrent(const SimCardDiscoveryObservation &observation) const;
-    /** @brief Compares @p iccid for exact @p session. @return Equality or nullopt if unknown. */
+    /**
+     * @brief Compares an ICCID with the one recorded for a session.
+     * @return No value when this session has no recorded observation.
+     */
     std::optional<bool> MatchesIdentity(const SimSessionRef &session, const std::string &iccid) const;
-    /** @brief Marks exact @p session/@p sequence invalid. @return Acceptance. */
+    /**
+     * @brief Withdraws one observation but keeps its sequence, so that an older one cannot return.
+     * @return True when the observation was current and is now withdrawn.
+     */
     bool RevokeIdentity(const SimSessionRef &session, uint64_t sequence);
-    /** @brief Reserves storage for exact @p observation and current binding revision. @return Ticket or nullopt. */
+    /**
+     * @brief Reserves the ICCID and grants the only store attempt for a current observation.
+     * @param[in] observation Observation to store.
+     * @param[in] bindings Source of the slot revision that the attempt must still match when it finishes.
+     * @return No value when the observation is stale or was already stored, or its ICCID is being stored elsewhere.
+     */
     std::optional<SimDiscoveryStoreTicket> BeginStore(const SimCardDiscoveryObservation &observation,
         const SimBindingIndex &bindings);
-    /** @brief Settles no-send @p ticket. @param[in] callFinished Original call state. @param[in] bindings Source. @return Acceptance. */
+    /**
+     * @brief Ends an attempt that failed before any row was written.
+     * @param[in] ticket Attempt returned by BeginStore.
+     * @param[in] callFinished Whether the lookup or planning call has returned; false is refused.
+     * @param[in] bindings Source of the current slot revision.
+     * @return True when the attempt was open and current, and its ICCID is free again.
+     */
     bool EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished, const SimBindingIndex &bindings);
-    /** @brief Grants a new admission after @p ticket has confirmed no prior effect. @return New ticket or nullopt. */
+    /**
+     * @brief Grants another attempt after the previous one is known to have written nothing.
+     * @param[in] ticket Previous attempt.
+     * @param[in] bindings Source of the current slot revision.
+     * @return No value when the previous attempt is open, may have written the row, or is no longer current.
+     */
     std::optional<SimDiscoveryStoreTicket> RetryAfterKnownNoEffect(const SimDiscoveryStoreTicket &ticket,
         const SimBindingIndex &bindings);
     /**
@@ -72,13 +108,20 @@ public:
     SimDiscoveryStoreAcceptance CompleteStored(const SimDiscoveryStoreTicket &ticket, SimEffectKnowledge effect,
         std::optional<SimSubscriptionId> identity, bool callFinished, SimBindingIndex &bindings,
         bool allowBinding = true);
-    /** @brief Settles late evidence for @p ticket without rebinding a stale source. @return Disposition. */
+    /**
+     * @brief Settles an attempt with evidence that arrived late. It never publishes a binding.
+     * @param[in] ticket Original attempt.
+     * @param[in] effect Effect proved by the evidence.
+     * @param[in] identity Subscription that the provider assigned, when known.
+     * @param[in] callFinished Whether the original store call has returned.
+     * @return Whether reconciliation must continue, or a duplicate when the attempt is unknown.
+     */
     SimDiscoveryStoreAcceptance ReconcileStored(const SimDiscoveryStoreTicket &ticket, SimEffectKnowledge effect,
         std::optional<SimSubscriptionId> identity, bool callFinished);
     /** @brief Reports whether exact @p ticket still owns publication eligibility. */
     bool CanPublish(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const
     { return MatchesStore(ticket, bindings); }
-    /** @brief Releases the reservation of @p ticket. @param[in] ticket Exact admission. */
+    /** @brief Frees the ICCID when it is still reserved by this attempt. */
     void ReleaseStore(const SimDiscoveryStoreTicket &ticket);
 private:
     /** @brief Mutable lifecycle state for the latest observation of one application. */

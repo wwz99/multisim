@@ -53,6 +53,11 @@ struct SimServiceAssignmentPorts {
 /**
  * @brief Receives verified card/radio events and handles host role requests for one SIM instance.
  *
+ * This is the only interface that Core uses across the library boundary. Core keeps ownership of the shared RIL, the
+ * platform services and the callback code it passes in. The library owns the account, role, card and device state
+ * behind the handle. A new entry is needed only when Core calls a legacy manager method that has no entry yet. It is
+ * forwarded unchanged to SimModule; business rules belong to the owner behind it.
+ *
  * Callers retain the factory's shared handle for each call. The caller that owns
  * shutdown keeps this handle and the injected services, including their callback
  * code, alive until drain succeeds. The library remains loaded through final

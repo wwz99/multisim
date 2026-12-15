@@ -17,7 +17,6 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures the immutable session, scope, and records generation for this load. */
 SimLoadSession::SimLoadSession(SimSessionRef session, std::string scope, uint64_t generation)
     : simSession_(std::move(session)), simScope_(std::move(scope)), simSessionGeneration_(generation) {}
 

@@ -70,7 +70,6 @@ bool SimRuntimeOperationStore::AcceptLateEvidence(SimStepRef step, SimEffectKnow
     return true;
 }
 
-/** @brief Reads only late evidence belonging to this store's epoch and Owner. */
 std::optional<SimEffectKnowledge> SimRuntimeOperationStore::ReadLateEvidence(SimRequestId request) const
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return std::nullopt; }
@@ -78,7 +77,6 @@ std::optional<SimEffectKnowledge> SimRuntimeOperationStore::ReadLateEvidence(Sim
     return found == simLateEffects_.end() ? std::nullopt : std::make_optional(found->second);
 }
 
-/** @brief Claims a terminal operation's completion route exactly once. */
 bool SimRuntimeOperationStore::ClaimCompletion(SimRequestId request)
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }
@@ -91,7 +89,6 @@ bool SimRuntimeOperationStore::ClaimCompletion(SimRequestId request)
     return true;
 }
 
-/** @brief Claims an allowed completion while the business operation remains open. */
 bool SimRuntimeOperationStore::ClaimEarlyCompletion(SimRequestId request)
 {
     if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return false; }

@@ -21,12 +21,13 @@
 #include "infrastructure/request/request_ref.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Opaque legacy callback index retained by the Core host; it does not alter IPC ABI. */
+/** @brief Opaque index of the original callback retained by the Core host; the IPC ABI does not change. */
 struct SimCompletionId { uint64_t simValue_; };
 /**
  * @brief Identifies a synchronous waiter while retaining which boundary issued it.
  */
 struct SimSynchronousWaitRef {
+    // ModuleRole waits use the cells in SimLegacyCompletion; Host waits are resolved by the Core host itself.
     enum class Origin { Host, ModuleRole };
     uint64_t simValue_;
     Origin simOrigin_ {Origin::Host};
@@ -41,9 +42,19 @@ struct SimSynchronousCompletionRoute { SimSynchronousWaitRef simWaiter_; };
 struct SimInternalCompletionRoute { SimInternalReplyRef simReceiver_; };
 /** @brief Exhaustive completion destination selected by the original entry path. */
 using SimCompletionRoute = std::variant<SimCallbackCompletionRoute, SimSynchronousCompletionRoute, SimInternalCompletionRoute>;
-/** @brief State of a legacy wait cell, independent from whether the business request has completed. */
+/**
+ * @brief State of a legacy wait cell, independent from whether the business request has completed.
+ *
+ * A caller that timed out or died stops waiting, but the device may still finish the request. Only the request's own
+ * terminal state says whether its effects are settled.
+ */
 enum class SimWaitState { Waiting, Delivered, TimedOut, CancelledWait, CallerDied };
-/** @brief Terminal bookkeeping state for one runtime operation. */
+/**
+ * @brief Terminal bookkeeping state for one runtime operation.
+ *
+ * NeedsReconciliation means the caller has its answer while an external effect is still unknown. The operation is kept
+ * so that the original late evidence can settle it.
+ */
 enum class SimTerminalState { Open, Succeeded, Failed, NeedsReconciliation };
 /**
  * @brief Specifies the destination and whole-operation notification policy for one completion.
@@ -60,12 +71,15 @@ struct SimCompletionPlan {
  */
 struct SimRequestContext {
     SimStepRef simStep_;
-    std::optional<SimStepRef> simParent_; // 跨Owner子请求；原调用可早返回，不等于子请求或设备完成。
+    // Set for a child request issued by another Owner. The parent call may return first; that does not prove that this
+    // request or its device work has finished.
+    std::optional<SimStepRef> simParent_;
     SimResolvedTarget simOriginTarget_;
     std::optional<SimSessionRef> simSentSession_;
     SimCompletionPlan simCompletion_;
+    // The host adapter keeps the original RIL serial or event association. A reply is matched through it and is never
+    // attributed to whichever session happens to be current when it arrives.
     bool simDeviceStepRegistered_ {false};
-    // R/I保存原serial/InnerEvent关联；不得在回包时读取当前会话补造。
 };
 /**
  * @brief Runtime snapshot of one operation's context, side-effect knowledge, wait, and terminal state.

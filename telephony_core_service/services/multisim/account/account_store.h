@@ -55,10 +55,10 @@ struct SimAccountStorageRow {
 struct SimAccountLoadResult {
     SimAccountLoadRequest simRequest_;
     int32_t simLegacyResult_;
-    bool simComplete_; // 原Query成功且结果可用于替换；不等于旧bool返回。
-    bool simLegacyReturn_; // 原GetList/GetAllList均为result != INVALID_VALUE。
+    bool simComplete_; // The query succeeded and its rows may replace the cache.
+    bool simLegacyReturn_; // Legacy boolean of GetList/GetAllList: result != INVALID_VALUE, also true for some failures.
     std::vector<SimAccountStorageRow> simRows_;
-    std::vector<SimStoredAccountRoleFragment> simStoredRoles_; // 同次旧读取所得，交A接纳，不能用A当前值补造。
+    std::vector<SimStoredAccountRoleFragment> simStoredRoles_; // Role columns of the same query, for Role Assignment.
     std::optional<SimAccountLoadImage> simImage_ {};
     bool simRoleColumnsValid_ {true};
 };
@@ -85,15 +85,16 @@ enum SimDiscoveryColumn : uint16_t {
 /**
  * @brief Account-local plan for one original discovery storage operation.
  *
- * Role fields are already reserved by Role Assignment. The store adapter executes
- * the complete plan once and must not select different role values.
+ * Legacy writes account and role columns of a new card in a single Insert or Update. Role Assignment has therefore
+ * already chosen and reserved the role fields here. The store adapter executes the complete plan once and must not
+ * select different role values.
  */
 struct SimAccountDiscoveryWritePlan {
     SimCardDiscoveryObservation simObservation_;
     uint64_t simExpectedBindingRevision_;
     std::optional<SimSubscriptionId> simExistingSubscription_;
     SimAccountDiscoveryFields simAccountFields_;
-    SimAccountRoleFragment simRoleFields_; // A规划并预留；T专属Adapter执行一次原Insert/Update，不另定角色。
+    SimAccountRoleFragment simRoleFields_;
     SimDiscoveryCallRef simCall_ {};
     /** @brief Returns the exact column mask represented by this plan. */
     uint16_t Columns() const
@@ -117,26 +118,34 @@ struct SimDiscoveryWriteEvidence {
  *       remains distinct from a confirmed successful or unsuccessful write.
  */
 struct SimAccountDiscoveryStoreResult {
-    int32_t simLegacyResult_; // 原 Insert/Update 返回；不由 read-back 改写。
-    std::optional<SimSubscriptionId> simAssignedSubscription_; // 原provider的返回身份，不从slot推导。
+    int32_t simLegacyResult_; // Return value of the original Insert/Update; a later read-back never changes it.
+    std::optional<SimSubscriptionId> simAssignedSubscription_; // Identity assigned by the Provider, never from the slot.
     bool simWriteConfirmed_;
     bool simCallFinished_;
-    SimEffectKnowledge simEffect_; // 错误返回不补造ConfirmedNotApplied。
+    SimEffectKnowledge simEffect_;
     std::optional<SimDiscoveryWriteEvidence> simEvidence_ {};
     std::optional<SimStorePosition> simPosition_ {};
 };
-/** @brief Account-owned fields changed by one logical removal update. */
+/**
+ * @brief Account-owned fields changed by one logical removal update.
+ *
+ * The same legacy Update sets the stored slot position to -1. It never carries role fields.
+ */
 struct SimAccountRemovalPatch {
     SimSubscriptionId simSubscription_;
     std::optional<int32_t> simLegacyLabel_;
     std::optional<bool> simActive_;
-}; // 同一原Update将位置置-1，并按旧条件写标签/active，不夹带角色。
+};
 /**
  * @brief Narrow persistence port consumed only by the Account owner.
  *
- * Current and Historical loads retain their original result and retry behavior.
- * Implementations report call completion and storage effects independently and
- * must not claim provider CAS, cross-row atomicity, or ownership of account facts.
+ * Writing a row and accepting the new value into the account are two separate steps. The store reports what happened
+ * to the row; the Account owner then checks that the card and the field revisions are still the ones it started with.
+ * A row can thus be written while the account refuses the value, and an error can leave the row changed.
+ * Implementations report call completion and storage effects independently for this reason, and must not claim
+ * provider CAS, cross-row atomicity, or ownership of account facts.
+ *
+ * @note Current and Historical loads retain their original result and retry behavior.
  */
 class SimAccountStore {
 public:
@@ -151,15 +160,15 @@ public:
     /** @brief Writes a tracked display number when metadata evidence is supported. */
     virtual SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &)
     { return {-1, true, SimEffectKnowledge::NotSent}; }
-    /** @brief Writes account active @p patch. @param[in] patch Target/value. @return Write outcome. */
+    /** @brief Writes the active flag of one account row. */
     virtual SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) = 0;
-    /** @brief Writes display-name @p patch. @param[in] patch Target/value. @return Write outcome. */
+    /** @brief Writes the display name of one account row. */
     virtual SimAccountStoreWriteResult WriteDisplayName(const SimAccountNamePatch &patch) = 0;
-    /** @brief Writes account-label @p patch. @param[in] patch Target/value. @return Write outcome. */
+    /** @brief Writes the label of one account row. */
     virtual SimAccountStoreWriteResult WriteLabel(const SimAccountLabelPatch &patch) = 0;
-    /** @brief Reports whether tracked metadata operations are available. @return Capability. */
+    /** @brief Reports whether the overloads that take an operation identity are implemented. */
     virtual bool SupportsMetadata() const { return false; }
-    /** @brief Reports whether metadata fields have independent provider effects. @return Capability. */
+    /** @brief Reports whether a pending write to one field leaves the other fields of the row writable. */
     virtual bool HasIndependentMetadataFields() const { return false; }
     /** @brief Writes a tracked display-name field when supported. */
     virtual SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &, const SimAccountNamePatch &)
@@ -179,22 +188,33 @@ public:
      * @return The original result and normalized row fragments.
      */
     virtual SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &request) = 0;
-    /** @brief Matches provider @p iccid without allocating identity. @param[in] iccid Stable identity. @return Match disposition. */
+    /**
+     * @brief Looks up the subscription that the provider already assigned to an ICCID. Never creates a row.
+     * @param[in] iccid Stable card identity.
+     * @return Result and completion of the query, with the stored row when one exists.
+     */
     virtual SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) = 0;
-    /** @brief Matches a correlated discovery or defaults to ICCID lookup. @return Match/call disposition. */
+    /**
+     * @brief Looks up an ICCID for one discovery call; by default the call identity is not recorded.
+     * @return Same result as MatchAccountByIccid.
+     */
     virtual SimAccountIdentityMatch MatchDiscoveryAccount(SimDiscoveryCallRef, const std::string &iccid)
     { return MatchAccountByIccid(iccid); }
     // These ports can report the original execution, independently of a fresh query or a matching row.
-    /** @brief Reports whether the original discovery-match call returned. @return True when observed. */
+    /** @brief Reports whether the lookup issued for a discovery call has returned. */
     virtual bool DiscoveryMatchReturned(SimDiscoveryCallRef) { return false; }
     /** @brief Reads retained original discovery-write evidence, when available. */
     virtual std::optional<SimAccountDiscoveryStoreResult> ReadDiscoveryEvidence(SimDiscoveryCallRef)
     { return std::nullopt; }
-    /** @brief Executes prepared discovery @p plan once. @param[in] plan Complete write plan. @return Original result. */
+    /**
+     * @brief Inserts or updates the row of a discovered account once.
+     * @param[in] plan Account and role fields to write together.
+     * @return Provider result with the fields known to be written or not written.
+     */
     virtual SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) = 0;
-    /** @brief Applies account-owned removal @p patch. @param[in] patch Fields/identity. @return Original write outcome. */
+    /** @brief Writes the fields that mark an account as removed. */
     virtual SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) = 0;
-    /** @brief Reads IMS preference by ICCID. @return Failed, NoRow, or Value with its value. */
+    /** @brief Reads the IMS preference by ICCID and distinguishes a failed query, a missing row and a stored value. */
     virtual SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &) { return {}; }
 protected:
     SimAccountStore() = default;

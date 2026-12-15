@@ -101,7 +101,6 @@ std::optional<uint16_t> FileSize(const std::string &hex)
 
 } // namespace
 
-/** @brief Captures the Card observation, command, and EF I/O authorities. */
 SimEfRecordsRuntime::SimEfRecordsRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport, SimEfIoPort &io)
     : simCardObservationRuntime_(card), simCommandTransport_(transport), simCardIoPort_(io) {}
 

@@ -21,15 +21,20 @@
 #include <functional>
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Opaque caller token retained by the original Core ingress before asynchronous dispatch. */
-struct SimLegacyCallerRef { uint64_t simToken_; }; // Core 保存真实调用者上下文，不在异步线程重新取服务身份。
+/**
+ * @brief Opaque caller token retained by the original Core ingress before asynchronous dispatch.
+ *
+ * Core keeps the real caller context behind the token. A worker thread must not read the calling identity again: there
+ * it is the service's own identity, not the caller's.
+ */
+struct SimLegacyCallerRef { uint64_t simToken_; };
 /** @brief Opaque original callback token resolved only by the Core host. */
 struct SimLegacyCallbackRef { uint64_t simToken_; };
 /** @brief Records legacy entry admission and the corresponding original error result. */
 struct SimEntryCheck { bool simAccepted_; int32_t simLegacyResult_; };
 /** @brief Identifies the original synchronous call form whose waiter the host must retain. */
 enum class SimLegacySynchronousCall { PrimarySwitch, SimActivation };
-// C 所需的Core宿主接缝；Core提供具体实现。不是公开InnerKit API。
+/** @brief Entry checks and queueing that the Core host performs for show-number writes; not a public InnerKit API. */
 class SimLegacyIngressPort {
 public:
     virtual ~SimLegacyIngressPort() = default;
@@ -41,10 +46,12 @@ public:
     /** @brief Queues the accepted show-number command on the original host execution domain. */
     virtual void QueueSetShowNumberTask(const SimSetShowNumberCommand &command) = 0;
 };
+/** @brief Failure categories of the legacy synchronous entries; the host maps each one to its original error code. */
 enum class SimLegacyPrimaryError {
     Unavailable, NonSystemCaller, PermissionDenied, InvalidSlot, NoCard, Failed,
     InactiveCard, DatabaseWriteFailed, BroadcastFailed, InvalidArgument, HistoricalMissing
 };
+/** @brief Permission checks, error codes and account notification that Core provides to the legacy entries. */
 class SimLegacyPrimaryHostPort {
 public:
     virtual ~SimLegacyPrimaryHostPort() = default;
@@ -61,8 +68,7 @@ public:
     /** @brief Publishes the original account-changed notification without changing business state. */
     virtual void NotifyOriginalAccountChanged() = 0;
 };
-// The host waits for the original Completion cell. It owns no result or request state.
-// With a budget, false means the platform clock reached the deadline.
+/** @brief Blocks a synchronous caller on its completion cell; the host owns the clock but no result or request. */
 class SimLegacyPrimaryWaitPort {
 public:
     virtual ~SimLegacyPrimaryWaitPort() = default;
@@ -79,7 +85,13 @@ public:
     /** @brief Wakes a host waiter after its completion cell becomes ready. */
     virtual void NotifyPrimaryResult(SimSynchronousWaitRef waiter) = 0;
 };
-/** @brief Host-owned adapter for retaining and delivering original legacy callbacks and waits. */
+/**
+ * @brief Host-owned adapter for retaining and delivering original legacy callbacks and waits.
+ *
+ * Retain the callback or waiter before submitting the request, because completion may arrive before the wait starts.
+ * The host keeps each method's original wait budget and thread, and never blocks an Owner's commit domain. A result
+ * that arrives after a timeout or the caller's death only settles the request; it is not delivered a second time.
+ */
 class SimCallbackHostPort {
 public:
     virtual ~SimCallbackHostPort() = default;
@@ -93,10 +105,8 @@ public:
     virtual int32_t AwaitOriginalIntResult(SimSynchronousWaitRef waiter) = 0;
     /** @brief Delivers an integer through an original callback, synchronous, or internal route. */
     virtual void DeliverOriginalInt(const SimCompletionRoute &route, int32_t legacyResult) = 0;
-    // Retain在发起前；可在Await前完成。宿主用原FFRT设施保存各方法原预算/线程，不能阻塞Owner接纳域。
-    // 同一受控域内以CompletionCell一次终结，超时/调用者死亡后的结果只核对，不重复交付。
 };
-// C拥有原完成与通知格式，C输出Adapter适配现有Monitor/平台；没有可写账户或角色缓存。
+/** @brief Sends results and notifications in the original legacy format; holds no account or role state. */
 class SimLegacyOutputPort {
 public:
     virtual ~SimLegacyOutputPort() = default;

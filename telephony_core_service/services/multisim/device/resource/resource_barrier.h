@@ -325,6 +325,18 @@ struct SimResourceRecord {
 /**
  * @brief Serializes qualified device commands across verified physical sharing domains.
  *
+ * The return of a RIL submission only says that the request was queued, and a caller can stop waiting while the modem
+ * still executes the command. Handing the channel or radio domain to the next command at that moment would run two
+ * commands on the same hardware. The barrier therefore frees a resource only on evidence about the device itself.
+ *
+ * One command uses it in this order:
+ * 1. Acquire reserves every resource of the command, or none of them.
+ * 2. MarkSent is called immediately before the platform call. From then on the effect counts as Unknown.
+ *    CancelConfirmedNotSent is the way back while nothing has left the module.
+ * 3. Complete frees the resources once the command has ended, its effect is known and the hardware is reusable.
+ * 4. Quarantine keeps them when that proof is missing, for example after a timeout. AcceptRecoveryEvidence frees them
+ *    when the original command is finally settled.
+ *
  * Device owns the physical lease facts; Card and Radio execution adapters
  * borrow this barrier and acquire the complete key set before external
  * submission. Role-assignment admission is distinct from device admission.
@@ -586,9 +598,6 @@ private:
     std::map<SimSlotId, SimCapacityOccupancyRecord> simCapacityOccupancyByOccupant_;
     /** Unsettled counted admissions by fence; each one blocks Drain as an unresolved device effect. */
     std::map<uint64_t, SimCapacityAdmissionRecord> simCapacityAdmissionsByFence_;
-    // The barrier never calls the platform. Adapters retain original-step and
-    // transport associations at the actual handoff and supply the evidence
-    // required here; evidence booleans cannot prove an unclosed command ended.
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -48,7 +48,11 @@ class SimNumberQueryHostPort {
 public:
     /** @brief Destroys the borrowed host port. */
     virtual ~SimNumberQueryHostPort() = default;
-    /** @brief Reads the IMPU number for @p slot. @return Call result and optional number. */
+    /**
+     * @brief Reads the phone number from the IMS registration (IMPU) of a slot.
+     * @param[in] slot Slot whose IMS registration is read.
+     * @return Result of the host call and the number, when one is registered.
+     */
     virtual SimImpuNumberResult ReadImpuNumber(SimSlotId slot) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

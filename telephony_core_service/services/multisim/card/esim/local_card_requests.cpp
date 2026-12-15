@@ -16,7 +16,6 @@
 #include "card/esim/local_card_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Captures the runtime and preference owner used by short Card requests. */
 SimLocalCardRequests::SimLocalCardRequests(SimLocalCardPort &runtime, SimProfilePreferencePort &preferences)
     : simRuntimePort_(runtime), simPreferences_(preferences) {}
 

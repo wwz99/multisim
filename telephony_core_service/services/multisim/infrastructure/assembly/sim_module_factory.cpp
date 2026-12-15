@@ -143,7 +143,6 @@ bool SimModule::InitializeResources()
     return true;
 }
 
-/** @brief Seeds one startup-confirmed session and its exact Account discovery record. */
 bool SimModule::SeedAccount(const SimConfirmedSlotAccount &confirmed)
 {
     const auto slot = confirmed.simApplication_.simSlot_;
@@ -255,7 +254,6 @@ int32_t SimModule::QueueNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, S
     return 0;
 }
 
-/** @brief Validates MSISDN transport identity before admitting existing-operation completion. */
 bool SimModule::AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence)
 {
     if (!simMsisdnRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::ShowNumber ||
@@ -363,9 +361,6 @@ std::optional<std::string> SimModule::ReadImsiMnc(const SimSessionRef &session)
     return simEfRecordsRuntime_->ReadImsiMnc(session);
 }
 
-/**
- * @brief Accepts IMSI evidence and emits the legacy load notification only after a decoded IMSI is available.
- */
 bool SimModule::AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence)
 {
     const bool accepted = AcceptEfIoEvidence(evidence, SimCardCommandKind::ReadImsi);
@@ -376,7 +371,6 @@ bool SimModule::AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence)
     return accepted;
 }
 
-/** @brief Admits EF read evidence only for the expected LocalCard command kind and runtime. */
 bool SimModule::AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind)
 {
     if (!simEfRecordsRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::LocalCard ||
@@ -440,7 +434,6 @@ bool SimModule::ObservePinLocked(const SimSessionRef &session)
     return simCardObservationRuntime_.ObservePinLocked(session);
 }
 
-/** @see SimModule::ReadPhysicalState */
 std::optional<SimPublicCardState> SimModule::ReadPhysicalState(SimSlotId slot)
 {
     const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
@@ -448,7 +441,6 @@ std::optional<SimPublicCardState> SimModule::ReadPhysicalState(SimSlotId slot)
     return simCardObservationRuntime_.ReadPhysicalState(slot);
 }
 
-/** @see SimModule::RefreshProtocolCards */
 void SimModule::RefreshProtocolCards(const SimStepRef &origin)
 {
     for (const auto &endpoint : simSlotCatalog_->Slots()) {
@@ -614,7 +606,6 @@ std::optional<SimModule::SimModuleCallLease> SimModule::AdmitPrimaryCall(
     return SimModuleCallLease {shared_from_this(), *simActivePrimaryCallFrameId_, true};
 }
 
-/** @see SimModule::WaitForManualPrimaryAdmission */
 bool SimModule::WaitForManualPrimaryAdmission(std::unique_lock<std::mutex> &admissionLock)
 {
     simManualPrimaryReserved_->store(true, std::memory_order_release);
@@ -635,32 +626,27 @@ bool SimModule::WaitForManualPrimaryAdmission(std::unique_lock<std::mutex> &admi
     return ready;
 }
 
-/** @see SimModule::HasOutstandingPrimaryWork */
 bool SimModule::HasOutstandingPrimaryWork() const
 {
     const auto effects = simAssignmentService_->ReadPrimaryCloseEffects();
     return effects.simDevice_ || effects.HasBusinessEffects() || !simRadioPort_.DeviceResourcesDrained();
 }
 
-/** @see SimModule::SetPrimarySlotId */
 int32_t SimModule::SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller)
 {
     return RunPrimarySlotSwitch(slot, caller, /* isUserSet = */ true);
 }
 
-/** @see SimModule::SetManagerPrimarySlotId */
 int32_t SimModule::SetManagerPrimarySlotId(int32_t slot, bool isUserSet)
 {
     return RunPrimarySlotSwitch(slot, std::nullopt, isUserSet, SimPrimaryCallAdmission::AUTOMATIC_MANAGER);
 }
 
-/** @see SimModule::SetManualManagerPrimarySlotId */
 int32_t SimModule::SetManualManagerPrimarySlotId(int32_t slot)
 {
     return RunPrimarySlotSwitch(slot, std::nullopt, /* isUserSet = */ true, SimPrimaryCallAdmission::MANUAL_MANAGER);
 }
 
-/** @see SimModule::HasManagerSimCard */
 int32_t SimModule::HasManagerSimCard(int32_t slot, bool &hasCard)
 {
     const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
@@ -676,7 +662,6 @@ int32_t SimModule::HasManagerSimCard(int32_t slot, bool &hasCard)
     return 0;
 }
 
-/** @see SimModule::IsManagerSimActive */
 bool SimModule::IsManagerSimActive(int32_t slot)
 {
     const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
@@ -687,12 +672,11 @@ bool SimModule::IsManagerSimActive(int32_t slot)
     return account && account->simActiveProjection_;
 }
 
-/** @see SimModule::RunPrimarySlotSwitch */
 int32_t SimModule::RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
     SimPrimaryCallAdmission admission)
 {
     if (!simModulePorts_.simPrimaryHost_) { return -1; }
-    // Preserve the original Binding across the wait. Assignment compares it against current topology again before effects.
+    // Capture the binding before the wait. Assignment compares it with the current topology again before any effect.
     const auto original = admission == SimPrimaryCallAdmission::MANUAL_MANAGER ?
         simTopologyService_.ReadPrimaryTarget({slot}) : std::nullopt;
     const auto call = AdmitPrimaryCall(admission);
@@ -741,7 +725,6 @@ int32_t SimModule::SetDefaultSmsSlotId(int32_t slot, SimLegacyCallerRef caller)
     return SetDefaultCallMessageRole(SimDefaultRole::Sms, slot, caller);
 }
 
-/** @see SimModule::SetManagerDefaultRole */
 int32_t SimModule::SetManagerDefaultRole(SimDefaultRole role, int32_t slot)
 {
     auto *host = simModulePorts_.simPrimaryHost_.get();
@@ -759,7 +742,6 @@ int32_t SimModule::SetManagerDefaultRole(SimDefaultRole role, int32_t slot)
         [this](SimSlotId target) { return simTopologyService_.FindBinding(target).has_value(); });
 }
 
-/** @see SimModule::GetManagerDefaultRoleSlot */
 int32_t SimModule::GetManagerDefaultRoleSlot(SimDefaultRole role)
 {
     const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
@@ -777,7 +759,6 @@ int32_t SimModule::GetManagerDefaultRoleSlot(SimDefaultRole role)
         simAssignmentService_->ReadManagerRoleSlot(role).simLegacySlotId_;
 }
 
-/** @see SimModule::GetManagerDefaultRoleSimId */
 int32_t SimModule::GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simId)
 {
     const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
@@ -803,9 +784,6 @@ int32_t SimModule::GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simI
     return 0;
 }
 
-/**
- * @brief Admits the Voice/SMS entry and delegates legacy and role logic to compatibility/Owner code.
- */
 int32_t SimModule::SetDefaultCallMessageRole(SimDefaultRole role, int32_t slot, SimLegacyCallerRef caller)
 {
     if (!simModulePorts_.simPrimaryHost_) { return -1; }
@@ -1019,7 +997,6 @@ std::optional<SimModule::SimModuleCallLease> SimModule::AdmitModuleCall(
     return SimModuleCallLease {shared_from_this(), simModuleCallFrameId, false};
 }
 
-/** @brief Removes the exact leased frame and refreshes pending-effect self-retention under the admission mutex. */
 void SimModule::ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall)
 {
     std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
@@ -1077,7 +1054,6 @@ void SimModule::UpdateModuleKeepAlive()
     }
 }
 
-/** @brief Aggregates Owner-held work that requires completion or reconciliation before module destruction. */
 bool SimModule::HasPendingBusinessEffects() const
 {
     return simAssignmentService_->ReadPrimaryCloseEffects().HasBusinessEffects() || simAssignmentService_->ReadDataParameterReceipt() ||

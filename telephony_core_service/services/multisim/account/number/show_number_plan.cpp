@@ -16,7 +16,6 @@
 #include "account/number/show_number_plan.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Returns the approved legacy owner order without allocating execution state. */
 SimShowNumberPlan PlanShowNumberUpdate()
 {
     return {{SimNumberUpdateNode::CardMsisdn, SimNumberUpdateNode::SimAccountStore,

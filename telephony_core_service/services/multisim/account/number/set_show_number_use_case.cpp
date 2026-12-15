@@ -18,7 +18,6 @@
 #include "account/number/set_show_number_use_case.h"
 
 namespace OHOS::Telephony::MultiSim {
-/** @brief Retains borrowed owner ports and scopes operation correlation to this use case. */
 SimSetShowNumberUseCase::SimSetShowNumberUseCase(SimTopologyService &topology, SimShowNumberRuntimePort &runtime,
     SimShowNumberCompletionPort &completion, SimRuntimeEpoch epoch)
     : simTopologyService_(topology), simRuntimePort_(runtime), simCompletionPort_(completion), simRuntimeOperationStore_(epoch, SimRequestOwner::ShowNumber) {}
@@ -98,7 +97,6 @@ void SimSetShowNumberUseCase::AcceptMsisdnResult(const SimMsisdnWriteResult &res
     simCompletionPort_.CompleteShowNumber({*completion, legacyResult, result.simEffect_, account});
 }
 
-/** @brief Settles matching late evidence without replaying Account write or completion. */
 void SimSetShowNumberUseCase::AcceptLateEvidence(const SimMsisdnWriteResult &result)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);

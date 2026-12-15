@@ -27,7 +27,6 @@ SimLegacyFacade::SimLegacyFacade(const SimSlotCatalog &catalog, SimLegacyIngress
     : simSlotCatalog_(catalog), simIngress_(ingress), simCallbacks_(callbacks), simSetShowNumberUseCase_(numbers), simQuery_(query),
       simActivation_(activation), simAssignmentService_(assignment), simLocalCards_(localCards) {}
 
-/** @brief Runs activation and blocks only on the retained original host waiter. */
 int32_t SimLegacyFacade::RunOrdinaryActivationAtExecutionPoint(const SimActivateCommand &command)
 {
     auto issued = command;
@@ -37,13 +36,11 @@ int32_t SimLegacyFacade::RunOrdinaryActivationAtExecutionPoint(const SimActivate
     return simCallbacks_.AwaitOriginalIntResult(waiter);
 }
 
-/** @brief Delegates local-profile switching to the Card Owner at execution time. */
 SimEuiccPrimitiveResult SimLegacyFacade::SwitchLocalProfileAtExecutionPoint(const SimSwitchProfileRequest &request)
 {
     return simLocalCards_.SwitchLocalProfile(request);
 }
 
-/** @brief Maps a local-profile primitive into the legacy API's integer and enum-result outputs. */
 int32_t SimLegacyFacade::SwitchLocalProfileAndAssignAtExecutionPoint(const SimSwitchProfileRequest &request,
     int32_t &enumResult)
 {

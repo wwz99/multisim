@@ -109,7 +109,6 @@ void SimLegacyCompletion::CompleteLegacyInt(const SimCompletionPlan &plan, int32
     simOutputPort_->DeliverOriginalInt(plan.simRoute_, legacyResult);
 }
 
-/** @brief Publishes retried-Primary account change through the specialized host or fallback route. */
 void SimLegacyCompletion::NotifyRetriedPrimarySuccess()
 {
     if (simPrimaryHostPort_) {
@@ -141,21 +140,18 @@ void SimLegacyCompletion::CompletePin(SimCompletionId callback, const SimPinRepl
     simPinHostPort_->TransferOriginalPinResult(callback, simPinHostPort_->PinError(error), std::nullopt, 0);
 }
 
-/** @brief Forwards the successfully used credential without taking ownership of its storage. */
 void SimLegacyCompletion::PublishSuccessfulPinCredential(
     const SimSessionRef &session, SimPinCredentialKind kind, const std::u16string &credential)
 {
     if (simPinHostPort_) { simPinHostPort_->CacheSuccessfulPinCredential(session, kind, credential); }
 }
 
-/** @brief Publishes the IMSI-loaded event only when a number/output route was installed. */
 void SimLegacyCompletion::NotifyImsiLoaded(const SimSessionRef &session)
 {
     if (!simOutputPort_) { return; }
     simOutputPort_->NotifyOriginalImsiLoaded(session);
 }
 
-/** @brief Publishes a PIN lock-state observation through the installed PIN host port. */
 void SimLegacyCompletion::PublishPinStateChange(const SimSessionRef &session)
 {
     if (!simPinHostPort_) { return; }

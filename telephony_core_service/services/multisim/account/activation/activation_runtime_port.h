@@ -37,34 +37,47 @@ class SimActivationResultSink {
 public:
     /** @brief Destroys the borrowed result sink. */
     virtual ~SimActivationResultSink() = default;
-    /** @brief Accepts correlated activation device @p result. @param[in] result Original step/effect. */
+    /**
+     * @brief Accepts the device result of one activation step.
+     * @param[in] result Original step and session with the legacy code and the device effect.
+     */
     virtual void AcceptDeviceResult(const SimActivationDeviceResult &result) = 0;
 };
-// T使用，R实现。保留原activeSimMutex_跨等待串行及PrimaryDone同锁关系；
-// ctx_在cv.wait期间释放，不能将串行错误归因为全程持有ctx_或按槽拆分。
 /**
  * @brief Narrow Card/Device port for ordinary activation.
  *
  * Implementations retain the legacy serialization and wait behavior without
  * letting Account assume that call return proves physical device completion.
+ *
+ * @note Legacy serializes activations of all slots with one mutex (activeSimMutex_) that it holds across the device
+ *       wait. An implementation must not split that order by slot.
  */
 class SimActivationRuntimePort {
 public:
     /** @brief Destroys the borrowed runtime port. */
     virtual ~SimActivationRuntimePort() = default;
-    /** @brief Submits ordinary @p request for its source session. @param[in] request Step/session/value. */
+    /**
+     * @brief Sends an ordinary activation or deactivation to the card.
+     * @param[in] request Original step, card session and requested state.
+     */
     virtual void SetOrdinarySimActive(const SimActivationDeviceRequest &request) = 0;
 };
-// T激活用例所需的既有厂商执行节点，T专属Adapter实现；T在原节点自行接纳进度清零。
-// void只保持原Hook契约，不等于设备确认；不修改厂商ABI。
 /** @brief Vendor-hook boundary invoked only at Account-selected legacy nodes. */
 class SimActivationHookPort {
 public:
     /** @brief Destroys the borrowed hook port. */
     virtual ~SimActivationHookPort() = default;
-    /** @brief Applies @p slot/@p enable hook; void is not device evidence. @param[in] slot Target. @param[in] enable State. */
+    /**
+     * @brief Calls the vendor hook for a changed subscription state. Its return does not prove a device change.
+     * @param[in] slot Affected slot.
+     * @param[in] enable Requested state.
+     */
     virtual void ApplyLegacySubStateHook(SimSlotId slot, bool enable) = 0;
-    /** @brief Applies final @p slot/@p enable hook; void is not acceptance. @param[in] slot Target. @param[in] enable State. */
+    /**
+     * @brief Calls the vendor hook at the end of an activation. Its return accepts no account fact.
+     * @param[in] slot Affected slot.
+     * @param[in] enable Requested state.
+     */
     virtual void ApplyLegacyActiveCompleteHook(SimSlotId slot, bool enable) = 0;
 };
 } // namespace OHOS::Telephony::MultiSim

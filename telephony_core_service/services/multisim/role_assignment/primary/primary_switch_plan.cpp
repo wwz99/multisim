@@ -15,7 +15,6 @@
 
 #include "role_assignment/primary/primary_switch_plan.h"
 namespace OHOS::Telephony::MultiSim {
-/** @brief Selects compatibility action ordering by vendor, dedicated, already-primary, and protocol priority. */
 std::optional<SimPrimarySwitchPlan> PlanPrimarySwitch(const SimPrimaryDecisionFacts &facts)
 {
     if (!facts.simTarget_.simRadioDomain_) { return std::nullopt; }

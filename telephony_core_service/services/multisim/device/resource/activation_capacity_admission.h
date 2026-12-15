@@ -179,6 +179,16 @@ struct SimActivationInitialEvidence {
 /**
  * @brief Applies the device activation capability to activation candidates.
  *
+ * Counting active accounts before an activation is not enough: two requests that run in parallel would both see the
+ * last free unit, and an activation whose result is still unknown would not be counted at all. Admit therefore checks
+ * and reserves under one lock, and the reservation lives until the device result settles it:
+ *
+ *     Evaluate          answers "could this be activated now" and reserves nothing
+ *     Admit             reserves one unit in every pool, or returns the reason for the refusal
+ *     MarkCapacitySent  is called just before the activation command leaves the module
+ *     SettleCapacity    applied: the endpoint keeps the units; not applied: they return; unknown: they stay reserved
+ *     ReleaseCapacityOccupancy  returns the units once the device reports the endpoint inactive
+ *
  * Read-only evaluation and atomic admission share one resolution path; only
  * Admit reserves units, through SimResourceBarrier::AcquireCapacity. The
  * settlement of a lease (sent, applied, not applied, unknown, cancelled) and the
