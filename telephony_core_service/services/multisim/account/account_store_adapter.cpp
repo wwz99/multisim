@@ -29,6 +29,7 @@ SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayNumber(const SimA
 {
     return NotImplemented();
 }
+
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountMetadataOperation &operation,
     const SimAccountNumberPatch &patch)
 {
@@ -43,10 +44,12 @@ SimAccountStoreWriteResult SimAccountStoreAdapter::WriteActiveProjection(const S
 {
     return NotImplemented();
 }
+
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayName(const SimAccountNamePatch &)
 {
     return NotImplemented();
 }
+
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteLabel(const SimAccountLabelPatch &) { return NotImplemented(); }
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayName(const SimAccountMetadataOperation &operation,
     const SimAccountNamePatch &patch)
@@ -83,12 +86,14 @@ SimAccountMetadataOutcome SimAccountStoreAdapter::WriteImsPreference(const SimAc
     return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "icc_id", patch.simIccid_, "ims_switch",
         patch.simPreference_);
 }
+
 SimAccountLoadResult SimAccountStoreAdapter::LoadAccounts(const SimAccountLoadRequest &request)
 { return simDiscovery_ ? simDiscovery_->LoadAccounts(request) : simLegacy_.simLoad_(*simLegacy_.simStore_, request); }
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &)
 {
     return NotImplemented();
 }
+
 SimImsPreferenceRead SimAccountStoreAdapter::QueryImsPreferenceByIccid(const std::string &iccid)
 {
     return simMetadata_ ? simMetadata_->QueryAccountField(kSimInfoUri, "icc_id", iccid, "ims_switch") :

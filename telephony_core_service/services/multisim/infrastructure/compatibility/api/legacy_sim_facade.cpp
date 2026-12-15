@@ -54,6 +54,7 @@ int32_t SimLegacyFacade::SwitchLocalProfileAndAssignAtExecutionPoint(const SimSw
     const auto result = SwitchLocalProfileAtExecutionPoint(request);
     return AssignLocalProfileLegacyResult(result, enumResult);
 }
+
 /*
  * The remaining declaration-only entries require host wiring. Preserve legacy ingress
  * check order and the original callback or wait route. A queued number callback may

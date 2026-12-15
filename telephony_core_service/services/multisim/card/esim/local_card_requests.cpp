@@ -34,6 +34,7 @@ SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitch
     }
     return result.simLegacy_;
 }
+
 /* Named continuation order for the existing compatibility behavior:
  * 1. Reuse installed entry checks and the initiating RequestContext.
  * 2. RegisterExpectedProfileTransition runs before the device step.

@@ -1224,7 +1224,6 @@ void SimAssignmentService::SettleReconciledParameters(SimStepRef step, std::uniq
     simPrimaryProjectionReceipt_.reset();
 }
 
-
 SimAssignmentView SimAssignmentService::ReadLegacyAssignment() const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
@@ -2442,6 +2441,7 @@ void SimAssignmentService::AcceptEntryPrimaryPreference(bool userSet)
 {
     simStorePort_.WriteUserPrimaryPreference(userSet);
 }
+
 void SimAssignmentService::RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &)
 {}
 void SimAssignmentService::AcceptLocalProfilePreference(const SimStepRef &, SimSlotId)
@@ -2449,6 +2449,7 @@ void SimAssignmentService::AcceptLocalProfilePreference(const SimStepRef &, SimS
     // Written after the original File return; Store failure must not replace prior roles.
     simStorePort_.WriteUserPrimaryPreference(true);
 }
+
 std::optional<SimAccountRoleFragment> SimAssignmentService::PrepareAccountRoleFragment(
     const SimAccountRolePlanningInput &input)
 {
@@ -2459,17 +2460,20 @@ std::optional<SimAccountRoleFragment> SimAssignmentService::PrepareAccountRoleFr
     }
     return simAccountRoleProtocol_.Prepare(input);
 }
+
 bool SimAssignmentService::AcceptDiscoveredRoleProjection(const SimAccountRoleFragment &planned,
     SimSubscriptionId assigned)
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.AcceptDiscovered(planned, assigned);
 }
+
 bool SimAssignmentService::StillOwnsInitialRoleReservation(const SimAccountRoleFragment &planned) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.StillOwns(planned);
 }
+
 void SimAssignmentService::ConfirmInitialRoleReceipt(const SimAccountRoleFragment &planned,
     const SimInitialRoleFinalizationEvidence &evidence)
 {
@@ -2495,6 +2499,7 @@ bool SimAssignmentService::FinalizeInitialRoleReservation(const SimAccountRoleFr
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.Finalize(planned, evidence);
 }
+
 std::optional<SimStoredAccountRoleFragment> SimAssignmentService::ReadStoredAccountRoles(SimSubscriptionId id,
     bool historical) const
 {
@@ -2509,6 +2514,7 @@ uint64_t SimAssignmentService::ReadRoleProjectionRevision(bool historicalView) c
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     return simAccountRoleProtocol_.Revision(historicalView);
 }
+
 /**
  * @brief Accepts a qualified Provider reload and refreshes the Manager's independent Voice/SMS preferences.
  * @param[in] delivery Complete role image with its epoch, revision, and Store coverage evidence.
@@ -2562,6 +2568,5 @@ void SimAssignmentService::AcceptReloadedRoleProjectionSet(const SimRoleReloadDe
     simAssignmentAggregate_.AcceptRoleSelection(
         {SimDefaultRole::Sms, smsPreference, smsPreference}, simAssignmentAggregate_.Revision());
 }
-
 
 } // namespace OHOS::Telephony::MultiSim

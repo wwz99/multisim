@@ -16,7 +16,6 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_TYPES_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_TYPES_H
 
-
 namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Identifies the business role whose default subscription can be selected.

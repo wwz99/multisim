@@ -4,7 +4,6 @@
  */
 #include "card/security/pin_unlock_runtime.h"
 
-
 namespace OHOS::Telephony::MultiSim {
 SimPinUnlockRuntime::SimPinUnlockRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
     SimPinIoPort &io, SimPinCompletionPort &completion)

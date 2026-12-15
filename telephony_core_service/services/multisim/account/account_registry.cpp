@@ -48,12 +48,14 @@ bool AdvanceRevision(uint64_t &revision, uint64_t expected)
     ++revision;
     return true;
 }
+
 /** @brief Reports whether every field of a removed projection can continue with a higher revision. */
 bool MayRecreate(const SimAccountFieldRevisions &retired)
 {
     return CanAdvance(retired.simName_) && CanAdvance(retired.simNumber_) && CanAdvance(retired.simActive_) &&
         CanAdvance(retired.simLabel_) && CanAdvance(retired.simImsPreference_) && CanAdvance(retired.simPosition_);
 }
+
 /** @brief Places a recreated projection strictly after all retained retired revisions. */
 void ContinueAfterRemoval(SimAccountFieldRevisions &revisions, const SimAccountFieldRevisions &retired)
 {
