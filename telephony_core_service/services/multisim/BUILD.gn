@@ -401,6 +401,8 @@ source_set("runtime_mechanisms") {
   sources = [
     "card/records/load_session.cpp",
     "card/records/load_session.h",
+    "device/resource/activation_capacity_admission.cpp",
+    "device/resource/activation_capacity_admission.h",
     "device/resource/resource_barrier.cpp",
     "device/resource/resource_barrier.h",
     "device/resource/resource_radio_runtime.cpp",
@@ -410,12 +412,14 @@ source_set("runtime_mechanisms") {
   ]
   public = [
     "card/records/load_session.h",
+    "device/resource/activation_capacity_admission.h",
     "device/resource/resource_barrier.h",
     "device/resource/resource_radio_runtime.h",
     "card/state/session_registry.h",
   ]
   public_deps = [
     ":assignment_contracts",
+    ":runtime_contracts",
     ":sim_values",
   ]
 }

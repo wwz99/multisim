@@ -22,6 +22,7 @@
 #include <optional>
 #include "account/account_registry.h"
 #include "account/account_store.h"
+#include "device/resource/activation_capacity_admission.h"
 #include "device/resource/resource_barrier.h"
 #include "infrastructure/sim_identity.h"
 
@@ -81,6 +82,13 @@ struct SimCoreModulePorts {
      * Copy the borrowed origin before returning if the transport needs it for later correlation.
      */
     std::function<bool(const SimStepRef &, SimSlotId, SimStatusReply)> simGetSimStatus_ {};
+    /** Host activation capability. No value keeps capability unknown, so Device admits no activation. */
+    std::optional<SimActivationCapability> simActivationCapability_ {};
+    /**
+     * Startup activation occupancy for the module epoch. Required when a capability is installed; creation fails
+     * without it rather than assuming that no endpoint is active.
+     */
+    std::function<std::optional<SimActivationInitialEvidence>(SimRuntimeEpoch)> simActivationOccupancy_ {};
 };
 
 /** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */

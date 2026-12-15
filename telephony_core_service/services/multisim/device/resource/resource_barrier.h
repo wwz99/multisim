@@ -12,7 +12,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** @file Admits exact device command leases and holds unresolved physical domains until proven reusable. */
+/**
+ * @file Admits exact device command leases and counted activation capacity, and holds unresolved
+ *       physical domains and activation units until their effect is proven.
+ */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_RUNTIME_RESOURCE_RESOURCE_BARRIER_H
 #define OHOS_TELEPHONY_MULTISIM_RUNTIME_RESOURCE_RESOURCE_BARRIER_H
@@ -139,6 +142,167 @@ struct SimRecoveryEvidence {
 };
 
 /**
+ * @brief Names one counted device capacity pool declared by the host activation capability.
+ *
+ * A pool counts admitted and confirmed activation occupants. It is distinct from
+ * SimResourceKey: a command lease serializes one command on a physical domain,
+ * while a pool limits how many endpoints may hold an activation at the same time.
+ * The name is product-defined and is never derived from a slot value or count.
+ */
+struct SimCapacityPoolKey {
+    /** Host-declared pool identity, for example a shared subscription limit or one eUICC Port. */
+    std::string simPoolName_;
+    /**
+     * @brief Orders pool keys so a multi-pool admission is validated in one deterministic order.
+     * @param[in] other The key compared with this key.
+     * @return True when this pool name sorts before other.
+     */
+    bool operator<(const SimCapacityPoolKey &other) const { return simPoolName_ < other.simPoolName_; }
+    /**
+     * @brief Compares two pool identities.
+     * @param[in] other The key compared with this key.
+     * @return True when both keys name the same pool.
+     */
+    bool operator==(const SimCapacityPoolKey &other) const { return simPoolName_ == other.simPoolName_; }
+};
+
+/**
+ * @brief Explains why a counted capacity admission was refused.
+ *
+ * CAPACITY_CHECKING and POOL_EXHAUSTED are both temporary, but differ: the first
+ * means occupancy is not yet known, the second that known held and unsettled
+ * units already reach a declared limit. OCCUPANT_HELD and OCCUPANT_IN_FLIGHT
+ * separate a confirmed activation from one whose effect is still unsettled.
+ */
+enum class SimCapacityRefusal {
+    INVALID_REQUEST,    // Empty or duplicate pools, invalid requester, foreign epoch or exhausted fences.
+    UNKNOWN_POOL,       // A requested pool was never registered.
+    CAPACITY_CHECKING,  // Startup occupancy evidence has not been accepted.
+    OCCUPANT_HELD,      // The endpoint already holds confirmed capacity.
+    OCCUPANT_IN_FLIGHT, // The endpoint already owns an unsettled admission.
+    POOL_EXHAUSTED,     // Held plus unsettled units reach the declared units of a pool.
+};
+
+/**
+ * @brief Carries one atomic counted-capacity admission for one activation command.
+ *
+ * The lease reserves one unit in every listed pool until the original step settles
+ * it. The barrier keeps the authoritative record; the caller keeps this value and
+ * the sole responsibility to mark it sent, cancel it or settle it.
+ */
+struct SimCapacityLease {
+    /** Runtime generation that prevents an old module instance from settling a later lease. */
+    SimRuntimeEpoch simEpoch_;
+    /** Complete, sorted pool set reserved as one indivisible admission. */
+    std::vector<SimCapacityPoolKey> simPools_;
+    /** Logical endpoint that becomes the occupant when the activation applies. */
+    SimSlotId simOccupant_;
+    /** Original request step that owns submission and settlement. */
+    SimStepRef simHolder_;
+    /** Barrier-instance fence that identifies this admission. */
+    uint64_t simFence_;
+};
+
+/**
+ * @brief Reports the outcome of one counted capacity check or admission.
+ *
+ * A read-only evaluation never carries a lease; an empty refusal there means the
+ * pools could admit the occupant at that instant, which grants nothing.
+ */
+struct SimCapacityAdmission {
+    /** Admission lease; present only when AcquireCapacity reserved the complete pool set. */
+    std::optional<SimCapacityLease> simLease_;
+    /** Reason for refusal; empty when admitted or when an evaluation found no refusal. */
+    std::optional<SimCapacityRefusal> simRefusal_;
+    /** First exhausted pool in sorted order; present only for POOL_EXHAUSTED. */
+    std::optional<SimCapacityPoolKey> simLimitingPool_;
+};
+
+/**
+ * @brief Proves the activation occupancy that exists when a runtime starts.
+ *
+ * The evidence must list every endpoint the device already keeps active and must
+ * establish that no activation command of an older runtime can still apply.
+ * Confirmed usage may exceed the declared units; admission then stays closed
+ * until releases bring usage below the limit.
+ */
+struct SimInitialCapacityEvidence {
+    /** Epoch of the runtime that obtained this startup evidence. */
+    SimRuntimeEpoch simEpoch_;
+    /** True only when no earlier activation or deactivation command can still change occupancy. */
+    bool simNoPriorActivationCanContinue_;
+    /** Pools held by each endpoint the device reports as active. */
+    std::map<SimSlotId, std::vector<SimCapacityPoolKey>> simConfirmedOccupants_;
+};
+
+/**
+ * @brief Supplies the result of a sent activation command for its capacity lease.
+ *
+ * ConfirmedApplied converts the reservation into confirmed occupancy. A known
+ * non-applied effect releases it only after the command can no longer continue.
+ * Unknown retains the units until recovery establishes the effect.
+ */
+struct SimCapacityEvidence {
+    /** Original request step that must match the lease holder. */
+    SimStepRef simOriginal_;
+    /** Effect of the activation command; NotSent is invalid once the lease was sent. */
+    SimEffectKnowledge simEffect_;
+    /** True when the activation command can no longer continue or apply later. */
+    bool simCommandEnded_;
+};
+
+/**
+ * @brief Describes the capacity state left by one settlement.
+ *
+ * HELD keeps the units with the occupant, RELEASED returns them, and UNRESOLVED
+ * keeps them with the original lease until recovery evidence arrives.
+ */
+enum class SimCapacitySettlement { HELD, RELEASED, UNRESOLVED };
+
+/**
+ * @brief Proves that the device no longer keeps one endpoint active.
+ *
+ * Deactivation success, card removal or another device-reported inactive state
+ * may supply this evidence. A local request or a lost session alone does not.
+ * The occupancy fence names the occupancy the report refers to, so a late or
+ * repeated report about an earlier activation cannot end a later one.
+ */
+struct SimCapacityReleaseEvidence {
+    /** Epoch of the runtime that observed the inactive state. */
+    SimRuntimeEpoch simEpoch_;
+    /** Endpoint whose confirmed occupancy ends. */
+    SimSlotId simOccupant_;
+    /**
+     * Fence of the ended occupancy, captured when that occupancy was established (the lease fence
+     * settled as HELD, the fence ObserveCapacityOccupancy returned, or ReadCapacityOccupant read
+     * before a deactivation command was sent) and kept with the card session it belongs to.
+     */
+    uint64_t simOccupancyFence_;
+    /** True only when the device itself reported that the endpoint is inactive. */
+    bool simDeviceInactiveConfirmed_;
+};
+
+/**
+ * @brief Snapshot of one capacity pool for diagnostics and admission explanations.
+ *
+ * Held, in-flight and unresolved units are reported separately because each has
+ * a different owner and release condition. Held may exceed the declared units
+ * when the device already reported more active endpoints than the product limit.
+ */
+struct SimCapacityUsage {
+    /** Units declared by the host capability. */
+    uint32_t simUnits_;
+    /** Units held by confirmed occupants. */
+    uint32_t simHeld_;
+    /** Units reserved by admissions not yet settled, including unresolved ones. */
+    uint32_t simInFlight_;
+    /** Subset of simInFlight_ whose activation effect is Unknown. */
+    uint32_t simUnresolved_;
+    /** True after startup occupancy evidence opened admission. */
+    bool simAvailable_;
+};
+
+/**
  * @brief Stores the authoritative runtime state for one physical resource key.
  *
  * Records are protected by the barrier mutex. The optional shared lease record
@@ -166,6 +330,11 @@ struct SimResourceRecord {
  * submission. Role-assignment admission is distinct from device admission.
  * Assembly owns the one instance for its module graph and must not replace it
  * while unresolved leases can still exist.
+ *
+ * The same barrier also owns counted activation capacity. A capacity pool limits
+ * how many endpoints hold an activation at once; it does not serialize commands.
+ * Confirmed occupancy, unsettled admissions and declared units are kept apart, so
+ * neither the configured slot count nor the count of active accounts is a limit.
  *
  * @note The mutex makes each acquisition and state transition atomic only within
  *       this instance. The barrier does not prove exclusivity across processes,
@@ -245,7 +414,147 @@ public:
      * @return The state snapshot, or no value when the key is unknown.
      */
     std::optional<SimResourceState> ReadState(const SimResourceKey &key) const;
+    /**
+     * @brief Declares one counted capacity pool before startup occupancy is known.
+     * @param[in] pool Non-empty pool identity.
+     * @param[in] units Declared simultaneous units; zero declares a pool that never admits.
+     * @return True only for a new pool registered before AcceptInitialCapacityOccupancy.
+     * @post On success, the pool exists but admits nothing until occupancy evidence is accepted.
+     */
+    bool RegisterCapacityPool(const SimCapacityPoolKey &pool, uint32_t units);
+    /**
+     * @brief Opens every registered pool after complete same-epoch startup occupancy evidence.
+     * @param[in] evidence Endpoints the device keeps active and the pools each one holds.
+     * @return True when the epoch matches, no older command can continue, every pool is
+     *         registered, and occupancy had not been accepted before.
+     * @post On success, the listed endpoints hold their pools and admissions can be evaluated.
+     */
+    bool AcceptInitialCapacityOccupancy(const SimInitialCapacityEvidence &evidence);
+    /**
+     * @brief Checks a counted admission without reserving anything.
+     * @param[in] pools Complete pool set the occupant would consume.
+     * @param[in] occupant Endpoint that would hold the pools.
+     * @return The first refusal, or an empty admission when the pools could admit at this instant.
+     * @warning The answer is advisory; only AcquireCapacity may grant units.
+     */
+    SimCapacityAdmission EvaluateCapacity(const std::vector<SimCapacityPoolKey> &pools, SimSlotId occupant) const;
+    /**
+     * @brief Atomically reserves one unit in every requested pool for one activation command.
+     * @param[in] pools Complete, non-empty pool set; duplicates are rejected.
+     * @param[in] occupant Endpoint that becomes the occupant if the activation applies.
+     * @param[in] requester Original request step that owns submission and settlement.
+     * @return A lease, or the refusal and the limiting pool when exhausted.
+     * @post On success, every pool counts one more in-flight unit until settlement or cancellation.
+     * @note The check and the reservation run under one lock, so two requests for the last
+     *       unit cannot both succeed. No external call is made while holding the lock.
+     */
+    SimCapacityAdmission AcquireCapacity(const std::vector<SimCapacityPoolKey> &pools, SimSlotId occupant,
+        SimStepRef requester);
+    /**
+     * @brief Records that the activation command crossed the platform submission boundary.
+     * @param[in] lease Lease returned by AcquireCapacity.
+     * @return True once for a matching reserved lease.
+     * @post On success, the lease can no longer be cancelled as unsent.
+     */
+    bool MarkCapacitySent(const SimCapacityLease &lease);
+    /**
+     * @brief Returns the units of an admission whose command was proven never sent.
+     * @param[in] lease Matching lease that was not marked sent.
+     * @return True when the reservation was removed.
+     */
+    bool CancelCapacityNotSent(const SimCapacityLease &lease);
+    /**
+     * @brief Settles a sent or unresolved admission with the original command's effect.
+     * @param[in] lease Matching sent or unresolved lease.
+     * @param[in] evidence Original step, effect and command-end proof.
+     * @return HELD, RELEASED or UNRESOLVED; no value for a foreign lease or invalid evidence.
+     * @retval SimCapacitySettlement::HELD ConfirmedApplied; the occupant now holds the pools under
+     *         the lease fence, which a later release must name.
+     * @retval SimCapacitySettlement::RELEASED ConfirmedNotApplied or Rejected after the command ended.
+     * @retval SimCapacitySettlement::UNRESOLVED Unknown; the units stay reserved for recovery.
+     */
+    std::optional<SimCapacitySettlement> SettleCapacity(const SimCapacityLease &lease,
+        const SimCapacityEvidence &evidence);
+    /**
+     * @brief Records occupancy that the device established without a local admission.
+     * @param[in] occupant Endpoint the device reports as active.
+     * @param[in] pools Pools that endpoint holds under the host capability.
+     * @param[in] epoch Runtime epoch of the observation.
+     * @return The new occupancy fence, or no value when the endpoint already had confirmed or
+     *         in-flight capacity or the input is invalid.
+     * @note Device-originated activation is a fact, so it is recorded even beyond the
+     *       declared units; later admissions then stay refused until usage falls.
+     */
+    std::optional<uint64_t> ObserveCapacityOccupancy(SimSlotId occupant, const std::vector<SimCapacityPoolKey> &pools,
+        SimRuntimeEpoch epoch);
+    /**
+     * @brief Reads the fence of an endpoint's current confirmed occupancy.
+     * @param[in] occupant Endpoint to read.
+     * @return The occupancy fence, or no value when the endpoint holds no confirmed capacity.
+     * @note A deactivation reads the fence before its command is sent and names it in the
+     *       release evidence, so the release cannot end an occupancy established later. A report
+     *       not caused by a local command, such as card removal, must name the fence kept with its
+     *       own session; reading the current fence when such a report arrives could end a later one.
+     */
+    std::optional<uint64_t> ReadCapacityOccupant(SimSlotId occupant) const;
+    /**
+     * @brief Returns the pools held by an endpoint the device reported inactive.
+     * @param[in] evidence Device-confirmed inactive state for the occupant and its occupancy fence.
+     * @return True when the occupant still holds the named occupancy and the evidence is valid.
+     */
+    bool ReleaseCapacityOccupancy(const SimCapacityReleaseEvidence &evidence);
+    /**
+     * @brief Reads one pool's synchronized usage.
+     * @param[in] pool Registered or unknown pool.
+     * @return The usage snapshot, or no value for an unknown pool.
+     */
+    std::optional<SimCapacityUsage> ReadCapacity(const SimCapacityPoolKey &pool) const;
+    /** @return True while any capacity admission is reserved, sent or unresolved. */
+    bool HasUnsettledCapacity() const;
 private:
+    /**
+     * @brief Reports the stage of one counted admission.
+     *
+     * RESERVED may still be cancelled. SENT needs the command result. UNRESOLVED
+     * keeps the units after an Unknown result until recovery settles it.
+     */
+    enum class SimCapacityAdmissionStage { RESERVED, SENT, UNRESOLVED };
+    /** @brief Authoritative record of one counted admission, indexed by its fence. */
+    struct SimCapacityAdmissionRecord {
+        /** Lease identity returned to the original holder. */
+        SimCapacityLease simLease_;
+        /** Current settlement stage. */
+        SimCapacityAdmissionStage simStage_;
+    };
+    /** @brief Confirmed occupancy of one endpoint. */
+    struct SimCapacityOccupancyRecord {
+        /** Fence that identifies this occupancy; a release must name it. */
+        uint64_t simFence_;
+        /** Sorted pools the occupant holds. */
+        std::vector<SimCapacityPoolKey> simPools_;
+    };
+    /**
+     * @brief Finds the first refusal for a sorted pool set and occupant.
+     * @param[in] pools Sorted pool set with duplicates already rejected.
+     * @param[in] occupant Endpoint that would hold the pools.
+     * @return The first refusal, or an empty admission when every pool has a free unit.
+     * @pre The barrier mutex is held by the caller.
+     */
+    SimCapacityAdmission CheckCapacity(const std::vector<SimCapacityPoolKey> &pools, SimSlotId occupant) const;
+    /**
+     * @brief Counts held and in-flight units for one pool.
+     * @param[in] pool Registered pool.
+     * @return Held, in-flight and unresolved units.
+     * @pre The barrier mutex is held by the caller.
+     */
+    SimCapacityUsage CountCapacity(const SimCapacityPoolKey &pool) const;
+    /**
+     * @brief Finds the admission record that matches every field of a lease.
+     * @param[in] lease Candidate lease.
+     * @return The record, or null for a foreign, stale or altered lease.
+     * @pre The barrier mutex is held by the caller.
+     */
+    SimCapacityAdmissionRecord *FindCapacityAdmission(const SimCapacityLease &lease);
     /**
      * @brief Verifies that every lease key points to the same immutable acquisition in state.
      * @param[in] lease Candidate lease to validate.
@@ -269,6 +578,14 @@ private:
     uint64_t simNextResourceFence_ {1};
     /** Authoritative resource records; new keys remain Checking until evidence arrives, never on timeout alone. */
     std::map<SimResourceKey, SimResourceRecord> simResourceBarrier_;
+    /** Declared units for each counted pool; registration closes once occupancy is accepted. */
+    std::map<SimCapacityPoolKey, uint32_t> simCapacityUnitsByPool_;
+    /** False until startup occupancy evidence is accepted; no pool admits before that. */
+    bool simCapacityOccupancyKnown_ {false};
+    /** Confirmed activation occupants, each with its occupancy fence and held pools. */
+    std::map<SimSlotId, SimCapacityOccupancyRecord> simCapacityOccupancyByOccupant_;
+    /** Unsettled counted admissions by fence; each one blocks Drain as an unresolved device effect. */
+    std::map<uint64_t, SimCapacityAdmissionRecord> simCapacityAdmissionsByFence_;
     // The barrier never calls the platform. Adapters retain original-step and
     // transport associations at the actual handoff and supply the evidence
     // required here; evidence booleans cannot prove an unclosed command ended.

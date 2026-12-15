@@ -240,6 +240,19 @@ public:
     CloseReceipt ReadCloseReceipt() const;
     /** @return Current Primary shared-resource barrier state, if registered. */
     std::optional<SimResourceState> ReadPrimaryResourceState() const;
+    /**
+     * @brief Reads one Device activation capacity pool.
+     * @param[in] pool Pool declared by the host activation capability.
+     * @return Declared, held, in-flight and unresolved units, or no value for an undeclared pool.
+     */
+    std::optional<SimCapacityUsage> ReadActivationCapacity(const SimCapacityPoolKey &pool) const;
+    /**
+     * @brief Explains whether Device capacity could admit an activation candidate now.
+     * @param[in] candidate Catalog endpoint and optional verified Port route.
+     * @return ADMITTED without a lease, or the first refusal and limiting pool.
+     * @warning Read-only and advisory: it reserves nothing and is not activation eligibility.
+     */
+    SimActivationAdmissionDecision EvaluateActivationCapacity(const SimActivationCandidate &candidate) const;
 private:
     /** @brief Routes EF evidence to the expected Card command kind and existing-operation admission. */
     bool AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
@@ -356,6 +369,8 @@ private:
     const SimResourceKey simPrimaryResourceKey_ {"primary-shared"};
     // Serializes shared physical resource eligibility within this module instance.
     SimResourceBarrier simResourceBarrier_;
+    // Device activation capacity over the same barrier; the module exposes only read-only evaluation.
+    SimActivationCapacityAdmission simActivationCapacityAdmission_;
     SimResourceRadioRuntime simRadioPort_; // Device admission/result bridge; does not own host RIL shutdown.
     SimSessionRegistry simSessionRegistry_; // Card Session Owner's registry for generation-qualified current access.
     SimTopologyService simTopologyService_;

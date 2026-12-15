@@ -31,6 +31,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/runtime/msisdn_runtime.cpp",
   "$sim_target_root/card/security/pin_unlock_runtime.cpp",
   "$sim_target_root/card/state/session_registry.cpp",
+  "$sim_target_root/device/resource/activation_capacity_admission.cpp",
   "$sim_target_root/device/resource/resource_barrier.cpp",
   "$sim_target_root/device/resource/resource_radio_runtime.cpp",
   "$sim_target_root/infrastructure/assembly/primary_host_lifecycle.cpp",

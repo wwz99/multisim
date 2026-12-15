@@ -66,6 +66,8 @@ bool ValidCatalog(const SimSlotCatalog &catalog)
  */
 SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCatalog> catalog, SimRuntimeEpoch epoch)
     : simModulePorts_(std::move(ports)), simSlotCatalog_(std::move(catalog)), simRuntimeEpoch_(epoch), simResourceBarrier_(simRuntimeEpoch_),
+      simActivationCapacityAdmission_(simResourceBarrier_, *simSlotCatalog_,
+          std::move(simModulePorts_.simActivationCapability_)),
       simRadioPort_(simResourceBarrier_, *simModulePorts_.simRadio_, {simPrimaryResourceKey_},
           simModulePorts_.simPrimaryWait_ ? SimResourceRadioRuntime::Mode::Execute : SimResourceRadioRuntime::Mode::ObserveOnly),
       simSessionRegistry_(simRuntimeEpoch_),
@@ -98,6 +100,10 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
 
 /**
  * @brief Registers all initially observed resource keys and accepts epoch-qualified recovery evidence for each.
+ *
+ * Also registers the host activation capability pools and accepts the startup activation occupancy when a capability
+ * is installed.
+ *
  * @return False at the first registration or evidence failure; no synthetic unobserved recovery state is published.
  */
 bool SimModule::InitializeResources()
@@ -121,6 +127,18 @@ bool SimModule::InitializeResources()
         if (!simResourceBarrier_.RegisterForInitialCheck(key)) { return false; }
         const auto evidence = provider(key, simRuntimeEpoch_);
         if (!evidence || !simResourceBarrier_.AcceptInitialRecoveryEvidence(key, *evidence)) { return false; }
+    }
+    // An installed activation capability opens only with proven startup occupancy; without a capability Device
+    // admits no activation, so no occupancy is requested.
+    if (!simActivationCapacityAdmission_.RegisterCapability()) {
+        return false;
+    }
+    if (simActivationCapacityAdmission_.HasCapability()) {
+        auto occupancy = std::move(simModulePorts_.simActivationOccupancy_);
+        const auto evidence = occupancy ? occupancy(simRuntimeEpoch_) : std::nullopt;
+        if (!evidence || !simActivationCapacityAdmission_.AcceptInitialOccupancy(*evidence)) {
+            return false;
+        }
     }
     return true;
 }
@@ -545,6 +563,16 @@ std::optional<SimResourceState> SimModule::ReadPrimaryResourceState() const
     return simResourceBarrier_.ReadState(simPrimaryResourceKey_);
 }
 
+std::optional<SimCapacityUsage> SimModule::ReadActivationCapacity(const SimCapacityPoolKey &pool) const
+{
+    return simResourceBarrier_.ReadCapacity(pool);
+}
+
+SimActivationAdmissionDecision SimModule::EvaluateActivationCapacity(const SimActivationCandidate &candidate) const
+{
+    return simActivationCapacityAdmission_.Evaluate(candidate);
+}
+
 /**
  * @brief Serializes the single Primary frame with Stop and outstanding tracked-parameter reconciliation.
  *
@@ -956,7 +984,10 @@ SimModule::DrainResult SimModule::ReadCloseStatus(SimPrimaryHostLifecycle::Drain
     if (primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::DeviceEffectsUnresolved) {
         return DrainResult::DeviceEffectsUnresolved;
     }
-    if (simCardCommandTransport_.HasPending()) { return DrainResult::DeviceEffectsUnresolved; }
+    // An activation admission that is reserved, sent or unresolved still owns device capacity.
+    if (simCardCommandTransport_.HasPending() || simActivationCapacityAdmission_.HasUnsettledAdmissions()) {
+        return DrainResult::DeviceEffectsUnresolved;
+    }
     if (primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::BusinessEffectsUnresolved ||
         HasPendingBusinessEffects()) {
         return DrainResult::BusinessEffectsUnresolved;
