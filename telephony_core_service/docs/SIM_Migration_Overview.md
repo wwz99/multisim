@@ -40,13 +40,14 @@ flowchart LR
 | 看哪个交付结果 | 台账能证明什么 |
 | --- | --- |
 | 架构基础 | AF-1 已签收，AF-2 M9 已达到 Host Architecture Ready。五组业务目录、Host 对象装配和回归样板已建立，可供后续迁移复用。 |
-| Legacy 行为分析 | 已映射 62 个 SIM 行为项。其中 33 项有代表性源码片段确认，29 项保留推断标记。逐分支分析完成比例未统计。 |
-| 测试用例建设 | 已有 Legacy、Target 和 Both 测试入口及 Oracle 对照。67 张卡中有 17 张记录了任务内 Host 通过或可复用样板证据。测试建设的整体完成率未统计。 |
+| 多卡激活演进 | 容量准入契约、槽合法性规则和多卡门禁已建立。四卡激活业务未实现。 |
+| Legacy 行为分析 | 62 条行为事实都已按当前源码逐条阅读，没有仅凭设计推断的条目。每条仍有未证实或没有用例的内容，写在 `open_items`，所以都标为部分证实。需要人裁决的旧行为另行登记。 |
+| 测试用例建设 | 已有 Legacy、Target 和 Both 测试入口及 Oracle 对照。测试建设的整体完成率未统计。 |
 | Target 生产代码迁移 | 已有账户、角色和卡操作等实现切片，可在 Host 验证。迁入的生产功能占比未统计。 |
-| 单任务整体验收 | 67 张卡中有 20 张登记阶段进展，47 张尚无开工记录。整卡完成记录为 0。 |
+| 单任务整体验收 | 67 张任务卡中整卡验收为 0。 |
 | 产品接入与生产切换 | 9 个写权单元均由 Legacy 承担生产写入。真实环境联验及逐单元切换仍受产品门禁约束。 |
 
-里程碑以[执行状态](SIM_Refactor_Execution_State.md#current-status)为准。表中数字是台账汇总，行为、测试和任务进展分别取自[任务台账](SIM_Migration_Tasks.json)的 `behavior_facts`、`test_status` 和 `stage_status`。每项通过证据只覆盖所记录的后端、输入与环境。
+里程碑以[执行状态](SIM_Refactor_Execution_State.md#current-status)为准。基础架构和多卡激活演进是两个独立里程碑，都不表示业务迁移完成。任务分组、T3 准入、阶段记录、Legacy 证据和共享文件责任的当前数字由任务台账生成，见[分类统计](SIM_Claimable_Tasks.md#statistics)。不同口径的数字不能合成一个完成率。每项通过证据只覆盖所记录的后端、输入与环境。
 
 <a id="roadmap"></a>
 
@@ -89,7 +90,9 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 | --- | ---: | --- |
 | [P2.6-T01 卡资料加载](SIM_Development_Guide.md#p26-t01) | 7 | 提供可按卡和轮次区分的加载结果，供电话簿、卡内短信、运营商配置等消费。 |
 | [P5.1-T02 通道关闭](SIM_Development_Guide.md#p51-t02) | 7 | 提供命令分片、关闭和真实结束的证据，供 eSIM 配置、下载和运营商授权规则读取使用。 |
-| [P2.1-T01 卡状态](SIM_Development_Guide.md#p21-t01)、[P2.2-T01 设备资源](SIM_Development_Guide.md#p22-t01) | 各 6 | 二者都是卡安全与文件访问的前置。可分别准备卡态契约、物理域和路由证据。 |
+| [P2.1-T01 卡状态](SIM_Development_Guide.md#p21-t01)、[P2.1-T02 可信拔卡](SIM_Development_Guide.md#p21-t02) | 各 6 | 卡安全、文件访问、账户发现和通道的前置。P2.1-T01 的组件交付能否视为满足前置，见待裁决事项 LD-27。 |
+| [P2.2-T01 设备资源](SIM_Development_Guide.md#p22-t01)、[P2.2-T02 资源复用](SIM_Development_Guide.md#p22-t02) | 各 6 | 提供物理域、路由和真实结束的凭据。 |
+| [P2.4-T02 结构化解析](SIM_Development_Guide.md#p24-t02)、[P5.1-T01 开通道](SIM_Development_Guide.md#p51-t01) | 各 6 | 分别供运营商规则和 eSIM 下载解析、eSIM 配置与下载使用。 |
 
 **Host 与产品环境的分工。** Host 可重复验证字节解码、同一输入的双后端差分、受控晚回和关闭顺序。精确用例与 ASan/TSan 按实际运行范围交付。真实 Provider 写入、Binder 身份与死亡、RIL/HDI 物理域和设备结束、原生构建/ABI、外仓联验及写权切换须取得对应产品环境证据。各卡的 `product_gate` 给出具体边界。
 
@@ -97,25 +100,24 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 
 ## 业务迁移全景
 
-每个任务按业务领域计一次。下表的“有阶段记录”包含定向取证、测试等进展。“已验收”按整张卡的完成记录统计。父包、SIM 行为项和写权单元分别追踪。[任务 JSON](SIM_Migration_Tasks.json)
+每个任务按业务领域计一次，共 67 张。各领域有多少任务可以领取、多少在等前置，见[业务领域统计](SIM_Claimable_Tasks.md#statistics)。父包、SIM 行为项和写权单元分别追踪。[任务 JSON](SIM_Migration_Tasks.json)
 
-| 业务领域 | 任务数 | 已验收 | 有阶段记录 | 无开工记录 | 当前交付门禁 |
-| --- | ---: | ---: | ---: | ---: | --- |
-| [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 0 | 9 | 0 | 原生入口、写后返回裁决、Provider 与发现原票证据 |
-| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 0 | 6 | 7 | 可信观察、双槽通知、公开及产品卡态与 EF 前置 |
-| [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 0 | 2 | 2 | 真实物理域、路由与设备完结 |
-| [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 0 | 0 | 6 | 卡态、资源、角色写集与厂商拓扑 |
-| [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 角色写集、原参数与恢复顺序验证 |
-| [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 0 | 0 | 6 | 按卡态、PIN2、EF 和加载任务的硬前置推进 |
-| [运营商配置、IMS 能力与权限](SIM_Development_Guide.md#carrier-tasks) | 6 | 0 | 0 | 6 | Records／解析、通道及 Provider/重连证据 |
-| [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 0 | 0 | 8 | 通道和设备资源前置，外仓协议及真实产品证据 |
-| [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 0 | 3 | 6 | 真实 FFRT/Binder、Caller、Registry、装配及 ABI |
-| [产品验收与生产切换](SIM_Development_Guide.md#product-tasks) | 4 | 0 | 0 | 4 | 原生产品组合、逐 WU 验收和切换授权 |
-| **合计** | **67** | **0** | **20** | **47** | |
+| 业务领域 | 任务数 | 当前交付门禁 |
+| --- | ---: | --- |
+| [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 原生入口、写后返回裁决、Provider 与发现原票证据 |
+| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 可信观察、双槽通知、公开及产品卡态与 EF 前置 |
+| [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 真实物理域、路由与设备完结 |
+| [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 卡态、资源、角色写集与厂商拓扑 |
+| [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 角色写集、原参数与恢复顺序验证 |
+| [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 按卡态、PIN2、EF 和加载任务的硬前置推进 |
+| [运营商配置、IMS 能力与权限](SIM_Development_Guide.md#carrier-tasks) | 6 | Records／解析、通道及 Provider/重连证据 |
+| [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 通道和设备资源前置，外仓协议及真实产品证据 |
+| [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 真实 FFRT/Binder、Caller、Registry、装配及 ABI |
+| [产品验收与生产切换](SIM_Development_Guide.md#product-tasks) | 4 | 原生产品组合、逐 WU 验收和切换授权 |
 
 ## 开始开发
 
-从领域表进入业务任务卡，按开发人员指导书确认领取阶段、依赖与共享文件分工。任务执行时粘贴本页的完整提示词。编写、执行和调试测试时使用测试工程指导书。 [领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim) · [业务任务卡](SIM_Development_Guide.md#business-tasks) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md)
+从[任务准入视图](SIM_Claimable_Tasks.md)选现在可以领取的任务，从领域表进入业务任务卡，再按开发人员指导书确认领取阶段、依赖与共享文件分工。任务执行时提交完整提示词，`task_board.py --task <任务编号> --prompt` 可以直接输出填好编号的版本。编写、执行和调试测试时使用测试工程指导书。 [领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim) · [业务任务卡](SIM_Development_Guide.md#business-tasks) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md)
 
 <a id="current-work"></a>
 
@@ -125,10 +127,10 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 | --- | --- |
 | 2E · 账户 | P1.3 已有 CD-01/CD-02、常规双端 Oracle 和原票隔离。P1.2 与 P1.4 分别复用发现/Reload、号码回退/CD-03 样板。可先做窄取证，实施分别等 P1.2 的查询及失效契约、P1.3 的 P1.1-T02、P1.4 的 P2.6-T02。 |
 | 2F · 卡态与安全 | P2.1-T01 Card 组件通过独立复审。P2.3、P2.5 和 P4.3 可复用原 Session、同 raw 换代及输出意图准备 T1/T2，正式实施沿原硬前置。 [阶段准入](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission) |
-| 2026-12-13 实现核对 | P3.2-T01、P3.3-T01、P3.4-T02、P3.5-T01/T02 的 Host 实现已存在，只补产品证据或复核前置；P3.1-T01、P3.2-T02、P3.3-T02、P3.4-T01、P2.5-T01、P2.6-T01/T02 部分实现；ADN（P2.5-T02 → P2.6-T01 → P4.1）未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) · [可领取任务视图](SIM_Claimable_Tasks.md) |
+| 2026-12-13 实现核对 | P3.2-T01、P3.3-T01、P3.4-T02、P3.5-T01/T02 的 Host 实现已存在，只补产品证据或复核前置；P3.1-T01、P3.2-T02、P3.3-T02、P3.4-T01、P2.5-T01、P2.6-T01/T02 部分实现；ADN（P2.5-T02 → P2.6-T01 → P4.1）未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
 | 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
 
-P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由台账登记的维护角色评审，具体人员待项目负责人指定（`shared_file_governance`）。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
+上表是各批次的背景。现在能领取哪些任务、T3 是否开放，以[任务准入视图](SIM_Claimable_Tasks.md)为准。P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle，其中 P2.4-T01 的 CPHS 解码已开放 T3。共享 Session、装配、卡命令、测试源表与 Scenario 由[共享文件责任表](SIM_Claimable_Tasks.md#shared-files)中的维护角色评审，具体人员待项目负责人指定。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
 
 <a id="ai-task-prompt"></a>
 
@@ -142,15 +144,19 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
 1. 确认当前仓库根、分支、完整 Git SHA、工作区状态和授权，先读适用的 AGENTS.md。
    从该检出读取 telephony_core_service/docs/SIM_Migration_Tasks.json，
    用 JSON 解析器定向提取 tasks[任务编号]。仓库、文件或任务条目不可用时先报告。
-   按需查 sim_ids、writer_units 和证据。用 telephony_core_service/docs/SIM_Development_Guide.md
+   在 telephony_core_service/ 下运行 python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>，
+   取得 T1～T4 准入结论。按 sim_ids 查 behavior_facts 的 confirmed_behavior 和 open_items，
+   查 decision_register 中含本任务的条目。用 telephony_core_service/docs/SIM_Development_Guide.md
    的短卡确认业务目标，依据 legacy_source、target_directory 和 permitted_scope 定位当前文件。
 2. 按 development_guide.status_definitions 解释 status，核对可用的 stage_status 和
    claim_notes。逐项读取 depends_on 中前置任务的阶段、契约和证据。
    parallel_candidates 和 successors 用于分工。同时核对顶层
    shared_file_ownership（paths、maintainer_role、reviewer_role）、其他人的未提交改动和适用 product_gate。
    开工前先报告任务号、选择的阶段、前置证据或缺口、拟改文件和共享维护角色。继续最早尚未闭合且当前允许的阶段：
-   T1 定向只读取证，T2 刻画行为和建回归，T3 在硬前置、契约及测试证据齐备后实现，
-   T4 交独立审查人。仅在本卡明确允许时提前做可分离的取证或测试，记录其余阻塞。
+   T1 定向只读取证，T2 刻画行为和建回归，T3 只在准入结论为“可以开始”或“部分可以开始”时
+   实现已开放的范围，T4 交独立审查人。其他情况不改 Target 生产代码，记录其余阻塞。
+   open_items 是尚未证实的内容，不能当作已知行为。DECISION_REQUIRED 的建议不是结论，
+   停下它的 blocks 所写分支。不得自行扩大 permitted_scope、修改 depends_on 或填写裁决结论。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
    target_existing_files 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
@@ -173,8 +179,9 @@ P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立
    按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、
    源码/ELF 身份、结果、原始报告及剩余缺口。分开记录 Host、Both/Oracle、检测器、
    产品构建和真机结果，未执行记 NOT_RUN，受阻记 BLOCKED 并给原因。只按实证更新
-   任务 JSON 和本轮变化报告，区分组件与整卡结论。产品接入、写权切换、提交和推送
-   各自遵守 AGENTS.md 和本次授权。
+   任务 JSON（字段见 development_guide.admission_rules.after_delivery）和本轮变化报告，
+   区分组件与整卡结论。更新后运行 task_board.py 重新生成准入视图，再运行 test.py integrity。
+   产品接入、写权切换、提交和推送各自遵守 AGENTS.md 和本次授权。
 8. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
    或 Oracle 断言、遗漏异常和边界、把 Host 通过当作产品通过，或将未验证的内容标为完成。
 ```

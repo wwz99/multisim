@@ -2,12 +2,12 @@
 
 | 读者 | 从这里开始 | 读完可以做什么 |
 | --- | --- | --- |
-| 软件架构师 | [迁移路线图](SIM_Migration_Overview.md#roadmap) · [六项交付进度](SIM_Migration_Overview.md#progress) · [架构依据与历史证据](reference_archive/README.md) | 查看阶段关系、跨模块阻塞和产品验证边界。 |
-| 开发负责人 | [并行分工](SIM_Migration_Overview.md#current-work) · [领域进度](SIM_Migration_Overview.md#domains) · [执行状态](SIM_Refactor_Execution_State.md#current-status) | 选取可并行的取证或测试工作，协调硬前置和共享文件。 |
-| 开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md) | 按业务选任务，确认可开展阶段，使用统一提示词并检查交付。 |
+| 软件架构师 | [迁移路线图](SIM_Migration_Overview.md#roadmap) · [交付进度](SIM_Migration_Overview.md#progress) · [架构依据与历史证据](reference_archive/README.md) | 查看阶段关系、跨模块阻塞和产品验证边界。 |
+| 开发负责人 | [并行分工](SIM_Migration_Overview.md#current-work) · [任务准入与分类统计](SIM_Claimable_Tasks.md) · [执行状态](SIM_Refactor_Execution_State.md#current-status) | 选取可并行的取证或测试工作，协调硬前置和共享文件。 |
+| 开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md) · [现在可以领取哪些任务](SIM_Claimable_Tasks.md#group-ready) | 按业务选任务，确认可开展阶段，使用统一提示词并检查交付。 |
 | 测试开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md) | 确认测试范围，补用例、执行、调试并收集证据。 |
 
-当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
+当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。旧行为的源码证据、待裁决事项和共享文件责任也在其中，[任务准入视图](SIM_Claimable_Tasks.md)由它生成。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
 
 <a id="multisim-development"></a>
 

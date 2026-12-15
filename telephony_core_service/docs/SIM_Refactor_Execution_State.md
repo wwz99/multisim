@@ -4,28 +4,32 @@
 
 ## A. 当前项目状态
 
-基线核实日期为 **2026-12-02**。
+状态核实日期为 **2026-12-15**，核实提交为 `cc9dd4636c8db3aa18049ec7e4061e091be0adb7`。
+五个维度各自成立，互不替代，字段见任务 JSON 的 `project_state` 和 `milestones`。
 
-| 基线 | SHA / 结论 |
+| 维度 | 当前状态 | 能证明什么 |
+| --- | --- | --- |
+| 基础架构 | `AF2_M9_ARCHITECTURE_READY`（2026-11-30，候选 `c2480eb29b18`） | Host 架构基础、对象图和业务样板已建立。不证明业务迁移或产品接入 |
+| 多卡激活演进 | `MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`（2026-12-14，候选 `d5883ac94281`） | 容量准入契约、槽合法性规则和门禁已建立。不证明四卡激活业务。[详情](#activation-evolution) |
+| 业务迁移 | 进行中，整卡验收为 0 | 各任务进度见[分类统计](SIM_Claimable_Tasks.md#statistics) |
+| 团队并行开发 | `CONDITIONAL_READY` | 不改共享文件的任务可以并行。H07 未满足，共享文件的维护人员待指定。[详情](#team-development) |
+| 产品接入 | WU-01～WU-09 全部 `LEGACY_ACTIVE` | 生产入口仍由 Legacy 装配。Provider、RIL/HDI、Core/SA/IPC、SO 和设备分别待验 |
+
+以下是历史基线，各自只对应当时的输入，不随当前提交更新。
+
+| 历史基线 | SHA / 结论 |
 | --- | --- |
-| 最新官方上游 | GitCode `master` `26ab42bff524c23a080609d730ac750e97a47fae` |
+| 最近一次同步的官方上游（2026-12-02） | GitCode `master` `26ab42bff524c23a080609d730ac750e97a47fae` |
 | 上游同步与适配代码提交 | `9a9d4f9e2d9cc22e506b87f3d3899aac5fa03633`，Legacy Admission 155/155 |
 | Round 1.1 文档核验输入基线 | `50aed35be0bb00ab99a148a2ae696136e74ece49`。该文档核验轮开始时 `HEAD == origin/main`，未重跑全量 Host 测试。 |
 | Round 1 Developer Onboarding Parent | `9a20f41335cd5668f4514724d9bb5929eaae326d`；历史上是首轮优化提交 `50aed35b` 的 Parent |
-| 最近正式 Architecture Ready 候选 | `c2480eb29b18ec8a214096f9ad120f80e2715a4d`；是当前 main 的祖先，下面结果只属于该候选 |
+| 基础架构里程碑候选 | `c2480eb29b18ec8a214096f9ad120f80e2715a4d`；是当前 main 的祖先，B 节的最终 Host 证据只属于该候选 |
+| 多卡激活演进里程碑候选 | `d5883ac942815678a65bc0c016e64ddfd76ff8a5`；证据见[多卡演进架构契约](#activation-evolution) |
 | 独立 Legacy 入口审查输入 | `bab197e9573ef9ce9c7c81faf33746b0b4ecf273` |
 
 输入基线、正式候选和历史审查输入用途不同，不能互相替代。Round 1.1
 提交后的新 SHA 不在文档核验开始时预先写入。候选证据可以保留和引用，但不能
 描述为输入基线刚刚执行通过；开发变更需根据实际影响范围重新执行适用测试。
-
-| 维度 | 当前状态 |
-| --- | --- |
-| 架构 | **AF2_M9_ARCHITECTURE_READY** |
-| 业务开发 | M1～M9 已建立可执行框架与样板；进入剩余 P1～P6 业务补齐 |
-| 生产写权 | WU-01～WU-09 全部 `LEGACY_ACTIVE` |
-| 产品迁移 | 未接入正式生产切换；Provider/RIL/HDI/Core/SA/IPC/SO/设备分别待验 |
-| 当前生产入口 | 仍由 Legacy 装配。Target 具备独立生产构建声明与经 Host 验证的对象图 |
 
 `AF2_M9_ARCHITECTURE_READY` 只关闭 Host 架构基础验收，不关闭产品
 Provider、RIL/HDI、Core/SA/IPC、真实设备、eSIM/vSIM、SO/ABI/CFI、生命周期
@@ -67,9 +71,9 @@ Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legac
 | 历史保护边界 | 交接基线 `32b201672f34` 及以前的源码演进证据冻结，`test.py architecture`（`--migration`）在固定快照上用基线自带脚本回放；交接后不再新增逐文件回放 [门禁说明](../services/multisim/test/cases/architecture/README.md) |
 | 正常修改的门禁 | 现有文件保留登记的 GN 目标；新文件只能进入同目录（新目录取最近已登记目录）已有文件所在的 source_set；include、GN 依赖、单一目标归属、生成源表、ELF（含测试可执行文件不得再编译 Target 生产源码）、命名、流程目录和 Legacy 字节基准照常检查。合并冲突中的生成文件重新生成，不手工合并 |
 | 入口模板与共享代码 | 查询、同步写入、异步操作三类模板，以及需要定向评审的共享路径 [业务入口模板](SIM_Development_Guide.md#business-entry) · [部件约束](../AGENTS.md#team-development) |
-| 任务领取 | [可领取任务视图](SIM_Claimable_Tasks.md)由任务 JSON 生成；已实现与剩余范围见[实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
-| T1/T2 | 按 `status_definitions` 开放：`T1_T2_READY` 可直接领取；`T1_T2_AFTER_PREDECESSOR` 与 `PLANNED` 只做任务卡允许的窄取证；`PRODUCT_GATED` 只准备允许的证据 |
-| T3 | 立即开放：Owner 内部、不改共享路径的任务，范围按视图中“可领取”分组及其前置。修改共享路径的 T3 由架构负责人临时兼任维护角色逐次评审。全面开放的最小条件：项目负责人为各 `maintainer_role` 指定人员并写入 `assignee` |
+| 任务领取 | [任务准入视图](SIM_Claimable_Tasks.md)由任务 JSON 生成，写明每张任务 T1～T3 的状态、缺项和解锁条件；已实现与剩余范围见[实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
+| T1/T2 | 前置已满足的任务可以做 T1 和 T2。前置未满足的任务只做 T1 和 Legacy 刻画。`PRODUCT_GATED` 只准备允许的证据。Legacy 用例写在共享测试文件中，动手前取得维护角色同意 |
+| T3 | 可以领取不等于 T3 已开放。只有视图中 T3 为“可以开始”或“部分可以开始”的任务可以改 Target 生产代码。修改共享路径的 T3 由架构负责人临时兼任维护角色逐次评审。全面开放的最小条件：项目负责人为各维护角色指定人员，写入 `assignee` 和 `assignment_source`。[共享文件责任](SIM_Claimable_Tasks.md#shared-files) |
 | 跨 SO 调试 | [真实入口跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)；VS Code GUI 本轮未执行 |
 | Legacy 行为基准 | Oracle 参照为上游 `26ab42bff` 加登记的本地修复，不是纯上游：[同步记录](../services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json)（受保护）与[行为分类](../services/multisim/test/docs/Legacy_Behavior_Baseline.json) |
 | Host 与产品 | Linux Host Manager 适配器和 Host 端口只用于验证；正式 `ISimManager` 适配器、原生 SO、ABI/CFI 归 P6.2-T01、P6.3-T02 |
@@ -145,7 +149,7 @@ Legacy ASan 仍受既有 Host FFRT/产品符号限制，保持 BLOCKED。
 
 ## D. 领取任务
 
-开发人员按领取指导书确认领取人和执行阶段，分工参考迁移总览。各任务的状态、硬前置和证据查询任务 JSON。 [领取指导](SIM_Developer_Task_Onboarding_Guide.md#claim) · [当前开发重点](SIM_Migration_Overview.md#current-work) · [任务 JSON](SIM_Migration_Tasks.json)
+开发人员按领取指导书确认领取人和执行阶段，分工参考迁移总览。各阶段能否开始查任务准入视图，证据和源码位置查任务 JSON。 [领取指导](SIM_Developer_Task_Onboarding_Guide.md#claim) · [当前开发重点](SIM_Migration_Overview.md#current-work) · [任务准入视图](SIM_Claimable_Tasks.md) · [任务 JSON](SIM_Migration_Tasks.json)
 
 ## F. 禁止重复开展
 

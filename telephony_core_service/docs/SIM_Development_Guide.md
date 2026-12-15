@@ -4,9 +4,9 @@
 
 首次领取任务，先看操作步骤。 [开发人员任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim)
 
-从总览的领域表进入负责的业务。每行是一项已批准任务。先读业务功能、目标模块、已有证据和待验收结果，再按任务号核对 JSON 中的阶段、硬前置和许可范围。与团队确认领取人、负责阶段和共享文件分工。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
+从总览的领域表进入负责的业务。每行是一项已批准任务，写业务功能、已有证据和剩余工作。现在能做哪个阶段、不能做什么、由什么条件解锁，以[任务准入视图](SIM_Claimable_Tasks.md)为准。在 `telephony_core_service/` 下运行 `python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>`，可以看到该任务的准入结论、Legacy 源码、行为事实、许可范围和测试命令。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
 
-完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
+完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。旧行为有哪些已由源码证实、哪些还没有，写在 `behavior_facts`。需要人裁决的旧行为写在 `decision_register`。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
 
 <a id="account-tasks"></a>
 
@@ -16,17 +16,17 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#topology)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p11-t01"></a>**P1.1-T01**<br>account | 按卡槽找账户，按账户找当前或历史位置 | 查询基线已有 10 个 Host 用例通过。<br>**可继续 T1/T2** | 补齐公开查询入口的行为对照。<br>验收时，换槽、重载或只剩历史记录时仍识别原账户，返回值和输出参数与约定一致。 |
-| <a id="p11-t02"></a>**P1.1-T02**<br>account | 单独更新账户的一项资料 | 13 个不同 Host 用例通过，已登记 Both 对照。<br>**可继续 T1/T2** | 核对一次写入从数据库、缓存到回调的完整结果。<br>验收时，包括稀疏账户号在内，成功、失败和已产生的部分写入均与旧行为或批准裁决一致。 |
-| <a id="p11-t03"></a>**P1.1-T03**<br>account | 发现卡后写库结果未知时，接续原来的开户请求 | 原请求恢复已有 15 个 Host 用例通过。<br>**可补已许可的 Host 刻画，正式推进等前置** | 补测重复发现及同卡重新出现的情形。<br>验收时，原写入能被追溯，仅有效卡会话可建立一次绑定。 |
-| <a id="p12-t01"></a>**P1.2-T01**<br>account/discovery | 插卡时识别账户，拔卡时显示空槽 | 已有 AF2 发现、旧来源拒绝和稀疏重绑样板。<br>**可做窄取证，实施等 P1.1-T01 和 P2.1-T02** | 刻画探测匹配、占位与可信失效。<br>验收时，同一时轨核对 Provider 行、持久身份、Binding 和空槽投影。 |
-| <a id="p12-t02"></a>**P1.2-T02**<br>account/discovery | 重载当前及历史账户清单 | 已有 Current/Historical 和旧 Reload 样板。<br>**可做窄取证，实施等 P1.2-T01 及共同前置** | 固定两次读的部分效果和实时更新保护。<br>验收时，乱序读、切用户及并发更新保留正确成员、字段版本及角色。 |
-| <a id="p13-t01"></a>**P1.3-T01**<br>account | 管理在位卡、历史账户及 eSIM 的标签资料 | 历史标签、CD-01、SIM023 Oracle 已有 Host 证据。<br>**复用样板，实施等 P1.1-T02** | 补占位、eSIM 库存与标签键。<br>验收时，历史和未知身份按 CD-01，产品资料写入及角色列均符合旧入口。 |
-| <a id="p13-t02"></a>**P1.3-T02**<br>account | 为当前账户保存和读取 IMS 开关 | 无绑定与原账户写已有 Host 证据，SIM024 Oracle 通过。<br>**复用样板，实施等 P1.1-T02** | 联验真实 Provider 部分效果与调用者。<br>验收时，无 Binding 按 CD-02 阻止访问，换卡前后的原写和返回归原请求。 |
-| <a id="p14-t01"></a>**P1.4-T01**<br>account/number | 在初始化时选出要显示的本机号码 | 公开查询回退有 Host 与 Oracle 样板。<br>**可做窄取证，实施等 P2.6-T02** | 分别接续只读卡的初始化和公开查询三来源。<br>验收时，冲突、空值与读失败遵循各自入口规则。 |
-| <a id="p14-t02"></a>**P1.4-T02**<br>account/number | 在后台把卡上号码写回账户资料 | 原目标、字段版本与 CD-03 已有 Host 样板。<br>**可做窄取证，实施等 P2.6-T02** | 补加载与并行写的交错及真实落库。<br>验收时，旧任务无后继账户写入，原卡和 Provider 部分效果可追溯。 |
+| <a id="p11-t01"></a>**P1.1-T01**<br>account | 按卡槽找账户，按账户找当前或历史位置 | 查询基线已有 10 个 Host 用例通过。 | 补齐公开查询入口的行为对照。<br>验收时，换槽、重载或只剩历史记录时仍识别原账户，返回值和输出参数与约定一致。 |
+| <a id="p11-t02"></a>**P1.1-T02**<br>account | 单独更新账户的一项资料 | 13 个不同 Host 用例通过，已登记 Both 对照。 | 核对一次写入从数据库、缓存到回调的完整结果。<br>验收时，包括稀疏账户号在内，成功、失败和已产生的部分写入均与旧行为或批准裁决一致。 |
+| <a id="p11-t03"></a>**P1.1-T03**<br>account | 发现卡后写库结果未知时，接续原来的开户请求 | 原请求恢复已有 15 个 Host 用例通过。 | 补测重复发现及同卡重新出现的情形。<br>验收时，原写入能被追溯，仅有效卡会话可建立一次绑定。 |
+| <a id="p12-t01"></a>**P1.2-T01**<br>account/discovery | 插卡时识别账户，拔卡时显示空槽 | 已有 AF2 发现、旧来源拒绝和稀疏重绑样板。 | 刻画探测匹配、占位与可信失效。<br>验收时，同一时轨核对 Provider 行、持久身份、Binding 和空槽投影。 |
+| <a id="p12-t02"></a>**P1.2-T02**<br>account/discovery | 重载当前及历史账户清单 | 已有 Current/Historical 和旧 Reload 样板。 | 固定两次读的部分效果和实时更新保护。<br>验收时，乱序读、切用户及并发更新保留正确成员、字段版本及角色。 |
+| <a id="p13-t01"></a>**P1.3-T01**<br>account | 管理在位卡、历史账户及 eSIM 的标签资料 | 历史标签、CD-01、SIM023 Oracle 已有 Host 证据。 | 补占位、eSIM 库存与标签键。<br>验收时，历史和未知身份按 CD-01，产品资料写入及角色列均符合旧入口。 |
+| <a id="p13-t02"></a>**P1.3-T02**<br>account | 为当前账户保存和读取 IMS 开关 | 无绑定与原账户写已有 Host 证据，SIM024 Oracle 通过。 | 联验真实 Provider 部分效果与调用者。<br>验收时，无 Binding 按 CD-02 阻止访问，换卡前后的原写和返回归原请求。 |
+| <a id="p14-t01"></a>**P1.4-T01**<br>account/number | 在初始化时选出要显示的本机号码 | 公开查询回退有 Host 与 Oracle 样板。 | 分别接续只读卡的初始化和公开查询三来源。<br>验收时，冲突、空值与读失败遵循各自入口规则。 |
+| <a id="p14-t02"></a>**P1.4-T02**<br>account/number | 在后台把卡上号码写回账户资料 | 原目标、字段版本与 CD-03 已有 Host 样板。 | 补加载与并行写的交错及真实落库。<br>验收时，旧任务无后继账户写入，原卡和 Provider 部分效果可追溯。 |
 
 <a id="card-tasks"></a>
 
@@ -36,21 +36,21 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#runtime)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p21-t01"></a>**P2.1-T01**<br>card/state | 告诉调用者卡是否在位、卡型及锁定原因 | 同 raw 换代、原请求凭据、输出去重和首步邻槽均通过独立复跑。 [最终独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)<br>**Card 组件 T4 通过，整卡 T1_T2_READY** | 可信观察、公开查询和通知分别由 P2.1-T02、P6.3-T02、P6.4-T01 接续。<br>验收时，原生调用方、真实 eSIM/ATR 和产品载荷均有证据。 |
-| <a id="p21-t02"></a>**P2.1-T02**<br>card/state | 拔卡或重新映射槽位时撤销正确的绑定 | 可复用双槽、同 raw 换代、来源序号及原 Session 负控。<br>**与 P6.4-T01 并行 T1/T2** | 合成 D3+D4 的双槽快照、映射失效、原位清理和晚回。接线须验证可信设备与映射来源。<br>验收时，通知序列、两槽全量字段、载荷和可信失效效果能逐步核对。 |
-| <a id="p23-t01"></a>**P2.3-T01**<br>card/security | 保留 PIN2、PUK2 解锁、改码与锁状态查询 | 已有 PIN2/PUK2 和锁查询的旧调用链。<br>**可做 Legacy T1/T2，实施等 P2.1-T01/P2.2-T01** | 刻画 PIN2/PUK2、改码及 PIN/FDN 响应。<br>验收时，错误、剩余次数、无账户和公开态零变更符合旧入口。 |
-| <a id="p23-t02"></a>**P2.3-T02**<br>card/security | 处理网络个性化锁、卡认证及卡输入输出 | 已有个性化锁、认证和 SIM IO 旧调用链。<br>**可做 Legacy T1/T2，实施等 P2.1-T01/P2.2-T01** | 固定 raw 枚举、AID、请求关联与包装。<br>验收时，状态字、载荷和返回独立且与原协议相符。 |
-| <a id="p24-t01"></a>**P2.4-T01**<br>card/records/codec | 把卡上的名称和电话号码字节还原成文字或号码 | Legacy 已固定 5 个 CPHS 输入的解码结果。<br>**可继续 T1/T2** | 补齐 GSM7、UCS 和坏码号码向量，以及 Target 解码实现。<br>验收时，用相同输入逐字节比较，保留填充、转义和半字节行为。 |
-| <a id="p24-t02"></a>**P2.4-T02**<br>card/records/codec | 解析卡内的网络标识和带长度的结构化数据 | 已定位解析源码，Host 用例尚未运行。<br>**可继续 T1/T2** | 固定截断、未知标签及部分可读数据的预期结果。<br>验收时，解析输出和部分结果符合旧行为，共用解析库保持原归属。 |
-| <a id="p25-t01"></a>**P2.5-T01**<br>card/records/files | 按卡类型和应用选择文件，读取透明卡文件 | ICCID、GID1、IMSI 透明 EF 读取已实现；卡型/AID 选择未实现。 可用固定卡型/AID 准备路径和状态字用例。 [核对](#implementation-audit-20261213)<br>**部分实现，可做 T1/T2 取证，实施等 P2.1-T01/P2.2-T01** | 接入文件路径、读取长度和响应。<br>验收时，同一文件编号在不同卡应用中定位正确，状态字及顺序一致。 |
-| <a id="p25-t02"></a>**P2.5-T02**<br>card/records/files | 按记录号读写卡上的定长记录 | 无线性 EF 实现，是 ADN 链路（P2.5-T02 → P2.6-T01 → P4.1）的起点。 可准备记录边界、阶段失败及原请求负控。 [核对](#implementation-audit-20261213)<br>**可做 T1/T2 取证，实施等 P2.1-T01/P2.2-T01/P2.5-T01** | 接入逐阶段读写和结果交付。<br>验收时，首尾记录、越界和中途停止均只影响原操作。 |
-| <a id="p26-t01"></a>**P2.6-T01**<br>card/records | 在卡就绪、锁定或刷新时重新加载卡资料 | 加载轮次与单字段 Refresh 隔离已实现；READY/锁定整轮加载未实现。 [核对](#implementation-audit-20261213)<br>**部分实现，实施等前置** | 区分整卡和局部加载，按请求序号筛选晚回包。<br>验收时，序号边界、回绕及邻卡并发时，只更新本轮对应字段。 |
-| <a id="p26-t02"></a>**P2.6-T02**<br>card/records | 从无线设备读取用户身份码 IMSI | EF IMSI 读取与刷新隔离已实现；RIL 重取未实现。 [核对](#implementation-audit-20261213)<br>**部分实现，实施等前置** | 接入空结果的延迟重取和成功后的发布。<br>验收时，收到有效身份后才按原顺序更新和通知。 |
-| <a id="p26-t03"></a>**P2.6-T03**<br>card/records | 读写语音邮箱、未读留言和呼叫转移标志 | 未登记。<br>**实施等前置** | 接入不同卡文件的回退与分段写入。<br>验收时，部分写失败后，卡上数据和缓存分别反映原有结果。 |
-| <a id="p26-t04"></a>**P2.6-T04**<br>card/records | 提供运营商的长名、短名和网络名称记录 | 未登记。<br>**实施等前置** | 让卡资料读取流程消费已有名称解码结果。<br>验收时，名称选择及网络记录次序正确，最终展示仍交搜网侧决定。 |
-| <a id="p27-t01"></a>**P2.7-T01**<br>card/runtime | 让原卡运行入口的调用方逐个改用所属模块 | 未登记。<br>**实施等前置** | 迁走仍在使用旧接口的消费者。<br>验收时，源码、构建、产物和实际调用均证明无引用后才移除旧接口。 |
+| <a id="p21-t01"></a>**P2.1-T01**<br>card/state | 告诉调用者卡是否在位、卡型及锁定原因 | 同 raw 换代、原请求凭据、输出去重和首步邻槽均通过独立复跑。 [最终独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) 整卡未验收。 | 可信观察、公开查询和通知分别由 P2.1-T02、P6.3-T02、P6.4-T01 接续。<br>验收时，原生调用方、真实 eSIM/ATR 和产品载荷均有证据。 |
+| <a id="p21-t02"></a>**P2.1-T02**<br>card/state | 拔卡或重新映射槽位时撤销正确的绑定 | 可复用双槽、同 raw 换代、来源序号及原 Session 负控。 | 合成 D3+D4 的双槽快照、映射失效、原位清理和晚回。接线须验证可信设备与映射来源。<br>验收时，通知序列、两槽全量字段、载荷和可信失效效果能逐步核对。 |
+| <a id="p23-t01"></a>**P2.3-T01**<br>card/security | 保留 PIN2、PUK2 解锁、改码与锁状态查询 | 已有 PIN2/PUK2 和锁查询的旧调用链。 | 刻画 PIN2/PUK2、改码及 PIN/FDN 响应。<br>验收时，错误、剩余次数、无账户和公开态零变更符合旧入口。 |
+| <a id="p23-t02"></a>**P2.3-T02**<br>card/security | 处理网络个性化锁、卡认证及卡输入输出 | 已有个性化锁、认证和 SIM IO 旧调用链。 | 固定 raw 枚举、AID、请求关联与包装。<br>验收时，状态字、载荷和返回独立且与原协议相符。 |
+| <a id="p24-t01"></a>**P2.4-T01**<br>card/records/codec | 把卡上的名称和电话号码字节还原成文字或号码 | Legacy 已固定 5 个 CPHS 输入的解码结果。 | 补齐 GSM7、UCS 和坏码号码向量，以及 Target 解码实现。<br>验收时，用相同输入逐字节比较，保留填充、转义和半字节行为。 |
+| <a id="p24-t02"></a>**P2.4-T02**<br>card/records/codec | 解析卡内的网络标识和带长度的结构化数据 | 已定位解析源码，Host 用例尚未运行。 | 固定截断、未知标签及部分可读数据的预期结果。<br>验收时，解析输出和部分结果符合旧行为，共用解析库保持原归属。 |
+| <a id="p25-t01"></a>**P2.5-T01**<br>card/records/files | 按卡类型和应用选择文件，读取透明卡文件 | ICCID、GID1、IMSI 透明 EF 读取已实现；卡型/AID 选择未实现。 可用固定卡型/AID 准备路径和状态字用例。 [核对](#implementation-audit-20261213) | 接入文件路径、读取长度和响应。<br>验收时，同一文件编号在不同卡应用中定位正确，状态字及顺序一致。 |
+| <a id="p25-t02"></a>**P2.5-T02**<br>card/records/files | 按记录号读写卡上的定长记录 | 无线性 EF 实现，是 ADN 链路（P2.5-T02 → P2.6-T01 → P4.1）的起点。 可准备记录边界、阶段失败及原请求负控。 [核对](#implementation-audit-20261213) | 接入逐阶段读写和结果交付。<br>验收时，首尾记录、越界和中途停止均只影响原操作。 |
+| <a id="p26-t01"></a>**P2.6-T01**<br>card/records | 在卡就绪、锁定或刷新时重新加载卡资料 | 加载轮次与单字段 Refresh 隔离已实现；READY/锁定整轮加载未实现。 [核对](#implementation-audit-20261213) | 区分整卡和局部加载，按请求序号筛选晚回包。<br>验收时，序号边界、回绕及邻卡并发时，只更新本轮对应字段。 |
+| <a id="p26-t02"></a>**P2.6-T02**<br>card/records | 从无线设备读取用户身份码 IMSI | EF IMSI 读取与刷新隔离已实现；RIL 重取未实现。 [核对](#implementation-audit-20261213) | 接入空结果的延迟重取和成功后的发布。<br>验收时，收到有效身份后才按原顺序更新和通知。 |
+| <a id="p26-t03"></a>**P2.6-T03**<br>card/records | 读写语音邮箱、未读留言和呼叫转移标志 | 未登记。 | 接入不同卡文件的回退与分段写入。<br>验收时，部分写失败后，卡上数据和缓存分别反映原有结果。 |
+| <a id="p26-t04"></a>**P2.6-T04**<br>card/records | 提供运营商的长名、短名和网络名称记录 | 未登记。 | 让卡资料读取流程消费已有名称解码结果。<br>验收时，名称选择及网络记录次序正确，最终展示仍交搜网侧决定。 |
+| <a id="p27-t01"></a>**P2.7-T01**<br>card/runtime | 让原卡运行入口的调用方逐个改用所属模块 | 未登记。 | 迁走仍在使用旧接口的消费者。<br>验收时，源码、构建、产物和实际调用均证明无引用后才移除旧接口。 |
 
 <a id="device-tasks"></a>
 
@@ -60,12 +60,12 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#af1-barrier)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p22-t01"></a>**P2.2-T01**<br>device/resource | 让多个槽安全申请同一组硬件资源 | 共享域与组准入有 Host 证据。<br>**可与 T02 并行取证** | 确认真实共享物理域和设备路由。<br>验收时，同组准入以实际 RIL/HDI 拓扑为依据。 |
-| <a id="p22-t02"></a>**P2.2-T02**<br>device/resource | 判断一次设备操作何时可以让出资源 | 隔离、超时与 Drain 有 Host 证据。<br>**可与 T01 并行取证** | 最终复用结论依赖 T01 真实物理域。<br>验收时，等待退出、回包与真实硬件结束各有同一原请求的凭据。 |
-| <a id="p34-t01"></a>**P3.4-T01**<br>device/radio | 为一次无线协议切换固定真正参与的设备成员 | Host 已按成员记录请求、路由和会话；厂商私有端口未开始。 [核对](#implementation-audit-20261213)<br>**部分实现，实施等前置** | 按原生协议保存各成员、路由和会话。<br>验收时，记录的成员数与协议一致，后续回包能找到原成员。 |
-| <a id="p34-t02"></a>**P3.4-T02**<br>device/radio | 把换卡命令交给无线设备并接回应答 | 锁外交接、早回/晚回、部分提交和排空已有 Host 实现。 [核对](#implementation-audit-20261213)<br>**Host 已实现，产品证据待补** | 接入交接期间的早回、晚回和部分提交。<br>验收时，完成和终止均归原请求，设备命令只执行一次。 |
+| <a id="p22-t01"></a>**P2.2-T01**<br>device/resource | 让多个槽安全申请同一组硬件资源 | 共享域与组准入有 Host 证据。 | 确认真实共享物理域和设备路由。<br>验收时，同组准入以实际 RIL/HDI 拓扑为依据。 |
+| <a id="p22-t02"></a>**P2.2-T02**<br>device/resource | 判断一次设备操作何时可以让出资源 | 隔离、超时与 Drain 有 Host 证据。 | 最终复用结论依赖 T01 真实物理域。<br>验收时，等待退出、回包与真实硬件结束各有同一原请求的凭据。 |
+| <a id="p34-t01"></a>**P3.4-T01**<br>device/radio | 为一次无线协议切换固定真正参与的设备成员 | Host 已按成员记录请求、路由和会话；厂商私有端口未开始。 [核对](#implementation-audit-20261213) | 按原生协议保存各成员、路由和会话。<br>验收时，记录的成员数与协议一致，后续回包能找到原成员。 |
+| <a id="p34-t02"></a>**P3.4-T02**<br>device/radio | 把换卡命令交给无线设备并接回应答 | 锁外交接、早回/晚回、部分提交和排空已有 Host 实现。 [核对](#implementation-audit-20261213) | 接入交接期间的早回、晚回和部分提交。<br>验收时，完成和终止均归原请求，设备命令只执行一次。 |
 
 <a id="primary-tasks"></a>
 
@@ -75,14 +75,14 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#primary)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p31-t01"></a>**P3.1-T01**<br>account/activation | 允许普通或强制激活账户 | 只有 Topology 激活进度与投影接纳，无 SetActiveSim 入口。 [核对](#implementation-audit-20261213)<br>**部分实现，实施等前置** | 接入激活资格、设备操作和账户状态更新。<br>验收时，旧返回值、设备效果和持久化分别可验，强制激活不产生额外写入。 |
-| <a id="p31-t02"></a>**P3.1-T02**<br>account/activation | 在卫星或厂商路径上激活卡并处理失败 | 未登记。<br>**实施等前置** | 接续真实扩展入口和失败恢复。<br>验收时，设备尚未结束时保持原责任，恢复只执行一次。 |
-| <a id="p32-t01"></a>**P3.2-T01**<br>role_assignment | 在账户建档、重载和改默认卡时写对角色字段 | 逐键写集、Reload 角色列及并发冲突顺序已有 Host 实现与用例。 [核对](#implementation-audit-20261213)<br>**Host 已实现，产品证据待补** | 按字段分配写入权限，接入初始角色值。<br>验收时，并发设置语音、短信和数据角色时，更新正确列并保持原冲突顺序。 |
-| <a id="p32-t02"></a>**P3.2-T02**<br>role_assignment | 协调 Core 和 eSIM 对同一偏好的修改 | Core/CMI 偏好写入已实现；eSIM 偏好入口尚无 Target 实现。 [核对](#implementation-audit-20261213)<br>**部分实现，eSIM 侧实施等前置** | 关联原写入和晚到的回执。<br>验收时，旧回执不覆盖新意图，消费者在通知前能读到对应角色。 |
-| <a id="p33-t01"></a>**P3.3-T01**<br>role_assignment/primary | 在多阶段换主卡时交付正确的结果 | C0/B/C1 分支、恢复与旧轮隔离已实现，真实 Core 入口 Both/Oracle 0 差异。 [核对](#implementation-audit-20261213)<br>**Host 已实现，产品证据待补** | 接入 B/C1 路径的部分成功及恢复。<br>验收时，阶段顺序和返回值一致，旧回包不能完成新一轮切换。 |
-| <a id="p33-t02"></a>**P3.3-T02**<br>role_assignment/primary | 按双卡模式和厂商策略切换主卡 | 仅有厂商路由与免重启分支的纯决策；路由执行未实现。 [核对](#implementation-audit-20261213)<br>**部分实现，实施等前置** | 接入产品实际槽位拓扑、失败恢复及重试条件。<br>验收时，设备稳定、参数恢复和通知分别核实。 |
+| <a id="p31-t01"></a>**P3.1-T01**<br>account/activation | 允许普通或强制激活账户 | 只有 Topology 激活进度与投影接纳，无 SetActiveSim 入口。 [核对](#implementation-audit-20261213) | 接入激活资格、设备操作和账户状态更新。<br>验收时，旧返回值、设备效果和持久化分别可验，强制激活不产生额外写入。 |
+| <a id="p31-t02"></a>**P3.1-T02**<br>account/activation | 在卫星或厂商路径上激活卡并处理失败 | 未登记。 | 接续真实扩展入口和失败恢复。<br>验收时，设备尚未结束时保持原责任，恢复只执行一次。 |
+| <a id="p32-t01"></a>**P3.2-T01**<br>role_assignment | 在账户建档、重载和改默认卡时写对角色字段 | 逐键写集、Reload 角色列及并发冲突顺序已有 Host 实现与用例。 [核对](#implementation-audit-20261213) | 按字段分配写入权限，接入初始角色值。<br>验收时，并发设置语音、短信和数据角色时，更新正确列并保持原冲突顺序。 |
+| <a id="p32-t02"></a>**P3.2-T02**<br>role_assignment | 协调 Core 和 eSIM 对同一偏好的修改 | Core/CMI 偏好写入已实现；eSIM 偏好入口尚无 Target 实现。 [核对](#implementation-audit-20261213) | 关联原写入和晚到的回执。<br>验收时，旧回执不覆盖新意图，消费者在通知前能读到对应角色。 |
+| <a id="p33-t01"></a>**P3.3-T01**<br>role_assignment/primary | 在多阶段换主卡时交付正确的结果 | C0/B/C1 分支、恢复与旧轮隔离已实现，真实 Core 入口 Both/Oracle 0 差异。 [核对](#implementation-audit-20261213) | 接入 B/C1 路径的部分成功及恢复。<br>验收时，阶段顺序和返回值一致，旧回包不能完成新一轮切换。 |
+| <a id="p33-t02"></a>**P3.3-T02**<br>role_assignment/primary | 按双卡模式和厂商策略切换主卡 | 仅有厂商路由与免重启分支的纯决策；路由执行未实现。 [核对](#implementation-audit-20261213) | 接入产品实际槽位拓扑、失败恢复及重试条件。<br>验收时，设备稳定、参数恢复和通知分别核实。 |
 
 <a id="role-tasks"></a>
 
@@ -92,10 +92,10 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#assignment)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p35-t01"></a>**P3.5-T01**<br>role_assignment | 清除默认语音卡、短信卡并按条件回退 | 清除、回退和 Provider 前置拒绝已实现，CMI 默认角色 Oracle 仅保留 CD-ROLE-02。 [核对](#implementation-audit-20261213)<br>**Host 已实现，产品证据待补** | 接入无选卡及写库失败分支。<br>验收时，清除后读回的角色、旧返回和可见效果一致。 |
-| <a id="p35-t02"></a>**P3.5-T02**<br>role_assignment | 在启动或恢复时还原默认移动数据卡 | Data 参数初始化、Primary 联动和回切广播已实现。 [核对](#implementation-audit-20261213)<br>**Host 已实现，产品证据待补** | 衔接系统参数、有效账户和角色通知。<br>验收时，按原顺序恢复，最终数据角色与广播相符。 |
+| <a id="p35-t01"></a>**P3.5-T01**<br>role_assignment | 清除默认语音卡、短信卡并按条件回退 | 清除、回退和 Provider 前置拒绝已实现，CMI 默认角色 Oracle 仅保留 CD-ROLE-02。 [核对](#implementation-audit-20261213) | 接入无选卡及写库失败分支。<br>验收时，清除后读回的角色、旧返回和可见效果一致。 |
+| <a id="p35-t02"></a>**P3.5-T02**<br>role_assignment | 在启动或恢复时还原默认移动数据卡 | Data 参数初始化、Primary 联动和回切广播已实现。 [核对](#implementation-audit-20261213) | 衔接系统参数、有效账户和角色通知。<br>验收时，按原顺序恢复，最终数据角色与广播相符。 |
 
 <a id="card-app-tasks"></a>
 
@@ -105,14 +105,14 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#runtime)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p41-t01"></a>**P4.1-T01**<br>card/phonebook | 读取和修改卡内普通及固定拨号电话簿 | 未实现。Primary C1 后的电话簿缓存预热差距归此任务。 [核对](#implementation-audit-20261213)<br>**实施等 P2.3-T01/P2.5-T02/P2.6-T01** | 接入按索引操作、容量检查和 PIN2 权限。<br>验收时，首尾记录、错误密码和满卡时返回正确。 |
-| <a id="p41-t02"></a>**P4.1-T02**<br>card/phonebook | 把联系人附加号码等资料写入多个卡文件 | 未实现。 [核对](#implementation-audit-20261213)<br>**实施等 P2.3-T01/P2.5-T02/P2.6-T01** | 关联各步读取、合并和写入。<br>验收时，中途失败、再次调用时已写字段仍按原语义可见。 |
-| <a id="p42-t01"></a>**P4.2-T01**<br>card/sms_storage | 读取卡内短信并报告剩余容量 | 未登记。<br>**实施等前置** | 接入不同卡型的记录读取和空记录处理。<br>验收时，空卡、错误索引及可用容量均与旧读数相符。 |
-| <a id="p42-t02"></a>**P4.2-T02**<br>card/sms_storage | 在卡上新增、修改和删除短信 | 未登记。<br>**实施等前置** | 接入记录变更、满卡和异步失败处理。<br>验收时，操作返回值与随后从卡上读回的内容一致。 |
-| <a id="p43-t01"></a>**P4.3-T01**<br>card/stk | 把工具包命令、用户响应和呼叫确认发给卡 | 可取证 STK/EXT 参数、返回与设备顺序。<br>**可做 T1/T2 取证，实施等 P2.1-T01** | 接入 STK 与厂商转发的既有分支。<br>验收时，目标卡、失败返回和设备收发顺序正确。 |
-| <a id="p43-t02"></a>**P4.3-T02**<br>card/stk | 交付卡主动发起的工具包事件及会话结束通知 | 可准备事件对应会话、注销和晚回用例。<br>**可做 T1/T2 取证，实施等 P2.1-T01** | 接续订阅、注销及事件输出。<br>验收时，换卡或事件迟到时，STK 和厂商收到原约定的输出。 |
+| <a id="p41-t01"></a>**P4.1-T01**<br>card/phonebook | 读取和修改卡内普通及固定拨号电话簿 | 未实现。Primary C1 后的电话簿缓存预热差距归此任务。 [核对](#implementation-audit-20261213) | 接入按索引操作、容量检查和 PIN2 权限。<br>验收时，首尾记录、错误密码和满卡时返回正确。 |
+| <a id="p41-t02"></a>**P4.1-T02**<br>card/phonebook | 把联系人附加号码等资料写入多个卡文件 | 未实现。 [核对](#implementation-audit-20261213) | 关联各步读取、合并和写入。<br>验收时，中途失败、再次调用时已写字段仍按原语义可见。 |
+| <a id="p42-t01"></a>**P4.2-T01**<br>card/sms_storage | 读取卡内短信并报告剩余容量 | 未登记。 | 接入不同卡型的记录读取和空记录处理。<br>验收时，空卡、错误索引及可用容量均与旧读数相符。 |
+| <a id="p42-t02"></a>**P4.2-T02**<br>card/sms_storage | 在卡上新增、修改和删除短信 | 未登记。 | 接入记录变更、满卡和异步失败处理。<br>验收时，操作返回值与随后从卡上读回的内容一致。 |
+| <a id="p43-t01"></a>**P4.3-T01**<br>card/stk | 把工具包命令、用户响应和呼叫确认发给卡 | 可取证 STK/EXT 参数、返回与设备顺序。 | 接入 STK 与厂商转发的既有分支。<br>验收时，目标卡、失败返回和设备收发顺序正确。 |
+| <a id="p43-t02"></a>**P4.3-T02**<br>card/stk | 交付卡主动发起的工具包事件及会话结束通知 | 可准备事件对应会话、注销和晚回用例。 | 接续订阅、注销及事件输出。<br>验收时，换卡或事件迟到时，STK 和厂商收到原约定的输出。 |
 
 <a id="carrier-tasks"></a>
 
@@ -122,14 +122,14 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#migration)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p44-t01"></a>**P4.4-T01**<br>card/carrier/config | 加载运营商配置并在数据服务恢复后重试 APN 初始化 | 未登记。<br>**实施等前置** | 接入缓存缺失、断连及重试流程。<br>验收时，对应用户的配置正确，由原责任方重试。 |
-| <a id="p44-t02"></a>**P4.4-T02**<br>card/carrier/config | 把芯片支持的 IMS 能力提供给运营商配置 | 未登记。<br>**实施等前置** | 接入芯片能力观察。<br>验收时，重启和重复触发时能力与用户 IMS 偏好各自正确。 |
-| <a id="p45-t01"></a>**P4.5-T01**<br>card/carrier/matching | 根据卡和网络资料选出运营商配置键 | 未登记。<br>**实施等前置** | 接入规则优先级、缺字段和未匹配分支。<br>验收时，不同身份与网络标识组合返回原配置键或默认值。 |
-| <a id="p45-t02"></a>**P4.5-T02**<br>card/carrier/matching | 把卡上读到的运营商信息送到账户模块 | 未登记。<br>**实施等前置** | 为观察保留来源与代次，由账户模块接纳落库。<br>验收时，切用户或换卡后，旧观察不会覆盖新账户。 |
-| <a id="p46-t01"></a>**P4.6-T01**<br>card/carrier/privilege | 判断调用应用是否具备卡授予的运营商权限 | 未登记。<br>**实施等前置** | 解析卡上授权规则并匹配调用者证书。<br>验收时，规则损坏、为空或证书不匹配时，权限输出符合旧入口。 |
-| <a id="p46-t02"></a>**P4.6-T02**<br>card/carrier/privilege | 管理读取卡上授权规则的通道及订阅 | 未登记。<br>**实施等前置** | 接入换卡、失败关闭和重复进入。<br>验收时，真实设备结束后方可复用通道，旧订阅得到清理。 |
+| <a id="p44-t01"></a>**P4.4-T01**<br>card/carrier/config | 加载运营商配置并在数据服务恢复后重试 APN 初始化 | 未登记。 | 接入缓存缺失、断连及重试流程。<br>验收时，对应用户的配置正确，由原责任方重试。 |
+| <a id="p44-t02"></a>**P4.4-T02**<br>card/carrier/config | 把芯片支持的 IMS 能力提供给运营商配置 | 未登记。 | 接入芯片能力观察。<br>验收时，重启和重复触发时能力与用户 IMS 偏好各自正确。 |
+| <a id="p45-t01"></a>**P4.5-T01**<br>card/carrier/matching | 根据卡和网络资料选出运营商配置键 | 未登记。 | 接入规则优先级、缺字段和未匹配分支。<br>验收时，不同身份与网络标识组合返回原配置键或默认值。 |
+| <a id="p45-t02"></a>**P4.5-T02**<br>card/carrier/matching | 把卡上读到的运营商信息送到账户模块 | 未登记。 | 为观察保留来源与代次，由账户模块接纳落库。<br>验收时，切用户或换卡后，旧观察不会覆盖新账户。 |
+| <a id="p46-t01"></a>**P4.6-T01**<br>card/carrier/privilege | 判断调用应用是否具备卡授予的运营商权限 | 未登记。 | 解析卡上授权规则并匹配调用者证书。<br>验收时，规则损坏、为空或证书不匹配时，权限输出符合旧入口。 |
+| <a id="p46-t02"></a>**P4.6-T02**<br>card/carrier/privilege | 管理读取卡上授权规则的通道及订阅 | 未登记。 | 接入换卡、失败关闭和重复进入。<br>验收时，真实设备结束后方可复用通道，旧订阅得到清理。 |
 
 <a id="esim-tasks"></a>
 
@@ -139,16 +139,16 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#runtime)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p51-t01"></a>**P5.1-T01**<br>card/esim/channel | 为 eSIM 应用打开逻辑通道或复用同一应用的通道 | 未登记。<br>**实施等前置** | 处理开通失败、超时后成功及原清理。<br>验收时，失败能结束等待，返回的通道可用性单独核实。 |
-| <a id="p51-t02"></a>**P5.1-T02**<br>card/esim/channel | 通过 eSIM 通道分片发送命令并关闭通道 | 未登记。<br>**实施等前置** | 接入分片、共享资源和迟到关闭。<br>验收时，失败、重复停止和晚关闭都只结清原通道。 |
-| <a id="p52-t01"></a>**P5.2-T01**<br>card/esim/profile | 读取 eSIM 卡号、配置清单、端口及通知 | 未登记。<br>**实施等前置** | 接入普通和低优先级查询。<br>验收时，空清单或切换端口时，查询与实际读回相符。 |
-| <a id="p52-t02"></a>**P5.2-T02**<br>card/esim/profile | 切换、停用、删除或重命名 eSIM 配置 | 未登记。<br>**实施等前置** | 接入配置变更、取消、地址和重置后的恢复。<br>验收时，两槽恢复键、外层返回及卡侧结果各自正确。 |
-| <a id="p53-t01"></a>**P5.3-T01**<br>card/esim/provisioning | 让 eSIM 完成服务端认证及下载前的卡侧准备 | 未登记。<br>**实施等前置** | 接入卡侧请求和错误映射。<br>验收时，结果归原下载请求，敏感载荷不进入诊断。 |
-| <a id="p53-t02"></a>**P5.3-T02**<br>card/esim/provisioning | 把已绑定的配置包分片送入卡内安装 | 未登记。<br>**实施等前置** | 接入包解析和安装步骤。<br>验收时，中断、过期结果和完成回执可追踪，高层任务由原服务驱动。 |
-| <a id="p54-t01"></a>**P5.4-T01**<br>card/esim | 向上层报告 eSIM 卡操作结果及配置变更 | 未登记。<br>**实施等前置** | 接入本地双返回和配置事件。<br>验收时，上层返回与实际卡侧效果各自可查，关闭后迟到通知按约定处理。 |
-| <a id="p54-t02"></a>**P5.4-T02**<br>card/esim | 让本地卡操作与外部 eSIM、虚拟卡及厂商服务配合 | 未登记。<br>**实施等前置** | 联验外部触发、通信共享和回包。<br>验收时，真实服务仍负责原任务，外部返回得到对应处理。 |
+| <a id="p51-t01"></a>**P5.1-T01**<br>card/esim/channel | 为 eSIM 应用打开逻辑通道或复用同一应用的通道 | 未登记。 | 处理开通失败、超时后成功及原清理。<br>验收时，失败能结束等待，返回的通道可用性单独核实。 |
+| <a id="p51-t02"></a>**P5.1-T02**<br>card/esim/channel | 通过 eSIM 通道分片发送命令并关闭通道 | 未登记。 | 接入分片、共享资源和迟到关闭。<br>验收时，失败、重复停止和晚关闭都只结清原通道。 |
+| <a id="p52-t01"></a>**P5.2-T01**<br>card/esim/profile | 读取 eSIM 卡号、配置清单、端口及通知 | 未登记。 | 接入普通和低优先级查询。<br>验收时，空清单或切换端口时，查询与实际读回相符。 |
+| <a id="p52-t02"></a>**P5.2-T02**<br>card/esim/profile | 切换、停用、删除或重命名 eSIM 配置 | 未登记。 | 接入配置变更、取消、地址和重置后的恢复。<br>验收时，两槽恢复键、外层返回及卡侧结果各自正确。 |
+| <a id="p53-t01"></a>**P5.3-T01**<br>card/esim/provisioning | 让 eSIM 完成服务端认证及下载前的卡侧准备 | 未登记。 | 接入卡侧请求和错误映射。<br>验收时，结果归原下载请求，敏感载荷不进入诊断。 |
+| <a id="p53-t02"></a>**P5.3-T02**<br>card/esim/provisioning | 把已绑定的配置包分片送入卡内安装 | 未登记。 | 接入包解析和安装步骤。<br>验收时，中断、过期结果和完成回执可追踪，高层任务由原服务驱动。 |
+| <a id="p54-t01"></a>**P5.4-T01**<br>card/esim | 向上层报告 eSIM 卡操作结果及配置变更 | 未登记。 | 接入本地双返回和配置事件。<br>验收时，上层返回与实际卡侧效果各自可查，关闭后迟到通知按约定处理。 |
+| <a id="p54-t02"></a>**P5.4-T02**<br>card/esim | 让本地卡操作与外部 eSIM、虚拟卡及厂商服务配合 | 未登记。 | 联验外部触发、通信共享和回包。<br>验收时，真实服务仍负责原任务，外部返回得到对应处理。 |
 
 <a id="integration-tasks"></a>
 
@@ -158,17 +158,17 @@
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#assembly)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p61-t01"></a>**P6.1-T01**<br>infrastructure/assembly | 在服务启动时按原顺序发布 SIM 能力和额外卡槽 | 未登记。<br>**可准备证据，验收等产品门禁** | 在产品环境接入部分就绪和启动中断路径。<br>验收时，无线、SIM、搜网的发布次序和调用方可见性符合原入口。 |
-| <a id="p61-t02"></a>**P6.1-T02**<br>infrastructure/assembly | 安全停止 SIM 服务并在同一进程中重建 | 未登记。<br>**验收等前置及产品门禁** | 验证已接纳工作、回调和共享设备资源的排空。<br>验收时，重建后旧回调不能写入新对象，共享宿主资源按归属释放。 |
-| <a id="p62-t01"></a>**P6.2-T01**<br>infrastructure/assembly/exports | 让不同产品配置正确构建和加载 SIM 库 | P6.2-T01-A 已建立独立 GN、Host SO 和跨 SO 门禁。 [专项证据](../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md)<br>**验收等前置及产品门禁** | 核对条件源文件、导出符号及实际链接。<br>验收时，开关 eSIM/vSIM 后原生构造、销毁和 ABI/CFI 均通过验证。 |
-| <a id="p63-t01"></a>**P6.3-T01**<br>infrastructure/compatibility/api（许可改动限测试） | 按调用者权限报告可见卡槽数量 | 可见槽数已有双后端对照。<br>**复用样板，可准备产品取证** | 沿用只读样板，补默认值、厂商输入和真实调用者验证。<br>验收时，三槽授权切换正确，其余原始槽数按约定返回。 |
-| <a id="p63-t02"></a>**P6.3-T02**<br>infrastructure/compatibility/api | 从真实跨进程、应用和厂商入口访问迁移后的能力 | 可先固定 Legacy 四项查询的返回/out、权限和入口行为。<br>**可准备 T1/T2，实施等 P6.1-T01 和适用契约** | 接续 Card 到公开返回/out 的适配，实测同 raw 换卡时 Legacy 槽缓存 NOT_READY 与 Target 新代 LOCKED 的公开表现，按既有兼容流程处理差异。<br>验收时，各真实入口输出符合原接口，恢复网络设置仍由原业务负责。 |
-| <a id="p64-t01"></a>**P6.4-T01**<br>infrastructure/compatibility/events | 向已订阅的调用方发通知并清理失联回调 | Watcher、注销、晚回及已验证的 Card 换代输出意图可作 Host 样板。<br>**与 P2.1-T02 并行 T1/T2** | 共用双槽时轨，验证真实通知接线与产品死亡、重连。<br>验收时，六类输出逐次对齐次数、载荷、偏序及卡态快照。 |
-| <a id="p64-t02"></a>**P6.4-T02**<br>infrastructure/compatibility/events | 在切换用户或数据服务重连时恢复 SIM 资料 | 未登记。<br>**实施等前置** | 接续真实用户、数据地址和诊断路径。<br>验收时，用户、地址、恢复结果与脱敏诊断可核验。 |
-| <a id="p65-t01"></a>**P6.5-T01**<br>infrastructure/request | 在异步调用中区分调用者等待结束与设备真正结束 | 队列拒绝、已接纳请求与原回执已有 Host 证据。<br>**可继续定向取证，实施按计划** | 补原生等待时间单位、消息交付和设备结束的证据。<br>验收时，超时、重复回包或停止时效果只归原请求。 |
-| <a id="p66-t01"></a>**P6.6-T01**<br>infrastructure | 使内部账户和槽位标识安全经过旧接口 | 未登记。<br>**实施等前置** | 核对身份类型及库的实际使用方。<br>验收时，稀疏账户号和负槽位按原约定处理，内部类型不泄露到外部 ABI。 |
+| <a id="p61-t01"></a>**P6.1-T01**<br>infrastructure/assembly | 在服务启动时按原顺序发布 SIM 能力和额外卡槽 | 未登记。 | 在产品环境接入部分就绪和启动中断路径。<br>验收时，无线、SIM、搜网的发布次序和调用方可见性符合原入口。 |
+| <a id="p61-t02"></a>**P6.1-T02**<br>infrastructure/assembly | 安全停止 SIM 服务并在同一进程中重建 | 未登记。 | 验证已接纳工作、回调和共享设备资源的排空。<br>验收时，重建后旧回调不能写入新对象，共享宿主资源按归属释放。 |
+| <a id="p62-t01"></a>**P6.2-T01**<br>infrastructure/assembly/exports | 让不同产品配置正确构建和加载 SIM 库 | P6.2-T01-A 已建立独立 GN、Host SO 和跨 SO 门禁。 [专项证据](../services/multisim/test/docs/evidence/p6_2_t01_a_shared_library/README.md) | 核对条件源文件、导出符号及实际链接。<br>验收时，开关 eSIM/vSIM 后原生构造、销毁和 ABI/CFI 均通过验证。 |
+| <a id="p63-t01"></a>**P6.3-T01**<br>infrastructure/compatibility/api（许可改动限测试） | 按调用者权限报告可见卡槽数量 | 可见槽数已有双后端对照。 | 沿用只读样板，补默认值、厂商输入和真实调用者验证。<br>验收时，三槽授权切换正确，其余原始槽数按约定返回。 |
+| <a id="p63-t02"></a>**P6.3-T02**<br>infrastructure/compatibility/api | 从真实跨进程、应用和厂商入口访问迁移后的能力 | 可先固定 Legacy 四项查询的返回/out、权限和入口行为。 | 接续 Card 到公开返回/out 的适配，实测同 raw 换卡时 Legacy 槽缓存 NOT_READY 与 Target 新代 LOCKED 的公开表现，按既有兼容流程处理差异。<br>验收时，各真实入口输出符合原接口，恢复网络设置仍由原业务负责。 |
+| <a id="p64-t01"></a>**P6.4-T01**<br>infrastructure/compatibility/events | 向已订阅的调用方发通知并清理失联回调 | Watcher、注销、晚回及已验证的 Card 换代输出意图可作 Host 样板。 | 共用双槽时轨，验证真实通知接线与产品死亡、重连。<br>验收时，六类输出逐次对齐次数、载荷、偏序及卡态快照。 |
+| <a id="p64-t02"></a>**P6.4-T02**<br>infrastructure/compatibility/events | 在切换用户或数据服务重连时恢复 SIM 资料 | 未登记。 | 接续真实用户、数据地址和诊断路径。<br>验收时，用户、地址、恢复结果与脱敏诊断可核验。 |
+| <a id="p65-t01"></a>**P6.5-T01**<br>infrastructure/request | 在异步调用中区分调用者等待结束与设备真正结束 | 队列拒绝、已接纳请求与原回执已有 Host 证据。 | 补原生等待时间单位、消息交付和设备结束的证据。<br>验收时，超时、重复回包或停止时效果只归原请求。 |
+| <a id="p66-t01"></a>**P6.6-T01**<br>infrastructure | 使内部账户和槽位标识安全经过旧接口 | 未登记。 | 核对身份类型及库的实际使用方。<br>验收时，稀疏账户号和负槽位按原约定处理，内部类型不泄露到外部 ABI。 |
 
 <a id="product-tasks"></a>
 
@@ -178,12 +178,12 @@ Legacy 按 WU 保留现行写入、执行及重试。由各业务 Owner 和 Infr
 
 主要依据见[源码设计](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#migration)和[测试入口](../services/multisim/test/README.md)。
 
-| 任务与目标模块 | 业务功能 | 已有证据／当前可做 | 剩余工作／验收结果 |
+| 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
-| <a id="p71"></a>**P7.1**<br>基础设施／产品装配 | 查清每种产品配置实际启用哪些 SIM 能力 | 未登记。<br>**可准备证据，验收等产品门禁** | 双向核对源文件、产物和入口，确认 SIM-062 支持态。<br>验收时，每项有配置依据，待定能力取得负责人裁决。 |
-| <a id="p72"></a>**P7.2**<br>各业务模块 | 逐项把生产状态的写入、执行及重试交给新实现 | 未登记。<br>**验收等前置及产品门禁** | 按授权试切每个写权单元并演练回退。<br>验收时，启动、常态、失败、重启及回退期间均只有一个写者。 |
-| <a id="p73"></a>**P7.3**<br>各业务模块 | 用真实产品组合验收待切换的候选版本 | 未登记。<br>**验收等前置及产品门禁** | 对照原生接口、数据服务、无线设备及外仓行为。<br>验收时，配置、设备联验结果与每个写权单元的证据齐备。 |
-| <a id="p74"></a>**P7.4**<br>基础设施／产品装配 | 在替代完成后退出旧生产入口并清理构建和文档 | 未登记。<br>**验收等前置及产品门禁** | 复核所有配置和消费者，再验证发布及升级回退。<br>验收时，各产品的生产链接中已无应退出的旧业务，回退验证通过。 |
+| <a id="p71"></a>**P7.1**<br>基础设施／产品装配 | 查清每种产品配置实际启用哪些 SIM 能力 | 未登记。 | 双向核对源文件、产物和入口，确认 SIM-062 支持态。<br>验收时，每项有配置依据，待定能力取得负责人裁决。 |
+| <a id="p72"></a>**P7.2**<br>各业务模块 | 逐项把生产状态的写入、执行及重试交给新实现 | 未登记。 | 按授权试切每个写权单元并演练回退。<br>验收时，启动、常态、失败、重启及回退期间均只有一个写者。 |
+| <a id="p73"></a>**P7.3**<br>各业务模块 | 用真实产品组合验收待切换的候选版本 | 未登记。 | 对照原生接口、数据服务、无线设备及外仓行为。<br>验收时，配置、设备联验结果与每个写权单元的证据齐备。 |
+| <a id="p74"></a>**P7.4**<br>基础设施／产品装配 | 在替代完成后退出旧生产入口并清理构建和文档 | 未登记。 | 复核所有配置和消费者，再验证发布及升级回退。<br>验收时，各产品的生产链接中已无应退出的旧业务，回退验证通过。 |
 
 <a id="implementation-audit-20261213"></a>
 
@@ -242,12 +242,12 @@ Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复�
 
 ### 实施步骤
 
-1. 在[可领取任务视图](SIM_Claimable_Tasks.md)确认任务分组，再按任务编号在[任务卡](#business-tasks)和[任务 JSON](SIM_Migration_Tasks.json) 读取 `stage_status.T3` 和 `claim_notes` 的“已实现／剩余”，只做剩余范围，不重复开发。
+1. 确认该任务的 T3 是“可以开始”或“部分可以开始”（[准入条件](SIM_Claimable_Tasks.md#stages)）。其他状态不改 Target 生产代码。再读 `claim_notes` 的“已实现／剩余”，只做剩余范围，不重复开发。
 2. 从 Legacy 入口读到真实写入点，确定唯一 Owner，再按上表选择改动类型。
 3. 在 Owner 中实现。新增文件登记到对应 source_set 和 `sim_target_sources.gni`，不改 `SOURCE_GROUPS`；新文件只能放进已有 source_set。
 4. 补 Target 用例和流程块（`SIM_TEST_FLOW_BEGIN`），重新生成 `test_flow_catalog.py`；有 Legacy 对照时登记 Both/Oracle。
 5. 运行精确用例、`test.py debug` 断点（见[跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)）、`test.py architecture` 和 `test.py integrity`。
-6. 修改了共享文件时，在提交说明中写明影响面，并请[共享文件维护角色](SIM_Migration_Tasks.json)评审。
+6. 修改了共享文件时，在提交说明中写明影响面，并请维护角色和跨 Owner 评审角色评审。责任表见[共享文件责任](SIM_Claimable_Tasks.md#shared-files)。
 7. 合并或变基时，生成文件常因多人在同一有序列表中追加而冲突：`services/multisim/test/cases/sources.gni`、`sim_target_sources.gni`、`services/multisim/test/docs/Test_Flow_Traceability.md`、`test_flow_catalog.json` 和 `SIM_Claimable_Tasks.md`。不要手工合并这些文件。先解决 `BUILD.gn`、源码和任务 JSON 的真实冲突，生成文件可先取任一侧，再从 `telephony_core_service/` 依次运行 `services/multisim/test/scripts/` 下的 `target_sources.py --update`、`update_case_sources.py`、`test_flow_catalog.py` 和 `task_board.py`，之后提交。`test.py integrity` 会检查生成结果是否一致。
 
 <a id="source-navigation"></a>

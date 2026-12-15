@@ -196,7 +196,8 @@ Session，再执行窄适配。
 | 能力 | 当前结论 |
 | --- | --- |
 | AF-1 / AF-2 M1～M9 架构框架 | `AF2_M9_ARCHITECTURE_READY`，已有 Host 组件、样板和静态护栏证据 |
-| 剩余 SIM 业务 | 38 项尚无完整 Target 业务用例，按 P1～P6 子包补充 |
+| 多卡激活演进契约 | `MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`，容量准入和槽合法性规则已有门禁。四卡激活业务未实现 |
+| 剩余 SIM 业务 | 2026-12-15 统计，62 条行为事实中有 37 条还没有经过核对的 Target 业务用例，按 P1～P6 任务补充。67 是任务卡数量，与行为事实口径不同，两个数不能相减或相除。[当前数字](SIM_Claimable_Tasks.md#statistics) |
 | 生产写权 | WU-01～WU-09 仍为 `LEGACY_ACTIVE` |
 | 产品装配 | Provider、RIL/HDI、Core/SA/IPC、OHOS 构建、SO/ABI/CFI、设备和卸载仍分别验收 |
 | 设计状态 | 经 AF-1 签收的核心约束直接适用；跨形态、外仓和产品缺口仍分别标注 |
