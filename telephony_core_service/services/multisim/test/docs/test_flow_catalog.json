@@ -4989,7 +4989,7 @@
       "test_line": 555,
       "breakpoints": [
         {
-          "source": "infrastructure/request/runtime_operation_store.h",
+          "source": "infrastructure/request/runtime_operation_store.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimRuntimeOperationStore::Begin"
         }
       ],
@@ -4998,7 +4998,7 @@
       "level": "component_integration",
       "entry_type": "direct_component",
       "production_entry": "SimRuntimeOperationStore::Begin",
-      "production_source": "infrastructure/request/runtime_operation_store.h",
+      "production_source": "infrastructure/request/runtime_operation_store.cpp",
       "call_chain": "SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence",
       "test_doubles": "无",
       "assertions": "EXPECT_TRUE(store.ClaimCompletion(request)) | EXPECT_FALSE(store.ClaimCompletion(request)) | EXPECT_EQ(operation->terminal, SimTerminalState::Succeeded)",
@@ -5012,7 +5012,7 @@
       "test_line": 630,
       "breakpoints": [
         {
-          "source": "infrastructure/request/runtime_operation_store.h",
+          "source": "infrastructure/request/runtime_operation_store.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimRuntimeOperationStore::Begin"
         }
       ],
@@ -5021,7 +5021,7 @@
       "level": "component_integration",
       "entry_type": "direct_component",
       "production_entry": "SimRuntimeOperationStore::Begin",
-      "production_source": "infrastructure/request/runtime_operation_store.h",
+      "production_source": "infrastructure/request/runtime_operation_store.cpp",
       "call_chain": "SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence",
       "test_doubles": "无",
       "assertions": "ASSERT_TRUE(store.TryMarkTerminal(request, SimTerminalState::NeedsReconciliation)) | EXPECT_FALSE(store.TryMarkTerminal(request, SimTerminalState::Succeeded)) | EXPECT_TRUE(store.ClaimCompletion(request))",
@@ -5127,7 +5127,7 @@
       "test_line": 597,
       "breakpoints": [
         {
-          "source": "infrastructure/request/runtime_operation_store.h",
+          "source": "infrastructure/request/runtime_operation_store.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimRuntimeOperationStore::Begin"
         }
       ],
@@ -5136,7 +5136,7 @@
       "level": "component_integration",
       "entry_type": "direct_component",
       "production_entry": "SimRuntimeOperationStore::Begin",
-      "production_source": "infrastructure/request/runtime_operation_store.h",
+      "production_source": "infrastructure/request/runtime_operation_store.cpp",
       "call_chain": "SimRuntimeOperationStore::Begin",
       "test_doubles": "无",
       "assertions": "EXPECT_FALSE(record->context.sentSession) | ASSERT_TRUE(store.AdvanceStep(original, 2, 0, std::nullopt)) | EXPECT_TRUE(store.RecordRadioStep({request, 2, 0}))",

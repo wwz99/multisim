@@ -2202,25 +2202,25 @@
 
 ### `TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L555) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L555) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Admission Rejects Old Epoch Step And Duplicate Completion。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
 - 替身　无
 - 断言　EXPECT_TRUE(store.ClaimCompletion(request)) | EXPECT_FALSE(store.ClaimCompletion(request)) | EXPECT_EQ(operation->terminal, SimTerminalState::Succeeded)
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h)
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp)
 
 ### `TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L630) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L630) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Consumes Not Sent And Keeps Late Evidence Separate。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
 - 替身　无
 - 断言　ASSERT_TRUE(store.TryMarkTerminal(request, SimTerminalState::NeedsReconciliation)) | EXPECT_FALSE(store.TryMarkTerminal(request, SimTerminalState::Succeeded)) | EXPECT_TRUE(store.ClaimCompletion(request))
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h)
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp)
 
 ### `TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails`
 
@@ -2268,14 +2268,14 @@
 
 ### `TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L597) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L597) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Radio Step Registration Does Not Require A Card Application。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin
 - 替身　无
 - 断言　EXPECT_FALSE(record->context.sentSession) | ASSERT_TRUE(store.AdvanceStep(original, 2, 0, std::nullopt)) | EXPECT_TRUE(store.RecordRadioStep({request, 2, 0}))
 - 边界　独立生产组件规则；完整 SimModule 与真实宿主调用
-- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.h)
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp)
 
 ### `TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances`
 

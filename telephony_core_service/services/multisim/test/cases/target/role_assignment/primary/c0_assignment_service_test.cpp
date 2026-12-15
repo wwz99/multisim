@@ -544,11 +544,11 @@ TEST(TargetPrimary, C0KeepsUnfinishedWritesUncommittedAndQualified)
 // level: component_integration
 // entry_type: direct_component
 // production_entry: SimRuntimeOperationStore::Begin
-// production_source: infrastructure/request/runtime_operation_store.h
+// production_source: infrastructure/request/runtime_operation_store.cpp
 // call_chain: SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
 // test_doubles: 无
 // assertions: EXPECT_TRUE(store.ClaimCompletion(request)) | EXPECT_FALSE(store.ClaimCompletion(request)) | EXPECT_EQ(operation->terminal, SimTerminalState::Succeeded)
-// breakpoints: infrastructure/request/runtime_operation_store.h#SimRuntimeOperationStore::Begin
+// breakpoints: infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::Begin
 // coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -586,11 +586,11 @@ TEST(TargetPrimary, C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletio
 // level: component_integration
 // entry_type: direct_component
 // production_entry: SimRuntimeOperationStore::Begin
-// production_source: infrastructure/request/runtime_operation_store.h
+// production_source: infrastructure/request/runtime_operation_store.cpp
 // call_chain: SimRuntimeOperationStore::Begin
 // test_doubles: 无
 // assertions: EXPECT_FALSE(record->context.sentSession) | ASSERT_TRUE(store.AdvanceStep(original, 2, 0, std::nullopt)) | EXPECT_TRUE(store.RecordRadioStep({request, 2, 0}))
-// breakpoints: infrastructure/request/runtime_operation_store.h#SimRuntimeOperationStore::Begin
+// breakpoints: infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::Begin
 // coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -619,11 +619,11 @@ TEST(TargetPrimary, RadioStepRegistrationDoesNotRequireACardApplication)
 // level: component_integration
 // entry_type: direct_component
 // production_entry: SimRuntimeOperationStore::Begin
-// production_source: infrastructure/request/runtime_operation_store.h
+// production_source: infrastructure/request/runtime_operation_store.cpp
 // call_chain: SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
 // test_doubles: 无
 // assertions: ASSERT_TRUE(store.TryMarkTerminal(request, SimTerminalState::NeedsReconciliation)) | EXPECT_FALSE(store.TryMarkTerminal(request, SimTerminalState::Succeeded)) | EXPECT_TRUE(store.ClaimCompletion(request))
-// breakpoints: infrastructure/request/runtime_operation_store.h#SimRuntimeOperationStore::Begin
+// breakpoints: infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::Begin
 // coverage_boundary: 独立生产组件规则；完整 SimModule 与真实宿主调用
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
