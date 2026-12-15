@@ -96,12 +96,6 @@ struct SimRoleProviderEvidence {
     SimRoleProviderOperation simOperation_;
     SimRoleProviderOutcome simOutcome_;
 };
-/** @brief Legacy role-store call result with separate write-confirmation and completion facts. */
-struct SimRoleStoreResult {
-    int32_t simLegacyResult_;
-    bool simWriteConfirmed_;
-    bool simCallFinished_;
-};
 /**
  * @brief Assignment-owned Store boundary for role parameters and Provider writes.
  *
@@ -140,8 +134,6 @@ public:
     /** @brief Reads durable evidence for an original Provider role operation. */
     virtual std::optional<SimRoleProviderEvidence> ReadRoleProviderEvidence(const SimRoleProviderOperation &)
     { return std::nullopt; }
-    /** @brief Writes a default role through the pre-Provider recording contract. */
-    virtual SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &command) = 0;
     /** @brief Reads the currently stored Primary slot and encoded ICCID snapshot. */
     virtual SimPrimaryParameterSnapshot ReadPrimaryParameters() = 0;
     /**

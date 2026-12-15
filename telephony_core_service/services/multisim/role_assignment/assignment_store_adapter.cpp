@@ -159,9 +159,6 @@ std::optional<SimRoleProviderEvidence> SimAssignmentStoreAdapter::ReadRoleProvid
     return simRoleProviderPort_ ? simRoleProviderPort_->ReadRoleProviderEvidence(operation) : std::nullopt;
 }
 
-SimRoleStoreResult SimAssignmentStoreAdapter::WriteDefaultRole(const SimSetRoleCommand &)
-{ return {-1, false, true}; }
-
 /**
  * @brief Captures the original parameters before protocol CHECK, reading ICCID before slot as in Legacy.
  * @return Both original values. The snapshot is unconfirmed if either backend call fails or is unfinished.

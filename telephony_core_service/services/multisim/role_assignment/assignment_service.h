@@ -109,24 +109,16 @@ public:
         SimAssignmentOutputPort &output, SimPrimaryTopologyPort &topology, SimLegacyIntCompletionPort &completion,
         SimRuntimeEpoch epoch, SimPrimarySwitchScope primaryScope = SimPrimarySwitchScope::ExistingBranches);
     /**
-     * @brief Legacy untracked Voice/SMS Store entry used by older recording-store graphs.
-     * @return Legacy result, or -1 when this graph requires the tracked/Provider path.
-     */
-    int32_t SetDefaultRole(const SimSetRoleCommand &command);
-    /**
-     * @brief Starts a tracked default-Data write for a binding-qualified request.
-     * @param[in] command Data role command.
-     * @param[in] binding Original account/slot revision.
+     * @brief Sets the default account for Voice, SMS or Data, or clears Voice and SMS.
+     *
+     * Data is stored in a system parameter, Voice and SMS by the account Provider. The caller is answered before
+     * this call returns. When the stored result is unknown, the role stays reserved until it is reconciled.
+     *
+     * @param[in] command Role, slot and subscription selected by the caller.
+     * @param[in] binding Account that the caller selected. It is absent when Voice or SMS is cleared, and when the
+     *                    Manager selects an empty Data slot.
      * @param[in] completion Compatibility completion route.
-     * @note Unknown Store effect remains represented by a retained projection receipt.
-     */
-    void SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding,
-        const SimCompletionPlan &completion, SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED);
-    /**
-     * @brief Starts a Voice/SMS Provider operation or a CMI Data slot write.
-     * @param[in] command Requested role and optional subscription.
-     * @param[in] binding Original binding, absent for Voice/SMS clear or an empty CMI Data slot.
-     * @param[in] completion Compatibility completion route.
+     * @param[in] ingress Entry that checked the request; the Manager may select an inactive account for Data.
      */
     void SetDefaultRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
         const SimCompletionPlan &completion, SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED);
@@ -386,6 +378,30 @@ private:
                 simOriginalProtocolCheck_ == result.simCompletedProtocolCheck_;
         }
     };
+    /** @brief Inputs and progress of the parameter sequence that ends a Primary switch. */
+    struct PrimaryParameterRun {
+        /** Current step of the request; every registered write advances it. */
+        SimStepRef simStep_;
+        /** Admitted when no modem had to change, DevicePending after a successful device switch. */
+        SimTransitionPhase simPhase_;
+        const SimSwitchPrimaryCommand &simCommand_;
+        const SimSlotDescriptor &simTarget_;
+        const SimPrimaryTargetFacts &simFacts_;
+        /** Old parameters if the three-phase route already stored the new ones before CHECK; otherwise null. */
+        const SimPrimaryParameterSnapshot *simProtocolPrewrite_;
+        const bool simDeviceSwitched_ {simPhase_ == SimTransitionPhase::DevicePending};
+        /** Step that the device answered, kept because simStep_ moves on. */
+        const SimStepRef simDeviceStep_ {simStep_};
+        /** Whether the new Primary slot became visible to readers. */
+        bool simPrimaryAccepted_ {false};
+        /** Whether the last Store call ended without returning a result. */
+        bool simStoreCallUnfinished_ {false};
+        /** @return True if this sequence writes the preference. Every device route has settled it before the switch. */
+        bool StoresPreference() const
+        {
+            return !simDeviceSwitched_ && simCommand_.simPreferenceWrite_ == SimPrimaryPreferenceWrite::ASSIGNMENT;
+        }
+    };
     /**
      * @brief Finds the switch that is still waiting at exactly this step.
      *
@@ -448,6 +464,24 @@ private:
      */
     void SetDataRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
         const SimCompletionPlan &completion, SimRoleIngress ingress);
+    bool IsValidDataRoleTarget(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
+        const std::optional<SimPrimaryTargetFacts> &facts, SimRoleIngress ingress) const;
+    static bool IsValidProviderRoleTarget(const SimSetRoleCommand &command,
+        const std::optional<SimBindingRef> &binding, const std::optional<SimPrimaryTargetFacts> &facts);
+    bool AdmitRoleProviderWrite(SimRequestId request, const SimSetRoleCommand &command,
+        const std::optional<SimPrimaryTargetFacts> &facts);
+    SimLegacyRoleResult AcceptRoleProviderOutcome(const SimSetRoleCommand &command,
+        const std::optional<SimPrimaryTargetFacts> &facts, const SimRoleProviderOutcome &outcome,
+        SimRoleIngress ingress, std::unique_lock<std::recursive_mutex> &guard);
+    /**
+     * @brief Runs a local effect while the account of the request is still current.
+     * @param[in] facts Account facts captured at the start. Without an account there is nothing to become outdated,
+     *                  and the action always runs.
+     * @param[in] action Short effect without I/O.
+     * @return Whether the action ran.
+     */
+    bool RunWhileTargetCurrent(const std::optional<SimPrimaryTargetFacts> &facts,
+        const std::function<void()> &action) const;
     /**
      * @brief Resolves effective Voice and SMS bindings from the same active-account scan.
      * @param[in] voice Stored Voice preference, if present.
@@ -466,9 +500,15 @@ private:
         const SimCompletionPlan &completion, std::unique_lock<std::recursive_mutex> &guard);
     bool ContinuePrimaryRestore(SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     void AcceptRestoredPrimaryProjection(const SimPrimaryParameterSnapshot &old);
-    void RunTrackedPrimaryParameters(SimStepRef step, SimTransitionPhase phase, const SimSwitchPrimaryCommand &command,
-        const SimSlotDescriptor &target, const SimPrimaryTargetFacts &facts,
-        std::unique_lock<std::recursive_mutex> &guard, const SimPrimaryParameterSnapshot *protocolPrewrite = nullptr);
+    void RunTrackedPrimaryParameters(PrimaryParameterRun run, std::unique_lock<std::recursive_mutex> &guard);
+    bool WriteRunParameter(SimTrackedParameterKey key, PrimaryParameterRun &run,
+        std::unique_lock<std::recursive_mutex> &guard);
+    bool StoreAndPublishPrimary(PrimaryParameterRun &run, std::unique_lock<std::recursive_mutex> &guard);
+    bool StoreAndPublishDefaultData(PrimaryParameterRun &run, std::unique_lock<std::recursive_mutex> &guard);
+    void SettlePrimaryParameters(const PrimaryParameterRun &run, bool success,
+        std::unique_lock<std::recursive_mutex> &guard);
+    SimTrackedParameterEvidence *FindUnsettledWrite(const SimTrackedParameterOperation &operation);
+    void SettleReconciledParameters(SimStepRef step, std::unique_lock<std::recursive_mutex> &guard);
     void FinishProtocolPhase(const SimStepRef &step, const SimRadioDomainId &domain,
         std::unique_lock<std::recursive_mutex> &guard);
     bool ScheduleProtocolRetry(SimRequestId request, uint32_t attempt, std::unique_lock<std::recursive_mutex> &guard);
@@ -564,7 +604,6 @@ private:
     std::atomic<bool> simIsStopping_ {false};
     uint64_t simNextRetryScheduleGeneration_ {1};
     uint32_t simNextRadioProtocolSession_ {1};
-    uint64_t simNextAssignmentConflictToken_ {1};
 };
 } // namespace OHOS::Telephony::MultiSim
 

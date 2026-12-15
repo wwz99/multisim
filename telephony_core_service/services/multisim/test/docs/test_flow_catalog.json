@@ -4917,7 +4917,7 @@
       "test_id": "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 223,
+      "test_line": 226,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -4940,7 +4940,7 @@
       "test_id": "TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 449,
+      "test_line": 452,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -4953,9 +4953,9 @@
       "entry_type": "direct_service",
       "production_entry": "SimAssignmentService::StartPrimarySwitch",
       "production_source": "role_assignment/assignment_service.cpp",
-      "call_chain": "SimAssignmentService::StartPrimarySwitch",
+      "call_chain": "SimAssignmentService::StartPrimarySwitch ⇢ SimAssignmentService::SetDefaultRole",
       "test_doubles": "RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口",
-      "assertions": "EXPECT_EQ(completion.results, (std::vector<int32_t> {-1, 0})) | EXPECT_EQ(store.roleWrites, 2u) | EXPECT_EQ(output.notifications, (std::vector<std::string> {\"primary:0\", \"data:0:1\"}))",
+      "assertions": "EXPECT_EQ(completion.simResults_, (std::vector<int32_t> {-1, -1, storeFailed, storeFailed, 0})) | EXPECT_EQ(store.simRoleWrites_, 2u) | EXPECT_EQ(output.simNotifications_, (std::vector<std::string> {\"primary:0\", \"data:0:1\"}))",
       "coverage_boundary": "完整 SimModule、真实 Topology 和持久化/Radio",
       "binary_target": "sim_test_target_host"
     },
@@ -4963,7 +4963,7 @@
       "test_id": "TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 508,
+      "test_line": 521,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -4986,7 +4986,7 @@
       "test_id": "TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 555,
+      "test_line": 568,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5009,7 +5009,7 @@
       "test_id": "TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 630,
+      "test_line": 643,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5032,7 +5032,7 @@
       "test_id": "TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 355,
+      "test_line": 358,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -5055,7 +5055,7 @@
       "test_id": "TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 405,
+      "test_line": 408,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -5078,7 +5078,7 @@
       "test_id": "TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 275,
+      "test_line": 278,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -5101,7 +5101,7 @@
       "test_id": "TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 324,
+      "test_line": 327,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -5124,7 +5124,7 @@
       "test_id": "TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 597,
+      "test_line": 610,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5147,7 +5147,7 @@
       "test_id": "TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_assignment_service_test.cpp",
-      "test_line": 674,
+      "test_line": 687,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_aggregate.cpp",

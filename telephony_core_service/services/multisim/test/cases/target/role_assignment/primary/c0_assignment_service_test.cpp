@@ -40,6 +40,7 @@ public:
     unsigned simPrimaryWrites_ {0};
     unsigned simDataWrites_ {0};
     unsigned simRoleWrites_ {0};
+    bool simHasRoleProvider_ {false};
     std::function<void()> simOnFirstUserWrite_;
     SimAssignmentParameterResult WriteUserPrimaryPreference(bool userSet) override
     {
@@ -68,8 +69,10 @@ public:
         if (simDataResult_ == 0) { simDataSlot_ = slot.simLegacySlotId_; }
         return {simDataResult_, simDataFinished_};
     }
-    SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &) override
-    { ++simRoleWrites_; return {-1, false, true}; }
+    bool SupportsRoleProvider() const override { return simHasRoleProvider_; }
+    bool HasIndependentRoleTransactions() const override { return simHasRoleProvider_; }
+    SimRoleProviderOutcome WriteDefaultRole(const SimRoleProviderOperation &) override
+    { ++simRoleWrites_; return {-1, true, SimRoleProviderEffect::NotWritten}; }
     SimPrimaryParameterSnapshot ReadPrimaryParameters() override
     { return {std::to_string(simPrimarySlot_), simPrimaryIccid_}; }
     SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &) override
@@ -439,9 +442,9 @@ TEST(TargetPrimary, C0RejectsConflictingRequestAndCanRestartAfterFailure)
 // entry_type: direct_service
 // production_entry: SimAssignmentService::StartPrimarySwitch
 // production_source: role_assignment/assignment_service.cpp
-// call_chain: SimAssignmentService::StartPrimarySwitch
+// call_chain: SimAssignmentService::StartPrimarySwitch ⇢ SimAssignmentService::SetDefaultRole
 // test_doubles: RecordingAssignmentStore → SimAssignmentStore；StubPrimaryTopologyPort → SimPrimaryTopologyPort；RecordingRadioExecutionPort → SimRadioExecutionPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_EQ(completion.results, (std::vector<int32_t> {-1, 0})) | EXPECT_EQ(store.roleWrites, 2u) | EXPECT_EQ(output.notifications, (std::vector<std::string> {"primary:0", "data:0:1"}))
+// assertions: EXPECT_EQ(completion.simResults_, (std::vector<int32_t> {-1, -1, storeFailed, storeFailed, 0})) | EXPECT_EQ(store.simRoleWrites_, 2u) | EXPECT_EQ(output.simNotifications_, (std::vector<std::string> {"primary:0", "data:0:1"}))
 // breakpoints: role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch
 // coverage_boundary: 完整 SimModule、真实 Topology 和持久化/Radio
 // binary_target: sim_test_target_host
@@ -455,6 +458,8 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
             if (slot.simLegacySlotId_ > 1) { return std::nullopt; }
             return SimPrimaryTargetFacts {SimBindingRef {{slot.simLegacySlotId_ + 1}, slot, 4}, kRawIccid, true};
         }
+        bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &, const std::function<void()> &admit) const override
+        { admit(); return true; }
         std::optional<SimRequestId> BeginRouteMapping(const SimStepRef &, SimSlotTarget) override
         { return std::nullopt; }
     };
@@ -468,21 +473,29 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
         {SimSlotId {0}, SimEndpointKind::Physical, 0, SimRadioDomainId {"c0-0"}, SimVisibilityClass::Ordinary, false},
         {SimSlotId {1}, SimEndpointKind::Physical, 0, SimRadioDomainId {"c0-1"}, SimVisibilityClass::Ordinary, false}},
         {2, 2, 2, 2, 2});
+    store.simHasRoleProvider_ = true;
     SimAssignmentService service(catalog, store, radio, output, topology, completion, SimRuntimeEpoch {8, 3});
+    const SimBindingRef otherAccount {{2}, {1}, 4};
+    const auto setRole = [&](SimDefaultRole role) {
+        service.SetDefaultRole({role, otherAccount.simSubscription_, otherAccount.simSlot_}, otherAccount,
+            {SimSynchronousCompletionRoute {SimSynchronousWaitRef {18}}, false});
+        return completion.simResults_.back();
+    };
     int nestedData {-99}; int nestedVoice {-99}; int nestedSms {-99};
     store.simOnFirstUserWrite_ = [&] {
-        service.StartPrimarySwitch(C0Command(SimBindingRef {{2}, {1}, 4}));
-        nestedData = service.SetDefaultRole({SimDefaultRole::Data, SimSubscriptionId {2}, SimSlotId {1}});
-        nestedVoice = service.SetDefaultRole({SimDefaultRole::Voice, SimSubscriptionId {2}, SimSlotId {1}});
-        nestedSms = service.SetDefaultRole({SimDefaultRole::Sms, SimSubscriptionId {2}, SimSlotId {1}});
+        service.StartPrimarySwitch(C0Command(otherAccount));
+        nestedData = setRole(SimDefaultRole::Data);
+        nestedVoice = setRole(SimDefaultRole::Voice);
+        nestedSms = setRole(SimDefaultRole::Sms);
     };
     service.StartPrimarySwitch({SimSlotTarget {SimSlotId {0}}, true,
         {SimSynchronousCompletionRoute {SimSynchronousWaitRef {16}}, false}, std::nullopt,
         SimBindingRef {{1}, {0}, 4}});
-    EXPECT_EQ(completion.simResults_, (std::vector<int32_t> {-1, 0}));
+    constexpr auto storeFailed = static_cast<int32_t>(SimLegacyRoleResult::StoreFailed);
+    EXPECT_EQ(completion.simResults_, (std::vector<int32_t> {-1, -1, storeFailed, storeFailed, 0}));
     EXPECT_EQ(nestedData, -1);
-    EXPECT_EQ(nestedVoice, -1);
-    EXPECT_EQ(nestedSms, -1);
+    EXPECT_EQ(nestedVoice, storeFailed);
+    EXPECT_EQ(nestedSms, storeFailed);
     EXPECT_EQ(store.simRoleWrites_, 2u);
     EXPECT_EQ(store.simPrimarySlot_, 0);
     EXPECT_EQ(store.simDataSlot_, 0);

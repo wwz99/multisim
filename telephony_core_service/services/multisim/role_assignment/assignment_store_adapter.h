@@ -125,8 +125,6 @@ public:
     /** @brief Restores one tracked Primary key from the original snapshot. */
     SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
         const SimPrimaryParameterSnapshot &old) override;
-    /** @brief Rejects the obsolete untracked role-store overload. */
-    SimRoleStoreResult WriteDefaultRole(const SimSetRoleCommand &command) override;
     /** @brief Reads the confirmed Legacy Primary slot and ICCID values. */
     SimPrimaryParameterSnapshot ReadPrimaryParameters() override;
     /** @brief Writes Legacy Primary slot then ICCID, preserving ordered errors. */

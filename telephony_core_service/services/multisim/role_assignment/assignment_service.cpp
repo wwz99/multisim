@@ -484,8 +484,8 @@ void SimAssignmentService::ExecutePreparedPrimarySwitch(SimPrimarySwitchStartCon
     } else if (simPrimarySwitchScope_ == SimPrimarySwitchScope::ExistingBranches) {
         ExecuteParameterOnlyPrimarySwitch(context);
     } else {
-        RunTrackedPrimaryParameters({context.simRequest_, 1, 0}, SimTransitionPhase::Admitted, context.simCommand_,
-            *context.simTarget_, *context.simFacts_, guard);
+        RunTrackedPrimaryParameters({{context.simRequest_, 1, 0}, SimTransitionPhase::Admitted, context.simCommand_,
+            *context.simTarget_, *context.simFacts_, nullptr}, guard);
     }
 }
 
@@ -971,124 +971,154 @@ void SimAssignmentService::FailProtocolPreparation(SimRequestId request, const S
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request, true);
 }
 
-/** @brief Executes tracked post-Radio/Data phases, publications, and reconciliation retention. */
-void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTransitionPhase phase,
-    const SimSwitchPrimaryCommand &command, const SimSlotDescriptor &target, const SimPrimaryTargetFacts &facts,
-    std::unique_lock<std::recursive_mutex> &guard, const SimPrimaryParameterSnapshot *protocolPrewrite)
+/**
+ * @brief Stores and publishes the new Primary and default Data slots, then answers the original request.
+ *
+ * Every write keeps its own evidence in the projection receipt. A write that ends unknown stops the sequence, and the
+ * receipt then holds the roles of the request until ReconcileTrackedParameter learns what was stored.
+ *
+ * @param[in] run Original request with the facts that qualify it; its step and phase advance during the sequence.
+ * @param[in,out] guard Released during Store I/O, notifications and completion.
+ */
+void SimAssignmentService::RunTrackedPrimaryParameters(PrimaryParameterRun run,
+    std::unique_lock<std::recursive_mutex> &guard)
 {
-    const auto request = step.simRequest_;
-    const auto deviceStep = step;
-    const bool prewritten = protocolPrewrite != nullptr;
-    const bool completedRadio = phase == SimTransitionPhase::DevicePending;
-    const bool writesPreference = command.simPreferenceWrite_ == SimPrimaryPreferenceWrite::ASSIGNMENT;
-    const auto firstStage = completedRadio || !writesPreference ?
-        SimPrimaryProjectionStage::PrimaryParameters : SimPrimaryProjectionStage::Preference;
-    simPrimaryProjectionReceipt_.emplace(SimPrimaryProjectionReceipt {request, firstStage, facts.simBinding_});
-    auto &receipt = *simPrimaryProjectionReceipt_;
-    bool callDidNotReturn = false;
-    const auto write = [&](SimTrackedParameterKey key) {
-        const bool returned = WriteTrackedParameter(key, step, &facts, command.simUserSet_, guard);
-        const auto &original = receipt.simWrites_[static_cast<size_t>(key)];
-        callDidNotReturn = original && !returned;
-        return returned && (!prewritten || (original && IsTrackedParameterEffectSettled(original->simOutcome_)));
-    };
-    const auto publish = [&](SimPrimaryProjectionStage stage, const auto &commit, const auto &notify) {
-        if (!simPrimaryTopologyPort_.WithCurrentPrimaryTarget(facts, [&] {
-            commit();
-            receipt.simOutstanding_ = stage;
-        })) {
-            return false;
-        }
-        guard.unlock();
-        notify();
-        guard.lock();
-        return true;
-    };
-
-    bool announcePrimary = false;
-    bool mainAdmitted = false;
-    // Preserve the original treatment of completed parameter return codes.
-    const bool success = (completedRadio || !writesPreference || write(SimTrackedParameterKey::Preference)) &&
-        (prewritten || (write(SimTrackedParameterKey::PrimarySlot) && write(SimTrackedParameterKey::PrimaryIccid))) &&
-        publish(
-            SimPrimaryProjectionStage::MainNotification,
-            [&] {
-                mainAdmitted = true;
-                simAssignmentAggregate_.AcceptPrimaryParameterProjection(target.simSlot_);
-                announcePrimary = simAssignmentAggregate_.ClaimPrimaryAnnouncement(target.simSlot_,
-                    facts.simBinding_.simSubscription_);
-                simAssignmentAggregate_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_, phase,
-                    SimTransitionPhase::ParametersWritten);
-                phase = SimTransitionPhase::ParametersWritten;
-            },
-            [&] {
-                if (announcePrimary) {
-                    simOutputPort_.PublishMainCardChanged(target.simSlot_, facts.simBinding_.simSubscription_);
-                }
-            }) &&
-        write(SimTrackedParameterKey::DefaultData) &&
-        publish(
-            SimPrimaryProjectionStage::DataNotification,
-            [&] {
-                simAssignmentAggregate_.AcceptDataParameterProjection(target.simSlot_,
-                    facts.simBinding_.simSubscription_);
-            },
-            [&] {
-                simOutputPort_.PublishDefaultDataChanged(target.simSlot_, facts.simBinding_.simSubscription_);
-                // The Manager path retains the Legacy behavior event for all Data changes made by Primary.
-                if (prewritten || !writesPreference) {
-                    simOutputPort_.ReportDefaultDataSelection(target.simSlot_);
-                }
-            });
-    if (prewritten && !mainAdmitted) {
+    const auto request = run.simStep_.simRequest_;
+    const auto &domain = *run.simTarget_.simRadioDomain_;
+    simPrimaryProjectionReceipt_.emplace(SimPrimaryProjectionReceipt {request, run.StoresPreference() ?
+        SimPrimaryProjectionStage::Preference : SimPrimaryProjectionStage::PrimaryParameters,
+        run.simFacts_.simBinding_});
+    const bool success = StoreAndPublishPrimary(run, guard) && StoreAndPublishDefaultData(run, guard);
+    if (run.simProtocolPrewrite_ && !run.simPrimaryAccepted_) {
+        // The account was replaced during the round, so the parameters stored before CHECK name the wrong card.
         simPrimaryProjectionReceipt_.reset();
-        if (RestoreTrackedPrimary(step, facts, *protocolPrewrite, guard)) {
-            AcceptRestoredPrimaryProjection(*protocolPrewrite);
+        if (RestoreTrackedPrimary(run.simStep_, run.simFacts_, *run.simProtocolPrewrite_, guard)) {
+            AcceptRestoredPrimaryProjection(*run.simProtocolPrewrite_);
         }
-        FinishProtocolPhase(deviceStep, *target.simRadioDomain_, guard);
-        FailProtocolPreparation(request, *target.simRadioDomain_, phase, command.simCompletion_, guard);
+        FinishProtocolPhase(run.simDeviceStep_, domain, guard);
+        FailProtocolPreparation(request, domain, run.simPhase_, run.simCommand_.simCompletion_, guard);
         return;
     }
+    SettlePrimaryParameters(run, success, guard);
+}
+
+/** @brief Writes one parameter of the sequence and reports whether the sequence may continue. */
+bool SimAssignmentService::WriteRunParameter(SimTrackedParameterKey key, PrimaryParameterRun &run,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const bool returned = WriteTrackedParameter(key, run.simStep_, &run.simFacts_, run.simCommand_.simUserSet_, guard);
+    const auto &registered = simPrimaryProjectionReceipt_->simWrites_[static_cast<size_t>(key)];
+    run.simStoreCallUnfinished_ = registered && !returned;
+    // As in Legacy, a returned call counts whatever its result code is. The three-phase route also needs a known
+    // effect, because it may still have to restore the old parameters.
+    return returned && (!run.simProtocolPrewrite_ || IsTrackedParameterEffectSettled(registered->simOutcome_));
+}
+
+/** @brief Stores the preference, slot and ICCID as far as this route still has to, then publishes the Primary slot. */
+bool SimAssignmentService::StoreAndPublishPrimary(PrimaryParameterRun &run,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    if (run.StoresPreference() && !WriteRunParameter(SimTrackedParameterKey::Preference, run, guard)) {
+        return false;
+    }
+    if (!run.simProtocolPrewrite_ && (!WriteRunParameter(SimTrackedParameterKey::PrimarySlot, run, guard) ||
+        !WriteRunParameter(SimTrackedParameterKey::PrimaryIccid, run, guard))) {
+        return false;
+    }
+    const auto slot = run.simTarget_.simSlot_;
+    const auto subscription = run.simFacts_.simBinding_.simSubscription_;
+    bool announce = false;
+    run.simPrimaryAccepted_ = simPrimaryTopologyPort_.WithCurrentPrimaryTarget(run.simFacts_, [&] {
+        simAssignmentAggregate_.AcceptPrimaryParameterProjection(slot);
+        announce = simAssignmentAggregate_.ClaimPrimaryAnnouncement(slot, subscription);
+        simAssignmentAggregate_.AcceptTransitionPhase(*run.simTarget_.simRadioDomain_,
+            run.simStep_.simRequest_.simValue_, run.simPhase_, SimTransitionPhase::ParametersWritten);
+        run.simPhase_ = SimTransitionPhase::ParametersWritten;
+        simPrimaryProjectionReceipt_->simOutstanding_ = SimPrimaryProjectionStage::MainNotification;
+    });
+    if (!run.simPrimaryAccepted_) {
+        return false;
+    }
+    guard.unlock();
+    if (announce) {
+        simOutputPort_.PublishMainCardChanged(slot, subscription);
+    }
+    guard.lock();
+    return true;
+}
+
+/** @brief Makes the new Primary slot the default Data slot too, as every Legacy Primary switch does. */
+bool SimAssignmentService::StoreAndPublishDefaultData(PrimaryParameterRun &run,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto slot = run.simTarget_.simSlot_;
+    const auto subscription = run.simFacts_.simBinding_.simSubscription_;
+    if (!WriteRunParameter(SimTrackedParameterKey::DefaultData, run, guard)) {
+        return false;
+    }
+    const bool accepted = simPrimaryTopologyPort_.WithCurrentPrimaryTarget(run.simFacts_, [&] {
+        simAssignmentAggregate_.AcceptDataParameterProjection(slot, subscription);
+        simPrimaryProjectionReceipt_->simOutstanding_ = SimPrimaryProjectionStage::DataNotification;
+    });
+    if (!accepted) {
+        return false;
+    }
+    guard.unlock();
+    simOutputPort_.PublishDefaultDataChanged(slot, subscription);
+    // The Manager path retains the Legacy behavior event for all Data changes made by Primary.
+    if (run.simProtocolPrewrite_ || run.simCommand_.simPreferenceWrite_ == SimPrimaryPreferenceWrite::CALLER_OWNED) {
+        simOutputPort_.ReportDefaultDataSelection(slot);
+    }
+    guard.lock();
+    return true;
+}
+
+/** @brief Closes the device phase, answers the caller, and releases the request unless a write is still unknown. */
+void SimAssignmentService::SettlePrimaryParameters(const PrimaryParameterRun &run, bool success,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto request = run.simStep_.simRequest_;
+    const auto &domain = *run.simTarget_.simRadioDomain_;
+    const auto &completion = run.simCommand_.simCompletion_;
+    auto &receipt = *simPrimaryProjectionReceipt_;
     receipt.simBusinessSucceeded_ = success;
     const auto unsettled = FirstUnresolved(receipt);
-    simAssignmentAggregate_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_, phase, unsettled ?
+    simAssignmentAggregate_.AcceptTransitionPhase(domain, request.simValue_, run.simPhase_, unsettled ?
         SimTransitionPhase::Reconciling : (success ? SimTransitionPhase::Completed : SimTransitionPhase::Failed));
     const auto terminal = unsettled ? SimTerminalState::NeedsReconciliation :
         (success ? SimTerminalState::Succeeded : SimTerminalState::Failed);
+    simRuntimeOperationStore_.MarkTerminal(request, terminal);
 
-    if (completedRadio) {
-        simRuntimeOperationStore_.MarkTerminal(request, terminal);
-        receipt.simOutstanding_ = SimPrimaryProjectionStage::Completion;
-        if (prewritten) {
-            FinishProtocolPhase(deviceStep, *target.simRadioDomain_, guard);
-        } else {
-            guard.unlock();
-            simOutputPort_.PublishPrimaryPhase(SimPrimaryPhaseNotification::FINISHED, command.simUserSet_);
-            guard.lock();
-        }
+    // The lock is released below. The Completion stage keeps reconciliation from settling the receipt meanwhile.
+    receipt.simOutstanding_ = SimPrimaryProjectionStage::Completion;
+    if (run.simProtocolPrewrite_) {
+        FinishProtocolPhase(run.simDeviceStep_, domain, guard);
+    } else if (run.simDeviceSwitched_) {
+        guard.unlock();
+        simOutputPort_.PublishPrimaryPhase(SimPrimaryPhaseNotification::FINISHED, run.simCommand_.simUserSet_);
+        guard.lock();
     }
-    const auto *sync = std::get_if<SimSynchronousCompletionRoute>(&command.simCompletion_.simRoute_);
-    if (completedRadio || !callDidNotReturn ||
-        (sync && sync->simWaiter_.simOrigin_ == SimSynchronousWaitRef::Origin::ModuleRole)) {
-        receipt.simOutstanding_ = SimPrimaryProjectionStage::Completion;
-        const int32_t failure = completedRadio ? LEGACY_PRIMARY_DEVICE_FAILURE : -1;
-        if (prewritten && success && deviceStep.simAttempt_ != 0 &&
-            command.simCompletion_.simAccountNotificationOnWholeSuccess_) {
+    // Without a device step, a caller whose Store call never returned keeps waiting, as it would in Legacy. A role
+    // waiter of the module is always answered.
+    const auto *sync = std::get_if<SimSynchronousCompletionRoute>(&completion.simRoute_);
+    const bool isModuleRoleWaiter = sync &&
+        sync->simWaiter_.simOrigin_ == SimSynchronousWaitRef::Origin::ModuleRole;
+    if (run.simDeviceSwitched_ || !run.simStoreCallUnfinished_ || isModuleRoleWaiter) {
+        if (run.simProtocolPrewrite_ && success && run.simDeviceStep_.simAttempt_ != 0 &&
+            completion.simAccountNotificationOnWholeSuccess_) {
             guard.unlock();
             simCompletionPort_.NotifyRetriedPrimarySuccess();
             guard.lock();
         }
-        CompleteOnce(request, command.simCompletion_, success ? 0 : failure, terminal, &guard);
-    } else {
-        simRuntimeOperationStore_.MarkTerminal(request, terminal);
+        const int32_t failure = run.simDeviceSwitched_ ? LEGACY_PRIMARY_DEVICE_FAILURE : -1;
+        CompleteOnce(request, completion, success ? 0 : failure, terminal, &guard);
     }
     if (unsettled) {
         receipt.simOutstanding_ = *unsettled;
         return;
     }
-    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
-    simRuntimeOperationStore_.RetireAfterEvidenceRetention(request, completedRadio);
     simPrimaryProjectionReceipt_.reset();
+    ReleasePrimaryRequest(request);
 }
 
 /** @brief Cancels the deadline, publishes FINISHED, and ends original sense-switch ownership once. */
@@ -1113,82 +1143,88 @@ void SimAssignmentService::FinishProtocolPhase(const SimStepRef &step, const Sim
     guard.lock();
 }
 
+/** @brief Finds the write that reconciliation may settle now: registered, still unknown, and not in use elsewhere. */
+SimTrackedParameterEvidence *SimAssignmentService::FindUnsettledWrite(const SimTrackedParameterOperation &operation)
+{
+    const auto index = static_cast<size_t>(operation.simKey_);
+    if (!simPrimaryProjectionReceipt_ || simPrimaryProjectionReceipt_->simStoreCallInFlight_ ||
+        simPrimaryProjectionReceipt_->simOutstanding_ == SimPrimaryProjectionStage::Completion ||
+        index >= simPrimaryProjectionReceipt_->simWrites_.size()) {
+        return nullptr;
+    }
+    auto &write = simPrimaryProjectionReceipt_->simWrites_[index];
+    return write && write->simOperation_ == operation && !IsTrackedParameterEffectSettled(write->simOutcome_) ?
+        &*write : nullptr;
+}
+
 bool SimAssignmentService::ReconcileTrackedParameter(const SimTrackedParameterOperation &operation)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
-    const auto index = static_cast<size_t>(operation.simKey_);
-    if (!simPrimaryProjectionReceipt_ ||
-        simPrimaryProjectionReceipt_->simOutstanding_ == SimPrimaryProjectionStage::Completion ||
-        simPrimaryProjectionReceipt_->simStoreCallInFlight_ ||
-        index >= simPrimaryProjectionReceipt_->simWrites_.size()) {
-        return false;
-    }
-    const auto context = simRuntimeOperationStore_.Read(operation.simOriginal_.simRequest_);
-    if (!context || context->simTerminal_ != SimTerminalState::NeedsReconciliation) {
-        return false;
-    }
-    auto original = simPrimaryProjectionReceipt_->simWrites_[index];
-    if (!original || !(original->simOperation_ == operation) ||
-        IsTrackedParameterEffectSettled(original->simOutcome_)) {
+    const auto request = simRuntimeOperationStore_.Read(operation.simOriginal_.simRequest_);
+    if (!FindUnsettledWrite(operation) || !request ||
+        request->simTerminal_ != SimTerminalState::NeedsReconciliation) {
         return false;
     }
     guard.unlock();
     const auto evidence = simStorePort_.ReadTrackedParameterEvidence(operation);
     guard.lock();
-    if (!simPrimaryProjectionReceipt_ ||
-        simPrimaryProjectionReceipt_->simOutstanding_ == SimPrimaryProjectionStage::Completion ||
-        simPrimaryProjectionReceipt_->simStoreCallInFlight_) {
-        return false;
-    }
-    original = simPrimaryProjectionReceipt_->simWrites_[index];
-    if (!original || !(original->simOperation_ == operation) ||
-        IsTrackedParameterEffectSettled(original->simOutcome_)) {
-        return false;
-    }
-    if (!evidence || !(evidence->simOperation_ == operation) ||
+    // Another reconciliation may have settled the write while the lock was released.
+    auto *write = FindUnsettledWrite(operation);
+    if (!write || !evidence || !(evidence->simOperation_ == operation) ||
         !IsTrackedParameterEffectSettled(evidence->simOutcome_)) {
         return false;
     }
-    if (original->simOutcome_.simEffect_ != SimEffectKnowledge::Unknown &&
-        original->simOutcome_.simEffect_ != evidence->simOutcome_.simEffect_) {
+    if (write->simOutcome_.simEffect_ != SimEffectKnowledge::Unknown &&
+        write->simOutcome_.simEffect_ != evidence->simOutcome_.simEffect_) {
         return false;
     }
-    simPrimaryProjectionReceipt_->simWrites_[index]->simOutcome_ = evidence->simOutcome_;
-    if (simPrimaryProjectionReceipt_->simRestore_ && !simPrimaryProjectionReceipt_->simRestoreAfterPrewrite_) {
-        auto step = context->simContext_.simStep_;
+    write->simOutcome_ = evidence->simOutcome_;
+    SettleReconciledParameters(request->simContext_.simStep_, guard);
+    return true;
+}
+
+/**
+ * @brief Continues the receipt after one of its writes became known, and releases the request when nothing is left.
+ * @param[in] step Step of the original request, from which a restoration registers its next writes.
+ * @param[in,out] guard Released during the writes of a restoration.
+ */
+void SimAssignmentService::SettleReconciledParameters(SimStepRef step, std::unique_lock<std::recursive_mutex> &guard)
+{
+    auto &receipt = *simPrimaryProjectionReceipt_;
+    const auto restore = [&] {
         if (!ContinuePrimaryRestore(step, guard)) {
-            return true;
+            return false;
         }
-        AcceptRestoredPrimaryProjection(*simPrimaryProjectionReceipt_->simRestore_);
-    }
-    const auto unsettled = FirstUnresolved(*simPrimaryProjectionReceipt_);
-    if (unsettled) {
-        simPrimaryProjectionReceipt_->simOutstanding_ = *unsettled;
+        AcceptRestoredPrimaryProjection(*receipt.simRestore_);
         return true;
+    };
+    const bool restoring = receipt.simRestore_ && !receipt.simRestoreAfterPrewrite_;
+    if (restoring && !restore()) {
+        return;
     }
-    if (simPrimaryProjectionReceipt_->simRestoreAfterPrewrite_ &&
-        AnyPrimaryParameterApplied(*simPrimaryProjectionReceipt_)) {
-        simPrimaryProjectionReceipt_->simWrites_ = {};
-        simPrimaryProjectionReceipt_->simRestoreAfterPrewrite_ = false;
-        simPrimaryProjectionReceipt_->simOutstanding_ = SimPrimaryProjectionStage::PrimaryParameters;
-        auto step = context->simContext_.simStep_;
-        if (!ContinuePrimaryRestore(step, guard)) {
-            return true;
+    if (const auto unsettled = FirstUnresolved(receipt)) {
+        receipt.simOutstanding_ = *unsettled;
+        return;
+    }
+    if (receipt.simRestoreAfterPrewrite_ && AnyPrimaryParameterApplied(receipt)) {
+        // The failed prewrite is fully known now, and it changed something. Only here may the old values be restored.
+        receipt.simWrites_ = {};
+        receipt.simRestoreAfterPrewrite_ = false;
+        receipt.simOutstanding_ = SimPrimaryProjectionStage::PrimaryParameters;
+        if (!restore()) {
+            return;
         }
-        AcceptRestoredPrimaryProjection(*simPrimaryProjectionReceipt_->simRestore_);
     }
-    const auto request = simPrimaryProjectionReceipt_->simRequest_;
-    if (simPrimaryProjectionReceipt_->simWriteSet_ == kPrimaryRoleWriteSet) {
-        const auto *target = simSlotCatalog_.Find(simPrimaryProjectionReceipt_->simBinding_->simSlot_);
+    const auto request = receipt.simRequest_;
+    if (receipt.simWriteSet_ == kPrimaryRoleWriteSet) {
+        const auto *target = simSlotCatalog_.Find(receipt.simBinding_->simSlot_);
         simAssignmentAggregate_.AcceptTransitionPhase(*target->simRadioDomain_, request.simValue_,
             SimTransitionPhase::Reconciling,
-            simPrimaryProjectionReceipt_->simBusinessSucceeded_ ? SimTransitionPhase::Completed :
-                SimTransitionPhase::Failed);
+            receipt.simBusinessSucceeded_ ? SimTransitionPhase::Completed : SimTransitionPhase::Failed);
     }
-    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, simPrimaryProjectionReceipt_->simWriteSet_);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, receipt.simWriteSet_);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
     simPrimaryProjectionReceipt_.reset();
-    return true;
 }
 
 
@@ -1286,39 +1322,16 @@ SimSlotId SimAssignmentService::ReadManagerRoleSlot(SimDefaultRole role) const
     return selected ? selected->simSlot_ : SimSlotId {-1};
 }
 
-int32_t SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command)
+/** @brief Checks that a Data request names the account in its slot. Only the Manager may select an empty slot. */
+bool SimAssignmentService::IsValidDataRoleTarget(const SimSetRoleCommand &command,
+    const std::optional<SimBindingRef> &binding, const std::optional<SimPrimaryTargetFacts> &facts,
+    SimRoleIngress ingress) const
 {
-    // Retain the old recording-store component tests. Formal and Provider graphs use original operations.
-    if (command.simRole_ == SimDefaultRole::Data || simPrimarySwitchScope_ != SimPrimarySwitchScope::ExistingBranches ||
-        simSupportsRoleProvider_) {
-        return -1;
+    if (binding) {
+        return facts && facts->simBinding_ == *binding && command.simSubscription_ == binding->simSubscription_;
     }
-    const uint32_t members = command.simRole_ == SimDefaultRole::Voice ? kVoiceParameters : kSmsParameters;
-    std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
-    if (simIsStopping_) {
-        return -1;
-    }
-    const uint64_t ownerToken = ~uint64_t {0} - simNextAssignmentConflictToken_++;
-    if (!simAssignmentAggregate_.AdmitRoleWriteSet(ownerToken, members)) {
-        return -1;
-    }
-    guard.unlock();
-    const auto result = simStorePort_.WriteDefaultRole(command);
-    guard.lock();
-    if (result.simCallFinished_ && result.simWriteConfirmed_ && result.simLegacyResult_ == 0) {
-        simAssignmentAggregate_.AcceptRoleSelection(
-            {command.simRole_, command.simSubscription_, command.simSubscription_}, simAssignmentAggregate_.Revision());
-    }
-    if (result.simCallFinished_) {
-        simAssignmentAggregate_.ReleaseRoleWriteSet(ownerToken, members);
-    }
-    return result.simLegacyResult_;
-}
-
-void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, const SimBindingRef &binding,
-    const SimCompletionPlan &completion, SimRoleIngress ingress)
-{
-    SetDataRole(command, binding, completion, ingress);
+    return ingress == SimRoleIngress::CORE_MANAGER && !command.simSubscription_ &&
+        simSlotCatalog_.Find(command.simLegacySlot_);
 }
 
 void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
@@ -1330,12 +1343,9 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
             SimResolvedTarget {SimSubscriptionTarget {binding->simSubscription_}} :
             SimResolvedTarget {SimSlotTarget {slot}},
         completion, std::nullopt);
-    auto step = SimStepRef {request, 0, 0};
     const auto facts = binding ? simPrimaryTopologyPort_.ReadPrimaryTarget(slot) : std::nullopt;
-    const bool validTarget = command.simRole_ == SimDefaultRole::Data && (binding ?
-        facts && command.simSubscription_ == binding->simSubscription_ && facts->simBinding_ == *binding :
-        ingress == SimRoleIngress::CORE_MANAGER && !command.simSubscription_ && simSlotCatalog_.Find(slot));
-    if (simIsStopping_ || !simStorePort_.SupportsTrackedParameterEvidence() || !validTarget ||
+    if (simIsStopping_ || !simStorePort_.SupportsTrackedParameterEvidence() ||
+        !IsValidDataRoleTarget(command, binding, facts, ingress) ||
         !simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, kDefaultDataWriteSet)) {
         CompleteOnce(request, completion, -1, SimTerminalState::Failed, &guard);
         simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
@@ -1345,6 +1355,7 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
     simPrimaryProjectionReceipt_.emplace(SimPrimaryProjectionReceipt {request,
         SimPrimaryProjectionStage::DataParameters, binding, {}, false, kDefaultDataWriteSet});
     auto &receipt = *simPrimaryProjectionReceipt_;
+    SimStepRef step {request, 0, 0};
     const bool returned = WriteTrackedParameter(SimTrackedParameterKey::DefaultData, step, facts ? &*facts : nullptr,
         false, guard, nullptr, false, ingress, binding ? std::nullopt : std::make_optional(slot));
     const auto unsettled = FirstUnresolved(receipt);
@@ -1353,14 +1364,9 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
         receipt.simOutstanding_ = SimPrimaryProjectionStage::DataNotification;
     };
     // A completed Legacy parameter error still updates the visible slot; pending effects stay with their request.
-    bool success = returned;
-    if (returned && facts) {
-        success = ingress == SimRoleIngress::CORE_MANAGER ?
-            simPrimaryTopologyPort_.WithCurrentDefaultDataTarget(*facts, accept) :
-            simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, accept);
-    } else if (returned) {
-        accept();
-    }
+    const bool acceptsInactiveAccount = facts && ingress == SimRoleIngress::CORE_MANAGER;
+    const bool success = returned && (acceptsInactiveAccount ?
+        simPrimaryTopologyPort_.WithCurrentDefaultDataTarget(*facts, accept) : RunWhileTargetCurrent(facts, accept));
     if (success) {
         guard.unlock();
         // Approved difference from Legacy: the subscription event is published only for an identity that was qualified
@@ -1385,6 +1391,16 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
     simPrimaryProjectionReceipt_.reset();
 }
 
+bool SimAssignmentService::RunWhileTargetCurrent(const std::optional<SimPrimaryTargetFacts> &facts,
+    const std::function<void()> &action) const
+{
+    if (facts) {
+        return simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, action);
+    }
+    action();
+    return true;
+}
+
 /**
  * @brief Routes Data to its tracked write or persists Voice/SMS using the original Provider request.
  * @param[in] command Role and optional subscription selected by the caller.
@@ -1395,101 +1411,123 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
 void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, const std::optional<SimBindingRef> &binding,
     const SimCompletionPlan &completion, SimRoleIngress ingress)
 {
-    const auto role = command.simRole_;
-    if (role == SimDefaultRole::Data) {
+    if (command.simRole_ == SimDefaultRole::Data) {
         SetDataRole(command, binding, completion, ingress);
         return;
     }
-    const auto index = static_cast<size_t>(role);
-    const uint32_t members = simHasIndependentRoleTransactions_ ?
-        (role == SimDefaultRole::Voice ? kVoiceParameters : kSmsParameters) : kVoiceParameters | kSmsParameters;
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     const auto facts = binding ? simPrimaryTopologyPort_.ReadPrimaryTarget(binding->simSlot_) : std::nullopt;
     const auto request = simRuntimeOperationStore_.Begin(command.simSubscription_ ?
             SimResolvedTarget {SimSubscriptionTarget {*command.simSubscription_}} :
             SimResolvedTarget {SimSlotTarget {command.simLegacySlot_}},
         completion, std::nullopt);
-    auto &receipt = simRoleProviderReceipts_[index];
-    const auto finish = [&](SimLegacyRoleResult result, bool unresolved) {
-        CompleteOnce(request, completion, static_cast<int32_t>(result),
-            unresolved ?
-                SimTerminalState::NeedsReconciliation :
-                (result == SimLegacyRoleResult::Success ? SimTerminalState::Succeeded : SimTerminalState::Failed),
-            &guard);
-        if (unresolved) {
-            receipt->simReconcilable_ = true;
-        } else {
-            simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
-        }
-    };
-    const bool validTarget = binding ? facts && binding->simSubscription_.simLegacySimId_ > 0 &&
-            command.simSubscription_ == binding->simSubscription_ && command.simLegacySlot_ == binding->simSlot_ &&
-            facts->simBinding_ == *binding :
-                                       !command.simSubscription_ && command.simLegacySlot_.simLegacySlotId_ == -1;
-    if (simIsStopping_ || !simSupportsRoleProvider_ || !validTarget ||
-        simAccountRoleProtocol_.HasPendingStorageRoles()) {
-        finish(SimLegacyRoleResult::Failed, false);
+    if (simIsStopping_ || !simSupportsRoleProvider_ || !IsValidProviderRoleTarget(command, binding, facts) ||
+        simAccountRoleProtocol_.HasPendingStorageRoles() || !AdmitRoleProviderWrite(request, command, facts)) {
+        CompleteOnce(request, completion, static_cast<int32_t>(SimLegacyRoleResult::Failed),
+            SimTerminalState::Failed, &guard);
+        simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
         return;
     }
-    const auto admit = [&] {
-        if (!simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, members)) {
-            return;
-        }
-        if (!simRuntimeOperationStore_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
-            simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, members);
-            return;
-        }
-        receipt.emplace(RoleProviderReceipt {{{{request, 1, 0}, role, command.simSubscription_}, {}}, members});
-    };
-    if (facts) {
-        (void)simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, admit);
-    } else {
-        admit();
-    }
-    if (!receipt || !(receipt->simEvidence_.simOperation_.simOriginal_.simRequest_ == request)) {
-        finish(SimLegacyRoleResult::Failed, false);
-        return;
-    }
+
+    auto &receipt = simRoleProviderReceipts_[static_cast<size_t>(command.simRole_)];
     const auto original = receipt->simEvidence_.simOperation_;
     guard.unlock();
     const auto outcome = simStorePort_.WriteDefaultRole(original);
     guard.lock();
     receipt->simEvidence_.simOutcome_ = outcome;
-    auto result = SimLegacyRoleResult::StoreFailed;
+    const auto result = AcceptRoleProviderOutcome(command, facts, outcome, ingress, guard);
+    if (!outcome.Settled()) {
+        // The receipt keeps the role reserved until ReconcileRoleProvider learns what the Provider stored.
+        CompleteOnce(request, completion, static_cast<int32_t>(result), SimTerminalState::NeedsReconciliation, &guard);
+        receipt->simReconcilable_ = true;
+        return;
+    }
+    CompleteOnce(request, completion, static_cast<int32_t>(result),
+        result == SimLegacyRoleResult::Success ? SimTerminalState::Succeeded : SimTerminalState::Failed, &guard);
+    simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, receipt->simWriteSet_);
+    receipt.reset();
+}
+
+/** @brief Checks that a Voice or SMS request names the account in its slot, or clears the role with neither. */
+bool SimAssignmentService::IsValidProviderRoleTarget(const SimSetRoleCommand &command,
+    const std::optional<SimBindingRef> &binding, const std::optional<SimPrimaryTargetFacts> &facts)
+{
+    if (!binding) {
+        return !command.simSubscription_ && command.simLegacySlot_.simLegacySlotId_ == -1;
+    }
+    return facts && facts->simBinding_ == *binding && binding->simSubscription_.simLegacySimId_ > 0 &&
+        command.simSubscription_ == binding->simSubscription_ && command.simLegacySlot_ == binding->simSlot_;
+}
+
+/** @brief Reserves the role, registers the Provider step and creates its receipt while the account is current. */
+bool SimAssignmentService::AdmitRoleProviderWrite(SimRequestId request, const SimSetRoleCommand &command,
+    const std::optional<SimPrimaryTargetFacts> &facts)
+{
+    const auto role = command.simRole_;
+    const uint32_t ownMember = role == SimDefaultRole::Voice ? kVoiceParameters : kSmsParameters;
+    // A Provider that stores both roles in one transaction cannot run a Voice and an SMS write at the same time.
+    const uint32_t members = simHasIndependentRoleTransactions_ ? ownMember : kVoiceParameters | kSmsParameters;
+    bool admitted = false;
+    (void)RunWhileTargetCurrent(facts, [&] {
+        if (!simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, members)) {
+            return;
+        }
+        const SimStepRef writeStep {request, 1, 0};
+        if (!simRuntimeOperationStore_.AdvanceStep({request, 0, 0}, writeStep.simStep_, 0, std::nullopt)) {
+            simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, members);
+            return;
+        }
+        simRoleProviderReceipts_[static_cast<size_t>(role)].emplace(
+            RoleProviderReceipt {{{writeStep, role, command.simSubscription_}, {}}, members});
+        admitted = true;
+    });
+    return admitted;
+}
+
+/**
+ * @brief Accepts a Provider outcome as the new role and publishes it when subscribers do not know it yet.
+ * @param[in] command Role and optional subscription selected by the caller.
+ * @param[in] facts Account facts captured when the request started, absent when the role is cleared.
+ * @param[in] outcome What the Provider reported for the original operation.
+ * @param[in] ingress Manager requests compare with the last announcement; other requests compare with the stored
+ *                    preference, which may have been loaded at startup without an announcement.
+ * @param[in,out] guard Released while the change is published.
+ * @return Legacy result for the caller.
+ */
+SimLegacyRoleResult SimAssignmentService::AcceptRoleProviderOutcome(const SimSetRoleCommand &command,
+    const std::optional<SimPrimaryTargetFacts> &facts, const SimRoleProviderOutcome &outcome, SimRoleIngress ingress,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    const auto role = command.simRole_;
     if (outcome.simCallFinished_ && (outcome.simEffect_ == SimRoleProviderEffect::Applied ||
         outcome.simEffect_ == SimRoleProviderEffect::Partial)) {
         simAccountRoleProtocol_.ProtectProviderRole(role, outcome.simPosition_);
     }
-    if (outcome.simCallFinished_ && outcome.simResult_ != -1 && outcome.simEffect_ == SimRoleProviderEffect::Applied) {
-        const auto previous = simAssignmentAggregate_.ReadRoleSelection(role);
-        const auto announced = ingress == SimRoleIngress::CORE_MANAGER ? simAnnouncedRoleSubscriptions_[index] :
-            (previous ? previous->simPreference_ : std::nullopt);
-        const bool announce = !(announced == command.simSubscription_);
-        const auto commit = [&] {
-            simAssignmentAggregate_.AcceptRoleSelection({role, command.simSubscription_, command.simSubscription_},
-                simAssignmentAggregate_.Revision());
-            simAccountRoleProtocol_.NoteLocalRoleMutation(role, command.simSubscription_, outcome.simPosition_);
-        };
-        const bool accepted = facts ? simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, commit) :
-            (commit(), true);
-        result = accepted ? SimLegacyRoleResult::Success : SimLegacyRoleResult::Failed;
-        if (accepted && announce) {
-            // Controller retains the attempted identity even if publication fails.
-            simAnnouncedRoleSubscriptions_[index] = command.simSubscription_;
-            guard.unlock();
-            const bool published = simOutputPort_.PublishDefaultRoleChanged(role, command.simSubscription_);
-            guard.lock();
-            if (!published) {
-                result = SimLegacyRoleResult::PublicationFailed;
-            }
-        }
+    if (!outcome.simCallFinished_ || outcome.simResult_ == -1 ||
+        outcome.simEffect_ != SimRoleProviderEffect::Applied) {
+        return SimLegacyRoleResult::StoreFailed;
     }
-    const bool unresolved = !outcome.Settled();
-    finish(result, unresolved);
-    if (!unresolved) {
-        simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, members);
-        receipt.reset();
+    auto &announced = simAnnouncedRoleSubscriptions_[static_cast<size_t>(role)];
+    const auto previous = simAssignmentAggregate_.ReadRoleSelection(role);
+    const auto known = ingress == SimRoleIngress::CORE_MANAGER ? announced :
+        (previous ? previous->simPreference_ : std::nullopt);
+    const bool accepted = RunWhileTargetCurrent(facts, [&] {
+        simAssignmentAggregate_.AcceptRoleSelection({role, command.simSubscription_, command.simSubscription_},
+            simAssignmentAggregate_.Revision());
+        simAccountRoleProtocol_.NoteLocalRoleMutation(role, command.simSubscription_, outcome.simPosition_);
+    });
+    if (!accepted) {
+        return SimLegacyRoleResult::Failed;
     }
+    if (known == command.simSubscription_) {
+        return SimLegacyRoleResult::Success;
+    }
+    announced = command.simSubscription_; // Legacy keeps the attempted identity even if the publication fails.
+    guard.unlock();
+    const bool published = simOutputPort_.PublishDefaultRoleChanged(role, command.simSubscription_);
+    guard.lock();
+    return published ? SimLegacyRoleResult::Success : SimLegacyRoleResult::PublicationFailed;
 }
 
 std::optional<SimRoleProviderEvidence> SimAssignmentService::ReadRoleProviderReceipt(SimDefaultRole role) const
@@ -1751,9 +1789,9 @@ void SimAssignmentService::CompleteTrackedPrimaryRadioSuccess(PendingPrimarySwit
     std::unique_lock<std::recursive_mutex> &guard)
 {
     AcknowledgeEndedProtocolRound(endedCheck, result.simProtocolSession_);
-    RunTrackedPrimaryParameters(result.simStep_, SimTransitionPhase::DevicePending, pending.simCommand_,
-        pending.simTarget_, pending.simFacts_, guard,
-        pending.UsesThreePhaseProtocol() ? &pending.simOldParameters_ : nullptr);
+    RunTrackedPrimaryParameters({result.simStep_, SimTransitionPhase::DevicePending, pending.simCommand_,
+        pending.simTarget_, pending.simFacts_,
+        pending.UsesThreePhaseProtocol() ? &pending.simOldParameters_ : nullptr}, guard);
     simPendingPrimarySwitches_.erase(result.simStep_.simRequest_.simValue_);
 }
 
