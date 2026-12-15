@@ -689,10 +689,12 @@ TEST(TargetPrimary, SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances)
     SimAssignmentAggregate assignment;
     const auto &slots = Catalog().Slots();
     ASSERT_TRUE(assignment.AdmitRoleWriteSet(10, kPrimaryRoleWriteSet));
-    ASSERT_EQ(assignment.AdmitTransition(slots[0], 10), SimTransitionAdmission::Admitted);
+    ASSERT_EQ(assignment.AdmitTransitionWithRoleWriteSet(slots[0], 10, kPrimaryRoleWriteSet),
+        SimTransitionAdmission::Admitted);
     EXPECT_FALSE(assignment.AdmitRoleWriteSet(11, kDefaultDataWriteSet));
     EXPECT_TRUE(assignment.AdmitRoleWriteSet(12, kVoiceParameters | kSmsParameters));
-    EXPECT_EQ(assignment.AdmitTransition(slots[1], 12), SimTransitionAdmission::Admitted);
+    EXPECT_EQ(assignment.AdmitTransitionWithRoleWriteSet(slots[1], 12, kVoiceParameters | kSmsParameters),
+        SimTransitionAdmission::Admitted);
     EXPECT_TRUE(assignment.ReleaseRoleWriteSet(12, kVoiceParameters | kSmsParameters));
     EXPECT_TRUE(assignment.ReleaseRoleWriteSet(10, kPrimaryRoleWriteSet));
     EXPECT_TRUE(assignment.AdmitRoleWriteSet(11, kDefaultDataWriteSet));

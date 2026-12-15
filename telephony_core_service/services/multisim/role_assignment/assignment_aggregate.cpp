@@ -81,33 +81,13 @@ SimTransitionAdmission SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet(c
     if (!target.simRadioDomain_) {
         return SimTransitionAdmission::UnknownResourceDomain;
     }
-    const auto found = simTransitions_.find(*target.simRadioDomain_);
-    if (found != simTransitions_.end() && found->second.simPhase_ != SimTransitionPhase::Completed &&
-        found->second.simPhase_ != SimTransitionPhase::Failed) {
+    const auto &domain = *target.simRadioDomain_;
+    const auto found = simTransitions_.find(domain);
+    if ((found != simTransitions_.end() && !found->second.Ended()) || !AdmitRoleWriteSet(transitionToken, members)) {
         return SimTransitionAdmission::DomainBusy;
     }
-    if (!AdmitRoleWriteSet(transitionToken, members)) {
-        return SimTransitionAdmission::DomainBusy;
-    }
-    simTransitions_[*target.simRadioDomain_] = SimAssignmentTransition {*target.simRadioDomain_, target.simSlot_,
-        transitionToken, SimTransitionPhase::Admitted, 0};
-    ++simAssignmentRevision_;
-    return SimTransitionAdmission::Admitted;
-}
-
-SimTransitionAdmission SimAssignmentAggregate::AdmitTransition(const SimSlotDescriptor &target,
-    uint64_t transitionToken)
-{
-    if (!target.simRadioDomain_) {
-        return SimTransitionAdmission::UnknownResourceDomain;
-    }
-    const auto found = simTransitions_.find(*target.simRadioDomain_);
-    if (found != simTransitions_.end() && found->second.simPhase_ != SimTransitionPhase::Completed &&
-        found->second.simPhase_ != SimTransitionPhase::Failed) {
-        return SimTransitionAdmission::DomainBusy;
-    }
-    simTransitions_[*target.simRadioDomain_] = SimAssignmentTransition {*target.simRadioDomain_, target.simSlot_,
-        transitionToken, SimTransitionPhase::Admitted, 0};
+    simTransitions_[domain] = SimAssignmentTransition {domain, target.simSlot_, transitionToken,
+        SimTransitionPhase::Admitted};
     ++simAssignmentRevision_;
     return SimTransitionAdmission::Admitted;
 }
@@ -128,8 +108,7 @@ bool SimAssignmentAggregate::AcceptTransitionPhase(const SimRadioDomainId &domai
 bool SimAssignmentAggregate::IsSwitchInProgress(const SimRadioDomainId &domain) const
 {
     const auto found = simTransitions_.find(domain);
-    return found != simTransitions_.end() && found->second.simPhase_ != SimTransitionPhase::Completed &&
-        found->second.simPhase_ != SimTransitionPhase::Failed &&
+    return found != simTransitions_.end() && !found->second.Ended() &&
         found->second.simPhase_ != SimTransitionPhase::NeedsReconciliation;
 }
 

@@ -5316,13 +5316,18 @@ TEST(AF2VoiceSms, CurrentRoleVersionRejectsPreMutationReload)
 {
     SimAccountRoleProtocol protocol;
     const SimStoredAccountRoleFragment old {{40}, true, false, false, false};
-    ASSERT_TRUE(protocol.AcceptReloadSet({old}, 1, 0, false));
-    ASSERT_TRUE(protocol.AcceptReloadSet({old}, 1, 0, true));
+    const auto acceptReload = [&](uint64_t attempt, uint64_t expectedRevision, bool historical) {
+        const SimRoleReloadDelivery delivery {{}, attempt, expectedRevision, historical, {}, {old}};
+        protocol.AcceptReloadSet(delivery);
+        return delivery.simReceipt_.load() == SimRoleReloadDisposition::Accepted;
+    };
+    ASSERT_TRUE(acceptReload(1, 0, false));
+    ASSERT_TRUE(acceptReload(1, 0, true));
     const auto previousCurrent = protocol.Revision(false);
     const auto previousHistorical = protocol.Revision(true);
     protocol.NoteLocalRoleMutation(SimDefaultRole::Voice, std::nullopt);
     EXPECT_EQ(protocol.Revision(false), previousCurrent + 1);
-    EXPECT_FALSE(protocol.AcceptReloadSet({old}, 2, previousCurrent, false));
+    EXPECT_FALSE(acceptReload(2, previousCurrent, false));
     EXPECT_FALSE(protocol.Projection(false).at({40}).simVoice_);
     EXPECT_EQ(protocol.Revision(true), previousHistorical);
     EXPECT_TRUE(protocol.Projection(true).at({40}).simVoice_);

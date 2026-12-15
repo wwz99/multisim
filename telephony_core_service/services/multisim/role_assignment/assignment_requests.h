@@ -106,6 +106,8 @@ struct SimAccountRolePlanningInput {
 struct SimAccountRoleReservation {
     uint64_t simToken_;
     uint64_t simAssignmentRevision_;
+    bool operator==(const SimAccountRoleReservation &other) const
+    { return simToken_ == other.simToken_ && simAssignmentRevision_ == other.simAssignmentRevision_; }
 };
 /**
  * @brief Planned initial Voice/SMS/default-Card columns for an account discovery.
@@ -124,6 +126,13 @@ struct SimAccountRoleFragment {
     /** @brief Whether this fragment must participate in storage finalization. */
     bool simIncludeInStorage_;
     std::optional<SimDiscoveryCallRef> simDiscoveryCall_ {};
+    bool operator==(const SimAccountRoleFragment &other) const
+    {
+        return simSubscription_ == other.simSubscription_ && simReservation_ == other.simReservation_ &&
+            simVoice_ == other.simVoice_ && simSms_ == other.simSms_ &&
+            simMainCardColumn_ == other.simMainCardColumn_ && simDataCardColumn_ == other.simDataCardColumn_ &&
+            simIncludeInStorage_ == other.simIncludeInStorage_ && simDiscoveryCall_ == other.simDiscoveryCall_;
+    }
 };
 /** @brief Persisted current or historical role columns returned by a Legacy-shaped read. */
 struct SimStoredAccountRoleFragment {

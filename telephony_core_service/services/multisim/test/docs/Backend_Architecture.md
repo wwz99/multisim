@@ -68,7 +68,7 @@ SimAssignmentService::StartPrimarySwitch
   -> SimPrimaryTopologyPort::ReadPrimaryTarget  (T 外部事实：绑定、激活、ICCID)
   -> SimRadioExecutionPort::ReadPrimaryRadioObservation  (R 外部事实：实际 Modem)
   -> PlanPrimarySwitch(AlreadyPrimary)
-  -> SimAssignmentAggregate::AdmitTransition / AcceptTransitionPhase
+  -> SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet / AcceptTransitionPhase
   -> SimAssignmentStore::WriteUserPrimaryPreference
   -> SimAssignmentStore::WritePrimaryParameters
   -> SimAssignmentAggregate::AcceptPrimaryParameterProjection

@@ -138,6 +138,14 @@ void CompletionBoundaries()
     route = SimInternalCompletionRoute {SimInternalReplyRef {6}};
     assert(std::holds_alternative<SimInternalCompletionRoute>(route));
 }
+/** @brief Offers one reload of an unspecified store position and reports whether the projection accepted it. */
+bool AcceptReload(SimAccountRoleProtocol &roles, const std::vector<SimStoredAccountRoleFragment> &rows, uint64_t attempt,
+    uint64_t expectedRevision, bool historical)
+{
+    const SimRoleReloadDelivery delivery {{}, attempt, expectedRevision, historical, {}, rows};
+    roles.AcceptReloadSet(delivery);
+    return delivery.simReceipt_.load() == SimRoleReloadDisposition::Accepted;
+}
 void JointRowsAndIndependentRoles()
 {
     SimAccountRoleProtocol roles;
@@ -166,20 +174,20 @@ void JointRowsAndIndependentRoles()
     assert(roles.Finalize(plan, {true, SimEffectKnowledge::ConfirmedApplied, true})); // reconciled old storage effects.
     auto current = roles.Revision(false);
     auto all = roles.Revision(true);
-    assert(roles.AcceptReloadSet({{{9}, true, false, true, false}}, 1, current, false));
+    assert(AcceptReload(roles, {{{9}, true, false, true, false}}, 1, current, false));
     assert(roles.Projection(false).size() == 1 && roles.Projection(true).empty());
     // Failed historical read does not call acceptance and therefore leaves current usable.
-    assert(roles.AcceptReloadSet({{{9}, false, true, false, true}}, 1, all, true));
+    assert(AcceptReload(roles, {{{9}, false, true, false, true}}, 1, all, true));
     current = roles.Revision(false);
     all = roles.Revision(true);
-    assert(!roles.AcceptReloadSet({}, 1, current, false)); // repeated attempt cannot erase the view.
-    assert(roles.AcceptReloadSet({}, 2, current, false));
+    assert(!AcceptReload(roles, {}, 1, current, false)); // repeated attempt cannot erase the view.
+    assert(AcceptReload(roles, {}, 2, current, false));
     assert(roles.Projection(false).empty() && roles.Projection(true).size() == 1);
-    assert(!roles.AcceptReloadSet({{{9}, true, false, false, false}, {{9}, false, true, false, false}},
+    assert(!AcceptReload(roles, {{{9}, true, false, false, false}, {{9}, false, true, false, false}},
         2, all, true)); // malformed duplicate identities leave historical projection unchanged.
     assert(roles.Projection(true).size() == 1);
     roles.NoteLocalRoleMutation();
-    assert(!roles.AcceptReloadSet({}, 3, current, false)); // load predating local role change is stale.
+    assert(!AcceptReload(roles, {}, 3, current, false)); // load predating local role change is stale.
 }
 /** @brief Recording local-card boundary for profile transition ordering checks. */
 struct PrimitiveBoundary final : SimLocalCardPort {

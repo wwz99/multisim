@@ -18,6 +18,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <variant>
 
@@ -114,6 +115,36 @@ struct SimStorePosition {
     /** @return True when lineage and position match exactly. */
     bool operator==(const SimStorePosition &other) const
     { return simLineage_ == other.simLineage_ && simPosition_ == other.simPosition_; }
+};
+
+/**
+ * @brief Decides whether a store image is new enough to replace one value in memory.
+ *
+ * A row can be read before the module writes a newer value and arrive after it. Each accepted write or read therefore
+ * sets a floor: the image that contains the value. A later image may replace the value only if it covers the floor.
+ * When the position of a write is unknown, no image can prove that it contains the write, and the value stays
+ * protected until a write or read with a position sets a new floor.
+ */
+struct SimStoreImageFloor {
+    /** False until the first write or read; any image may then supply the value. */
+    bool simIsSet_ {false};
+    std::optional<SimStorePosition> simPosition_ {};
+    /** True when the floor comes from a read. Another read of the same image must then give the same value. */
+    bool simWasRead_ {false};
+
+    bool CoveredBy(const std::optional<SimStorePosition> &image) const
+    { return !simIsSet_ || (simPosition_ && image && image->Covers(*simPosition_)); }
+    void AcceptWrite(const std::optional<SimStorePosition> &position) { Move(position, false); }
+    void AcceptRead(const std::optional<SimStorePosition> &position) { Move(position, true); }
+private:
+    void Move(const std::optional<SimStorePosition> &position, bool wasRead)
+    {
+        // An older position, or one of another lineage, cannot describe the newest value. The position is then unknown.
+        const bool comparable = !simIsSet_ || !simPosition_ || !position || position->Covers(*simPosition_);
+        simIsSet_ = true;
+        simPosition_ = comparable ? position : std::nullopt;
+        simWasRead_ = wasRead;
+    }
 };
 
 /**

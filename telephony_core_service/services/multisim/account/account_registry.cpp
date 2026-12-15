@@ -416,7 +416,7 @@ void SimAccountRegistry::ProtectReloadFields(SimSubscriptionId id, SimAccountRea
     auto &member = simReloadMembers_[view][id];
     for (size_t field = 0; field < member.simFields_.size(); ++field) {
         if (fields & (1U << field)) {
-            member.simFields_[field].Set(position);
+            member.simFields_[field].AcceptWrite(position);
         }
     }
 }
@@ -448,7 +448,7 @@ void SimAccountRegistry::ProtectMember(const SimAccountRecord &account, SimAccou
         }
         member.simContinuousSince_ = version->second;
     }
-    member.simProtection_.Set(position);
+    member.simMembershipFloor_.AcceptWrite(position);
     ProtectReloadFields(id, view, fields, position);
 }
 
@@ -493,7 +493,7 @@ uint8_t SimAccountRegistry::ReloadMerge::PendingFields(SimSubscriptionId id) con
 bool SimAccountRegistry::ReloadMerge::IsNewerMembership(const Membership &member) const
 {
     const auto image = MembershipImage();
-    return image && !(image == member.simProtection_.simFloor_);
+    return image && !(image == member.simMembershipFloor_.simPosition_);
 }
 
 /** @brief Checks that a subscription never changes its ICCID, also not after it was removed from one view. */
@@ -581,7 +581,7 @@ SimAccountReloadResult SimAccountRegistry::AcceptReload(const SimAccountReloadTi
         const bool unexplained = simMembershipVersions_[view][id] > ticket.simMembershipWatermark_ &&
             !simRetiredFieldRevisions_[view].count(id);
         const bool uncovered = !merge.simLoadedIds_.count(id) &&
-            !member.simProtection_.CoveredBy(merge.MembershipImage());
+            !member.simMembershipFloor_.CoveredBy(merge.MembershipImage());
         if (unexplained || uncovered) {
             merge.simResult_.simRoleMembershipEligible_ = false;
         }
@@ -630,7 +630,7 @@ uint8_t SimAccountRegistry::UncoveredColumns(const ReloadMerge &merge, const Mem
         const auto image = merge.FieldImage(field);
         const auto &protection = member.simFields_[index];
         // Two reads of the same image must agree. A different value is then not newer, but wrong.
-        const bool contradictsSameImage = image && protection.simObserved_ && image == protection.simFloor_ &&
+        const bool contradictsSameImage = image && protection.simWasRead_ && image == protection.simPosition_ &&
             (changedColumns & field);
         if (!protection.CoveredBy(image) || contradictsSameImage) {
             uncovered |= field;
@@ -651,7 +651,7 @@ void SimAccountRegistry::MergeLoadedRow(ReloadMerge &merge, const SimAccountReco
     auto &member = simReloadMembers_[view][id];
     const bool revivesRemoved = !existed && simRetiredFieldRevisions_[view].count(id);
     const bool stableMember = simMembershipVersions_[view][id] <= ticket.simMembershipWatermark_ &&
-        member.simProtection_.CoveredBy(membershipImage) &&
+        member.simMembershipFloor_.CoveredBy(membershipImage) &&
         (!merge.simRequiresCertifiedRemoval_ || !revivesRemoved || merge.IsNewerMembership(member));
     merge.simResult_.simRoleMembershipEligible_ &= stableMember;
     auto &disposition = merge.simResult_.simRows_[id];
@@ -687,7 +687,7 @@ void SimAccountRegistry::MergeLoadedRow(ReloadMerge &merge, const SimAccountReco
         }
         ++merge.simResult_.simAcceptedFields_;
         if (const auto image = merge.FieldImage(field)) {
-            member.simFields_[index].Set(image, true);
+            member.simFields_[index].AcceptRead(image);
         }
     }
     if (!existed) {
@@ -696,7 +696,7 @@ void SimAccountRegistry::MergeLoadedRow(ReloadMerge &merge, const SimAccountReco
         member.simIccid_ = row.simIccid_;
     }
     if (stableMember && membershipImage) {
-        member.simProtection_.Set(membershipImage, true);
+        member.simMembershipFloor_.AcceptRead(membershipImage);
     }
 }
 
@@ -713,7 +713,7 @@ bool SimAccountRegistry::MayRemoveAccount(const ReloadMerge &merge, const SimAcc
     const auto id = account.simSubscription_;
     const auto expected = ticket.simExpected_.find(id);
     return !merge.simHasPendingDiscoveries_ && !merge.PendingFields(id) &&
-        member.simProtection_.CoveredBy(merge.MembershipImage()) && UncoveredColumns(merge, member, 0) == 0 &&
+        member.simMembershipFloor_.CoveredBy(merge.MembershipImage()) && UncoveredColumns(merge, member, 0) == 0 &&
         (!merge.simRequiresCertifiedRemoval_ || merge.IsNewerMembership(member)) &&
         simMembershipVersions_[ticket.simView_][id] <= ticket.simMembershipWatermark_ &&
         expected != ticket.simExpected_.end() &&
@@ -741,7 +741,7 @@ void SimAccountRegistry::RemoveUnloadedAccounts(ReloadMerge &merge)
                 member.simIccid_ = account.simIccid_;
                 member.simContinuousSince_ = 0;
                 if (const auto image = merge.MembershipImage()) {
-                    member.simProtection_.Set(image, true);
+                    member.simMembershipFloor_.AcceptRead(image);
                 }
             } else {
                 merge.simResult_.simRoleMembershipEligible_ = false;

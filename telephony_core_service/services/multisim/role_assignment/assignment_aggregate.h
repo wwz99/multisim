@@ -41,8 +41,9 @@ struct SimAssignmentTransition {
     uint64_t simTransitionToken_;
     /** @brief Current owner state for this domain. */
     SimTransitionPhase simPhase_;
-    /** @brief Business retry count; currently zero for initial admission. */
-    uint32_t simBusinessAttempt_;
+    /** @return True when the transition no longer keeps its Radio domain from a new one. */
+    bool Ended() const
+    { return simPhase_ == SimTransitionPhase::Completed || simPhase_ == SimTransitionPhase::Failed; }
 };
 /** @brief Outcome of admitting a transition into its Radio domain. */
 enum class SimTransitionAdmission { Admitted, DomainBusy, UnknownResourceDomain };
@@ -56,8 +57,6 @@ enum SimRoleWriteMember : uint32_t {
     kVoiceParameters = 1u << 5,
     kSmsParameters = 1u << 6,
 };
-/** @brief Primary slot and notification write members. */
-inline constexpr uint32_t kPrimaryWriteSet = kPrimaryParameters | kPrimaryNotification;
 /** @brief Data slot and notification write members. */
 inline constexpr uint32_t kDefaultDataWriteSet = kDataParameters | kDataNotification;
 /** @brief Full Primary role write set, including preference and Data projection. */
@@ -85,9 +84,13 @@ public:
     bool AcceptRoleSelection(const SimRoleSelection &selection, uint64_t expectedAssignmentRevision);
     /** @brief Reads a role projection; Data is derived from the last accepted Data selection. */
     std::optional<SimRoleSelection> ReadRoleSelection(SimDefaultRole role) const;
-    /** @brief Admits a transition when the target has a free Radio domain. */
-    SimTransitionAdmission AdmitTransition(const SimSlotDescriptor &target, uint64_t transitionToken);
-    /** @brief Atomically admits a domain transition and its overlapping role write members. */
+    /**
+     * @brief Atomically reserves the Radio domain of the target and the role members that the switch will write.
+     * @param[in] target Slot that becomes Primary.
+     * @param[in] transitionToken Request token; a token that already holds all the members may start its transition.
+     * @param[in] members Role write members from SimRoleWriteMember.
+     * @return DomainBusy when either part is held by another request. Nothing is reserved in that case.
+     */
     SimTransitionAdmission AdmitTransitionWithRoleWriteSet(const SimSlotDescriptor &target, uint64_t transitionToken,
         uint32_t members);
     /** @brief Reserves non-overlapping role write members for an owner token. */

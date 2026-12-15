@@ -269,34 +269,12 @@ public:
         uint64_t expectedIdentityRevision, const SimAccountFieldRevisions &expected,
         const SimAccountProjection &loaded, uint8_t allowedFields = ReloadAllFields);
 private:
-    /**
-     * @brief Records the oldest store image that may replace a protected value.
-     *
-     * A write sets the image position that contains it. An older image, or one without a position, is then not
-     * allowed to overwrite the value.
-     */
-    struct Protection {
-        bool simKnown_ {false};
-        std::optional<SimStorePosition> simFloor_;
-        bool simObserved_ {false}; // The floor comes from a read, not from a write.
-        bool CoveredBy(const std::optional<SimStorePosition> &position) const
-        { return !simKnown_ || (simFloor_ && position && position->Covers(*simFloor_)); }
-        void Set(std::optional<SimStorePosition> position, bool fromRead = false)
-        {
-            if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) {
-                position.reset();
-            }
-            simKnown_ = true;
-            simFloor_ = position;
-            simObserved_ = fromRead;
-        }
-    };
     /** @brief Reload membership, identity, and per-field protection for one account. */
     struct Membership {
         uint64_t simContinuousSince_ {0}; // Membership clock when the account was added; zero while it is removed.
         std::string simIccid_;
-        Protection simProtection_;
-        std::array<Protection, RELOAD_COLUMNS> simFields_ {}; // In the bit order of SimAccountReloadColumn.
+        SimStoreImageFloor simMembershipFloor_;
+        std::array<SimStoreImageFloor, RELOAD_COLUMNS> simFields_ {}; // In the bit order of SimAccountReloadColumn.
     };
     /** @brief Inputs, evidence and result of one AcceptReload call. It refers to the arguments of that call. */
     struct ReloadMerge {
