@@ -59,8 +59,15 @@ class SimAssignmentService final : public SimRadioResultSink, public SimProfileP
     public SimAccountRolePlanningPort, public SimActivationAssignmentPort, public SimScheduledRetrySink,
     public std::enable_shared_from_this<SimAssignmentService> {
 public:
-    /** @brief Deployment scope controlling tracked-host and legacy compatibility paths. */
-    enum class SimPrimarySwitchScope { ExistingBranches, DirectPrimaryUpdateOnly, TrackedHost };
+    /** @brief Selects how far a Primary switch may go. SimModule derives it from the ports that the host installed. */
+    enum class SimPrimarySwitchScope {
+        /** Runs every branch without store receipts. Only component tests use it; SimModule never selects it. */
+        ExistingBranches,
+        /** Updates the parameters of a slot that already is Primary, with receipts. Every other switch is refused. */
+        DirectPrimaryUpdateOnly,
+        /** Commands the modem, keeps a receipt for each write and repeats the switch through the host scheduler. */
+        TrackedHost
+    };
     /** @brief Observable unresolved stage of a tracked Primary/default-Data projection. */
     enum class SimPrimaryProjectionStage {
         Preference,

@@ -55,6 +55,21 @@ bool ValidCatalog(const SimSlotCatalog &catalog)
     }
     return !slots.empty();
 }
+
+/** @brief Checks that the host installed every required port, and the evidence that its optional functions need. */
+bool HasRequiredPorts(const SimCoreModulePorts &ports)
+{
+    if (!ports.simAccountStore_ || !ports.simAssignmentStore_ || !ports.simOutput_ || !ports.simCompletion_ ||
+        !ports.simRadio_ || !ports.simScheduler_ || !ports.simOwnerDispatch_ || !ports.simInitialEvidence_) {
+        return false;
+    }
+    // A switch that waits for the modem, and roles that the Manager sets, can end with an unknown parameter write.
+    // Without evidence from the store, such a write could never be settled.
+    const auto &store = *ports.simAssignmentStore_;
+    const bool canProveParameters = ports.simPrimaryHost_ && store.SupportsTrackedParameterEvidence();
+    return (!ports.simPrimaryWait_ || canProveParameters) &&
+        (!ports.simManagerRolePreferences_ || (canProveParameters && store.SupportsRoleProvider()));
+}
 } // namespace
 
 /**
@@ -953,8 +968,7 @@ SimModule::DrainResult SimModule::StopAcceptingAndDrain()
             simTopologyService_.SealDiscovery();
             simTopologyService_.SealReload();
         }
-        if (simActivePrimaryCallFrameId_ || simManualPrimaryReserved_->load(std::memory_order_acquire) ||
-            !simActiveOrdinaryModuleCallFrameIds_.empty() || simModuleDrainVerificationInProgress_) {
+        if (HasCallInProgress() || simModuleDrainVerificationInProgress_) {
             return DrainResult::CallbacksStillInFlight;
         }
         simModuleDrainVerificationInProgress_ = true;
@@ -987,31 +1001,29 @@ SimModule::DrainResult SimModule::StopAcceptingAndDrain()
     return DrainResult::Drained;
 }
 
+bool SimModule::HasCallInProgress() const
+{
+    return simActivePrimaryCallFrameId_ || simManualPrimaryReserved_->load(std::memory_order_acquire) ||
+        !simActiveOrdinaryModuleCallFrameIds_.empty();
+}
+
 /**
  * @brief Converts stable Primary close evidence plus admission/device/business state to one drain classification.
  * @pre The caller holds simModuleAdmissionMutex_.
  */
-SimModule::DrainResult SimModule::ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const
+SimModule::DrainResult SimModule::ReadCloseStatus(DrainResult primaryDrainResult) const
 {
-    // Called with the admission lock. An original frame can both enter and
-    // return between observations, leaving the in-flight counters at zero.
-    if (simModuleCallAdmittedDuringDrainVerification_ || simActivePrimaryCallFrameId_ ||
-        simManualPrimaryReserved_->load(std::memory_order_acquire) || !simActiveOrdinaryModuleCallFrameIds_.empty() ||
-        primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::CallbacksStillInFlight) {
+    // A call can both enter and return between two observations and leave no call in progress.
+    if (simModuleCallAdmittedDuringDrainVerification_ || HasCallInProgress() ||
+        primaryDrainResult == DrainResult::CallbacksStillInFlight) {
         return DrainResult::CallbacksStillInFlight;
     }
-    if (primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::DeviceEffectsUnresolved) {
-        return DrainResult::DeviceEffectsUnresolved;
-    }
     // An activation admission that is reserved, sent or unresolved still owns device capacity.
-    if (simCardCommandTransport_.HasPending() || simActivationCapacityAdmission_.HasUnsettledAdmissions()) {
+    if (primaryDrainResult == DrainResult::DeviceEffectsUnresolved || simCardCommandTransport_.HasPending() ||
+        simActivationCapacityAdmission_.HasUnsettledAdmissions()) {
         return DrainResult::DeviceEffectsUnresolved;
     }
-    if (primaryDrainResult == SimPrimaryHostLifecycle::DrainResult::BusinessEffectsUnresolved ||
-        HasPendingBusinessEffects()) {
-        return DrainResult::BusinessEffectsUnresolved;
-    }
-    return DrainResult::Drained;
+    return HasPendingBusinessEffects() ? DrainResult::BusinessEffectsUnresolved : primaryDrainResult;
 }
 
 /**
@@ -1189,38 +1201,23 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
     std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts)
 {
     using Stage = SimModuleInitFailure::Stage;
-    Stage stage = Stage::ValidateCatalog;
     if (!catalog || !ValidCatalog(*catalog)) {
-        return SimModuleInitFailure {stage, -1};
+        return SimModuleInitFailure {Stage::ValidateCatalog, -1};
     }
-    stage = Stage::BindHostPorts;
-    if (!ports.simAccountStore_ || !ports.simAssignmentStore_ || !ports.simOutput_ || !ports.simCompletion_ ||
-        !ports.simRadio_ || !ports.simScheduler_ || !ports.simOwnerDispatch_ || !ports.simInitialEvidence_) {
-        return SimModuleInitFailure {stage, -1};
+    if (!HasRequiredPorts(ports)) {
+        return SimModuleInitFailure {Stage::BindHostPorts, -1};
     }
-    if (ports.simPrimaryWait_ &&
-        (!ports.simPrimaryHost_ || !ports.simAssignmentStore_->SupportsTrackedParameterEvidence())) {
-        return SimModuleInitFailure {stage, -1};
-    }
-    if (ports.simManagerRolePreferences_ && (!ports.simPrimaryHost_ ||
-        !ports.simAssignmentStore_->SupportsRoleProvider() ||
-        !ports.simAssignmentStore_->SupportsTrackedParameterEvidence())) {
-        return SimModuleInitFailure {stage, -1};
-    }
-    stage = Stage::AllocateCore;
     const auto epoch = AllocateEpoch();
     if (!epoch) {
-        return SimModuleInitFailure {stage, -1};
+        return SimModuleInitFailure {Stage::AllocateCore, -1};
     }
     SimCoreModuleHandle module(new SimModule(std::move(ports), std::move(catalog), *epoch), SimModuleDeleter {});
-    stage = Stage::InitializeResources;
     if (!module->InitializeResources()) {
-        return SimModuleInitFailure {stage, -1};
+        return SimModuleInitFailure {Stage::InitializeResources, -1};
     }
-    stage = Stage::SeedAccount;
     for (const auto &account : accounts) {
         if (!module->SeedAccount(account)) {
-            return SimModuleInitFailure {stage, -1};
+            return SimModuleInitFailure {Stage::SeedAccount, -1};
         }
     }
     if (const auto &preferences = module->simModulePorts_.simManagerRolePreferences_) {

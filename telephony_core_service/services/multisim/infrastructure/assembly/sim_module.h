@@ -63,7 +63,7 @@ public:
     std::optional<SimPublicCardState> ReadPhysicalState(SimSlotId slot);
 
     /** @brief Classifies the distinct Stop/Drain reasons visible to the object-graph owner. */
-    enum class DrainResult { Drained, CallbacksStillInFlight, DeviceEffectsUnresolved, BusinessEffectsUnresolved };
+    using DrainResult = SimPrimaryHostLifecycle::DrainResult;
     /** @return Epoch that isolates all requests and sessions created by this module instance. */
     SimRuntimeEpoch Epoch() const { return simRuntimeEpoch_; }
     /** @return Immutable slot catalog borrowed by all assembled Owners. */
@@ -328,8 +328,10 @@ private:
      */
     int32_t RunPrimarySlotSwitch(int32_t slot, std::optional<SimLegacyCallerRef> caller, bool isUserSet,
         SimPrimaryCallAdmission admission = SimPrimaryCallAdmission::NEW_REQUEST);
-    /** @brief Maps a Primary close observation and module counters to the public drain result. */
-    DrainResult ReadCloseStatus(SimPrimaryHostLifecycle::DrainResult primaryDrainResult) const;
+    /** @brief Adds the work of the other Owners and the calls of this module to a Primary close observation. */
+    DrainResult ReadCloseStatus(DrainResult primaryDrainResult) const;
+    /** @return True while a call runs or a manual Primary request waits. The admission lock must be held. */
+    bool HasCallInProgress() const;
     /** @return True when Owners retain work requiring reconciliation or completion. */
     bool HasPendingBusinessEffects() const;
     /** @brief Refreshes the module self-retention edge after calls and Owner evidence change. */
