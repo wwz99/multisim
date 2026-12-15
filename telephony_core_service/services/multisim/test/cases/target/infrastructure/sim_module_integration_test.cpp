@@ -7585,4 +7585,739 @@ TEST(AF2VoiceSms, ManagerReloadUsesCurrentProviderRoleColumns)
     EXPECT_EQ(input.simOutput_->simRoleChanges_.size(), 4u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
+
+// Multi-card evolution: the production object graph from CreateCoreSimModule carries more endpoints, sparse slots
+// and SIM IDs, eUICC-capable endpoints, and separate configured, active and capacity facts. Only external ports
+// (store, parameters, Radio platform, scheduler, host caller policy) are replaced. No case writes an active state
+// in place of an activation flow; activation capacity is read through the Device admission only.
+namespace {
+/**
+ * @brief Builds one logical-endpoint catalog for multi-card cases.
+ *
+ * Each endpoint maps to a Radio domain by its slot value, so a slot keeps the same
+ * descriptor whatever its catalog position. The configured measure is supplied
+ * separately so that cases can prove it bounds nothing.
+ *
+ * @param[in] slots Sparse logical slot identifiers, in catalog order.
+ * @param[in] kinds Endpoint kind for each slot; must have the same length as @p slots.
+ * @param[in] configured Value supplied as the Legacy configured measure.
+ * @param[in] domains Number of shared Radio domains (modem stacks); must be positive.
+ * @return Immutable catalog shared with the module under test.
+ */
+std::shared_ptr<SimSlotCatalog> MakeEvolutionCatalog(const std::vector<int32_t> &slots,
+    const std::vector<SimEndpointKind> &kinds, uint32_t configured, uint32_t domains)
+{
+    std::vector<SimSlotDescriptor> descriptors;
+    for (size_t index = 0; index < slots.size(); ++index) {
+        const auto domain = static_cast<int32_t>(static_cast<uint32_t>(slots[index]) % domains);
+        descriptors.push_back({{slots[index]}, kinds[index], domain, SimRadioDomainId {"m" + std::to_string(domain)},
+            SimVisibilityClass::Ordinary, false});
+    }
+    const auto count = static_cast<uint32_t>(slots.size());
+    return std::make_shared<SimSlotCatalog>(std::move(descriptors),
+        SimLegacyCapacityMeasures {configured, count, count, count, domains});
+}
+
+/**
+ * @brief Builds a synthetic 19-digit ICCID that differs only in its last two digits.
+ * @param[in] index Distinguishing value in [0, 99].
+ * @return Decimal ICCID text accepted by the discovery path.
+ */
+std::string EvolutionIccid(int32_t index)
+{
+    std::string digits = std::to_string(index);
+    if (digits.size() < 2) {
+        digits.insert(0, 1, '0');
+    }
+    return "89000000000000000" + digits;
+}
+
+/**
+ * @brief Assembles a live module and discovers cards through SimModule::ObserveVerifiedCard.
+ *
+ * The fake account store returns the sparse SIM ID registered for each ICCID, so
+ * cases can check that no dense identity is derived from slot order. The Manager
+ * role preference port is wired with no startup preference so CMI-style role
+ * entries are reachable. Tests must call StopAcceptingAndDrain before the driver
+ * is destroyed.
+ */
+struct MultiCardDiscoveryTestDriver {
+    ModuleTestPorts simInput_;
+    std::shared_ptr<FakeDiscoveryAccountStore> simStore_ = std::make_shared<FakeDiscoveryAccountStore>();
+    std::shared_ptr<FakeAssignmentRoleProviderPort> simProvider_ = std::make_shared<FakeAssignmentRoleProviderPort>();
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> simHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<std::map<std::string, int32_t>> simIdsByIccid_ = std::make_shared<std::map<std::string, int32_t>>();
+    SimCoreModuleHandle simModule_;
+
+    /**
+     * @brief Creates the live module and registers default slot-derived ICCIDs.
+     * @param[in] catalog Endpoint catalog under test.
+     * @param[in] idsBySlot Sparse SIM ID for the default ICCID of each slot.
+     * @param[in] seeded Startup-confirmed accounts seeded through the factory.
+     * @param[in] adjustPorts Optional hook that installs further host ports before creation.
+     */
+    MultiCardDiscoveryTestDriver(std::shared_ptr<SimSlotCatalog> catalog, const std::map<int32_t, int32_t> &idsBySlot,
+        const std::vector<SimConfirmedSlotAccount> &seeded = {},
+        const std::function<void(SimCoreModulePorts &)> &adjustPorts = {})
+    {
+        for (const auto &[slot, id] : idsBySlot) {
+            simIdsByIccid_->insert_or_assign(EvolutionIccid(slot), id);
+        }
+        simStore_->simPersistRows_ = true;
+        simStore_->simProduceStore_ = [ids = simIdsByIccid_](const SimAccountDiscoveryWritePlan &plan) {
+            const auto found = ids->find(plan.simAccountFields_.simIccid_);
+            return found == ids->end() ? SimAccountDiscoveryStoreResult {-1, std::nullopt, false, true,
+                SimEffectKnowledge::Rejected} : Stored({found->second});
+        };
+        simInput_.simCatalog_ = std::move(catalog);
+        simInput_.simAccountStore_ = simStore_;
+        auto ports = simInput_.Ports(simProvider_);
+        ports.simPrimaryHost_ = simHost_;
+        ports.simManagerRolePreferences_ = SimManagerRolePreferences {};
+        if (adjustPorts) {
+            adjustPorts(ports);
+        }
+        auto created = CreateCoreSimModule(std::move(ports), simInput_.simCatalog_, seeded);
+        if (std::holds_alternative<SimCoreModuleHandle>(created)) {
+            simModule_ = std::get<SimCoreModuleHandle>(std::move(created));
+        }
+    }
+    /**
+     * @brief Publishes one verified USIM application.
+     * @param[in] slot Logical slot of the card.
+     * @param[in] generation Card session generation.
+     * @param[in] iccid ICCID text; empty selects the slot-derived default.
+     * @return Whether the module accepted the observation.
+     */
+    bool Discover(int32_t slot, uint64_t generation = 1, const std::string &iccid = {})
+    {
+        return simModule_->ObserveVerifiedCard({{slot}, "USIM"}, generation,
+            iccid.empty() ? EvolutionIccid(slot) : iccid).has_value();
+    }
+    /** @return The production module under test; empty when creation failed. */
+    const SimCoreModuleHandle &Module() const { return simModule_; }
+};
+
+/**
+ * @brief Compares two optional bindings field by field.
+ * @param[in] left First binding, or no binding.
+ * @param[in] right Second binding, or no binding.
+ * @return Whether both are absent or carry the same subscription, slot and revision.
+ */
+bool SameBinding(const std::optional<SimBindingRef> &left, const std::optional<SimBindingRef> &right)
+{
+    if (!left || !right) {
+        return !left && !right;
+    }
+    return left->simSubscription_ == right->simSubscription_ && left->simSlot_ == right->simSlot_ &&
+        left->simBindingRevision_ == right->simBindingRevision_;
+}
+
+/** @brief Binding and role outcome compared between equivalent multi-card topologies. */
+struct MultiCardRoleTestRecord {
+    std::map<int32_t, int32_t> simSubscriptionsBySlot_;
+    std::optional<SimSubscriptionId> simVoice_;
+    std::optional<SimSubscriptionId> simSms_;
+    std::optional<SimSlotId> simData_;
+    std::optional<SimSlotId> simPrimary_;
+    /**
+     * @brief Compares two outcomes.
+     * @param[in] other Outcome of another topology.
+     * @return Whether bindings and every role agree.
+     */
+    bool operator==(const MultiCardRoleTestRecord &other) const
+    {
+        return simSubscriptionsBySlot_ == other.simSubscriptionsBySlot_ && simVoice_ == other.simVoice_ &&
+            simSms_ == other.simSms_ && simData_ == other.simData_ && simPrimary_ == other.simPrimary_;
+    }
+};
+
+/**
+ * @brief Runs discovery and role selection for a four-endpoint topology and returns its outcome.
+ * @param[in] catalogOrder Slot order used to build the catalog.
+ * @param[in] discoveryOrder Order in which cards are published.
+ * @param[in] unrelatedSlot Optional slot whose card is published after roles were chosen.
+ * @return Bindings and role projection observed after the scenario.
+ */
+MultiCardRoleTestRecord RunFourEndpointRoleScenario(const std::vector<int32_t> &catalogOrder,
+    const std::vector<int32_t> &discoveryOrder, std::optional<int32_t> unrelatedSlot)
+{
+    MultiCardDiscoveryTestDriver driver(MakeEvolutionCatalog(catalogOrder,
+        std::vector<SimEndpointKind>(catalogOrder.size(), SimEndpointKind::Physical), 4, 2),
+        {{0, 40}, {1, 41}, {2, 57}, {3, 93}});
+    const auto &module = driver.Module();
+    if (!module) {
+        ADD_FAILURE() << "module creation failed";
+        return {};
+    }
+    for (const auto slot : discoveryOrder) {
+        EXPECT_TRUE(driver.Discover(slot)) << "slot " << slot;
+    }
+    EXPECT_EQ(module->SetDefaultVoiceSlotId(3, {7}), 0);
+    EXPECT_EQ(module->SetDefaultSmsSlotId(1, {7}), 0);
+    EXPECT_EQ(module->SetDefaultCellularDataSlotId(3, {7}), 0);
+    driver.simInput_.simRadio_->simPrimaryEndpoint_ = {3};
+    EXPECT_EQ(module->SetPrimarySlotId(3, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    if (unrelatedSlot) {
+        EXPECT_TRUE(driver.Discover(*unrelatedSlot));
+    }
+    MultiCardRoleTestRecord snapshot;
+    for (const auto slot : catalogOrder) {
+        if (const auto binding = module->FindBinding({slot})) {
+            snapshot.simSubscriptionsBySlot_[slot] = binding->simSubscription_.simLegacySimId_;
+        }
+    }
+    const auto view = module->ReadAssignment();
+    snapshot.simVoice_ = view.simDefaultVoice_;
+    snapshot.simSms_ = view.simDefaultSms_;
+    snapshot.simData_ = view.simLastData_;
+    snapshot.simPrimary_ = view.simLastPrimary_;
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    return snapshot;
+}
+
+/**
+ * @brief Four seeded accounts on endpoints that share fewer modem stacks.
+ *
+ * The Radio fake exposes one protocol member per modem stack, so the size of a
+ * CHECK/UPDATE/COMPLETE round is set by device routing, not by the SIM count.
+ * Callers must finish or expire the original waiter before teardown.
+ */
+struct SharedModemPrimaryTestFixture {
+    ModuleTestPorts simInput_;
+    std::shared_ptr<RecordingLegacyPrimaryHostPort> simHost_ = std::make_shared<RecordingLegacyPrimaryHostPort>();
+    std::shared_ptr<FakeLegacyPrimaryWaitPort> simWait_ = std::make_shared<FakeLegacyPrimaryWaitPort>();
+    std::shared_ptr<FakeAssignmentRoleProviderPort> simRoles_ = std::make_shared<FakeAssignmentRoleProviderPort>();
+    SimCoreModuleHandle simModule_;
+
+    /**
+     * @brief Assembles the module with one protocol member per modem stack.
+     * @param[in] modemStacks Number of modem stacks reported by the Radio fake; at least two.
+     */
+    explicit SharedModemPrimaryTestFixture(uint32_t modemStacks)
+    {
+        std::vector<SimRadioProtocolMember> members;
+        for (uint32_t modem = 0; modem < modemStacks; ++modem) {
+            members.push_back({100 * (modem + 1), {static_cast<int32_t>(modem)}, 7,
+                SimRadioProtocolCapability {static_cast<int32_t>(modem), static_cast<int32_t>(0x11 * (modem + 1))}});
+        }
+        simInput_.simRadio_->simRequiresDevice_ = false;
+        simInput_.simRadio_->simRouting_ = SimPrimaryProtocolRouting {200, members};
+        simInput_.simRadio_->simPrimaryEndpoint_ = {0};
+        simWait_->simExpectedBudget_ = 60000;
+        simInput_.simCatalog_ = MakeEvolutionCatalog({0, 1, 2, 3},
+            std::vector<SimEndpointKind>(4, SimEndpointKind::Physical), 4, modemStacks);
+        auto ports = simInput_.Ports(simRoles_);
+        ports.simPrimaryHost_ = simHost_;
+        ports.simPrimaryWait_ = simWait_;
+        const std::vector<SimConfirmedSlotAccount> accounts {
+            {{{0}, "USIM"}, 1, Account({40}, kRaw0), Stored({40})},
+            {{{1}, "USIM"}, 1, Account({41}, kRaw1), Stored({41})},
+            {{{2}, "USIM"}, 1, Account({57}, EvolutionIccid(2)), Stored({57})},
+            {{{3}, "USIM"}, 1, Account({93}, EvolutionIccid(3)), Stored({93})}};
+        simModule_ = std::get<SimCoreModuleHandle>(
+            CreateCoreSimModule(std::move(ports), simInput_.simCatalog_, accounts));
+    }
+    /**
+     * @brief Builds a positive device result for one captured command.
+     * @param[in] index Position in the Radio fake history.
+     * @return Result carrying the original token, step and protocol session.
+     */
+    SimRadioDeviceResult ReplyAt(size_t index) const
+    {
+        const auto &[request, token] = simInput_.simRadio_->simHistory_.at(index);
+        return {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_, request.simProtocolSession_,
+            request.simPhase_, request.simPhase_ == 2, SimEffectKnowledge::ConfirmedApplied, 0}, true, true, false,
+            static_cast<int32_t>(token)};
+    }
+};
+
+/**
+ * @brief Declares a host activation capability with one shared limit and one Port per eUICC-capable endpoint.
+ * @param[in] physical Physical endpoint slots.
+ * @param[in] euicc eUICC-capable endpoint slots; Port i of "euicc-a" serves the i-th one.
+ * @param[in] units Units of the shared "active" pool.
+ * @return Capability installed through SimCoreModulePorts.
+ */
+SimActivationCapability ModuleActivationCapability(const std::vector<int32_t> &physical,
+    const std::vector<int32_t> &euicc, uint32_t units)
+{
+    SimActivationCapability capability {{{{"active"}, SimActivationPoolKind::ACTIVE_SUBSCRIPTIONS, units}}, {}, {}};
+    for (const auto slot : physical) {
+        capability.simEndpoints_.push_back({{slot}, {{"active"}}, false});
+    }
+    for (size_t index = 0; index < euicc.size(); ++index) {
+        const SimCapacityPoolKey port {"port-" + std::to_string(index)};
+        capability.simPools_.push_back({port, SimActivationPoolKind::EUICC_PORT, 1});
+        capability.simEndpoints_.push_back({{euicc[index]}, {{"active"}}, true});
+        capability.simPorts_.push_back({"euicc-a", static_cast<int32_t>(index), 7, {{euicc[index]}}, {port}});
+    }
+    return capability;
+}
+} // namespace
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles
+// business: 多卡演进 / Four Endpoints Carry Four Concurrent Active Accounts And Roles
+// preconditions: 四个物理端点、稀疏 SIM ID 40/41/57/93，四张卡依次发现
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::SetDefaultVoiceSlotId → SimModule::SetPrimarySlotId → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort / FakeAssignmentParameterPort → Assignment Store；FakeRadioPlatformPort → SimRadioPlatformPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {id}) | EXPECT_EQ(voiceSimId, 93) | EXPECT_EQ(view.simLastPrimary_, SimSlotId {3})
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard | role_assignment/assignment_service.cpp#SimAssignmentService::FindEffectiveCallMessageBindings
+// coverage_boundary: 真实 Modem/RIL、激活业务（P3.1）及产品四卡能力
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, FourEndpointsCarryFourConcurrentActiveAccountsAndRoles)
+{
+    const std::vector<int32_t> slots {0, 1, 2, 3};
+    MultiCardDiscoveryTestDriver driver(MakeEvolutionCatalog(slots,
+        std::vector<SimEndpointKind>(slots.size(), SimEndpointKind::Physical), 4, 2),
+        {{0, 40}, {1, 41}, {2, 57}, {3, 93}});
+    const auto &module = driver.Module();
+    ASSERT_TRUE(module);
+    for (const auto slot : slots) {
+        ASSERT_TRUE(driver.Discover(slot)) << "slot " << slot;
+    }
+    const std::map<int32_t, int32_t> expected {{0, 40}, {1, 41}, {2, 57}, {3, 93}};
+    for (const auto &[slot, id] : expected) {
+        const auto binding = module->FindBinding({slot});
+        ASSERT_TRUE(binding) << "slot " << slot;
+        EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {id});
+        EXPECT_TRUE(module->IsManagerSimActive(slot)) << "slot " << slot;
+    }
+    EXPECT_EQ(module->SetDefaultVoiceSlotId(3, {7}), 0);
+    EXPECT_EQ(module->SetDefaultSmsSlotId(2, {7}), 0);
+    EXPECT_EQ(module->SetDefaultCellularDataSlotId(3, {7}), 0);
+    auto view = module->ReadAssignment();
+    EXPECT_EQ(view.simDefaultVoice_, SimSubscriptionId {93});
+    EXPECT_EQ(view.simDefaultSms_, SimSubscriptionId {57});
+    EXPECT_EQ(view.simLastData_, SimSlotId {3});
+    int32_t voiceSimId = -1;
+    EXPECT_EQ(module->GetManagerDefaultRoleSimId(SimDefaultRole::Voice, voiceSimId), 0);
+    EXPECT_EQ(voiceSimId, 93);
+    driver.simInput_.simRadio_->simPrimaryEndpoint_ = {3};
+    EXPECT_EQ(module->SetPrimarySlotId(3, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    view = module->ReadAssignment();
+    EXPECT_EQ(view.simLastPrimary_, SimSlotId {3});
+    EXPECT_EQ(driver.simStore_->simWrites_, 4u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount
+// business: 多卡演进 / Sparse Slots Are Legal By Catalog Membership Not Configured Count
+// preconditions: 五个连续端点与六个稀疏端点 {0,1,3,4,7,9}，配置数取小于、等于与大于端点数的值
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::SetManagerDefaultRole → SimLegacyFacade::SetManagerDefaultRole → SimModule::GetManagerDefaultRoleSimId
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, highest), 0) | EXPECT_EQ(module->SetManagerDefaultRole(role, absent), TELEPHONY_ERR_SLOTID_INVALID) | EXPECT_EQ(smsSimId, ids[highest])
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | infrastructure/compatibility/api/legacy_primary_entry.cpp#SimLegacyFacade::SetManagerDefaultRole | infrastructure/assembly/slot_catalog.cpp#SimSlotCatalog::Find
+// coverage_boundary: 产品主机目录生成与真实 Provider；公开调用者可见性另由 real_sim_count 用例覆盖
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount)
+{
+    struct SparseSlotLayoutTestRecord {
+        std::vector<int32_t> simSlots_;
+        std::vector<uint32_t> simConfiguredValues_;
+        std::vector<int32_t> simAbsentSlots_;
+    };
+    const std::vector<SparseSlotLayoutTestRecord> layouts {{{0, 1, 2, 3, 4}, {3, 4, 5}, {5, 6}},
+        {{0, 1, 3, 4, 7, 9}, {6, 10}, {2, 5, 6, 8, 10}}};
+    const std::vector<int32_t> sparseIds {40, 41, 57, 93, 120, 255};
+    for (const auto &layout : layouts) {
+        for (const auto configured : layout.simConfiguredValues_) {
+            SCOPED_TRACE("endpoints=" + std::to_string(layout.simSlots_.size()) + " configured=" +
+                std::to_string(configured));
+            std::map<int32_t, int32_t> ids;
+            for (size_t index = 0; index < layout.simSlots_.size(); ++index) {
+                ids[layout.simSlots_[index]] = sparseIds[index];
+            }
+            MultiCardDiscoveryTestDriver driver(MakeEvolutionCatalog(layout.simSlots_,
+                std::vector<SimEndpointKind>(layout.simSlots_.size(), SimEndpointKind::Physical), configured, 2), ids);
+            const auto &module = driver.Module();
+            ASSERT_TRUE(module);
+            for (const auto slot : layout.simSlots_) {
+                ASSERT_TRUE(driver.Discover(slot)) << "slot " << slot;
+            }
+            for (const auto &[slot, id] : ids) {
+                const auto binding = module->FindBinding({slot});
+                ASSERT_TRUE(binding) << "slot " << slot;
+                // The sparse SIM ID comes from the store, never from the slot value or catalog position.
+                EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {id});
+                EXPECT_TRUE(module->IsManagerSimActive(slot)) << "slot " << slot;
+            }
+            const auto highest = layout.simSlots_.back();
+            EXPECT_EQ(module->SetDefaultVoiceSlotId(highest, {7}), 0);
+            EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {ids[highest]});
+            // The trusted Manager entry accepts every catalog member, whatever the configured measure says.
+            EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, highest), 0);
+            EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Data, highest), 0);
+            int32_t smsSimId = -1;
+            EXPECT_EQ(module->GetManagerDefaultRoleSimId(SimDefaultRole::Sms, smsSimId), 0);
+            EXPECT_EQ(smsSimId, ids[highest]);
+            for (const auto absent : layout.simAbsentSlots_) {
+                for (const auto role : {SimDefaultRole::Data, SimDefaultRole::Voice, SimDefaultRole::Sms}) {
+                    EXPECT_EQ(module->SetManagerDefaultRole(role, absent),
+                        OHOS::Telephony::TELEPHONY_ERR_SLOTID_INVALID)
+                        << "slot " << absent;
+                }
+            }
+            // The Legacy clear value stays Voice/SMS-only and keeps its error order.
+            EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Data, -1),
+                OHOS::Telephony::TELEPHONY_ERR_SLOTID_INVALID);
+            EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, -2),
+                OHOS::Telephony::TELEPHONY_ERR_SLOTID_INVALID);
+            EXPECT_EQ(module->ReadAssignment().simDefaultSms_, SimSubscriptionId {ids[highest]});
+            EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+        }
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards
+// business: 多卡演进 / Three Phase Round Size Follows Modem Members Not Cards
+// preconditions: 四个已确认账户共享两个或三个 Modem 协议成员，Primary 切换在途时请求其他角色
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::SetPrimarySlotId → SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(commands.size(), 3u * modemStacks) | EXPECT_FALSE(module->AcceptRadioDeviceResult(stale)) | EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {3})
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptRadioDeviceResult
+// coverage_boundary: 真实 Modem 三阶段协议与 RIL 时序
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, ThreePhaseRoundSizeFollowsModemMembersNotCards)
+{
+    for (const uint32_t modemStacks : {2u, 3u}) {
+        SCOPED_TRACE("modemStacks=" + std::to_string(modemStacks));
+        SharedModemPrimaryTestFixture fixture(modemStacks);
+        const auto module = fixture.simModule_;
+        auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(3, {7}); });
+        if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
+            fixture.simWait_->Expire();
+            FAIL() << "The four-card Primary entry did not retain its compatibility waiter";
+        }
+        const auto &commands = fixture.simInput_.simRadio_->simHistory_;
+        if (commands.size() != modemStacks) {
+            // Release the waiting caller before failing so the pending call cannot hold the test.
+            fixture.simWait_->Expire();
+            FAIL() << "The first phase sent " << commands.size() << " commands for " << modemStacks << " members";
+        }
+        // Data follows the Primary round; Voice for another card is independent of it.
+        EXPECT_NE(module->SetDefaultCellularDataSlotId(2, {7}), 0);
+        EXPECT_EQ(module->SetDefaultVoiceSlotId(2, {7}), 0);
+        auto stale = fixture.ReplyAt(0);
+        ++stale.simResult_.simProtocolSession_;
+        EXPECT_FALSE(module->AcceptRadioDeviceResult(stale));
+        size_t replied = 0;
+        while (replied < commands.size() && replied < 64) {
+            EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(replied)));
+            ++replied;
+        }
+        EXPECT_EQ(caller.get(), 0);
+        EXPECT_EQ(commands.size(), 3u * modemStacks);
+        EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {3});
+        EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {57});
+        EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable
+// business: 多卡演进 / Euicc Capable Endpoints Beyond Two Are Retained And Placeable
+// preconditions: 两个物理端点与四个 eUICC 端点使用稀疏槽 {0,2,3,5,6,9}，主机声明激活能力与启动占用
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule → SimModule::InitializeResources ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::EvaluateActivationCapacity → SimModule::ReadActivationCapacity
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；主机能力与启动占用以生产端口结构注入
+// assertions: EXPECT_EQ(descriptor->simKind_, SimEndpointKind::EuiccCapable) | EXPECT_EQ(module->EvaluateActivationCapacity(candidate).simReason_, SimActivationAdmissionReason::ADMITTED) | EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {57})
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | infrastructure/assembly/sim_module_factory.cpp#SimModule::InitializeResources | device/resource/activation_capacity_admission.cpp#SimActivationCapacityAdmission::Evaluate
+// coverage_boundary: eSIM Profile/Port 业务（P5.x）、eUICC 会话发布与真实设备能力上报
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable)
+{
+    const std::vector<int32_t> physical {0, 2};
+    const std::vector<int32_t> euicc {3, 5, 6, 9};
+    const auto catalog = MakeEvolutionCatalog({0, 2, 3, 5, 6, 9}, {SimEndpointKind::Physical, SimEndpointKind::Physical,
+        SimEndpointKind::EuiccCapable, SimEndpointKind::EuiccCapable, SimEndpointKind::EuiccCapable,
+        SimEndpointKind::EuiccCapable}, 6, 2);
+    MultiCardDiscoveryTestDriver driver(catalog, {{0, 40}, {2, 57}}, {}, [&](SimCoreModulePorts &ports) {
+        ports.simActivationCapability_ = ModuleActivationCapability(physical, euicc, 4);
+        ports.simActivationOccupancy_ = [](SimRuntimeEpoch epoch) {
+            return std::make_optional(
+                SimActivationInitialEvidence {epoch, true, {{{0}, std::nullopt}, {{2}, std::nullopt}}});
+        };
+    });
+    const auto &module = driver.Module();
+    ASSERT_TRUE(module);
+    for (const auto slot : euicc) {
+        const auto *descriptor = module->Catalog().Find({slot});
+        ASSERT_NE(descriptor, nullptr) << "slot " << slot;
+        EXPECT_EQ(descriptor->simKind_, SimEndpointKind::EuiccCapable);
+    }
+    // Physical cards are discovered next to four eUICC-capable endpoints without dense identities.
+    ASSERT_TRUE(driver.Discover(0));
+    ASSERT_TRUE(driver.Discover(2));
+    EXPECT_EQ(module->FindBinding({2})->simSubscription_, SimSubscriptionId {57});
+    EXPECT_EQ(module->SetDefaultVoiceSlotId(2, {7}), 0);
+    EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {57});
+    // Every eUICC endpoint is placeable through its own Port; the shared limit counts the two active pSIMs.
+    for (size_t index = 0; index < euicc.size(); ++index) {
+        const SimActivationCandidate candidate {{euicc[index]},
+            SimVerifiedPortRoute {"euicc-a", static_cast<int32_t>(index), 7}};
+        EXPECT_EQ(module->EvaluateActivationCapacity(candidate).simReason_, SimActivationAdmissionReason::ADMITTED)
+            << "slot " << euicc[index];
+    }
+    const auto usage = module->ReadActivationCapacity({"active"});
+    ASSERT_TRUE(usage);
+    EXPECT_EQ(usage->simUnits_, 4u);
+    EXPECT_EQ(usage->simHeld_, 2u);
+    EXPECT_EQ(usage->simInFlight_, 0u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles
+// business: 多卡演进 / Catalog Permutation And Unrelated Card Keep Accounts And Roles
+// preconditions: 同一四端点拓扑的三种目录顺序和两种发现顺序，角色确定后再插入无关卡
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::SetDefaultVoiceSlotId → SimModule::SetPrimarySlotId → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；FakeRadioPlatformPort → SimRadioPlatformPort
+// assertions: EXPECT_EQ(base.simVoice_, SimSubscriptionId {93}) | EXPECT_TRUE(RunFourEndpointRoleScenario({3, 2, 1, 0}, {0, 1, 3}, std::nullopt) == base) | EXPECT_TRUE(withUnrelated == base)
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | account/binding_index.cpp#SimBindingIndex::PrepareBinding
+// coverage_boundary: 真实 Modem/RIL 与产品目录生成
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles)
+{
+    const auto base = RunFourEndpointRoleScenario({0, 1, 2, 3}, {0, 1, 3}, std::nullopt);
+    EXPECT_EQ(base.simSubscriptionsBySlot_.size(), 3u);
+    EXPECT_EQ(base.simVoice_, SimSubscriptionId {93});
+    EXPECT_EQ(base.simPrimary_, SimSlotId {3});
+    EXPECT_TRUE(RunFourEndpointRoleScenario({3, 2, 1, 0}, {0, 1, 3}, std::nullopt) == base);
+    EXPECT_TRUE(RunFourEndpointRoleScenario({2, 0, 3, 1}, {3, 1, 0}, std::nullopt) == base);
+    auto withUnrelated = RunFourEndpointRoleScenario({0, 1, 2, 3}, {0, 1, 3}, 2);
+    EXPECT_EQ(withUnrelated.simSubscriptionsBySlot_.erase(2), 1u);
+    EXPECT_TRUE(withUnrelated == base);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession
+// business: 多卡演进 / Replacing One Of Four Cards Keeps Others And Rejects Stale Session
+// preconditions: 四张卡已发现，其中一张换卡，旧代次观察迟到，模块停止后再次观察
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::FindBinding → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store
+// assertions: EXPECT_EQ(replaced->simSubscription_, SimSubscriptionId {77}) | EXPECT_FALSE(driver.Discover(2, 1, EvolutionIccid(2))) | EXPECT_TRUE(SameBinding(module->FindBinding({0}), before0))
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | card/runtime/card_observation_runtime.cpp#SimCardObservationRuntime::ObserveVerifiedCard
+// coverage_boundary: 真实卡热插拔时序与 RIL 事件
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession)
+{
+    MultiCardDiscoveryTestDriver driver(MakeEvolutionCatalog({0, 1, 2, 3},
+        std::vector<SimEndpointKind>(4, SimEndpointKind::Physical), 4, 2), {{0, 40}, {1, 41}, {2, 57}, {3, 93}});
+    const auto &module = driver.Module();
+    ASSERT_TRUE(module);
+    for (const auto slot : {0, 1, 2, 3}) {
+        ASSERT_TRUE(driver.Discover(slot));
+    }
+    const auto before0 = module->FindBinding({0});
+    const auto before1 = module->FindBinding({1});
+    const auto before3 = module->FindBinding({3});
+    ASSERT_TRUE(before0 && before1 && before3);
+    driver.simIdsByIccid_->insert_or_assign(EvolutionIccid(52), 77);
+    EXPECT_TRUE(driver.Discover(2, 2, EvolutionIccid(52)));
+    const auto replaced = module->FindBinding({2});
+    ASSERT_TRUE(replaced);
+    EXPECT_EQ(replaced->simSubscription_, SimSubscriptionId {77});
+    EXPECT_FALSE(driver.Discover(2, 1, EvolutionIccid(2)));
+    EXPECT_EQ(module->FindBinding({2})->simSubscription_, SimSubscriptionId {77});
+    EXPECT_TRUE(SameBinding(module->FindBinding({0}), before0));
+    EXPECT_TRUE(SameBinding(module->FindBinding({1}), before1));
+    EXPECT_TRUE(SameBinding(module->FindBinding({3}), before3));
+    EXPECT_TRUE(module->IsManagerSimActive(2));
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_FALSE(driver.Discover(3, 2, EvolutionIccid(3)));
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles
+// business: 多卡演进 / Configured Inactive Accounts Stay Queryable But Take No Roles
+// preconditions: 四个已配置账户中两个激活、两个未激活，随后重载新增一个未激活历史账户
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule ⇢ 后续输入/回执：SimModule::IsManagerSimActive → SimModule::SetManagerDefaultRole → SimModule::SetPrimarySlotId → SimModule::ReloadAccounts
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；FakeRadioPlatformPort → SimRadioPlatformPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_FALSE(module->IsManagerSimActive(1)) | EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, 3), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE) | EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {57})
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | infrastructure/assembly/sim_module_factory.cpp#SimModule::IsManagerSimActive | infrastructure/compatibility/api/legacy_primary_entry.cpp#SimLegacyFacade::SetManagerDefaultRole
+// coverage_boundary: 激活与去激活业务（P3.1）及真实 Provider 历史行
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, ConfiguredInactiveAccountsStayQueryableButTakeNoRoles)
+{
+    const std::map<int32_t, std::pair<int32_t, bool>> accountsBySlot {
+        {0, {40, true}}, {1, {41, false}}, {2, {57, true}}, {3, {93, false}}};
+    std::vector<SimConfirmedSlotAccount> seeded;
+    for (const auto &[slot, account] : accountsBySlot) {
+        seeded.push_back({{{slot}, "USIM"}, 1, Account({account.first}, EvolutionIccid(slot), account.second),
+            Stored({account.first})});
+        seeded.back().simStored_.simPosition_ = SimStorePosition {8, 1};
+        seeded.back().simAccount_.simCurrent_->simLegacyPosition_ = SimSlotId {slot};
+    }
+    MultiCardDiscoveryTestDriver driver(MakeEvolutionCatalog({0, 1, 2, 3},
+        std::vector<SimEndpointKind>(4, SimEndpointKind::Physical), 4, 2), {}, seeded);
+    const auto &module = driver.Module();
+    ASSERT_TRUE(module);
+    // Configured accounts stay bound and readable; only the active projection separates them.
+    for (const auto &[slot, account] : accountsBySlot) {
+        const auto binding = module->FindBinding({slot});
+        ASSERT_TRUE(binding) << "slot " << slot;
+        EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {account.first});
+        const auto stored = module->ReadAccount({account.first});
+        ASSERT_TRUE(stored) << "slot " << slot;
+        EXPECT_EQ(stored->simActiveProjection_, account.second);
+        EXPECT_EQ(module->IsManagerSimActive(slot), account.second) << "slot " << slot;
+    }
+    // Role candidates are the active accounts only, for public, Manager and Primary entries alike.
+    using OHOS::Telephony::CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE;
+    EXPECT_EQ(module->SetDefaultVoiceSlotId(1, {7}), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
+    EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, 3), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
+    EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, 1), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE);
+    EXPECT_EQ(module->SetDefaultVoiceSlotId(2, {7}), 0);
+    EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, 2), 0);
+    driver.simInput_.simRadio_->simPrimaryEndpoint_ = {2};
+    EXPECT_EQ(module->SetPrimarySlotId(2, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    driver.simInput_.simRadio_->simPrimaryEndpoint_ = {3};
+    EXPECT_NE(module->SetPrimarySlotId(3, {7}), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+    const auto before = module->ReadAssignment();
+    EXPECT_EQ(before.simDefaultVoice_, SimSubscriptionId {57});
+    EXPECT_EQ(before.simDefaultSms_, SimSubscriptionId {57});
+    EXPECT_EQ(before.simLastPrimary_, SimSlotId {2});
+    // A newly loaded inactive historical account is queryable and changes no role.
+    uint64_t readPosition = 1;
+    driver.simStore_->simLoad_ = [&](const SimAccountLoadRequest &request) {
+        std::vector<SimAccountStorageRow> rows;
+        std::vector<SimStoredAccountRoleFragment> roles;
+        for (const auto &[slot, account] : accountsBySlot) {
+            auto row = ReloadRow({account.first}, EvolutionIccid(slot), slot, u"");
+            row.simActive_ = account.second;
+            rows.push_back(row);
+            const bool selected = account.first == 57;
+            roles.push_back({{account.first}, selected, selected, false, false});
+        }
+        if (request.simView_ == SimAccountReadView::Historical) {
+            auto added = ReloadRow({120}, EvolutionIccid(20), -1, u"");
+            added.simActive_ = false;
+            rows.push_back(added);
+            roles.push_back({{120}, false, false, false, false});
+        }
+        return ReloadImage(request, ++readPosition, std::move(rows), std::move(roles));
+    };
+    module->ReloadAccounts(SimAccountReadView::Historical);
+    const auto added = module->ReadAccount({120}, SimAccountReadView::Historical);
+    ASSERT_TRUE(added);
+    EXPECT_FALSE(added->simActiveProjection_);
+    const auto after = module->ReadAssignment();
+    EXPECT_EQ(after.simDefaultVoice_, before.simDefaultVoice_);
+    EXPECT_EQ(after.simDefaultSms_, before.simDefaultSms_);
+    EXPECT_EQ(after.simLastData_, before.simLastData_);
+    EXPECT_EQ(after.simLastPrimary_, before.simLastPrimary_);
+    for (const auto &[slot, account] : accountsBySlot) {
+        EXPECT_EQ(module->IsManagerSimActive(slot), account.second) << "slot " << slot;
+    }
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MultiCardEvolution.HostActivationCapabilityIsAssembledFailClosed
+// business: 多卡演进 / Host Activation Capability Is Assembled Fail Closed
+// preconditions: 主机能力缺失、能力与启动占用齐备、缺少启动占用、能力与目录不一致四种装配
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateCoreSimModule
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: CreateCoreSimModule → SimModule::InitializeResources → SimActivationCapacityAdmission::RegisterCapability → SimActivationCapacityAdmission::AcceptInitialOccupancy ⇢ 后续输入/回执：SimModule::EvaluateActivationCapacity → SimModule::ReadActivationCapacity
+// test_doubles: FakeDiscoveryAccountStore → SimAccountStore；主机能力与启动占用以生产端口结构注入
+// assertions: EXPECT_EQ(unknown.Module()->EvaluateActivationCapacity(physicalZero).simReason_, SimActivationAdmissionReason::CAPABILITY_UNKNOWN) | EXPECT_EQ(usage->simHeld_, 1u) | EXPECT_FALSE(withoutOccupancy.Module())
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | infrastructure/assembly/sim_module_factory.cpp#SimModule::InitializeResources | device/resource/activation_capacity_admission.cpp#SimActivationCapacityAdmission::RegisterCapability
+// coverage_boundary: P3.1 激活命令执行、Card 激活运行时借用与真实设备占用上报
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MultiCardEvolution, HostActivationCapabilityIsAssembledFailClosed)
+{
+    const auto catalog = MakeEvolutionCatalog({0, 1, 2, 3}, {SimEndpointKind::Physical, SimEndpointKind::Physical,
+        SimEndpointKind::EuiccCapable, SimEndpointKind::EuiccCapable}, 4, 2);
+    const SimActivationCandidate physicalZero {{0}, std::nullopt};
+    // Without a host capability, Device admits nothing and asks for no occupancy.
+    MultiCardDiscoveryTestDriver unknown(catalog, {}, {}, [](SimCoreModulePorts &ports) {
+        ports.simActivationOccupancy_ = [](SimRuntimeEpoch) -> std::optional<SimActivationInitialEvidence> {
+            ADD_FAILURE() << "occupancy requested without a capability";
+            return std::nullopt;
+        };
+    });
+    ASSERT_TRUE(unknown.Module());
+    EXPECT_EQ(unknown.Module()->EvaluateActivationCapacity(physicalZero).simReason_,
+        SimActivationAdmissionReason::CAPABILITY_UNKNOWN);
+    EXPECT_FALSE(unknown.Module()->ReadActivationCapacity({"active"}));
+    EXPECT_EQ(unknown.Module()->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    // A capability with same-epoch startup occupancy opens admission with the reported active endpoint held.
+    MultiCardDiscoveryTestDriver assembled(catalog, {}, {}, [](SimCoreModulePorts &ports) {
+        ports.simActivationCapability_ = ModuleActivationCapability({0, 1}, {2, 3}, 3);
+        ports.simActivationOccupancy_ = [](SimRuntimeEpoch epoch) {
+            return std::make_optional(
+                SimActivationInitialEvidence {epoch, true, {{{2}, SimVerifiedPortRoute {"euicc-a", 0, 7}}}});
+        };
+    });
+    const auto &module = assembled.Module();
+    ASSERT_TRUE(module);
+    const auto usage = module->ReadActivationCapacity({"active"});
+    ASSERT_TRUE(usage);
+    EXPECT_EQ(usage->simUnits_, 3u);
+    EXPECT_EQ(usage->simHeld_, 1u);
+    EXPECT_TRUE(usage->simAvailable_);
+    EXPECT_EQ(module->EvaluateActivationCapacity({{2}, SimVerifiedPortRoute {"euicc-a", 0, 7}}).simReason_,
+        SimActivationAdmissionReason::ALREADY_ACTIVE);
+    EXPECT_EQ(module->EvaluateActivationCapacity({{3}, SimVerifiedPortRoute {"euicc-a", 1, 7}}).simReason_,
+        SimActivationAdmissionReason::ADMITTED);
+    EXPECT_EQ(module->EvaluateActivationCapacity(physicalZero).simReason_, SimActivationAdmissionReason::ADMITTED);
+    EXPECT_EQ(module->EvaluateActivationCapacity({{9}, std::nullopt}).simReason_,
+        SimActivationAdmissionReason::ENDPOINT_UNKNOWN);
+    // Confirmed occupancy is a device fact, not an unsettled effect, so it does not block Drain.
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    // A declared capability without startup occupancy, or one that contradicts the catalog, fails creation.
+    MultiCardDiscoveryTestDriver withoutOccupancy(catalog, {}, {}, [](SimCoreModulePorts &ports) {
+        ports.simActivationCapability_ = ModuleActivationCapability({0, 1}, {2, 3}, 3);
+    });
+    EXPECT_FALSE(withoutOccupancy.Module());
+    MultiCardDiscoveryTestDriver inconsistent(catalog, {}, {}, [](SimCoreModulePorts &ports) {
+        ports.simActivationCapability_ = ModuleActivationCapability({0, 1, 2}, {}, 3);
+        ports.simActivationCapability_->simPorts_.push_back({"euicc-a", 0, 7, {{1}}, {}});
+        ports.simActivationOccupancy_ = [](SimRuntimeEpoch epoch) {
+            return std::make_optional(SimActivationInitialEvidence {epoch, true, {}});
+        };
+    });
+    EXPECT_FALSE(inconsistent.Module());
+}
 } // namespace OHOS::Telephony::MultiSim::Test

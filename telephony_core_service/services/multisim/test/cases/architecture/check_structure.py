@@ -142,6 +142,82 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
  'topology_types': ('account/account_types.h',)}
 
 
+# Multi-card count and slot rules for Target production code. Each rule names one way a fixed card,
+# slot, Port or activation count enters production logic: a Legacy slot/count macro, a count-named
+# constant, a slot value written as a literal, dense identity arithmetic, a Legacy capacity measure
+# read outside the catalog, or a card-count comparison with a literal. The rules match only names
+# that state a card, slot or activation count (for example activeSimCount, maxSlots, slots.size() or
+# simLegacySlotId_); other sizes, retries, Port indexes and map keys stay free. The digits 2, 3 and 4
+# are not banned as such. The scan is textual: it cannot prove that a computed value is not a hidden
+# fixed count, so behaviour stays covered by the multi-card parameterized tests.
+_CARD_WORDS = r"(?i:slot|card|endpoint|account|active|port|profile|modem|occupant|subscription|euicc|sim)"
+# Num and Number are left out after a card word: portNumber or slotNum name an index, not a count.
+_COUNT_WORDS = r"(?i:count|units|capacity|limit|max)"
+_COMPARE = r"(?:==|!=|<=|>=|<|>)"
+# An identifier or getter whose name ends in a card word next to a count word, in either order.
+_CARD_COUNT_NAME = (r"\b\w*?(?:" + _CARD_WORDS + r"[sS]?_?" + _COUNT_WORDS + r"|(?i:max|num|count)_?" +
+                    _CARD_WORDS + r")[sS]?_?(?!\w)(?:\s*\(\s*\))?")
+# A collection of cards, slots or activations: a plural card word, or a map keyed by one.
+_CARD_COLLECTION = (r"\b\w*?(?:" + _CARD_WORDS + r"s|(?i:member|binding|session)s|(?i:by|per)" + _CARD_WORDS +
+                    r")_?\s*(?:\.|->)\s*size\s*\(\s*\)")
+_SLOT_NAME = r"[\w.>-]*[sS]lot(?:Id)?_?(?!\w)"
+_LEGACY_ID = r"[\w.>-]*simLegacy(?:Slot|Sim)Id_"
+MULTI_CARD_RULES = (
+    ("Legacy slot/count macro", re.compile(
+        r"\b(?:SIM_SLOT_COUNT\w*|DUAL_SLOT_COUNT|MAX_SLOT_COUNT|DEFAULT_SLOT_COUNT|SIM_SLOT_[0-9]\w*|"
+        r"SLOT_ID_[0-9]\w*|SIM_SLOT_ID_[0-9]\w*|VSIM_SLOT_ID|THREE_MODEMS|MAX_SIM_COUNT\w*)\b")),
+    ("count-named constant", re.compile(
+        r"\b[A-Z][A-Z0-9_]*(?:SLOT|SIM|CARD|MODEM|PORT|PROFILE|ACTIVE)S?_(?:COUNT|NUM|NUMBER|MAX|LIMIT|CAPACITY)\b|"
+        r"\bMAX_[A-Z0-9_]*(?:SLOT|SIM|CARD|MODEM|PORT|PROFILE|ACTIVE)S?\b")),
+    ("slot literal", re.compile(
+        r"\bSimSlotId\s*(?:\w+\s*)?[{(]\s*[1-9]|\b" + _SLOT_NAME + r"\s*" + _COMPARE + r"\s*[1-9]|"
+        r"\b[1-9]\d*\s*" + _COMPARE + r"\s*" + _SLOT_NAME)),
+    ("dense identity arithmetic", re.compile(
+        r"\b" + _LEGACY_ID + r"\s*[-+]\s*[1-9]|\b[1-9]\d*\s*\+\s*" + _LEGACY_ID + r"|"
+        r"\[\s*" + _LEGACY_ID + r"\s*(?:[-+]\s*\d+\s*)?\]")),
+    ("Legacy capacity measure outside the catalog", re.compile(
+        r"\b(?:simConfigured_|simRoutable_|simAssembled_|simExternallyVisible_|simRadioStackSlots_)\b")),
+    ("card count compared with a literal", re.compile(
+        _CARD_COUNT_NAME + r"\s*" + _COMPARE + r"\s*[2-9]\d*\b|\b[2-9]\d*\s*" + _COMPARE + r"\s*[\w.>-]*?" +
+        _CARD_COUNT_NAME + r"|\bsim(?:Held|InFlight|Units|Unresolved)_\s*" + _COMPARE + r"\s*[2-9]\d*\b|"
+        r"\b[2-9]\d*\s*" + _COMPARE + r"\s*[\w.>-]*sim(?:Held|InFlight|Units|Unresolved)_|" +
+        _CARD_COLLECTION + r"\s*" + _COMPARE + r"\s*[2-9]\d*\b")),
+)
+# Architecture-owned exceptions, each tied to one rule, one file and one token with its contract.
+# Feature work never extends this table; a new need is an architecture change with review.
+MULTI_CARD_APPROVED = {
+    ("count-named constant", "infrastructure/compatibility/api/real_sim_count_query.cpp", "THREE_SLOT_COUNT"):
+        "Approved Legacy caller-visibility adjustment of a raw three-slot real-SIM count",
+    ("Legacy capacity measure outside the catalog", "infrastructure/assembly/slot_catalog.h", None):
+        "Declares the independent host-authored Legacy capacity measures",
+    ("Legacy capacity measure outside the catalog", "infrastructure/assembly/slot_catalog.cpp", "simConfigured_"):
+        "Named Legacy single-slot mode predicate; slot legality uses catalog membership",
+}
+
+
+def code_with_line_breaks(text):
+    """Blank comments while keeping line breaks and string literals, so findings keep their line numbers."""
+    return re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*[\s\S]*?\*/',
+                  lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith(("//", "/*")) else m[0], text)
+
+
+def check_multi_card_rules(files):
+    """Reject fixed card, slot and capacity counts in Target production sources; see MULTI_CARD_RULES."""
+    findings = []
+    for name, path in sorted(files.items()):
+        code = code_with_line_breaks(path.read_text())
+        for rule, pattern in MULTI_CARD_RULES:
+            for match in pattern.finditer(code):
+                token = re.search(r"\w+", match[0])[0]
+                if (rule, name, None) in MULTI_CARD_APPROVED or (rule, name, token) in MULTI_CARD_APPROVED:
+                    continue
+                line = code.count("\n", 0, match.start()) + 1
+                findings.append(f"{name}:{line}: {rule}: {match[0].strip()}")
+    if findings:
+        raise ValueError("Multi-card count/slot gate: " + "; ".join(findings))
+    return len(files)
+
+
 def category(name):
     """Return the target registered at the handoff for an existing file, or None for a later file."""
     for target, files in SOURCE_GROUPS.items():
@@ -354,6 +430,7 @@ def check(source=SOURCE):
                     raise ValueError(f"GN dependency missing for include: {name} -> {provider}")
             graph[name].add(provider)
     reject_cycles(graph, "include")
+    check_multi_card_rules(files)
     code = "\n".join(all_code)
     for symbol in ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRevisions", "SimSubscriptionId", "SimSlotId",
                    "SimRuntimeOperationStore", "SimAccountRegistry", "SimAssignmentAggregate", "SimTopologyService",

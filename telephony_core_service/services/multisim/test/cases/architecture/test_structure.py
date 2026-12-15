@@ -239,6 +239,57 @@ class BoundaryGuard(unittest.TestCase):
         finally:
             path.unlink()
 
+    def test_multi_card_count_and_slot_gate(self):
+        # Each addition injects one fixed card, slot or capacity count into real production code.
+        cases = [
+            ("account/topology_service.cpp", "constexpr int32_t kFallback = SIM_SLOT_COUNT;"),
+            ("device/resource/activation_capacity_admission.cpp", "constexpr uint32_t MAX_ACTIVE_SIM_COUNT = 3;"),
+            ("infrastructure/compatibility/api/legacy_primary_entry.cpp",
+             "bool IsThirdSlot(SimSlotId slot) { return slot.simLegacySlotId_ == 2; }"),
+            ("role_assignment/assignment_service.cpp", "const SimSlotId kVirtualSlot {2};"),
+            ("infrastructure/assembly/sim_module_factory.cpp",
+             "SimSubscriptionId Dense(SimSlotId slot) { return {slot.simLegacySlotId_ + 1}; }"),
+            ("infrastructure/compatibility/api/legacy_primary_entry.cpp",
+             "uint32_t Bound(const SimSlotCatalog &catalog) { return catalog.Capacities().simConfigured_.value_or(0); }"),
+            ("device/resource/resource_barrier.cpp",
+             "bool Full(const SimCapacityUsage &usage) { return usage.simHeld_ + usage.simInFlight_ >= 3; }"),
+            ("account/binding_index.cpp",
+             "bool TooMany(const std::vector<SimSlotDescriptor> &slots) { return slots.size() > 4; }"),
+            ("account/topology_service.cpp",
+             "bool Limited(uint32_t activeSubscriptionCount) { return activeSubscriptionCount >= 4; }"),
+            ("account/topology_service.cpp", "bool Full(uint32_t maxActive) { return maxActive == 4; }"),
+            ("account/topology_service.cpp", "bool Over() const { return ActiveSimCount() > 2; }"),
+            ("account/binding_index.cpp",
+             "int Dense(const std::vector<int> &cards, SimSlotId slot) { return cards[slot.simLegacySlotId_]; }"),
+            ("role_assignment/assignment_service.cpp",
+             "bool Pair(const std::map<SimSlotId, int> &simRolesBySlot_) { return simRolesBySlot_.size() == 2; }"),
+            # The approved Legacy visibility constant is bound to its own file, not to a name or directory.
+            ("infrastructure/assembly/slot_catalog.cpp", "constexpr int32_t THREE_SLOT_COUNT = 3;"),
+        ]
+        for name, addition in cases:
+            with self.subTest(source=name, addition=addition):
+                self.mutate(name, lambda s: s + "\n" + addition + "\n", "Multi-card count/slot gate")
+
+    def test_multi_card_gate_ignores_comments_and_unrelated_numbers(self):
+        path = self.source / "account/topology_service.cpp"
+        before = path.read_text()
+        try:
+            path.write_text(before + "\n// SIM_SLOT_COUNT and slot == 2 in a comment are not code.\n"
+                            "constexpr uint32_t RETRY_BUDGET = 3;\n"
+                            "bool Retry(uint32_t simAttemptCount) { return simAttemptCount < 5; }\n"
+                            "bool Port(int32_t simPortIndex) { return simPortIndex == 2; }\n"
+                            "bool Eid(const std::string &simEuiccEid_) { return simEuiccEid_.size() != 32; }\n"
+                            "bool Name(const std::string &profileNickname) { return profileNickname.size() > 64; }\n"
+                            "int Pending(std::map<SimSlotId, int> &simPendingBySlot_, SimSlotId slot)"
+                            " { return simPendingBySlot_[slot]; }\n"
+                            "int ById(std::map<int32_t, int> &byId, int32_t simId) { return byId[simId]; }\n"
+                            "bool Again(uint32_t slotRetryCount) { return slotRetryCount >= 3; }\n"
+                            "bool Retry(uint32_t simMaxRetries_) { return simMaxRetries_ >= 3; }\n"
+                            "bool Apdu(int32_t simApduPortNumber_) { return simApduPortNumber_ > 2; }\n")
+            self.assertGreater(check(self.source)["files"], 0)
+        finally:
+            path.write_text(before)
+
     def test_comment_does_not_add_dependency(self):
         path = self.source / "infrastructure/sim_identity.h"
         before = path.read_text()

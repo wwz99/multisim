@@ -20,6 +20,7 @@
 #include <filesystem>
 #include <future>
 #include <memory>
+#include <set>
 #include <utility>
 
 #include "../blackbox_learning/two_card_discovery_test_ports.h"
@@ -432,6 +433,124 @@ TEST_F(SimServiceSharedTestFixture, ReconcilesOriginalDataWriteWhileStopped)
     EXPECT_FALSE(simModule_->ReadAssignment().simDefaultData_ == CARD_B.simSubscription_);
     EXPECT_TRUE(simOutput_->simEvents_.empty());
     EXPECT_FALSE(simModule_->ReconcileDataParameter(operation));
+    EXPECT_TRUE(simModule_->StopAcceptingAndDrain());
+}
+
+/**
+ * @brief Host caller and slot policy for a four-endpoint shared-library case.
+ *
+ * Accepts the synthetic system caller and the slots the host declared. It models
+ * only the compatibility checks and records mapped errors; it decides no product
+ * capability.
+ */
+class FakeFourEndpointLegacyHostPort final : public SimLegacyPrimaryHostPort {
+public:
+    /** @brief Recognizes the synthetic system caller. @see SimLegacyPrimaryHostPort::IsSystemCaller */
+    bool IsSystemCaller(SimLegacyCallerRef caller) override { return caller.simToken_ == CALLER.simToken_; }
+    /** @brief Grants mutation to the synthetic caller. @see SimLegacyPrimaryHostPort::CanSetTelephonyState */
+    bool CanSetTelephonyState(SimLegacyCallerRef caller) override { return caller.simToken_ == CALLER.simToken_; }
+    /** @brief Accepts the slots declared by the host. @see SimLegacyPrimaryHostPort::SupportsPrimarySlot */
+    bool SupportsPrimarySlot(SimSlotId slot) override { return simSupportedSlots_.count(slot) != 0; }
+    /** @brief Records a mapped compatibility error. @see SimLegacyPrimaryHostPort::PrimaryError */
+    int32_t PrimaryError(SimLegacyPrimaryError error) const override
+    {
+        simErrors_.push_back(error);
+        return TELEPHONY_ERR_FAIL;
+    }
+    /** @brief Counts account-change requests without broadcasting. */
+    void NotifyOriginalAccountChanged() override { ++simAccountChanges_; }
+
+    std::set<SimSlotId> simSupportedSlots_ {{0}, {1}, {2}, {3}};
+    mutable std::vector<SimLegacyPrimaryError> simErrors_;
+    size_t simAccountChanges_ {0};
+};
+
+inline constexpr BlackBoxCardTestRecord CARD_C {{2}, {42},
+    "980000000000000000F2", "8900000000000000002F", "8900000000000000002"};
+inline constexpr BlackBoxCardTestRecord CARD_D {{3}, {43},
+    "980000000000000000F3", "8900000000000000003F", "8900000000000000003"};
+
+/**
+ * @brief Opens the shared-library module with four physical endpoints on two modem stacks.
+ *
+ * Reuses the two-card fixture's external ports and replaces only the host caller
+ * policy. Teardown is inherited and seals the module.
+ */
+class FourEndpointServiceTestFixture : public SimServiceSharedTestFixture {
+protected:
+    /** @brief Creates the module through CreateSimServiceModule with four slots. */
+    void OpenFourEndpointModule()
+    {
+        auto ports = MakePorts();
+        ports.simPrimaryHost_ = simFourHost_;
+        auto slots = MakeTwoCardTestSlots();
+        slots.push_back(
+            {{2}, SimEndpointKind::Physical, 1, SimRadioDomainId {"m1"}, SimVisibilityClass::Ordinary, false});
+        slots.push_back(
+            {{3}, SimEndpointKind::Physical, 0, SimRadioDomainId {"m0"}, SimVisibilityClass::Ordinary, false});
+        auto created = CreateSimServiceModule(std::move(ports), {simParameters_, simProvider_},
+            {std::move(slots), {4, 4, 4, 4, 2}, {}});
+        ASSERT_TRUE(std::holds_alternative<SimServiceModuleHandle>(created));
+        simModule_ = std::get<SimServiceModuleHandle>(std::move(created));
+        ASSERT_NE(simModule_, nullptr);
+    }
+
+    std::shared_ptr<FakeFourEndpointLegacyHostPort> simFourHost_ = std::make_shared<FakeFourEndpointLegacyHostPort>();
+};
+
+// SIM_TEST_FLOW_BEGIN
+// id: FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary
+// business: 多卡演进 / 真实共享库中四卡发现、Primary 与默认角色
+// preconditions: 独立 Host SO，四个物理端点共享两个 Modem 成员，四张卡依次发现
+// level: object_graph_integration
+// entry_type: host_factory
+// production_entry: CreateSimServiceModule
+// production_source: infrastructure/assembly/sim_service_module.cpp
+// call_chain: CreateSimServiceModule → CreateCoreSimModule ⇢ 后续输入/回执：SimModule::SetPrimarySlotId → SimModule::AcceptRadioDeviceResult → SimModule::SetDefaultVoiceSlotId
+// test_doubles: 双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口；FakeFourEndpointLegacyHostPort → SimLegacyPrimaryHostPort
+// assertions: EXPECT_EQ(request.simMember_->simNativeMember_, 200u) | EXPECT_EQ(request.simTarget_, request.simMember_->simRoute_) | EXPECT_EQ(view.simDefaultVoice_, CARD_D.simSubscription_)
+// breakpoints: infrastructure/assembly/sim_service_module.cpp#CreateSimServiceModule | infrastructure/assembly/sim_module_factory.cpp#CreateCoreSimModule | role_assignment/assignment_service.cpp#SimAssignmentService::FindEffectiveCallMessageBindings
+// coverage_boundary: Host ELF 中的真实 Target 图和模拟外部端口；原生 HDI、真实 Modem 与产品四卡能力单独验收
+// binary_target: sim_test_target_shared_host
+// SIM_TEST_FLOW_END
+TEST_F(FourEndpointServiceTestFixture, FourCardsDiscoverAndTakeRolesThroughSharedLibrary)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenFourEndpointModule());
+    for (const auto &card : {CARD_A, CARD_B, CARD_C, CARD_D}) {
+        ASSERT_NO_FATAL_FAILURE(Discover(card));
+    }
+    for (const auto &card : {CARD_A, CARD_B, CARD_C, CARD_D}) {
+        EXPECT_TRUE(simModule_->IsManagerSimActive(card.simSlot_.simLegacySlotId_));
+    }
+    // Hold the original caller until the test supplies the dedicated-switch device completion.
+    auto calling = std::async(std::launch::async, [module = simModule_] {
+        return module->SetPrimarySlotId(CARD_D.simSlot_.simLegacySlotId_, CALLER);
+    });
+    const auto waiter = simWait_->AwaitEntry();
+    ASSERT_TRUE(waiter);
+    ASSERT_EQ(simRadio_->simRequests_.size(), 1u);
+    const auto [request, token] = simRadio_->simRequests_.front();
+    // The device fake exposes two native members, so slot 3 is served by member 200 on its declared route.
+    EXPECT_EQ(request.simMode_, SimPrimarySwitchMode::WithoutModemRestart);
+    ASSERT_TRUE(request.simMember_);
+    EXPECT_EQ(request.simMember_->simNativeMember_, 200u);
+    EXPECT_EQ(request.simTarget_, request.simMember_->simRoute_);
+    const SimRadioDeviceResult reply {token, {request.simStep_, request.simTarget_, request.simExpectedBinding_,
+        request.simProtocolSession_, request.simPhase_, false, SimEffectKnowledge::ConfirmedApplied,
+        TELEPHONY_ERR_SUCCESS}, true, true, false, static_cast<int32_t>(token)};
+    ASSERT_TRUE(simModule_->AcceptRadioDeviceResult(reply));
+    --simRadio_->simPending_;
+    ASSERT_EQ(calling.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(simModule_->SetDefaultCellularDataSlotId(2, CALLER), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(simModule_->SetDefaultVoiceSlotId(3, CALLER), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(simModule_->SetDefaultSmsSlotId(2, CALLER), TELEPHONY_ERR_SUCCESS);
+    const auto view = simModule_->ReadAssignment();
+    EXPECT_EQ(view.simLastPrimary_, CARD_D.simSlot_);
+    EXPECT_EQ(view.simLastData_, CARD_C.simSlot_);
+    EXPECT_EQ(view.simDefaultVoice_, CARD_D.simSubscription_);
+    EXPECT_EQ(view.simDefaultSms_, CARD_C.simSubscription_);
+    EXPECT_EQ(simAccount_->simWrites_.size(), 4u);
+    EXPECT_TRUE(simFourHost_->simErrors_.empty());
     EXPECT_TRUE(simModule_->StopAcceptingAndDrain());
 }
 } // namespace

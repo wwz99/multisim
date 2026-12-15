@@ -4,8 +4,8 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 43 |
-| `object_graph_integration` | 137 |
+| `component_integration` | 47 |
+| `object_graph_integration` | 146 |
 | `production_function_unit` | 1 |
 | `service_integration` | 146 |
 
@@ -1496,6 +1496,50 @@
 - 边界　真实 Provider、产品权限及广播交付
 - 断点　[`SimModule::SetDefaultVoiceSlotId`](../../infrastructure/assembly/sim_module_factory.cpp)
 
+### `ActivationCapacity.ConcurrentRequestsForTheLastUnitAdmitExactlyOne`
+
+[测试源码](../cases/target/device/activation_capacity_test.cpp#L437) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　设备激活能力与合法组合准入 / Concurrent Requests For The Last Unit Admit Exactly One。上限四、三个端点已确认激活，多线程同时申请最后一个单位
+- 生产路径　SimActivationCapacityAdmission::Admit → SimResourceBarrier::AcquireCapacity
+- 替身　无；多个线程直接调用生产准入
+- 断言　EXPECT_EQ(admitted.load(), 1u) | EXPECT_EQ(exhausted.load(), contenders - 1) | EXPECT_EQ(usage.simInFlight_, 1u)
+- 边界　跨进程互斥及真实 Modem 准入
+- 断点　[`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceBarrier::AcquireCapacity`](../../device/resource/resource_barrier.cpp)
+
+### `ActivationCapacity.SettlementKeepsOrReturnsUnitsOnlyByEvidence`
+
+[测试源码](../cases/target/device/activation_capacity_test.cpp#L493) · [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　设备激活能力与合法组合准入 / Settlement Keeps Or Returns Units Only By Evidence。上限二的四个物理端点，依次覆盖未发送、已发送、失败、未知、恢复、去激活、迟到的去激活报告与会话失效
+- 生产路径　SimResourceBarrier::SettleCapacity ⇢ 前置输入：SimActivationCapacityAdmission::Admit → SimResourceBarrier::MarkCapacitySent ⇢ 后续输入/回执：SimResourceBarrier::ReleaseCapacityOccupancy
+- 替身　无；设备效果以生产证据结构输入
+- 断言　EXPECT_EQ(fixture.simAdmission_.Admit(PhysicalCandidate(2), fixture.NextStep()).simReason_, EXHAUSTED) | EXPECT_EQ(fixture.simBarrier_.SettleCapacity(*failed, {failedStep, SimEffectKnowledge::ConfirmedNotApplied, true}), SimCapacitySettlement::RELEASED) | EXPECT_TRUE(fixture.simAdmission_.HasUnsettledAdmissions())
+- 边界　P3.1 业务提交、Card 命令执行和真实设备去激活证据
+- 断点　[`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::CancelCapacityNotSent`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::ReleaseCapacityOccupancy`](../../device/resource/resource_barrier.cpp)
+
+### `ActivationCapacity.StartupOccupancyAndInvalidCapabilityFailClosed`
+
+[测试源码](../cases/target/device/activation_capacity_test.cpp#L578) · [`SimActivationCapacityAdmission::AcceptInitialOccupancy`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　设备激活能力与合法组合准入 / Startup Occupancy And Invalid Capability Fail Closed。启动占用未知、超限启动占用、设备自发激活及不一致能力声明
+- 生产路径　SimActivationCapacityAdmission::AcceptInitialOccupancy → SimResourceBarrier::AcceptInitialCapacityOccupancy ⇢ 后续输入/回执：SimActivationCapacityAdmission::ObserveActiveEndpoint → SimActivationCapacityAdmission::RegisterCapability
+- 替身　无；启动证据以生产证据结构输入
+- 断言　EXPECT_EQ(closed.simAdmission_.Evaluate(PhysicalCandidate(0)).simReason_, SimActivationAdmissionReason::CAPACITY_CHECKING) | EXPECT_EQ(fixture.Usage("active").simHeld_, 3u) | EXPECT_FALSE(invalid.simCapabilityRegistered_)
+- 边界　真实设备启动占用上报与运行期能力变化
+- 断点　[`SimActivationCapacityAdmission::AcceptInitialOccupancy`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceBarrier::AcceptInitialCapacityOccupancy`](../../device/resource/resource_barrier.cpp) → [`SimActivationCapacityAdmission::RegisterCapability`](../../device/resource/activation_capacity_admission.cpp)
+
+### `ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission`
+
+[测试源码](../cases/target/device/activation_capacity_test.cpp#L395) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　设备激活能力与合法组合准入 / Capability Decides Every Admission。表驱动的 pSIM/eSIM 端点目录、主机能力声明与逐次激活请求
+- 生产路径　SimActivationCapacityAdmission::Admit → SimActivationCapacityAdmission::ResolveDemand → SimResourceBarrier::AcquireCapacity → SimResourceBarrier::CheckCapacity ⇢ 后续输入/回执：SimResourceBarrier::SettleCapacity
+- 替身　无；ActivationCapabilityTestDataBuilder 仅构造主机能力声明
+- 断言　EXPECT_EQ(evaluation.simReason_, attempt.simExpected_) | EXPECT_EQ(decision.simReason_, attempt.simExpected_) | EXPECT_EQ(limitingPool, attempt.simLimitingPool_)
+- 边界　P3.1 激活用例、真实 Modem/eUICC 能力上报和产品组合策略
+- 断点　[`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) → [`SimActivationCapacityAdmission::ResolveDemand`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceBarrier::AcquireCapacity`](../../device/resource/resource_barrier.cpp)
+
 ### `CoreManagerInnerCompatibility.IsolatedQueryPerformance`
 
 [测试源码](../cases/target/replacement/core_manager_inner_compatibility_test.cpp#L183) · [`CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp) · service_integration · sim_test_replacement_target_host
@@ -1583,6 +1627,17 @@
 - 断言　Independent writes and clears; reload preserves selected Voice and SMS, then Voice unset and SMS fallback
 - 边界　Reopened CMI graphs and the same external Provider state; in-place Target reload is tested separately
 - 断点　[`OHOS::Telephony::CoreManagerInner::SetDefaultVoiceSlotId`](../../../../frameworks/native/src/core_manager_inner.cpp)
+
+### `FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary`
+
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L516) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
+
+- 业务与输入　多卡演进 / 真实共享库中四卡发现、Primary 与默认角色。独立 Host SO，四个物理端点共享两个 Modem 成员，四张卡依次发现
+- 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ 后续输入/回执：SimModule::SetPrimarySlotId → SimModule::AcceptRadioDeviceResult → SimModule::SetDefaultVoiceSlotId
+- 替身　双 USIM Scenario 的 EF、Radio、参数、Provider、账户 Store、Wait、通知和调度端口；FakeFourEndpointLegacyHostPort → SimLegacyPrimaryHostPort
+- 断言　EXPECT_EQ(request.simMember_->simNativeMember_, 200u) | EXPECT_EQ(request.simTarget_, request.simMember_->simRoute_) | EXPECT_EQ(view.simDefaultVoice_, CARD_D.simSubscription_)
+- 边界　Host ELF 中的真实 Target 图和模拟外部端口；原生 HDI、真实 Modem 与产品四卡能力单独验收
+- 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) → [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimAssignmentService::FindEffectiveCallMessageBindings`](../../role_assignment/assignment_service.cpp)
 
 ### `ImsReplacement.AcceptedProviderCallFinishesBeforePublicationRevocation`
 
@@ -1715,6 +1770,94 @@
 - 断言　Failure stage, evidence reads, no device handoffs, graph release and seven count results
 - 边界　Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity
 - 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp)
+
+### `MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L8107) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Catalog Permutation And Unrelated Card Keep Accounts And Roles。同一四端点拓扑的三种目录顺序和两种发现顺序，角色确定后再插入无关卡
+- 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::SetDefaultVoiceSlotId → SimModule::SetPrimarySlotId → SimModule::StopAcceptingAndDrain
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；FakeRadioPlatformPort → SimRadioPlatformPort
+- 断言　EXPECT_EQ(base.simVoice_, SimSubscriptionId {93}) | EXPECT_TRUE(RunFourEndpointRoleScenario({3, 2, 1, 0}, {0, 1, 3}, std::nullopt) == base) | EXPECT_TRUE(withUnrelated == base)
+- 边界　真实 Modem/RIL 与产品目录生成
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimBindingIndex::PrepareBinding`](../../account/binding_index.cpp)
+
+### `MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L8178) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Configured Inactive Accounts Stay Queryable But Take No Roles。四个已配置账户中两个激活、两个未激活，随后重载新增一个未激活历史账户
+- 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::IsManagerSimActive → SimModule::SetManagerDefaultRole → SimModule::SetPrimarySlotId → SimModule::ReloadAccounts
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；FakeRadioPlatformPort → SimRadioPlatformPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+- 断言　EXPECT_FALSE(module->IsManagerSimActive(1)) | EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Voice, 3), CORE_SERVICE_SIM_CARD_IS_NOT_ACTIVE) | EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {57})
+- 边界　激活与去激活业务（P3.1）及真实 Provider 历史行
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimModule::IsManagerSimActive`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimLegacyFacade::SetManagerDefaultRole`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp)
+
+### `MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L8050) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Euicc Capable Endpoints Beyond Two Are Retained And Placeable。两个物理端点与四个 eUICC 端点使用稀疏槽 {0,2,3,5,6,9}，主机声明激活能力与启动占用
+- 生产路径　CreateCoreSimModule → SimModule::InitializeResources ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::EvaluateActivationCapacity → SimModule::ReadActivationCapacity
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；主机能力与启动占用以生产端口结构注入
+- 断言　EXPECT_EQ(descriptor->simKind_, SimEndpointKind::EuiccCapable) | EXPECT_EQ(module->EvaluateActivationCapacity(candidate).simReason_, SimActivationAdmissionReason::ADMITTED) | EXPECT_EQ(module->ReadAssignment().simDefaultVoice_, SimSubscriptionId {57})
+- 边界　eSIM Profile/Port 业务（P5.x）、eUICC 会话发布与真实设备能力上报
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimModule::InitializeResources`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimActivationCapacityAdmission::Evaluate`](../../device/resource/activation_capacity_admission.cpp)
+
+### `MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7874) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Four Endpoints Carry Four Concurrent Active Accounts And Roles。四个物理端点、稀疏 SIM ID 40/41/57/93，四张卡依次发现
+- 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::SetDefaultVoiceSlotId → SimModule::SetPrimarySlotId → SimModule::StopAcceptingAndDrain
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort / FakeAssignmentParameterPort → Assignment Store；FakeRadioPlatformPort → SimRadioPlatformPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+- 断言　EXPECT_EQ(binding->simSubscription_, SimSubscriptionId {id}) | EXPECT_EQ(voiceSimId, 93) | EXPECT_EQ(view.simLastPrimary_, SimSlotId {3})
+- 边界　真实 Modem/RIL、激活业务（P3.1）及产品四卡能力
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimAssignmentService::FindEffectiveCallMessageBindings`](../../role_assignment/assignment_service.cpp)
+
+### `MultiCardEvolution.HostActivationCapabilityIsAssembledFailClosed`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L8268) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Host Activation Capability Is Assembled Fail Closed。主机能力缺失、能力与启动占用齐备、缺少启动占用、能力与目录不一致四种装配
+- 生产路径　CreateCoreSimModule → SimModule::InitializeResources → SimActivationCapacityAdmission::RegisterCapability → SimActivationCapacityAdmission::AcceptInitialOccupancy ⇢ 后续输入/回执：SimModule::EvaluateActivationCapacity → SimModule::ReadActivationCapacity
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；主机能力与启动占用以生产端口结构注入
+- 断言　EXPECT_EQ(unknown.Module()->EvaluateActivationCapacity(physicalZero).simReason_, SimActivationAdmissionReason::CAPABILITY_UNKNOWN) | EXPECT_EQ(usage->simHeld_, 1u) | EXPECT_FALSE(withoutOccupancy.Module())
+- 边界　P3.1 激活命令执行、Card 激活运行时借用与真实设备占用上报
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimModule::InitializeResources`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimActivationCapacityAdmission::RegisterCapability`](../../device/resource/activation_capacity_admission.cpp)
+
+### `MultiCardEvolution.ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L8135) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Replacing One Of Four Cards Keeps Others And Rejects Stale Session。四张卡已发现，其中一张换卡，旧代次观察迟到，模块停止后再次观察
+- 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::FindBinding → SimModule::StopAcceptingAndDrain
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store
+- 断言　EXPECT_EQ(replaced->simSubscription_, SimSubscriptionId {77}) | EXPECT_FALSE(driver.Discover(2, 1, EvolutionIccid(2))) | EXPECT_TRUE(SameBinding(module->FindBinding({0}), before0))
+- 边界　真实卡热插拔时序与 RIL 事件
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp)
+
+### `MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7925) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Sparse Slots Are Legal By Catalog Membership Not Configured Count。五个连续端点与六个稀疏端点 {0,1,3,4,7,9}，配置数取小于、等于与大于端点数的值
+- 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::ObserveVerifiedCard → SimModule::SetManagerDefaultRole → SimLegacyFacade::SetManagerDefaultRole → SimModule::GetManagerDefaultRoleSimId
+- 替身　FakeDiscoveryAccountStore → SimAccountStore；FakeAssignmentRoleProviderPort → Assignment Store；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+- 断言　EXPECT_EQ(module->SetManagerDefaultRole(SimDefaultRole::Sms, highest), 0) | EXPECT_EQ(module->SetManagerDefaultRole(role, absent), TELEPHONY_ERR_SLOTID_INVALID) | EXPECT_EQ(smsSimId, ids[highest])
+- 边界　产品主机目录生成与真实 Provider；公开调用者可见性另由 real_sim_count 用例覆盖
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimLegacyFacade::SetManagerDefaultRole`](../../infrastructure/compatibility/api/legacy_primary_entry.cpp) → [`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp)
+
+### `MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards`
+
+[测试源码](../cases/target/infrastructure/sim_module_integration_test.cpp#L7999) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　多卡演进 / Three Phase Round Size Follows Modem Members Not Cards。四个已确认账户共享两个或三个 Modem 协议成员，Primary 切换在途时请求其他角色
+- 生产路径　CreateCoreSimModule ⇢ 后续输入/回执：SimModule::SetPrimarySlotId → SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain
+- 替身　FakeRadioPlatformPort → SimRadioPlatformPort；FakeLegacyPrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
+- 断言　EXPECT_EQ(commands.size(), 3u * modemStacks) | EXPECT_FALSE(module->AcceptRadioDeviceResult(stale)) | EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {3})
+- 边界　真实 Modem 三阶段协议与 RIL 时序
+- 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimModule::AcceptRadioDeviceResult`](../../infrastructure/assembly/sim_module_factory.cpp)
 
 ### `MultiSimBlackBoxE2ETestFixture.TwoCardDiscoveryAndRoleAssignment`
 
@@ -1916,7 +2059,7 @@
 
 ### `SimServiceSharedTestFixture.CallbackFrameRetainsModuleAndHostPortsThroughDrain`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L355) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L356) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　跨 SO 在途通知阻止排空并维持端口寿命。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::SetPrimarySlotId ⇢ SimModule::AcceptRadioDeviceResult ⇢ SimModule::StopAcceptingAndDrain
@@ -1927,7 +2070,7 @@
 
 ### `SimServiceSharedTestFixture.CompletesOriginalEfDuringDrainAndRejectsItInNextInstance`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L310) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L311) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　停止准入期间原 EF 收尾和跨实例隔离。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::StopAcceptingAndDrain ⇢ SimModule::AcceptIccidIoEvidence
@@ -1938,7 +2081,7 @@
 
 ### `SimServiceSharedTestFixture.FactoryIdentityAndPartiallyInitializedRelease`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L189) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L190) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　真实共享库工厂与半初始化释放。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule
@@ -1949,7 +2092,7 @@
 
 ### `SimServiceSharedTestFixture.ReconcilesOriginalDataWriteWhileStopped`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L417) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L418) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　Stop 后按原写入身份结清未知参数效果。双槽账户已绑定，宿主接纳 Data 参数后先返回未知效果
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::SetDefaultCellularDataSlotId ⇢ SimModule::ReconcileDataParameter
@@ -1960,7 +2103,7 @@
 
 ### `SimServiceSharedTestFixture.TwoCardDiscoveryAndRoleAssignment`
 
-[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L236) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
+[测试源码](../cases/target/shared/sim_service_shared_test.cpp#L237) · [`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) · object_graph_integration · sim_test_target_shared_host
 
 - 业务与输入　双 USIM EF 发现及角色分配。独立 Host SO 与宿主替身，双槽空启动
 - 生产路径　CreateSimServiceModule → CreateCoreSimModule ⇢ SimModule::ObserveCardApplication ⇢ SimModule::SetPrimarySlotId → SimAssignmentService::StartPrimarySwitch
