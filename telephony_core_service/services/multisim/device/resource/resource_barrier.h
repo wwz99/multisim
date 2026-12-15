@@ -592,7 +592,7 @@ private:
     /** Next fence unique within this instance; fence checks must also match the runtime epoch. */
     uint64_t simNextResourceFence_ {1};
     /** Authoritative resource records; new keys remain Checking until evidence arrives, never on timeout alone. */
-    std::map<SimResourceKey, SimResourceRecord> simResourceBarrier_;
+    std::map<SimResourceKey, SimResourceRecord> simRecordsByResource_;
     /** Declared units for each counted pool; registration closes once occupancy is accepted. */
     std::map<SimCapacityPoolKey, uint32_t> simCapacityUnitsByPool_;
     /** False until startup occupancy evidence is accepted; no pool admits before that. */

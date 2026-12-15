@@ -38,19 +38,20 @@ bool SameSession(const SimSessionRef &left, const SimSessionRef &right)
 
 std::optional<SimSessionRef> SimSessionRegistry::Current(SimCardApplicationTarget target) const
 {
-    const auto found = simSessionRegistry_.find({target.simSlot_, target.simApplicationKey_});
-    return found == simSessionRegistry_.end() ? std::nullopt : std::optional<SimSessionRef>(found->second.simSession_);
+    const auto found = simSessionsByApplication_.find({target.simSlot_, target.simApplicationKey_});
+    return found == simSessionsByApplication_.end() ? std::nullopt :
+                                                      std::optional<SimSessionRef>(found->second.simSession_);
 }
 
 std::optional<SimSessionRef> SimSessionRegistry::PhysicalSource(SimSlotId slot) const
 {
-    auto entry = simSessionRegistry_.lower_bound({slot, {}});
-    if (entry == simSessionRegistry_.end() || !(entry->first.simSlot_ == slot)) {
+    auto entry = simSessionsByApplication_.lower_bound({slot, {}});
+    if (entry == simSessionsByApplication_.end() || !(entry->first.simSlot_ == slot)) {
         return std::nullopt;
     }
     const auto source = entry->second.simSession_;
     ++entry;
-    if (entry != simSessionRegistry_.end() && entry->first.simSlot_ == slot) {
+    if (entry != simSessionsByApplication_.end() && entry->first.simSlot_ == slot) {
         return std::nullopt;
     }
     return source;
@@ -58,8 +59,8 @@ std::optional<SimSessionRef> SimSessionRegistry::PhysicalSource(SimSlotId slot) 
 
 bool SimSessionRegistry::HasVerifiedSession(SimSlotId slot) const
 {
-    const auto first = simSessionRegistry_.lower_bound({slot, {}});
-    return first != simSessionRegistry_.end() && first->first.simSlot_ == slot;
+    const auto first = simSessionsByApplication_.lower_bound({slot, {}});
+    return first != simSessionsByApplication_.end() && first->first.simSlot_ == slot;
 }
 
 bool SimSessionRegistry::StillCurrent(const SimSessionRef &session) const
@@ -88,16 +89,16 @@ bool SimSessionRegistry::PublishApplicationSession(const SimSessionRef &session)
 
 bool SimSessionRegistry::IdentityPublished(const SimSessionRef &session) const
 {
-    const auto found = simSessionRegistry_.find(
+    const auto found = simSessionsByApplication_.find(
         {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_});
-    return found != simSessionRegistry_.end() && found->second.simSession_ == session &&
+    return found != simSessionsByApplication_.end() && found->second.simSession_ == session &&
         found->second.simIdentityPublished_;
 }
 
 void SimSessionRegistry::WithdrawPublishedIdentity(const SimSessionRef &session)
 {
     if (StillCurrent(session)) {
-        simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
+        simSessionsByApplication_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
             .simIdentityPublished_ = false;
     }
 }
@@ -157,7 +158,7 @@ std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(Sim
     const auto internalLock = status.simState_ == SimPublicCardState::Locked ? SimCardLockState::Locked :
         status.simState_ == SimPublicCardState::NotReady ? SimCardLockState::NotReady : SimCardLockState::Unknown;
     auto *session = source ?
-        &simSessionRegistry_.at({source->simApplication_.simSlot_, source->simApplication_.simApplicationKey_}) :
+        &simSessionsByApplication_.at({source->simApplication_.simSlot_, source->simApplication_.simApplicationKey_}) :
         nullptr;
     simPhysicalCards_.insert_or_assign(slot, ObservedSlot {source, sequence, status});
     if (session) {
@@ -184,7 +185,7 @@ bool SimSessionRegistry::ObservePinLocked(const SimSessionRef &session)
     if (!StillCurrent(session)) {
         return false;
     }
-    simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
+    simSessionsByApplication_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
         .simLockState_ = SimCardLockState::Locked;
     return true;
 }
@@ -194,7 +195,8 @@ std::optional<bool> SimSessionRegistry::AcceptPinUnlock(const SimSessionRef &ses
     if (!StillCurrent(session)) {
         return std::nullopt;
     }
-    auto &state = simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
+    auto &state = simSessionsByApplication_
+                      .at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
                       .simLockState_;
     if (state != SimCardLockState::Locked) {
         return false;
@@ -215,7 +217,7 @@ std::optional<SimCardLockState> SimSessionRegistry::ReadLockState(const SimSessi
     if (!StillCurrent(session)) {
         return std::nullopt;
     }
-    return simSessionRegistry_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
+    return simSessionsByApplication_.at({session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_})
         .simLockState_;
 }
 
@@ -232,7 +234,7 @@ bool SimSessionRegistry::PublishSession(const SimSessionRef &session, bool ident
     const ApplicationKey key {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_};
     if (StillCurrent(session)) {
         if (identityPublished) {
-            simSessionRegistry_.at(key).simIdentityPublished_ = true;
+            simSessionsByApplication_.at(key).simIdentityPublished_ = true;
         }
         return true;
     }
@@ -240,7 +242,7 @@ bool SimSessionRegistry::PublishSession(const SimSessionRef &session, bool ident
     // operation; invalidation retains the generation map entry.
     const SessionEntry candidate {session, identityPublished};
     simGenerations_.try_emplace(key, 0);
-    simSessionRegistry_.insert_or_assign(key, candidate);
+    simSessionsByApplication_.insert_or_assign(key, candidate);
     simGenerations_.at(key) = session.simSessionGeneration_;
     return true;
 }
@@ -248,7 +250,8 @@ bool SimSessionRegistry::PublishSession(const SimSessionRef &session, bool ident
 void SimSessionRegistry::InvalidateForVerifiedReplacement(const SimSessionRef &oldSession)
 {
     if (StillCurrent(oldSession)) {
-        simSessionRegistry_.erase({oldSession.simApplication_.simSlot_, oldSession.simApplication_.simApplicationKey_});
+        simSessionsByApplication_.erase(
+            {oldSession.simApplication_.simSlot_, oldSession.simApplication_.simApplicationKey_});
     }
 }
 

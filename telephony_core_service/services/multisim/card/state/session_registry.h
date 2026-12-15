@@ -305,7 +305,7 @@ private:
     };
     /** @brief Publishes a session and sets its identity marker atomically in this registry. */
     bool PublishSession(const SimSessionRef &session, bool identityPublished);
-    std::map<ApplicationKey, SessionEntry> simSessionRegistry_;
+    std::map<ApplicationKey, SessionEntry> simSessionsByApplication_;
     struct ObservedSlot {
         /** Current session source, if the physical observation is session-bound. */
         std::optional<SimSessionRef> simSource_;

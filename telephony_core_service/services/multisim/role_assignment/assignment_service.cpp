@@ -81,7 +81,7 @@ SimAssignmentService::SimAssignmentService(const SimSlotCatalog &catalog, SimAss
       simStorePort_(store),
       simRadioPort_(radio),
       simOutputPort_(output),
-      simTopologyService_(topology),
+      simPrimaryTopologyPort_(topology),
       simCompletionPort_(completion)
 {}
 
@@ -264,11 +264,11 @@ SimAssignmentService::ScheduledRetryStopResult SimAssignmentService::StopAccepti
                 ++pending;
                 continue;
             }
-            simAssignmentService_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
+            simAssignmentAggregate_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
                 pending->second.simStep_.simRequest_.simValue_, SimTransitionPhase::Reconciling,
                 SimTransitionPhase::Failed);
             simRuntimeOperationStore_.MarkTerminal(pending->second.simStep_.simRequest_, SimTerminalState::Failed);
-            simAssignmentService_.ReleaseRoleWriteSet(pending->second.simStep_.simRequest_.simValue_,
+            simAssignmentAggregate_.ReleaseRoleWriteSet(pending->second.simStep_.simRequest_.simValue_,
                 kPrimaryRoleWriteSet);
             simRuntimeOperationStore_.RetireAfterEvidenceRetention(pending->second.simStep_.simRequest_);
             pending = simPendingPrimarySwitches_.erase(pending);
@@ -382,7 +382,7 @@ SimRequestId SimAssignmentService::StartPrimarySwitch(const SimSwitchPrimaryComm
         fail();
         return request;
     }
-    if (simAssignmentService_.AdmitTransitionWithRoleWriteSet(*context.simTarget_, request.simValue_,
+    if (simAssignmentAggregate_.AdmitTransitionWithRoleWriteSet(*context.simTarget_, request.simValue_,
             kPrimaryRoleWriteSet) != SimTransitionAdmission::Admitted) {
         fail();
         return request;
@@ -395,7 +395,7 @@ SimRequestId SimAssignmentService::StartPrimarySwitch(const SimSwitchPrimaryComm
 bool SimAssignmentService::ReadInitialPrimarySwitchTarget(SimPrimarySwitchStartContext &context)
 {
     const auto *target = simSlotCatalog_.Find(context.simCommand_.simTarget_.simSlot_);
-    const auto facts = simTopologyService_.ReadPrimaryTarget(context.simCommand_.simTarget_.simSlot_);
+    const auto facts = simPrimaryTopologyPort_.ReadPrimaryTarget(context.simCommand_.simTarget_.simSlot_);
     const bool expectedBindingUnchanged = facts && context.simCommand_.simExpectedBinding_ &&
         context.simCommand_.simExpectedBinding_->simSubscription_ == facts->simBinding_.simSubscription_ &&
         context.simCommand_.simExpectedBinding_->simSlot_ == facts->simBinding_.simSlot_ &&
@@ -423,7 +423,7 @@ bool SimAssignmentService::ReadCurrentPrimarySwitchObservation(SimPrimarySwitchS
     if (!observation || simIsStopping_) {
         return false;
     }
-    const auto refreshedFacts = simTopologyService_.ReadPrimaryTarget(context.simCommand_.simTarget_.simSlot_);
+    const auto refreshedFacts = simPrimaryTopologyPort_.ReadPrimaryTarget(context.simCommand_.simTarget_.simSlot_);
     const auto &facts = *context.simFacts_;
     if (!refreshedFacts || !(refreshedFacts->simBinding_.simSubscription_ == facts.simBinding_.simSubscription_) ||
         !(refreshedFacts->simBinding_.simSlot_ == facts.simBinding_.simSlot_) ||
@@ -502,14 +502,14 @@ void SimAssignmentService::ExecuteDedicatedPrimarySwitch(SimPrimarySwitchStartCo
     const SimStepRef sentStep {context.simRequest_, step.simStep_ + 1, step.simAttempt_};
     if (!simRuntimeOperationStore_.AdvanceStep(step, sentStep.simStep_, sentStep.simAttempt_, std::nullopt) ||
         !simRuntimeOperationStore_.RecordRadioStep(sentStep) ||
-        !simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+        !simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
             context.simRequest_.simValue_, SimTransitionPhase::Admitted, SimTransitionPhase::DevicePending)) {
         CompleteOnce(context.simRequest_, context.simCommand_.simCompletion_, -1, SimTerminalState::Failed,
             simPrimarySwitchScope_ != SimPrimarySwitchScope::ExistingBranches ? &guard : nullptr);
         if (simPrimarySwitchScope_ != SimPrimarySwitchScope::ExistingBranches) {
             simRuntimeOperationStore_.RetireAfterEvidenceRetention(context.simRequest_);
         }
-        simAssignmentService_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
+        simAssignmentAggregate_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
         return;
     }
     PendingPrimarySwitch pending {sentStep, *context.simFacts_, *context.simTarget_, context.simFacts_->simIccid_,
@@ -544,7 +544,7 @@ std::optional<bool> SimAssignmentService::WritePrimaryPreferenceBeforeDedicatedS
         if (simPrimaryPreferenceResult.simCallFinished_) {
             return simPrimaryPreferenceResult.simParameterResult_ == 0;
         }
-        simAssignmentService_.AcceptTransitionPhase(
+        simAssignmentAggregate_.AcceptTransitionPhase(
             *simPrimarySwitchContext.simTarget_->simRadioDomain_, simPrimarySwitchContext.simRequest_.simValue_,
             SimTransitionPhase::Admitted, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(
@@ -561,19 +561,19 @@ std::optional<bool> SimAssignmentService::WritePrimaryPreferenceBeforeDedicatedS
         simPrimaryProjectionReceipt_->simWrites_[static_cast<size_t>(SimTrackedParameterKey::Preference)];
     if (!simPrimaryPreferenceWriteEvidence) {
         simPrimaryProjectionReceipt_.reset();
-        simAssignmentService_.AcceptTransitionPhase(
+        simAssignmentAggregate_.AcceptTransitionPhase(
             *simPrimarySwitchContext.simTarget_->simRadioDomain_, simPrimarySwitchContext.simRequest_.simValue_,
             SimTransitionPhase::Admitted, SimTransitionPhase::Failed);
         CompleteOnce(simPrimarySwitchContext.simRequest_, simPrimarySwitchContext.simCommand_.simCompletion_, -1,
             SimTerminalState::Failed, &simPrimaryCommitGuard);
-        simAssignmentService_.ReleaseRoleWriteSet(
+        simAssignmentAggregate_.ReleaseRoleWriteSet(
             simPrimarySwitchContext.simRequest_.simValue_, kPrimaryRoleWriteSet);
         simRuntimeOperationStore_.RetireAfterEvidenceRetention(simPrimarySwitchContext.simRequest_, true);
         return std::nullopt;
     }
     if (!simTrackedPreferenceWriteReturned ||
         !IsTrackedParameterEffectSettled(simPrimaryPreferenceWriteEvidence->simOutcome_)) {
-        simAssignmentService_.AcceptTransitionPhase(
+        simAssignmentAggregate_.AcceptTransitionPhase(
             *simPrimarySwitchContext.simTarget_->simRadioDomain_, simPrimarySwitchContext.simRequest_.simValue_,
             SimTransitionPhase::Admitted, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(
@@ -613,7 +613,7 @@ void SimAssignmentService::SubmitDedicatedPrimarySwitch(const SimPrimarySwitchSt
         operation->simWait_ == SimWaitState::TimedOut;
     if (handoff != SimRadioSubmitDisposition::ConfirmedNotSent || !preferenceSettled || (!waiting && !timedOut)) {
         if (waiting) {
-            simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+            simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
                 context.simRequest_.simValue_, SimTransitionPhase::DevicePending,
                 SimTransitionPhase::NeedsReconciliation);
             simRuntimeOperationStore_.MarkTerminal(context.simRequest_, SimTerminalState::NeedsReconciliation);
@@ -621,8 +621,8 @@ void SimAssignmentService::SubmitDedicatedPrimarySwitch(const SimPrimarySwitchSt
         return;
     }
     if (waiting) {
-        simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
-            SimTransitionPhase::DevicePending, SimTransitionPhase::Failed);
+        simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+            context.simRequest_.simValue_, SimTransitionPhase::DevicePending, SimTransitionPhase::Failed);
         simRuntimeOperationStore_.AcceptResult(sentStep, SimEffectKnowledge::NotSent);
         simRuntimeOperationStore_.EndWait(context.simRequest_, SimWaitState::Delivered);
         simRuntimeOperationStore_.MarkTerminal(context.simRequest_, SimTerminalState::Failed);
@@ -641,11 +641,11 @@ void SimAssignmentService::ExecuteThreePhasePrimarySwitch(SimPrimarySwitchStartC
 {
     const auto oldParameters = ReadThreePhaseOldParameters(guard);
     if (!oldParameters || !oldParameters->simConfirmed_ || simIsStopping_ ||
-        !simTopologyService_.WithCurrentPrimaryTarget(*context.simFacts_, [] {})) {
-        simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
-            SimTransitionPhase::Admitted, SimTransitionPhase::Failed);
+        !simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*context.simFacts_, [] {})) {
+        simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+            context.simRequest_.simValue_, SimTransitionPhase::Admitted, SimTransitionPhase::Failed);
         CompleteOnce(context.simRequest_, context.simCommand_.simCompletion_, -1, SimTerminalState::Failed, &guard);
-        simAssignmentService_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
+        simAssignmentAggregate_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
         simRuntimeOperationStore_.RetireAfterEvidenceRetention(context.simRequest_, true);
         return;
     }
@@ -653,19 +653,19 @@ void SimAssignmentService::ExecuteThreePhasePrimarySwitch(SimPrimarySwitchStartC
     if (!PrepareThreePhaseParameters(context, step, *oldParameters, guard)) {
         return;
     }
-    simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
+    simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
         SimTransitionPhase::Admitted, SimTransitionPhase::ParametersWritten);
     const SimStepRef sentStep {context.simRequest_, step.simStep_ + 1, step.simAttempt_};
     if (!simRuntimeOperationStore_.AdvanceStep(step, sentStep.simStep_, sentStep.simAttempt_, std::nullopt) ||
         !simRuntimeOperationStore_.RecordRadioStep(sentStep) ||
-        !simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+        !simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
             context.simRequest_.simValue_, SimTransitionPhase::ParametersWritten, SimTransitionPhase::DevicePending)) {
         CompleteOnce(context.simRequest_, context.simCommand_.simCompletion_, -1, SimTerminalState::Failed,
             simPrimarySwitchScope_ != SimPrimarySwitchScope::ExistingBranches ? &guard : nullptr);
         if (simPrimarySwitchScope_ != SimPrimarySwitchScope::ExistingBranches) {
             simRuntimeOperationStore_.RetireAfterEvidenceRetention(context.simRequest_);
         }
-        simAssignmentService_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
+        simAssignmentAggregate_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
         return;
     }
     PendingPrimarySwitch pending {sentStep, *context.simFacts_, *context.simTarget_, context.simFacts_->simIccid_,
@@ -720,12 +720,12 @@ bool SimAssignmentService::PrepareThreePhaseParameters(SimPrimarySwitchStartCont
     const auto primary = simStorePort_.WritePrimaryParameters(context.simTarget_->simSlot_,
         context.simFacts_->simIccid_);
     if (!preference.simCallFinished_ || !primary.simCallFinished_) {
-        simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
-            SimTransitionPhase::Admitted, SimTransitionPhase::Reconciling);
+        simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+            context.simRequest_.simValue_, SimTransitionPhase::Admitted, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(context.simRequest_, SimTerminalState::NeedsReconciliation);
         return false;
     }
-    simAssignmentService_.AcceptPrimaryParameterProjection(context.simTarget_->simSlot_);
+    simAssignmentAggregate_.AcceptPrimaryParameterProjection(context.simTarget_->simSlot_);
     return true;
 }
 
@@ -733,8 +733,8 @@ bool SimAssignmentService::PrepareThreePhaseParameters(SimPrimarySwitchStartCont
 void SimAssignmentService::ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwitchStartContext &context)
 {
     const auto retainUnknownEffect = [&](SimTransitionPhase expected) {
-        simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
-            expected, SimTransitionPhase::Reconciling);
+        simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_,
+            context.simRequest_.simValue_, expected, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(context.simRequest_, SimTerminalState::NeedsReconciliation);
     };
     const auto preference = simStorePort_.WriteUserPrimaryPreference(context.simCommand_.simUserSet_);
@@ -748,8 +748,8 @@ void SimAssignmentService::ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwi
         retainUnknownEffect(SimTransitionPhase::Admitted);
         return;
     }
-    simAssignmentService_.AcceptPrimaryParameterProjection(context.simTarget_->simSlot_);
-    simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
+    simAssignmentAggregate_.AcceptPrimaryParameterProjection(context.simTarget_->simSlot_);
+    simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
         SimTransitionPhase::Admitted, SimTransitionPhase::ParametersWritten);
     simOutputPort_.PublishMainCardChanged(context.simTarget_->simSlot_);
     const auto data = simStorePort_.WriteDefaultData(context.simTarget_->simSlot_);
@@ -757,14 +757,14 @@ void SimAssignmentService::ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwi
         retainUnknownEffect(SimTransitionPhase::ParametersWritten);
         return;
     }
-    simAssignmentService_.AcceptDataParameterProjection(context.simTarget_->simSlot_,
+    simAssignmentAggregate_.AcceptDataParameterProjection(context.simTarget_->simSlot_,
         context.simFacts_->simBinding_.simSubscription_);
     simOutputPort_.PublishDefaultDataChanged(context.simTarget_->simSlot_,
         context.simFacts_->simBinding_.simSubscription_);
-    simAssignmentService_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
+    simAssignmentAggregate_.AcceptTransitionPhase(*context.simTarget_->simRadioDomain_, context.simRequest_.simValue_,
         SimTransitionPhase::ParametersWritten, SimTransitionPhase::Completed);
     CompleteOnce(context.simRequest_, context.simCommand_.simCompletion_, 0, SimTerminalState::Succeeded);
-    simAssignmentService_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(context.simRequest_.simValue_, kPrimaryRoleWriteSet);
 }
 
 namespace {
@@ -847,13 +847,13 @@ bool SimAssignmentService::WriteTrackedParameter(SimTrackedParameterKey key, Sim
         }
     };
     if (restore) {
-        if (simAssignmentService_.OwnsRoleWriteSet(step.simRequest_.simValue_, kPrimaryRoleWriteSet)) {
+        if (simAssignmentAggregate_.OwnsRoleWriteSet(step.simRequest_.simValue_, kPrimaryRoleWriteSet)) {
             registerWrite();
         }
     } else if (facts && key == SimTrackedParameterKey::DefaultData && ingress == SimRoleIngress::CORE_MANAGER) {
-        simTopologyService_.WithCurrentDefaultDataTarget(*facts, registerWrite);
+        simPrimaryTopologyPort_.WithCurrentDefaultDataTarget(*facts, registerWrite);
     } else if (facts) {
-        simTopologyService_.WithCurrentPrimaryTarget(*facts, registerWrite);
+        simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, registerWrite);
     } else if (unboundDataSlot && key == SimTrackedParameterKey::DefaultData &&
         ingress == SimRoleIngress::CORE_MANAGER) {
         registerWrite();
@@ -919,7 +919,7 @@ void SimAssignmentService::AcceptRestoredPrimaryProjection(const SimPrimaryParam
 {
     for (const auto &slot : simSlotCatalog_.Slots()) {
         if (std::to_string(slot.simSlot_.simLegacySlotId_) == old.simSlotText_) {
-            simAssignmentService_.AcceptPrimaryParameterProjection(slot.simSlot_);
+            simAssignmentAggregate_.AcceptPrimaryParameterProjection(slot.simSlot_);
             return;
         }
     }
@@ -944,8 +944,8 @@ bool SimAssignmentService::PrepareTrackedProtocolParameters(SimStepRef &step, co
     };
     const bool ready = (!preference || write(SimTrackedParameterKey::Preference)) &&
         write(SimTrackedParameterKey::PrimarySlot) && write(SimTrackedParameterKey::PrimaryIccid) &&
-        !simIsStopping_ && simTopologyService_.WithCurrentPrimaryTarget(facts, [&] {
-            simAssignmentService_.AcceptPrimaryParameterProjection(facts.simBinding_.simSlot_);
+        !simIsStopping_ && simPrimaryTopologyPort_.WithCurrentPrimaryTarget(facts, [&] {
+            simAssignmentAggregate_.AcceptPrimaryParameterProjection(facts.simBinding_.simSlot_);
         });
     if (ready) {
         simPrimaryProjectionReceipt_.reset();
@@ -972,16 +972,17 @@ void SimAssignmentService::FailProtocolPreparation(SimRequestId request, const S
     SimTransitionPhase phase, const SimCompletionPlan &completion, std::unique_lock<std::recursive_mutex> &guard)
 {
     if (simPrimaryProjectionReceipt_) {
-        simAssignmentService_.AcceptTransitionPhase(domain, request.simValue_, phase, SimTransitionPhase::Reconciling);
-        const auto simOutstanding_ = simPrimaryProjectionReceipt_->simOutstanding_;
+        simAssignmentAggregate_.AcceptTransitionPhase(domain, request.simValue_, phase,
+            SimTransitionPhase::Reconciling);
+        const auto outstanding = simPrimaryProjectionReceipt_->simOutstanding_;
         simPrimaryProjectionReceipt_->simOutstanding_ = SimPrimaryProjectionStage::Completion;
         CompleteOnce(request, completion, 83886087, SimTerminalState::NeedsReconciliation, &guard);
-        simPrimaryProjectionReceipt_->simOutstanding_ = simOutstanding_;
+        simPrimaryProjectionReceipt_->simOutstanding_ = outstanding;
         return;
     }
-    simAssignmentService_.AcceptTransitionPhase(domain, request.simValue_, phase, SimTransitionPhase::Failed);
+    simAssignmentAggregate_.AcceptTransitionPhase(domain, request.simValue_, phase, SimTransitionPhase::Failed);
     CompleteOnce(request, completion, 83886087, SimTerminalState::Failed, &guard);
-    simAssignmentService_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request, true);
 }
 
@@ -1007,7 +1008,7 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
         return returned && (!prewritten || (original && IsTrackedParameterEffectSettled(original->simOutcome_)));
     };
     const auto publish = [&](SimPrimaryProjectionStage stage, const auto &commit, const auto &notify) {
-        if (!simTopologyService_.WithCurrentPrimaryTarget(facts, [&] {
+        if (!simPrimaryTopologyPort_.WithCurrentPrimaryTarget(facts, [&] {
             commit();
             receipt.simOutstanding_ = stage;
         })) {
@@ -1028,10 +1029,10 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
             SimPrimaryProjectionStage::MainNotification,
             [&] {
                 mainAdmitted = true;
-                simAssignmentService_.AcceptPrimaryParameterProjection(target.simSlot_);
-                announcePrimary = simAssignmentService_.ClaimPrimaryAnnouncement(target.simSlot_,
+                simAssignmentAggregate_.AcceptPrimaryParameterProjection(target.simSlot_);
+                announcePrimary = simAssignmentAggregate_.ClaimPrimaryAnnouncement(target.simSlot_,
                     facts.simBinding_.simSubscription_);
-                simAssignmentService_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_, phase,
+                simAssignmentAggregate_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_, phase,
                     SimTransitionPhase::ParametersWritten);
                 phase = SimTransitionPhase::ParametersWritten;
             },
@@ -1044,7 +1045,7 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
         publish(
             SimPrimaryProjectionStage::DataNotification,
             [&] {
-                simAssignmentService_.AcceptDataParameterProjection(target.simSlot_,
+                simAssignmentAggregate_.AcceptDataParameterProjection(target.simSlot_,
                     facts.simBinding_.simSubscription_);
             },
             [&] {
@@ -1065,7 +1066,7 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
     }
     receipt.simBusinessSucceeded_ = success;
     const auto unsettled = FirstUnresolved(receipt);
-    simAssignmentService_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_, phase, unsettled ?
+    simAssignmentAggregate_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_, phase, unsettled ?
         SimTransitionPhase::Reconciling : (success ? SimTransitionPhase::Completed : SimTransitionPhase::Failed));
     const auto terminal = unsettled ? SimTerminalState::NeedsReconciliation :
         (success ? SimTerminalState::Succeeded : SimTerminalState::Failed);
@@ -1100,7 +1101,7 @@ void SimAssignmentService::RunTrackedPrimaryParameters(SimStepRef step, SimTrans
         receipt.simOutstanding_ = *unsettled;
         return;
     }
-    simAssignmentService_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request, completedRadio);
     simPrimaryProjectionReceipt_.reset();
 }
@@ -1195,12 +1196,12 @@ bool SimAssignmentService::ReconcileTrackedParameter(const SimTrackedParameterOp
     const auto request = simPrimaryProjectionReceipt_->simRequest_;
     if (simPrimaryProjectionReceipt_->simWriteSet_ == kPrimaryRoleWriteSet) {
         const auto *target = simSlotCatalog_.Find(simPrimaryProjectionReceipt_->simBinding_->simSlot_);
-        simAssignmentService_.AcceptTransitionPhase(*target->simRadioDomain_, request.simValue_,
+        simAssignmentAggregate_.AcceptTransitionPhase(*target->simRadioDomain_, request.simValue_,
             SimTransitionPhase::Reconciling,
             simPrimaryProjectionReceipt_->simBusinessSucceeded_ ? SimTransitionPhase::Completed :
                 SimTransitionPhase::Failed);
     }
-    simAssignmentService_.ReleaseRoleWriteSet(request.simValue_, simPrimaryProjectionReceipt_->simWriteSet_);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, simPrimaryProjectionReceipt_->simWriteSet_);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
     simPrimaryProjectionReceipt_.reset();
     return true;
@@ -1213,17 +1214,17 @@ SimAssignmentView SimAssignmentService::ReadLegacyAssignment() const
     SimAssignmentView view {};
     const auto &slots = simSlotCatalog_.Slots();
     for (const auto &slot : slots) {
-        if (slot.simRadioDomain_ && simAssignmentService_.IsSwitchInProgress(*slot.simRadioDomain_)) {
+        if (slot.simRadioDomain_ && simAssignmentAggregate_.IsSwitchInProgress(*slot.simRadioDomain_)) {
             view.simPrimarySwitchInProgress_ = true;
         }
     }
-    view.simLastPrimary_ = simAssignmentService_.ReadLastPrimary();
-    view.simLastData_ = simAssignmentService_.ReadLastData();
-    if (const auto data = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Data)) {
+    view.simLastPrimary_ = simAssignmentAggregate_.ReadLastPrimary();
+    view.simLastData_ = simAssignmentAggregate_.ReadLastData();
+    if (const auto data = simAssignmentAggregate_.ReadRoleSelection(SimDefaultRole::Data)) {
         view.simDefaultData_ = data->simEffective_;
     }
-    const auto voice = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Voice);
-    const auto sms = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Sms);
+    const auto voice = simAssignmentAggregate_.ReadRoleSelection(SimDefaultRole::Voice);
+    const auto sms = simAssignmentAggregate_.ReadRoleSelection(SimDefaultRole::Sms);
     if (voice) {
         view.simVoicePreference_ = voice->simPreference_;
     }
@@ -1243,7 +1244,7 @@ SimAssignmentView SimAssignmentService::ReadLegacyAssignment() const
         view.simDefaultVoice_ = view.simVoicePreference_;
         view.simDefaultSms_ = view.simSmsPreference_;
     }
-    view.simAssignmentRevision_ = simAssignmentService_.Revision();
+    view.simAssignmentRevision_ = simAssignmentAggregate_.Revision();
     return view;
 }
 
@@ -1254,7 +1255,7 @@ std::array<std::optional<SimBindingRef>, 2> SimAssignmentService::FindEffectiveC
     std::optional<SimBindingRef> voiceBinding;
     std::optional<SimBindingRef> smsBinding;
     for (const auto &slot : simSlotCatalog_.Slots()) {
-        const auto target = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);
+        const auto target = simPrimaryTopologyPort_.ReadPrimaryTarget(slot.simSlot_);
         if (!target || !target->simActive_) {
             continue;
         }
@@ -1277,11 +1278,12 @@ void SimAssignmentService::InitializeManagerRoleProjection(
 {
     // Factory startup runs before publication, so external parameter reads need no commit lock.
     const auto slot = simStorePort_.ReadDefaultDataSlot();
-    const auto data = simTopologyService_.ReadPrimaryTarget(slot);
-    simAssignmentService_.AcceptDataParameterProjection(slot,
+    const auto data = simPrimaryTopologyPort_.ReadPrimaryTarget(slot);
+    simAssignmentAggregate_.AcceptDataParameterProjection(slot,
         data ? std::make_optional(data->simBinding_.simSubscription_) : std::nullopt);
-    simAssignmentService_.AcceptRoleSelection({SimDefaultRole::Voice, voice, voice}, simAssignmentService_.Revision());
-    simAssignmentService_.AcceptRoleSelection({SimDefaultRole::Sms, sms, sms}, simAssignmentService_.Revision());
+    simAssignmentAggregate_.AcceptRoleSelection({SimDefaultRole::Voice, voice, voice},
+        simAssignmentAggregate_.Revision());
+    simAssignmentAggregate_.AcceptRoleSelection({SimDefaultRole::Sms, sms, sms}, simAssignmentAggregate_.Revision());
     simHasManagerRoleProjection_ = true;
 }
 
@@ -1289,10 +1291,10 @@ SimSlotId SimAssignmentService::ReadManagerRoleSlot(SimDefaultRole role) const
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     if (role == SimDefaultRole::Data) {
-        return simAssignmentService_.ReadLastData().value_or(SimSlotId {0});
+        return simAssignmentAggregate_.ReadLastData().value_or(SimSlotId {0});
     }
-    const auto voice = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Voice);
-    const auto sms = simAssignmentService_.ReadRoleSelection(SimDefaultRole::Sms);
+    const auto voice = simAssignmentAggregate_.ReadRoleSelection(SimDefaultRole::Voice);
+    const auto sms = simAssignmentAggregate_.ReadRoleSelection(SimDefaultRole::Sms);
     const auto [voiceBinding, smsBinding] =
         FindEffectiveCallMessageBindings(voice ? voice->simPreference_ : std::nullopt,
             sms ? sms->simPreference_ : std::nullopt);
@@ -1313,18 +1315,18 @@ int32_t SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command)
         return -1;
     }
     const uint64_t ownerToken = ~uint64_t {0} - simNextAssignmentConflictToken_++;
-    if (!simAssignmentService_.AdmitRoleWriteSet(ownerToken, members)) {
+    if (!simAssignmentAggregate_.AdmitRoleWriteSet(ownerToken, members)) {
         return -1;
     }
     guard.unlock();
     const auto result = simStorePort_.WriteDefaultRole(command);
     guard.lock();
     if (result.simCallFinished_ && result.simWriteConfirmed_ && result.simLegacyResult_ == 0) {
-        simAssignmentService_.AcceptRoleSelection(
-            {command.simRole_, command.simSubscription_, command.simSubscription_}, simAssignmentService_.Revision());
+        simAssignmentAggregate_.AcceptRoleSelection(
+            {command.simRole_, command.simSubscription_, command.simSubscription_}, simAssignmentAggregate_.Revision());
     }
     if (result.simCallFinished_) {
-        simAssignmentService_.ReleaseRoleWriteSet(ownerToken, members);
+        simAssignmentAggregate_.ReleaseRoleWriteSet(ownerToken, members);
     }
     return result.simLegacyResult_;
 }
@@ -1345,14 +1347,14 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
             SimResolvedTarget {SimSlotTarget {slot}},
         completion, std::nullopt);
     auto step = SimStepRef {request, 0, 0};
-    const auto facts = binding ? simTopologyService_.ReadPrimaryTarget(slot) : std::nullopt;
+    const auto facts = binding ? simPrimaryTopologyPort_.ReadPrimaryTarget(slot) : std::nullopt;
     const bool validTarget = command.simRole_ == SimDefaultRole::Data && (binding ?
         facts && command.simSubscription_ == binding->simSubscription_ && slot == binding->simSlot_ &&
             facts->simBinding_.simSubscription_ == binding->simSubscription_ &&
             facts->simBinding_.simBindingRevision_ == binding->simBindingRevision_ :
         ingress == SimRoleIngress::CORE_MANAGER && !command.simSubscription_ && simSlotCatalog_.Find(slot));
     if (simIsStopping_ || !simStorePort_.SupportsTrackedParameterEvidence() || !validTarget ||
-        !simAssignmentService_.AdmitRoleWriteSet(request.simValue_, kDefaultDataWriteSet)) {
+        !simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, kDefaultDataWriteSet)) {
         CompleteOnce(request, completion, -1, SimTerminalState::Failed, &guard);
         simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
         return;
@@ -1365,15 +1367,15 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
         false, guard, nullptr, false, ingress, binding ? std::nullopt : std::make_optional(slot));
     const auto unsettled = FirstUnresolved(receipt);
     const auto accept = [&] {
-        simAssignmentService_.AcceptDataParameterProjection(slot, command.simSubscription_);
+        simAssignmentAggregate_.AcceptDataParameterProjection(slot, command.simSubscription_);
         receipt.simOutstanding_ = SimPrimaryProjectionStage::DataNotification;
     };
     // A completed Legacy parameter error still updates the visible slot; pending effects stay with their request.
     bool success = returned;
     if (returned && facts) {
         success = ingress == SimRoleIngress::CORE_MANAGER ?
-            simTopologyService_.WithCurrentDefaultDataTarget(*facts, accept) :
-            simTopologyService_.WithCurrentPrimaryTarget(*facts, accept);
+            simPrimaryTopologyPort_.WithCurrentDefaultDataTarget(*facts, accept) :
+            simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, accept);
     } else if (returned) {
         accept();
     }
@@ -1396,7 +1398,7 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
         receipt.simOutstanding_ = *unsettled;
         return;
     }
-    simAssignmentService_.ReleaseRoleWriteSet(request.simValue_, kDefaultDataWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kDefaultDataWriteSet);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
     simPrimaryProjectionReceipt_.reset();
 }
@@ -1420,7 +1422,7 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
     const uint32_t members = simHasIndependentRoleTransactions_ ?
         (role == SimDefaultRole::Voice ? kVoiceParameters : kSmsParameters) : kVoiceParameters | kSmsParameters;
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
-    const auto facts = binding ? simTopologyService_.ReadPrimaryTarget(binding->simSlot_) : std::nullopt;
+    const auto facts = binding ? simPrimaryTopologyPort_.ReadPrimaryTarget(binding->simSlot_) : std::nullopt;
     const auto request = simRuntimeOperationStore_.Begin(command.simSubscription_ ?
             SimResolvedTarget {SimSubscriptionTarget {*command.simSubscription_}} :
             SimResolvedTarget {SimSlotTarget {command.simLegacySlot_}},
@@ -1449,17 +1451,17 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
         return;
     }
     const auto admit = [&] {
-        if (!simAssignmentService_.AdmitRoleWriteSet(request.simValue_, members)) {
+        if (!simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, members)) {
             return;
         }
         if (!simRuntimeOperationStore_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
-            simAssignmentService_.ReleaseRoleWriteSet(request.simValue_, members);
+            simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, members);
             return;
         }
         receipt.emplace(RoleProviderReceipt {{{{request, 1, 0}, role, command.simSubscription_}, {}}, members});
     };
     if (facts) {
-        (void)simTopologyService_.WithCurrentPrimaryTarget(*facts, admit);
+        (void)simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, admit);
     } else {
         admit();
     }
@@ -1478,16 +1480,16 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
         simAccountRoleProtocol_.ProtectProviderRole(role, outcome.simPosition_);
     }
     if (outcome.simCallFinished_ && outcome.simResult_ != -1 && outcome.simEffect_ == SimRoleProviderEffect::Applied) {
-        const auto previous = simAssignmentService_.ReadRoleSelection(role);
+        const auto previous = simAssignmentAggregate_.ReadRoleSelection(role);
         const auto announced = ingress == SimRoleIngress::CORE_MANAGER ? simAnnouncedRoleSubscriptions_[index] :
             (previous ? previous->simPreference_ : std::nullopt);
         const bool announce = !(announced == command.simSubscription_);
         const auto commit = [&] {
-            simAssignmentService_.AcceptRoleSelection({role, command.simSubscription_, command.simSubscription_},
-                simAssignmentService_.Revision());
+            simAssignmentAggregate_.AcceptRoleSelection({role, command.simSubscription_, command.simSubscription_},
+                simAssignmentAggregate_.Revision());
             simAccountRoleProtocol_.NoteLocalRoleMutation(role, command.simSubscription_, outcome.simPosition_);
         };
-        const bool accepted = facts ? simTopologyService_.WithCurrentPrimaryTarget(*facts, commit) :
+        const bool accepted = facts ? simPrimaryTopologyPort_.WithCurrentPrimaryTarget(*facts, commit) :
             (commit(), true);
         result = accepted ? SimLegacyRoleResult::Success : SimLegacyRoleResult::Failed;
         if (accepted && announce) {
@@ -1504,7 +1506,7 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
     const bool unresolved = !outcome.Settled();
     finish(result, unresolved);
     if (!unresolved) {
-        simAssignmentService_.ReleaseRoleWriteSet(request.simValue_, members);
+        simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, members);
         receipt.reset();
     }
 }
@@ -1547,7 +1549,7 @@ bool SimAssignmentService::ReconcileRoleProvider(const SimRoleProviderOperation 
         evidence->simOutcome_.simEffect_ == SimRoleProviderEffect::Partial) {
         simAccountRoleProtocol_.ProtectProviderRole(operation.simRole_, evidence->simOutcome_.simPosition_);
     }
-    simAssignmentService_.ReleaseRoleWriteSet(operation.simOriginal_.simRequest_.simValue_, receipt->simWriteSet_);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(operation.simOriginal_.simRequest_.simValue_, receipt->simWriteSet_);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(operation.simOriginal_.simRequest_);
     receipt.reset();
     return true;
@@ -1561,7 +1563,7 @@ void SimAssignmentService::AcceptRadioStep(const SimRadioSwitchResult &result)
         return;
     }
     const auto operation = simRuntimeOperationStore_.Read(result.simStep_.simRequest_);
-    if (!simAssignmentService_.OwnsRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet) ||
+    if (!simAssignmentAggregate_.OwnsRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet) ||
         !operation || !(pending->second.simStep_ == result.simStep_) ||
         !operation->simContext_.simDeviceStepRegistered_ ||
         result.simProtocolSession_ != pending->second.simProtocolSession_) {
@@ -1622,7 +1624,7 @@ bool SimAssignmentService::ConsumeProtocolPhaseResult(PendingPrimarySwitch &pend
             return true;
         }
         simRuntimeOperationStore_.EndWait(result.simStep_.simRequest_, SimWaitState::Delivered);
-        simAssignmentService_.AcceptTransitionPhase(pending.simTarget_.simRadioDomain_.value(),
+        simAssignmentAggregate_.AcceptTransitionPhase(pending.simTarget_.simRadioDomain_.value(),
             result.simStep_.simRequest_.simValue_,
             SimTransitionPhase::DevicePending, SimTransitionPhase::NeedsReconciliation);
         simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::NeedsReconciliation);
@@ -1642,7 +1644,7 @@ bool SimAssignmentService::ConsumeProtocolPhaseResult(PendingPrimarySwitch &pend
         return false;
     }
     if (IsStoppingPrimaryRequests()) {
-        simAssignmentService_.AcceptTransitionPhase(*pending.simTarget_.simRadioDomain_,
+        simAssignmentAggregate_.AcceptTransitionPhase(*pending.simTarget_.simRadioDomain_,
             result.simStep_.simRequest_.simValue_, SimTransitionPhase::DevicePending,
             SimTransitionPhase::NeedsReconciliation);
         simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::NeedsReconciliation);
@@ -1696,7 +1698,7 @@ void SimAssignmentService::CompleteAcceptedPrimaryRadioResult(PendingPrimaryIter
         CompleteTrackedPrimaryRadioSuccess(pending, result, acknowledgement, true, guard);
         return;
     }
-    const auto currentFacts = simTopologyService_.ReadPrimaryTarget(pending->second.simTarget_.simSlot_);
+    const auto currentFacts = simPrimaryTopologyPort_.ReadPrimaryTarget(pending->second.simTarget_.simSlot_);
     const bool bindingCurrent = currentFacts && currentFacts->simActive_ &&
         currentFacts->simBinding_.simSubscription_ == pending->second.simFacts_.simBinding_.simSubscription_ &&
         currentFacts->simBinding_.simSlot_ == pending->second.simFacts_.simBinding_.simSlot_ &&
@@ -1731,17 +1733,17 @@ void SimAssignmentService::CompleteFailedProtocolRadioResult(PendingPrimaryItera
     const auto domain = pending->second.simTarget_.simRadioDomain_.value();
     if (!RestoreTrackedPrimary(pending->second.simStep_, pending->second.simFacts_, pending->second.simOldParameters_,
             guard)) {
-        simAssignmentService_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
+        simAssignmentAggregate_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
             SimTransitionPhase::DevicePending, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::NeedsReconciliation);
         if (simPrimaryProjectionReceipt_) {
-            const auto simOutstanding_ = simPrimaryProjectionReceipt_->simOutstanding_;
+            const auto outstanding = simPrimaryProjectionReceipt_->simOutstanding_;
             simPrimaryProjectionReceipt_->simOutstanding_ = SimPrimaryProjectionStage::Completion;
             AcknowledgeCompletedRadioProtocolRound(acknowledgement);
             FinishProtocolPhase(result.simStep_, domain, guard);
             CompleteOnce(result.simStep_.simRequest_, pending->second.simCompletion_, 83886087,
                 SimTerminalState::NeedsReconciliation, &guard);
-            simPrimaryProjectionReceipt_->simOutstanding_ = simOutstanding_;
+            simPrimaryProjectionReceipt_->simOutstanding_ = outstanding;
             simPendingPrimarySwitches_.erase(pending);
         }
         return;
@@ -1766,23 +1768,23 @@ void SimAssignmentService::ScheduleFailedProtocolRadioRetry(PendingPrimaryIterat
     // The old attempt has settled its rollback. Manual demand may suppress a retry but never an in-flight round.
     if (pending->second.simAttemptCount_ < 5 && !pending->second.ManualPrimaryHasPriority()) {
         ++pending->second.simAttemptCount_;
-        simAssignmentService_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
+        simAssignmentAggregate_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
             SimTransitionPhase::DevicePending, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::Open);
         if (!ScheduleProtocolRetry(result.simStep_.simRequest_, pending->second.simAttemptCount_, guard)) {
-            simAssignmentService_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
+            simAssignmentAggregate_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
                 SimTransitionPhase::Reconciling, SimTransitionPhase::Failed);
             simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::Failed);
-            simAssignmentService_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
+            simAssignmentAggregate_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
             simRuntimeOperationStore_.RetireAfterEvidenceRetention(result.simStep_.simRequest_);
             simPendingPrimarySwitches_.erase(pending);
         }
         return;
     }
-    simAssignmentService_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
+    simAssignmentAggregate_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
         SimTransitionPhase::DevicePending, SimTransitionPhase::Failed);
     simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::Failed);
-    simAssignmentService_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
     simPendingPrimarySwitches_.erase(pending);
 }
 
@@ -1812,27 +1814,27 @@ void SimAssignmentService::CompleteLegacyPrimaryRadioSuccess(PendingPrimaryItera
     const auto primary = prewritten ? SimAssignmentParameterResult {0, true} :
         simStorePort_.WritePrimaryParameters(pending->second.simTarget_.simSlot_, pending->second.simIccid_);
     if (!primary.simCallFinished_) {
-        simAssignmentService_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
+        simAssignmentAggregate_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
             result.simStep_.simRequest_.simValue_, SimTransitionPhase::DevicePending, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::NeedsReconciliation);
         simPendingPrimarySwitches_.erase(pending);
         return;
     }
-    simAssignmentService_.AcceptPrimaryParameterProjection(pending->second.simTarget_.simSlot_);
+    simAssignmentAggregate_.AcceptPrimaryParameterProjection(pending->second.simTarget_.simSlot_);
     simOutputPort_.PublishMainCardChanged(pending->second.simTarget_.simSlot_);
     const auto data = simStorePort_.WriteDefaultData(pending->second.simTarget_.simSlot_);
     if (!data.simCallFinished_) {
-        simAssignmentService_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
+        simAssignmentAggregate_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
             result.simStep_.simRequest_.simValue_, SimTransitionPhase::DevicePending, SimTransitionPhase::Reconciling);
         simRuntimeOperationStore_.MarkTerminal(result.simStep_.simRequest_, SimTerminalState::NeedsReconciliation);
         simPendingPrimarySwitches_.erase(pending);
         return;
     }
-    simAssignmentService_.AcceptDataParameterProjection(pending->second.simTarget_.simSlot_,
+    simAssignmentAggregate_.AcceptDataParameterProjection(pending->second.simTarget_.simSlot_,
         pending->second.simFacts_.simBinding_.simSubscription_);
     simOutputPort_.PublishDefaultDataChanged(pending->second.simTarget_.simSlot_,
         pending->second.simFacts_.simBinding_.simSubscription_);
-    simAssignmentService_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
+    simAssignmentAggregate_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
         result.simStep_.simRequest_.simValue_,
         SimTransitionPhase::DevicePending, SimTransitionPhase::Completed);
     if (usesThreePhaseProtocol) {
@@ -1841,7 +1843,7 @@ void SimAssignmentService::CompleteLegacyPrimaryRadioSuccess(PendingPrimaryItera
         simOutputPort_.PublishPrimaryPhase(SimPrimaryPhaseNotification::FINISHED, pending->second.simUserSet_);
     }
     CompleteOnce(result.simStep_.simRequest_, pending->second.simCompletion_, 0, SimTerminalState::Succeeded);
-    simAssignmentService_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
     simPendingPrimarySwitches_.erase(pending);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(result.simStep_.simRequest_);
 }
@@ -1862,13 +1864,13 @@ void SimAssignmentService::CompleteUnsuccessfulPrimaryRadioResult(PendingPrimary
             for (const auto &slot : simSlotCatalog_.Slots()) {
                 if (std::to_string(slot.simSlot_.simLegacySlotId_) ==
                     pending->second.simOldParameters_.simSlotText_) {
-                    simAssignmentService_.AcceptPrimaryParameterProjection(slot.simSlot_);
+                    simAssignmentAggregate_.AcceptPrimaryParameterProjection(slot.simSlot_);
                     break;
                 }
             }
         }
     }
-    simAssignmentService_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
+    simAssignmentAggregate_.AcceptTransitionPhase(domain, result.simStep_.simRequest_.simValue_,
         SimTransitionPhase::DevicePending, needsReconciliation ? SimTransitionPhase::NeedsReconciliation :
         SimTransitionPhase::Failed);
     const bool usesThreePhaseProtocol = pending->second.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol;
@@ -1880,7 +1882,7 @@ void SimAssignmentService::CompleteUnsuccessfulPrimaryRadioResult(PendingPrimary
         needsReconciliation ? SimTerminalState::NeedsReconciliation : SimTerminalState::Failed,
         dedicated || usesThreePhaseProtocol ? &guard : nullptr);
     if (!needsReconciliation) {
-        simAssignmentService_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
+        simAssignmentAggregate_.ReleaseRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet);
         simPendingPrimarySwitches_.erase(pending);
         simRuntimeOperationStore_.RetireAfterEvidenceRetention(result.simStep_.simRequest_);
     } else {
@@ -1934,7 +1936,7 @@ void SimAssignmentService::ForwardRadioProtocolRoundRecovery(const SimRadioProto
     if (pending == simPendingPrimarySwitches_.end() || !operation || !operation->simContext_.simDeviceStepRegistered_ ||
         (operation->simTerminal_ != SimTerminalState::Open &&
             operation->simTerminal_ != SimTerminalState::NeedsReconciliation) ||
-        !simAssignmentService_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet)) {
+        !simAssignmentAggregate_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet)) {
         return;
     }
     auto &round = pending->second;
@@ -1959,7 +1961,7 @@ void SimAssignmentService::AcceptLateRadioEvidenceLocked(const SimRadioSwitchRes
         return;
     }
     const auto operation = simRuntimeOperationStore_.Read(result.simStep_.simRequest_);
-    if (!simAssignmentService_.OwnsRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet) ||
+    if (!simAssignmentAggregate_.OwnsRoleWriteSet(result.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet) ||
         !operation || !operation->simContext_.simDeviceStepRegistered_ ||
         result.simEffect_ == SimEffectKnowledge::Unknown) {
         return;
@@ -2054,7 +2056,7 @@ bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::uni
         return false;
     }
     const auto operation = simRuntimeOperationStore_.Read(request);
-    if (!simAssignmentService_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet) ||
+    if (!simAssignmentAggregate_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet) ||
         !operation || operation->simTerminal_ != SimTerminalState::Open || pending->second.simAttemptCount_ > 5) {
         return false;
     }
@@ -2084,7 +2086,7 @@ bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::uni
         !observed || !(observed->simSlot_ == target.simSlot_) || observed->simObservationRevision_ == 0 ||
         !observed->simCurrentModemId_ || *observed->simCurrentModemId_ <= 0 || observed->simVendorMappingRequired_ ||
         !observed->simOrdinarySwitchAllowed_ ||
-        !observed->simRouting_ || !simTopologyService_.WithCurrentPrimaryTarget(facts, [] {})) {
+        !observed->simRouting_ || !simPrimaryTopologyPort_.WithCurrentPrimaryTarget(facts, [] {})) {
         return stopBeforeNewRound();
     }
     const auto &routing = *observed->simRouting_;
@@ -2106,7 +2108,7 @@ bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::uni
     } else {
         const auto primary = simStorePort_.WritePrimaryParameters(target.simSlot_, facts.simIccid_);
         if (!primary.simCallFinished_) {
-            simAssignmentService_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_,
+            simAssignmentAggregate_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_,
                 SimTransitionPhase::Reconciling, SimTransitionPhase::NeedsReconciliation);
             simRuntimeOperationStore_.MarkTerminal(request, SimTerminalState::NeedsReconciliation);
             return true;
@@ -2121,7 +2123,7 @@ bool SimAssignmentService::AcceptProtocolRetryDue(SimRequestId request, std::uni
     round.simTargetMember_ = targetMember->simNativeMember_;
     round.simMembers_ = routing.simMembers_;
     if (!simRuntimeOperationStore_.RecordRadioStep(step) ||
-        !simAssignmentService_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_,
+        !simAssignmentAggregate_.AcceptTransitionPhase(*target.simRadioDomain_, request.simValue_,
             SimTransitionPhase::Reconciling, SimTransitionPhase::DevicePending)) {
         return false;
     }
@@ -2160,11 +2162,12 @@ SimRadioSubmitDisposition SimAssignmentService::SubmitRadioOutsideCommit(const S
                 pending->second.simPhase_ != device.simPhase_ ||
                 (firstInAttempt && pending->second.ManualPrimaryHasPriority()) || !operation ||
                 operation->simTerminal_ != SimTerminalState::Open ||
-                !simAssignmentService_.OwnsRoleWriteSet(device.simStep_.simRequest_.simValue_, kPrimaryRoleWriteSet)) {
+                !simAssignmentAggregate_.OwnsRoleWriteSet(device.simStep_.simRequest_.simValue_,
+                    kPrimaryRoleWriteSet)) {
                 return false;
             }
             bool permitted = false;
-            return simTopologyService_.WithCurrentPrimaryTarget(facts,
+            return simPrimaryTopologyPort_.WithCurrentPrimaryTarget(facts,
                        [&] { permitted = registerPermission([this] { return !IsStoppingPrimaryRequests(); }); }) &&
                 permitted;
         });
@@ -2233,7 +2236,7 @@ bool SimAssignmentService::SubmitProtocolRound(const PendingPrimarySwitch &round
             if (!stillCurrent()) {
                 return true;
             }
-            simAssignmentService_.AcceptTransitionPhase(domain, step.simRequest_.simValue_,
+            simAssignmentAggregate_.AcceptTransitionPhase(domain, step.simRequest_.simValue_,
                 SimTransitionPhase::DevicePending, SimTransitionPhase::NeedsReconciliation);
             simRuntimeOperationStore_.MarkTerminal(step.simRequest_, SimTerminalState::NeedsReconciliation);
             return false;
@@ -2309,7 +2312,7 @@ void SimAssignmentService::FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch
         simPrimaryProjectionReceipt_->simOutstanding_ = *outstanding;
     }
     if (!restored && !simPrimaryProjectionReceipt_) {
-        simAssignmentService_.AcceptTransitionPhase(domain, request.simValue_, SimTransitionPhase::DevicePending,
+        simAssignmentAggregate_.AcceptTransitionPhase(domain, request.simValue_, SimTransitionPhase::DevicePending,
             SimTransitionPhase::NeedsReconciliation);
         CompleteOnce(request, round.simCompletion_, 83886087, SimTerminalState::NeedsReconciliation, &guard);
         return;
@@ -2357,7 +2360,7 @@ bool SimAssignmentService::ExpirePrimarySwitch(SimRequestId request, PrimarySwit
     const bool usesThreePhaseProtocol = pending->second.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol;
     const bool retryDeadline = usesThreePhaseProtocol &&
         source == PrimarySwitchExpirationSource::PROTOCOL_DEADLINE && step.simAttempt_ != 0;
-    if (!simAssignmentService_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet) || !operation ||
+    if (!simAssignmentAggregate_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet) || !operation ||
         !operation->simContext_.simDeviceStepRegistered_ || !(step.simRequest_ == request) ||
         (operation->simWait_ != SimWaitState::Waiting &&
             !(retryDeadline && operation->simWait_ == SimWaitState::Delivered))) {
@@ -2375,7 +2378,7 @@ bool SimAssignmentService::ExpirePrimarySwitch(SimRequestId request, PrimarySwit
     const auto completion = pending->second.simCompletion_;
     const bool userSet = pending->second.simUserSet_;
     simRuntimeOperationStore_.EndWait(request, SimWaitState::TimedOut);
-    simAssignmentService_.AcceptTransitionPhase(domain, request.simValue_,
+    simAssignmentAggregate_.AcceptTransitionPhase(domain, request.simValue_,
         SimTransitionPhase::DevicePending, SimTransitionPhase::NeedsReconciliation);
     simRuntimeOperationStore_.MarkTerminal(request, SimTerminalState::NeedsReconciliation);
     const bool deliver = simRuntimeOperationStore_.ClaimCompletion(request);
@@ -2420,10 +2423,10 @@ void SimAssignmentService::FinishPrimaryWithNoDeviceEffect(const SimStepRef &ste
         pending->second.simNoDeviceEffect_ = true;
         return;
     }
-    simAssignmentService_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
+    simAssignmentAggregate_.AcceptTransitionPhase(pending->second.simTarget_.simRadioDomain_.value(),
         step.simRequest_.simValue_,
         SimTransitionPhase::NeedsReconciliation, SimTransitionPhase::Failed);
-    simAssignmentService_.ReleaseRoleWriteSet(step.simRequest_.simValue_, kPrimaryRoleWriteSet);
+    simAssignmentAggregate_.ReleaseRoleWriteSet(step.simRequest_.simValue_, kPrimaryRoleWriteSet);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(step.simRequest_, true);
     simPendingPrimarySwitches_.erase(pending);
 }
@@ -2543,7 +2546,7 @@ void SimAssignmentService::AcceptReloadedRoleProjectionSet(const SimRoleReloadDe
             candidate.simBinding_.simSlot_ < current->simBinding_.simSlot_);
     };
     for (const auto &slot : simSlotCatalog_.Slots()) {
-        const auto target = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);
+        const auto target = simPrimaryTopologyPort_.ReadPrimaryTarget(slot.simSlot_);
         if (!target || target->simBinding_.simSubscription_.simLegacySimId_ <= 0) {
             continue;
         }
@@ -2560,10 +2563,10 @@ void SimAssignmentService::AcceptReloadedRoleProjectionSet(const SimRoleReloadDe
     }
     const auto voicePreference = voice ? std::make_optional(voice->simBinding_.simSubscription_) : std::nullopt;
     const auto smsPreference = sms ? std::make_optional(sms->simBinding_.simSubscription_) : std::nullopt;
-    simAssignmentService_.AcceptRoleSelection(
-        {SimDefaultRole::Voice, voicePreference, voicePreference}, simAssignmentService_.Revision());
-    simAssignmentService_.AcceptRoleSelection(
-        {SimDefaultRole::Sms, smsPreference, smsPreference}, simAssignmentService_.Revision());
+    simAssignmentAggregate_.AcceptRoleSelection(
+        {SimDefaultRole::Voice, voicePreference, voicePreference}, simAssignmentAggregate_.Revision());
+    simAssignmentAggregate_.AcceptRoleSelection(
+        {SimDefaultRole::Sms, smsPreference, smsPreference}, simAssignmentAggregate_.Revision());
 }
 
 

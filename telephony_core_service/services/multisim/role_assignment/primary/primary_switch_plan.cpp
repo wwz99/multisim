@@ -20,32 +20,36 @@ std::optional<SimPrimarySwitchPlan> PlanPrimarySwitch(const SimPrimaryDecisionFa
     if (!facts.simTarget_.simRadioDomain_) {
         return std::nullopt;
     }
-    using A = SimPrimaryAction;
+    using Action = SimPrimaryAction;
     if (facts.simVendorMappingRequired_) {
         return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
             SimPrimarySwitchMode::VendorRouteMapping, SimParameterWritePosition::AfterDevice, true,
-            {A::RequestThirdCardRoute}, {A::ReturnOriginalResult}, {A::ReturnOriginalResult}};
+            {Action::RequestThirdCardRoute}, {Action::ReturnOriginalResult}, {Action::ReturnOriginalResult}};
     }
     if (facts.simUserSet_ && facts.simDedicatedPrimaryRilSupported_) {
         return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
             SimPrimarySwitchMode::WithoutModemRestart, SimParameterWritePosition::AfterDevice, true,
-            {A::ValidateDedicatedGuards, A::BeginProgress, A::PublishStarted, A::ExecuteDedicatedRil},
-            {A::WritePrimaryParameters, A::PublishMainCard, A::SaveDefaultData, A::FinishDedicated,
-                A::RemoveDedicatedTimeout, A::ClearDedicatedTarget, A::ReturnOriginalResult},
-            {A::FinishDedicated, A::ReturnOriginalResult}};
+            {Action::ValidateDedicatedGuards, Action::BeginProgress, Action::PublishStarted,
+                Action::ExecuteDedicatedRil},
+            {Action::WritePrimaryParameters, Action::PublishMainCard, Action::SaveDefaultData, Action::FinishDedicated,
+                Action::RemoveDedicatedTimeout, Action::ClearDedicatedTarget, Action::ReturnOriginalResult},
+            {Action::FinishDedicated, Action::ReturnOriginalResult}};
     }
     if (facts.simAlreadyOnPrimaryModem_) {
         return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
             SimPrimarySwitchMode::AlreadyPrimary, SimParameterWritePosition::WithoutDevice, true,
-            {A::ValidateOrdinaryGuards},
-            {A::WritePrimaryParameters, A::PublishMainCard, A::SaveDefaultData, A::ResetRetry, A::ReturnOriginalResult},
-            {A::ReturnOriginalResult}};
+            {Action::ValidateOrdinaryGuards},
+            {Action::WritePrimaryParameters, Action::PublishMainCard, Action::SaveDefaultData, Action::ResetRetry,
+                Action::ReturnOriginalResult},
+            {Action::ReturnOriginalResult}};
     }
     return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
         SimPrimarySwitchMode::ThreePhaseProtocol, SimParameterWritePosition::BeforeDevice, true,
-        {A::ValidateOrdinaryGuards, A::BeginProgress, A::BeginSenseSwitch, A::SaveOldParameters,
-            A::WritePrimaryParameters, A::PublishStarted, A::SendSwitchType, A::ExecuteThreePhase},
-        {A::PublishMainCard, A::SaveDefaultData, A::FinishOrdinary, A::ResetRetry, A::ReturnOriginalResult},
-        {A::RestoreValidOldParameters, A::FinishOrdinary, A::ScheduleLegacyRetry, A::ReturnOriginalResult}};
+        {Action::ValidateOrdinaryGuards, Action::BeginProgress, Action::BeginSenseSwitch, Action::SaveOldParameters,
+            Action::WritePrimaryParameters, Action::PublishStarted, Action::SendSwitchType, Action::ExecuteThreePhase},
+        {Action::PublishMainCard, Action::SaveDefaultData, Action::FinishOrdinary, Action::ResetRetry,
+            Action::ReturnOriginalResult},
+        {Action::RestoreValidOldParameters, Action::FinishOrdinary, Action::ScheduleLegacyRetry,
+            Action::ReturnOriginalResult}};
 }
 } // namespace OHOS::Telephony::MultiSim

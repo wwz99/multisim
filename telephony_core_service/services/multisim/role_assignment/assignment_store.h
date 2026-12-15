@@ -147,10 +147,10 @@ public:
     /**
      * @brief Writes the Primary slot first and the encoded ICCID second, as Legacy does.
      * @param[in] slot New Primary slot.
-     * @param[in] encodedIccid Raw ICCID input; the adapter performs the Legacy encoding.
+     * @param[in] rawIccid ICCID as read from the card; the adapter applies the Legacy encoding.
      * @return The slot result, unless the ICCID write reported an error or did not finish.
      */
-    virtual SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &encodedIccid) = 0;
+    virtual SimAssignmentParameterResult WritePrimaryParameters(SimSlotId slot, const std::string &rawIccid) = 0;
     /** @brief Restores the original Primary parameters when the snapshot is valid. */
     virtual SimAssignmentParameterResult RestorePrimaryIfLegacyValid(const SimPrimaryParameterSnapshot &old) = 0;
     /** @brief Writes the default-Data slot parameter. */

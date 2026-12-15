@@ -389,7 +389,7 @@ private:
     SimResourceBarrier simResourceBarrier_;
     // Device activation capacity over the same barrier; the module exposes only read-only evaluation.
     SimActivationCapacityAdmission simActivationCapacityAdmission_;
-    SimResourceRadioRuntime simRadioPort_; // Device admission/result bridge; does not own host RIL shutdown.
+    SimResourceRadioRuntime simRadioRuntime_; // Device admission/result bridge; does not own host RIL shutdown.
     SimSessionRegistry simSessionRegistry_; // Card Session Owner's registry for generation-qualified current access.
     SimTopologyService simTopologyService_;
     SimCardObservationRuntime simCardObservationRuntime_;

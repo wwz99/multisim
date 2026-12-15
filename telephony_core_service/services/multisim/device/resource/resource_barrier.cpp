@@ -45,7 +45,7 @@ bool SimResourceBarrier::RegisterForInitialCheck(const SimResourceKey &key)
     if (key.simVerifiedPhysicalDomain_.empty()) {
         return false;
     }
-    return simResourceBarrier_.emplace(key,
+    return simRecordsByResource_.emplace(key,
         SimResourceRecord {SimResourceState::Checking, 0, nullptr, SimEffectKnowledge::Unknown, false}).second;
 }
 
@@ -55,8 +55,8 @@ bool SimResourceBarrier::AcceptInitialRecoveryEvidence(const SimResourceKey &key
     // The guard protects the Checking-to-Available transition. Evidence from an old
     // runtime cannot enable a rebuilt barrier, and timeout alone never reaches here.
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    auto record = simResourceBarrier_.find(key);
-    if (record == simResourceBarrier_.end() || record->second.simState_ != SimResourceState::Checking ||
+    auto record = simRecordsByResource_.find(key);
+    if (record == simRecordsByResource_.end() || record->second.simState_ != SimResourceState::Checking ||
         evidence.simEpoch_ != simRuntimeEpoch_ || !evidence.simNoPriorExecutionCanContinue_ ||
         !evidence.simResourceReusable_) {
         return false;
@@ -89,8 +89,8 @@ std::optional<SimResourceLease> SimResourceBarrier::Acquire(const std::vector<Si
         if (i > 0 && ordered[i - 1].simVerifiedPhysicalDomain_ == key.simVerifiedPhysicalDomain_) {
             return std::nullopt;
         }
-        auto record = simResourceBarrier_.find(key);
-        if (record == simResourceBarrier_.end() || record->second.simState_ != SimResourceState::Available) {
+        auto record = simRecordsByResource_.find(key);
+        if (record == simRecordsByResource_.end() || record->second.simState_ != SimResourceState::Available) {
             return std::nullopt;
         }
         records.push_back(&record->second);
@@ -112,8 +112,8 @@ bool SimResourceBarrier::MatchesAll(const SimResourceLease &lease, SimResourceSt
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        auto record = simResourceBarrier_.find(key);
-        if (record == simResourceBarrier_.end() || record->second.simState_ != state ||
+        auto record = simRecordsByResource_.find(key);
+        if (record == simRecordsByResource_.end() || record->second.simState_ != state ||
             !record->second.simLease_ || record->second.simFence_ != lease.simFence_ ||
             !(record->second.simLease_->simHolder_ == lease.simHolder_) ||
             record->second.simLease_->simEffectRequirement_ != lease.simEffectRequirement_ ||
@@ -141,13 +141,13 @@ bool SimResourceBarrier::MarkSent(const SimResourceLease &lease)
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        if (simResourceBarrier_.at(key).simSent_) {
+        if (simRecordsByResource_.at(key).simSent_) {
             return false;
         }
     }
     for (const auto &key : lease.simResources_) {
-        simResourceBarrier_.at(key).simSent_ = true;
-        simResourceBarrier_.at(key).simEffect_ = SimEffectKnowledge::Unknown;
+        simRecordsByResource_.at(key).simSent_ = true;
+        simRecordsByResource_.at(key).simEffect_ = SimEffectKnowledge::Unknown;
     }
     return true;
 }
@@ -158,7 +158,7 @@ void SimResourceBarrier::Release(const SimResourceLease &lease, SimEffectKnowled
     // lease under simStateMutex_. Dropping shared lease ownership on every key
     // is the barrier's final release of that acquisition identity.
     for (const auto &key : lease.simResources_) {
-        auto &record = simResourceBarrier_.at(key);
+        auto &record = simRecordsByResource_.at(key);
         record.simState_ = SimResourceState::Available;
         record.simLease_.reset();
         record.simEffect_ = effect;
@@ -173,7 +173,7 @@ bool SimResourceBarrier::CancelConfirmedNotSent(const SimResourceLease &lease)
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        if (simResourceBarrier_.at(key).simSent_) {
+        if (simRecordsByResource_.at(key).simSent_) {
             return false;
         }
     }
@@ -193,7 +193,7 @@ bool SimResourceBarrier::Complete(const SimResourceLease &lease, const SimComple
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        if (!simResourceBarrier_.at(key).simSent_) {
+        if (!simRecordsByResource_.at(key).simSent_) {
             return false;
         }
     }
@@ -208,7 +208,7 @@ bool SimResourceBarrier::Quarantine(const SimResourceLease &lease, SimEffectKnow
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        auto &record = simResourceBarrier_.at(key);
+        auto &record = simRecordsByResource_.at(key);
         record.simState_ = SimResourceState::Quarantined;
         record.simEffect_ = effect;
     }
@@ -226,7 +226,7 @@ bool SimResourceBarrier::AcceptRecoveryEvidence(const SimResourceLease &lease, c
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        if (simResourceBarrier_.at(key).simSent_ && evidence.simEffect_ == SimEffectKnowledge::NotSent) {
+        if (simRecordsByResource_.at(key).simSent_ && evidence.simEffect_ == SimEffectKnowledge::NotSent) {
             // A sent command cannot be rewritten as NotSent during recovery;
             // recovery must establish a concrete applied/not-applied/rejected effect.
             return false;
@@ -239,8 +239,8 @@ bool SimResourceBarrier::AcceptRecoveryEvidence(const SimResourceLease &lease, c
 std::optional<SimResourceState> SimResourceBarrier::ReadState(const SimResourceKey &key) const
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    auto record = simResourceBarrier_.find(key);
-    return record == simResourceBarrier_.end() ? std::nullopt :
+    auto record = simRecordsByResource_.find(key);
+    return record == simRecordsByResource_.end() ? std::nullopt :
         std::optional<SimResourceState>(record->second.simState_);
 }
 

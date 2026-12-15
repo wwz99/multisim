@@ -11,7 +11,7 @@ SimPrimaryHostLifecycle::SimPrimaryHostLifecycle(const std::shared_ptr<SimAssign
     SimResourceRadioRuntime &radio, SimRetrySchedulerPort &scheduler,
     const std::shared_ptr<SimRadioOwnerDispatchPort> &ownerDispatch)
     : simAssignmentService_(assignment),
-      simRadioPort_(radio),
+      simRadioRuntime_(radio),
       simRetrySchedulerPort_(scheduler),
       simLifecycleOwnerDispatchPort_(ownerDispatch),
       simLifecycleState_(std::make_shared<State>())
@@ -83,7 +83,7 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
                 }
             }
             if (schedulerSealed) {
-                sealed = simRadioPort_.StopAcceptingAndObserveCloseGate().has_value();
+                sealed = simRadioRuntime_.StopAcceptingAndObserveCloseGate().has_value();
             }
         }
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
@@ -144,7 +144,7 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
         }
     }
     uint64_t radioOwnerActivity = 0;
-    if (!simRadioPort_.OwnerCallbacksDrained(&radioOwnerActivity)) {
+    if (!simRadioRuntime_.OwnerCallbacksDrained(&radioOwnerActivity)) {
         return {DrainResult::CallbacksStillInFlight};
     }
     const auto scheduler = simRetrySchedulerPort_.Audit();
@@ -152,14 +152,14 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
         return {DrainResult::CallbacksStillInFlight, scheduler};
     }
     const auto assignment = simAssignmentService_.lock();
-    if (!assignment || !simRadioPort_.DeviceResourcesDrained()) {
+    if (!assignment || !simRadioRuntime_.DeviceResourcesDrained()) {
         return {DrainResult::DeviceEffectsUnresolved, scheduler};
     }
     const auto effects = assignment->ReadPrimaryCloseEffects();
     if (effects.simDevice_) {
         return {DrainResult::DeviceEffectsUnresolved, scheduler};
     }
-    if (effects.HasBusinessEffects() || simRadioPort_.HasCompletedProtocolReceipts()) {
+    if (effects.HasBusinessEffects() || simRadioRuntime_.HasCompletedProtocolReceipts()) {
         return {DrainResult::BusinessEffectsUnresolved, scheduler};
     }
     return {DrainResult::Drained, scheduler, radioOwnerActivity};

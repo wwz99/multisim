@@ -18,7 +18,7 @@
 
 namespace OHOS::Telephony::MultiSim {
 SimLoadSession::SimLoadSession(SimSessionRef session, std::string scope, uint64_t generation)
-    : simSession_(std::move(session)), simScope_(std::move(scope)), simSessionGeneration_(generation) {}
+    : simSession_(std::move(session)), simScope_(std::move(scope)), simRecordsGeneration_(generation) {}
 
 bool SimLoadSession::AddMember(const SimLoadMember &member)
 {
@@ -40,7 +40,7 @@ bool SimLoadSession::TryConsumeRead(const SimLoadToken &token, bool decodedSucce
         !(token.simSession_.simApplication_.simSlot_ == simSession_.simApplication_.simSlot_) ||
         token.simSession_.simApplication_.simApplicationKey_ != simSession_.simApplication_.simApplicationKey_ ||
         token.simSession_.simSessionGeneration_ != simSession_.simSessionGeneration_ ||
-        token.simScope_ != simScope_ || token.simRecordsGeneration_ != simSessionGeneration_) {
+        token.simScope_ != simScope_ || token.simRecordsGeneration_ != simRecordsGeneration_) {
         return false;
     }
     auto member = simMembers_.find(token.simMember_);

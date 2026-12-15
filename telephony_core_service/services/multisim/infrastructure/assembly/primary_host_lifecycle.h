@@ -55,7 +55,7 @@ private:
     CloseObservation ObserveClose();
 
     std::weak_ptr<SimAssignmentService> simAssignmentService_;
-    SimResourceRadioRuntime &simRadioPort_;
+    SimResourceRadioRuntime &simRadioRuntime_;
     SimRetrySchedulerPort &simRetrySchedulerPort_;
     std::weak_ptr<SimRadioOwnerDispatchPort> simLifecycleOwnerDispatchPort_;
     /** @brief Shared state captured by the Owner-seal task and protected by simMutex_. */

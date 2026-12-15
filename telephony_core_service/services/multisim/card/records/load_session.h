@@ -106,7 +106,7 @@ public:
 private:
     SimSessionRef simSession_;
     std::string simScope_;
-    uint64_t simSessionGeneration_;
+    uint64_t simRecordsGeneration_;
     /** Members indexed by their load-local request identity. */
     std::map<uint64_t, SimLoadMember> simMembers_;
 };

@@ -412,7 +412,7 @@ private:
     /** @brief Sole outstanding tracked Primary or default-Data projection receipt. */
     std::optional<SimPrimaryProjectionReceipt> simPrimaryProjectionReceipt_;
     /** @brief Non-thread-safe aggregate state owned under the commit mutex. */
-    SimAssignmentAggregate simAssignmentService_;
+    SimAssignmentAggregate simAssignmentAggregate_;
     /** @brief Request/step terminal and evidence-retention owner for this assignment epoch. */
     SimRuntimeOperationStore simRuntimeOperationStore_;
     /** @brief Borrowed Store boundary; caller retains it for the service lifetime. */
@@ -422,7 +422,7 @@ private:
     /** @brief Borrowed compatibility output boundary. */
     SimAssignmentOutputPort &simOutputPort_;
     /** @brief Borrowed account-qualified topology boundary. */
-    SimPrimaryTopologyPort &simTopologyService_;
+    SimPrimaryTopologyPort &simPrimaryTopologyPort_;
     /** @brief Borrowed compatibility completion sink. */
     SimLegacyIntCompletionPort &simCompletionPort_;
     /** @brief Sole initial-role reservation and current/historical role projection owner. */

@@ -71,9 +71,9 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
       simResourceBarrier_(simRuntimeEpoch_),
       simActivationCapacityAdmission_(simResourceBarrier_, *simSlotCatalog_,
           std::move(simModulePorts_.simActivationCapability_)),
-      simRadioPort_(simResourceBarrier_, *simModulePorts_.simRadio_, {simPrimaryResourceKey_},
+      simRadioRuntime_(simResourceBarrier_, *simModulePorts_.simRadio_, {simPrimaryResourceKey_},
           simModulePorts_.simPrimaryWait_ ? SimResourceRadioRuntime::Mode::Execute :
-              SimResourceRadioRuntime::Mode::ObserveOnly),
+                                            SimResourceRadioRuntime::Mode::ObserveOnly),
       simSessionRegistry_(simRuntimeEpoch_),
       simTopologyService_(*simSlotCatalog_, *simModulePorts_.simAccountStore_, simRuntimeEpoch_),
       simCardObservationRuntime_(*simSlotCatalog_, simSessionRegistry_, simTopologyService_, simRuntimeEpoch_),
@@ -82,11 +82,11 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
           simModulePorts_.simNumberHost_.get(), simModulePorts_.simPinHost_.get(),
           simModulePorts_.simPrimaryWait_.get()),
       simAssignmentService_(
-          std::make_shared<SimAssignmentService>(*simSlotCatalog_, *simModulePorts_.simAssignmentStore_, simRadioPort_,
-              *simModulePorts_.simOutput_, simTopologyService_, simCompletionPort_, simRuntimeEpoch_,
+          std::make_shared<SimAssignmentService>(*simSlotCatalog_, *simModulePorts_.simAssignmentStore_,
+              simRadioRuntime_, *simModulePorts_.simOutput_, simTopologyService_, simCompletionPort_, simRuntimeEpoch_,
               simModulePorts_.simPrimaryWait_ ? SimAssignmentService::SimPrimarySwitchScope::TrackedHost :
-                  SimAssignmentService::SimPrimarySwitchScope::DirectPrimaryUpdateOnly)),
-      simPrimaryHostLifecycle_(simAssignmentService_, simRadioPort_, *simModulePorts_.simScheduler_,
+                                                SimAssignmentService::SimPrimarySwitchScope::DirectPrimaryUpdateOnly)),
+      simPrimaryHostLifecycle_(simAssignmentService_, simRadioRuntime_, *simModulePorts_.simScheduler_,
           simModulePorts_.simOwnerDispatch_)
 {
     for (const auto &slot : simSlotCatalog_->Slots()) {
@@ -101,7 +101,7 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
             simCompletionPort_);
     }
     simAssignmentService_->BindRetryScheduler(simModulePorts_.simScheduler_);
-    simRadioPort_.BindOwnerDispatch(simModulePorts_.simOwnerDispatch_);
+    simRadioRuntime_.BindOwnerDispatch(simModulePorts_.simOwnerDispatch_);
     if (simModulePorts_.simNumberHost_ && simModulePorts_.simMsisdn_ && simModulePorts_.simPrimaryHost_) {
         simMsisdnRuntime_.emplace(simCardObservationRuntime_, simCardCommandTransport_, *simModulePorts_.simMsisdn_);
         simSetShowNumberUseCase_.emplace(simTopologyService_, *simMsisdnRuntime_, simCompletionPort_, simRuntimeEpoch_);
@@ -773,7 +773,7 @@ bool SimModule::WaitForManualPrimaryAdmission(std::unique_lock<std::mutex> &admi
 bool SimModule::HasOutstandingPrimaryWork() const
 {
     const auto effects = simAssignmentService_->ReadPrimaryCloseEffects();
-    return effects.simDevice_ || effects.HasBusinessEffects() || !simRadioPort_.DeviceResourcesDrained();
+    return effects.simDevice_ || effects.HasBusinessEffects() || !simRadioRuntime_.DeviceResourcesDrained();
 }
 
 int32_t SimModule::SetPrimarySlotId(int32_t slot, SimLegacyCallerRef caller)
@@ -999,7 +999,7 @@ bool SimModule::AcceptRadioDeviceResult(const SimRadioDeviceResult &result)
     if (!call) {
         return false;
     }
-    return simRadioPort_.AcceptDeviceResult(result);
+    return simRadioRuntime_.AcceptDeviceResult(result);
 }
 
 bool SimModule::AcceptRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &evidence)
@@ -1011,7 +1011,7 @@ bool SimModule::AcceptRadioProtocolRoundRecovery(const SimRadioProtocolRoundReco
     if (!call) {
         return false;
     }
-    return simRadioPort_.RecoverProtocolRound(evidence);
+    return simRadioRuntime_.RecoverProtocolRound(evidence);
 }
 
 bool SimModule::AcceptPrimarySwitchTimeout(SimRequestId request, uint64_t elapsedMilliseconds)
@@ -1035,7 +1035,7 @@ bool SimModule::FlushRadioOwnerDeliveries()
     if (!call) {
         return false;
     }
-    return simRadioPort_.FlushOwnerDeliveries();
+    return simRadioRuntime_.FlushOwnerDeliveries();
 }
 
 void SimModule::AcceptRadioStep(const SimRadioSwitchResult &result)
@@ -1225,7 +1225,7 @@ SimModule::CloseReceipt SimModule::ReadCloseReceipt() const
             simActiveOrdinaryModuleCallFrameIds_.end());
     }
     receipt.simAssignment_ = simAssignmentService_->ReadCloseReceipt();
-    receipt.simRadio_ = simRadioPort_.ReadCloseReceipt();
+    receipt.simRadio_ = simRadioRuntime_.ReadCloseReceipt();
     receipt.simCard_ = simCardCommandTransport_.ReadCloseEffects();
     receipt.simDiscoveries_ = simTopologyService_.ReadPendingDiscoveries();
     receipt.simMetadata_ = simTopologyService_.ReadPendingMetadata();
@@ -1241,8 +1241,8 @@ SimModule::CloseReceipt SimModule::ReadCloseReceipt() const
 void SimModule::UpdateModuleKeepAlive()
 {
     if (HasPendingBusinessEffects() || (simModulePorts_.simPrimaryWait_ &&
-        (simAssignmentService_->HasPendingDeviceEffects() || !simRadioPort_.DeviceResourcesDrained() ||
-            simRadioPort_.HasCompletedProtocolReceipts()))) {
+        (simAssignmentService_->HasPendingDeviceEffects() || !simRadioRuntime_.DeviceResourcesDrained() ||
+            simRadioRuntime_.HasCompletedProtocolReceipts()))) {
         simModuleKeepAlive_ = shared_from_this();
     } else if (simAcceptingNewModuleCalls_) {
         simModuleKeepAlive_.reset();
@@ -1371,7 +1371,7 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
             }
         });
     }
-    module->simRadioPort_.BindResultSink(module);
+    module->simRadioRuntime_.BindResultSink(module);
     return module;
 }
 } // namespace OHOS::Telephony::MultiSim

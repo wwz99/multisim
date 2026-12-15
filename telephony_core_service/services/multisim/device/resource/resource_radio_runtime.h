@@ -545,9 +545,9 @@ private:
     /** Borrowed platform transport; it must outlive the runtime and is called outside simRuntimeMutex_. */
     SimRadioPlatformPort &simPlatformPort_;
     /** Complete physical resource set acquired for every Primary radio group. */
-    std::vector<SimResourceKey> simResourceBarrier_;
+    std::vector<SimResourceKey> simPrimaryResources_;
     /** Borrowed barrier owned by Assembly and shared with Card execution. */
-    SimResourceBarrier &simRadioResourceBarrier_;
+    SimResourceBarrier &simResourceBarrier_;
     /** Immutable runtime admission policy selected at construction. */
     const Mode simRuntimeMode_;
     /** Weak Owner sink binding; a queued task owns a strong reference only for delivery. */
