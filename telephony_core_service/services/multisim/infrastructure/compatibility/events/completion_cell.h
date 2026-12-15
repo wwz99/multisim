@@ -35,7 +35,9 @@ public:
      */
     bool Deliver(int32_t result)
     {
-        if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
+        if (simLifecycleState_ != SimWaitState::Waiting) {
+            return false;
+        }
         simCompletionResult_ = result;
         simLifecycleState_ = SimWaitState::Delivered;
         return true;
@@ -53,7 +55,9 @@ public:
     {
         if (reason != SimWaitState::CancelledWait && reason != SimWaitState::CallerDied &&
             reason != SimWaitState::TimedOut) { return false; }
-        if (simLifecycleState_ != SimWaitState::Waiting) { return false; }
+        if (simLifecycleState_ != SimWaitState::Waiting) {
+            return false;
+        }
         simLifecycleState_ = reason;
         return true;
     }

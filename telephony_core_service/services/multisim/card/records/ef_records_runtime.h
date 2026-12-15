@@ -73,7 +73,8 @@ public:
      *       irreversible transport-admission point.
      * @return `false` only when it proves the original command was not sent.
      */
-    virtual bool SubmitEfIo(const SimCardCommandTicket &ticket, const SimEfIoRoute &route, const SimEfIoCommand &command) = 0;
+    virtual bool SubmitEfIo(const SimCardCommandTicket &ticket, const SimEfIoRoute &route,
+        const SimEfIoCommand &command) = 0;
 };
 
 /**

@@ -36,7 +36,8 @@ public:
      * @param[in] generation Monotonic application generation supplied by the source.
      * @return The accepted session, or no value for invalid/rejected publication.
      */
-    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation);
+    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application,
+        uint64_t generation);
     /**
      * @brief Publishes an application and verified ICCID observation, or rejects invalid input.
      * @param[in] application Card application target.

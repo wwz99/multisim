@@ -53,7 +53,8 @@ public:
      * @param[in] input Discovered slot, known subscription if any, and the legacy single-slot rule.
      * @return The reserved role fields to store with the row, or no value when the roles cannot be reserved now.
      */
-    virtual std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) = 0;
+    virtual std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(
+        const SimAccountRolePlanningInput &input) = 0;
     /**
      * @brief Accepts a planned role fragment for the provider identity.
      * @param[in] planned Exact original reservation.
@@ -71,7 +72,8 @@ public:
     virtual bool FinalizeInitialRoleReservation(const SimAccountRoleFragment &planned,
         const SimInitialRoleFinalizationEvidence &evidence) = 0;
     /** @brief Optionally acknowledges final @p planned/@p evidence; the default is a no-op. */
-    virtual void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &, const SimInitialRoleFinalizationEvidence &) {}
+    virtual void ConfirmInitialRoleReceipt(const SimAccountRoleFragment &, const SimInitialRoleFinalizationEvidence &)
+    {}
 };
 } // namespace OHOS::Telephony::MultiSim
 

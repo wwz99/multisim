@@ -24,15 +24,28 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Provider patch for one account's display number. */
-struct SimAccountNumberPatch { SimSubscriptionId simSubscription_; std::u16string simNumber_; };
+struct SimAccountNumberPatch {
+    SimSubscriptionId simSubscription_;
+    std::u16string simNumber_;
+};
 /** @brief Provider patch for one account's active projection. */
-struct SimAccountActivePatch { SimSubscriptionId simSubscription_; bool simActive_; };
+struct SimAccountActivePatch {
+    SimSubscriptionId simSubscription_;
+    bool simActive_;
+};
 /** @brief Provider patch for one account's display name. */
-struct SimAccountNamePatch { SimSubscriptionId simSubscription_; std::u16string simName_; };
+struct SimAccountNamePatch {
+    SimSubscriptionId simSubscription_;
+    std::u16string simName_;
+};
 /** @brief Provider patch for a label selected by stable ICCID. */
 struct SimAccountLabelPatch { SimSubscriptionId simSubscription_; int32_t simLegacyLabel_; std::string simIccid_ {}; };
 /** @brief Provider patch for an IMS preference selected by stable ICCID. */
-struct SimAccountImsPreferencePatch { SimSubscriptionId simSubscription_; int32_t simPreference_; std::string simIccid_; };
+struct SimAccountImsPreferencePatch {
+    SimSubscriptionId simSubscription_;
+    int32_t simPreference_;
+    std::string simIccid_;
+};
 /** @brief One provider row normalized for the Account reload owner. */
 struct SimAccountStorageRow {
     SimSubscriptionId simSubscription_;
@@ -56,7 +69,8 @@ struct SimAccountLoadResult {
     SimAccountLoadRequest simRequest_;
     int32_t simLegacyResult_;
     bool simComplete_; // The query succeeded and its rows may replace the cache.
-    bool simLegacyReturn_; // Legacy boolean of GetList/GetAllList: result != INVALID_VALUE, also true for some failures.
+    /** Legacy boolean of GetList/GetAllList: result != INVALID_VALUE, also true for some failures. */
+    bool simLegacyReturn_;
     std::vector<SimAccountStorageRow> simRows_;
     std::vector<SimStoredAccountRoleFragment> simStoredRoles_; // Role columns of the same query, for Role Assignment.
     std::optional<SimAccountLoadImage> simImage_ {};
@@ -119,7 +133,8 @@ struct SimDiscoveryWriteEvidence {
  */
 struct SimAccountDiscoveryStoreResult {
     int32_t simLegacyResult_; // Return value of the original Insert/Update; a later read-back never changes it.
-    std::optional<SimSubscriptionId> simAssignedSubscription_; // Identity assigned by the Provider, never from the slot.
+    /** Identity assigned by the Provider, never derived from the slot. */
+    std::optional<SimSubscriptionId> simAssignedSubscription_;
     bool simWriteConfirmed_;
     bool simCallFinished_;
     SimEffectKnowledge simEffect_;
@@ -158,7 +173,8 @@ public:
      */
     virtual SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &patch) = 0;
     /** @brief Writes a tracked display number when metadata evidence is supported. */
-    virtual SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &)
+    virtual SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &,
+        const SimAccountNumberPatch &)
     { return {-1, true, SimEffectKnowledge::NotSent}; }
     /** @brief Writes the active flag of one account row. */
     virtual SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) = 0;
@@ -180,7 +196,8 @@ public:
     virtual std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &)
     { return std::nullopt; }
     /** @brief Writes a tracked IMS preference when supported. */
-    virtual SimAccountMetadataOutcome WriteImsPreference(const SimAccountMetadataOperation &, const SimAccountImsPreferencePatch &)
+    virtual SimAccountMetadataOutcome WriteImsPreference(const SimAccountMetadataOperation &,
+        const SimAccountImsPreferencePatch &)
     { return {-1, true, SimEffectKnowledge::NotSent}; }
     /**
      * @brief Loads one exact Current or Historical account request.

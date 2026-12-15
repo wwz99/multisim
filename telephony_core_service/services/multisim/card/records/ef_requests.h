@@ -27,7 +27,12 @@ namespace OHOS::Telephony::MultiSim {
  * `simFileId_` and `simPath_` preserve the legacy request values; Card does not
  * derive account identity from either field.
  */
-struct SimReadEfRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; int32_t simFileId_; std::string simPath_; };
+struct SimReadEfRequest {
+    SimRequestContext simContext_;
+    SimCardApplicationTarget simTarget_;
+    int32_t simFileId_;
+    std::string simPath_;
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_RECORDS_EF_REQUESTS_H

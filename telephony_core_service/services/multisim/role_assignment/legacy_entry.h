@@ -59,7 +59,8 @@ void SetLegacyManagerRole(SimAssignmentService &entry, const SimSetRoleCommand &
  * @param[in] binding Original account/slot binding accepted at entry.
  * @param[in] completion Compatibility completion route.
  */
-void SetLegacyDefaultData(SimAssignmentService &entry, const SimBindingRef &binding, const SimCompletionPlan &completion);
+void SetLegacyDefaultData(SimAssignmentService &entry, const SimBindingRef &binding,
+    const SimCompletionPlan &completion);
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_LEGACY_ENTRY_H

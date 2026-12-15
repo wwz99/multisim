@@ -218,8 +218,8 @@ public:
      * @note Callers must preserve the original request/session association in the
      *       production event bridge and keep the sinks alive for result delivery.
      */
-    void BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation, SimRadioResultSink &assignment,
-        SimCardObservationSink &observations);
+    void BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation,
+        SimRadioResultSink &assignment, SimCardObservationSink &observations);
 private:
     const SimSlotCatalog &simSlotCatalog_;
     std::vector<SimProductionSlotBindings> simSlots_;

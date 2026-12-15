@@ -22,7 +22,11 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Compatibility request to verify a PIN for an original card target. */
-struct SimVerifyPinRequest { SimRequestContext simContext_; SimCardApplicationTarget simTarget_; std::string simPin_; };
+struct SimVerifyPinRequest {
+    SimRequestContext simContext_;
+    SimCardApplicationTarget simTarget_;
+    std::string simPin_;
+};
 /**
  * @brief Card PIN/PUK completion classification preserved by the completion port.
  *
@@ -47,7 +51,10 @@ struct SimPinReply {
      * @param[in] other Reply to compare.
      * @return Whether status and remaining count both match.
      */
-    bool operator==(const SimPinReply &other) const { return simStatus_ == other.simStatus_ && simRemaining_ == other.simRemaining_; }
+    bool operator==(const SimPinReply &other) const
+    {
+        return simStatus_ == other.simStatus_ && simRemaining_ == other.simRemaining_;
+    }
 };
 /** @brief Consumer port for PIN completion and confirmed credential side effects. */
 class SimPinCompletionPort {

@@ -29,7 +29,9 @@ SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitch
         simPreferences_.AcceptLocalProfilePreference(
             request.simContext_.simStep_, request.simTarget_.simSlot_);
     }
-    if (transition) { simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_); }
+    if (transition) {
+        simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_);
+    }
     return result.simLegacy_;
 }
 /* Named continuation order for the existing compatibility behavior:

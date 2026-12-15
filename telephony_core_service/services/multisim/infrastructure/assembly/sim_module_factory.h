@@ -72,7 +72,10 @@ using SimModuleCreationResult = std::variant<SimModuleHandle, SimModuleInitFailu
 SimModuleCreationResult AttachSimModuleToExisting(SimHostPorts host, std::shared_ptr<const SimSlotCatalog> catalog,
     SimRuntimeEpoch epoch, const SimExistingBindings &existing);
 /** @brief Legacy startup inputs preserved when the owned-services factory is attached. */
-struct SimLegacyStartup { int32_t simOriginalSlotCount_; bool simEuiccFeatureEnabled_; };
+struct SimLegacyStartup {
+    int32_t simOriginalSlotCount_;
+    bool simEuiccFeatureEnabled_;
+};
 /**
  * @brief Owns the SIM and eSIM manager objects created for one legacy startup sequence.
  *

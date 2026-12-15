@@ -30,7 +30,11 @@ namespace OHOS::Telephony::MultiSim {
  */
 enum class SimLegacyRoleResult : int32_t { Success = 0, Failed = -1, StoreFailed = -2, PublicationFailed = -3 };
 /** @brief Command accepted at the legacy or Provider-backed role entry. */
-struct SimSetRoleCommand { SimDefaultRole simRole_; std::optional<SimSubscriptionId> simSubscription_; SimSlotId simLegacySlot_; };
+struct SimSetRoleCommand {
+    SimDefaultRole simRole_;
+    std::optional<SimSubscriptionId> simSubscription_;
+    SimSlotId simLegacySlot_;
+};
 /** @brief Selects the parameter writer independently of the user's Radio switching policy. */
 enum class SimPrimaryPreferenceWrite { ASSIGNMENT, CALLER_OWNED };
 /**
@@ -91,7 +95,10 @@ struct SimAccountRolePlanningInput {
     std::optional<SimDiscoveryCallRef> simDiscoveryCall_ {};
 };
 /** @brief Opaque token and assignment revision protecting one discovery role reservation. */
-struct SimAccountRoleReservation { uint64_t simToken_; uint64_t simAssignmentRevision_; };
+struct SimAccountRoleReservation {
+    uint64_t simToken_;
+    uint64_t simAssignmentRevision_;
+};
 /**
  * @brief Planned initial Voice/SMS/default-Card columns for an account discovery.
  *
@@ -165,7 +172,10 @@ struct SimLegacyActivationWaitResult {
     bool simBoundedWaitExpired_;
 };
 /** @brief Original step and Card session used to request activation conflict admission. */
-struct SimActivationConflictRequest { SimStepRef simStep_; SimSessionRef simSentSession_; };
+struct SimActivationConflictRequest {
+    SimStepRef simStep_;
+    SimSessionRef simSentSession_;
+};
 /**
  * @brief Assignment-owned qualification for activation/Primary resource conflict.
  *
@@ -182,13 +192,17 @@ struct SimActivationConflictLease {
     {
         return simOwner_ == other.simOwner_ && simSentSession_.simEpoch_ == other.simSentSession_.simEpoch_ &&
             simSentSession_.simApplication_.simSlot_ == other.simSentSession_.simApplication_.simSlot_ &&
-            simSentSession_.simApplication_.simApplicationKey_ == other.simSentSession_.simApplication_.simApplicationKey_ &&
+            simSentSession_.simApplication_.simApplicationKey_ ==
+            other.simSentSession_.simApplication_.simApplicationKey_ &&
             simSentSession_.simSessionGeneration_ == other.simSentSession_.simSessionGeneration_ &&
             simDomain_.simKey_ == other.simDomain_.simKey_ && simToken_ == other.simToken_;
     }
 };
 /** @brief Device-ended and effect evidence required to release an activation conflict. */
-struct SimActivationConflictEndEvidence { SimEffectKnowledge simEffect_; bool simDeviceStepEnded_; };
+struct SimActivationConflictEndEvidence {
+    SimEffectKnowledge simEffect_;
+    bool simDeviceStepEnded_;
+};
 /**
  * @brief Returns whether activation conflict evidence permits release.
  * @param[in] evidence Device completion and effect knowledge for the original step.
@@ -217,8 +231,8 @@ struct SimInitialRoleFinalizationEvidence {
     {
         return simCallFinished_ == other.simCallFinished_ && simStorageEffect_ == other.simStorageEffect_ &&
             simProjectionsAcceptedOrReconciled_ == other.simProjectionsAcceptedOrReconciled_ &&
-            simDiscoveryCall_ == other.simDiscoveryCall_ && simAssigned_ == other.simAssigned_ && simHistoricalOnly_ == other.simHistoricalOnly_ &&
-            simPosition_ == other.simPosition_;
+            simDiscoveryCall_ == other.simDiscoveryCall_ && simAssigned_ == other.simAssigned_ &&
+            simHistoricalOnly_ == other.simHistoricalOnly_ && simPosition_ == other.simPosition_;
     }
 };
 /**
@@ -233,7 +247,10 @@ inline bool MayFinalizeInitialRoles(const SimInitialRoleFinalizationEvidence &ev
         evidence.simProjectionsAcceptedOrReconciled_;
 }
 /** @brief Account-change cause that may require the assignment owner to recheck Primary. */
-struct SimPrimaryRecheck { SimSlotId simChangedSlot_; bool simCausedByActivation_; };
+struct SimPrimaryRecheck {
+    SimSlotId simChangedSlot_;
+    bool simCausedByActivation_;
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_ASSIGNMENT_REQUESTS_H

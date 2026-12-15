@@ -29,11 +29,14 @@ int32_t MetadataError(SimAccountMetadataResult result, SimLegacyPrimaryHostPort 
     switch (result) {
         case SimAccountMetadataResult::Success: return 0;
         case SimAccountMetadataResult::NoAccount:
-            return host.PrimaryError(slotTarget ? SimLegacyPrimaryError::NoCard : SimLegacyPrimaryError::InvalidArgument);
+            return host.PrimaryError(
+                slotTarget ? SimLegacyPrimaryError::NoCard : SimLegacyPrimaryError::InvalidArgument);
         case SimAccountMetadataResult::InvalidLabel: return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument);
         case SimAccountMetadataResult::Conflict: return host.PrimaryError(SimLegacyPrimaryError::Failed);
-        case SimAccountMetadataResult::DatabaseWriteFailed: return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);
-        case SimAccountMetadataResult::HistoricalMissing: return host.PrimaryError(SimLegacyPrimaryError::HistoricalMissing);
+        case SimAccountMetadataResult::DatabaseWriteFailed:
+            return host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed);
+        case SimAccountMetadataResult::HistoricalMissing:
+            return host.PrimaryError(SimLegacyPrimaryError::HistoricalMissing);
     }
     return host.PrimaryError(SimLegacyPrimaryError::Failed);
 }
@@ -46,11 +49,13 @@ int32_t MetadataError(SimAccountMetadataResult result, SimLegacyPrimaryHostPort 
  * @param[in] unavailable Result returned when no waiter/result is available.
  * @return Mapped legacy result.
  */
-int32_t CompleteAccountWrite(SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue,
-    bool notify, int32_t unavailable)
+int32_t CompleteAccountWrite(SimLegacyCompletion &completion,
+    const std::function<int32_t(const SimCompletionPlan &)> &issue, bool notify, int32_t unavailable)
 {
     const auto waiter = completion.RetainRoleWaiter();
-    if (!waiter) { return unavailable; }
+    if (!waiter) {
+        return unavailable;
+    }
     const SimCompletionPlan plan {SimSynchronousCompletionRoute {*waiter}, notify};
     completion.CompleteLegacyInt(plan, issue(plan));
     const auto result = completion.TakeRoleResult(*waiter);
@@ -65,11 +70,15 @@ int32_t CompleteAccountWrite(SimLegacyCompletion &completion, const std::functio
 int32_t SimLegacyFacade::CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
     bool writing, bool available, SimLegacyPrimaryHostPort &host)
 {
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
+    if (!host.IsSystemCaller(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller);
+    }
     if (!(writing ? host.CanSetTelephonyState(caller) : host.CanGetTelephonyState(caller))) {
         return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied);
     }
-    if (!available || !callback.simToken_) { return host.PrimaryError(SimLegacyPrimaryError::Unavailable); }
+    if (!available || !callback.simToken_) {
+        return host.PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
     return host.SupportsPrimarySlot(slot) ? 0 : host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
 }
 
@@ -77,20 +86,25 @@ SimNumberLegacyErrors SimLegacyFacade::NumberErrors(const SimLegacyPrimaryHostPo
 {
     return {host.PrimaryError(SimLegacyPrimaryError::NoCard), host.PrimaryError(SimLegacyPrimaryError::Unavailable),
         host.PrimaryError(SimLegacyPrimaryError::InvalidArgument), host.PrimaryError(SimLegacyPrimaryError::Failed),
-        host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed), host.PrimaryError(SimLegacyPrimaryError::HistoricalMissing)};
+        host.PrimaryError(SimLegacyPrimaryError::DatabaseWriteFailed),
+        host.PrimaryError(SimLegacyPrimaryError::HistoricalMissing)};
 }
 
 int32_t SimLegacyFacade::SaveImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
     SimLegacyCompletion &completion, const std::function<int32_t(const SimCompletionPlan &)> &issue)
 {
-    if (!catalog.Find(slot)) { return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument); }
+    if (!catalog.Find(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument);
+    }
     return CompleteAccountWrite(completion, issue, false, -1);
 }
 
 int32_t SimLegacyFacade::QueryImsSwitch(SimSlotId slot, const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host,
     const std::function<int32_t()> &read)
 {
-    if (!catalog.Find(slot)) { return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument); }
+    if (!catalog.Find(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument);
+    }
     return read();
 }
 
@@ -102,11 +116,21 @@ int32_t SimLegacyFacade::SetShowName(SimSlotId slot, SimLegacyCallerRef caller, 
     SimLegacyPrimaryHostPort &host, SimLegacyCompletion &completion, const std::function<bool(SimSlotId)> &hasCard,
     const std::function<SimAccountMetadataResult(const SimCompletionPlan &)> &issue)
 {
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
-    if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied); }
-    if (!host.SupportsPrimarySlot(slot)) { return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot); }
-    if (!catalog.Find(slot)) { return host.PrimaryError(SimLegacyPrimaryError::Unavailable); }
-    if (!hasCard(slot)) { return host.PrimaryError(SimLegacyPrimaryError::NoCard); }
+    if (!host.IsSystemCaller(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller);
+    }
+    if (!host.CanSetTelephonyState(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied);
+    }
+    if (!host.SupportsPrimarySlot(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
+    }
+    if (!catalog.Find(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
+    if (!hasCard(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+    }
     return CompleteAccountWrite(completion,
         [&](const SimCompletionPlan &plan) { return MetadataError(issue(plan), host, true); },
         true, host.PrimaryError(SimLegacyPrimaryError::Failed));
@@ -140,13 +164,25 @@ int32_t SimLegacyFacade::GetShowName(SimSlotId slot, SimLegacyCallerRef caller, 
     SimLegacyPrimaryHostPort &host, std::u16string &name, const std::function<bool(SimSlotId)> &hasCard,
     const std::function<std::optional<SimAccountView>()> &read)
 {
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
-    if (!host.CanGetTelephonyState(caller)) { return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied); }
-    if (!host.SupportsPrimarySlot(slot)) { return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot); }
-    if (!catalog.Find(slot)) { return host.PrimaryError(SimLegacyPrimaryError::Unavailable); }
-    if (!hasCard(slot)) { return host.PrimaryError(SimLegacyPrimaryError::NoCard); }
+    if (!host.IsSystemCaller(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller);
+    }
+    if (!host.CanGetTelephonyState(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied);
+    }
+    if (!host.SupportsPrimarySlot(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
+    }
+    if (!catalog.Find(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::Unavailable);
+    }
+    if (!hasCard(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+    }
     const auto account = read();
-    if (!account) { return host.PrimaryError(SimLegacyPrimaryError::NoCard); }
+    if (!account) {
+        return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+    }
     name = account->simDisplayName_;
     return 0;
 }

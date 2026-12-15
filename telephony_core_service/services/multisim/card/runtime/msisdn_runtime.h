@@ -66,7 +66,8 @@ public:
      * @param[in] transport Card command and resource owner.
      * @param[in] platform Installed MSISDN I/O bridge.
      */
-    SimMsisdnRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport, SimMsisdnPlatformPort &platform);
+    SimMsisdnRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
+        SimMsisdnPlatformPort &platform);
     /**
      * @brief Binds the non-owning result consumer used for write completions.
      * @param[in] sink Result owner that remains valid through callback delivery.

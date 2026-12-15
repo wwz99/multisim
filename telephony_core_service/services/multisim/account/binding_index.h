@@ -90,7 +90,8 @@ public:
      * @param[in] expectedRevision Exact current slot generation.
      * @return Prepared binding or nullopt.
      */
-    std::optional<SimBindingRef> PrepareBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision) const;
+    std::optional<SimBindingRef> PrepareBinding(SimSlotId slot, SimSubscriptionId subscription,
+        uint64_t expectedRevision) const;
     /**
      * @brief Publishes a prepared binding and optional source session.
      * @param[in] binding Exact prepared binding identity.

@@ -10,7 +10,10 @@ namespace OHOS::Telephony::MultiSim {
 SimPrimaryHostLifecycle::SimPrimaryHostLifecycle(const std::shared_ptr<SimAssignmentService> &assignment,
     SimResourceRadioRuntime &radio, SimRetrySchedulerPort &scheduler,
     const std::shared_ptr<SimRadioOwnerDispatchPort> &ownerDispatch)
-    : simAssignmentService_(assignment), simRadioPort_(radio), simRetrySchedulerPort_(scheduler), simLifecycleOwnerDispatchPort_(ownerDispatch),
+    : simAssignmentService_(assignment),
+      simRadioPort_(radio),
+      simRetrySchedulerPort_(scheduler),
+      simLifecycleOwnerDispatchPort_(ownerDispatch),
       simLifecycleState_(std::make_shared<State>())
 {}
 
@@ -22,7 +25,9 @@ SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDr
 {
     {
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
-        if (simLifecycleState_->simStopped_) { return DrainResult::Drained; }
+        if (simLifecycleState_->simStopped_) {
+            return DrainResult::Drained;
+        }
     }
     const auto observation = ObserveClose();
     if (observation.simResult_ == DrainResult::Drained) {
@@ -35,9 +40,10 @@ SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDr
 bool SimPrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservation &other) const
 {
     return simRadioOwnerActivity_ == other.simRadioOwnerActivity_ &&
-        std::tie(simScheduler_.simScheduled_, simScheduler_.simDelivered_, simScheduler_.simCancelled_, simScheduler_.simRejected_) ==
-        std::tie(other.simScheduler_.simScheduled_, other.simScheduler_.simDelivered_, other.simScheduler_.simCancelled_,
-            other.simScheduler_.simRejected_);
+        std::tie(simScheduler_.simScheduled_, simScheduler_.simDelivered_, simScheduler_.simCancelled_,
+            simScheduler_.simRejected_) ==
+        std::tie(other.simScheduler_.simScheduled_, other.simScheduler_.simDelivered_,
+            other.simScheduler_.simCancelled_, other.simScheduler_.simRejected_);
 }
 
 /**
@@ -55,7 +61,9 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
     // A single close attempt owns gate sealing; concurrent attempts only report work still in flight.
     {
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
-        if (simLifecycleState_->simGateSealStarted_) { return {DrainResult::CallbacksStillInFlight}; }
+        if (simLifecycleState_->simGateSealStarted_) {
+            return {DrainResult::CallbacksStillInFlight};
+        }
         if (!simLifecycleState_->simGatesSealed_) {
             simLifecycleState_->simGateSealStarted_ = true;
             sealGates = true;
@@ -81,7 +89,9 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
         simLifecycleState_->simGateSealStarted_ = false;
         simLifecycleState_->simGatesSealed_ = sealed;
-        if (!sealed) { return {DrainResult::CallbacksStillInFlight}; }
+        if (!sealed) {
+            return {DrainResult::CallbacksStillInFlight};
+        }
     }
 
     bool postClose = false;
@@ -103,7 +113,9 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
             const auto submitted = dispatch->PostRadioOwnerTask([assignment, state] {
                 {
                     std::lock_guard<std::mutex> guard(state->simMutex_);
-                    if (state->simSealsComplete_ || state->simOwnerSealRunning_) { return; }
+                    if (state->simSealsComplete_ || state->simOwnerSealRunning_) {
+                        return;
+                    }
                     state->simOwnerSealRunning_ = true;
                 }
                 const bool complete =
@@ -111,13 +123,17 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
                 std::lock_guard<std::mutex> guard(state->simMutex_);
                 state->simOwnerSealRunning_ = false;
                 state->simSealsComplete_ = complete;
-                if (!complete) { state->simClosePosted_ = false; }
+                if (!complete) {
+                    state->simClosePosted_ = false;
+                }
             });
             posted = submitted.ConfirmedQueued();
         }
         if (!posted) {
             std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
-            if (!simLifecycleState_->simOwnerSealRunning_ && !simLifecycleState_->simSealsComplete_) { simLifecycleState_->simClosePosted_ = false; }
+            if (!simLifecycleState_->simOwnerSealRunning_ && !simLifecycleState_->simSealsComplete_) {
+                simLifecycleState_->simClosePosted_ = false;
+            }
             return {DrainResult::CallbacksStillInFlight};
         }
     }
@@ -140,7 +156,9 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
         return {DrainResult::DeviceEffectsUnresolved, scheduler};
     }
     const auto effects = assignment->ReadPrimaryCloseEffects();
-    if (effects.simDevice_) { return {DrainResult::DeviceEffectsUnresolved, scheduler}; }
+    if (effects.simDevice_) {
+        return {DrainResult::DeviceEffectsUnresolved, scheduler};
+    }
     if (effects.HasBusinessEffects() || simRadioPort_.HasCompletedProtocolReceipts()) {
         return {DrainResult::BusinessEffectsUnresolved, scheduler};
     }

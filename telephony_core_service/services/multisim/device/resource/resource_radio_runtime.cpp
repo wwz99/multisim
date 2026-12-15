@@ -37,7 +37,8 @@ bool IsUpdateErrorAck(const SimRadioSwitchRequest &request, const SimRadioSwitch
  */
 bool IsIntermediateProtocolPhase(const SimRadioSwitchRequest &request)
 {
-    return request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && (request.simPhase_ == 1 || request.simPhase_ == 2);
+    return request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol &&
+        (request.simPhase_ == 1 || request.simPhase_ == 2);
 }
 
 /**
@@ -49,7 +50,8 @@ bool IsIntermediateProtocolPhase(const SimRadioSwitchRequest &request)
 bool SameProtocolRound(const SimRadioSwitchRequest &left, const SimRadioSwitchRequest &right)
 {
     return left.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && right.simMode_ == left.simMode_ &&
-        left.simStep_.simRequest_ == right.simStep_.simRequest_ && left.simStep_.simAttempt_ == right.simStep_.simAttempt_ &&
+        left.simStep_.simRequest_ == right.simStep_.simRequest_ &&
+        left.simStep_.simAttempt_ == right.simStep_.simAttempt_ &&
         left.simProtocolSession_ == right.simProtocolSession_ && left.simDomain_.simKey_ == right.simDomain_.simKey_ &&
         left.simMemberCount_ == right.simMemberCount_;
 }
@@ -65,11 +67,15 @@ bool SameProtocolRound(const SimRadioSwitchRequest &left, const SimRadioSwitchRe
  */
 bool HasValidProtocolMemberSet(const SimRadioSwitchRequest &request)
 {
-    if (request.simRoundMembers_.size() != request.simMemberCount_ || !request.simMember_) { return false; }
+    if (request.simRoundMembers_.size() != request.simMemberCount_ || !request.simMember_) {
+        return false;
+    }
     std::set<uint32_t> nativeIds;
     std::set<SimSlotId> routes;
     for (const auto &member : request.simRoundMembers_) {
-        if (!nativeIds.insert(member.simNativeMember_).second || !routes.insert(member.simRoute_).second) { return false; }
+        if (!nativeIds.insert(member.simNativeMember_).second || !routes.insert(member.simRoute_).second) {
+            return false;
+        }
     }
     return std::find(request.simRoundMembers_.begin(), request.simRoundMembers_.end(), *request.simMember_) !=
         request.simRoundMembers_.end();
@@ -78,7 +84,10 @@ bool HasValidProtocolMemberSet(const SimRadioSwitchRequest &request)
 
 SimResourceRadioRuntime::SimResourceRadioRuntime(SimResourceBarrier &barrier, SimRadioPlatformPort &platform,
     std::vector<SimResourceKey> primaryResources, Mode mode)
-    : simPlatformPort_(platform), simResourceBarrier_(std::move(primaryResources)), simRadioResourceBarrier_(barrier), simRuntimeMode_(mode)
+    : simPlatformPort_(platform),
+      simResourceBarrier_(std::move(primaryResources)),
+      simRadioResourceBarrier_(barrier),
+      simRuntimeMode_(mode)
 {}
 
 bool SimResourceRadioRuntime::Initialize(const SimResourceKey &key, const SimInitialRecoveryEvidence &evidence)
@@ -136,16 +145,23 @@ std::optional<bool> SimResourceRadioRuntime::ObserveOwnerCallbacksDrained(uint64
     const auto activity = simOwnerDeliveryRevision_;
     guard.unlock();
     const auto ownerDrained = dispatch ? dispatch->RadioOwnerCallbacksDrained() : std::optional<bool> {};
-    if (!ownerDrained) { return std::nullopt; }
-    if (!*ownerDrained) { return false; }
+    if (!ownerDrained) {
+        return std::nullopt;
+    }
+    if (!*ownerDrained) {
+        return false;
+    }
     // Recheck binding identity, local activity, and the generation captured above.
     // Any delivery transition invalidates this observation rather than being
     // mistaken for a stable close point.
     guard.lock();
-    if (simRadioOwnerDispatchPort_.lock() != dispatch || activity != simOwnerDeliveryRevision_ || !LocalOwnerCallbacksDrained()) {
+    if (simRadioOwnerDispatchPort_.lock() != dispatch || activity != simOwnerDeliveryRevision_ ||
+        !LocalOwnerCallbacksDrained()) {
         return false;
     }
-    if (observedActivity) { *observedActivity = activity; }
+    if (observedActivity) {
+        *observedActivity = activity;
+    }
     return true;
 }
 
@@ -157,15 +173,22 @@ SimResourceRadioRuntime::CloseReceipt SimResourceRadioRuntime::ReadCloseReceipt(
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
     CloseReceipt receipt {simOwnerDeliveryRevision_, simOwnerDeliveryFrames_, {}, {}, {}};
     for (const auto &[fence, group] : simGroups_) {
-        if (group.simDeviceEnded_) { receipt.simEndedRounds_.push_back(group.simLease_.simHolder_); continue; }
+        if (group.simDeviceEnded_) {
+            receipt.simEndedRounds_.push_back(group.simLease_.simHolder_);
+            continue;
+        }
         PendingDeviceWork work {group.simLease_, group.simFirst_.simStep_, group.simFirst_.simProtocolSession_,
             group.simFirst_.simRoundMembers_, {}, group.simQuarantined_};
         for (const auto &[token, command] : simTransmissions_) {
-            if (command.simFence_ == fence && !command.simUpdateGroupEnded_) { work.simTransmissions_.push_back(token); }
+            if (command.simFence_ == fence && !command.simUpdateGroupEnded_) {
+                work.simTransmissions_.push_back(token);
+            }
         }
         receipt.simDevice_.push_back(std::move(work));
     }
-    for (const auto &delivery : simPendingOwnerDeliveries_) { receipt.simOwner_.push_back(delivery.ReadReceipt()); }
+    for (const auto &delivery : simPendingOwnerDeliveries_) {
+        receipt.simOwner_.push_back(delivery.ReadReceipt());
+    }
     for (const auto &delivery : simOwnerDeliveryReceipts_) {
         if (!delivery->simDelivered_.load(std::memory_order_acquire)) {
             receipt.simOwner_.push_back(delivery->simDelivery_.ReadReceipt());
@@ -180,7 +203,9 @@ SimPrimaryRadioObservation SimResourceRadioRuntime::ReadPrimaryRadioObservation(
     // native members, routes, revisions, or a missing target are removed here
     // rather than interpreted as a valid executable routing fact.
     auto observed = simPlatformPort_.ReadPrimaryRadioObservation(slot);
-    if (!observed.simRouting_) { return observed; }
+    if (!observed.simRouting_) {
+        return observed;
+    }
     std::map<uint32_t, SimRadioProtocolMember> byNativeMember;
     std::set<SimSlotId> routes;
     std::vector<SimRadioProtocolMember> unique;
@@ -191,7 +216,9 @@ SimPrimaryRadioObservation SimResourceRadioRuntime::ReadPrimaryRadioObservation(
             observed.simRouting_.reset();
             return observed;
         }
-        if (inserted) { unique.push_back(member); }
+        if (inserted) {
+            unique.push_back(member);
+        }
     }
     if (!byNativeMember.count(observed.simRouting_->simTargetMember_)) {
         observed.simRouting_.reset();
@@ -204,8 +231,8 @@ SimPrimaryRadioObservation SimResourceRadioRuntime::ReadPrimaryRadioObservation(
 bool SimResourceRadioRuntime::SameGroup(const SimRadioSwitchRequest &left, const SimRadioSwitchRequest &right)
 {
     return left.simStep_ == right.simStep_ && left.simProtocolSession_ == right.simProtocolSession_ &&
-        left.simPhase_ == right.simPhase_ && left.simMode_ == right.simMode_ && left.simDomain_.simKey_ == right.simDomain_.simKey_ &&
-        left.simMemberCount_ == right.simMemberCount_;
+        left.simPhase_ == right.simPhase_ && left.simMode_ == right.simMode_ &&
+        left.simDomain_.simKey_ == right.simDomain_.simKey_ && left.simMemberCount_ == right.simMemberCount_;
 }
 
 bool SimResourceRadioRuntime::SameBinding(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result)
@@ -219,8 +246,9 @@ bool SimResourceRadioRuntime::SameBinding(const SimRadioSwitchRequest &request, 
 
 bool SimResourceRadioRuntime::SameCommand(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result)
 {
-    return result.simStep_ == request.simStep_ && result.simMemberSlot_ == request.simTarget_ && SameBinding(request, result) &&
-        result.simProtocolSession_ == request.simProtocolSession_ && result.simPhase_ == request.simPhase_ &&
+    return result.simStep_ == request.simStep_ && result.simMemberSlot_ == request.simTarget_ &&
+        SameBinding(request, result) && result.simProtocolSession_ == request.simProtocolSession_ &&
+        result.simPhase_ == request.simPhase_ &&
         (result.simNotify_ == IsUpdate(request) || IsUpdateErrorAck(request, result));
 }
 
@@ -229,7 +257,9 @@ SimResourceRadioRuntime::Group *SimResourceRadioRuntime::FindGroup(const SimRadi
     // Group lookup accepts the exact phase or another phase of the same protocol
     // round so duplicate/misordered member submissions cannot acquire a second lease.
     for (auto &[fence, group] : simGroups_) {
-        if (SameGroup(group.simFirst_, request) || SameProtocolRound(group.simFirst_, request)) { return &group; }
+        if (SameGroup(group.simFirst_, request) || SameProtocolRound(group.simFirst_, request)) {
+            return &group;
+        }
         (void)fence;
     }
     return nullptr;
@@ -266,10 +296,13 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
         Group *group = FindGroup(request);
         const bool usesThreePhaseProtocol = request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol;
-        if (simRuntimeMode_ != Mode::Execute || simIsStopping_ || !qualify || simResultSink_.expired() || simRadioOwnerDispatchPort_.expired() ||
+        if (simRuntimeMode_ != Mode::Execute || simIsStopping_ || !qualify || simResultSink_.expired() ||
+            simRadioOwnerDispatchPort_.expired() ||
             simNextRadioTransportToken_ == std::numeric_limits<uint64_t>::max() ||
             (request.simMember_ && !(request.simMember_->simRoute_ == request.simTarget_)) ||
-            (usesThreePhaseProtocol && (!HasValidProtocolMemberSet(request) || (group && request.simRoundMembers_ != group->simFirst_.simRoundMembers_)))) {
+            (usesThreePhaseProtocol &&
+                (!HasValidProtocolMemberSet(request) ||
+                    (group && request.simRoundMembers_ != group->simFirst_.simRoundMembers_)))) {
             return group ? SimRadioSubmitDisposition::HandoffUnknown : SimRadioSubmitDisposition::ConfirmedNotSent;
         }
         if (!group) {
@@ -277,15 +310,19 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
                 return SimRadioSubmitDisposition::ConfirmedNotSent;
             }
             const auto lease = simRadioResourceBarrier_.Acquire(simResourceBarrier_, request.simStep_);
-            if (!lease) { return SimRadioSubmitDisposition::ConfirmedNotSent; }
+            if (!lease) {
+                return SimRadioSubmitDisposition::ConfirmedNotSent;
+            }
             auto inserted = simGroups_.emplace(lease->simFence_,
                 Group {*lease, request, request.simMemberCount_ == 0 ? 1u : request.simMemberCount_,
                     {}, {}, {}, {}, {}, {}, false, false});
             group = &inserted.first->second;
-        } else if (group->simDeviceEnded_ || (!SameGroup(group->simFirst_, request) && !AdvanceProtocolPhase(*group, request))) {
+        } else if (group->simDeviceEnded_ ||
+            (!SameGroup(group->simFirst_, request) && !AdvanceProtocolPhase(*group, request))) {
             return SimRadioSubmitDisposition::HandoffUnknown;
         }
-        if (group->simEndRequested_ || group->simQuarantined_ || group->simAdmittedMembers_.size() >= group->simExpected_ ||
+        if (group->simEndRequested_ || group->simQuarantined_ ||
+            group->simAdmittedMembers_.size() >= group->simExpected_ ||
             group->simAdmittedMembers_.find(request.simTarget_.simLegacySlotId_) != group->simAdmittedMembers_.end()) {
             return SimRadioSubmitDisposition::HandoffUnknown;
         }
@@ -363,7 +400,9 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
             }
         } else {
             if (!group.simSent_) {
-                if (!simRadioResourceBarrier_.MarkSent(group.simLease_)) { Quarantine(group, SimEffectKnowledge::Unknown); }
+                if (!simRadioResourceBarrier_.MarkSent(group.simLease_)) {
+                    Quarantine(group, SimEffectKnowledge::Unknown);
+                }
                 group.simSent_ = true;
             }
             ++simSubmittedCommands_;
@@ -386,8 +425,11 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
             for (const auto token : group.simSubmittedTransmissions_) {
                 auto evidence = simPendingSubmissionResults_.lower_bound({token, false, std::nullopt});
                 while (evidence != simPendingSubmissionResults_.end() && std::get<0>(evidence->first) == token) {
-                    if (evidence->second.simConflict_) { Quarantine(group, SimEffectKnowledge::Unknown); }
-                    else { pending.push_back(evidence->second); }
+                    if (evidence->second.simConflict_) {
+                        Quarantine(group, SimEffectKnowledge::Unknown);
+                    } else {
+                        pending.push_back(evidence->second);
+                    }
                     evidence = simPendingSubmissionResults_.erase(evidence);
                 }
             }
@@ -406,26 +448,35 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
             dispatch = simRadioOwnerDispatchPort_.lock();
         }
     }
-    if (!normal.empty() || !late.empty()) { (void)DeliverDeviceResults(normal, late, sink, dispatch); }
+    if (!normal.empty() || !late.empty()) {
+        (void)DeliverDeviceResults(normal, late, sink, dispatch);
+    }
     return accepted ? SimRadioSubmitDisposition::HandoffAccepted : SimRadioSubmitDisposition::HandoffUnknown;
 }
 
 void SimResourceRadioRuntime::EndLegacySenseSwitch(const SimStepRef &owner, const SimRadioDomainId &domain)
 {
-    if (simRuntimeMode_ == Mode::ObserveOnly) { return; }
+    if (simRuntimeMode_ == Mode::ObserveOnly) {
+        return;
+    }
     {
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
         (void)CloseUpdateAssociations(owner);
         for (auto &[fence, group] : simGroups_) {
             (void)fence;
             const bool protocolRound = group.simFirst_.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol &&
-                group.simFirst_.simStep_.simRequest_ == owner.simRequest_ && group.simFirst_.simStep_.simAttempt_ == owner.simAttempt_;
-            if (!protocolRound && !(group.simLease_.simHolder_ == owner)) { continue; }
+                group.simFirst_.simStep_.simRequest_ == owner.simRequest_ &&
+                group.simFirst_.simStep_.simAttempt_ == owner.simAttempt_;
+            if (!protocolRound && !(group.simLease_.simHolder_ == owner)) {
+                continue;
+            }
             // Close further admission immediately. While the original Submit is
             // still being classified, a lease with no issued member must remain
             // cancellable if all of its handoffs prove ConfirmedNotSent.
             group.simEndRequested_ = true;
-            if (!group.simDeviceEnded_ && group.simSent_ && !group.simQuarantined_) { Quarantine(group, SimEffectKnowledge::Unknown); }
+            if (!group.simDeviceEnded_ && group.simSent_ && !group.simQuarantined_) {
+                Quarantine(group, SimEffectKnowledge::Unknown);
+            }
         }
     }
     simPlatformPort_.EndLegacySenseSwitch(owner, domain);
@@ -439,7 +490,9 @@ void SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound(const SimStepRef
         return group.simDeviceEnded_ && !group.simEndRequested_ && group.simLease_.simHolder_ == original &&
             group.simFirst_.simProtocolSession_ == protocolSession;
     });
-    if (found != simGroups_.end()) { simGroups_.erase(found); }
+    if (found != simGroups_.end()) {
+        simGroups_.erase(found);
+    }
 }
 
 void SimResourceRadioRuntime::Quarantine(Group &group, SimEffectKnowledge effect)
@@ -458,12 +511,15 @@ std::optional<int32_t> SimResourceRadioRuntime::CloseUpdateAssociations(const Si
     std::optional<int32_t> error;
     for (auto entry = simTransmissions_.begin(); entry != simTransmissions_.end();) {
         const auto &transmission = entry->second;
-        if (!transmission.simUpdateGroupEnded_ || !(transmission.simRequest_.simStep_.simRequest_ == owner.simRequest_) ||
+        if (!transmission.simUpdateGroupEnded_ ||
+            !(transmission.simRequest_.simStep_.simRequest_ == owner.simRequest_) ||
             transmission.simRequest_.simStep_.simAttempt_ != owner.simAttempt_) {
             ++entry;
             continue;
         }
-        if (!error && transmission.simUpdateError_) { error = transmission.simUpdateError_; }
+        if (!error && transmission.simUpdateError_) {
+            error = transmission.simUpdateError_;
+        }
         entry = simTransmissions_.erase(entry);
     }
     return error;
@@ -480,11 +536,15 @@ bool SimResourceRadioRuntime::AcceptDeviceResult(const SimRadioDeviceResult &dev
     {
         std::lock_guard<std::mutex> guard(simRuntimeMutex_);
         accepted = AcceptDeviceResultLocked(deviceResult, normal, late);
-        if (!normal.empty() || !late.empty()) { delivery.Begin(); }
+        if (!normal.empty() || !late.empty()) {
+            delivery.Begin();
+        }
         sink = simResultSink_.lock();
         dispatch = simRadioOwnerDispatchPort_.lock();
     }
-    if (normal.empty() && late.empty()) { return accepted; }
+    if (normal.empty() && late.empty()) {
+        return accepted;
+    }
     return DeliverDeviceResults(normal, late, sink, dispatch) && accepted;
 }
 
@@ -493,16 +553,19 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
 {
     bool accepted = false;
     const auto original = simTransmissions_.find(deviceResult.simTransportToken_);
-    const auto originalGroup = original == simTransmissions_.end() ? simGroups_.end() : simGroups_.find(original->second.simFence_);
+    const auto originalGroup = original == simTransmissions_.end() ? simGroups_.end() :
+        simGroups_.find(original->second.simFence_);
     // A callback can race the platform Submit return. In that interval, correlate
     // the original command but defer state mutation; duplicate buffering uses an
     // exact key so materially conflicting evidence marks the original group unsafe.
     if (simSubmittingTransmissions_.count(deviceResult.simTransportToken_) ||
         (originalGroup != simGroups_.end() && !original->second.simUpdateGroupEnded_ &&
          originalGroup->second.simQuarantined_ && originalGroup->second.simSubmitting_)) {
-        if (original == simTransmissions_.end() || !SameCommand(original->second.simRequest_, deviceResult.simResult_) ||
+        if (original == simTransmissions_.end() ||
+            !SameCommand(original->second.simRequest_, deviceResult.simResult_) ||
             (originalGroup != simGroups_.end() &&
-             originalGroup->second.simAcceptedMembers_.count(deviceResult.simResult_.simMemberSlot_.simLegacySlotId_))) {
+                originalGroup->second.simAcceptedMembers_.count(
+                    deviceResult.simResult_.simMemberSlot_.simLegacySlotId_))) {
             ++simRejectedStaleResults_;
             return false;
         }
@@ -514,24 +577,36 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
             return true;
         }
         const auto &old = found->second.simFirst_;
-        const bool bindingEqual = (!old.simResult_.simExpectedBinding_ && !deviceResult.simResult_.simExpectedBinding_) ||
+        const bool bindingEqual = (!old.simResult_.simExpectedBinding_ &&
+                                      !deviceResult.simResult_.simExpectedBinding_) ||
             (old.simResult_.simExpectedBinding_ && deviceResult.simResult_.simExpectedBinding_ &&
-             old.simResult_.simExpectedBinding_->simSubscription_ == deviceResult.simResult_.simExpectedBinding_->simSubscription_ &&
-             old.simResult_.simExpectedBinding_->simSlot_ == deviceResult.simResult_.simExpectedBinding_->simSlot_ &&
-             old.simResult_.simExpectedBinding_->simBindingRevision_ == deviceResult.simResult_.simExpectedBinding_->simBindingRevision_);
+                old.simResult_.simExpectedBinding_->simSubscription_ ==
+                    deviceResult.simResult_.simExpectedBinding_->simSubscription_ &&
+                old.simResult_.simExpectedBinding_->simSlot_ == deviceResult.simResult_.simExpectedBinding_->simSlot_ &&
+                old.simResult_.simExpectedBinding_->simBindingRevision_ ==
+                    deviceResult.simResult_.simExpectedBinding_->simBindingRevision_);
         const bool identical = old.simTransportToken_ == deviceResult.simTransportToken_ &&
-            old.simTransportSerial_ == deviceResult.simTransportSerial_ && old.simResult_.simStep_ == deviceResult.simResult_.simStep_ &&
+            old.simTransportSerial_ == deviceResult.simTransportSerial_ &&
+            old.simResult_.simStep_ == deviceResult.simResult_.simStep_ &&
             old.simResult_.simMemberSlot_ == deviceResult.simResult_.simMemberSlot_ && bindingEqual &&
             old.simResult_.simProtocolSession_ == deviceResult.simResult_.simProtocolSession_ &&
-            old.simResult_.simPhase_ == deviceResult.simResult_.simPhase_ && old.simResult_.simNotify_ == deviceResult.simResult_.simNotify_ &&
-            old.simResult_.simEffect_ == deviceResult.simResult_.simEffect_ && old.simResult_.simLegacyResult_ == deviceResult.simResult_.simLegacyResult_ &&
-            old.simCommandEnded_ == deviceResult.simCommandEnded_ && old.simResourceReusable_ == deviceResult.simResourceReusable_ &&
+            old.simResult_.simPhase_ == deviceResult.simResult_.simPhase_ &&
+            old.simResult_.simNotify_ == deviceResult.simResult_.simNotify_ &&
+            old.simResult_.simEffect_ == deviceResult.simResult_.simEffect_ &&
+            old.simResult_.simLegacyResult_ == deviceResult.simResult_.simLegacyResult_ &&
+            old.simCommandEnded_ == deviceResult.simCommandEnded_ &&
+            old.simResourceReusable_ == deviceResult.simResourceReusable_ &&
             old.simCurrentStateVerified_ == deviceResult.simCurrentStateVerified_;
-        if (!identical) { found->second.simConflict_ = true; }
+        if (!identical) {
+            found->second.simConflict_ = true;
+        }
         return true;
     }
     const auto transmission = simTransmissions_.find(deviceResult.simTransportToken_);
-    if (transmission == simTransmissions_.end()) { ++simRejectedStaleResults_; return false; }
+    if (transmission == simTransmissions_.end()) {
+        ++simRejectedStaleResults_;
+        return false;
+    }
     const SimRadioSwitchRequest request = transmission->second.simRequest_;
     if (!deviceResult.simResult_.simNotify_ && transmission->second.simTransportSerial_ &&
         (!deviceResult.simTransportSerial_ ||
@@ -542,11 +617,17 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
     auto result = deviceResult.simResult_;
     result.simRecoveryVerified_ = false;
     result.simCompletedProtocolCheck_.reset();
-    if (!SameCommand(request, result)) { ++simRejectedStaleResults_; return false; }
+    if (!SameCommand(request, result)) {
+        ++simRejectedStaleResults_;
+        return false;
+    }
     auto &updateError = transmission->second.simUpdateError_;
     if (transmission->second.simUpdateGroupEnded_) {
         // Once UPDATE is group-ended, only its single retained error ACK may arrive.
-        if (!IsUpdateErrorAck(request, result) || updateError) { ++simRejectedStaleResults_; return false; }
+        if (!IsUpdateErrorAck(request, result) || updateError) {
+            ++simRejectedStaleResults_;
+            return false;
+        }
         updateError = result.simLegacyResult_;
         return true;
     }
@@ -559,7 +640,10 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
     }
     Group &group = groupFound->second;
     if (IsUpdateErrorAck(request, result)) {
-        if (updateError || group.simQuarantined_) { ++simRejectedStaleResults_; return false; }
+        if (updateError || group.simQuarantined_) {
+            ++simRejectedStaleResults_;
+            return false;
+        }
         updateError = result.simLegacyResult_;
         // An error ACK is part of the original round's result. Only the member's
         // NOTIFY certifies completion and consumes its command.
@@ -575,9 +659,13 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
         ++simRejectedStaleResults_;
         return false;
     }
-    if (updateError && result.simLegacyResult_ == 0) { result.simLegacyResult_ = *updateError; }
+    if (updateError && result.simLegacyResult_ == 0) {
+        result.simLegacyResult_ = *updateError;
+    }
     if (group.simQuarantined_) {
-        if (group.simSubmitting_ != 0) { return false; }
+        if (group.simSubmitting_ != 0) {
+            return false;
+        }
         if (!group.simSubmittedTransmissions_.count(deviceResult.simTransportToken_) ||
             group.simRecoveredTransmissions_.find(deviceResult.simTransportToken_) !=
                 group.simRecoveredTransmissions_.end() ||
@@ -606,10 +694,13 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
                 return true;
             }
         }
-        if (group.simRecoveredTransmissions_.size() < group.simSubmittedTransmissions_.size()) { return true; }
+        if (group.simRecoveredTransmissions_.size() < group.simSubmittedTransmissions_.size()) {
+            return true;
+        }
         SimEffectKnowledge effect = SimEffectKnowledge::ConfirmedApplied;
         for (const auto &row : group.simRecovered_) {
-            if (row.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied || row.simEffect_ == SimEffectKnowledge::Rejected) {
+            if (row.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied ||
+                row.simEffect_ == SimEffectKnowledge::Rejected) {
                 effect = row.simEffect_;
                 break;
             }
@@ -620,7 +711,9 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
         }
         late.insert(late.end(), group.simAccepted_.begin(), group.simAccepted_.end());
         late.insert(late.end(), group.simRecovered_.begin(), group.simRecovered_.end());
-        for (const auto token : group.simClosedUpdateTransmissions_) { simTransmissions_.erase(token); }
+        for (const auto token : group.simClosedUpdateTransmissions_) {
+            simTransmissions_.erase(token);
+        }
         if (request.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol && request.simPhase_ == 4) {
             (void)CloseUpdateAssociations(request.simStep_);
         }
@@ -645,8 +738,9 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
             group.simAcceptedMembers_.insert(result.simMemberSlot_.simLegacySlotId_);
             result.simRecoveryVerified_ = deviceResult.simCurrentStateVerified_;
             group.simAccepted_.push_back(result);
-            if (group.simAcceptedMembers_.size() < group.simExpected_) { accepted = true; }
-            else {
+            if (group.simAcceptedMembers_.size() < group.simExpected_) {
+                accepted = true;
+            } else {
                 SimEffectKnowledge effect = SimEffectKnowledge::ConfirmedApplied;
                 for (const auto &row : group.simAccepted_) {
                     if (row.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied ||
@@ -658,7 +752,9 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
                 const bool isIntermediateProtocolPhase = IsIntermediateProtocolPhase(request);
                 // Only the final phase releases the physical lease. CHECK and
                 // UPDATE retain it while waiting for the same protocol round's next phase.
-                if (!isIntermediateProtocolPhase && !simRadioResourceBarrier_.Complete(group.simLease_, {group.simLease_.simHolder_, effect, true, true})) {
+                if (!isIntermediateProtocolPhase &&
+                    !simRadioResourceBarrier_.Complete(group.simLease_,
+                        {group.simLease_.simHolder_, effect, true, true})) {
                     Quarantine(group, effect);
                     return false;
                 }
@@ -700,8 +796,11 @@ void SimResourceRadioRuntime::OwnerDelivery::Deliver(SimRadioResultSink &sink) c
     if (const auto *round = std::get_if<SimRadioProtocolRoundRecovery>(&simEvidence_)) {
         sink.ForwardRadioProtocolRoundRecovery(*round);
     } else if (const auto *result = std::get_if<SimRadioSwitchResult>(&simEvidence_)) {
-        if (simLate_) { sink.AcceptLateRadioEvidence(*result); }
-        else { sink.AcceptRadioStep(*result); }
+        if (simLate_) {
+            sink.AcceptLateRadioEvidence(*result);
+        } else {
+            sink.AcceptRadioStep(*result);
+        }
     }
 }
 
@@ -721,8 +820,12 @@ bool SimResourceRadioRuntime::DeliverDeviceResults(const std::vector<SimRadioSwi
 {
     std::vector<OwnerDelivery> deliveries;
     deliveries.reserve(normal.size() + late.size());
-    for (const auto &result : normal) { deliveries.push_back({result}); }
-    for (const auto &result : late) { deliveries.push_back({result, true}); }
+    for (const auto &result : normal) {
+        deliveries.push_back({result});
+    }
+    for (const auto &result : late) {
+        deliveries.push_back({result, true});
+    }
     return DeliverOwnerResults(deliveries, sink, dispatch);
 }
 
@@ -789,7 +892,9 @@ bool SimResourceRadioRuntime::FlushOwnerDeliveries()
         const auto revision = simOwnerDeliveryRevision_;
         guard.unlock();
         const auto ownerDrained = dispatch->RadioOwnerCallbacksDrained();
-        if (!ownerDrained || !*ownerDrained) { return false; }
+        if (!ownerDrained || !*ownerDrained) {
+            return false;
+        }
         guard.lock();
         if (simResultSink_.lock() != sink || simRadioOwnerDispatchPort_.lock() != dispatch ||
             simOwnerDeliveryFrames_ || simOwnerDeliveryRevision_ != revision) {
@@ -802,7 +907,9 @@ bool SimResourceRadioRuntime::FlushOwnerDeliveries()
         }
         simOwnerDeliveryReceipts_.clear();
         deliveries.insert(deliveries.end(), simPendingOwnerDeliveries_.begin(), simPendingOwnerDeliveries_.end());
-        if (!deliveries.empty()) { delivery.Begin(); }
+        if (!deliveries.empty()) {
+            delivery.Begin();
+        }
         simPendingOwnerDeliveries_.clear();
     }
     return DeliverOwnerResults(deliveries, sink, dispatch);
@@ -811,15 +918,20 @@ bool SimResourceRadioRuntime::FlushOwnerDeliveries()
 bool SimResourceRadioRuntime::Recover(const SimStepRef &original, const SimRecoveryEvidence &evidence)
 {
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
-    if (!(original == evidence.simOriginal_)) { return false; }
+    if (!(original == evidence.simOriginal_)) {
+        return false;
+    }
     for (auto found = simGroups_.begin(); found != simGroups_.end();) {
         if (found->second.simFirst_.simMode_ != SimPrimarySwitchMode::ThreePhaseProtocol &&
             found->second.simLease_.simHolder_ == original && found->second.simSubmitting_ == 0 &&
             found->second.simSubmittedTransmissions_.empty() &&
             simRadioResourceBarrier_.AcceptRecoveryEvidence(found->second.simLease_, evidence)) {
             for (auto tx = simTransmissions_.begin(); tx != simTransmissions_.end();) {
-                if (tx->second.simFence_ == found->first) { tx = simTransmissions_.erase(tx); }
-                else { ++tx; }
+                if (tx->second.simFence_ == found->first) {
+                    tx = simTransmissions_.erase(tx);
+                } else {
+                    ++tx;
+                }
             }
             found = simGroups_.erase(found);
             return true;
@@ -847,20 +959,28 @@ bool SimResourceRadioRuntime::RecoverProtocolRound(const SimRadioProtocolRoundRe
                 group.simLease_.simHolder_ == evidence.simOriginalCheck_ &&
                 group.simFirst_.simProtocolSession_ == evidence.simProtocolSession_;
         });
-        if (found == simGroups_.end()) { return false; }
+        if (found == simGroups_.end()) {
+            return false;
+        }
         const auto &group = found->second;
         const auto &members = group.simFirst_.simRoundMembers_;
         if (group.simSubmitting_ || evidence.simMembers_.size() != members.size() ||
             !std::is_permutation(members.begin(), members.end(), evidence.simMembers_.begin()) ||
-            (!group.simDeviceEnded_ && !simRadioResourceBarrier_.AcceptRecoveryEvidence(
-                group.simLease_, {evidence.simOriginalCheck_, evidence.simEffect_,
-                evidence.simOldRoundEnded_, evidence.simCurrentStateVerified_, evidence.simResourcesReusable_}))) { return false; }
+            (!group.simDeviceEnded_ &&
+                !simRadioResourceBarrier_.AcceptRecoveryEvidence(group.simLease_,
+                    {evidence.simOriginalCheck_, evidence.simEffect_, evidence.simOldRoundEnded_,
+                        evidence.simCurrentStateVerified_, evidence.simResourcesReusable_}))) {
+            return false;
+        }
         delivery.Begin();
         sink = simResultSink_.lock();
         dispatch = simRadioOwnerDispatchPort_.lock();
         for (auto tx = simTransmissions_.begin(); tx != simTransmissions_.end();) {
-            if (tx->second.simFence_ == found->first) { tx = simTransmissions_.erase(tx); }
-            else { ++tx; }
+            if (tx->second.simFence_ == found->first) {
+                tx = simTransmissions_.erase(tx);
+            } else {
+                ++tx;
+            }
         }
         simGroups_.erase(found);
     }
@@ -882,18 +1002,23 @@ std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
     simIsStopping_ = true;
     for (auto &[fence, group] : simGroups_) {
         (void)fence;
-        if (!group.simDeviceEnded_ && (group.simAwaitingProtocolPhase_ || group.simAdmittedMembers_.size() < group.simExpected_)) {
+        if (!group.simDeviceEnded_ &&
+            (group.simAwaitingProtocolPhase_ || group.simAdmittedMembers_.size() < group.simExpected_)) {
             // No remaining member can cross the gate. Already admitted transmissions
             // keep their original responsibility, including calls still in Submit.
             group.simHasNotSentMember_ = true;
-            if (group.simSent_) { Quarantine(group, SimEffectKnowledge::Unknown); }
+            if (group.simSent_) {
+                Quarantine(group, SimEffectKnowledge::Unknown);
+            }
         }
     }
     if (!simGroups_.empty() || !simTransmissions_.empty() || !simSubmittingTransmissions_.empty() ||
         !simPendingSubmissionResults_.empty() || !LocalOwnerCallbacksDrained()) { return false; }
     for (const auto &resource : simResourceBarrier_) {
         const auto state = simRadioResourceBarrier_.ReadState(resource);
-        if (!state || *state != SimResourceState::Available) { return false; }
+        if (!state || *state != SimResourceState::Available) {
+            return false;
+        }
     }
     // All lock-protected local gates and barrier states passed. Unlock before
     // consulting the Owner execution domain; a second stable audit is required
@@ -910,7 +1035,9 @@ bool SimResourceRadioRuntime::DeviceResourcesDrained() const
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
     for (const auto &resource : simResourceBarrier_) {
         const auto state = simRadioResourceBarrier_.ReadState(resource);
-        if (!state || *state != SimResourceState::Available) { return false; }
+        if (!state || *state != SimResourceState::Available) {
+            return false;
+        }
     }
     const bool active = std::any_of(simGroups_.begin(), simGroups_.end(),
         [](const auto &entry) { return !entry.second.simDeviceEnded_; });

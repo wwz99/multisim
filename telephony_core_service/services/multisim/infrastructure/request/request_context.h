@@ -41,7 +41,8 @@ struct SimSynchronousCompletionRoute { SimSynchronousWaitRef simWaiter_; };
 /** @brief Routes completion to an internal request continuation. */
 struct SimInternalCompletionRoute { SimInternalReplyRef simReceiver_; };
 /** @brief Exhaustive completion destination selected by the original entry path. */
-using SimCompletionRoute = std::variant<SimCallbackCompletionRoute, SimSynchronousCompletionRoute, SimInternalCompletionRoute>;
+using SimCompletionRoute =
+    std::variant<SimCallbackCompletionRoute, SimSynchronousCompletionRoute, SimInternalCompletionRoute>;
 /**
  * @brief State of a legacy wait cell, independent from whether the business request has completed.
  *

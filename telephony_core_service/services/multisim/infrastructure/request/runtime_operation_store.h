@@ -120,7 +120,10 @@ public:
      * @param[in] epoch Module instance identity.
      * @param[in] owner Business namespace whose operations may be recorded here.
      */
-    SimRuntimeOperationStore(SimRuntimeEpoch epoch, SimRequestOwner owner) : simRuntimeEpoch_(epoch), simRuntimeOwner_(owner) {}
+    SimRuntimeOperationStore(SimRuntimeEpoch epoch, SimRequestOwner owner)
+        : simRuntimeEpoch_(epoch),
+          simRuntimeOwner_(owner)
+    {}
     /** @return Runtime epoch that qualifies every request stored in this instance. */
     SimRuntimeEpoch ReadRuntimeEpoch() const { return simRuntimeEpoch_; }
     /**
@@ -130,7 +133,8 @@ public:
      * @param[in] parent Optional original step whose parent relationship is preserved for cross-Owner work.
      * @return Request identity qualified by this store's epoch and Owner.
      */
-    SimRequestId Begin(SimResolvedTarget origin, SimCompletionPlan completion, std::optional<SimStepRef> parent = std::nullopt);
+    SimRequestId Begin(SimResolvedTarget origin, SimCompletionPlan completion,
+        std::optional<SimStepRef> parent = std::nullopt);
     /**
      * @brief Advances an open operation from the exact expected step.
      * @param[in] expected Current step and attempt.
@@ -200,9 +204,13 @@ public:
      */
     void EndWait(SimRequestId request, SimWaitState reason)
     {
-        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
+        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) {
+            return;
+        }
         const auto found = simRuntimeOperationStore_.find(request.simValue_);
-        if (found != simRuntimeOperationStore_.end()) { found->second.simWait_ = reason; }
+        if (found != simRuntimeOperationStore_.end()) {
+            found->second.simWait_ = reason;
+        }
     }
     /** @brief Attempts to mark an operation terminal, ignoring a failed transition. */
     void MarkTerminal(SimRequestId request, SimTerminalState terminal) { (void)TryMarkTerminal(request, terminal); }
@@ -218,7 +226,9 @@ public:
      */
     void RetireAfterEvidenceRetention(SimRequestId request, bool verifiedTransportEnd = false)
     {
-        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return; }
+        if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) {
+            return;
+        }
         const auto found = simRuntimeOperationStore_.find(request.simValue_);
         if (found != simRuntimeOperationStore_.end() && found->second.simTerminal_ != SimTerminalState::Open &&
             (verifiedTransportEnd || found->second.simDeviceEffect_ != SimEffectKnowledge::Unknown ||
@@ -237,8 +247,9 @@ private:
     bool RegisterDeviceStep(SimStepRef expected, std::optional<SimSessionRef> sentSession)
     {
         const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);
-        if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ || found == simRuntimeOperationStore_.end() ||
-            !(found->second.simContext_.simStep_ == expected) || found->second.simTerminal_ != SimTerminalState::Open ||
+        if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ ||
+            found == simRuntimeOperationStore_.end() || !(found->second.simContext_.simStep_ == expected) ||
+            found->second.simTerminal_ != SimTerminalState::Open ||
             found->second.simContext_.simDeviceStepRegistered_) {
             return false;
         }
@@ -259,8 +270,9 @@ inline SimRequestId SimRuntimeOperationStore::Begin(SimResolvedTarget origin, Si
     std::optional<SimStepRef> parent)
 {
     const SimRequestId request {simNextRuntimeOperationId_++, simRuntimeEpoch_, simRuntimeOwner_};
-    simRuntimeOperationStore_[request.simValue_] = {{SimStepRef {request, 0, 0}, parent, std::move(origin), std::nullopt,
-        std::move(completion)}, SimEffectKnowledge::NotSent, SimWaitState::Waiting, SimTerminalState::Open};
+    simRuntimeOperationStore_[request.simValue_] = {{SimStepRef {request, 0, 0}, parent, std::move(origin),
+                                                        std::nullopt, std::move(completion)},
+        SimEffectKnowledge::NotSent, SimWaitState::Waiting, SimTerminalState::Open};
     return request;
 }
 
@@ -273,7 +285,8 @@ inline bool SimRuntimeOperationStore::AdvanceStep(SimStepRef expected, uint32_t 
 inline bool SimRuntimeOperationStore::AdvanceStepAtTerminal(SimStepRef expected, uint32_t nextStep, uint32_t attempt,
     std::optional<SimSessionRef> sentSession, SimTerminalState terminal)
 {
-    if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ || nextStep <= expected.simStep_) {
+    if (expected.simRequest_.simEpoch_ != simRuntimeEpoch_ || expected.simRequest_.simOwner_ != simRuntimeOwner_ ||
+        nextStep <= expected.simStep_) {
         return false;
     }
     const auto found = simRuntimeOperationStore_.find(expected.simRequest_.simValue_);
@@ -291,7 +304,9 @@ inline bool SimRuntimeOperationStore::AdvanceStepAtTerminal(SimStepRef expected,
 
 inline std::optional<SimRuntimeOperation> SimRuntimeOperationStore::Read(SimRequestId request) const
 {
-    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) { return std::nullopt; }
+    if (request.simEpoch_ != simRuntimeEpoch_ || request.simOwner_ != simRuntimeOwner_) {
+        return std::nullopt;
+    }
     const auto found = simRuntimeOperationStore_.find(request.simValue_);
     return found == simRuntimeOperationStore_.end() ? std::nullopt : std::make_optional(found->second);
 }

@@ -24,8 +24,15 @@ namespace OHOS::Telephony::MultiSim {
 SimLegacyFacade::SimLegacyFacade(const SimSlotCatalog &catalog, SimLegacyIngressPort &ingress,
     SimCallbackHostPort &callbacks, SimSetShowNumberUseCase &numbers, SimShowNumberQuery &query,
     SimActivateUseCase &activation, SimAssignmentService &assignment, SimLocalCardRequests &localCards)
-    : simSlotCatalog_(catalog), simIngress_(ingress), simCallbacks_(callbacks), simSetShowNumberUseCase_(numbers), simQuery_(query),
-      simActivation_(activation), simAssignmentService_(assignment), simLocalCards_(localCards) {}
+    : simSlotCatalog_(catalog),
+      simIngress_(ingress),
+      simCallbacks_(callbacks),
+      simSetShowNumberUseCase_(numbers),
+      simQuery_(query),
+      simActivation_(activation),
+      simAssignmentService_(assignment),
+      simLocalCards_(localCards)
+{}
 
 int32_t SimLegacyFacade::RunOrdinaryActivationAtExecutionPoint(const SimActivateCommand &command)
 {

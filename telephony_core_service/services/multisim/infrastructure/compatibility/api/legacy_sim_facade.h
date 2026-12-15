@@ -78,9 +78,10 @@ public:
         const std::function<PrimaryStart(const SimSwitchPrimaryCommand &)> &issue,
         const std::function<bool(SimRequestId, uint64_t)> &timeout = {});
     /** @brief Sets default cellular data through a validated current binding. */
-    static int32_t SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
-        SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
-        SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard);
+    static int32_t SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller,
+        const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+        SimLegacyCompletion &completion, SimAssignmentService &assignment,
+        const std::function<bool(SimSlotId)> &hasVerifiedCard);
     /** @brief Sets the Voice/SMS role while preserving the legacy slot -1 no-default route. */
     static int32_t SetDefaultCallMessageRole(SimDefaultRole role, SimSlotId slot, SimLegacyCallerRef caller,
         const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,

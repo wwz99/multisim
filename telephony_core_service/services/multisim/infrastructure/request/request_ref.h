@@ -31,7 +31,15 @@ struct SimDiscoveryCallRef {
     bool operator!=(const SimDiscoveryCallRef &other) const { return !(*this == other); }
 };
 /** @brief Selects the business Owner whose request namespace contains an operation. */
-enum class SimRequestOwner { Unspecified, ShowNumber, Activation, Assignment, LocalCard, LegacyBridge, AccountMetadata };
+enum class SimRequestOwner {
+    Unspecified,
+    ShowNumber,
+    Activation,
+    Assignment,
+    LocalCard,
+    LegacyBridge,
+    AccountMetadata
+};
 /**
  * @brief Identifies a runtime request by value, module epoch, and business owner.
  *

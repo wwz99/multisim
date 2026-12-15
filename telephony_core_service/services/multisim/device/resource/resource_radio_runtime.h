@@ -75,7 +75,10 @@ public:
      * @pre Assembly binds the dispatcher before publishing the runtime for command execution.
      * @note The runtime does not own or stop the dispatcher's execution domain.
      */
-    void BindOwnerDispatch(const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch) { simRadioOwnerDispatchPort_ = dispatch; }
+    void BindOwnerDispatch(const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch)
+    {
+        simRadioOwnerDispatchPort_ = dispatch;
+    }
 
     /**
      * @brief Applies startup recovery evidence through the runtime's Device barrier.
@@ -495,8 +498,9 @@ private:
      * @param[in] dispatch Strong dispatch snapshot obtained with the same source.
      * @return The delivery acceptance result from DeliverOwnerResults.
      */
-    bool DeliverDeviceResults(const std::vector<SimRadioSwitchResult> &normal, const std::vector<SimRadioSwitchResult> &late,
-        const std::shared_ptr<SimRadioResultSink> &sink, const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
+    bool DeliverDeviceResults(const std::vector<SimRadioSwitchResult> &normal,
+        const std::vector<SimRadioSwitchResult> &late, const std::shared_ptr<SimRadioResultSink> &sink,
+        const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
 
     /**
      * @brief Posts Owner callbacks while retaining every unposted or uncertain delivery responsibility.
@@ -508,8 +512,8 @@ private:
      * @note QueueStateUnknown keeps the receipt that may already be executing and
      *       retains only later items as pending; neither path captures a raw pointer.
      */
-    bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries, const std::shared_ptr<SimRadioResultSink> &sink,
-        const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
+    bool DeliverOwnerResults(const std::vector<OwnerDelivery> &deliveries,
+        const std::shared_ptr<SimRadioResultSink> &sink, const std::shared_ptr<SimRadioOwnerDispatchPort> &dispatch);
 
     /**
      * @brief Retires executed receipts and checks local Owner-delivery state.

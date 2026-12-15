@@ -38,7 +38,9 @@ int32_t SimLegacyFacade::SetPrimarySlotId(SimSlotId slot, std::optional<SimLegac
     }
 
     const auto waiter = completion.RetainRoleWaiter();
-    if (!waiter) { return host.PrimaryError(SimLegacyPrimaryError::Failed); }
+    if (!waiter) {
+        return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
     // A trusted Manager caller has already handled any user-preference write.
     const auto preferenceWrite = caller ?
         SimPrimaryPreferenceWrite::ASSIGNMENT : SimPrimaryPreferenceWrite::CALLER_OWNED;
@@ -51,7 +53,9 @@ int32_t SimLegacyFacade::SetPrimarySlotId(SimSlotId slot, std::optional<SimLegac
         (void)completion.AwaitPrimaryResult(*waiter, std::nullopt);
     }
     const auto result = completion.TakeRoleResult(*waiter);
-    if (!result || *result == -1) { return host.PrimaryError(SimLegacyPrimaryError::Failed); }
+    if (!result || *result == -1) {
+        return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
     return *result;
 }
 
@@ -59,18 +63,29 @@ int32_t SimLegacyFacade::SetPrimarySlotId(SimSlotId slot, std::optional<SimLegac
  * @brief Preserves the legacy default-data validation and synchronous completion route.
  * @return Original integer result from Assignment, with unavailable completion mapped to failure.
  */
-int32_t SimLegacyFacade::SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller, const SimSlotCatalog &catalog,
-    SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
-    SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard)
+int32_t SimLegacyFacade::SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyCallerRef caller,
+    const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
+    SimLegacyCompletion &completion, SimAssignmentService &assignment,
+    const std::function<bool(SimSlotId)> &hasVerifiedCard)
 {
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
-    if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied); }
-    if (!catalog.Find(slot) || !hasVerifiedCard(slot)) { return host.PrimaryError(SimLegacyPrimaryError::NoCard); }
+    if (!host.IsSystemCaller(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller);
+    }
+    if (!host.CanSetTelephonyState(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied);
+    }
+    if (!catalog.Find(slot) || !hasVerifiedCard(slot)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+    }
     const auto target = topology.ReadPrimaryTarget(slot);
-    if (!target || !target->simActive_) { return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot); }
+    if (!target || !target->simActive_) {
+        return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
+    }
 
     const auto waiter = completion.RetainRoleWaiter();
-    if (!waiter) { return host.PrimaryError(SimLegacyPrimaryError::Failed); }
+    if (!waiter) {
+        return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
     SetLegacyDefaultData(assignment, target->simBinding_, {SimSynchronousCompletionRoute {*waiter}, true});
     const auto result = completion.TakeRoleResult(*waiter);
     return !result || *result == -1 ? host.PrimaryError(SimLegacyPrimaryError::Failed) : *result;
@@ -96,23 +111,34 @@ int32_t SimLegacyFacade::SetDefaultCellularDataSlotId(SimSlotId slot, SimLegacyC
  */
 int32_t SimLegacyFacade::SetDefaultCallMessageRole(SimDefaultRole role, SimSlotId slot, SimLegacyCallerRef caller,
     const SimSlotCatalog &catalog, SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology,
-    SimLegacyCompletion &completion, SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard)
+    SimLegacyCompletion &completion, SimAssignmentService &assignment,
+    const std::function<bool(SimSlotId)> &hasVerifiedCard)
 {
-    if (!host.IsSystemCaller(caller)) { return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller); }
-    if (!host.CanSetTelephonyState(caller)) { return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied); }
+    if (!host.IsSystemCaller(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::NonSystemCaller);
+    }
+    if (!host.CanSetTelephonyState(caller)) {
+        return host.PrimaryError(SimLegacyPrimaryError::PermissionDenied);
+    }
     std::optional<SimBindingRef> binding;
     if (slot.simLegacySlotId_ != -1) {
         if (!catalog.Find(slot) || (role == SimDefaultRole::Voice && !host.SupportsPrimarySlot(slot))) {
             return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
         }
-        if (!hasVerifiedCard(slot)) { return host.PrimaryError(SimLegacyPrimaryError::NoCard); }
+        if (!hasVerifiedCard(slot)) {
+            return host.PrimaryError(SimLegacyPrimaryError::NoCard);
+        }
         const auto facts = topology.ReadPrimaryTarget(slot);
-        if (!facts || !facts->simActive_) { return host.PrimaryError(SimLegacyPrimaryError::InactiveCard); }
+        if (!facts || !facts->simActive_) {
+            return host.PrimaryError(SimLegacyPrimaryError::InactiveCard);
+        }
         binding = facts->simBinding_;
     }
 
     const auto waiter = completion.RetainRoleWaiter();
-    if (!waiter) { return host.PrimaryError(SimLegacyPrimaryError::Failed); }
+    if (!waiter) {
+        return host.PrimaryError(SimLegacyPrimaryError::Failed);
+    }
     SetLegacyDefaultCallMessage(assignment, {role,
         binding ? std::make_optional(binding->simSubscription_) : std::nullopt, slot}, binding,
         {SimSynchronousCompletionRoute {*waiter}, true});

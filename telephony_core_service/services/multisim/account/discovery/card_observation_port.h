@@ -43,7 +43,8 @@ public:
      * @param[in] iccid Observed stable identity.
      * @return Equality, or nullopt when no exact session is registered.
      */
-    virtual std::optional<bool> MatchesObservedIdentity(const SimSessionRef &session, const std::string &iccid) const = 0;
+    virtual std::optional<bool> MatchesObservedIdentity(const SimSessionRef &session,
+        const std::string &iccid) const = 0;
     /**
      * @brief Withdraws an observed identity that has not produced a binding yet.
      * @param[in] session Session that reported the identity.

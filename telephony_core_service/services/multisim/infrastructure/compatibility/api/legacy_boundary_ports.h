@@ -31,7 +31,10 @@ struct SimLegacyCallerRef { uint64_t simToken_; };
 /** @brief Opaque original callback token resolved only by the Core host. */
 struct SimLegacyCallbackRef { uint64_t simToken_; };
 /** @brief Records legacy entry admission and the corresponding original error result. */
-struct SimEntryCheck { bool simAccepted_; int32_t simLegacyResult_; };
+struct SimEntryCheck {
+    bool simAccepted_;
+    int32_t simLegacyResult_;
+};
 /** @brief Identifies the original synchronous call form whose waiter the host must retain. */
 enum class SimLegacySynchronousCall { PrimarySwitch, SimActivation };
 /** @brief Entry checks and queueing that the Core host performs for show-number writes; not a public InnerKit API. */
@@ -42,7 +45,8 @@ public:
      * @brief Applies the legacy show-number entry checks at the original ingress boundary.
      * @return Admission and legacy result captured in the original order.
      */
-    virtual SimEntryCheck CheckSetShowNumberEntry(SimLegacyCallerRef caller, SimSlotId slot, SimLegacyCallbackRef callback) = 0;
+    virtual SimEntryCheck CheckSetShowNumberEntry(SimLegacyCallerRef caller, SimSlotId slot,
+        SimLegacyCallbackRef callback) = 0;
     /** @brief Queues the accepted show-number command on the original host execution domain. */
     virtual void QueueSetShowNumberTask(const SimSetShowNumberCommand &command) = 0;
 };

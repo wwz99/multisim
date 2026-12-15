@@ -62,7 +62,14 @@ public:
     /** @brief Deployment scope controlling tracked-host and legacy compatibility paths. */
     enum class SimPrimarySwitchScope { ExistingBranches, DirectPrimaryUpdateOnly, TrackedHost };
     /** @brief Observable unresolved stage of a tracked Primary/default-Data projection. */
-    enum class SimPrimaryProjectionStage { Preference, PrimaryParameters, MainNotification, DataParameters, DataNotification, Completion };
+    enum class SimPrimaryProjectionStage {
+        Preference,
+        PrimaryParameters,
+        MainNotification,
+        DataParameters,
+        DataNotification,
+        Completion
+    };
     /** @brief Receipt retaining original writes, binding, restore data, and unresolved stage. */
     struct SimPrimaryProjectionReceipt {
         /** @brief Request that owns all writes and the possible restoration. */
@@ -72,7 +79,8 @@ public:
         /** @brief Original account binding, absent for a CMI Data write to an empty slot. */
         std::optional<SimBindingRef> simBinding_;
         /** @brief Per-key original operation/effect evidence indexed by SimTrackedParameterKey. */
-        std::array<std::optional<SimTrackedParameterEvidence>, static_cast<size_t>(SimTrackedParameterKey::Count)> simWrites_ {};
+        std::array<std::optional<SimTrackedParameterEvidence>, static_cast<size_t>(SimTrackedParameterKey::Count)>
+            simWrites_ {};
         /** @brief Whether the accepted business projection reached its intended success point. */
         bool simBusinessSucceeded_ {false};
         /** @brief Role write members reserved by this receipt's request. */
@@ -317,13 +325,15 @@ private:
     bool ReadInitialPrimarySwitchTarget(SimPrimarySwitchStartContext &context);
     bool ReadCurrentPrimarySwitchObservation(SimPrimarySwitchStartContext &context, bool directPrimaryUpdateOnly,
         std::unique_lock<std::recursive_mutex> &guard);
-    bool PlanPreparedPrimarySwitch(SimPrimarySwitchStartContext &context, bool directPrimaryUpdateOnly, SimPrimarySwitchMode &mode);
-    void ExecutePreparedPrimarySwitch(SimPrimarySwitchStartContext &context, SimPrimarySwitchMode mode, bool trackedHost,
-        std::unique_lock<std::recursive_mutex> &guard);
+    bool PlanPreparedPrimarySwitch(SimPrimarySwitchStartContext &context, bool directPrimaryUpdateOnly,
+        SimPrimarySwitchMode &mode);
+    void ExecutePreparedPrimarySwitch(SimPrimarySwitchStartContext &context, SimPrimarySwitchMode mode,
+        bool trackedHost, std::unique_lock<std::recursive_mutex> &guard);
     void ExecuteDedicatedPrimarySwitch(SimPrimarySwitchStartContext &context, SimPrimarySwitchMode mode,
         std::unique_lock<std::recursive_mutex> &guard);
-    std::optional<bool> WritePrimaryPreferenceBeforeDedicatedSwitch(SimPrimarySwitchStartContext &simPrimarySwitchContext,
-        SimStepRef &simPrimaryPreferenceStep, std::unique_lock<std::recursive_mutex> &simPrimaryCommitGuard);
+    std::optional<bool> WritePrimaryPreferenceBeforeDedicatedSwitch(
+        SimPrimarySwitchStartContext &simPrimarySwitchContext, SimStepRef &simPrimaryPreferenceStep,
+        std::unique_lock<std::recursive_mutex> &simPrimaryCommitGuard);
     void SubmitDedicatedPrimarySwitch(const SimPrimarySwitchStartContext &context, const SimStepRef &sentStep,
         bool preferenceSettled, std::unique_lock<std::recursive_mutex> &guard);
     void ExecuteThreePhasePrimarySwitch(SimPrimarySwitchStartContext &context,
@@ -335,10 +345,10 @@ private:
     void ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwitchStartContext &context);
     void CompleteOnce(SimRequestId request, const SimCompletionPlan &plan, int32_t result,
         SimTerminalState terminal, std::unique_lock<std::recursive_mutex> *commit = nullptr);
-    bool WriteTrackedParameter(SimTrackedParameterKey key, SimStepRef &step, const SimPrimaryTargetFacts *facts, bool userSet,
-        std::unique_lock<std::recursive_mutex> &guard, const SimPrimaryParameterSnapshot *restore = nullptr,
-        bool requireOpenAdmission = false, SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED,
-        std::optional<SimSlotId> unboundDataSlot = {});
+    bool WriteTrackedParameter(SimTrackedParameterKey key, SimStepRef &step, const SimPrimaryTargetFacts *facts,
+        bool userSet, std::unique_lock<std::recursive_mutex> &guard,
+        const SimPrimaryParameterSnapshot *restore = nullptr, bool requireOpenAdmission = false,
+        SimRoleIngress ingress = SimRoleIngress::PERMISSION_CHECKED, std::optional<SimSlotId> unboundDataSlot = {});
     /**
      * @brief Applies one tracked Data slot selection through the existing Assignment receipt.
      * @param[in] command Data slot and optional original subscription.
@@ -357,17 +367,18 @@ private:
      */
     std::array<std::optional<SimBindingRef>, 2> FindEffectiveCallMessageBindings(
         std::optional<SimSubscriptionId> voice, std::optional<SimSubscriptionId> sms) const;
-    bool RestoreTrackedPrimary(SimStepRef &step, const SimPrimaryTargetFacts &facts, const SimPrimaryParameterSnapshot &old,
+    bool RestoreTrackedPrimary(SimStepRef &step, const SimPrimaryTargetFacts &facts,
+        const SimPrimaryParameterSnapshot &old, std::unique_lock<std::recursive_mutex> &guard);
+    bool PrepareTrackedProtocolParameters(SimStepRef &step, const SimPrimaryTargetFacts &facts,
+        const SimPrimaryParameterSnapshot &old, std::optional<bool> preference,
         std::unique_lock<std::recursive_mutex> &guard);
-    bool PrepareTrackedProtocolParameters(SimStepRef &step, const SimPrimaryTargetFacts &facts, const SimPrimaryParameterSnapshot &old,
-        std::optional<bool> preference, std::unique_lock<std::recursive_mutex> &guard);
     void FailProtocolPreparation(SimRequestId request, const SimRadioDomainId &domain, SimTransitionPhase phase,
         const SimCompletionPlan &completion, std::unique_lock<std::recursive_mutex> &guard);
     bool ContinuePrimaryRestore(SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     void AcceptRestoredPrimaryProjection(const SimPrimaryParameterSnapshot &old);
     void RunTrackedPrimaryParameters(SimStepRef step, SimTransitionPhase phase, const SimSwitchPrimaryCommand &command,
-        const SimSlotDescriptor &target, const SimPrimaryTargetFacts &facts, std::unique_lock<std::recursive_mutex> &guard,
-        const SimPrimaryParameterSnapshot *protocolPrewrite = nullptr);
+        const SimSlotDescriptor &target, const SimPrimaryTargetFacts &facts,
+        std::unique_lock<std::recursive_mutex> &guard, const SimPrimaryParameterSnapshot *protocolPrewrite = nullptr);
     void FinishProtocolPhase(const SimStepRef &step, const SimRadioDomainId &domain,
         std::unique_lock<std::recursive_mutex> &guard);
     bool ScheduleProtocolRetry(SimRequestId request, uint32_t attempt, std::unique_lock<std::recursive_mutex> &guard);
@@ -488,7 +499,8 @@ private:
         /** @brief Session isolating the completed round. */
         uint32_t simProtocolSession_;
     };
-    bool MatchesPendingPrimaryRadioResult(const PendingPrimarySwitch &pending, const SimRadioSwitchResult &result) const;
+    bool MatchesPendingPrimaryRadioResult(const PendingPrimarySwitch &pending,
+        const SimRadioSwitchResult &result) const;
     bool ConsumeProtocolPhaseResult(PendingPrimarySwitch &pending, const SimRadioSwitchResult &result,
         std::unique_lock<std::recursive_mutex> &guard);
     void CompleteAcceptedPrimaryRadioResult(PendingPrimaryIterator pending, const SimRadioSwitchResult &result,
@@ -511,12 +523,13 @@ private:
         bool needsReconciliation, const SimRadioProtocolRoundAcknowledgement &acknowledgement,
         std::unique_lock<std::recursive_mutex> &guard);
     bool AcceptProtocolRetryDue(SimRequestId request, std::unique_lock<std::recursive_mutex> &guard);
-    SimRadioSubmitDisposition SubmitRadioOutsideCommit(const SimRadioSwitchRequest &device, const SimPrimaryTargetFacts &facts,
-        std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt);
+    SimRadioSubmitDisposition SubmitRadioOutsideCommit(const SimRadioSwitchRequest &device,
+        const SimPrimaryTargetFacts &facts, std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt);
     void FinishPrimaryWithNoDeviceEffect(const SimStepRef &step);
     void FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch &round, std::unique_lock<std::recursive_mutex> &guard,
         bool wholeRoundVerified = false);
-    void AcceptLateRadioEvidenceLocked(const SimRadioSwitchResult &result, std::unique_lock<std::recursive_mutex> &guard);
+    void AcceptLateRadioEvidenceLocked(const SimRadioSwitchResult &result,
+        std::unique_lock<std::recursive_mutex> &guard);
     bool SubmitProtocolCheck(const SimStepRef &step, std::unique_lock<std::recursive_mutex> &guard);
     bool SubmitProtocolRound(const PendingPrimarySwitch &round, std::unique_lock<std::recursive_mutex> &guard);
     /** @brief Original request state keyed by request token; retained until effects settle. */

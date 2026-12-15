@@ -17,29 +17,32 @@
 namespace OHOS::Telephony::MultiSim {
 std::optional<SimPrimarySwitchPlan> PlanPrimarySwitch(const SimPrimaryDecisionFacts &facts)
 {
-    if (!facts.simTarget_.simRadioDomain_) { return std::nullopt; }
+    if (!facts.simTarget_.simRadioDomain_) {
+        return std::nullopt;
+    }
     using A = SimPrimaryAction;
     if (facts.simVendorMappingRequired_) {
-        return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_, SimPrimarySwitchMode::VendorRouteMapping,
-            SimParameterWritePosition::AfterDevice, true, {A::RequestThirdCardRoute},
-            {A::ReturnOriginalResult}, {A::ReturnOriginalResult}};
+        return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
+            SimPrimarySwitchMode::VendorRouteMapping, SimParameterWritePosition::AfterDevice, true,
+            {A::RequestThirdCardRoute}, {A::ReturnOriginalResult}, {A::ReturnOriginalResult}};
     }
     if (facts.simUserSet_ && facts.simDedicatedPrimaryRilSupported_) {
-        return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_, SimPrimarySwitchMode::WithoutModemRestart,
-            SimParameterWritePosition::AfterDevice, true,
+        return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
+            SimPrimarySwitchMode::WithoutModemRestart, SimParameterWritePosition::AfterDevice, true,
             {A::ValidateDedicatedGuards, A::BeginProgress, A::PublishStarted, A::ExecuteDedicatedRil},
             {A::WritePrimaryParameters, A::PublishMainCard, A::SaveDefaultData, A::FinishDedicated,
                 A::RemoveDedicatedTimeout, A::ClearDedicatedTarget, A::ReturnOriginalResult},
             {A::FinishDedicated, A::ReturnOriginalResult}};
     }
     if (facts.simAlreadyOnPrimaryModem_) {
-        return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_, SimPrimarySwitchMode::AlreadyPrimary,
-            SimParameterWritePosition::WithoutDevice, true, {A::ValidateOrdinaryGuards},
+        return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
+            SimPrimarySwitchMode::AlreadyPrimary, SimParameterWritePosition::WithoutDevice, true,
+            {A::ValidateOrdinaryGuards},
             {A::WritePrimaryParameters, A::PublishMainCard, A::SaveDefaultData, A::ResetRetry, A::ReturnOriginalResult},
             {A::ReturnOriginalResult}};
     }
-    return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_, SimPrimarySwitchMode::ThreePhaseProtocol,
-        SimParameterWritePosition::BeforeDevice, true,
+    return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
+        SimPrimarySwitchMode::ThreePhaseProtocol, SimParameterWritePosition::BeforeDevice, true,
         {A::ValidateOrdinaryGuards, A::BeginProgress, A::BeginSenseSwitch, A::SaveOldParameters,
             A::WritePrimaryParameters, A::PublishStarted, A::SendSwitchType, A::ExecuteThreePhase},
         {A::PublishMainCard, A::SaveDefaultData, A::FinishOrdinary, A::ResetRetry, A::ReturnOriginalResult},

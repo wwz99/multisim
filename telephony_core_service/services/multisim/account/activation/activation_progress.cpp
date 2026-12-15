@@ -31,8 +31,10 @@ std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimA
     const auto owner = transition.simOwner_.simRequest_.simOwner_;
     if (transition.simOwner_.simRequest_.simValue_ == 0 ||
         (owner != SimRequestOwner::Activation && owner != SimRequestOwner::LegacyBridge) ||
-        transition.simOwner_.simRequest_.simEpoch_ != simRuntimeEpoch_ || transition.simSentSession_.simEpoch_ != simRuntimeEpoch_ ||
-        !(transition.simSlot_ == transition.simSentSession_.simApplication_.simSlot_) || !transition.simLegacyProgress_) {
+        transition.simOwner_.simRequest_.simEpoch_ != simRuntimeEpoch_ ||
+        transition.simSentSession_.simEpoch_ != simRuntimeEpoch_ ||
+        !(transition.simSlot_ == transition.simSentSession_.simApplication_.simSlot_) ||
+        !transition.simLegacyProgress_) {
         return std::nullopt;
     }
     auto qualified = transition;
@@ -45,8 +47,10 @@ bool SimActivationProgress::Begin(const SimActivationTransition &transition)
 {
     const auto prepared = simPrepared_.find(transition.simSlot_);
     if (prepared == simPrepared_.end() || transition.simAdmission_ <= simLastStarted_[transition.simSlot_] ||
-        transition.simAdmission_ != prepared->second.simAdmission_ || !(prepared->second.simOwner_ == transition.simOwner_) ||
-        !SameActivationSession(prepared->second.simSentSession_, transition.simSentSession_) || !transition.simLegacyProgress_) {
+        transition.simAdmission_ != prepared->second.simAdmission_ ||
+        !(prepared->second.simOwner_ == transition.simOwner_) ||
+        !SameActivationSession(prepared->second.simSentSession_, transition.simSentSession_) ||
+        !transition.simLegacyProgress_) {
         return false;
     }
     auto current = simTransitions_.find(transition.simSlot_);

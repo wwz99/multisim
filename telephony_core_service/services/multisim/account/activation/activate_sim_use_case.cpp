@@ -23,9 +23,15 @@ SimRequestId StartLegacyOrdinaryActivation(SimActivateUseCase &entry, const SimA
 { return entry.StartOrdinaryActivation(command); }
 
 SimActivateUseCase::SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
-    SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion, SimRuntimeEpoch epoch)
-    : simTopologyService_(topology), simAssignmentService_(assignment), simRuntimePort_(runtime), simHooks_(hooks), simCompletionPort_(completion),
-      simRuntimeOperationStore_(epoch, SimRequestOwner::Activation) {}
+    SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion,
+    SimRuntimeEpoch epoch)
+    : simTopologyService_(topology),
+      simAssignmentService_(assignment),
+      simRuntimePort_(runtime),
+      simHooks_(hooks),
+      simCompletionPort_(completion),
+      simRuntimeOperationStore_(epoch, SimRequestOwner::Activation)
+{}
 /*
  * StartOrdinaryActivation and AcceptDeviceResult have no executable definition here.
  * Account owns activation progress and active projections. Assignment owns conflict

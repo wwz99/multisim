@@ -36,7 +36,8 @@ struct SimPrimaryParameterSnapshot {
      */
     bool CanRestore() const
     {
-        return simConfirmed_ && !simSlotText_.empty() && simSlotText_.find_first_not_of("0123456789") == std::string::npos;
+        return simConfirmed_ && !simSlotText_.empty() &&
+            simSlotText_.find_first_not_of("0123456789") == std::string::npos;
     }
 };
 /** @brief Platform call outcome and completion knowledge for one parameter operation. */
@@ -74,7 +75,10 @@ struct SimRoleProviderOperation {
     SimDefaultRole simRole_;
     std::optional<SimSubscriptionId> simSubscription_;
     bool operator==(const SimRoleProviderOperation &other) const
-    { return simOriginal_ == other.simOriginal_ && simRole_ == other.simRole_ && simSubscription_ == other.simSubscription_; }
+    {
+        return simOriginal_ == other.simOriginal_ && simRole_ == other.simRole_ &&
+            simSubscription_ == other.simSubscription_;
+    }
 };
 /** @brief Provider call outcome, effect knowledge, and optional durable Store position. */
 struct SimRoleProviderOutcome {
@@ -93,7 +97,11 @@ struct SimRoleProviderEvidence {
     SimRoleProviderOutcome simOutcome_;
 };
 /** @brief Legacy role-store call result with separate write-confirmation and completion facts. */
-struct SimRoleStoreResult { int32_t simLegacyResult_; bool simWriteConfirmed_; bool simCallFinished_; };
+struct SimRoleStoreResult {
+    int32_t simLegacyResult_;
+    bool simWriteConfirmed_;
+    bool simCallFinished_;
+};
 /**
  * @brief Assignment-owned Store boundary for role parameters and Provider writes.
  *
@@ -112,13 +120,16 @@ public:
     /** @brief Returns whether individual parameter operations expose reconciliation evidence. */
     virtual bool SupportsTrackedParameterEvidence() const { return false; }
     /** @brief Writes one correlated parameter key through the tracked Store path. */
-    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, SimSlotId, const std::string &, bool)
+    virtual SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &, SimSlotId,
+        const std::string &, bool)
     { return {}; }
     /** @brief Reads the latest evidence for an original tracked parameter operation. */
-    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
+    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(
+        const SimTrackedParameterOperation &)
     { return std::nullopt; }
     /** @brief Restores one original Primary parameter from a confirmed snapshot. */
-    virtual SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &, const SimPrimaryParameterSnapshot &)
+    virtual SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &,
+        const SimPrimaryParameterSnapshot &)
     { return {}; }
     /** @brief Returns whether the role Provider path is available. */
     virtual bool SupportsRoleProvider() const { return false; }

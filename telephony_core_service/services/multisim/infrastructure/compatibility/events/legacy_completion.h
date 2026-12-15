@@ -30,7 +30,8 @@ namespace OHOS::Telephony::MultiSim {
  * It owns only module-role synchronous waiter cells and borrowed host output ports. It never writes account, role,
  * card, or device business state.
  */
-class SimLegacyCompletion final : public SimShowNumberCompletionPort, public SimLegacyIntCompletionPort, public SimPinCompletionPort {
+class SimLegacyCompletion final : public SimShowNumberCompletionPort, public SimLegacyIntCompletionPort,
+    public SimPinCompletionPort {
 public:
     /** @brief Constructs a direct output adapter for simple legacy output delivery. */
     explicit SimLegacyCompletion(SimLegacyOutputPort &output) : simOutputPort_(&output) {}
@@ -38,9 +39,15 @@ public:
      * @brief Constructs the assembled completion adapter with optional specialized host routes.
      * @note All pointers are borrowed from the module's lifetime-stable host ports; the adapter does not release them.
      */
-    SimLegacyCompletion(SimLegacyIntCompletionPort &fallback, SimLegacyPrimaryHostPort *primary, SimLegacyOutputPort *number = nullptr,
-        SimLegacyPinHostPort *pin = nullptr, SimLegacyPrimaryWaitPort *primaryWait = nullptr)
-        : simOutputPort_(number), simLegacyCompletionFallback_(&fallback), simPrimaryHostPort_(primary), simPinHostPort_(pin), simPrimaryWaitPort_(primaryWait) {}
+    SimLegacyCompletion(SimLegacyIntCompletionPort &fallback, SimLegacyPrimaryHostPort *primary,
+        SimLegacyOutputPort *number = nullptr, SimLegacyPinHostPort *pin = nullptr,
+        SimLegacyPrimaryWaitPort *primaryWait = nullptr)
+        : simOutputPort_(number),
+          simLegacyCompletionFallback_(&fallback),
+          simPrimaryHostPort_(primary),
+          simPinHostPort_(pin),
+          simPrimaryWaitPort_(primaryWait)
+    {}
     /**
      * @brief Retains one module-role synchronous waiter.
      * @return A unique waiter identity, or no value after token exhaustion.

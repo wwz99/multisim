@@ -45,7 +45,10 @@ struct SimCardCommandTicket {
      * @return Whether every ticket field matches.
      */
     bool operator==(const SimCardCommandTicket &other) const
-    { return simStep_ == other.simStep_ && simSession_ == other.simSession_ && simFence_ == other.simFence_ && simKind_ == other.simKind_; }
+    {
+        return simStep_ == other.simStep_ && simSession_ == other.simSession_ && simFence_ == other.simFence_ &&
+            simKind_ == other.simKind_;
+    }
 };
 
 /**

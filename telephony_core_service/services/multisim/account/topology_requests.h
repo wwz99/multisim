@@ -76,7 +76,14 @@ struct SimImsPreferenceRead {
     int32_t simValue_ {-1};
 };
 /** @brief Account metadata acceptance result returned to compatibility callers. */
-enum class SimAccountMetadataResult { Success, NoAccount, InvalidLabel, Conflict, DatabaseWriteFailed, HistoricalMissing };
+enum class SimAccountMetadataResult {
+    Success,
+    NoAccount,
+    InvalidLabel,
+    Conflict,
+    DatabaseWriteFailed,
+    HistoricalMissing
+};
 /** @brief Original operation, account, and field identity for one metadata write. */
 struct SimAccountMetadataOperation {
     SimStepRef simOriginal_;
@@ -84,7 +91,10 @@ struct SimAccountMetadataOperation {
     SimAccountMetadataField simField_;
     /** @brief Compares complete operation correlation, including the original step. */
     bool operator==(const SimAccountMetadataOperation &other) const
-    { return simOriginal_ == other.simOriginal_ && simSubscription_ == other.simSubscription_ && simField_ == other.simField_; }
+    {
+        return simOriginal_ == other.simOriginal_ && simSubscription_ == other.simSubscription_ &&
+            simField_ == other.simField_;
+    }
 };
 /**
  * @brief Separates the legacy call result, call return, and storage effect.

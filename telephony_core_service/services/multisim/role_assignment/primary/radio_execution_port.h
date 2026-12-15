@@ -39,7 +39,10 @@ struct SimRadioProtocolMember {
     std::optional<SimRadioProtocolCapability> simCapability_ {};
     /** @brief Returns whether native member, slot route, and route revision match. */
     bool MatchesRoute(const SimRadioProtocolMember &other) const
-    { return simNativeMember_ == other.simNativeMember_ && simRoute_ == other.simRoute_ && simRouteRevision_ == other.simRouteRevision_; }
+    {
+        return simNativeMember_ == other.simNativeMember_ && simRoute_ == other.simRoute_ &&
+            simRouteRevision_ == other.simRouteRevision_;
+    }
     /** @brief Returns whether route identity and capability both match. */
     bool operator==(const SimRadioProtocolMember &other) const
     { return MatchesRoute(other) && simCapability_ == other.simCapability_; }

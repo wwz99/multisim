@@ -31,7 +31,9 @@ namespace OHOS::Telephony::MultiSim {
  */
 inline int32_t AssignLocalProfileLegacyResult(const SimEuiccPrimitiveResult &result, int32_t &enumResult)
 {
-    if (result.simCardEnumResult_) { enumResult = *result.simCardEnumResult_; }
+    if (result.simCardEnumResult_) {
+        enumResult = *result.simCardEnumResult_;
+    }
     return result.simOuterLegacyResult_;
 }
 } // namespace OHOS::Telephony::MultiSim

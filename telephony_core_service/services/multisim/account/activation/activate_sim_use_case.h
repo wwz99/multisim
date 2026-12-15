@@ -32,7 +32,8 @@ class SimActivateUseCase final : public SimActivationResultSink {
 public:
     /** @brief Constructs a use case over borrowed owner and adapter ports. */
     SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
-        SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion, SimRuntimeEpoch epoch);
+        SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion,
+        SimRuntimeEpoch epoch);
     /**
      * @brief Starts the legacy ordinary activation path.
      * @param[in] command Origin, target state, mode, and completion routing.

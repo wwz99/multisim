@@ -291,7 +291,8 @@ private:
         std::string simApplication_;
         bool operator<(const ApplicationKey &other) const
         {
-            return simSlot_ < other.simSlot_ || (!(other.simSlot_ < simSlot_) && simApplication_ < other.simApplication_);
+            return simSlot_ < other.simSlot_ ||
+                (!(other.simSlot_ < simSlot_) && simApplication_ < other.simApplication_);
         }
     };
     struct SessionEntry {

@@ -62,7 +62,8 @@ public:
             SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown};
     }
     /** @brief Returns no evidence unless an adapter implements original-operation retention. */
-    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &)
+    virtual std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(
+        const SimTrackedParameterOperation &)
     { return std::nullopt; }
 };
 
@@ -99,8 +100,11 @@ public:
      * @param[in] parameters Non-null parameter port that must outlive this adapter.
      * @param[in] provider Nullable Provider port; absence disables Provider role support.
      */
-    explicit SimAssignmentStoreAdapter(SimAssignmentParameterPort &parameters, SimAssignmentRoleProviderPort *provider = nullptr)
-        : simAssignmentParameterPort_(parameters), simRoleProviderPort_(provider) {}
+    explicit SimAssignmentStoreAdapter(SimAssignmentParameterPort &parameters,
+        SimAssignmentRoleProviderPort *provider = nullptr)
+        : simAssignmentParameterPort_(parameters),
+          simRoleProviderPort_(provider)
+    {}
     /** @brief Returns whether a Provider port is installed. */
     bool SupportsRoleProvider() const override { return simRoleProviderPort_ != nullptr; }
     /** @brief Returns Provider transaction independence, or false when no Provider exists. */
@@ -116,7 +120,8 @@ public:
     SimTrackedParameterOutcome WriteTrackedParameter(const SimTrackedParameterOperation &operation, SimSlotId slot,
         const std::string &rawIccid, bool userSet) override;
     /** @brief Reads parameter reconciliation evidence from the platform port. */
-    std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(const SimTrackedParameterOperation &operation) override;
+    std::optional<SimTrackedParameterEvidence> ReadTrackedParameterEvidence(
+        const SimTrackedParameterOperation &operation) override;
     /** @brief Restores one tracked Primary key from the original snapshot. */
     SimTrackedParameterOutcome RestorePrimaryParameter(const SimTrackedParameterOperation &operation,
         const SimPrimaryParameterSnapshot &old) override;

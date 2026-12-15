@@ -68,7 +68,10 @@ struct SimAccountReloadAcceptance {
     bool simPositionAccepted_ {false};
 };
 /** @brief Captures the identity and field revisions expected by one reload ticket. */
-struct SimAccountReloadInput { uint64_t simIdentityRevision_; SimAccountFieldRevisions simFields_; };
+struct SimAccountReloadInput {
+    uint64_t simIdentityRevision_;
+    SimAccountFieldRevisions simFields_;
+};
 /** @brief Correlates one complete read attempt with its view and membership state. */
 struct SimAccountReloadTicket {
     SimAccountReadView simView_;
@@ -98,7 +101,10 @@ struct SimAccountReloadResult {
 /** @brief Selects whether reload-driven removal requires a newer store image. */
 enum class SimAccountRemovalEvidencePolicy { ALLOW_UNCERTIFIED, REQUIRE_CERTIFIED };
 /** @brief Identifies fields whose in-flight operations must not be reloaded. */
-struct SimAccountReloadPending { SimSubscriptionId simSubscription_; uint8_t simFields_; };
+struct SimAccountReloadPending {
+    SimSubscriptionId simSubscription_;
+    uint8_t simFields_;
+};
 /**
  * @brief Owns accepted account identities and versioned read projections.
  *
@@ -293,7 +299,9 @@ private:
         { return !simKnown_ || (simFloor_ && position && position->Covers(*simFloor_)); }
         void Set(std::optional<SimStorePosition> position, bool fromRead = false)
         {
-            if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) { position.reset(); }
+            if (simKnown_ && simFloor_ && position && !position->Covers(*simFloor_)) {
+                position.reset();
+            }
             simKnown_ = true;
             simFloor_ = position;
             simObserved_ = fromRead;

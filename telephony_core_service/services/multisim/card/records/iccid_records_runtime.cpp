@@ -15,7 +15,9 @@ SimIccidRecords DecodeIccid(const std::string &raw)
 {
     // Preserve the separate full and decimal views from IccFile.
     SimIccidRecords result;
-    if (raw.size() < 2) { return {raw, raw}; }
+    if (raw.size() < 2) {
+        return {raw, raw};
+    }
     bool decimalFinished = false;
     for (size_t i = 0; i + 1 < raw.size(); i += 2) {
         const auto high = raw[i + 1];
@@ -27,7 +29,9 @@ SimIccidRecords DecodeIccid(const std::string &raw)
             continue;
         }
         result.simDecimal_ += high;
-        if (low == 'F') { continue; }
+        if (low == 'F') {
+            continue;
+        }
         if (low > '9') {
             decimalFinished = true;
         } else {
@@ -41,8 +45,10 @@ bool TrustedIdentity(const SimIccidRecords &records)
 {
     // A trusted identity is a decimal prefix followed exclusively by `F` padding.
     const auto padding = records.simFull_.find_first_not_of("0123456789");
-    return !records.simDecimal_.empty() && records.simFull_.compare(0, records.simDecimal_.size(), records.simDecimal_) == 0 &&
-        (padding == std::string::npos || (padding == records.simDecimal_.size() &&
-            records.simFull_.find_first_not_of('F', padding) == std::string::npos));
+    return !records.simDecimal_.empty() &&
+        records.simFull_.compare(0, records.simDecimal_.size(), records.simDecimal_) == 0 &&
+        (padding == std::string::npos ||
+            (padding == records.simDecimal_.size() &&
+                records.simFull_.find_first_not_of('F', padding) == std::string::npos));
 }
 } // namespace OHOS::Telephony::MultiSim

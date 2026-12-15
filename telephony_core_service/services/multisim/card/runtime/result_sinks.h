@@ -60,8 +60,11 @@ struct SimRuntimeResultSinks {
      */
     void DeliverRadio(const SimRadioSwitchResult &result, bool mayAdvanceRequest) const
     {
-        if (mayAdvanceRequest) { simAssignment_.AcceptRadioStep(result); }
-        else { simAssignment_.AcceptLateRadioEvidence(result); }
+        if (mayAdvanceRequest) {
+            simAssignment_.AcceptRadioStep(result);
+        } else {
+            simAssignment_.AcceptLateRadioEvidence(result);
+        }
     }
 };
 } // namespace OHOS::Telephony::MultiSim

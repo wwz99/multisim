@@ -18,10 +18,16 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-SimCardRuntime::SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch, std::vector<SimProductionSlotBindings> slots,
-    RadioProtocolController &radio, ITelRilManager &sharedRil, EsimManager *euicc)
-    : simSlotCatalog_(catalog), simSlots_(std::move(slots)), simRadioPort_(radio), simSharedRil_(sharedRil), simEuicc_(euicc),
-      simSessionRegistry_(epoch) {}
+SimCardRuntime::SimCardRuntime(const SimSlotCatalog &catalog, SimRuntimeEpoch epoch,
+    std::vector<SimProductionSlotBindings> slots, RadioProtocolController &radio, ITelRilManager &sharedRil,
+    EsimManager *euicc)
+    : simSlotCatalog_(catalog),
+      simSlots_(std::move(slots)),
+      simRadioPort_(radio),
+      simSharedRil_(sharedRil),
+      simEuicc_(euicc),
+      simSessionRegistry_(epoch)
+{}
 
 void SimCardRuntime::BindResultSinks(SimMsisdnResultSink &numbers, SimActivationResultSink &activation,
     SimRadioResultSink &assignment, SimCardObservationSink &observations)
@@ -33,7 +39,9 @@ void SimCardRuntime::BindResultSinks(SimMsisdnResultSink &numbers, SimActivation
 
 void SimCardRuntime::InvalidateVerifiedCardSession(const SimSessionRef &oldSession)
 {
-    if (!simResultSinks_ || !simSessionRegistry_.StillCurrent(oldSession)) { return; }
+    if (!simResultSinks_ || !simSessionRegistry_.StillCurrent(oldSession)) {
+        return;
+    }
     const auto key = std::make_pair(oldSession.simApplication_.simSlot_.simLegacySlotId_,
         oldSession.simApplication_.simApplicationKey_);
     const auto sequence = ++simObservationSequences_[key];
@@ -45,13 +53,17 @@ void SimCardRuntime::InvalidateVerifiedCardSession(const SimSessionRef &oldSessi
 
 void SimCardRuntime::PublishAcceptedCardDiscovery(const SimSessionRef &session, const std::string &iccid)
 {
-    if (!simResultSinks_ || iccid.empty() || !simSessionRegistry_.MayPublishVerifiedSession(session)) { return; }
+    if (!simResultSinks_ || iccid.empty() || !simSessionRegistry_.MayPublishVerifiedSession(session)) {
+        return;
+    }
     const auto old = simSessionRegistry_.Current(session.simApplication_);
     if (old && (old->simEpoch_ != session.simEpoch_ ||
         old->simSessionGeneration_ != session.simSessionGeneration_)) {
         InvalidateVerifiedCardSession(*old); // Account invalidation precedes new Card exposure.
     }
-    if (!simSessionRegistry_.PublishVerifiedSession(session)) { return; }
+    if (!simSessionRegistry_.PublishVerifiedSession(session)) {
+        return;
+    }
     const auto key = std::make_pair(session.simApplication_.simSlot_.simLegacySlotId_,
         session.simApplication_.simApplicationKey_);
     simResultSinks_->simObservations_.AcceptCardDiscoveryObservation(

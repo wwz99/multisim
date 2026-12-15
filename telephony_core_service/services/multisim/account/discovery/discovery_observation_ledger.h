@@ -25,9 +25,17 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Original observation, Account admission, and slot revision for one storage attempt. */
-struct SimDiscoveryStoreTicket { SimCardDiscoveryObservation simObservation_; uint64_t simAdmission_; uint64_t simBindingRevision_; };
+struct SimDiscoveryStoreTicket {
+    SimCardDiscoveryObservation simObservation_;
+    uint64_t simAdmission_;
+    uint64_t simBindingRevision_;
+};
 /** @brief Binding and reconciliation disposition for completed discovery storage. */
-struct SimDiscoveryStoreAcceptance { bool simBindingAccepted_; bool simNeedsFieldReconciliation_; bool simDuplicate_; };
+struct SimDiscoveryStoreAcceptance {
+    bool simBindingAccepted_;
+    bool simNeedsFieldReconciliation_;
+    bool simDuplicate_;
+};
 /**
  * @brief Orders Card observations and grants one-at-a-time storage admissions.
  *
@@ -86,7 +94,8 @@ public:
      * @param[in] bindings Source of the current slot revision.
      * @return True when the attempt was open and current, and its ICCID is free again.
      */
-    bool EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished, const SimBindingIndex &bindings);
+    bool EndPreparationFailure(const SimDiscoveryStoreTicket &ticket, bool callFinished,
+        const SimBindingIndex &bindings);
     /**
      * @brief Grants another attempt after the previous one is known to have written nothing.
      * @param[in] ticket Previous attempt.

@@ -63,7 +63,10 @@ struct SimResourceKey {
      * @param[in] other The key compared with this key.
      * @return True when this key's physical-domain identity sorts before other.
      */
-    bool operator<(const SimResourceKey &other) const { return simVerifiedPhysicalDomain_ < other.simVerifiedPhysicalDomain_; }
+    bool operator<(const SimResourceKey &other) const
+    {
+        return simVerifiedPhysicalDomain_ < other.simVerifiedPhysicalDomain_;
+    }
 };
 
 /**

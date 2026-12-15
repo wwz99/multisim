@@ -76,9 +76,11 @@ public:
     /** @brief Reloads the requested Account view under new-call admission. */
     SimReloadResult ReloadAccounts(SimAccountReadView view);
     /** @return Stored role fragment for a sparse subscription and requested view. */
-    std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id, SimAccountReadView view) const;
+    std::optional<SimStoredAccountRoleFragment> ReadStoredAccountRoles(SimSubscriptionId id,
+        SimAccountReadView view) const;
     /** @brief Queues a legacy show-number write and returns its original admission result. */
-    int32_t SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    int32_t SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller,
+        SimLegacyCallbackRef callback);
     /** @brief Queues a legacy show-number read and returns its original admission result. */
     int32_t GetShowNumber(int32_t slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     /** @brief Accepts conclusive MSISDN write transport evidence for an original show-number request. */
@@ -112,7 +114,8 @@ public:
     /** @brief Accepts IMSI read evidence and publishes IMSI-loaded only when decoding completed. */
     bool AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence);
     /** @brief Queues legacy PIN unlock and returns the original admission result. */
-    int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller,
+        SimLegacyCallbackRef callback);
     /** @brief Queues legacy PUK unlock with a replacement PIN and returns the original admission result. */
     int32_t UnlockPuk(int32_t slot, const std::u16string &newPin, const std::u16string &puk,
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
@@ -140,7 +143,8 @@ public:
     /** @return Current Role Assignment projection in the legacy-compatible shape. */
     SimAssignmentView ReadAssignment() const;
     /** @brief Publishes a verified current card application and creates a generation-qualified session. */
-    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application, uint64_t generation);
+    std::optional<SimSessionRef> ObserveCardApplication(const SimCardApplicationTarget &application,
+        uint64_t generation);
     /** @brief Publishes a verified card identity for Account discovery. */
     std::optional<SimSessionRef> ObserveVerifiedCard(const SimCardApplicationTarget &application,
         uint64_t generation, const std::string &iccid);

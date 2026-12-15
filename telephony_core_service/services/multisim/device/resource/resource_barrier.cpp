@@ -57,25 +57,29 @@ bool SimResourceBarrier::AcceptInitialRecoveryEvidence(const SimResourceKey &key
     std::lock_guard<std::mutex> guard(simStateMutex_);
     auto record = simResourceBarrier_.find(key);
     if (record == simResourceBarrier_.end() || record->second.simState_ != SimResourceState::Checking ||
-        evidence.simEpoch_ != simRuntimeEpoch_ || !evidence.simNoPriorExecutionCanContinue_ || !evidence.simResourceReusable_) {
+        evidence.simEpoch_ != simRuntimeEpoch_ || !evidence.simNoPriorExecutionCanContinue_ ||
+        !evidence.simResourceReusable_) {
         return false;
     }
     record->second.simState_ = SimResourceState::Available;
     return true;
 }
 
-std::optional<SimResourceLease> SimResourceBarrier::Acquire(const std::vector<SimResourceKey> &keys, SimStepRef requester,
-    SimEffectRequirement requirement)
+std::optional<SimResourceLease> SimResourceBarrier::Acquire(const std::vector<SimResourceKey> &keys,
+    SimStepRef requester, SimEffectRequirement requirement)
 {
     // Admission stays inside this short critical section: validation, ordering,
     // complete-set availability, and publication form one atomic decision.
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (keys.empty() || requester.simRequest_.simValue_ == 0 || requester.simRequest_.simOwner_ == SimRequestOwner::Unspecified ||
-        requester.simRequest_.simEpoch_ != simRuntimeEpoch_ || simNextResourceFence_ == std::numeric_limits<uint64_t>::max()) {
+    if (keys.empty() || requester.simRequest_.simValue_ == 0 ||
+        requester.simRequest_.simOwner_ == SimRequestOwner::Unspecified ||
+        requester.simRequest_.simEpoch_ != simRuntimeEpoch_ ||
+        simNextResourceFence_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
     static_assert(std::is_nothrow_move_constructible_v<std::optional<SimResourceLease>>);
-    std::optional<SimResourceLease> lease {SimResourceLease {simRuntimeEpoch_, keys, requester, simNextResourceFence_, requirement}};
+    std::optional<SimResourceLease> lease {
+        SimResourceLease {simRuntimeEpoch_, keys, requester, simNextResourceFence_, requirement}};
     auto &ordered = lease->simResources_;
     std::sort(ordered.begin(), ordered.end());
     std::vector<SimResourceRecord *> records;
@@ -183,7 +187,8 @@ bool SimResourceBarrier::Complete(const SimResourceLease &lease, const SimComple
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
     if (!MatchesAll(lease, SimResourceState::InFlight) || !(evidence.simOriginal_ == lease.simHolder_) ||
-        !evidence.simCommandEnded_ || !evidence.simResourceReusable_ || evidence.simEffect_ == SimEffectKnowledge::NotSent ||
+        !evidence.simCommandEnded_ || !evidence.simResourceReusable_ ||
+        evidence.simEffect_ == SimEffectKnowledge::NotSent ||
         !EffectAllowsRelease(lease.simEffectRequirement_, evidence.simEffect_)) {
         return false;
     }
@@ -235,7 +240,8 @@ std::optional<SimResourceState> SimResourceBarrier::ReadState(const SimResourceK
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
     auto record = simResourceBarrier_.find(key);
-    return record == simResourceBarrier_.end() ? std::nullopt : std::optional<SimResourceState>(record->second.simState_);
+    return record == simResourceBarrier_.end() ? std::nullopt :
+        std::optional<SimResourceState>(record->second.simState_);
 }
 
 bool SimResourceBarrier::RegisterCapacityPool(const SimCapacityPoolKey &pool, uint32_t units)

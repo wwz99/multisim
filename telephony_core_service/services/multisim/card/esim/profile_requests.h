@@ -53,7 +53,10 @@ struct SimSwitchProfileRequest {
     uint64_t simExpectedTransitionDeadline_;
 };
 /** @brief Legacy outer result and optional card-enum output from the primitive. */
-struct SimEuiccPrimitiveResult { int32_t simOuterLegacyResult_; std::optional<int32_t> simCardEnumResult_; };
+struct SimEuiccPrimitiveResult {
+    int32_t simOuterLegacyResult_;
+    std::optional<int32_t> simCardEnumResult_;
+};
 /**
  * @brief Execution facts retained before projecting a local profile legacy result.
  *
@@ -71,7 +74,10 @@ struct SimLocalProfileExecutionResult {
     bool simChannelUseEnded_;
 };
 /** @brief Original step and card session for an expected local profile transition. */
-struct SimLocalProfileTransitionRef { SimStepRef simStep_; SimSessionRef simOriginalSession_; };
+struct SimLocalProfileTransitionRef {
+    SimStepRef simStep_;
+    SimSessionRef simOriginalSession_;
+};
 } // namespace OHOS::Telephony::MultiSim
 
 #endif // OHOS_TELEPHONY_MULTISIM_RUNTIME_EUICC_PROFILE_REQUESTS_H

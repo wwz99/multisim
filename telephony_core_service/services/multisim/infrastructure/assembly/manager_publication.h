@@ -21,9 +21,15 @@
 namespace OHOS::Telephony { class ISimManager; class IEsimManager; }
 namespace OHOS::Telephony::MultiSim {
 /** @brief Records the host eSIM manager object and the original `OnInit` result. */
-struct SimEsimManagerInitialization { std::shared_ptr<IEsimManager> simManager_; bool simLegacyOnInitResult_; };
+struct SimEsimManagerInitialization {
+    std::shared_ptr<IEsimManager> simManager_;
+    bool simLegacyOnInitResult_;
+};
 /** @brief Records the host SIM manager object and the original `OnInit` result. */
-struct SimManagerInitialization { std::shared_ptr<ISimManager> simManager_; bool simLegacyOnInitResult_; };
+struct SimManagerInitialization {
+    std::shared_ptr<ISimManager> simManager_;
+    bool simLegacyOnInitResult_;
+};
 /** @brief Ordered milestones of the legacy eSIM-before-SIM initialization/publication sequence. */
 enum class SimPublicationStage {
     BeforeEsim, EsimInitialized, EsimPublished, SimInitialized, SimPublished, SimRevoked

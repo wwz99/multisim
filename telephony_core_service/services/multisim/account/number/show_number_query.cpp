@@ -29,25 +29,38 @@ SimShowNumberRead SimShowNumberQuery::QueryWithConditionalBackwrite(SimSlotTarge
     const SimNumberLegacyErrors &errors, const std::function<void(SimNumberBackwrite)> &submitBackwrite)
 {
     const auto session = simTopologyService_.ReadNumberSession(origin.simSlot_);
-    if (!session) { return {{}, SimNumberSource::Empty, errors.simNoCard_}; }
+    if (!session) {
+        return {{}, SimNumberSource::Empty, errors.simNoCard_};
+    }
     const auto target = simTopologyService_.PrepareNumberTarget(origin, *session);
-    if (!target) { return {{}, SimNumberSource::Empty, errors.simInvalidArgument_}; }
+    if (!target) {
+        return {{}, SimNumberSource::Empty, errors.simInvalidArgument_};
+    }
     const auto card = simRuntimePort_.ReadMsisdnCache(*session);
-    if (!card) { return {{}, SimNumberSource::Empty, errors.simUnavailable_}; }
+    if (!card) {
+        return {{}, SimNumberSource::Empty, errors.simUnavailable_};
+    }
     const auto account = simTopologyService_.ReadAccount(target->simBinding_.simSubscription_);
     if (!account || account->simIdentityRevision_ != target->simIdentityRevision_) {
         return {{}, SimNumberSource::Empty, errors.simInvalidArgument_};
     }
     const auto result = [&]() -> SimShowNumberRead {
-        if (!card->simNumber_.empty()) { return {card->simNumber_, SimNumberSource::CardMsisdnCache, 0}; }
-        if (!account->simDisplayNumber_.empty()) { return {account->simDisplayNumber_, SimNumberSource::AccountDisplay, 0}; }
+        if (!card->simNumber_.empty()) {
+            return {card->simNumber_, SimNumberSource::CardMsisdnCache, 0};
+        }
+        if (!account->simDisplayNumber_.empty()) {
+            return {account->simDisplayNumber_, SimNumberSource::AccountDisplay, 0};
+        }
         const auto impu = simHostPort_.ReadImpuNumber(origin.simSlot_);
-        if (!impu.simCallFinished_) { return {{}, SimNumberSource::Empty, errors.simUnavailable_}; }
-        return {impu.simNumber_, impu.simNumber_.empty() ? SimNumberSource::Empty : SimNumberSource::ImsImpu, impu.simLegacyResult_};
+        if (!impu.simCallFinished_) {
+            return {{}, SimNumberSource::Empty, errors.simUnavailable_};
+        }
+        return {impu.simNumber_, impu.simNumber_.empty() ? SimNumberSource::Empty : SimNumberSource::ImsImpu,
+            impu.simLegacyResult_};
     }();
     if (result.simLegacyResult_ == 0 && !result.simNumber_.empty() && result.simNumber_ != account->simDisplayNumber_) {
-        submitBackwrite({target->simBinding_, target->simSession_, target->simIdentityRevision_, target->simNumberRevisions_,
-            result.simNumber_, result.simSource_});
+        submitBackwrite({target->simBinding_, target->simSession_, target->simIdentityRevision_,
+            target->simNumberRevisions_, result.simNumber_, result.simSource_});
     }
     return result;
 }

@@ -28,7 +28,11 @@ namespace OHOS::Telephony::MultiSim {
  * The binding identifies the original account relation; the ICCID is raw input
  * for the Store adapter, and active states whether the relation may be used.
  */
-struct SimPrimaryTargetFacts { SimBindingRef simBinding_; std::string simIccid_; bool simActive_; };
+struct SimPrimaryTargetFacts {
+    SimBindingRef simBinding_;
+    std::string simIccid_;
+    bool simActive_;
+};
 /**
  * @brief Supplies account-qualified topology facts and ordered target checks.
  *

@@ -63,7 +63,8 @@ std::optional<SimBindingRef> SimBindingIndex::PrepareBinding(SimSlotId slot, Sim
     uint64_t expectedRevision) const
 {
     auto entry = simSlots_.find(slot);
-    if (entry == simSlots_.end() || !entry->second.simInstanceAssembled_ || entry->second.simBindingRevision_ != expectedRevision) {
+    if (entry == simSlots_.end() || !entry->second.simInstanceAssembled_ ||
+        entry->second.simBindingRevision_ != expectedRevision) {
         return std::nullopt;
     }
     if (entry->second.simAcceptedBinding_) {
@@ -76,7 +77,9 @@ std::optional<SimBindingRef> SimBindingIndex::PrepareBinding(SimSlotId slot, Sim
             return std::nullopt;
         }
     }
-    if (expectedRevision == std::numeric_limits<uint64_t>::max()) { return std::nullopt; }
+    if (expectedRevision == std::numeric_limits<uint64_t>::max()) {
+        return std::nullopt;
+    }
     return SimBindingRef {subscription, slot, expectedRevision + 1};
 }
 
@@ -85,7 +88,9 @@ void SimBindingIndex::PublishBinding(const SimBindingRef &binding, std::optional
     auto &entry = simSlots_.find(binding.simSlot_)->second;
     entry.simBindingRevision_ = binding.simBindingRevision_;
     entry.simAcceptedBinding_ = binding;
-    if (source) { entry.simSource_ = std::move(source); }
+    if (source) {
+        entry.simSource_ = std::move(source);
+    }
 }
 
 bool SimBindingIndex::CanObserve(const SimCardApplicationTarget &application) const
@@ -98,7 +103,9 @@ bool SimBindingIndex::CanObserve(const SimCardApplicationTarget &application) co
 void SimBindingIndex::InvalidateSource(const SimSessionRef &session)
 {
     const auto entry = simSlots_.find(session.simApplication_.simSlot_);
-    if (entry == simSlots_.end() || !entry->second.simSource_ || !entry->second.simAcceptedBinding_) { return; }
+    if (entry == simSlots_.end() || !entry->second.simSource_ || !entry->second.simAcceptedBinding_) {
+        return;
+    }
     const auto &source = *entry->second.simSource_;
     if (source.simEpoch_ == session.simEpoch_ && source.simSessionGeneration_ == session.simSessionGeneration_ &&
         source.simApplication_.simApplicationKey_ == session.simApplication_.simApplicationKey_) {
@@ -109,7 +116,9 @@ void SimBindingIndex::InvalidateSource(const SimSessionRef &session)
 bool SimBindingIndex::AcceptBinding(SimSlotId slot, SimSubscriptionId subscription, uint64_t expectedRevision)
 {
     const auto binding = PrepareBinding(slot, subscription, expectedRevision);
-    if (!binding) { return false; }
+    if (!binding) {
+        return false;
+    }
     PublishBinding(*binding, std::nullopt);
     return true;
 }

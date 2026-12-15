@@ -25,22 +25,35 @@ SimAccountStoreWriteResult NotImplemented()
 { return {-1, false, false}; }
 }
 
-SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountNumberPatch &) { return NotImplemented(); }
+SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountNumberPatch &)
+{
+    return NotImplemented();
+}
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayNumber(const SimAccountMetadataOperation &operation,
     const SimAccountNumberPatch &patch)
 {
-    if (!simMetadata_) { return {-1, true, SimEffectKnowledge::NotSent}; }
+    if (!simMetadata_) {
+        return {-1, true, SimEffectKnowledge::NotSent};
+    }
     return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "sim_id",
         std::to_string(patch.simSubscription_.simLegacySimId_), "phone_number", patch.simNumber_);
 }
 
-SimAccountStoreWriteResult SimAccountStoreAdapter::WriteActiveProjection(const SimAccountActivePatch &) { return NotImplemented(); }
-SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayName(const SimAccountNamePatch &) { return NotImplemented(); }
+SimAccountStoreWriteResult SimAccountStoreAdapter::WriteActiveProjection(const SimAccountActivePatch &)
+{
+    return NotImplemented();
+}
+SimAccountStoreWriteResult SimAccountStoreAdapter::WriteDisplayName(const SimAccountNamePatch &)
+{
+    return NotImplemented();
+}
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteLabel(const SimAccountLabelPatch &) { return NotImplemented(); }
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayName(const SimAccountMetadataOperation &operation,
     const SimAccountNamePatch &patch)
 {
-    if (!simMetadata_) { return {-1, true, SimEffectKnowledge::NotSent}; }
+    if (!simMetadata_) {
+        return {-1, true, SimEffectKnowledge::NotSent};
+    }
     return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "sim_id",
         std::to_string(patch.simSubscription_.simLegacySimId_), "show_name", patch.simName_);
 }
@@ -48,7 +61,9 @@ SimAccountMetadataOutcome SimAccountStoreAdapter::WriteDisplayName(const SimAcco
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteLabel(const SimAccountMetadataOperation &operation,
     const SimAccountLabelPatch &patch)
 {
-    if (!simMetadata_) { return {-1, true, SimEffectKnowledge::NotSent}; }
+    if (!simMetadata_) {
+        return {-1, true, SimEffectKnowledge::NotSent};
+    }
     return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "icc_id", patch.simIccid_,
         "sim_label_index", patch.simLegacyLabel_);
 }
@@ -62,24 +77,33 @@ std::optional<SimAccountMetadataEvidence> SimAccountStoreAdapter::ReadMetadataEv
 SimAccountMetadataOutcome SimAccountStoreAdapter::WriteImsPreference(const SimAccountMetadataOperation &operation,
     const SimAccountImsPreferencePatch &patch)
 {
-    if (!simMetadata_) { return {-1, true, SimEffectKnowledge::NotSent}; }
-    return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "icc_id", patch.simIccid_, "ims_switch", patch.simPreference_);
+    if (!simMetadata_) {
+        return {-1, true, SimEffectKnowledge::NotSent};
+    }
+    return simMetadata_->UpdateAccountField(operation, kSimInfoUri, "icc_id", patch.simIccid_, "ims_switch",
+        patch.simPreference_);
 }
 SimAccountLoadResult SimAccountStoreAdapter::LoadAccounts(const SimAccountLoadRequest &request)
 { return simDiscovery_ ? simDiscovery_->LoadAccounts(request) : simLegacy_.simLoad_(*simLegacy_.simStore_, request); }
-SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &) { return NotImplemented(); }
+SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &)
+{
+    return NotImplemented();
+}
 SimImsPreferenceRead SimAccountStoreAdapter::QueryImsPreferenceByIccid(const std::string &iccid)
 {
-    return simMetadata_ ? simMetadata_->QueryAccountField(kSimInfoUri, "icc_id", iccid, "ims_switch") : SimImsPreferenceRead {};
+    return simMetadata_ ? simMetadata_->QueryAccountField(kSimInfoUri, "icc_id", iccid, "ims_switch") :
+        SimImsPreferenceRead {};
 }
 
 SimAccountIdentityMatch SimAccountStoreAdapter::MatchAccountByIccid(const std::string &iccid)
 {
-    return simDiscovery_ ? simDiscovery_->MatchAccountByIccid(iccid) : simLegacy_.simMatch_(*simLegacy_.simStore_, iccid);
+    return simDiscovery_ ? simDiscovery_->MatchAccountByIccid(iccid) :
+        simLegacy_.simMatch_(*simLegacy_.simStore_, iccid);
 }
 
 SimAccountDiscoveryStoreResult SimAccountStoreAdapter::WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan)
 {
-    return simDiscovery_ ? simDiscovery_->WriteDiscoveredAccount(plan) : simLegacy_.simWrite_(*simLegacy_.simStore_, plan);
+    return simDiscovery_ ? simDiscovery_->WriteDiscoveredAccount(plan) :
+        simLegacy_.simWrite_(*simLegacy_.simStore_, plan);
 }
 } // namespace OHOS::Telephony::MultiSim

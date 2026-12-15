@@ -8,7 +8,11 @@
 namespace OHOS::Telephony::MultiSim {
 SimPinUnlockRuntime::SimPinUnlockRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
     SimPinIoPort &io, SimPinCompletionPort &completion)
-    : simCardObservationRuntime_(card), simCommandTransport_(transport), simCardIoPort_(io), simCompletionPort_(completion) {}
+    : simCardObservationRuntime_(card),
+      simCommandTransport_(transport),
+      simCardIoPort_(io),
+      simCompletionPort_(completion)
+{}
 
 void SimPinUnlockRuntime::Unlock(SimSlotId slot, const std::u16string &pin, SimCompletionId callback)
 {
@@ -54,45 +58,49 @@ void SimPinUnlockRuntime::UnlockCard(SimSlotId slot, SimCompletionId callback, S
     // Resolve the current session only after the route has proved it belongs to
     // the requested slot. The route itself is not a fresh session authority.
     const auto session = simCardObservationRuntime_.ReadCurrentApplication(resolved.simApplication_);
-    const auto step = session ? simCommandTransport_.BeginLocalRequest(*session, {SimCallbackCompletionRoute {callback}, false}) :
+    const auto step = session ?
+        simCommandTransport_.BeginLocalRequest(*session, {SimCallbackCompletionRoute {callback}, false}) :
         std::nullopt;
     if (!step) {
         simCompletionPort_.CompletePin(callback, {SimPinReplyStatus::Unavailable, 0});
         return;
     }
-    simCommandTransport_.Submit({*step, *session, std::move(resolved.simResources_), SimEffectRequirement::VerifyWriteEffect,
-        {}, kind}, handoff, {{}, [this, step = *step, session = *session, callback,
-            credentialKind, credential](const SimCardCommandEvidence &reply,
-            const SimCardCommandDelivery &delivery) {
-            // The completion lambda retains credential and original session snapshots
-            // for exactly the transport-owned callback lifetime.
-            simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
-            if (!delivery.simIsInitialResultDelivery_) {
-                return true;
-            }
-            SimPinReply result {SimPinReplyStatus::Failed, 0};
-            const auto *device = std::get_if<SimPinReply>(&reply.simResponse_);
-            if (device && device->simStatus_ == SimPinReplyStatus::TimedOut) {
-                result.simStatus_ = SimPinReplyStatus::TimedOut;
-            } else if (delivery.simIsTransportSettled_ && device) {
-                if (device->simStatus_ == SimPinReplyStatus::Unlocked &&
-                    delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
-                    // Accept state change and credential publication together only
-                    // for the original session that remains current and locked.
-                    if (const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session)) {
-                        result = *device;
-                        if (*changed) {
-                            simCompletionPort_.PublishPinStateChange(session);
-                            simCompletionPort_.PublishSuccessfulPinCredential(session, credentialKind, credential);
-                        }
-                    }
-                } else if (device->simStatus_ == SimPinReplyStatus::Incorrect &&
-                    delivery.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied && simCardObservationRuntime_.StillCurrent(session)) {
-                    result = *device;
+    simCommandTransport_.Submit({*step, *session, std::move(resolved.simResources_),
+                                    SimEffectRequirement::VerifyWriteEffect, {}, kind},
+        handoff,
+        {{},
+            [this, step = *step, session = *session, callback, credentialKind,
+                credential](const SimCardCommandEvidence &reply, const SimCardCommandDelivery &delivery) {
+                // The completion lambda retains credential and original session snapshots
+                // for exactly the transport-owned callback lifetime.
+                simCommandTransport_.CloseLocalRequest(step, delivery.simEffect_, delivery.simIsTransportSettled_);
+                if (!delivery.simIsInitialResultDelivery_) {
+                    return true;
                 }
-            }
-            simCompletionPort_.CompletePin(callback, result);
-            return true;
-        }});
+                SimPinReply result {SimPinReplyStatus::Failed, 0};
+                const auto *device = std::get_if<SimPinReply>(&reply.simResponse_);
+                if (device && device->simStatus_ == SimPinReplyStatus::TimedOut) {
+                    result.simStatus_ = SimPinReplyStatus::TimedOut;
+                } else if (delivery.simIsTransportSettled_ && device) {
+                    if (device->simStatus_ == SimPinReplyStatus::Unlocked &&
+                        delivery.simEffect_ == SimEffectKnowledge::ConfirmedApplied) {
+                        // Accept state change and credential publication together only
+                        // for the original session that remains current and locked.
+                        if (const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session)) {
+                            result = *device;
+                            if (*changed) {
+                                simCompletionPort_.PublishPinStateChange(session);
+                                simCompletionPort_.PublishSuccessfulPinCredential(session, credentialKind, credential);
+                            }
+                        }
+                    } else if (device->simStatus_ == SimPinReplyStatus::Incorrect &&
+                        delivery.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied &&
+                        simCardObservationRuntime_.StillCurrent(session)) {
+                        result = *device;
+                    }
+                }
+                simCompletionPort_.CompletePin(callback, result);
+                return true;
+            }});
 }
 } // namespace OHOS::Telephony::MultiSim

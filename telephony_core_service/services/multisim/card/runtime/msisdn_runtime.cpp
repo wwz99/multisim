@@ -6,11 +6,17 @@
 
 namespace OHOS::Telephony::MultiSim {
 SimMsisdnRuntime::SimMsisdnRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
-    SimMsisdnPlatformPort &platform) : simCardObservationRuntime_(card), simCommandTransport_(transport), simPlatformPort_(platform) {}
+    SimMsisdnPlatformPort &platform)
+    : simCardObservationRuntime_(card),
+      simCommandTransport_(transport),
+      simPlatformPort_(platform)
+{}
 
 std::optional<SimCardNumberView> SimMsisdnRuntime::ReadMsisdnCache(const SimSessionRef &session) const
 {
-    if (!simCardObservationRuntime_.StillCurrent(session)) { return std::nullopt; }
+    if (!simCardObservationRuntime_.StillCurrent(session)) {
+        return std::nullopt;
+    }
     // Recheck after the platform cache read: the session can be replaced between
     // the first check and cache retrieval.
     const auto view = simPlatformPort_.ReadCachedNumber(session);
@@ -24,16 +30,19 @@ void SimMsisdnRuntime::WriteMsisdn(const SimMsisdnWriteRequest &request)
     if (const auto key = simPlatformPort_.ResourceFor(request.simSession_.simApplication_.simSlot_)) {
         resources.push_back(*key);
     }
-    simCommandTransport_.Submit({request.simStep_, request.simSession_, std::move(resources), SimEffectRequirement::VerifyWriteEffect},
+    simCommandTransport_.Submit({request.simStep_, request.simSession_, std::move(resources),
+                                    SimEffectRequirement::VerifyWriteEffect},
         // This handoff lambda borrows the runtime only for the synchronous Submit call;
         // the transport does not retain it.
         [&](const SimCardCommandTicket &ticket) {
             return simPlatformPort_.SubmitNumberWrite(ticket, request.simAlphaTag_, request.simNumber_);
-        }, {
-            // `written` is an immutable value snapshot. It is never used to revive
+        },
+        {// `written` is an immutable value snapshot. It is never used to revive
             // a superseded session after projection time.
             [this, written = SimCardNumberView {request.simSession_, request.simNumber_, request.simAlphaTag_}] {
-                if (simCardObservationRuntime_.StillCurrent(written.simSession_)) { simPlatformPort_.AcceptWrittenNumber(written); }
+                if (simCardObservationRuntime_.StillCurrent(written.simSession_)) {
+                    simPlatformPort_.AcceptWrittenNumber(written);
+                }
                 return true;
             },
             // Delivery uses the original ticket and distinguishes first completion
@@ -49,7 +58,6 @@ void SimMsisdnRuntime::WriteMsisdn(const SimMsisdnWriteRequest &request)
                     simResultSink_->AcceptLateEvidence(result);
                 }
                 return true;
-            }
-        });
+            }});
 }
 } // namespace OHOS::Telephony::MultiSim

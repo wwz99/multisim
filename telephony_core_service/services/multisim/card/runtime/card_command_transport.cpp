@@ -7,42 +7,60 @@
 
 namespace OHOS::Telephony::MultiSim {
 SimCardCommandTransport::SimCardCommandTransport(SimCardObservationRuntime &card, SimResourceBarrier &resources,
-    SimRuntimeEpoch epoch) : simCardObservationRuntime_(card), simResourceBarrier_(resources), simLocalCommandOperationStore_(epoch, SimRequestOwner::LocalCard) {}
+    SimRuntimeEpoch epoch)
+    : simCardObservationRuntime_(card),
+      simResourceBarrier_(resources),
+      simLocalCommandOperationStore_(epoch, SimRequestOwner::LocalCard)
+{}
 
 std::optional<SimStepRef> SimCardCommandTransport::BeginLocalRequest(const SimSessionRef &session,
     SimCompletionPlan completion)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
     // Admission and the first operation step are one serialized registration.
-    if (!simIsAcceptingLocalCommands_) { return std::nullopt; }
+    if (!simIsAcceptingLocalCommands_) {
+        return std::nullopt;
+    }
     const auto request = simLocalCommandOperationStore_.Begin(session.simApplication_, std::move(completion));
-    if (!simLocalCommandOperationStore_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) { return std::nullopt; }
+    if (!simLocalCommandOperationStore_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt)) {
+        return std::nullopt;
+    }
     return SimStepRef {request, 1, 0};
 }
 
 std::optional<SimStepRef> SimCardCommandTransport::AdvanceLocalRequest(const SimStepRef &original)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (!simIsAcceptingLocalCommands_ || simLocalCommandOperationStore_.AcceptResult(original, SimEffectKnowledge::ConfirmedApplied) !=
-        SimRuntimeOperationStore::ResultAdmission::Accepted) { return std::nullopt; }
+    if (!simIsAcceptingLocalCommands_ ||
+        simLocalCommandOperationStore_.AcceptResult(original, SimEffectKnowledge::ConfirmedApplied) !=
+            SimRuntimeOperationStore::ResultAdmission::Accepted) {
+        return std::nullopt;
+    }
     const auto next = original.simStep_ + 1;
-    if (!simLocalCommandOperationStore_.AdvanceStep(original, next, original.simAttempt_, std::nullopt)) { return std::nullopt; }
+    if (!simLocalCommandOperationStore_.AdvanceStep(original, next, original.simAttempt_, std::nullopt)) {
+        return std::nullopt;
+    }
     return SimStepRef {original.simRequest_, next, original.simAttempt_};
 }
 
-void SimCardCommandTransport::CloseLocalRequest(const SimStepRef &original, SimEffectKnowledge evidence, bool transportEnded)
+void SimCardCommandTransport::CloseLocalRequest(const SimStepRef &original, SimEffectKnowledge evidence,
+    bool transportEnded)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
     // Only the current step may settle the original request; later evidence retains
     // no authority to revive it.
     const auto operation = simLocalCommandOperationStore_.Read(original.simRequest_);
-    if (!operation || !(operation->simContext_.simStep_ == original)) { return; }
+    if (!operation || !(operation->simContext_.simStep_ == original)) {
+        return;
+    }
     if (operation->simTerminal_ == SimTerminalState::Open) {
-        if (simLocalCommandOperationStore_.AcceptResult(original, evidence) != SimRuntimeOperationStore::ResultAdmission::Accepted) {
+        if (simLocalCommandOperationStore_.AcceptResult(original, evidence) !=
+            SimRuntimeOperationStore::ResultAdmission::Accepted) {
             return;
         }
         const auto terminal = transportEnded ?
-            (evidence == SimEffectKnowledge::ConfirmedApplied ? SimTerminalState::Succeeded : SimTerminalState::Failed) :
+            (evidence == SimEffectKnowledge::ConfirmedApplied ? SimTerminalState::Succeeded :
+                                                                SimTerminalState::Failed) :
             SimTerminalState::NeedsReconciliation;
         simLocalCommandOperationStore_.MarkTerminal(original.simRequest_, terminal);
     } else if (!transportEnded) {
@@ -68,27 +86,40 @@ void SimCardCommandTransport::Submit(const SimCardCommandExecution &execution, c
     // Shared ownership keeps the callbacks alive only through this command's
     // pending entry and the synchronous submission tail.
     const auto callbacks = std::make_shared<const SimCardCommandHandlers>(std::move(handlers));
-    const auto lease = simResourceBarrier_.Acquire(execution.simResources_, execution.simStep_, execution.simEffectRequirement_);
-    if (!lease) { reject(*callbacks); return; }
+    const auto lease = simResourceBarrier_.Acquire(execution.simResources_, execution.simStep_,
+        execution.simEffectRequirement_);
+    if (!lease) {
+        reject(*callbacks);
+        return;
+    }
     const SimCardCommandTicket ticket {execution.simStep_, execution.simSession_, lease->simFence_, execution.simKind_};
     bool registered = false;
     bool duplicate = false;
     registered = simCardObservationRuntime_.WithCurrentApplication(execution.simSession_, [&] {
         // Registration runs in the card application commit domain so session
         // validity and duplicate/request-store admission cannot race replacement.
-        if (execution.simScopeCurrent_ && !execution.simScopeCurrent_()) { return false; }
+        if (execution.simScopeCurrent_ && !execution.simScopeCurrent_()) {
+            return false;
+        }
         std::lock_guard<std::mutex> guard(simStateMutex_);
         duplicate = simPending_.count(execution.simStep_.simRequest_) != 0;
-        if (duplicate) { return false; }
+        if (duplicate) {
+            return false;
+        }
         if (execution.simStep_.simRequest_.simOwner_ == SimRequestOwner::LocalCard &&
-            (!simIsAcceptingLocalCommands_ || !simLocalCommandOperationStore_.RecordSent(execution.simStep_, execution.simSession_))) { return false; }
+            (!simIsAcceptingLocalCommands_ ||
+                !simLocalCommandOperationStore_.RecordSent(execution.simStep_, execution.simSession_))) {
+            return false;
+        }
         const auto inserted = simPending_.try_emplace(execution.simStep_.simRequest_,
             Pending {ticket, *lease, callbacks, true, false, false, false, SimEffectKnowledge::Unknown, {}});
         return inserted.second;
     });
     if (!registered) {
         simResourceBarrier_.CancelConfirmedNotSent(*lease);
-        if (!duplicate) { reject(*callbacks); }
+        if (!duplicate) {
+            reject(*callbacks);
+        }
         return;
     }
 
@@ -116,8 +147,12 @@ void SimCardCommandTransport::Submit(const SimCardCommandExecution &execution, c
             simPending_.erase(execution.simStep_.simRequest_);
         }
     }
-    if (!accepted) { reject(*callbacks); }
-    if (drain) { DrainEvidence(execution.simStep_.simRequest_); }
+    if (!accepted) {
+        reject(*callbacks);
+    }
+    if (drain) {
+        DrainEvidence(execution.simStep_.simRequest_);
+    }
 }
 
 bool SimCardCommandTransport::AcceptEvidence(const SimCardCommandEvidence &evidence)
@@ -142,13 +177,17 @@ bool SimCardCommandTransport::AcceptEvidence(const SimCardCommandEvidence &evide
         if (pending.simSubmitting_ && !pending.simEvidence_.empty()) {
             const auto &first = pending.simEvidence_.front();
             pending.simContradictoryEvidence_ |= first.simEffect_ != evidence.simEffect_ ||
-                first.simCommandEnded_ != evidence.simCommandEnded_ || first.simResourceReusable_ != evidence.simResourceReusable_ ||
+                first.simCommandEnded_ != evidence.simCommandEnded_ ||
+                first.simResourceReusable_ != evidence.simResourceReusable_ ||
                 first.simLegacyWaitSucceeded_ != evidence.simLegacyWaitSucceeded_ ||
-                first.simCurrentStateVerified_ != evidence.simCurrentStateVerified_ || !(first.simResponse_ == evidence.simResponse_);
+                first.simCurrentStateVerified_ != evidence.simCurrentStateVerified_ ||
+                !(first.simResponse_ == evidence.simResponse_);
             return true;
         }
         pending.simEvidence_.push_back(evidence);
-        if (pending.simSubmitting_ || pending.simDelivering_) { return true; }
+        if (pending.simSubmitting_ || pending.simDelivering_) {
+            return true;
+        }
         pending.simDelivering_ = true;
     }
     DrainEvidence(request);
@@ -164,7 +203,9 @@ void SimCardCommandTransport::DrainEvidence(SimRequestId request)
         {
             std::lock_guard<std::mutex> guard(simStateMutex_);
             const auto found = simPending_.find(request);
-            if (found == simPending_.end()) { return; }
+            if (found == simPending_.end()) {
+                return;
+            }
             auto &pending = found->second;
             if (pending.simEvidence_.empty()) {
                 pending.simDelivering_ = false;
@@ -172,7 +213,9 @@ void SimCardCommandTransport::DrainEvidence(SimRequestId request)
             }
             next = std::move(pending.simEvidence_.front());
             pending.simEvidence_.erase(pending.simEvidence_.begin());
-            if (pending.simEffect_ != SimEffectKnowledge::Unknown && pending.simEffect_ != next->simEffect_) { continue; }
+            if (pending.simEffect_ != SimEffectKnowledge::Unknown && pending.simEffect_ != next->simEffect_) {
+                continue;
+            }
             ready = next->simCommandEnded_ && next->simResourceReusable_ &&
                 (next->simEffect_ != SimEffectKnowledge::Unknown ||
                     pending.simLease_.simEffectRequirement_ == SimEffectRequirement::NoBusinessWrite) &&
@@ -215,7 +258,9 @@ void SimCardCommandTransport::DrainEvidence(SimRequestId request)
         // request quarantined for final reconciliation.
         (void)callbacks->simDeliver_(*next, {settled ? next->simEffect_ : SimEffectKnowledge::Unknown,
             isInitialResultDelivery, settled});
-        if (settled) { return; }
+        if (settled) {
+            return;
+        }
     }
 }
 
@@ -232,8 +277,8 @@ std::vector<SimCardCommandTransport::CloseEffect> SimCardCommandTransport::ReadC
     effects.reserve(simPending_.size());
     for (const auto &entry : simPending_) {
         const auto &pending = entry.second;
-        effects.push_back({pending.simTicket_, pending.simLease_.simResources_, pending.simEffect_, pending.simSubmitting_,
-            pending.simDelivering_, pending.simDelivered_, pending.simQuarantined_});
+        effects.push_back({pending.simTicket_, pending.simLease_.simResources_, pending.simEffect_,
+            pending.simSubmitting_, pending.simDelivering_, pending.simDelivered_, pending.simQuarantined_});
     }
     return effects;
 }

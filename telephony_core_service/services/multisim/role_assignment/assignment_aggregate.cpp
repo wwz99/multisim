@@ -19,7 +19,9 @@
 namespace OHOS::Telephony::MultiSim {
 bool SimAssignmentAggregate::AcceptRoleSelection(const SimRoleSelection &selection, uint64_t expectedAssignmentRevision)
 {
-    if (selection.simRole_ == SimDefaultRole::Data || expectedAssignmentRevision != simAssignmentRevision_) { return false; }
+    if (selection.simRole_ == SimDefaultRole::Data || expectedAssignmentRevision != simAssignmentRevision_) {
+        return false;
+    }
     (selection.simRole_ == SimDefaultRole::Voice ? simVoiceRoleSelection_ : simSmsRoleSelection_) = selection;
     ++simAssignmentRevision_;
     return true;
@@ -28,7 +30,9 @@ bool SimAssignmentAggregate::AcceptRoleSelection(const SimRoleSelection &selecti
 std::optional<SimRoleSelection> SimAssignmentAggregate::ReadRoleSelection(SimDefaultRole role) const
 {
     if (role == SimDefaultRole::Data) {
-        if (!simLastDataSelection_) { return std::nullopt; }
+        if (!simLastDataSelection_) {
+            return std::nullopt;
+        }
         return SimRoleSelection {role, simLastDataSelection_->second, simLastDataSelection_->second};
     }
     return role == SimDefaultRole::Voice ? simVoiceRoleSelection_ : simSmsRoleSelection_;
@@ -36,12 +40,18 @@ std::optional<SimRoleSelection> SimAssignmentAggregate::ReadRoleSelection(SimDef
 
 bool SimAssignmentAggregate::AdmitRoleWriteSet(uint64_t ownerToken, uint32_t members)
 {
-    if (members == 0) { return false; }
+    if (members == 0) {
+        return false;
+    }
     for (const auto &[owner, held] : simRoleWriteOwners_) {
-        if (owner != ownerToken && (held & members) != 0) { return false; }
+        if (owner != ownerToken && (held & members) != 0) {
+            return false;
+        }
     }
     auto found = simRoleWriteOwners_.find(ownerToken);
-    if (found != simRoleWriteOwners_.end() && (found->second & members) != members) { return false; }
+    if (found != simRoleWriteOwners_.end() && (found->second & members) != members) {
+        return false;
+    }
     simRoleWriteOwners_[ownerToken] = members;
     return true;
 }
@@ -49,9 +59,13 @@ bool SimAssignmentAggregate::AdmitRoleWriteSet(uint64_t ownerToken, uint32_t mem
 bool SimAssignmentAggregate::ReleaseRoleWriteSet(uint64_t ownerToken, uint32_t members)
 {
     const auto found = simRoleWriteOwners_.find(ownerToken);
-    if (found == simRoleWriteOwners_.end() || (found->second & members) != members) { return false; }
+    if (found == simRoleWriteOwners_.end() || (found->second & members) != members) {
+        return false;
+    }
     found->second &= ~members;
-    if (found->second == 0) { simRoleWriteOwners_.erase(found); }
+    if (found->second == 0) {
+        simRoleWriteOwners_.erase(found);
+    }
     return true;
 }
 
@@ -64,22 +78,29 @@ bool SimAssignmentAggregate::OwnsRoleWriteSet(uint64_t ownerToken, uint32_t memb
 SimTransitionAdmission SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet(const SimSlotDescriptor &target,
     uint64_t transitionToken, uint32_t members)
 {
-    if (!target.simRadioDomain_) { return SimTransitionAdmission::UnknownResourceDomain; }
+    if (!target.simRadioDomain_) {
+        return SimTransitionAdmission::UnknownResourceDomain;
+    }
     const auto found = simTransitions_.find(*target.simRadioDomain_);
     if (found != simTransitions_.end() && found->second.simPhase_ != SimTransitionPhase::Completed &&
         found->second.simPhase_ != SimTransitionPhase::Failed) {
         return SimTransitionAdmission::DomainBusy;
     }
-    if (!AdmitRoleWriteSet(transitionToken, members)) { return SimTransitionAdmission::DomainBusy; }
+    if (!AdmitRoleWriteSet(transitionToken, members)) {
+        return SimTransitionAdmission::DomainBusy;
+    }
     simTransitions_[*target.simRadioDomain_] = SimAssignmentTransition {*target.simRadioDomain_, target.simSlot_,
         transitionToken, SimTransitionPhase::Admitted, 0};
     ++simAssignmentRevision_;
     return SimTransitionAdmission::Admitted;
 }
 
-SimTransitionAdmission SimAssignmentAggregate::AdmitTransition(const SimSlotDescriptor &target, uint64_t transitionToken)
+SimTransitionAdmission SimAssignmentAggregate::AdmitTransition(const SimSlotDescriptor &target,
+    uint64_t transitionToken)
 {
-    if (!target.simRadioDomain_) { return SimTransitionAdmission::UnknownResourceDomain; }
+    if (!target.simRadioDomain_) {
+        return SimTransitionAdmission::UnknownResourceDomain;
+    }
     const auto found = simTransitions_.find(*target.simRadioDomain_);
     if (found != simTransitions_.end() && found->second.simPhase_ != SimTransitionPhase::Completed &&
         found->second.simPhase_ != SimTransitionPhase::Failed) {
@@ -108,7 +129,8 @@ bool SimAssignmentAggregate::IsSwitchInProgress(const SimRadioDomainId &domain) 
 {
     const auto found = simTransitions_.find(domain);
     return found != simTransitions_.end() && found->second.simPhase_ != SimTransitionPhase::Completed &&
-        found->second.simPhase_ != SimTransitionPhase::Failed && found->second.simPhase_ != SimTransitionPhase::NeedsReconciliation;
+        found->second.simPhase_ != SimTransitionPhase::Failed &&
+        found->second.simPhase_ != SimTransitionPhase::NeedsReconciliation;
 }
 
 void SimAssignmentAggregate::AcceptPrimaryParameterProjection(SimSlotId lastPrimary)
@@ -120,7 +142,9 @@ void SimAssignmentAggregate::AcceptPrimaryParameterProjection(SimSlotId lastPrim
 bool SimAssignmentAggregate::ClaimPrimaryAnnouncement(SimSlotId slot, SimSubscriptionId subscription)
 {
     const auto target = std::make_pair(slot, subscription);
-    if (simLastPrimaryAnnouncement_ == target) { return false; }
+    if (simLastPrimaryAnnouncement_ == target) {
+        return false;
+    }
     simLastPrimaryAnnouncement_ = target;
     return true;
 }

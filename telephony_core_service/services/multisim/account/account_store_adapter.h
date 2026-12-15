@@ -95,7 +95,8 @@ public:
     bool HasIndependentMetadataFields() const override
     { return simMetadata_ && simMetadata_->HasIndependentMetadataFields(); }
     /** @brief Writes a tracked display name through the metadata provider. */
-    SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &, const SimAccountNamePatch &) override;
+    SimAccountMetadataOutcome WriteDisplayName(const SimAccountMetadataOperation &,
+        const SimAccountNamePatch &) override;
     /** @brief Writes a tracked label through the metadata provider. */
     SimAccountMetadataOutcome WriteLabel(const SimAccountMetadataOperation &, const SimAccountLabelPatch &) override;
     /** @brief Reads evidence from the metadata provider for the original operation. */
@@ -103,7 +104,8 @@ public:
     /** @brief Rejects the untracked legacy display-number route. */
     SimAccountStoreWriteResult WriteDisplayNumber(const SimAccountNumberPatch &patch) override;
     /** @brief Writes a tracked display number through the metadata provider. */
-    SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &, const SimAccountNumberPatch &) override;
+    SimAccountMetadataOutcome WriteDisplayNumber(const SimAccountMetadataOperation &,
+        const SimAccountNumberPatch &) override;
     /** @brief Rejects the not-yet-implemented active projection route. */
     SimAccountStoreWriteResult WriteActiveProjection(const SimAccountActivePatch &patch) override;
     /** @brief Rejects the untracked legacy display-name route. */

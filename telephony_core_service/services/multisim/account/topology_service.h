@@ -55,7 +55,10 @@ struct SimReloadResult {
     SimRoleReloadDisposition simRoles_ {SimRoleReloadDisposition::Rejected};
 };
 /** @brief Account-local conflict token; it is not a database lock. */
-struct SimAccountFieldReservation { uint64_t simToken_; SimSubscriptionId simSubscription_; };
+struct SimAccountFieldReservation {
+    uint64_t simToken_;
+    SimSubscriptionId simSubscription_;
+};
 /**
  * @brief Owns Account discovery, binding, reload, metadata, and activation facts.
  *
@@ -115,7 +118,8 @@ public:
      * @param[in] completion Route for the legacy result.
      * @return Whether the write was accepted, refused or left for reconciliation.
      */
-    SimAccountMetadataResult SetDisplayName(SimSlotTarget origin, const std::u16string &name, const SimCompletionPlan &completion);
+    SimAccountMetadataResult SetDisplayName(SimSlotTarget origin, const std::u16string &name,
+        const SimCompletionPlan &completion);
     /**
      * @brief Stores a label for the account with the given ICCID, whether or not its card is inserted.
      * @param[in] iccid Stable card identity.
@@ -123,7 +127,8 @@ public:
      * @param[in] completion Route for the legacy result.
      * @return Whether the write was accepted, refused or left for reconciliation.
      */
-    SimAccountMetadataResult SetSimLabel(const std::string &iccid, int32_t legacyLabel, const SimCompletionPlan &completion);
+    SimAccountMetadataResult SetSimLabel(const std::string &iccid, int32_t legacyLabel,
+        const SimCompletionPlan &completion);
     /** @brief Returns the number of metadata writes awaiting reconciliation. */
     size_t PendingMetadataCount() const;
     /** @brief Returns value snapshots of metadata operations awaiting reconciliation. */
@@ -155,7 +160,8 @@ public:
      * @param[in] session Card session that the number belongs to.
      * @return The captured target, or no value when the slot is no longer bound through this session.
      */
-    std::optional<SimNumberExecutionTarget> PrepareNumberTarget(SimSlotTarget origin, const SimSessionRef &session) const;
+    std::optional<SimNumberExecutionTarget> PrepareNumberTarget(SimSlotTarget origin,
+        const SimSessionRef &session) const;
     /**
      * @brief Stores a number in the account after the card accepted it.
      * @param[in] target Target captured before the card write.
@@ -297,7 +303,8 @@ public:
      * @param[in] admit Short non-I/O effect registration called while facts are stable.
      * @warning @p admit must not perform blocking I/O or delivery while the lock is held.
      */
-    bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &expected, const std::function<void()> &admit) const override;
+    bool WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &expected,
+        const std::function<void()> &admit) const override;
     /** @see SimPrimaryTopologyPort::WithCurrentDefaultDataTarget */
     bool WithCurrentDefaultDataTarget(const SimPrimaryTargetFacts &target,
         const std::function<void()> &accept) const override;
@@ -327,13 +334,14 @@ private:
     };
     /** @brief Runs metadata conflict checks, external write, and original-result acceptance. */
     MetadataWriteResult UpdateMetadata(SimAccountMetadataField field, const MetadataTarget &target,
-        const MetadataValue &value, const SimCompletionPlan &completion, const SimNumberExecutionTarget *number = nullptr,
-        std::optional<SimStepRef> parent = std::nullopt);
+        const MetadataValue &value, const SimCompletionPlan &completion,
+        const SimNumberExecutionTarget *number = nullptr, std::optional<SimStepRef> parent = std::nullopt);
     /** @brief Runs the common tracked number metadata write. */
     SimNumberAcceptance WriteNumber(const SimNumberExecutionTarget &target, const std::u16string &number,
         std::optional<SimStepRef> parent);
     /** @brief Captures a number target while the commit lock is already held. */
-    std::optional<SimNumberExecutionTarget> PrepareNumberTargetLocked(SimSlotTarget origin, const SimSessionRef &session) const;
+    std::optional<SimNumberExecutionTarget> PrepareNumberTargetLocked(SimSlotTarget origin,
+        const SimSessionRef &session) const;
     /** @brief Revalidates every identity and number revision in the original target. */
     bool StillMatchesNumberTarget(const SimNumberExecutionTarget &target) const;
     /** @brief Applies an accepted metadata write to still-matching account projections. */
