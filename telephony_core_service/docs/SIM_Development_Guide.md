@@ -294,6 +294,8 @@ C1 的 FINISHED 由 Assignment 发起异步物理槽读取。状态仅写 Card �
 | --- | --- | --- |
 | 请求关联与完成 | `infrastructure/request/runtime_operation_store.*` | 保存 request/step/attempt 和完成技术状态；不调度业务 |
 | 资源准入 | `device/resource/resource_barrier.h` | 按验证后的物理资源键 Acquire/MarkSent/Complete/Quarantine |
+| 激活容量准入 | `device/resource/activation_capacity_admission.h`、`device/resource/resource_barrier.h` | 按主机能力声明的计数池原子准入激活；`Evaluate` 只读不预留；预留经 MarkCapacitySent/SettleCapacity/CancelCapacityNotSent 结算。见[目标架构 §12.3.1](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity) |
+| 槽合法性 | `infrastructure/assembly/slot_catalog.h` 的 `Find` | 槽值合法只看目录成员；配置度量只用 `IsLegacySingleSlotConfiguration` 表达单槽模式，不给槽值划界 |
 | 设备运行与回执 | `device/resource/resource_radio_runtime.*` | 接纳设备结果和排空责任，不持有角色或账户事实 |
 | 卡应用会话 | `card/state/session_registry.*` | 管理有效 Card Session 代次 |
 | EF/Records 加载 | `card/records/load_session.*` | 管理一次卡文件加载轮次 |

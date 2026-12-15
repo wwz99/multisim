@@ -1115,6 +1115,52 @@ R 按经证实的 Modem/eUICC/通道共享域维护一个资源准入者；普�
 5. **证明边界。** 屏障只约束在同一模块实例内接入它的发令路径。下列情况不在其证明范围内：其他共享 RIL 消费者（搜网、IMS 等）、厂商 RIL 旁路、仍在运行的旧 `services/sim` 执行者、另一个模块实例。因此同一物理域在同一时刻只允许一个存活的屏障实例；旧实例尚有隔离中的资源键或未排空时不得为该域创建新实例，除非有 §14.3 所述能继续收证且新图无法绕过的驻留方。写权切换前按 WU 退出旧执行者的要求不变。新实例的资源键一律从 Checking 起步，只有宿主给出“先前执行不可能继续且资源可复用”的初始恢复证据才转为可用；旧实例未安全退出时宿主不得出具该证据。本条是限制而不是保证：不据此宣称产品级全局独占已经实现，Host 对“新实例不能绕过同域隔离”的验证也不构成完整的产品热重建安全保证，后者仍属 G2c 的产品门禁。
 6. **仍为 OPEN。** 普通与低优先级 EsimFile、ARA-M 通道、EF/APDU 与 Radio 切换是否同域，以及冲突时对调用者是等待还是按原失败出口返回，分别是产品设备证据和方法级行为，沿用本节既有口径。
 
+<a id="activation-capacity"></a>
+
+### 12.3.1 激活计数容量与合法组合准入（2026-12-14，架构契约已实施，激活业务未实施）
+
+本节给 P3.1 激活、P5.x eSIM Profile/Port 和角色后续任务提供共同的设备侧准入契约。它是架构能力，不代表四卡激活或任何产品组合已经交付，也不决定实际产品采用的数量与组合。
+
+**职责。** Device 持有能力描述、计数池、组合约束、原子准入、占用归属与释放（[激活容量准入](../../../services/multisim/device/resource/activation_capacity_admission.h)、[资源屏障](../../../services/multisim/device/resource/resource_barrier.h)）。Account 持有激活用例、资格、候选、原请求与 Binding、业务状态提交及成功、失败、恢复，不保存上限，不另建资源表。Card 只为执行提供会话与 Profile/Port 访问。Role Assignment 持有 Primary、默认角色和角色复核，不保存容量。Infrastructure 只把主机能力和启动占用接入模块，不承载产品策略。
+
+**能力模型。** 主机通过 `SimCoreModulePorts::simActivationCapability_` 声明 `SimActivationCapability`，其中包括：
+- 计数池：ID、类型、单位数。
+- 可激活端点：每个端点消耗的池，以及激活是否必须经过 Port（`simRequiresPortRoute_`）。
+- 经验证的 eUICC Port：域、序号、路由修订、可服务的端点，以及额外消耗的池。
+
+各类约束都表示为池：总上限是所有端点共享的池；互斥是共享一个单位的池；总数相同但组合不同，表现为不同的池布局；Profile 多于 Port 时由 Port 池限制。
+
+是否需要 Port 路由由能力声明决定，不从槽号、标签或端点类型推断。同一端点既可插可拔卡、又可承载 eUICC Profile 时，不带路由的候选只消耗端点池，带路由的候选再加上 Port 池。Port 只能服务目录中的 eUICC 端点。带路由的候选必须与某个服务该端点的 Port 及其修订一致；没有 Port 服务该端点却带了路由，拒绝原因为 `PORT_ROUTE_UNEXPECTED`。
+
+以下情况一律不准入（fail-closed）：未声明能力、未声明的端点、与目录不一致的声明，以及要求 Port 却没有 Port 服务的端点。“一个激活依赖另一个激活”之类非计数约束不在本契约内，出现时须先做架构变更。
+
+**六类事实分开建模。** 配置数量（槽目录的 Legacy 度量，只作兼容模式判定）、当前激活集合（Account 的 active 投影）、在途预留（屏障中未结算的准入）、最大容量（池单位数）、合法组合（池布局）以及实际 Port/Modem/Radio 资源（`SimResourceKey` 命令租约）彼此不推导。设备确认的占用可以超过单位数，此时新准入保持关闭，直到释放把用量降到上限以下。
+
+**只读评估与原子准入。** `Evaluate` 只解释当下是否可能准入，不预留，调用方不得把它当许可。`Admit` 在屏障同一锁内完成校验、计数与预留，两个请求争抢最后一个单位时只有一个成功。准入不使用 `primary-shared` 键，不引入全局激活锁或第二个屏障。
+
+| 阶段 | 计数与责任 | 离开条件 |
+| --- | --- | --- |
+| 已准入未发送 | 预留一个单位，可撤销 | `CancelCapacityNotSent` 归还 |
+| 已发送待结果 | 预留不可撤销 | 按设备结果结算 |
+| 成功 | `ConfirmedApplied` 转为端点占用，占用以该准入的 fence 标识 | 设备确认的非激活证据（去激活成功、拔卡等），且证据须携带同一占用 fence。fence 在占用建立时取得，并随所属 Card Session 保存；本地去激活也可在发令前用 `ReadCapacityOccupant` 读取。拔卡等非本地命令引起的报告须使用其 Session 保存的 fence，不得在报告到达时读取当前 fence。关于旧占用的迟到或重复报告不能结束新占用 |
+| 失败 | `ConfirmedNotApplied`/`Rejected` 且命令已结束才归还 | 命令仍可能继续时保持预留 |
+| 未知 | `Unknown` 保留单位为 unresolved | 恢复证据给出明确效果后转占用或归还 |
+| 会话或 Binding 失效 | 不是设备证据，不释放占用；未发送的预留由原步骤撤销 | 设备确认非激活后释放 |
+| Stop/Drain | 预留、已发送和 unresolved 的准入使 `ReadCloseStatus` 返回 `DeviceEffectsUnresolved`；确认的占用是设备事实，不阻塞排空 | 原步骤结算或撤销 |
+| 设备自发激活 | `ObserveActiveEndpoint` 记录为占用，返回新的占用 fence，可超过单位数 | 同“成功” |
+
+启动时，声明了能力的模块必须取得同一 epoch 的启动占用证据（`simActivationOccupancy_`），否则创建失败。每个启动占用会分到各自的 fence。能力在一个模块实例内不可变；运行期能力变化需要新建实例，这是当前的边界。
+
+当前尚无生产路径调用 `Admit`，因此模块级 `ReadCloseStatus` 中“未结算准入阻塞排空”的分支只在 Device 级测试中验证，要等 P3.1 接入后才有模块级用例。启动占用证据与 Account 已接纳的 active 账户分别来自设备和持久化，目前不做交叉校验，两者如何对账由 P3.1 定义。屏障只约束同一模块实例内接入它的路径，跨进程或厂商旁路沿用 [AF-1 证明边界](#af1-resource-admission)。
+
+**后续任务契约。** 下表是后续任务开始实施时必须遵守的约束。它不代表这些业务已经完成，也不作为任何 T3 的完成证据。
+
+| 任务 | 复用的能力与接口 | 必须补齐的业务与测试 | 待产品输入 |
+| --- | --- | --- | --- |
+| P3.1 Account 激活 | 请求身份为 `SimStepRef`（Owner 为 `Activation`）加原 `SimSessionRef`。Card 的 `SimCardRuntime` 实现 `SimActivationRuntimePort::SetOrdinarySimActive`：激活请求在发令前调用 `Admit`，并与命令租约（`Acquire`）一起持有；提交平台前调用 `MarkCapacitySent`，确知未发送时调用 `CancelCapacityNotSent`；设备结果按 `SimActivationDeviceResult` 的效果调用 `SettleCapacity`。去激活不申请容量，发令前用 `ReadCapacityOccupant` 取得占用 fence，设备确认非激活后以该 fence 调用 `ReleaseCapacityOccupancy`。Account 在确认生效后才经 `AcceptActivationProjection` 提交 active 投影；失败或未知时不提交，回滚责任与原 Legacy 顺序保持一致 | 从 `ActivateSimUseCase` 入口发起的真实激活测试，覆盖：成功、拒绝、设备失败归还、未知保留、超限拒绝及其原错误映射、并发争抢、迟到的去激活报告、模块级 Stop/Drain 报告未结算，以及 force 与卫星路径；还要定义启动占用与已接纳 active 账户的对账规则 | 实际上限与组合、超限时的错误与交互、激活与 Primary 切换的并发策略（`AdmitActivationBeforeDevice` 在此之前保持不准入） |
+| P5.x Card/eSIM | `SimVerifiedPortRoute`、`SimSwitchProfileRequest`、Card Session 代次。eUICC 端点经主机目录登记为 `EuiccCapable`；Port 及其所耗池、端点是否必须经 Port 激活，都在能力声明中登记。Profile 启用和 Port 切换使用同一准入；路由修订变化后，旧候选以 `PORT_ROUTE_STALE` 拒绝 | 真实 eSIM 端点的会话发布（目前目录登记的 eUICC 端点不发布 Card Session）、Profile 切换后的会话换代与旧回执隔离、多 Profile 共用有限 Port 的业务。测试从当前的目录承载用例（`EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable`）演进为真实 Profile 业务用例，不新增“eSIM 端点被拒绝”这类永久断言，也不固定 eSIM 数量 | 真实 eUICC/Profile/Port 拓扑、MEP 组合、路由修订的来源 |
+| Role Assignment | 角色候选只取 Account 的 active 集合（`ReadPrimaryTarget` 的激活位），不读容量或配置数。Radio 协议成员由设备路由决定 | 激活集合变化后的角色重检、多卡动态候选、既有 Primary/Data/Voice/SMS 兼容语义、厂商路由映射（P3.3-T02） | 四卡公开 API 可见性、VSIM 共存策略、实际四卡槽号编码 |
+
 ### 12.4 可达核对输入与证明缺口
 
 | 操作族 / 本仓依据 | 可采用的核对 | 解除隔离仍需什么 |
@@ -1807,6 +1853,7 @@ SIM-028/WU-04 的角色门禁同时覆盖标准单 M0 双卡 C1 预写→另一�
 | 1.2（目标源码骨架说明） | 2026-10-29 | 按用户授权在services/multisim建立未接入骨架；§6.4补源码映射、IDE路线、局部缺口与实际静态检查；同步流程对照文档中的T/A主编排及开发视图。未改旧生产实现/构建/公开契约，未转移写权，不改变draft/pending或各轮历史证据基线 |
 | 1.2（分支整合与骨架协议修订；revision 2026-10-29-consolidated-05） | 2026-10-29 | 合并已审分支差异，保留第三/四轮修订；审视报告P1/P2并同步账户投影、发现/建行、激活进度、Primary模式、完成出口、结果sink、资源生命周期及附着/创建工厂；统一活动文档T/A与Application口径。生产实现/构建/公开契约未切换；验证与局部缺口见§6.5/§20.6 |
 | 1.2（双模型目录裁决；revision 2026-10-30-directory-adjudication-07） | 2026-10-30 | 统一multisim完全替代的稳态目录原则、场景内聚、R能力与唯一治理、公共值/编排分target、导出及GN边界；纠正§5.1.5旧路径，§6.4保留现状、§6.6定义目标并链接源码详细设计。只修改两篇设计，未实施目录迁移或审批业务变更 |
+| 1.2（激活容量契约；2026-12-14） | 2026-12-14 | 新增 [§12.3.1](#activation-capacity)：Device 计数池与合法组合准入、只读评估与原子准入分离、生命周期与 Stop/Drain、启动占用 fail-closed 以及 P3.1/P5.x/角色后续契约；槽合法性改按目录成员判定。未改变公开接口和默认生产装配。 |
 
 ---
 

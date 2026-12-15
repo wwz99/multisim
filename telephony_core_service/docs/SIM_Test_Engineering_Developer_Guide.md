@@ -858,6 +858,29 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 失败路径应检查拒绝发生的位置以及目标和邻槽的最终状态。若用例直接调用 Service，
 再问需求是否涉及装配、跨模块调用或产品入口。这些边界各需对应的运行证据。
 
+<a id="multi-card-tests"></a>
+
+### 多卡参数化测试与计数/槽号门禁
+
+修改卡数量、拓扑、业务身份、激活容量、角色候选或设备资源时，先运行并按需扩展以下正式用例，它们都在默认 Target 回归中：
+
+| 关注点 | 用例 | 入口 |
+| --- | --- | --- |
+| 激活容量与合法组合 | `ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/*`（表驱动：2p+2e 上限 3/4，2p+3e 上限 3/4/5，Profile 多于 Port，同容量不同组合，互斥接口，配置数非上限，未知能力，Port 路由） | `SimActivationCapacityAdmission::Admit` |
+| 最后一个单位的并发争抢 | `ActivationCapacity.ConcurrentRequestsForTheLastUnitAdmitExactlyOne` | 同上；适用 TSan |
+| 失败、未知、恢复、去激活、Stop/Drain | `ActivationCapacity.SettlementKeepsOrReturnsUnitsOnlyByEvidence`、`ActivationCapacity.StartupOccupancyAndInvalidCapabilityFailClosed` | `SimResourceBarrier::SettleCapacity` 等 |
+| 四卡账户与角色、换卡与旧会话 | `MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles`、`...ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession`、`...CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles` | `CreateCoreSimModule` |
+| 稀疏槽与配置数无关的槽合法性 | `MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount` | 同上 |
+| 超过两个 eUICC 端点 | `MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable` | 同上 |
+| 配置与激活分离 | `MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles` | 同上 |
+| 主机能力装配 fail-closed | `MultiCardEvolution.HostActivationCapabilityIsAssembledFailClosed` | 同上 |
+| Radio 成员与卡数量解耦 | `MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards` | 同上 |
+| 共享库四卡路径 | `FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary` | `CreateSimServiceModule` |
+
+容量判断必须由生产准入作出：测试只用 `ActivationCapabilityTestDataBuilder` 声明主机能力，不用替身决定准入，也不直接写入 active 状态来代替激活流程。eUICC 端点的会话发布属于 P5.x，不写成“eSIM 端点被拒绝”的永久断言。
+
+`test.py architecture` 的结构检查包含多卡计数/槽号门禁（`check_structure.py` 的 `MULTI_CARD_RULES`），扫描 Target 生产源码中的 Legacy 槽/卡数宏、以卡数命名的常量、以字面量写出的槽值、稠密身份运算、目录外读取 Legacy 容量度量，以及卡数与字面量的比较。规则只匹配名称明确表示卡、槽或激活数量的写法，其他长度、重试次数、Port 序号和按槽键的 map 访问不受影响。例外表 `MULTI_CARD_APPROVED` 只绑定单个文件与标识，由架构维护，日常开发不需要维护白名单。门禁是文本扫描，不能证明计算出来的值不是隐藏的固定数量，行为仍以上述参数化用例为准；门禁自身的负控在 `test_structure.py`。
+
 ## 5.5 需要精确控制协议过程时
 
 例如 Primary B/C1 测试需要验证：

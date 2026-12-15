@@ -85,7 +85,7 @@
 
 当前物理组织遵循[五组目录设计方案](SIM重构代码目录结构设计方案.md)，替代历史B+六组布局。bcc1614fd 的 91 个模块文件包含 89 个 C++ 单元及 BUILD/README。M9.3 将 AcceptResult 的定义由 assignment_service.cpp 移至原 request_mechanism 逻辑目标，变为 90 个 C++ 单元（共 92 文件）。至 `82a76db12`，B/C1 在 device/resource 增加 ResourceRadioRuntime 的头和实现，计 92 个 C++ 单元，共 94 文件；`role_assignment/assignment_store_adapter.cpp` 是 C0 系统参数兼容实现的首个已授权新增业务源，不承担 SIM 账户数据库职责；test/tools另列，不计入该数字。25个逻辑source_set及依赖边、public/visibility和testonly状态保持。G2a业务查询源仅由testonly目标验证，Core/Binding参考实现在test/framework/internal/host/g2a_reference，不由产品源表接入。M3 基线共 99 文件，含 97 个 C++ 单元。M7B 共 103 文件，含 101 个 C++ 单元，新增 MSISDN 执行组件位于现有 runtime_core 目标。M6 共 101 文件，含 99 个 C++ 单元，新增 `account/topology_metadata.cpp` 与 `infrastructure/compatibility/api/legacy_account_entry.cpp`，分别沿用 T 用例和 C 兼容目标。`card/runtime` 的 CardObservationRuntime 独立接入实时观察，完整 CardRuntime 暂作为其他能力的过渡落点。
 
-WP-05 集成候选核对当前 `services/multisim` 工作树（test/tools除外）为共111文件，其中109个 C++ 单元；扣除 M9.3 已授权的 5 个实现增量后为106个模块文件、104个 C++ 单元。该统计随实际生产源演进刷新，不作为新增生产接入或产品验收声明。
+WP-05 集成候选核对当前 `services/multisim` 工作树（test/tools除外）为共111文件，其中109个 C++ 单元；扣除 M9.3 已授权的 5 个实现增量后为106个模块文件、104个 C++ 单元。2026-12-14 多卡演进架构契约在 `device/resource` 新增 `activation_capacity_admission.h/.cpp` 后，扣除同一组已授权增量为108个模块文件、106个 C++ 单元。该统计随实际生产源演进刷新，不作为新增生产接入或产品验收声明。
 
 ```text
 services/multisim/
@@ -150,6 +150,8 @@ services/multisim/
 │       └── session_registry.h
 ├── device/
 │   └── resource/
+│       ├── activation_capacity_admission.cpp
+│       ├── activation_capacity_admission.h
 │       ├── resource_barrier.cpp
 │       ├── resource_barrier.h
 │       ├── resource_radio_runtime.cpp
@@ -393,6 +395,19 @@ Runtime成熟能力存在真实内部互调，先可保持一个有界实现targ
 | PIN、EF、应用安全与 Records | CardApplicationTarget 携槽与应用键，SessionRef 加 epoch、bindingGeneration；见[会话注册](../../../services/multisim/card/state/session_registry.cpp)及[加载成员](../../../services/multisim/card/records/load_session.cpp) | 用原应用与成员接纳结果。受影响读被失效后旧回调不能完成新读；PIN 不要求账户先建成 |
 | 查账户、切换关联到某个订阅的角色 | SubscriptionId 包装旧 simId。T 的 [BindingIndex](../../../services/multisim/account/binding_index.cpp)返回 BindingRef，含订阅、位置与该位置版本 | 空位置也有版本，同槽解绑再绑原订阅仍使旧引用失效。历史账户可查，当前写资格取 current |
 | 库存 Profile 与动态来源 | card/esim 的本地请求保留 legacyPortIndex、可选验证路由与卡结果；当前三个 Target 中没有独立库存 ID 或远端全局 ID | eUICC/库存项身份与当前使用的端口分别核实。仅有请求暂存的端口值不足以接纳绑定；产品确认多绑定后再评估键及 schema |
+
+<a id="slot-legality"></a>
+
+**槽合法性与配置度量（2026-12-14）。** 槽值合法与否只看主机槽目录是否列出该槽（`SimSlotCatalog::Find`），配置、激活或容量数量都不能给槽值划界；主机目录须列出 Legacy 调用者可寻址的全部槽，包括虚拟端点。`simConfigured_` 只保留为 Legacy 单槽模式开关，由 `SimSlotCatalog::IsLegacySingleSlotConfiguration` 统一表达。当前全部使用点如下：
+
+| 位置 | 原语义 | 正确来源 | 处置 |
+| --- | --- | --- | --- |
+| [Manager 默认角色入口](../../../services/multisim/infrastructure/compatibility/api/legacy_primary_entry.cpp) `SetManagerDefaultRole` | `slot >= simConfigured_` 判非法槽 | 目录成员 `catalog.Find` | 改为成员判定；保留 -1 仅用于 Voice/SMS 清除、`InvalidSlot` 错误码与检查顺序 |
+| [Topology 构造](../../../services/multisim/account/topology_service.cpp) `simUseLegacySingleSlotRoles_` | `simConfigured_ == 1` 选择单槽角色行为 | Legacy 单槽模式 | 改用命名谓词，语义不变 |
+| [模块 Manager 角色读](../../../services/multisim/infrastructure/assembly/sim_module_factory.cpp) `GetManagerDefaultRoleSlot` | `simConfigured_ == 1` 时恒返回 0 | Legacy 单槽模式 | 改用命名谓词，语义不变 |
+| [槽目录](../../../services/multisim/infrastructure/assembly/slot_catalog.h) `SimLegacyCapacityMeasures` | 主机声明的独立度量 | 主机 | 保留；目录外读取由结构门禁拒绝 |
+| [真实卡数查询](../../../services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp) `THREE_SLOT_COUNT` | 原始三槽结果对无权调用者降为二 | 已批准的 Legacy 可见性兼容 | 保留，作为门禁中唯一绑定文件与标识的例外 |
+| `SimLegacyStartup::simOriginalSlotCount_` | 声明未使用 | 无 | 不读取；接入时同样不得用作槽界 |
 
 **M1 来源映射（AF-1 已签收）。** CardObservationSink 的失效输入关联原 epoch、Session、来源/作用域、原因、连续投递序号。CardRuntime 在可排队前经 T 短入口排序并留投递在途。TopologyService 以槽条目保存来源及 BindingRef，受影响的 ReadPrimaryTarget 按来源状态暂停或恢复。可信终止仅调 RemoveBinding(expected)，重放不得命中新版。同卡重插水位逐次推进，无关会话保留。
 
@@ -789,6 +804,8 @@ QueryImsPreference仍按ICCID走原存储读源，不因T拥有资料就改成�
 普通non-force仍为：进度置位→原4s有界等待Primary（到期可继续）→RIL→Current/Historical缓存→第一次UpdateSubState/清进度→DB→第二次缓存/Hook→A主卡复核→最终Hook→原通知/Registry及返回。DB失败保留前面效果，不统一持久后发布。
 
 ActivationProgress以epoch、请求Owner、step、原session和slot控制开始/清理；只允许有效Activation或旧LegacyBridge请求，value为0或其他Owner不能建立资格。进度不是AccountRecord字段。清零可在DB之前，false不证明设备或共享资源空闲；旧请求不能清新槽操作。
+
+**设备激活容量（2026-12-14）。** 发令前，Card 激活运行时以端点和可选 `SimVerifiedPortRoute` 调用 Device 的 [`SimActivationCapacityAdmission::Admit`](../../../services/multisim/device/resource/activation_capacity_admission.h)。该准入在 `SimResourceBarrier` 的同一锁内校验并预留全部计数池；运行时在提交平台前标记已发送，按设备结果结算：确认生效转为占用，确认未生效且命令结束后归还，未知则保留到恢复。Account 只在设备效果确认后写 active 投影，不保存上限。容量拒绝原因与限制池可解释，只读 `Evaluate` 不预留。模型、生命周期和 Stop/Drain 口径见[目标架构 §12.3.1](SIM_Target_Architecture_Design_v1.2.md#activation-capacity)。
 
 普通force仍先RIL但不新增账户写；卫星非force的DB/缓存顺序和force仅Hook分别保持。完整设备/完成路径仍未实现，不能因纯进度规则已通过就称激活已接入。
 

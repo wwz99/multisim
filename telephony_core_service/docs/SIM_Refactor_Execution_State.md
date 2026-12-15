@@ -74,6 +74,21 @@ Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legac
 | Legacy 行为基准 | Oracle 参照为上游 `26ab42bff` 加登记的本地修复，不是纯上游：[同步记录](../services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json)（受保护）与[行为分类](../services/multisim/test/docs/Legacy_Behavior_Baseline.json) |
 | Host 与产品 | Linux Host Manager 适配器和 Host 端口只用于验证；正式 `ISimManager` 适配器、原生 SO、ABI/CFI 归 P6.2-T01、P6.3-T02 |
 
+<a id="activation-evolution"></a>
+
+## 多卡演进架构契约（2026-12-14）
+
+状态为 **MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY**：仅表示架构能力和持续看护已建立，四卡激活未实现，也不具备产品就绪条件。团队开发准入仍为 `CONDITIONAL_READY`，H07 的人员指派仍待确认。
+[决策记录](reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md)
+
+| 事项 | 现行规则 |
+| --- | --- |
+| 激活容量 | 由 Device 的 `SimActivationCapacityAdmission` 按主机声明的计数池原子准入；Account 不保存上限，不另建资源表。[契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity) |
+| 槽合法性 | 只看槽目录成员；配置数量仅用于判断 Legacy 单槽模式。[使用点表](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#slot-legality) |
+| 门禁与测试 | 多卡计数/槽号门禁，以及参数化容量表、四卡、稀疏槽、多 eUICC 端点和配置与激活分离的用例。[测试说明](SIM_Test_Engineering_Developer_Guide.md#multi-card-tests) |
+| 后续任务 | P3.1、P5.2、P3.3、P3.5 任务卡写有 `multi_card_contract`；激活业务（T3）未完成 |
+| 产品开放项 | 实际产品的上限与组合、启动占用与能力上报的来源、激活并发策略 |
+
 ## B. 已完成
 
 - AF-1 核心架构签收：T/A 事实 Owner、原票、Binding、角色准入、资源资格和关闭契约。

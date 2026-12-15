@@ -9,6 +9,7 @@
 | 历史演进证据（各 `*_source_evolution.json`、`source_migration.json`、回放脚本等 67 个文件） | `historical_baseline.py` 校验基线提交与树对象，要求这些文件与基线字节相同，再用基线自带的 `check_structure.py --migration`、`test_structure.py`、`test_comment_evolution.py` 对基线快照重放 | 否。修改即失败 |
 | 当前模块边界 | `check_structure.py`：一级目录、GN 归属、`allowed_edge` 依赖方向、public 头、include/target 环、关键类型单一定义 | 新文件只需登记 GN（含 `sim_target_sources.gni`）；新文件归属取自所在 source_set |
 | 交接前已有文件的归属和 target 集合 | `SOURCE_GROUPS` 固定已有文件所属 target；未登记的新 GN target 失败 | 否。调整归属或新增 target 属架构变更 |
+| 多卡计数与槽号（2026-12-14） | `check_structure.py` 的 `MULTI_CARD_RULES`：Legacy 槽/卡数宏、以卡数命名的常量、字面量槽值、`simLegacySlotId_`/`simLegacySimId_` 稠密运算、目录外读取 Legacy 容量度量、卡数与字面量比较；只匹配名称明确表示数量的写法；负控在 `test_structure.py` | 否。例外 `MULTI_CARD_APPROVED` 按规则、文件、标识逐条登记，属架构变更。文本扫描不证明不存在隐藏的固定数量，行为由[多卡测试](../../../../../docs/SIM_Test_Engineering_Developer_Guide.md#multi-card-tests)覆盖 |
 | 语言准入、开闭契约、纯规则、GN 编译 | `run_architecture.py` 其余阶段 | 否 |
 
 `run_architecture.py --migration` 和 `test.py architecture` 的用法不变。交接后不得再为普通 Target 修改新增 `*_source_evolution.json` 或扩展回放链。修改 `handoff_baseline.json`、冻结证据、`SOURCE_GROUPS`、`allowed_edge` 或本目录负控须经架构评审（见部件 [AGENTS.md](../../../../../AGENTS.md#team-development)）。

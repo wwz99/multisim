@@ -1,5 +1,11 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-14，多卡演进架构契约阶段（`MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`）。
+Device 新增激活计数容量与合法组合准入，`SimResourceBarrier` 增加计数池；Manager 默认角色入口的
+槽合法性改为按槽目录成员判定；结构检查新增多卡计数/槽号门禁；新增多卡参数化与四卡测试及负控。
+未实现激活或 eSIM Profile/Port 业务，未改变公开契约与默认生产装配。
+[决策](../architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md)
+
 2026-12-09，新增 Linux 双配置的生产宿主集成设计和固定输入验证记录。
 两种配置共用真实消费源码。Target 通过宿主侧 Manager 兼容层进入既有共享库，
 首个待实施闭环为 CMI 的 IMS 查询。记录 Primary 前置查询和默认角色语义差异、

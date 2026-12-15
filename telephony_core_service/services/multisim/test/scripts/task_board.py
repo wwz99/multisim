@@ -75,6 +75,11 @@ def render(data):
         '[共享文件规则](SIM_Developer_Task_Onboarding_Guide.md#claim)评审。'
         '领取步骤见[领取指导](SIM_Developer_Task_Onboarding_Guide.md#claim)。', '',
     ]
+    contract = data.get('activation_evolution_contract')
+    if contract:
+        bound = '、'.join(task_id for task_id, task in tasks.items() if task.get('multi_card_contract'))
+        lines += [f"多卡演进架构契约（`{contract['milestone']}`）：{contract['design']}。"
+                  f"{bound} 的任务卡在 `multi_card_contract` 字段写明须遵守的容量准入、Port 路由与角色候选约束。", '']
     for key, title, meaning in GROUPS:
         lines += [f'## {title}（{len(rows[key])}）', '', meaning, '',
                   '| 任务 | 标题 | Owner | 状态 | T3 记录 | 阻塞前置 | 共享路径 |',

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-13",
+  "date": "2026-12-14",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -15770,7 +15770,8 @@
       "stage_status": {
         "T3": "PARTIAL_HOST_OWNER_STATE_ONLY"
       },
-      "claim_notes": "已实现：SimTopologyService 激活进度与激活投影接纳（BeginActivationProgress、AcceptActivationProjection）。剩余：SetActiveSim/force Legacy 入口、设备执行与 active 持久化分离均未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：SimTopologyService 激活进度与激活投影接纳（BeginActivationProgress、AcceptActivationProjection）。剩余：SetActiveSim/force Legacy 入口、设备执行与 active 持久化分离均未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)",
+      "multi_card_contract": "Card 激活运行时（实现 SimActivationRuntimePort）在发令前调用 SimActivationCapacityAdmission::Admit，并与命令租约一起持有；提交平台前 MarkCapacitySent，按设备结果 SettleCapacity，确知未发送时 CancelCapacityNotSent。Account 在设备效果确认后才提交 active 投影，不保存上限、不另建资源表；P3.1 需定义启动占用证据与已接纳 active 账户的对账规则；AdmitActivationBeforeDevice 在产品策略确定前保持不准入。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P3.1-T02": {
       "title": "卫星/厂商与失败恢复",
@@ -15901,7 +15902,8 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "multi_card_contract": "卫星、厂商与失败恢复沿用同一容量预留：Unknown 结果保留为 unresolved，恢复证据确定效果后再转占用或归还。占用 fence 在占用建立时取得并随 Card Session 保存（本地去激活也可在发令前用 ReadCapacityOccupant 读取）；去激活成功或拔卡等设备确认非激活后，以所属 Session 的 fence 调用 ReleaseCapacityOccupancy，迟到报告不能结束新占用；Stop/Drain 时未结算准入报告 DeviceEffectsUnresolved，需补模块级用例。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P3.2-T01": {
       "title": "逐键写域与初始化角色字段",
@@ -16596,7 +16598,8 @@
       "stage_status": {
         "T3": "HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR"
       },
-      "claim_notes": "已实现：PlanPrimarySwitch 的 C0/B/C1 分支、B 成功/失败/超时、C1 CHECK/UPDATE/COMPLETE 偏序与恢复、旧轮回执隔离、Core 手动接纳与 C1 物理槽状态回取（SimAssignmentService、SimResourceRadioRuntime）；真实 Core 入口 Both/Oracle SIM-CORE-PRIMARY-* 0 差异。剩余：C1 后电话簿缓存预热（SIM-037/038，归 P4.1）、厂商 SendSimChgTypeInfo、产品 RIL/HDI 与真实设备。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：PlanPrimarySwitch 的 C0/B/C1 分支、B 成功/失败/超时、C1 CHECK/UPDATE/COMPLETE 偏序与恢复、旧轮回执隔离、Core 手动接纳与 C1 物理槽状态回取（SimAssignmentService、SimResourceRadioRuntime）；真实 Core 入口 Both/Oracle SIM-CORE-PRIMARY-* 0 差异。剩余：C1 后电话簿缓存预热（SIM-037/038，归 P4.1）、厂商 SendSimChgTypeInfo、产品 RIL/HDI 与真实设备。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)",
+      "multi_card_contract": "Primary 候选只取 Account 的 active 集合，不读取 Device 容量或配置数量；Radio 协议成员数由设备路由决定，与卡数量无关。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P3.3-T02": {
       "title": "DSDS/M0/M2 与厂商换槽",
@@ -16761,7 +16764,8 @@
       "stage_status": {
         "T3": "PARTIAL_HOST_DECISION_ONLY"
       },
-      "claim_notes": "已实现：PlanPrimarySwitch 的 VendorRouteMapping 优先级与 WithoutModemRestart 分支纯决策（assignment_rules.cpp）。剩余：SimTopologyService::BeginRouteMapping 仍拒绝（无已验证厂商路由）；DSDS/M0/M2 产品拓扑、厂商换槽执行与真实设备稳定均未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：PlanPrimarySwitch 的 VendorRouteMapping 优先级与 WithoutModemRestart 分支纯决策（assignment_rules.cpp）。剩余：SimTopologyService::BeginRouteMapping 仍拒绝（无已验证厂商路由）；DSDS/M0/M2 产品拓扑、厂商换槽执行与真实设备稳定均未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)",
+      "multi_card_contract": "DSDS/M0/M2 与厂商换槽同样只消费 active 集合和已验证路由；槽值合法性按目录成员，不以配置数判界。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P3.4-T01": {
       "title": "原生成员和路由冻结",
@@ -17293,7 +17297,8 @@
       "stage_status": {
         "T3": "HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR"
       },
-      "claim_notes": "已实现：Voice/SMS 清除（-1）、MAIN_CARD 回退与有效绑定解析（FindEffectiveCallMessageBindings）、Provider 前置拒绝；CMI 默认角色 Both/Oracle 仅保留 CD-ROLE-02 原差异。剩余：真实 Provider 失败与产品通知证据。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：Voice/SMS 清除（-1）、MAIN_CARD 回退与有效绑定解析（FindEffectiveCallMessageBindings）、Provider 前置拒绝；CMI 默认角色 Both/Oracle 仅保留 CD-ROLE-02 原差异。剩余：真实 Provider 失败与产品通知证据。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)",
+      "multi_card_contract": "Voice/SMS 候选只取 active 集合；新增未激活账户不改变角色；Manager 入口的槽合法性按目录成员判定并保持 InvalidSlot 错误顺序。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P3.5-T02": {
       "title": "Data 初始化恢复与通知",
@@ -17470,7 +17475,8 @@
       "stage_status": {
         "T3": "HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR"
       },
-      "claim_notes": "已实现：Data 参数初始化读取、Primary 联动 Data、重复选择与回切广播、参数失败保留原结果。剩余：真实系统参数、Registry 广播与产品时序证据。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：Data 参数初始化读取、Primary 联动 Data、重复选择与回切广播、参数失败保留原结果。剩余：真实系统参数、Registry 广播与产品时序证据。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)",
+      "multi_card_contract": "Data 初始化恢复不从配置数或激活数推导候选；稀疏 simId 与槽号保持身份，不按下标推导。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P4.1-T01": {
       "title": "ADN/FDN 读取与写入",
@@ -19457,7 +19463,8 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "multi_card_contract": "Profile 启用与 Port 选择复用 SimVerifiedPortRoute；容量由主机能力中的 Port 池和共享池表达，端点是否必须经 Port 激活由能力声明的 simRequiresPortRoute_ 决定。Device 准入统一计数，不新增 Port 计数，也不按槽号或端点类型推断 eSIM。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P5.2-T02": {
       "title": "Profile 变更及恢复键",
@@ -19658,7 +19665,8 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP52T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP52T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP52T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "multi_card_contract": "Port 切换与 Profile 停用的设备结果按同一容量预留结算；路由修订变化使旧候选以 PORT_ROUTE_STALE 拒绝，不得用旧路由准入。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
     },
     "P5.3-T01": {
       "title": "认证与 Prepare",
@@ -26057,5 +26065,26 @@
       "P4.1-T02"
     ],
     "method": "按源码符号和 test_flow_catalog.json 中的真实 GTest ID 核对；所列用例在本轮 Target 全量中执行。依赖边未删改：AF2 Host 样板早于前置任务收口，标为 HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR，前置收口后复核。"
+  },
+  "activation_evolution_contract": {
+    "milestone": "MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY",
+    "scope": "架构能力与持续看护：设备激活计数容量与合法组合准入、槽合法性按目录成员判定、多卡参数化测试与计数/槽号门禁。不含激活业务、eSIM Profile/Port 业务或任何产品组合决定。",
+    "design": "[目标架构 §12.3.1](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity) · [槽合法性](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#slot-legality)",
+    "source": [
+      "services/multisim/device/resource/activation_capacity_admission.h",
+      "services/multisim/device/resource/resource_barrier.h",
+      "services/multisim/infrastructure/assembly/slot_catalog.h"
+    ],
+    "tests": [
+      "services/multisim/test/cases/target/device/activation_capacity_test.cpp",
+      "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp#MultiCardEvolution",
+      "services/multisim/test/cases/target/shared/sim_service_shared_test.cpp#FourEndpointServiceTestFixture"
+    ],
+    "gate": "services/multisim/test/cases/architecture/check_structure.py#MULTI_CARD_RULES",
+    "product_open": [
+      "实际产品的激活上限、合法组合与互斥关系",
+      "设备启动占用与运行期能力上报的真实来源",
+      "激活并发与角色冲突的产品策略（AdmitActivationBeforeDevice 保持不准入）"
+    ]
   }
 }

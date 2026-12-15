@@ -117,6 +117,11 @@ Device 的 `SimResourceBarrier` 只约束接入同一模块实例的发令路径
 设备结束证据时不得释放资源、安全重试或宣称硬件静止。Core 继续拥有共享
 RIL，SIM 不复制或停止宿主 RIL。
 
+激活容量也由 Device 准入：主机声明计数池和合法组合，`SimActivationCapacityAdmission`
+在同一屏障内原子预留，只读评估不授予资格。配置数量、激活集合、在途预留、
+最大容量和实际 Port/Modem/Radio 资源分开，槽值合法性只看槽目录成员。
+[激活容量契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)
+
 ### Stop / Drain
 
 Stop 先阻止新接纳，再排空 Owner、Store、请求和设备责任。`Drained` 不能仅
