@@ -1123,6 +1123,8 @@ python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host --
 Verify、Debug、ASan 和 TSan 分别使用 `build/`、`debug/build/`、`asan/build/`、
 `tsan/build/`。共享库和测试程序在同一构建目录内，Ninja 继续按源文件和配置增量更新。
 每个 sanitizer profile 用同一个 Clang 动态运行库链接两侧，实际报告分别保留。
+TSan 构建以 `-fprofile-update=atomic` 更新覆盖计数器，多线程用例（如激活容量并发争抢）只报告生产数据竞争，
+不报告执行证据插桩本身。
 从对应报告目录合并本次执行的 `.profraw` 后，可用
 `llvm-cov report .host-out/build/libtel_sim_service_host.so -instr-profile=<merged.profdata>`
 检查共享库中的生产覆盖。开发断点经流程映射定位 `CreateCoreSimModule` 和

@@ -30,6 +30,11 @@ config("production_execution_evidence") {
         "/profiles/direct-%p.profraw",
     "-fcoverage-mapping",
   ]
+  if (host_tsan) {
+    # Plain counter stores race whenever two threads run one function; TSan must
+    # report product races, not races on this execution-evidence instrumentation.
+    cflags_cc += [ "-fprofile-update=atomic" ]
+  }
 }
 config("target_production_headers") {
   include_dirs = [ "$production_root/services/multisim" ]
