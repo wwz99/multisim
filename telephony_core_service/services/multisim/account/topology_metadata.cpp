@@ -22,7 +22,7 @@ std::optional<SimAccountView> SimTopologyService::ReadAccountAtSlot(SimSlotTarge
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     const auto binding = simBindingIndex_.Find(origin.simSlot_);
-    return binding && simBindingIndex_.StillMatches(*binding) ? ReadAccount(binding->simSubscription_) : std::nullopt;
+    return binding ? ReadAccount(binding->simSubscription_) : std::nullopt;
 }
 
 SimAccountMetadataResult SimTopologyService::SetDisplayName(SimSlotTarget origin, const std::u16string &name,
@@ -63,8 +63,7 @@ int32_t SimTopologyService::QueryImsPreference(SimSlotTarget origin, int32_t &pr
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         const auto binding = simBindingIndex_.Find(origin.simSlot_);
         const auto account = binding ? simAccounts_.Read(binding->simSubscription_) : std::nullopt;
-        if (!simSupportsMetadata_ || !account || !account->simCurrent_ || account->simIccid_.empty() ||
-            !simBindingIndex_.StillMatches(*binding)) {
+        if (!simSupportsMetadata_ || !account || !account->simCurrent_ || account->simIccid_.empty()) {
             return -1;
         }
         iccid = account->simIccid_;
@@ -163,7 +162,7 @@ std::optional<SimTopologyService::MetadataAccount> SimTopologyService::FindMetad
         subscription = simAccounts_.FindByIccid(*iccid);
     } else if (const auto *location = std::get_if<SimSlotTarget>(&target)) {
         binding = simBindingIndex_.Find(location->simSlot_);
-        if (!binding || !simBindingIndex_.StillMatches(*binding)) {
+        if (!binding) {
             return std::nullopt;
         }
         subscription = binding->simSubscription_;

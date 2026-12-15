@@ -836,13 +836,8 @@ int32_t SimModule::GetManagerDefaultRoleSimId(SimDefaultRole role, int32_t &simI
     const auto slot = simAssignmentService_->ReadManagerRoleSlot(role);
     const auto facts = simCardObservationRuntime_.HasVerifiedCard(slot) ?
         simTopologyService_.ReadPrimaryTarget(slot) : std::nullopt;
-    const auto currentSimId = facts ? facts->simBinding_.simSubscription_.simLegacySimId_ : -1;
-    if (role == SimDefaultRole::Data && currentSimId <= 0) {
-        const auto error = slot.simLegacySlotId_ < 0 ? SimLegacyPrimaryError::NoCard : SimLegacyPrimaryError::Failed;
-        return host.PrimaryError(error);
-    }
-    simId = currentSimId > 0 ? currentSimId : -1;
-    return 0;
+    const auto account = facts ? std::make_optional(facts->simBinding_.simSubscription_) : std::nullopt;
+    return SimLegacyFacade::ReturnDefaultRoleSimId(role, slot, account, host, simId);
 }
 
 int32_t SimModule::SetDefaultCallMessageRole(SimDefaultRole role, int32_t slot, SimLegacyCallerRef caller)

@@ -162,6 +162,18 @@ int32_t SimLegacyFacade::SetDefaultCallMessageRole(SimDefaultRole role, SimSlotI
     return TakeMappedRoleResult(completion, *waiter, host);
 }
 
+int32_t SimLegacyFacade::ReturnDefaultRoleSimId(SimDefaultRole role, SimSlotId slot,
+    const std::optional<SimSubscriptionId> &account, const SimLegacyPrimaryHostPort &host, int32_t &simId)
+{
+    const bool hasAccount = account && account->simLegacySimId_ > 0;
+    if (role == SimDefaultRole::Data && !hasAccount) {
+        const auto error = slot.simLegacySlotId_ < 0 ? SimLegacyPrimaryError::NoCard : SimLegacyPrimaryError::Failed;
+        return host.PrimaryError(error);
+    }
+    simId = hasAccount ? account->simLegacySimId_ : -1;
+    return 0;
+}
+
 /**
  * @brief Validates an internal ISimManager role request in the Manager's order and runs the Assignment route.
  *

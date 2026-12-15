@@ -426,13 +426,10 @@ void SimAccountRegistry::ProtectReloadFields(SimSubscriptionId id, SimAccountRea
 void SimAccountRegistry::ProtectDiscovery(SimSubscriptionId id, bool current, bool label,
     std::optional<SimStorePosition> position)
 {
-    const auto account = simAccounts_.find(id);
-    if (account == simAccounts_.end()) {
-        return;
-    }
+    const auto &account = simAccounts_.at(id);
     for (const auto view : ACCOUNT_READ_VIEWS) {
         if (view == SimAccountReadView::Historical || current) {
-            ProtectMember(account->second, view, DiscoveryColumns(label), position);
+            ProtectMember(account, view, DiscoveryColumns(label), position);
         }
     }
 }
@@ -641,6 +638,22 @@ uint8_t SimAccountRegistry::UncoveredColumns(const ReloadMerge &merge, const Mem
     return uncovered;
 }
 
+/** @brief Counts the fields of one merged row, and remembers which store image each accepted field came from. */
+void SimAccountRegistry::RecordMergedFields(ReloadMerge &merge, Membership &member, uint8_t accepted)
+{
+    for (size_t index = 0; index < member.simFields_.size(); ++index) {
+        const uint8_t field = 1U << index;
+        if (!(accepted & field)) {
+            ++merge.simResult_.simConflictedFields_;
+            continue;
+        }
+        ++merge.simResult_.simAcceptedFields_;
+        if (const auto image = merge.FieldImage(field)) {
+            member.simFields_[index].AcceptRead(image);
+        }
+    }
+}
+
 /** @brief Merges one row of a valid snapshot and records what happened to each of its fields. */
 void SimAccountRegistry::MergeLoadedRow(ReloadMerge &merge, const SimAccountRecord &row, uint8_t columns)
 {
@@ -681,17 +694,7 @@ void SimAccountRegistry::MergeLoadedRow(ReloadMerge &merge, const SimAccountReco
         existed ? expected->second.simFields_ : SimAccountFieldRevisions {}, loaded, allowed).simFields_;
     disposition.simChangedInputs_ = allowed & ~disposition.simAccepted_;
     disposition.simMembership_ = existed ? SimAccountReloadMembership::Present : SimAccountReloadMembership::Added;
-    for (size_t index = 0; index < member.simFields_.size(); ++index) {
-        const uint8_t field = 1U << index;
-        if (!(disposition.simAccepted_ & field)) {
-            ++merge.simResult_.simConflictedFields_;
-            continue;
-        }
-        ++merge.simResult_.simAcceptedFields_;
-        if (const auto image = merge.FieldImage(field)) {
-            member.simFields_[index].AcceptRead(image);
-        }
-    }
+    RecordMergedFields(merge, member, disposition.simAccepted_);
     if (!existed) {
         simMembershipVersions_[view][id] = ++simMembershipClock_;
         member.simContinuousSince_ = simMembershipClock_;

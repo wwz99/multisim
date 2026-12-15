@@ -162,7 +162,7 @@ public:
         std::optional<SimStorePosition> position);
     /**
      * @brief Protects membership and fields published by account discovery.
-     * @param[in] id Provider-assigned subscription.
+     * @param[in] id Provider-assigned subscription that the registry already contains.
      * @param[in] current Whether Current membership was observed.
      * @param[in] label Whether discovery wrote the label field.
      * @param[in] position Optional store image floor proving the observation.
@@ -271,7 +271,7 @@ public:
 private:
     /** @brief Reload membership, identity, and per-field protection for one account. */
     struct Membership {
-        uint64_t simContinuousSince_ {0}; // Membership clock when the account was added; zero while it is removed.
+        uint64_t simContinuousSince_ {0}; // Membership clock when the account was added; zero if it is not present.
         std::string simIccid_;
         SimStoreImageFloor simMembershipFloor_;
         std::array<SimStoreImageFloor, RELOAD_COLUMNS> simFields_ {}; // In the bit order of SimAccountReloadColumn.
@@ -317,6 +317,7 @@ private:
     bool IsConsistentSnapshot(SimAccountReadView view, const std::vector<SimAccountRecord> &loaded,
         std::set<SimSubscriptionId> &loadedIds) const;
     void MergeLoadedRow(ReloadMerge &merge, const SimAccountRecord &row, uint8_t columns);
+    static void RecordMergedFields(ReloadMerge &merge, Membership &member, uint8_t accepted);
     bool MayMergeRow(const ReloadMerge &merge, SimSubscriptionId id, uint8_t columns, bool stableMember);
     static uint8_t UncoveredColumns(const ReloadMerge &merge, const Membership &member, uint8_t changedColumns);
     void RemoveUnloadedAccounts(ReloadMerge &merge);

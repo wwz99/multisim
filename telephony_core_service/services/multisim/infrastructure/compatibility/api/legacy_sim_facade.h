@@ -92,7 +92,19 @@ public:
         SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
         SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard,
         const std::function<bool(SimSlotId)> &hasBinding);
-    /** @return True for a defined role. The Manager passes the role as a number that can be out of range. */
+    /**
+     * @brief Returns the account of a default role the way the legacy Manager query does.
+     * @param[in] role Queried role.
+     * @param[in] slot Slot that holds the role, negative when none does.
+     * @param[in] account Account bound to that slot, if any.
+     * @param[in] host Legacy error mapping.
+     * @param[out] simId Legacy account ID. A Voice or SMS query without an account succeeds with -1; a Data query fails
+     *             and leaves this value unchanged.
+     * @return Zero, or the legacy error of a Data query without an account.
+     */
+    static int32_t ReturnDefaultRoleSimId(SimDefaultRole role, SimSlotId slot,
+        const std::optional<SimSubscriptionId> &account, const SimLegacyPrimaryHostPort &host, int32_t &simId);
+    /** @return True for a defined role. A Manager call with any other value is refused as an invalid argument. */
     static bool IsDefaultRole(SimDefaultRole role)
     { return role == SimDefaultRole::Data || role == SimDefaultRole::Voice || role == SimDefaultRole::Sms; }
     /** @brief Telephony state permission that a legacy entry requires from its caller. */

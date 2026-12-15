@@ -18,7 +18,6 @@
 
 #include <map>
 #include <optional>
-#include <vector>
 #include "infrastructure/assembly/slot_catalog.h"
 
 namespace OHOS::Telephony::MultiSim {

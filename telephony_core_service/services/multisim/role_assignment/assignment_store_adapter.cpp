@@ -38,6 +38,42 @@ constexpr std::array<uint32_t, 64> SHA256_ROUND_CONSTANTS {
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2};
 /** @brief Rotates a 32-bit SHA-256 word right by the requested bit count. */
 uint32_t Rotr(uint32_t x, uint32_t n) { return (x >> n) | (x << (32 - n)); }
+/** @brief Mixes one 64-byte block into the hash state, as the SHA-256 standard defines it. */
+void AddSha256Block(std::array<uint32_t, 8> &state, const uint8_t *block)
+{
+    uint32_t w[64] {};
+    for (size_t i = 0; i < 16; ++i) {
+        w[i] = (static_cast<uint32_t>(block[4 * i]) << 24) | (static_cast<uint32_t>(block[4 * i + 1]) << 16) |
+            (static_cast<uint32_t>(block[4 * i + 2]) << 8) | static_cast<uint32_t>(block[4 * i + 3]);
+    }
+    for (size_t i = 16; i < 64; ++i) {
+        const uint32_t s0 = Rotr(w[i - 15], 7) ^ Rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+        const uint32_t s1 = Rotr(w[i - 2], 17) ^ Rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    auto [a, b, c, d, e, f, g, h] = state;
+    for (size_t i = 0; i < 64; ++i) {
+        const uint32_t s1 = Rotr(e, 6) ^ Rotr(e, 11) ^ Rotr(e, 25);
+        const uint32_t ch = (e & f) ^ ((~e) & g);
+        const uint32_t t1 = h + s1 + ch + SHA256_ROUND_CONSTANTS[i] + w[i];
+        const uint32_t s0 = Rotr(a, 2) ^ Rotr(a, 13) ^ Rotr(a, 22);
+        const uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
+        const uint32_t t2 = s0 + maj;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2;
+    }
+    const std::array<uint32_t, 8> mixed {a, b, c, d, e, f, g, h};
+    for (size_t i = 0; i < state.size(); ++i) {
+        state[i] += mixed[i];
+    }
+}
+
 /** @brief Hashes raw ICCID input with SHA-256 and returns uppercase hexadecimal Legacy encoding. */
 std::string Sha256Hex(const std::string &input)
 {
@@ -50,50 +86,14 @@ std::string Sha256Hex(const std::string &input)
     for (int shift = 56; shift >= 0; shift -= 8) {
         data.push_back(static_cast<uint8_t>((bitLength >> shift) & 0xff));
     }
-    std::array<uint32_t, 8> h {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    std::array<uint32_t, 8> state {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
         0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
     for (size_t offset = 0; offset < data.size(); offset += 64) {
-        uint32_t w[64] {};
-        for (size_t i = 0; i < 16; ++i) {
-            w[i] = (static_cast<uint32_t>(data[offset + 4 * i]) << 24) |
-                (static_cast<uint32_t>(data[offset + 4 * i + 1]) << 16) |
-                (static_cast<uint32_t>(data[offset + 4 * i + 2]) << 8) |
-                static_cast<uint32_t>(data[offset + 4 * i + 3]);
-        }
-        for (size_t i = 16; i < 64; ++i) {
-            const uint32_t s0 = Rotr(w[i - 15], 7) ^ Rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-            const uint32_t s1 = Rotr(w[i - 2], 17) ^ Rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-        }
-        uint32_t a=h[0], b=h[1], c=h[2], d=h[3], e=h[4], f=h[5], g=h[6], hh=h[7];
-        for (size_t i = 0; i < 64; ++i) {
-            const uint32_t s1 = Rotr(e, 6) ^ Rotr(e, 11) ^ Rotr(e, 25);
-            const uint32_t ch = (e & f) ^ ((~e) & g);
-            const uint32_t t1 = hh + s1 + ch + SHA256_ROUND_CONSTANTS[i] + w[i];
-            const uint32_t s0 = Rotr(a, 2) ^ Rotr(a, 13) ^ Rotr(a, 22);
-            const uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
-            const uint32_t t2 = s0 + maj;
-            hh = g;
-            g = f;
-            f = e;
-            e = d + t1;
-            d = c;
-            c = b;
-            b = a;
-            a = t1 + t2;
-        }
-        h[0] += a;
-        h[1] += b;
-        h[2] += c;
-        h[3] += d;
-        h[4] += e;
-        h[5] += f;
-        h[6] += g;
-        h[7] += hh;
+        AddSha256Block(state, &data[offset]);
     }
     std::ostringstream out;
     out << std::uppercase << std::hex << std::setfill('0');
-    for (uint32_t part : h) {
+    for (uint32_t part : state) {
         out << std::setw(8) << part;
     }
     return out.str();
@@ -209,7 +209,9 @@ SimAssignmentParameterResult SimAssignmentStoreAdapter::RestorePrimaryIfLegacyVa
 }
 
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteDefaultData(SimSlotId slot)
-{ return simAssignmentParameterPort_.Write(kDefaultDataSlot, std::to_string(slot.simLegacySlotId_)); }
+{
+    return simAssignmentParameterPort_.Write(kDefaultDataSlot, std::to_string(slot.simLegacySlotId_));
+}
 
 /** @brief Retains the legacy default of zero and interprets a signed decimal prefix. */
 SimSlotId SimAssignmentStoreAdapter::ReadDefaultDataSlot()
@@ -225,5 +227,7 @@ SimSlotId SimAssignmentStoreAdapter::ReadDefaultDataSlot()
 }
 
 SimAssignmentParameterResult SimAssignmentStoreAdapter::WriteUserPrimaryPreference(bool userSet)
-{ return simAssignmentParameterPort_.Write(kUserPreference, userSet ? "true" : "false"); }
+{
+    return simAssignmentParameterPort_.Write(kUserPreference, userSet ? "true" : "false");
+}
 } // namespace OHOS::Telephony::MultiSim

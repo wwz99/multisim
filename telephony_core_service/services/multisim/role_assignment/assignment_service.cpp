@@ -918,7 +918,8 @@ bool SimAssignmentService::PrepareTrackedProtocolParameters(SimStepRef &step, co
         }
         (void)WriteTrackedParameter(key, step, &facts, preference.value_or(false), guard, nullptr, true);
         const auto &original = simPrimaryProjectionReceipt_->simWrites_[static_cast<size_t>(key)];
-        // Legacy SavePrimaryCardInfo proceeds after completed parameter calls regardless of their return codes.
+        // Legacy SavePrimaryCardInfo ignores the results of its parameter calls. Here an unknown effect stops the
+        // preparation, and the old values are restored once that effect is known.
         return original && IsTrackedParameterEffectSettled(original->simOutcome_);
     };
     const bool ready = (!preference || write(SimTrackedParameterKey::Preference)) &&
@@ -987,7 +988,8 @@ void SimAssignmentService::RunTrackedPrimaryParameters(PrimaryParameterRun run,
         run.simFacts_.simBinding_});
     const bool success = StoreAndPublishPrimary(run, guard) && StoreAndPublishDefaultData(run, guard);
     if (run.simProtocolPrewrite_ && !run.simPrimaryAccepted_) {
-        // The account was replaced during the round, so the parameters stored before CHECK name the wrong card.
+        // The account was replaced or became inactive during the round. The parameters stored before CHECK no longer
+        // describe a valid Primary, so the old ones are restored.
         simPrimaryProjectionReceipt_.reset();
         if (RestoreTrackedPrimary(run.simStep_, run.simFacts_, *run.simProtocolPrewrite_, guard)) {
             AcceptRestoredPrimaryProjection(*run.simProtocolPrewrite_);
@@ -1006,8 +1008,8 @@ bool SimAssignmentService::WriteRunParameter(SimTrackedParameterKey key, Primary
     const bool returned = WriteTrackedParameter(key, run.simStep_, &run.simFacts_, run.simCommand_.simUserSet_, guard);
     const auto &registered = simPrimaryProjectionReceipt_->simWrites_[static_cast<size_t>(key)];
     run.simStoreCallUnfinished_ = registered && !returned;
-    // As in Legacy, a returned call counts whatever its result code is. The three-phase route also needs a known
-    // effect, because it may still have to restore the old parameters.
+    // As in Legacy, a returned call counts whatever its result code is. After a three-phase switch, a write with an
+    // unknown effect also ends the sequence.
     return returned && (!run.simProtocolPrewrite_ || IsTrackedParameterEffectSettled(registered->simOutcome_));
 }
 
@@ -1204,7 +1206,7 @@ void SimAssignmentService::SettleReconciledParameters(SimStepRef step, std::uniq
         return;
     }
     if (receipt.simRestoreAfterPrewrite_ && AnyPrimaryParameterApplied(receipt)) {
-        // The failed prewrite is fully known now, and it changed something. Only here may the old values be restored.
+        // The failed prewrite is fully known now, and it changed something. The postponed restoration can start.
         receipt.simWrites_ = {};
         receipt.simRestoreAfterPrewrite_ = false;
         receipt.simOutstanding_ = SimPrimaryProjectionStage::PrimaryParameters;
@@ -2139,7 +2141,8 @@ SimRadioSubmitDisposition SimAssignmentService::SubmitRadioOutsideCommit(const S
     const SimPrimaryTargetFacts &facts, std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt)
 {
     const auto request = device.simStep_.simRequest_;
-    // Radio calls this immediately before the irreversible send, while the request and the account are locked in turn.
+    // Radio calls this immediately before the irreversible send. The request lock is held, and the account lock inside
+    // it, so that neither can change before the permission is registered.
     const auto qualify = [&](const SimRadioPermissionRegistration &registerPermission) {
         std::lock_guard<std::recursive_mutex> commit(simPrimaryCommitMutex_);
         const auto *pending = FindPendingSwitch(device.simStep_);
@@ -2267,6 +2270,21 @@ bool SimAssignmentService::SubmitProtocolCheck(const SimStepRef &step, std::uniq
     return SubmitProtocolRound(*round, guard);
 }
 
+/** @brief Accepts the proof that a round changed no modem, once for each request, and ends the caller's wait. */
+bool SimAssignmentService::AcceptNoDeviceEffect(const SimStepRef &original, bool reconciling, bool wholeRoundVerified)
+{
+    const bool accepted = reconciling ?
+        wholeRoundVerified &&
+            simRuntimeOperationStore_.AcceptLateEvidence(original, SimEffectKnowledge::ConfirmedNotApplied) :
+        simRuntimeOperationStore_.AcceptResult(original, wholeRoundVerified ?
+            SimEffectKnowledge::ConfirmedNotApplied : SimEffectKnowledge::NotSent) ==
+            SimRuntimeOperationStore::ResultAdmission::Accepted;
+    if (accepted) {
+        simRuntimeOperationStore_.EndWait(original.simRequest_, SimWaitState::Delivered);
+    }
+    return accepted;
+}
+
 /** @brief Settles proven unsent/no-effect work, restores parameters, and retires the original request. */
 void SimAssignmentService::FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch &round,
     std::unique_lock<std::recursive_mutex> &guard, bool wholeRoundVerified)
@@ -2282,17 +2300,8 @@ void SimAssignmentService::FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch
         return;
     }
     // A timed-out request already recorded its end. Any other one must first accept this evidence exactly once.
-    if (!timedOut) {
-        const bool accepted = reconciling ?
-            wholeRoundVerified &&
-                simRuntimeOperationStore_.AcceptLateEvidence(original, SimEffectKnowledge::ConfirmedNotApplied) :
-            simRuntimeOperationStore_.AcceptResult(original, wholeRoundVerified ?
-                SimEffectKnowledge::ConfirmedNotApplied : SimEffectKnowledge::NotSent) ==
-                SimRuntimeOperationStore::ResultAdmission::Accepted;
-        if (!accepted) {
-            return;
-        }
-        simRuntimeOperationStore_.EndWait(request, SimWaitState::Delivered);
+    if (!timedOut && !AcceptNoDeviceEffect(original, reconciling, wholeRoundVerified)) {
+        return;
     }
 
     const bool restored = RestoreTrackedPrimary(round.simStep_, round.simFacts_, round.simOldParameters_, guard);
@@ -2347,6 +2356,25 @@ bool SimAssignmentService::AcceptPrimarySwitchTimeout(SimRequestId request, uint
         ExpirePrimarySwitch(request, PrimarySwitchExpirationSource::LEGACY_WAIT_BUDGET, guard);
 }
 
+/** @brief Records an unknown device effect if the request still waits for this deadline. */
+bool SimAssignmentService::AcceptExpiration(const PendingPrimarySwitch &pending, const SimRuntimeOperation &operation,
+    PrimarySwitchExpirationSource source)
+{
+    const auto &step = pending.simStep_;
+    // The caller of a repeated round was answered after the first one, so only its protocol deadline can expire it.
+    const bool retryDeadline = pending.UsesThreePhaseProtocol() &&
+        source == PrimarySwitchExpirationSource::PROTOCOL_DEADLINE && step.simAttempt_ != 0;
+    if (operation.simWait_ != SimWaitState::Waiting &&
+        !(retryDeadline && operation.simWait_ == SimWaitState::Delivered)) {
+        return false;
+    }
+    if (operation.simTerminal_ != SimTerminalState::Open) {
+        return operation.simTerminal_ == SimTerminalState::NeedsReconciliation;
+    }
+    return simRuntimeOperationStore_.AcceptResult(step, SimEffectKnowledge::Unknown) ==
+        SimRuntimeOperationStore::ResultAdmission::Accepted;
+}
+
 /** @brief Ends the caller's wait with an unknown device effect and keeps the request for late evidence. */
 bool SimAssignmentService::ExpirePrimarySwitch(SimRequestId request, PrimarySwitchExpirationSource source,
     std::unique_lock<std::recursive_mutex> &guard)
@@ -2354,27 +2382,14 @@ bool SimAssignmentService::ExpirePrimarySwitch(SimRequestId request, PrimarySwit
     auto *pending = FindPendingSwitch(request);
     const auto operation = simRuntimeOperationStore_.Read(request);
     if (!pending || !operation || !operation->simContext_.simDeviceStepRegistered_ ||
-        !simAssignmentAggregate_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet)) {
+        !simAssignmentAggregate_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet) ||
+        !AcceptExpiration(*pending, *operation, source)) {
         return false;
     }
     const auto step = pending->simStep_;
     const auto domain = pending->Domain();
     const auto command = pending->simCommand_;
     const bool usesThreePhaseProtocol = pending->UsesThreePhaseProtocol();
-    // The caller of a repeated round was answered after the first one, so only its protocol deadline can expire it.
-    const bool retryDeadline = usesThreePhaseProtocol &&
-        source == PrimarySwitchExpirationSource::PROTOCOL_DEADLINE && step.simAttempt_ != 0;
-    if (operation->simWait_ != SimWaitState::Waiting &&
-        !(retryDeadline && operation->simWait_ == SimWaitState::Delivered)) {
-        return false;
-    }
-    const bool effectRecorded = operation->simTerminal_ == SimTerminalState::Open ?
-        simRuntimeOperationStore_.AcceptResult(step, SimEffectKnowledge::Unknown) ==
-            SimRuntimeOperationStore::ResultAdmission::Accepted :
-        operation->simTerminal_ == SimTerminalState::NeedsReconciliation;
-    if (!effectRecorded) {
-        return false;
-    }
     simRuntimeOperationStore_.EndWait(request, SimWaitState::TimedOut);
     RetainForReconciliation(request, domain, SimTransitionPhase::DevicePending,
         SimTransitionPhase::NeedsReconciliation);
@@ -2425,16 +2440,28 @@ void SimAssignmentService::FinishPrimaryWithNoDeviceEffect(const SimStepRef &ste
 }
 
 SimLegacyActivationWaitResult SimAssignmentService::WaitForLegacyPrimaryBeforeActivation(SimSlotId)
-{ return {false, true}; }
+{
+    return {false, true};
+}
+
 std::optional<SimActivationConflictLease> SimAssignmentService::AdmitActivationBeforeDevice(
     const SimActivationConflictRequest &)
-{ return std::nullopt; }
+{
+    return std::nullopt;
+}
+
 bool SimAssignmentService::ReleaseActivationConflict(const SimActivationConflictLease &,
     const SimActivationConflictEndEvidence &)
-{ return false; }
+{
+    return false;
+}
+
 bool SimAssignmentService::TransferActivationConflictToReconciliation(const SimActivationConflictLease &,
     SimEffectKnowledge)
-{ return false; }
+{
+    return false;
+}
+
 void SimAssignmentService::AcceptEntryPrimaryPreference(bool userSet)
 {
     simStorePort_.WriteUserPrimaryPreference(userSet);
@@ -2442,6 +2469,7 @@ void SimAssignmentService::AcceptEntryPrimaryPreference(bool userSet)
 
 void SimAssignmentService::RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &)
 {}
+
 void SimAssignmentService::AcceptLocalProfilePreference(const SimStepRef &, SimSlotId)
 {
     // Written after the original File return; Store failure must not replace prior roles.

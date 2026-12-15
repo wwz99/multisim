@@ -46,11 +46,11 @@ namespace OHOS::Telephony::MultiSim {
  * evidence arrives. A later request can thus never be overwritten by the remains of an earlier one.
  *
  * A Primary switch takes one of three routes, chosen once per request by PlanPrimarySwitch:
- * - The slot already uses the main modem: only the stored parameters and the notifications change.
- * - The modem has a dedicated command: the user preference is stored first, one command is sent, and the Primary
- *   parameters follow its success.
- * - Otherwise all modems run CHECK, UPDATE and COMPLETE. The new parameters are stored before the first command, as in
- *   Legacy, and are restored when the round fails.
+ * - The user asked for the switch and the modem has a dedicated command: the user preference is stored first, one
+ *   command is sent, and the Primary parameters follow its success. This applies even if the slot already is Primary.
+ * - Otherwise, if the slot already uses the main modem, only the stored parameters and the notifications change.
+ * - In all other cases all modems run CHECK, UPDATE and COMPLETE. The new parameters are stored before the first
+ *   command, as in Legacy, and are restored when the round fails.
  *
  * @note Shared ownership is enabled only so scheduler callbacks may weakly observe the already-published service; no
  *       port takes lasting ownership here.
@@ -61,7 +61,10 @@ class SimAssignmentService final : public SimRadioResultSink, public SimProfileP
 public:
     /** @brief Selects how far a Primary switch may go. SimModule derives it from the ports that the host installed. */
     enum class SimPrimarySwitchScope {
-        /** Runs every branch without store receipts. Only component tests use it; SimModule never selects it. */
+        /**
+         * Runs every branch. The update of a slot that already is Primary keeps no receipt; the other branches keep
+         * one if the store supports it. Only component tests use this scope; SimModule never selects it.
+         */
         ExistingBranches,
         /** Updates the parameters of a slot that already is Primary, with receipts. Every other switch is refused. */
         DirectPrimaryUpdateOnly,
@@ -253,7 +256,7 @@ public:
      * @return The visible slot, or -1 when the role has no effective slot.
      */
     SimSlotId ReadManagerRoleSlot(SimDefaultRole role) const;
-    /** @brief Returns the existing bounded-wait observation; this method grants no new lease. */
+    /** @brief Placeholder until activation is migrated: waits for nothing and returns a constant. */
     SimLegacyActivationWaitResult WaitForLegacyPrimaryBeforeActivation(SimSlotId slot) override;
     /** @brief Rejects activation conflict admission and returns no lease. */
     std::optional<SimActivationConflictLease> AdmitActivationBeforeDevice(
@@ -357,7 +360,7 @@ private:
         /** Scheduler generation of the armed retry; an event with another generation is obsolete. */
         uint64_t simRetryScheduleGeneration_ {0};
         std::optional<uint64_t> simRetrySchedulerTask_;
-        /** Conclusive effect of the dedicated command that arrived outside the normal result path. */
+        /** Conclusive effect of a dedicated command that did not end as a normal success, kept for the settlement. */
         std::optional<SimEffectKnowledge> simLateDeviceEffect_;
         /** True while the timeout answer is delivered without the lock; settlement waits for its end. */
         bool simTimeoutDeliveryInFlight_ {false};
@@ -423,8 +426,8 @@ private:
      * @param[in] request Request that can no longer succeed or fail normally.
      * @param[in] domain Radio domain of its target.
      * @param[in] from Phase that the request has reached.
-     * @param[in] to Reconciling while a stored parameter is unknown, so that Legacy readers still see a switch in
-     *               progress; NeedsReconciliation once the device effect is unknown.
+     * @param[in] to Reconciling keeps the switch visible to Legacy readers as in progress. NeedsReconciliation ends it
+     *               for them, although its roles stay reserved.
      */
     void RetainForReconciliation(SimRequestId request, const SimRadioDomainId &domain, SimTransitionPhase from,
         SimTransitionPhase to);
@@ -522,6 +525,8 @@ private:
     void CancelScheduledTask(std::optional<uint64_t> task, std::unique_lock<std::recursive_mutex> &guard);
     /** @brief Distinguishes legacy compatibility timeout from scheduler deadline expiry. */
     enum class PrimarySwitchExpirationSource { LEGACY_WAIT_BUDGET, PROTOCOL_DEADLINE };
+    bool AcceptExpiration(const PendingPrimarySwitch &pending, const SimRuntimeOperation &operation,
+        PrimarySwitchExpirationSource source);
     bool ExpirePrimarySwitch(SimRequestId request, PrimarySwitchExpirationSource source,
         std::unique_lock<std::recursive_mutex> &guard);
     /** @brief Provider write receipt and its protected role write members. */
@@ -589,6 +594,7 @@ private:
     SimRadioSubmitDisposition SubmitRadioOutsideCommit(const SimRadioSwitchRequest &device,
         const SimPrimaryTargetFacts &facts, std::unique_lock<std::recursive_mutex> &guard, bool firstInAttempt);
     void FinishPrimaryWithNoDeviceEffect(const SimStepRef &step);
+    bool AcceptNoDeviceEffect(const SimStepRef &original, bool reconciling, bool wholeRoundVerified);
     void FinishProtocolWithNoDeviceEffect(PendingPrimarySwitch &round, std::unique_lock<std::recursive_mutex> &guard,
         bool wholeRoundVerified = false);
     void AcceptLateRadioEvidenceLocked(const SimRadioSwitchResult &result,
