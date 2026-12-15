@@ -55,9 +55,6 @@ bool CanPlanRadioProtocolSwitch(const SimPrimaryRadioObservation &observed, cons
 }
 } // namespace
 
-SimRequestId StartLegacyPrimarySwitch(SimAssignmentService &entry, const SimSwitchPrimaryCommand &command)
-{ return entry.StartPrimarySwitch(command); }
-
 void SetLegacyDefaultCallMessage(SimAssignmentService &entry, const SimSetRoleCommand &command,
     const std::optional<SimBindingRef> &binding, const SimCompletionPlan &completion)
 {

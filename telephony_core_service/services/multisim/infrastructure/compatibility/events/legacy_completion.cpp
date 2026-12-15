@@ -95,40 +95,49 @@ bool SimLegacyCompletion::AwaitPrimaryResult(SimSynchronousWaitRef waiter, std::
 void SimLegacyCompletion::CompleteLegacyInt(const SimCompletionPlan &plan, int32_t legacyResult)
 {
     const auto *route = std::get_if<SimSynchronousCompletionRoute>(&plan.simRoute_);
+    const bool notifyAccountChange = legacyResult == 0 && plan.simAccountNotificationOnWholeSuccess_;
     if (route && route->simWaiter_.simOrigin_ == SimSynchronousWaitRef::Origin::ModuleRole) {
-        {
-            std::lock_guard<std::mutex> guard(simCompletionWaitersMutex_);
-            const auto found = simRoleWaiters_.find(route->simWaiter_.simValue_);
-            if (found == simRoleWaiters_.end() || !found->second.simCell_.Deliver(legacyResult)) {
-                return;
-            }
-        }
-        if (simPrimaryHostPort_ && legacyResult == 0 && plan.simAccountNotificationOnWholeSuccess_) {
-            simPrimaryHostPort_->NotifyOriginalAccountChanged();
-        }
-        bool notify = false;
-        {
-            std::lock_guard<std::mutex> guard(simCompletionWaitersMutex_);
-            const auto found = simRoleWaiters_.find(route->simWaiter_.simValue_);
-            if (found == simRoleWaiters_.end()) {
-                return;
-            }
-            found->second.simReady_ = true;
-            notify = found->second.simAwaitingPrimary_;
-        }
-        if (notify) {
-            simPrimaryWaitPort_->NotifyPrimaryResult(route->simWaiter_);
-        }
+        CompleteRoleWaiter(route->simWaiter_, legacyResult, notifyAccountChange);
         return;
     }
     if (simLegacyCompletionFallback_) {
         simLegacyCompletionFallback_->CompleteLegacyInt(plan, legacyResult);
         return;
     }
-    if (legacyResult == 0 && plan.simAccountNotificationOnWholeSuccess_) {
+    if (notifyAccountChange) {
         simOutputPort_->NotifyOriginalAccountChanged();
     }
     simOutputPort_->DeliverOriginalInt(plan.simRoute_, legacyResult);
+}
+
+void SimLegacyCompletion::CompleteRoleWaiter(SimSynchronousWaitRef waiter, int32_t legacyResult,
+    bool notifyAccountChange)
+{
+    {
+        std::lock_guard<std::mutex> guard(simCompletionWaitersMutex_);
+        const auto found = simRoleWaiters_.find(waiter.simValue_);
+        if (found == simRoleWaiters_.end() || !found->second.simCell_.Deliver(legacyResult)) {
+            return;
+        }
+    }
+    // The caller continues only after the notification was sent, as in Legacy. The result is therefore fixed first,
+    // which rejects a second one, and made ready last.
+    if (notifyAccountChange && simPrimaryHostPort_) {
+        simPrimaryHostPort_->NotifyOriginalAccountChanged();
+    }
+    bool wakeCaller = false;
+    {
+        std::lock_guard<std::mutex> guard(simCompletionWaitersMutex_);
+        const auto found = simRoleWaiters_.find(waiter.simValue_);
+        if (found == simRoleWaiters_.end()) {
+            return;
+        }
+        found->second.simReady_ = true;
+        wakeCaller = found->second.simAwaitingPrimary_;
+    }
+    if (wakeCaller) {
+        simPrimaryWaitPort_->NotifyPrimaryResult(waiter);
+    }
 }
 
 void SimLegacyCompletion::NotifyRetriedPrimarySuccess()
@@ -151,21 +160,19 @@ void SimLegacyCompletion::CompletePin(SimCompletionId callback, const SimPinRepl
     if (!simPinHostPort_) {
         return;
     }
-    // The legacy callback carries UNLOCK_OK or UNLOCK_INCORRECT only when API status is success.
-    if (result.simStatus_ == SimPinReplyStatus::Unlocked || result.simStatus_ == SimPinReplyStatus::Incorrect) {
-        simPinHostPort_->TransferOriginalPinResult(callback, 0,
-            result.simStatus_ == SimPinReplyStatus::Unlocked ? 0 : -1, result.simRemaining_);
-        return;
-    }
     auto error = SimLegacyPinError::RilFailure;
-    if (result.simStatus_ == SimPinReplyStatus::TimedOut) {
-        error = SimLegacyPinError::WaitExpired;
-    }
-    if (result.simStatus_ == SimPinReplyStatus::Unavailable) {
-        error = SimLegacyPinError::Unavailable;
-    }
-    if (result.simStatus_ == SimPinReplyStatus::NoCard) {
-        error = SimLegacyPinError::NoCard;
+    switch (result.simStatus_) {
+        // The legacy callback carries UNLOCK_OK (0) or UNLOCK_INCORRECT (-1) only when API status is success.
+        case SimPinReplyStatus::Unlocked:
+            simPinHostPort_->TransferOriginalPinResult(callback, 0, 0, result.simRemaining_);
+            return;
+        case SimPinReplyStatus::Incorrect:
+            simPinHostPort_->TransferOriginalPinResult(callback, 0, -1, result.simRemaining_);
+            return;
+        case SimPinReplyStatus::TimedOut: error = SimLegacyPinError::WaitExpired; break;
+        case SimPinReplyStatus::Unavailable: error = SimLegacyPinError::Unavailable; break;
+        case SimPinReplyStatus::NoCard: error = SimLegacyPinError::NoCard; break;
+        case SimPinReplyStatus::Failed: break;
     }
     simPinHostPort_->TransferOriginalPinResult(callback, simPinHostPort_->PinError(error), std::nullopt, 0);
 }
@@ -180,18 +187,16 @@ void SimLegacyCompletion::PublishSuccessfulPinCredential(
 
 void SimLegacyCompletion::NotifyImsiLoaded(const SimSessionRef &session)
 {
-    if (!simOutputPort_) {
-        return;
+    if (simOutputPort_) {
+        simOutputPort_->NotifyOriginalImsiLoaded(session);
     }
-    simOutputPort_->NotifyOriginalImsiLoaded(session);
 }
 
 void SimLegacyCompletion::PublishPinStateChange(const SimSessionRef &session)
 {
-    if (!simPinHostPort_) {
-        return;
+    if (simPinHostPort_) {
+        simPinHostPort_->NotifyPinStateChanged(session);
     }
-    simPinHostPort_->NotifyPinStateChanged(session);
 }
 
 /**

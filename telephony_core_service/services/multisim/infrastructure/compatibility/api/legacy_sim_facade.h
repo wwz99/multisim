@@ -92,9 +92,27 @@ public:
         SimLegacyPrimaryHostPort &host, const SimPrimaryTopologyPort &topology, SimLegacyCompletion &completion,
         SimAssignmentService &assignment, const std::function<bool(SimSlotId)> &hasVerifiedCard,
         const std::function<bool(SimSlotId)> &hasBinding);
-    /** @brief Checks number-entry permission, availability, callback, and slot support in legacy order. */
-    static int32_t CheckNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
-        bool writing, bool available, SimLegacyPrimaryHostPort &host);
+    /** @return True for a defined role. The Manager passes the role as a number that can be out of range. */
+    static bool IsDefaultRole(SimDefaultRole role)
+    { return role == SimDefaultRole::Data || role == SimDefaultRole::Voice || role == SimDefaultRole::Sms; }
+    /** @brief Telephony state permission that a legacy entry requires from its caller. */
+    enum class StateAccess { READ, WRITE };
+    /**
+     * @brief Applies the checks that every IPC entry makes before it looks at its arguments.
+     * @param[in] caller Identity of the calling process.
+     * @param[in] access Permission that the entry requires.
+     * @param[in,out] host Host identity and permission checks.
+     * @return First failed check in the legacy order, or no value when the entry may continue.
+     */
+    static std::optional<SimLegacyPrimaryError> CheckCaller(SimLegacyCallerRef caller, StateAccess access,
+        SimLegacyPrimaryHostPort &host);
+    /**
+     * @brief Applies the checks of a number or PIN entry, which answers later through a callback.
+     * @param[in] available Whether the host installed the ports of this function.
+     * @return First failed check in the legacy order (caller, permission, availability and callback, slot), or no value.
+     */
+    static std::optional<SimLegacyPrimaryError> CheckCallbackEntry(SimSlotId slot, SimLegacyCallerRef caller,
+        SimLegacyCallbackRef callback, StateAccess access, bool available, SimLegacyPrimaryHostPort &host);
     /** @return Legacy error-code bundle for asynchronous number operations. */
     static SimNumberLegacyErrors NumberErrors(const SimLegacyPrimaryHostPort &host);
     /** @brief Validates a slot and completes the legacy IMS preference write route. */

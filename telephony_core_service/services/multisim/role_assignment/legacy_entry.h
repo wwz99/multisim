@@ -21,17 +21,6 @@
 namespace OHOS::Telephony::MultiSim {
 class SimAssignmentService;
 /**
- * @brief Starts a legacy Primary-switch request through the assignment owner.
- *
- * This adapter only forwards the compatibility entry. It does not introduce a
- * second owner, retry policy, completion route, or runtime wrapper.
- *
- * @param[in] entry Assignment service that owns the request.
- * @param[in] command Primary target, compatibility completion, and expected binding.
- * @return Request identity allocated by the assignment service.
- */
-SimRequestId StartLegacyPrimarySwitch(SimAssignmentService &entry, const SimSwitchPrimaryCommand &command);
-/**
  * @brief Forwards a legacy Voice or SMS role update to the assignment owner.
  *
  * @param[in] entry Assignment service that executes the role update.

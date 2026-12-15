@@ -602,8 +602,6 @@ AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry
                        |
              SimLegacyFacade
                        |
-           StartLegacyPrimarySwitch
-                       |
        SimAssignmentService::StartPrimarySwitch
                        |
              Account / Binding

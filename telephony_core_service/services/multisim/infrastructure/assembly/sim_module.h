@@ -279,8 +279,6 @@ public:
      */
     SimActivationAdmissionDecision EvaluateActivationCapacity(const SimActivationCandidate &candidate) const;
 private:
-    /** @brief Routes EF evidence to the expected Card command kind and existing-operation admission. */
-    bool AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
     friend SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
         std::shared_ptr<const SimSlotCatalog> catalog, const std::vector<SimConfirmedSlotAccount> &accounts);
     friend struct SimModuleDeleter;
@@ -294,12 +292,27 @@ private:
      * @note The shared lease capture keeps the module alive until the admitted task executes or the host discards it.
      */
     bool QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task);
+    /** @brief Queues a module task on the number host. */
+    bool QueueNumberTask(std::function<void()> task);
     /** @brief Performs legacy number validation, retains the callback, and queues the execution-point work. */
     int32_t QueueNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, SimLegacyCallbackRef callback,
         const std::optional<std::u16string> &number);
+    /** @brief Runs a queued number write. The Account use case completes the retained callback. */
+    void WriteNumberAtExecutionPoint(SimSlotId slot, const std::u16string &number, SimCompletionId receiver,
+        const SimNumberLegacyErrors &errors);
+    /** @brief Runs a queued number read and transfers the result to the retained callback. */
+    void ReadNumberAtExecutionPoint(SimSlotId slot, SimCompletionId receiver, const SimNumberLegacyErrors &errors);
     /** @brief Performs PIN/PUK permission and slot validation, then queues the card operation. */
     int32_t QueuePinEntry(SimSlotId slot, const std::u16string &pin, const std::u16string *puk,
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
+    /** @brief Starts loading one EF field of a session. Returns the request, unless the call or the load is refused. */
+    std::optional<SimRequestId> LoadEf(const SimSessionRef &session, SimEfField field);
+    /** @brief Loads one EF field of a session again. */
+    bool RefreshEf(const SimSessionRef &session, SimEfField field);
+    /** @brief Accepts the evidence of an EF read of the given kind. */
+    bool AcceptEfEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
+    /** @brief Gives card command evidence to the transport if the command belongs to the expected owner. */
+    bool AcceptCardEvidence(const SimCardCommandEvidence &evidence, SimRequestOwner expectedOwner);
     /** @brief Publishes one startup-confirmed session/account into the Session and Account Owners. */
     bool SeedAccount(const SimConfirmedSlotAccount &confirmed);
     /** @brief Separates trusted manual ingress from background Manager work and tracked reconciliation. */
@@ -372,6 +385,16 @@ private:
      * @return RAII frame-return lease, or no value when admission is sealed for the selected path.
      */
     std::optional<SimModuleCallLease> AdmitModuleCall(SimModuleCallAdmission simModuleCallAdmission);
+    /** @brief Admits a new request of a legacy entry, which needs the host to check callers and to map errors. */
+    std::optional<SimModuleCallLease> AdmitLegacyEntry();
+    /** @return Legacy result of an entry that cannot be served: the host's unavailable error, or -1 without a host. */
+    int32_t LegacyEntryUnavailable() const;
+    /** @brief Admits a new EF request, if the host installed the EF ports. */
+    std::optional<SimModuleCallLease> AdmitEfEntry();
+    /** @brief Admits evidence for a Primary switch that waits for the modem, if the host installed that wait. */
+    std::optional<SimModuleCallLease> AdmitRadioCompletion();
+    /** @return Card presence check in the form that the legacy entries take. Valid during the admitted call. */
+    std::function<bool(SimSlotId)> CardPresenceCheck();
     /** @brief Returns one exact frame identity under the admission mutex and refreshes self-retention. */
     void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 

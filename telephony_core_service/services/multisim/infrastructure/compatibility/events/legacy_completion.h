@@ -85,6 +85,11 @@ public:
     /** @brief Publishes account change after a retried Primary operation is confirmed successful. */
     void NotifyRetriedPrimarySuccess() override;
 private:
+    /**
+     * @brief Stores the first result of a module-role waiter, publishes the account change and lets the caller go on.
+     * @param[in] notifyAccountChange Whether a whole successful operation must be announced before the caller returns.
+     */
+    void CompleteRoleWaiter(SimSynchronousWaitRef waiter, int32_t legacyResult, bool notifyAccountChange);
     /** @brief One-time completion cell plus the flags needed to wake a host Primary waiter. */
     struct RoleWaiter {
         SimCompletionCell simCell_;
