@@ -135,7 +135,7 @@ int32_t SimLegacyFacade::SetDefaultCallMessageRole(SimDefaultRole role, SimSlotI
  *
  * @param[in] role Data, Voice or SMS.
  * @param[in] slot Legacy slot, or -1 to clear a Voice/SMS preference.
- * @param[in] catalog Installed-slot view and configured capacity.
+ * @param[in] catalog Host slot catalog; a non-negative slot is legal only when the catalog lists it.
  * @param[in,out] host Legacy error-code mapper.
  * @param[in] topology Port that resolves the current Account binding for a slot.
  * @param[in,out] completion Owns the temporary waiter and supplies the final role result.
@@ -152,9 +152,10 @@ int32_t SimLegacyFacade::SetManagerDefaultRole(SimDefaultRole role, int32_t slot
     if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
         return host.PrimaryError(SimLegacyPrimaryError::InvalidArgument);
     }
-    const auto slotCount = catalog.Capacities().simConfigured_.value_or(0);
+    // Legacy accepts -1 only as the Voice/SMS clear value. Any other slot is legal when the host catalog lists it;
+    // the configured count is a product measure and never bounds slot values, so sparse slots keep their identity.
     const int32_t firstSlot = role == SimDefaultRole::Data ? 0 : -1;
-    if (slot < firstSlot || (slot >= 0 && static_cast<uint32_t>(slot) >= slotCount)) {
+    if (slot < firstSlot || (slot >= 0 && catalog.Find({slot}) == nullptr)) {
         return host.PrimaryError(SimLegacyPrimaryError::InvalidSlot);
     }
     std::optional<SimBindingRef> binding;

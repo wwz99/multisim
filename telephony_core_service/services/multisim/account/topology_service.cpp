@@ -22,7 +22,7 @@ namespace OHOS::Telephony::MultiSim {
 /** @brief Constructs Account-owned state with the catalog-selected legacy role policy. */
 SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch)
     : simBindingIndex_(catalog), simDiscoveryObservationLedger_(epoch), simStorePort_(store),
-      simUseLegacySingleSlotRoles_(catalog.Capacities().simConfigured_ == 1), simDiscoveryEpoch_(epoch),
+      simUseLegacySingleSlotRoles_(catalog.IsLegacySingleSlotConfiguration()), simDiscoveryEpoch_(epoch),
       simSupportsMetadata_(store.SupportsMetadata()), simHasIndependentMetadataFields_(store.HasIndependentMetadataFields()),
       simMetadataOperations_(epoch, SimRequestOwner::AccountMetadata), simActivationProgress_(epoch) {}
 

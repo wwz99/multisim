@@ -773,7 +773,7 @@ int32_t SimModule::GetManagerDefaultRoleSlot(SimDefaultRole role)
     if (role != SimDefaultRole::Data && role != SimDefaultRole::Voice && role != SimDefaultRole::Sms) {
         return host->PrimaryError(SimLegacyPrimaryError::InvalidArgument);
     }
-    return simSlotCatalog_->Capacities().simConfigured_ == 1 ? 0 :
+    return simSlotCatalog_->IsLegacySingleSlotConfiguration() ? 0 :
         simAssignmentService_->ReadManagerRoleSlot(role).simLegacySlotId_;
 }
 

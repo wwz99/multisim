@@ -31,4 +31,9 @@ const SimSlotDescriptor *SimSlotCatalog::Find(SimSlotId slot) const
     }
     return nullptr; // 真实的目录缺项；不把 Unknown 映射为槽0或 Modem0。
 }
+
+bool SimSlotCatalog::IsLegacySingleSlotConfiguration() const
+{
+    return simCapacities_.simConfigured_ == 1u;
+}
 } // namespace OHOS::Telephony::MultiSim
