@@ -36,11 +36,8 @@ bool SimLoadSession::TryConsumeRead(const SimLoadToken &token, bool decodedSucce
     // The full token is checked before a read may consume its pending member.
     // The caller accepts the decoded record in the same serialized Card commit
     // domain as this eligibility transition.
-    if (token.simSession_.simEpoch_ != simSession_.simEpoch_ ||
-        !(token.simSession_.simApplication_.simSlot_ == simSession_.simApplication_.simSlot_) ||
-        token.simSession_.simApplication_.simApplicationKey_ != simSession_.simApplication_.simApplicationKey_ ||
-        token.simSession_.simSessionGeneration_ != simSession_.simSessionGeneration_ ||
-        token.simScope_ != simScope_ || token.simRecordsGeneration_ != simRecordsGeneration_) {
+    if (!(token.simSession_ == simSession_) || token.simScope_ != simScope_ ||
+        token.simRecordsGeneration_ != simRecordsGeneration_) {
         return false;
     }
     auto member = simMembers_.find(token.simMember_);

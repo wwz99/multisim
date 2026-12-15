@@ -190,11 +190,7 @@ struct SimActivationConflictLease {
     uint64_t simToken_;
     bool operator==(const SimActivationConflictLease &other) const
     {
-        return simOwner_ == other.simOwner_ && simSentSession_.simEpoch_ == other.simSentSession_.simEpoch_ &&
-            simSentSession_.simApplication_.simSlot_ == other.simSentSession_.simApplication_.simSlot_ &&
-            simSentSession_.simApplication_.simApplicationKey_ ==
-            other.simSentSession_.simApplication_.simApplicationKey_ &&
-            simSentSession_.simSessionGeneration_ == other.simSentSession_.simSessionGeneration_ &&
+        return simOwner_ == other.simOwner_ && simSentSession_ == other.simSentSession_ &&
             simDomain_.simKey_ == other.simDomain_.simKey_ && simToken_ == other.simToken_;
     }
 };

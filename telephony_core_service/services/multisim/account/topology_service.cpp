@@ -58,12 +58,11 @@ std::optional<SimPrimaryTargetFacts> SimTopologyService::ReadPrimaryTarget(SimSl
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     const auto binding = simBindingIndex_.Find(slot);
-    if (!binding || !simBindingIndex_.StillMatches(*binding)) {
+    if (!binding) {
         return std::nullopt;
     }
     const auto account = simAccounts_.Read(binding->simSubscription_);
-    if (!account || !(account->simSubscription_ == binding->simSubscription_) || account->simIccid_.empty() ||
-        !account->simCurrent_) {
+    if (!account || account->simIccid_.empty() || !account->simCurrent_) {
         return std::nullopt;
     }
     return SimPrimaryTargetFacts {*binding, account->simIccid_, account->simCurrent_->simActive_};
@@ -81,10 +80,7 @@ bool SimTopologyService::WithCurrentPrimaryTarget(const SimPrimaryTargetFacts &e
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     const auto actual = ReadPrimaryTarget(expected.simBinding_.simSlot_);
-    if (!actual || !actual->simActive_ ||
-        actual->simBinding_.simBindingRevision_ != expected.simBinding_.simBindingRevision_ ||
-        !(actual->simBinding_.simSubscription_ == expected.simBinding_.simSubscription_) ||
-        actual->simIccid_ != expected.simIccid_) {
+    if (!actual || !actual->simActive_ || !actual->SameAccount(expected)) {
         return false;
     }
     admit(); // The caller registers its effect while the facts cannot change. It must not do I/O or deliver results.
@@ -96,9 +92,8 @@ bool SimTopologyService::WithCurrentDefaultDataTarget(const SimPrimaryTargetFact
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     const auto current = ReadPrimaryTarget(target.simBinding_.simSlot_);
-    if (!current || current->simBinding_.simBindingRevision_ != target.simBinding_.simBindingRevision_ ||
-        !(current->simBinding_.simSubscription_ == target.simBinding_.simSubscription_) ||
-        current->simIccid_ != target.simIccid_) {
+    // An inactive account is accepted here: default Data addresses the slot, unlike Primary.
+    if (!current || !current->SameAccount(target)) {
         return false;
     }
     accept();
@@ -458,11 +453,7 @@ bool SimTopologyService::ReconcileDiscovery(const SimCardDiscoveryObservation &o
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         for (const auto &[id, pending] : simPendingDiscoveries_) {
             const auto &original = pending.simTicket_.simObservation_;
-            if (original.simSession_.simEpoch_ == observation.simSession_.simEpoch_ &&
-                original.simSession_.simApplication_.simSlot_ == observation.simSession_.simApplication_.simSlot_ &&
-                original.simSession_.simApplication_.simApplicationKey_ ==
-                    observation.simSession_.simApplication_.simApplicationKey_ &&
-                original.simSession_.simSessionGeneration_ == observation.simSession_.simSessionGeneration_ &&
+            if (original.simSession_ == observation.simSession_ &&
                 original.simObservationSequence_ == observation.simObservationSequence_ &&
                 original.simIccid_ == observation.simIccid_) {
                 call = SimDiscoveryCallRef {simDiscoveryEpoch_, id};

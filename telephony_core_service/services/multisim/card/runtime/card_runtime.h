@@ -234,7 +234,7 @@ private:
     /** Original-request metadata only, not a second RIL request map. */
     std::map<uint64_t, SimMsisdnWriteRequest> simMsisdnAssociations_;
     /** Per-application sequence shared by verified discovery and invalidation. */
-    std::map<std::pair<int32_t, std::string>, uint64_t> simObservationSequences_;
+    std::map<SimCardApplicationTarget, uint64_t> simObservationSequences_;
     /** Optional assembly-bound routes; production callbacks still require lifetime and drain wiring. */
     std::optional<SimRuntimeResultSinks> simResultSinks_;
 };

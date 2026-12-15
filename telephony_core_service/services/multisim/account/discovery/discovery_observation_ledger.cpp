@@ -19,15 +19,18 @@
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
-namespace {
-/** @brief Compares epoch, application, slot, and session generation as one source identity. */
-bool SameSession(const SimSessionRef &left, const SimSessionRef &right)
+const SimDiscoveryObservationLedger::Entry *SimDiscoveryObservationLedger::FindEntry(
+    const SimSessionRef &session) const
 {
-    return left.simEpoch_ == right.simEpoch_ && left.simApplication_.simSlot_ == right.simApplication_.simSlot_ &&
-        left.simApplication_.simApplicationKey_ == right.simApplication_.simApplicationKey_ &&
-        left.simSessionGeneration_ == right.simSessionGeneration_;
+    const auto found = simAccepted_.find(session.simApplication_);
+    return found != simAccepted_.end() && found->second.simSession_ == session ? &found->second : nullptr;
 }
-} // namespace
+
+SimDiscoveryObservationLedger::Entry *SimDiscoveryObservationLedger::FindEntry(const SimSessionRef &session)
+{
+    const auto found = simAccepted_.find(session.simApplication_);
+    return found != simAccepted_.end() && found->second.simSession_ == session ? &found->second : nullptr;
+}
 
 bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObservation &observation)
 {
@@ -35,19 +38,17 @@ bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObserv
         observation.simIccid_.empty()) {
         return false;
     }
-    Key key {observation.simSession_.simApplication_.simSlot_,
-        observation.simSession_.simApplication_.simApplicationKey_};
-    auto current = simAccepted_.find(key);
+    const auto &application = observation.simSession_.simApplication_;
+    const auto current = simAccepted_.find(application);
     if (current != simAccepted_.end()) {
         const auto &previous = current->second;
         if (observation.simObservationSequence_ <= previous.simSequence_ ||
             observation.simSession_.simSessionGeneration_ < previous.simSession_.simSessionGeneration_ ||
-            (SameSession(observation.simSession_, previous.simSession_) &&
-                previous.simIccid_ != observation.simIccid_)) {
+            (observation.simSession_ == previous.simSession_ && previous.simIccid_ != observation.simIccid_)) {
             return false;
         }
     }
-    simAccepted_.insert_or_assign(key,
+    simAccepted_.insert_or_assign(application,
         Entry {observation.simSession_, observation.simObservationSequence_, true, observation.simIccid_});
     return true;
 }
@@ -58,63 +59,51 @@ bool SimDiscoveryObservationLedger::AcceptInvalidation(const SimCardSessionInval
         invalidation.simObservationSequence_ == 0) {
         return false;
     }
-    Key key {invalidation.simInvalidatedSession_.simApplication_.simSlot_,
-        invalidation.simInvalidatedSession_.simApplication_.simApplicationKey_};
-    auto current = simAccepted_.find(key);
+    const auto &application = invalidation.simInvalidatedSession_.simApplication_;
+    const auto current = simAccepted_.find(application);
     if (current != simAccepted_.end() && (invalidation.simObservationSequence_ <= current->second.simSequence_ ||
-        !SameSession(current->second.simSession_, invalidation.simInvalidatedSession_))) {
+        !(current->second.simSession_ == invalidation.simInvalidatedSession_))) {
         return false; // A removal of the previous card must not clear the card that replaced it.
     }
-    simAccepted_.insert_or_assign(key,
+    simAccepted_.insert_or_assign(application,
         Entry {invalidation.simInvalidatedSession_, invalidation.simObservationSequence_, false, {}});
     return true;
 }
 
 bool SimDiscoveryObservationLedger::StillCurrent(const SimCardDiscoveryObservation &observation) const
 {
-    Key key {observation.simSession_.simApplication_.simSlot_,
-        observation.simSession_.simApplication_.simApplicationKey_};
-    auto current = simAccepted_.find(key);
-    return current != simAccepted_.end() && current->second.simValid_ &&
-        current->second.simSequence_ == observation.simObservationSequence_ &&
-        current->second.simIccid_ == observation.simIccid_ &&
-        SameSession(current->second.simSession_, observation.simSession_);
+    const auto *entry = FindEntry(observation.simSession_);
+    return entry && entry->simValid_ && entry->simSequence_ == observation.simObservationSequence_ &&
+        entry->simIccid_ == observation.simIccid_;
 }
+
 std::optional<bool> SimDiscoveryObservationLedger::MatchesIdentity(const SimSessionRef &session,
     const std::string &iccid) const
 {
-    const auto found = simAccepted_.find(
-        {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_});
-    if (found == simAccepted_.end() || !SameSession(found->second.simSession_, session)) {
-        return std::nullopt;
-    }
-    return found->second.simIccid_ == iccid;
+    const auto *entry = FindEntry(session);
+    return entry ? std::make_optional(entry->simIccid_ == iccid) : std::nullopt;
 }
 
 bool SimDiscoveryObservationLedger::RevokeIdentity(const SimSessionRef &session, uint64_t sequence)
 {
-    const auto found = simAccepted_.find(
-        {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_});
-    if (found == simAccepted_.end() || !SameSession(found->second.simSession_, session) ||
-        found->second.simSequence_ != sequence || !found->second.simValid_) {
+    auto *entry = FindEntry(session);
+    if (!entry || entry->simSequence_ != sequence || !entry->simValid_) {
         return false;
     }
     // Preserve the last seen identity and sequence. Only a newer observation of that same
     // identity can reopen discovery within this application session.
-    found->second.simValid_ = false;
+    entry->simValid_ = false;
     return true;
 }
 
 bool SimDiscoveryObservationLedger::MatchesStore(const SimDiscoveryStoreTicket &ticket,
     const SimBindingIndex &bindings) const
 {
-    const auto revision = bindings.ReadPositionRevision(ticket.simObservation_.simSession_.simApplication_.simSlot_);
-    const Key key {ticket.simObservation_.simSession_.simApplication_.simSlot_,
-        ticket.simObservation_.simSession_.simApplication_.simApplicationKey_};
-    const auto found = simAccepted_.find(key);
-    return revision && *revision == ticket.simBindingRevision_ && StillCurrent(ticket.simObservation_) &&
-        found != simAccepted_.end() && found->second.simAdmission_ == ticket.simAdmission_;
+    const auto &session = ticket.simObservation_.simSession_;
+    return bindings.ReadPositionRevision(session.simApplication_.simSlot_) == ticket.simBindingRevision_ &&
+        StillCurrent(ticket.simObservation_) && FindEntry(session)->simAdmission_ == ticket.simAdmission_;
 }
+
 std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::BeginStore(
     const SimCardDiscoveryObservation &observation, const SimBindingIndex &bindings)
 {
@@ -122,20 +111,18 @@ std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::BeginStore
     if (!revision || !StillCurrent(observation)) {
         return std::nullopt;
     }
-    auto &entry = simAccepted_.at(
-        {observation.simSession_.simApplication_.simSlot_, observation.simSession_.simApplication_.simApplicationKey_});
-    if (entry.simAdmission_ != 0) {
-        return std::nullopt;
-    } // A repeated observation never writes the row twice.
-    const auto owner = simActiveIccids_.find(observation.simIccid_);
-    if (owner != simActiveIccids_.end() || simNextAdmissionToken_ == std::numeric_limits<uint64_t>::max()) {
+    auto &entry = *FindEntry(observation.simSession_);
+    // A repeated observation never writes the row twice, and two slots never write the same ICCID at once.
+    if (entry.simAdmission_ != 0 || simActiveIccids_.count(observation.simIccid_) != 0 ||
+        simNextAdmissionToken_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
-    simActiveIccids_.emplace(observation.simIccid_, simNextAdmissionToken_ + 1);
     entry.simAdmission_ = ++simNextAdmissionToken_;
     entry.simPending_ = true;
+    simActiveIccids_.emplace(observation.simIccid_, entry.simAdmission_);
     return SimDiscoveryStoreTicket {observation, entry.simAdmission_, *revision};
 }
+
 void SimDiscoveryObservationLedger::ReleaseStore(const SimDiscoveryStoreTicket &ticket)
 {
     const auto found = simActiveIccids_.find(ticket.simObservation_.simIccid_);
@@ -150,8 +137,7 @@ bool SimDiscoveryObservationLedger::EndPreparationFailure(const SimDiscoveryStor
     if (!callFinished || !MatchesStore(ticket, bindings)) {
         return false;
     }
-    auto &entry = simAccepted_.at({ticket.simObservation_.simSession_.simApplication_.simSlot_,
-        ticket.simObservation_.simSession_.simApplication_.simApplicationKey_});
+    auto &entry = *FindEntry(ticket.simObservation_.simSession_);
     if (!entry.simPending_) {
         return false;
     }
@@ -161,14 +147,14 @@ bool SimDiscoveryObservationLedger::EndPreparationFailure(const SimDiscoveryStor
     ReleaseStore(ticket);
     return true;
 }
+
 std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::RetryAfterKnownNoEffect(
     const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings)
 {
     if (!MatchesStore(ticket, bindings)) {
         return std::nullopt;
     }
-    auto &entry = simAccepted_.at({ticket.simObservation_.simSession_.simApplication_.simSlot_,
-        ticket.simObservation_.simSession_.simApplication_.simApplicationKey_});
+    auto &entry = *FindEntry(ticket.simObservation_.simSession_);
     if (entry.simPending_ || !entry.simCallFinished_ || simActiveIccids_.count(ticket.simObservation_.simIccid_) ||
         simNextAdmissionToken_ == std::numeric_limits<uint64_t>::max() ||
         (entry.simEffect_ != SimEffectKnowledge::NotSent && entry.simEffect_ != SimEffectKnowledge::Rejected &&
@@ -182,6 +168,7 @@ std::optional<SimDiscoveryStoreTicket> SimDiscoveryObservationLedger::RetryAfter
     simActiveIccids_.emplace(ticket.simObservation_.simIccid_, entry.simAdmission_);
     return SimDiscoveryStoreTicket {ticket.simObservation_, entry.simAdmission_, ticket.simBindingRevision_};
 }
+
 /**
  * @brief Settles the original storage effect and publishes a binding only while current.
  *
@@ -193,9 +180,7 @@ SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::CompleteStored(const 
     SimEffectKnowledge effect, std::optional<SimSubscriptionId> identity, bool callFinished, SimBindingIndex &bindings,
     bool allowBinding)
 {
-    const Key key {ticket.simObservation_.simSession_.simApplication_.simSlot_,
-        ticket.simObservation_.simSession_.simApplication_.simApplicationKey_};
-    const auto found = simAccepted_.find(key);
+    const auto found = simAccepted_.find(ticket.simObservation_.simSession_.simApplication_);
     if (found != simAccepted_.end() && found->second.simAdmission_ == ticket.simAdmission_ &&
         !found->second.simPending_) {
         return {false, false, true};
@@ -204,7 +189,7 @@ SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::CompleteStored(const 
     if (!MatchesStore(ticket, bindings)) {
         return {false, mayHaveWritten, false};
     }
-    auto &entry = simAccepted_.at(key);
+    auto &entry = found->second;
     entry.simPending_ = false;
     entry.simEffect_ = effect;
     entry.simCallFinished_ = callFinished;
@@ -225,9 +210,7 @@ SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::CompleteStored(const 
 SimDiscoveryStoreAcceptance SimDiscoveryObservationLedger::ReconcileStored(const SimDiscoveryStoreTicket &ticket,
     SimEffectKnowledge effect, std::optional<SimSubscriptionId> identity, bool callFinished)
 {
-    const Key key {ticket.simObservation_.simSession_.simApplication_.simSlot_,
-        ticket.simObservation_.simSession_.simApplication_.simApplicationKey_};
-    const auto found = simAccepted_.find(key);
+    const auto found = simAccepted_.find(ticket.simObservation_.simSession_.simApplication_);
     if (found == simAccepted_.end() || found->second.simAdmission_ != ticket.simAdmission_) {
         return {false, false, true};
     }

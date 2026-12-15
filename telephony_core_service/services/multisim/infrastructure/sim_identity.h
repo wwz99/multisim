@@ -68,6 +68,15 @@ struct SimSlotTarget { SimSlotId simSlot_; };
 struct SimCardApplicationTarget {
     SimSlotId simSlot_;
     std::string simApplicationKey_;
+    /** @return True when this target sorts first by slot and then by application key. */
+    bool operator<(const SimCardApplicationTarget &other) const
+    {
+        return simSlot_ < other.simSlot_ ||
+            (simSlot_ == other.simSlot_ && simApplicationKey_ < other.simApplicationKey_);
+    }
+    /** @return True when both values name the same application in the same slot, whatever card is present. */
+    bool operator==(const SimCardApplicationTarget &other) const
+    { return simSlot_ == other.simSlot_ && simApplicationKey_ == other.simApplicationKey_; }
 };
 /** @brief Resolves an operation to an account, including an account no longer bound to a slot. */
 struct SimSubscriptionTarget { SimSubscriptionId simSubscription_; };
@@ -124,8 +133,7 @@ struct SimSessionRef {
     /** @return True for the same epoch, application route, and card-session generation. */
     bool operator==(const SimSessionRef &other) const
     {
-        return simEpoch_ == other.simEpoch_ && simApplication_.simSlot_ == other.simApplication_.simSlot_ &&
-            simApplication_.simApplicationKey_ == other.simApplication_.simApplicationKey_ &&
+        return simEpoch_ == other.simEpoch_ && simApplication_ == other.simApplication_ &&
             simSessionGeneration_ == other.simSessionGeneration_;
     }
 };
@@ -144,6 +152,12 @@ struct SimBindingRef {
     SimSubscriptionId simSubscription_;
     SimSlotId simSlot_;
     uint64_t simBindingRevision_;
+    /** @return True when both values describe the same account in the same slot without a rebinding in between. */
+    bool operator==(const SimBindingRef &other) const
+    {
+        return simSubscription_ == other.simSubscription_ && simSlot_ == other.simSlot_ &&
+            simBindingRevision_ == other.simBindingRevision_;
+    }
 };
 } // namespace OHOS::Telephony::MultiSim
 

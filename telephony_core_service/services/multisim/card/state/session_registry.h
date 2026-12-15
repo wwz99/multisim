@@ -286,15 +286,6 @@ public:
     std::optional<SimSessionRef> PhysicalSource(SimSlotId slot) const;
 private:
     SimRuntimeEpoch simRuntimeEpoch_;
-    struct ApplicationKey {
-        SimSlotId simSlot_;
-        std::string simApplication_;
-        bool operator<(const ApplicationKey &other) const
-        {
-            return simSlot_ < other.simSlot_ ||
-                (!(other.simSlot_ < simSlot_) && simApplication_ < other.simApplication_);
-        }
-    };
     struct SessionEntry {
         /** Exact published application session. */
         SimSessionRef simSession_;
@@ -303,9 +294,18 @@ private:
         /** Card-internal lock state for this session. */
         SimCardLockState simLockState_ {SimCardLockState::Unknown};
     };
+    /**
+     * @brief Finds the entry of a session only while that session is current.
+     * @return Null when the application has no session or another one has taken its place.
+     */
+    const SessionEntry *FindCurrentEntry(const SimSessionRef &session) const;
+    SessionEntry *FindCurrentEntry(const SimSessionRef &session);
+    /** @brief Finds the expectation registered by exactly this request step, or the end of the list. */
+    std::vector<SimExpectedTransition>::iterator FindExpectedTransition(const SimStepRef &origin);
     /** @brief Publishes a session and sets its identity marker atomically in this registry. */
     bool PublishSession(const SimSessionRef &session, bool identityPublished);
-    std::map<ApplicationKey, SessionEntry> simSessionsByApplication_;
+    /** Current session of each application; an invalidated session is erased. */
+    std::map<SimCardApplicationTarget, SessionEntry> simSessionsByApplication_;
     struct ObservedSlot {
         /** Current session source, if the physical observation is session-bound. */
         std::optional<SimSessionRef> simSource_;
@@ -316,7 +316,7 @@ private:
     };
     std::map<SimSlotId, ObservedSlot> simPhysicalCards_;
     /** Last published generation per application, retained across invalidation. */
-    std::map<ApplicationKey, uint64_t> simGenerations_;
+    std::map<SimCardApplicationTarget, uint64_t> simGenerations_;
     /** One-shot expectations retained until consumed, cancelled, or expired. */
     std::vector<SimExpectedTransition> simExpected_;
 };

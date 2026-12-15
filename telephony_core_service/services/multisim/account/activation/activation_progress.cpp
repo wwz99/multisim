@@ -16,16 +16,6 @@
 #include "account/activation/activation_progress.h"
 
 namespace OHOS::Telephony::MultiSim {
-namespace {
-/** @brief Compares the complete session generation dimensions relevant to activation. */
-bool SameActivationSession(const SimSessionRef &left, const SimSessionRef &right)
-{
-    return left.simEpoch_ == right.simEpoch_ && left.simApplication_.simSlot_ == right.simApplication_.simSlot_ &&
-        left.simApplication_.simApplicationKey_ == right.simApplication_.simApplicationKey_ &&
-        left.simSessionGeneration_ == right.simSessionGeneration_;
-}
-} // namespace
-
 std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimActivationTransition &transition)
 {
     const auto owner = transition.simOwner_.simRequest_.simOwner_;
@@ -49,7 +39,7 @@ bool SimActivationProgress::Begin(const SimActivationTransition &transition)
     if (prepared == simPrepared_.end() || transition.simAdmission_ <= simLastStarted_[transition.simSlot_] ||
         transition.simAdmission_ != prepared->second.simAdmission_ ||
         !(prepared->second.simOwner_ == transition.simOwner_) ||
-        !SameActivationSession(prepared->second.simSentSession_, transition.simSentSession_) ||
+        !(prepared->second.simSentSession_ == transition.simSentSession_) ||
         !transition.simLegacyProgress_) {
         return false;
     }
@@ -70,7 +60,7 @@ bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef 
     }
     auto current = simTransitions_.find(session.simApplication_.simSlot_);
     if (current == simTransitions_.end() || !(current->second.simOwner_ == owner) ||
-        !SameActivationSession(current->second.simSentSession_, session)) {
+        !(current->second.simSentSession_ == session)) {
         return false;
     }
     // Only Begin starts progress. A late step must not switch it on again after it was cleared.

@@ -44,9 +44,7 @@ std::optional<SimSessionRef> SimBindingIndex::Source(SimSlotId slot) const
 
 bool SimBindingIndex::StillMatches(const SimBindingRef &expected) const
 {
-    auto current = Find(expected.simSlot_);
-    return current && current->simSubscription_ == expected.simSubscription_ &&
-        current->simBindingRevision_ == expected.simBindingRevision_;
+    return Find(expected.simSlot_) == expected;
 }
 
 bool SimBindingIndex::AcceptAssemblyState(SimSlotId slot, bool assembled)
@@ -106,9 +104,7 @@ void SimBindingIndex::InvalidateSource(const SimSessionRef &session)
     if (entry == simSlots_.end() || !entry->second.simSource_ || !entry->second.simAcceptedBinding_) {
         return;
     }
-    const auto &source = *entry->second.simSource_;
-    if (source.simEpoch_ == session.simEpoch_ && source.simSessionGeneration_ == session.simSessionGeneration_ &&
-        source.simApplication_.simApplicationKey_ == session.simApplication_.simApplicationKey_) {
+    if (*entry->second.simSource_ == session) {
         (void)RemoveBinding(*entry->second.simAcceptedBinding_);
     }
 }

@@ -32,6 +32,9 @@ struct SimPrimaryTargetFacts {
     SimBindingRef simBinding_;
     std::string simIccid_;
     bool simActive_;
+    /** @return True when both snapshots show the same account relation; the active state may have changed. */
+    bool SameAccount(const SimPrimaryTargetFacts &other) const
+    { return simBinding_ == other.simBinding_ && simIccid_ == other.simIccid_; }
 };
 /**
  * @brief Supplies account-qualified topology facts and ordered target checks.

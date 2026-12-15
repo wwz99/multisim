@@ -19,7 +19,6 @@
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_DISCOVERY_DISCOVERY_OBSERVATION_LEDGER_H
 
 #include <map>
-#include <utility>
 #include "account/topology_requests.h"
 #include "account/binding_index.h"
 
@@ -144,13 +143,18 @@ private:
         SimEffectKnowledge simEffect_ {SimEffectKnowledge::NotSent};
         bool simCallFinished_ {false};
     };
+    /**
+     * @brief Finds the latest observation entry while it still describes @p session.
+     * @return Null when the application was never observed or another session has taken its place.
+     */
+    const Entry *FindEntry(const SimSessionRef &session) const;
+    Entry *FindEntry(const SimSessionRef &session);
     /** @brief Revalidates observation, admission, and binding revision as one token. */
     bool MatchesStore(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const;
-    using Key = std::pair<SimSlotId, std::string>;
     /** @brief Epoch required for all accepted observations. */
     SimRuntimeEpoch simRuntimeEpoch_;
-    /** @brief Latest observation state indexed by slot and Card application key. */
-    std::map<Key, Entry> simAccepted_;
+    /** @brief Latest observation state of each card application. */
+    std::map<SimCardApplicationTarget, Entry> simAccepted_;
     /** @brief ICCIDs reserved by in-flight discovery admissions. */
     std::map<std::string, uint64_t> simActiveIccids_;
     /** @brief Monotonic admission clock for storage attempts. */

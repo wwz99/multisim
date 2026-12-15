@@ -42,9 +42,7 @@ void SimCardRuntime::InvalidateVerifiedCardSession(const SimSessionRef &oldSessi
     if (!simResultSinks_ || !simSessionRegistry_.StillCurrent(oldSession)) {
         return;
     }
-    const auto key = std::make_pair(oldSession.simApplication_.simSlot_.simLegacySlotId_,
-        oldSession.simApplication_.simApplicationKey_);
-    const auto sequence = ++simObservationSequences_[key];
+    const auto sequence = ++simObservationSequences_[oldSession.simApplication_];
     // Synchronously withdraw Account eligibility before removing Card exposure;
     // a stale discovery I/O must not be allowed to re-order this invalidation.
     simResultSinks_->simObservations_.AcceptCardSessionInvalidation({oldSession, sequence});
@@ -57,17 +55,14 @@ void SimCardRuntime::PublishAcceptedCardDiscovery(const SimSessionRef &session, 
         return;
     }
     const auto old = simSessionRegistry_.Current(session.simApplication_);
-    if (old && (old->simEpoch_ != session.simEpoch_ ||
-        old->simSessionGeneration_ != session.simSessionGeneration_)) {
+    if (old && !(*old == session)) {
         InvalidateVerifiedCardSession(*old); // Account invalidation precedes new Card exposure.
     }
     if (!simSessionRegistry_.PublishVerifiedSession(session)) {
         return;
     }
-    const auto key = std::make_pair(session.simApplication_.simSlot_.simLegacySlotId_,
-        session.simApplication_.simApplicationKey_);
     simResultSinks_->simObservations_.AcceptCardDiscoveryObservation(
-        {session, ++simObservationSequences_[key], iccid});
+        {session, ++simObservationSequences_[session.simApplication_], iccid});
 }
 
 void SimCardRuntime::EndLocalProfileWait(const SimLocalProfileTransitionRef &transition, SimEffectKnowledge effect)

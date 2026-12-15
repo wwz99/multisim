@@ -106,8 +106,7 @@ std::optional<SimNumberExecutionTarget> SimTopologyService::PrepareNumberTargetL
 bool SimTopologyService::StillMatchesNumberTarget(const SimNumberExecutionTarget &target) const
 {
     const auto current = PrepareNumberTargetLocked({target.simBinding_.simSlot_}, target.simSession_);
-    return current && current->simBinding_.simBindingRevision_ == target.simBinding_.simBindingRevision_ &&
-        current->simBinding_.simSubscription_ == target.simBinding_.simSubscription_ &&
+    return current && current->simBinding_ == target.simBinding_ &&
         current->simIdentityRevision_ == target.simIdentityRevision_ &&
         current->simNumberRevisions_ == target.simNumberRevisions_;
 }

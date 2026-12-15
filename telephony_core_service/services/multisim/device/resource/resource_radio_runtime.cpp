@@ -235,20 +235,11 @@ bool SimResourceRadioRuntime::SameGroup(const SimRadioSwitchRequest &left, const
         left.simDomain_.simKey_ == right.simDomain_.simKey_ && left.simMemberCount_ == right.simMemberCount_;
 }
 
-bool SimResourceRadioRuntime::SameBinding(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result)
-{
-    return (!request.simExpectedBinding_ && !result.simExpectedBinding_) ||
-        (request.simExpectedBinding_ && result.simExpectedBinding_ &&
-         request.simExpectedBinding_->simSubscription_ == result.simExpectedBinding_->simSubscription_ &&
-         request.simExpectedBinding_->simSlot_ == result.simExpectedBinding_->simSlot_ &&
-         request.simExpectedBinding_->simBindingRevision_ == result.simExpectedBinding_->simBindingRevision_);
-}
-
 bool SimResourceRadioRuntime::SameCommand(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result)
 {
     return result.simStep_ == request.simStep_ && result.simMemberSlot_ == request.simTarget_ &&
-        SameBinding(request, result) && result.simProtocolSession_ == request.simProtocolSession_ &&
-        result.simPhase_ == request.simPhase_ &&
+        result.simExpectedBinding_ == request.simExpectedBinding_ &&
+        result.simProtocolSession_ == request.simProtocolSession_ && result.simPhase_ == request.simPhase_ &&
         (result.simNotify_ == IsUpdate(request) || IsUpdateErrorAck(request, result));
 }
 
@@ -577,18 +568,11 @@ bool SimResourceRadioRuntime::AcceptDeviceResultLocked(const SimRadioDeviceResul
             return true;
         }
         const auto &old = found->second.simFirst_;
-        const bool bindingEqual = (!old.simResult_.simExpectedBinding_ &&
-                                      !deviceResult.simResult_.simExpectedBinding_) ||
-            (old.simResult_.simExpectedBinding_ && deviceResult.simResult_.simExpectedBinding_ &&
-                old.simResult_.simExpectedBinding_->simSubscription_ ==
-                    deviceResult.simResult_.simExpectedBinding_->simSubscription_ &&
-                old.simResult_.simExpectedBinding_->simSlot_ == deviceResult.simResult_.simExpectedBinding_->simSlot_ &&
-                old.simResult_.simExpectedBinding_->simBindingRevision_ ==
-                    deviceResult.simResult_.simExpectedBinding_->simBindingRevision_);
         const bool identical = old.simTransportToken_ == deviceResult.simTransportToken_ &&
             old.simTransportSerial_ == deviceResult.simTransportSerial_ &&
             old.simResult_.simStep_ == deviceResult.simResult_.simStep_ &&
-            old.simResult_.simMemberSlot_ == deviceResult.simResult_.simMemberSlot_ && bindingEqual &&
+            old.simResult_.simMemberSlot_ == deviceResult.simResult_.simMemberSlot_ &&
+            old.simResult_.simExpectedBinding_ == deviceResult.simResult_.simExpectedBinding_ &&
             old.simResult_.simProtocolSession_ == deviceResult.simResult_.simProtocolSession_ &&
             old.simResult_.simPhase_ == deviceResult.simResult_.simPhase_ &&
             old.simResult_.simNotify_ == deviceResult.simResult_.simNotify_ &&

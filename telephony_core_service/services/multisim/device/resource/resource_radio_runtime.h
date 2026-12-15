@@ -461,7 +461,6 @@ private:
      * @param[in] result Returned result snapshot.
      * @return True when both are absent or all subscription, slot, and revision fields match.
      */
-    static bool SameBinding(const SimRadioSwitchRequest &request, const SimRadioSwitchResult &result);
 
     /**
      * @brief Correlates a device result with the original command and notification role.

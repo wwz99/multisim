@@ -396,13 +396,9 @@ bool SimAssignmentService::ReadInitialPrimarySwitchTarget(SimPrimarySwitchStartC
 {
     const auto *target = simSlotCatalog_.Find(context.simCommand_.simTarget_.simSlot_);
     const auto facts = simPrimaryTopologyPort_.ReadPrimaryTarget(context.simCommand_.simTarget_.simSlot_);
-    const bool expectedBindingUnchanged = facts && context.simCommand_.simExpectedBinding_ &&
-        context.simCommand_.simExpectedBinding_->simSubscription_ == facts->simBinding_.simSubscription_ &&
-        context.simCommand_.simExpectedBinding_->simSlot_ == facts->simBinding_.simSlot_ &&
-        context.simCommand_.simExpectedBinding_->simBindingRevision_ == facts->simBinding_.simBindingRevision_;
-    if (!target || !target->simRadioDomain_ || !facts || !facts->simActive_ ||
-        !(facts->simBinding_.simSlot_ == context.simCommand_.simTarget_.simSlot_) || !expectedBindingUnchanged ||
-        facts->simIccid_.empty()) {
+    if (!target || !target->simRadioDomain_ || !facts || !facts->simActive_ || facts->simIccid_.empty() ||
+        !(facts->simBinding_.simSlot_ == context.simCommand_.simTarget_.simSlot_) ||
+        !(context.simCommand_.simExpectedBinding_ == facts->simBinding_)) {
         return false;
     }
     context.simTarget_ = target;
@@ -425,10 +421,7 @@ bool SimAssignmentService::ReadCurrentPrimarySwitchObservation(SimPrimarySwitchS
     }
     const auto refreshedFacts = simPrimaryTopologyPort_.ReadPrimaryTarget(context.simCommand_.simTarget_.simSlot_);
     const auto &facts = *context.simFacts_;
-    if (!refreshedFacts || !(refreshedFacts->simBinding_.simSubscription_ == facts.simBinding_.simSubscription_) ||
-        !(refreshedFacts->simBinding_.simSlot_ == facts.simBinding_.simSlot_) ||
-        refreshedFacts->simBinding_.simBindingRevision_ != facts.simBinding_.simBindingRevision_ ||
-        refreshedFacts->simIccid_ != facts.simIccid_ || refreshedFacts->simActive_ != facts.simActive_) {
+    if (!refreshedFacts || !refreshedFacts->SameAccount(facts) || refreshedFacts->simActive_ != facts.simActive_) {
         return false;
     }
     const auto &observed = *observation;
@@ -1349,9 +1342,7 @@ void SimAssignmentService::SetDataRole(const SimSetRoleCommand &command, const s
     auto step = SimStepRef {request, 0, 0};
     const auto facts = binding ? simPrimaryTopologyPort_.ReadPrimaryTarget(slot) : std::nullopt;
     const bool validTarget = command.simRole_ == SimDefaultRole::Data && (binding ?
-        facts && command.simSubscription_ == binding->simSubscription_ && slot == binding->simSlot_ &&
-            facts->simBinding_.simSubscription_ == binding->simSubscription_ &&
-            facts->simBinding_.simBindingRevision_ == binding->simBindingRevision_ :
+        facts && command.simSubscription_ == binding->simSubscription_ && facts->simBinding_ == *binding :
         ingress == SimRoleIngress::CORE_MANAGER && !command.simSubscription_ && simSlotCatalog_.Find(slot));
     if (simIsStopping_ || !simStorePort_.SupportsTrackedParameterEvidence() || !validTarget ||
         !simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, kDefaultDataWriteSet)) {
@@ -1442,8 +1433,7 @@ void SimAssignmentService::SetDefaultRole(const SimSetRoleCommand &command, cons
     };
     const bool validTarget = binding ? facts && binding->simSubscription_.simLegacySimId_ > 0 &&
             command.simSubscription_ == binding->simSubscription_ && command.simLegacySlot_ == binding->simSlot_ &&
-            facts->simBinding_.simSubscription_ == binding->simSubscription_ &&
-            facts->simBinding_.simBindingRevision_ == binding->simBindingRevision_ :
+            facts->simBinding_ == *binding :
                                        !command.simSubscription_ && command.simLegacySlot_.simLegacySlotId_ == -1;
     if (simIsStopping_ || !simSupportsRoleProvider_ || !validTarget ||
         simAccountRoleProtocol_.HasPendingStorageRoles()) {
@@ -1594,14 +1584,11 @@ bool SimAssignmentService::MatchesPendingPrimaryRadioResult(const PendingPrimary
     const SimRadioSwitchResult &result) const
 {
     if (pending.simMode_ == SimPrimarySwitchMode::WithoutModemRestart) {
-        return result.simMemberSlot_ == pending.simMembers_.front().simRoute_ && result.simExpectedBinding_ &&
-            result.simExpectedBinding_->simSubscription_ == pending.simFacts_.simBinding_.simSubscription_ &&
-            result.simExpectedBinding_->simBindingRevision_ == pending.simFacts_.simBinding_.simBindingRevision_;
+        return result.simMemberSlot_ == pending.simMembers_.front().simRoute_ &&
+            result.simExpectedBinding_ == pending.simFacts_.simBinding_;
     }
     if (result.simPhase_ != pending.simPhase_ || (pending.simPhase_ == 2 && !result.simNotify_) ||
-        (result.simExpectedBinding_ &&
-         (!(result.simExpectedBinding_->simSubscription_ == pending.simFacts_.simBinding_.simSubscription_) ||
-          result.simExpectedBinding_->simBindingRevision_ != pending.simFacts_.simBinding_.simBindingRevision_)) ||
+        (result.simExpectedBinding_ && !(result.simExpectedBinding_ == pending.simFacts_.simBinding_)) ||
         std::none_of(pending.simMembers_.begin(), pending.simMembers_.end(),
               [&](const auto &member) { return member.simRoute_ == result.simMemberSlot_; })) {
         return false;
@@ -1700,10 +1687,7 @@ void SimAssignmentService::CompleteAcceptedPrimaryRadioResult(PendingPrimaryIter
     }
     const auto currentFacts = simPrimaryTopologyPort_.ReadPrimaryTarget(pending->second.simTarget_.simSlot_);
     const bool bindingCurrent = currentFacts && currentFacts->simActive_ &&
-        currentFacts->simBinding_.simSubscription_ == pending->second.simFacts_.simBinding_.simSubscription_ &&
-        currentFacts->simBinding_.simSlot_ == pending->second.simFacts_.simBinding_.simSlot_ &&
-        currentFacts->simBinding_.simBindingRevision_ == pending->second.simFacts_.simBinding_.simBindingRevision_ &&
-        currentFacts->simIccid_ == pending->second.simFacts_.simIccid_;
+        currentFacts->SameAccount(pending->second.simFacts_);
     if (deviceSucceeded && bindingCurrent) {
         if (simStorePort_.SupportsTrackedParameterEvidence()) {
             CompleteTrackedPrimaryRadioSuccess(pending, result, acknowledgement, false, guard);
@@ -1979,13 +1963,10 @@ void SimAssignmentService::AcceptLateRadioEvidenceLocked(const SimRadioSwitchRes
             result.simNotify_ != (round.simPhase_ == 2) || result.simProtocolSession_ != round.simProtocolSession_) {
             return;
         }
-        const auto &binding = result.simExpectedBinding_;
-        const auto &expected = round.simFacts_.simBinding_;
-        if (member->simNativeMember_ == round.simTargetMember_ ?
-                (!binding || !(binding->simSubscription_ == expected.simSubscription_) ||
-                    !(binding->simSlot_ == expected.simSlot_) ||
-                    binding->simBindingRevision_ != expected.simBindingRevision_) :
-                binding.has_value()) {
+        // Only the target member carries the account; the other modems of the round are addressed without one.
+        const auto expectedBinding = member->simNativeMember_ == round.simTargetMember_ ?
+            std::make_optional(round.simFacts_.simBinding_) : std::nullopt;
+        if (!(result.simExpectedBinding_ == expectedBinding)) {
             return;
         }
         if (result.simPhase_ == 4 && result.simCompletedProtocolCheck_ &&
@@ -2007,10 +1988,7 @@ void SimAssignmentService::AcceptLateRadioEvidenceLocked(const SimRadioSwitchRes
         }
         return;
     }
-    if (!result.simExpectedBinding_ ||
-        !(result.simExpectedBinding_->simSubscription_ == pending->second.simFacts_.simBinding_.simSubscription_) ||
-        !(result.simExpectedBinding_->simSlot_ == pending->second.simFacts_.simBinding_.simSlot_) ||
-        result.simExpectedBinding_->simBindingRevision_ != pending->second.simFacts_.simBinding_.simBindingRevision_ ||
+    if (!(result.simExpectedBinding_ == pending->second.simFacts_.simBinding_) ||
         result.simPhase_ != pending->second.simPhase_ || result.simNotify_ != (pending->second.simPhase_ == 2) ||
         result.simProtocolSession_ != pending->second.simProtocolSession_ ||
         std::none_of(pending->second.simMembers_.begin(), pending->second.simMembers_.end(), [&](const auto &member) {
