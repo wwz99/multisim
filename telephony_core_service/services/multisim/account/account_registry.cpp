@@ -18,21 +18,41 @@
 #include "account/account_registry.h"
 #include <algorithm>
 #include <limits>
-#include <set>
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
-/** @brief Checks an exact non-exhausted revision match before it is advanced. */
+/** @brief Both read views, in the order in which a change to an account is published. */
+constexpr std::array ACCOUNT_READ_VIEWS {SimAccountReadView::Current, SimAccountReadView::Historical};
+
+/** @brief Reports whether a revision can be increased once more. */
+bool CanAdvance(uint64_t revision)
+{
+    return revision != std::numeric_limits<uint64_t>::max();
+}
+
+/** @brief Reports whether a field is unchanged since @p expected was read and its revision can be increased. */
 bool MayAdvance(uint64_t current, uint64_t expected)
 {
-    return current == expected && current != std::numeric_limits<uint64_t>::max();
+    return current == expected && CanAdvance(current);
 }
-/** @brief Reports whether all retired field revisions can be advanced after removal. */
+
+/**
+ * @brief Increases a field revision if no other writer has changed the field since the caller read it.
+ * @return False when the field has changed, or when its revisions are used up.
+ */
+bool AdvanceRevision(uint64_t &revision, uint64_t expected)
+{
+    if (!MayAdvance(revision, expected)) {
+        return false;
+    }
+    ++revision;
+    return true;
+}
+/** @brief Reports whether every field of a removed projection can continue with a higher revision. */
 bool MayRecreate(const SimAccountFieldRevisions &retired)
 {
-    const auto maximum = std::numeric_limits<uint64_t>::max();
-    return retired.simName_ != maximum && retired.simNumber_ != maximum && retired.simActive_ != maximum &&
-        retired.simLabel_ != maximum && retired.simImsPreference_ != maximum && retired.simPosition_ != maximum;
+    return CanAdvance(retired.simName_) && CanAdvance(retired.simNumber_) && CanAdvance(retired.simActive_) &&
+        CanAdvance(retired.simLabel_) && CanAdvance(retired.simImsPreference_) && CanAdvance(retired.simPosition_);
 }
 /** @brief Places a recreated projection strictly after all retained retired revisions. */
 void ContinueAfterRemoval(SimAccountFieldRevisions &revisions, const SimAccountFieldRevisions &retired)
@@ -43,6 +63,68 @@ void ContinueAfterRemoval(SimAccountFieldRevisions &revisions, const SimAccountF
     revisions.simLabel_ = std::max(revisions.simLabel_, retired.simLabel_ + 1);
     revisions.simImsPreference_ = std::max(revisions.simImsPreference_, retired.simImsPreference_ + 1);
     revisions.simPosition_ = std::max(revisions.simPosition_, retired.simPosition_ + 1);
+}
+
+/** @brief Returns the columns in which two projections differ. */
+uint8_t ChangedColumns(const SimAccountProjection &left, const SimAccountProjection &right)
+{
+    uint8_t changed = 0;
+    changed |= left.simDisplayName_ == right.simDisplayName_ ? 0 : ReloadName;
+    changed |= left.simDisplayNumber_ == right.simDisplayNumber_ ? 0 : ReloadNumber;
+    changed |= left.simActive_ == right.simActive_ ? 0 : ReloadActive;
+    changed |= left.simLegacyLabel_ == right.simLegacyLabel_ ? 0 : ReloadLabel;
+    changed |= left.simImsPreference_ == right.simImsPreference_ ? 0 : ReloadIms;
+    changed |= left.simLegacyPosition_ == right.simLegacyPosition_ ? 0 : ReloadPosition;
+    return changed;
+}
+
+/** @brief Returns the columns that MayAdvance allows to write for a writer that has read @p expected. */
+uint8_t WritableColumns(const SimAccountFieldRevisions &current, const SimAccountFieldRevisions &expected)
+{
+    uint8_t writable = 0;
+    writable |= MayAdvance(current.simName_, expected.simName_) ? ReloadName : 0;
+    writable |= MayAdvance(current.simNumber_, expected.simNumber_) ? ReloadNumber : 0;
+    writable |= MayAdvance(current.simActive_, expected.simActive_) ? ReloadActive : 0;
+    writable |= MayAdvance(current.simLabel_, expected.simLabel_) ? ReloadLabel : 0;
+    writable |= MayAdvance(current.simImsPreference_, expected.simImsPreference_) ? ReloadIms : 0;
+    writable |= MayAdvance(current.simPosition_, expected.simPosition_) ? ReloadPosition : 0;
+    return writable;
+}
+
+/** @brief Copies the selected columns and increases their revisions. WritableColumns must allow each of them. */
+void WriteColumns(SimAccountProjection &target, const SimAccountProjection &source, uint8_t columns)
+{
+    auto &revisions = target.simRevisions_;
+    if (columns & ReloadName) {
+        target.simDisplayName_ = source.simDisplayName_;
+        ++revisions.simName_;
+    }
+    if (columns & ReloadNumber) {
+        target.simDisplayNumber_ = source.simDisplayNumber_;
+        ++revisions.simNumber_;
+    }
+    if (columns & ReloadActive) {
+        target.simActive_ = source.simActive_;
+        ++revisions.simActive_;
+    }
+    if (columns & ReloadLabel) {
+        target.simLegacyLabel_ = source.simLegacyLabel_;
+        ++revisions.simLabel_;
+    }
+    if (columns & ReloadIms) {
+        target.simImsPreference_ = source.simImsPreference_;
+        ++revisions.simImsPreference_;
+    }
+    if (columns & ReloadPosition) {
+        target.simLegacyPosition_ = source.simLegacyPosition_;
+        ++revisions.simPosition_;
+    }
+}
+
+/** @brief Returns the columns that a card discovery stores. The user owns the other ones. */
+uint8_t DiscoveryColumns(bool writesLabel)
+{
+    return ReloadPosition | ReloadActive | (writesLabel ? ReloadLabel : 0);
 }
 } // namespace
 
@@ -67,14 +149,51 @@ std::optional<SimAccountProjection> &SimAccountRegistry::Projection(SimAccountRe
     return view == SimAccountReadView::Current ? record.simCurrent_ : record.simHistorical_;
 }
 
+const std::optional<SimAccountProjection> &SimAccountRegistry::Projection(const SimAccountRecord &record,
+    SimAccountReadView view)
+{
+    return view == SimAccountReadView::Current ? record.simCurrent_ : record.simHistorical_;
+}
+
+SimAccountProjection *SimAccountRegistry::FindProjection(SimSubscriptionId subscription, SimAccountReadView view)
+{
+    const auto account = simAccounts_.find(subscription);
+    if (account == simAccounts_.end()) {
+        return nullptr;
+    }
+    auto &projection = Projection(account->second, view);
+    return projection ? &*projection : nullptr;
+}
+
+SimAccountAcceptance SimAccountRegistry::MissingReason(SimSubscriptionId subscription) const
+{
+    return simAccounts_.count(subscription) ? SimAccountAcceptance::MissingProjection :
+        SimAccountAcceptance::MissingAccount;
+}
+
+bool SimAccountRegistry::ContinueRetiredRevisions(SimSubscriptionId subscription, SimAccountReadView view,
+    SimAccountProjection &projection) const
+{
+    const auto removed = simRetiredFieldRevisions_.find(view);
+    if (removed == simRetiredFieldRevisions_.end()) {
+        return true;
+    }
+    const auto retired = removed->second.find(subscription);
+    if (retired == removed->second.end()) {
+        return true;
+    }
+    if (!MayRecreate(retired->second)) {
+        return false;
+    }
+    ContinueAfterRemoval(projection.simRevisions_, retired->second);
+    return true;
+}
+
 std::optional<SimAccountProjection> SimAccountRegistry::ReadProjection(SimSubscriptionId subscription,
     SimAccountReadView view) const
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return std::nullopt;
-    }
-    return view == SimAccountReadView::Current ? account->second.simCurrent_ : account->second.simHistorical_;
+    const auto account = simAccounts_.find(subscription);
+    return account == simAccounts_.end() ? std::nullopt : Projection(account->second, view);
 }
 
 /**
@@ -85,261 +204,171 @@ std::optional<SimAccountProjection> SimAccountRegistry::ReadProjection(SimSubscr
  */
 SimAccountAcceptance SimAccountRegistry::AcceptDiscoveredAccount(const SimAccountRecord &account)
 {
-    if (account.simIdentityRevision_ == 0 || simAccounts_.find(account.simSubscription_) != simAccounts_.end()) {
+    const auto id = account.simSubscription_;
+    if (account.simIdentityRevision_ == 0 || simAccounts_.count(id)) {
         return SimAccountAcceptance::ChangedInputs;
     }
     auto imported = account;
-    for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
+    for (const auto view : ACCOUNT_READ_VIEWS) {
         auto &projection = Projection(imported, view);
-        const auto retired = simRetiredFieldRevisions_[view].find(account.simSubscription_);
-        if (projection && retired != simRetiredFieldRevisions_[view].end()) {
-            if (!MayRecreate(retired->second)) {
-                return SimAccountAcceptance::ChangedInputs;
-            }
-            ContinueAfterRemoval(projection->simRevisions_, retired->second);
+        if (projection && !ContinueRetiredRevisions(id, view, *projection)) {
+            return SimAccountAcceptance::ChangedInputs;
         }
     }
-    simAccounts_.emplace(account.simSubscription_, std::move(imported));
-    if (account.simCurrent_) {
-        simMembershipVersions_[SimAccountReadView::Current][account.simSubscription_] = ++simMembershipClock_;
+    for (const auto view : ACCOUNT_READ_VIEWS) {
+        if (Projection(imported, view)) {
+            simMembershipVersions_[view][id] = ++simMembershipClock_;
+        }
     }
-    if (account.simHistorical_) {
-        simMembershipVersions_[SimAccountReadView::Historical][account.simSubscription_] = ++simMembershipClock_;
-    }
+    simAccounts_.emplace(id, std::move(imported));
     return SimAccountAcceptance::Accepted;
 }
 
 /**
- * @brief Prepares and atomically publishes a discovery account update.
+ * @brief Merges the discovered row into a copy of the account and publishes both read views together.
  *
- * Existing records are changed only for discovery-owned active, position, and
- * optional label fields. All allocating map nodes and protection objects are
- * constructed before the first visible replacement.
+ * The copy is needed because either view can still reject the discovery. Nothing is published in that case. A
+ * projection that already exists keeps its name, number and IMS preference: the stored row may be older than a
+ * change that the user has made.
  */
-SimAccountAcceptance SimAccountRegistry::PublishDiscovery(SimAccountRecord account, bool rewriteLabel,
+SimAccountAcceptance SimAccountRegistry::PublishDiscovery(const SimAccountRecord &account, bool rewriteLabel,
     std::optional<SimStorePosition> position)
 {
-    const auto found = simAccounts_.find(account.simSubscription_);
-    if (account.simIdentityRevision_ == 0 ||
+    const auto id = account.simSubscription_;
+    const auto found = simAccounts_.find(id);
+    const auto iccidOwner = FindByIccid(account.simIccid_);
+    if (account.simIdentityRevision_ == 0 || (iccidOwner && !(*iccidOwner == id)) ||
         (found != simAccounts_.end() && found->second.simIccid_ != account.simIccid_)) {
         return SimAccountAcceptance::ChangedInputs;
     }
-    const auto sameIccid = FindByIccid(account.simIccid_);
-    if (sameIccid && !(*sameIccid == account.simSubscription_)) {
-        return SimAccountAcceptance::ChangedInputs;
+    SimAccountRecord prepared {id, account.simIccid_, account.simIdentityRevision_, {}, {}};
+    if (found != simAccounts_.end()) {
+        prepared = found->second;
     }
-    auto prepared = found == simAccounts_.end() ? account : found->second;
-    uint64_t nextClock = simMembershipClock_;
-    std::map<SimSubscriptionId, uint64_t> currentNode;
-    std::map<SimSubscriptionId, uint64_t> historicalNode;
-    std::array<std::map<SimSubscriptionId, Membership>, 2> protectionNodes;
-    for (auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
-        auto &input = Projection(account, view);
-        if (!input) {
+    uint64_t clock = simMembershipClock_;
+    for (const auto view : ACCOUNT_READ_VIEWS) {
+        const auto &discovered = Projection(account, view);
+        if (!discovered) {
             continue;
         }
-        if (nextClock == std::numeric_limits<uint64_t>::max()) {
+        if (!CanAdvance(clock)) {
             return SimAccountAcceptance::ChangedInputs;
         }
-        auto &output = Projection(prepared, view);
-        if (found == simAccounts_.end() || !output) {
-            output = std::move(input);
-            const auto retired = simRetiredFieldRevisions_[view].find(account.simSubscription_);
-            if (retired != simRetiredFieldRevisions_[view].end()) {
-                if (!MayRecreate(retired->second)) {
-                    return SimAccountAcceptance::ChangedInputs;
-                }
-                ContinueAfterRemoval(output->simRevisions_, retired->second);
+        ++clock;
+        auto &projection = Projection(prepared, view);
+        if (!projection) {
+            projection = discovered;
+            if (!ContinueRetiredRevisions(id, view, *projection)) {
+                return SimAccountAcceptance::ChangedInputs;
             }
-        } else {
-            auto &current = *output;
-            auto &versions = current.simRevisions_;
-            if (current.simActive_ != input->simActive_) {
-                if (!MayAdvance(versions.simActive_, versions.simActive_)) {
-                    return SimAccountAcceptance::ChangedInputs;
-                }
-                current.simActive_ = input->simActive_;
-                ++versions.simActive_;
-            }
-            if (!(current.simLegacyPosition_ == input->simLegacyPosition_)) {
-                if (!MayAdvance(versions.simPosition_, versions.simPosition_)) {
-                    return SimAccountAcceptance::ChangedInputs;
-                }
-                current.simLegacyPosition_ = input->simLegacyPosition_;
-                ++versions.simPosition_;
-            }
-            if (rewriteLabel && current.simLegacyLabel_ != input->simLegacyLabel_) {
-                if (!MayAdvance(versions.simLabel_, versions.simLabel_)) {
-                    return SimAccountAcceptance::ChangedInputs;
-                }
-                current.simLegacyLabel_ = input->simLegacyLabel_;
-                ++versions.simLabel_;
-            }
-        }
-        // Only reserve the touched member, including reaffirmation with unchanged fields.
-        simMembershipVersions_.try_emplace(view);
-        auto &node = view == SimAccountReadView::Current ? currentNode : historicalNode;
-        node.emplace(account.simSubscription_, ++nextClock);
-        auto &protection = simReloadMembers_[view];
-        const auto old = protection.find(account.simSubscription_);
-        auto member = old == protection.end() ? Membership {} : old->second;
-        if (!member.simContinuousSince_) {
-            member.simContinuousSince_ = nextClock;
-        }
-        member.simIccid_ = account.simIccid_;
-        member.simProtection_.Set(position);
-        const unsigned written = ReloadPosition | ReloadActive | (rewriteLabel ? ReloadLabel : 0);
-        for (size_t field = 0; field < member.simFields_.size(); ++field) {
-            if (written & (1U << field)) {
-                member.simFields_[field].Set(position);
-            }
-        }
-        protectionNodes[view == SimAccountReadView::Historical].emplace(account.simSubscription_, std::move(member));
-    }
-    std::map<SimSubscriptionId, SimAccountRecord> node;
-    node.emplace(account.simSubscription_, std::move(prepared));
-
-    // Account/member maps use primitive subscription comparisons. Inserting prepared nodes cannot allocate.
-    if (found != simAccounts_.end()) {
-        simAccounts_.erase(found);
-    }
-    simAccounts_.insert(node.extract(node.begin()));
-    for (auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
-        auto &preparedNode = view == SimAccountReadView::Current ? currentNode : historicalNode;
-        if (preparedNode.empty()) {
             continue;
         }
-        auto &members = simMembershipVersions_.find(view)->second;
-        members.erase(account.simSubscription_);
-        members.insert(preparedNode.extract(preparedNode.begin()));
-        auto &preparedProtection = protectionNodes[view == SimAccountReadView::Historical];
-        auto &protection = simReloadMembers_.find(view)->second;
-        protection.erase(account.simSubscription_);
-        protection.insert(preparedProtection.extract(preparedProtection.begin()));
+        const auto &revisions = projection->simRevisions_;
+        const uint8_t changed = ChangedColumns(*projection, *discovered) & DiscoveryColumns(rewriteLabel);
+        if (changed & ~WritableColumns(revisions, revisions)) {
+            return SimAccountAcceptance::ChangedInputs;
+        }
+        WriteColumns(*projection, *discovered, changed);
     }
-    simMembershipClock_ = nextClock;
+    simAccounts_.insert_or_assign(id, std::move(prepared));
+    for (const auto view : ACCOUNT_READ_VIEWS) {
+        if (Projection(account, view)) {
+            simMembershipVersions_[view][id] = ++simMembershipClock_;
+            ProtectMember(account, view, DiscoveryColumns(rewriteLabel), position);
+        }
+    }
     return SimAccountAcceptance::Accepted;
 }
 
 SimAccountAcceptance SimAccountRegistry::AcceptNumberVisibility(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedNumberRevision, const std::u16string &number)
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return SimAccountAcceptance::MissingAccount;
-    }
-    auto &projection = Projection(account->second, view);
+    auto *projection = FindProjection(subscription, view);
     if (!projection) {
-        return SimAccountAcceptance::MissingProjection;
+        return MissingReason(subscription);
     }
-    if (!MayAdvance(projection->simRevisions_.simNumber_, expectedNumberRevision)) {
+    if (!AdvanceRevision(projection->simRevisions_.simNumber_, expectedNumberRevision)) {
         return SimAccountAcceptance::ChangedInputs;
     }
     projection->simDisplayNumber_ = number;
-    ++projection->simRevisions_.simNumber_;
     return SimAccountAcceptance::Accepted;
 }
 
 SimAccountAcceptance SimAccountRegistry::AcceptActiveProjection(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedActiveRevision, bool active)
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return SimAccountAcceptance::MissingAccount;
-    }
-    auto &projection = Projection(account->second, view);
+    auto *projection = FindProjection(subscription, view);
     if (!projection) {
-        return SimAccountAcceptance::MissingProjection;
+        return MissingReason(subscription);
     }
-    if (!MayAdvance(projection->simRevisions_.simActive_, expectedActiveRevision)) {
+    if (!AdvanceRevision(projection->simRevisions_.simActive_, expectedActiveRevision)) {
         return SimAccountAcceptance::ChangedInputs;
     }
     projection->simActive_ = active;
-    ++projection->simRevisions_.simActive_;
     return SimAccountAcceptance::Accepted;
 }
 
 SimAccountAcceptance SimAccountRegistry::AcceptDisplayName(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedNameRevision, const std::u16string &name)
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return SimAccountAcceptance::MissingAccount;
-    }
-    auto &projection = Projection(account->second, view);
+    auto *projection = FindProjection(subscription, view);
     if (!projection) {
-        return SimAccountAcceptance::MissingProjection;
+        return MissingReason(subscription);
     }
-    if (projection->simDisplayName_ == name) {
-        return projection->simRevisions_.simName_ == expectedNameRevision ?
-            SimAccountAcceptance::Accepted : SimAccountAcceptance::ChangedInputs;
+    auto &revision = projection->simRevisions_.simName_;
+    if (projection->simDisplayName_ == name) { // An equal value does not disturb other writers of the name.
+        return revision == expectedNameRevision ? SimAccountAcceptance::Accepted :
+            SimAccountAcceptance::ChangedInputs;
     }
-    if (!MayAdvance(projection->simRevisions_.simName_, expectedNameRevision)) {
+    if (!AdvanceRevision(revision, expectedNameRevision)) {
         return SimAccountAcceptance::ChangedInputs;
     }
     projection->simDisplayName_ = name;
-    ++projection->simRevisions_.simName_;
     return SimAccountAcceptance::Accepted;
 }
 
 SimAccountAcceptance SimAccountRegistry::AcceptLabel(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedLabelRevision, int32_t legacyLabel)
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return SimAccountAcceptance::MissingAccount;
-    }
-    auto &projection = Projection(account->second, view);
+    auto *projection = FindProjection(subscription, view);
     if (!projection) {
-        return SimAccountAcceptance::MissingProjection;
+        return MissingReason(subscription);
     }
-    if (projection->simLegacyLabel_ == legacyLabel) {
-        return projection->simRevisions_.simLabel_ == expectedLabelRevision ?
-            SimAccountAcceptance::Accepted : SimAccountAcceptance::ChangedInputs;
+    auto &revision = projection->simRevisions_.simLabel_;
+    if (projection->simLegacyLabel_ == legacyLabel) { // An equal value does not disturb other writers of the label.
+        return revision == expectedLabelRevision ? SimAccountAcceptance::Accepted :
+            SimAccountAcceptance::ChangedInputs;
     }
-    if (!MayAdvance(projection->simRevisions_.simLabel_, expectedLabelRevision)) {
+    if (!AdvanceRevision(revision, expectedLabelRevision)) {
         return SimAccountAcceptance::ChangedInputs;
     }
     projection->simLegacyLabel_ = legacyLabel;
-    ++projection->simRevisions_.simLabel_;
     return SimAccountAcceptance::Accepted;
 }
 
 SimAccountAcceptance SimAccountRegistry::ConfirmImsPreferenceWrite(SimSubscriptionId subscription,
     SimAccountReadView view, uint64_t expectedImsRevision)
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return SimAccountAcceptance::MissingAccount;
-    }
-    auto &projection = Projection(account->second, view);
+    auto *projection = FindProjection(subscription, view);
     if (!projection) {
-        return SimAccountAcceptance::MissingProjection;
+        return MissingReason(subscription);
     }
-    if (!MayAdvance(projection->simRevisions_.simImsPreference_, expectedImsRevision)) {
-        return SimAccountAcceptance::ChangedInputs;
-    }
-    // SaveImsSwitch never publishes a value to either account cache.
-    ++projection->simRevisions_.simImsPreference_;
-    return SimAccountAcceptance::Accepted;
+    // Legacy SaveImsSwitch stores the preference without updating either account cache, so only the revision moves.
+    return AdvanceRevision(projection->simRevisions_.simImsPreference_, expectedImsRevision) ?
+        SimAccountAcceptance::Accepted : SimAccountAcceptance::ChangedInputs;
 }
 
 SimAccountAcceptance SimAccountRegistry::AcceptImsPreference(SimSubscriptionId subscription, SimAccountReadView view,
     uint64_t expectedImsRevision, int32_t preference)
 {
-    auto account = simAccounts_.find(subscription);
-    if (account == simAccounts_.end()) {
-        return SimAccountAcceptance::MissingAccount;
-    }
-    auto &projection = Projection(account->second, view);
+    auto *projection = FindProjection(subscription, view);
     if (!projection) {
-        return SimAccountAcceptance::MissingProjection;
+        return MissingReason(subscription);
     }
-    if (!MayAdvance(projection->simRevisions_.simImsPreference_, expectedImsRevision)) {
+    if (!AdvanceRevision(projection->simRevisions_.simImsPreference_, expectedImsRevision)) {
         return SimAccountAcceptance::ChangedInputs;
     }
     projection->simImsPreference_ = preference;
-    ++projection->simRevisions_.simImsPreference_;
     return SimAccountAcceptance::Accepted;
 }
 
@@ -353,76 +382,28 @@ SimAccountReloadAcceptance SimAccountRegistry::AcceptReloadProjection(SimSubscri
     SimAccountReadView view, uint64_t expectedIdentityRevision, const SimAccountFieldRevisions &expected,
     const SimAccountProjection &loaded, uint8_t allowedFields)
 {
-    SimAccountReloadAcceptance accepted;
-    auto account = simAccounts_.find(subscription);
+    const auto account = simAccounts_.find(subscription);
     if (account == simAccounts_.end() || account->second.simIdentityRevision_ != expectedIdentityRevision) {
-        return accepted;
+        return {};
     }
-    accepted.simIdentityAccepted_ = true;
     auto &projection = Projection(account->second, view);
-    const bool created = !projection;
-    const auto retired = simRetiredFieldRevisions_[view].find(subscription);
-    if (!projection) {
-        if (expected.simName_ != 0 || expected.simNumber_ != 0 || expected.simActive_ != 0 ||
-            expected.simLabel_ != 0 || expected.simImsPreference_ != 0 || expected.simPosition_ != 0) {
-            return accepted;
-        }
-        if (retired != simRetiredFieldRevisions_[view].end() && !MayRecreate(retired->second)) {
-            return accepted;
-        }
-        projection.emplace();
+    if (projection) {
+        const uint8_t accepted = allowedFields & WritableColumns(projection->simRevisions_, expected);
+        WriteColumns(*projection, loaded, accepted & ChangedColumns(*projection, loaded));
+        return {true, accepted};
     }
-    if ((allowedFields & ReloadName) && MayAdvance(projection->simRevisions_.simName_, expected.simName_)) {
-        if (created || projection->simDisplayName_ != loaded.simDisplayName_) {
-            projection->simDisplayName_ = loaded.simDisplayName_;
-            ++projection->simRevisions_.simName_;
-        }
-        accepted.simNameAccepted_ = true;
+    SimAccountProjection created;
+    if (!(expected == created.simRevisions_)) {
+        return {true, 0}; // The projection that the load started from has been removed meanwhile.
     }
-    if ((allowedFields & ReloadNumber) && MayAdvance(projection->simRevisions_.simNumber_, expected.simNumber_)) {
-        if (created || projection->simDisplayNumber_ != loaded.simDisplayNumber_) {
-            projection->simDisplayNumber_ = loaded.simDisplayNumber_;
-            ++projection->simRevisions_.simNumber_;
-        }
-        accepted.simNumberAccepted_ = true;
+    WriteColumns(created, loaded, allowedFields);
+    if (!ContinueRetiredRevisions(subscription, view, created)) {
+        return {true, 0};
     }
-    if ((allowedFields & ReloadActive) && MayAdvance(projection->simRevisions_.simActive_, expected.simActive_)) {
-        if (created || projection->simActive_ != loaded.simActive_) {
-            projection->simActive_ = loaded.simActive_;
-            ++projection->simRevisions_.simActive_;
-        }
-        accepted.simActiveAccepted_ = true;
-    }
-    if ((allowedFields & ReloadLabel) && MayAdvance(projection->simRevisions_.simLabel_, expected.simLabel_)) {
-        if (created || projection->simLegacyLabel_ != loaded.simLegacyLabel_) {
-            projection->simLegacyLabel_ = loaded.simLegacyLabel_;
-            ++projection->simRevisions_.simLabel_;
-        }
-        accepted.simLabelAccepted_ = true;
-    }
-    if ((allowedFields & ReloadIms) &&
-        MayAdvance(projection->simRevisions_.simImsPreference_, expected.simImsPreference_)) {
-        if (created || projection->simImsPreference_ != loaded.simImsPreference_) {
-            projection->simImsPreference_ = loaded.simImsPreference_;
-            ++projection->simRevisions_.simImsPreference_;
-        }
-        accepted.simImsAccepted_ = true;
-    }
-    if ((allowedFields & ReloadPosition) && MayAdvance(projection->simRevisions_.simPosition_, expected.simPosition_)) {
-        const bool samePosition = (!projection->simLegacyPosition_ && !loaded.simLegacyPosition_) ||
-            (projection->simLegacyPosition_ && loaded.simLegacyPosition_ &&
-                *projection->simLegacyPosition_ == *loaded.simLegacyPosition_);
-        if (created || !samePosition) {
-            projection->simLegacyPosition_ = loaded.simLegacyPosition_;
-            ++projection->simRevisions_.simPosition_;
-        }
-        accepted.simPositionAccepted_ = true;
-    }
-    if (created && retired != simRetiredFieldRevisions_[view].end()) {
-        ContinueAfterRemoval(projection->simRevisions_, retired->second);
-    }
-    return accepted;
+    projection = std::move(created);
+    return {true, allowedFields};
 }
+
 void SimAccountRegistry::ReserveReloadFieldProtection(SimSubscriptionId id)
 {
     simReloadMembers_[SimAccountReadView::Current].try_emplace(id);
@@ -443,286 +424,332 @@ void SimAccountRegistry::ProtectReloadFields(SimSubscriptionId id, SimAccountRea
 void SimAccountRegistry::ProtectDiscovery(SimSubscriptionId id, bool current, bool label,
     std::optional<SimStorePosition> position)
 {
-    const auto &account = simAccounts_.at(id);
-    for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
-        if (view == SimAccountReadView::Current && !current) {
-            continue;
-        }
-        auto &member = simReloadMembers_[view][id];
-        member.simIccid_ = account.simIccid_;
-        if (!member.simContinuousSince_) {
-            const auto version = simMembershipVersions_[view].find(id);
-            if (version == simMembershipVersions_[view].end()) {
-                continue;
-            }
-            member.simContinuousSince_ = version->second;
-        }
-        member.simProtection_.Set(position);
-        ProtectReloadFields(id, view, ReloadPosition | ReloadActive | (label ? ReloadLabel : 0), position);
+    const auto account = simAccounts_.find(id);
+    if (account == simAccounts_.end()) {
+        return;
     }
+    for (const auto view : ACCOUNT_READ_VIEWS) {
+        if (view == SimAccountReadView::Historical || current) {
+            ProtectMember(account->second, view, DiscoveryColumns(label), position);
+        }
+    }
+}
+
+void SimAccountRegistry::ProtectMember(const SimAccountRecord &account, SimAccountReadView view, uint8_t fields,
+    std::optional<SimStorePosition> position)
+{
+    const auto id = account.simSubscription_;
+    auto &member = simReloadMembers_[view][id];
+    member.simIccid_ = account.simIccid_;
+    if (!member.simContinuousSince_) {
+        const auto version = simMembershipVersions_[view].find(id);
+        if (version == simMembershipVersions_[view].end()) {
+            return;
+        }
+        member.simContinuousSince_ = version->second;
+    }
+    member.simProtection_.Set(position);
+    ProtectReloadFields(id, view, fields, position);
 }
 
 SimAccountReloadTicket SimAccountRegistry::BeginReload(SimAccountReadView view)
 {
     auto &issued = simIssuedLoads_[view];
-    if (issued == std::numeric_limits<uint64_t>::max()) {
+    if (!CanAdvance(issued)) {
         return {view, 0, 0, {}};
     }
-    SimAccountReloadTicket ticket {view, issued + 1, simMembershipClock_, {}};
+    SimAccountReloadTicket ticket {view, ++issued, simMembershipClock_, {}};
     for (const auto &[id, account] : simAccounts_) {
-        const auto projection = ReadProjection(id, view);
-        if (projection) {
+        if (const auto &projection = Projection(account, view)) {
             ticket.simExpected_.emplace(id,
                 SimAccountReloadInput {account.simIdentityRevision_, projection->simRevisions_});
         }
     }
-    issued = ticket.simAttempt_;
     return ticket;
 }
 
+std::optional<SimStorePosition> SimAccountRegistry::ReloadMerge::MembershipImage() const
+{
+    return simImage_ && simImage_->simCoversMembership_ ? std::make_optional(simImage_->simPosition_) : std::nullopt;
+}
+
+std::optional<SimStorePosition> SimAccountRegistry::ReloadMerge::FieldImage(uint8_t field) const
+{
+    return simImage_ && (simImage_->simCoveredFields_ & field) ? std::make_optional(simImage_->simPosition_) :
+        std::nullopt;
+}
+
+uint8_t SimAccountRegistry::ReloadMerge::PendingFields(SimSubscriptionId id) const
+{
+    uint8_t fields = 0;
+    for (const auto &item : simPending_) {
+        if (item.simSubscription_ == id) {
+            fields |= item.simFields_;
+        }
+    }
+    return fields;
+}
+
+bool SimAccountRegistry::ReloadMerge::IsNewerMembership(const Membership &member) const
+{
+    const auto image = MembershipImage();
+    return image && !(image == member.simProtection_.simFloor_);
+}
+
+/** @brief Checks that a subscription never changes its ICCID, also not after it was removed from one view. */
+bool SimAccountRegistry::MatchesKnownIccid(SimSubscriptionId id, const std::string &iccid) const
+{
+    const auto account = simAccounts_.find(id);
+    if (account != simAccounts_.end() && account->second.simIccid_ != iccid) {
+        return false;
+    }
+    return std::all_of(simReloadMembers_.begin(), simReloadMembers_.end(), [&](const auto &entry) {
+        const auto member = entry.second.find(id);
+        return member == entry.second.end() || member->second.simIccid_.empty() || member->second.simIccid_ == iccid;
+    });
+}
+
 /**
- * @brief Validates and conditionally publishes an entire account reload candidate.
+ * @brief Validates the rows of one snapshot against each other and against every identity known so far.
+ * @param[in] view View that the snapshot was loaded for.
+ * @param[in] loaded All rows of the snapshot.
+ * @param[out] loadedIds Subscriptions of the snapshot; complete only when the snapshot is valid.
+ * @return False for a missing projection, an invalid identity, or an ICCID used by two subscriptions.
+ */
+bool SimAccountRegistry::IsConsistentSnapshot(SimAccountReadView view, const std::vector<SimAccountRecord> &loaded,
+    std::set<SimSubscriptionId> &loadedIds) const
+{
+    // The present owner of an ICCID is entered first and has priority over one that was removed.
+    std::map<std::string, SimSubscriptionId> iccidOwners;
+    for (const auto &[id, account] : simAccounts_) {
+        iccidOwners.emplace(account.simIccid_, id);
+    }
+    for (const auto &entry : simReloadMembers_) {
+        for (const auto &[id, member] : entry.second) {
+            if (!member.simIccid_.empty()) {
+                iccidOwners.emplace(member.simIccid_, id);
+            }
+        }
+    }
+    std::set<std::string> loadedIccids;
+    return std::all_of(loaded.begin(), loaded.end(), [&](const SimAccountRecord &row) {
+        const auto id = row.simSubscription_;
+        const auto owner = iccidOwners.find(row.simIccid_);
+        return Projection(row, view) && id.simLegacySimId_ >= 0 && !row.simIccid_.empty() &&
+            row.simIdentityRevision_ != 0 && loadedIds.insert(id).second &&
+            loadedIccids.insert(row.simIccid_).second &&
+            (owner == iccidOwners.end() || owner->second == id) && MatchesKnownIccid(id, row.simIccid_);
+    });
+}
+
+/**
+ * @brief Validates one account snapshot as a whole and then merges it row by row and field by field.
  *
- * Validation rejects duplicates, identity reuse, incomplete masks, stale
- * attempts, and conflicting store images. The merge then protects pending and
- * newer fields while independently accepting unaffected columns and valid
- * membership removals. The live maps are swapped only after the candidate and
- * all result accounting are complete.
- *
- * @note The function prepares private candidate containers; they are never a
- *       second authoritative read source visible outside the commit domain.
+ * A snapshot that fails validation changes nothing. After that no step fails any more: a row, field or removal that
+ * lacks evidence keeps the present value and is counted as conflicted.
  */
 SimAccountReloadResult SimAccountRegistry::AcceptReload(const SimAccountReloadTicket &ticket, bool isCompleteSnapshot,
     const std::vector<SimAccountRecord> &loaded, const std::vector<uint8_t> &validFields,
     const std::optional<SimAccountLoadImage> &image, const std::vector<SimAccountReloadPending> &pending,
     bool hasPendingDiscoveries, SimAccountRemovalEvidencePolicy removalEvidencePolicy)
 {
-    SimAccountReloadResult result;
-    if (ticket.simAttempt_ == 0 || simIssuedLoads_[ticket.simView_] != ticket.simAttempt_ ||
-        simConsumedLoads_[ticket.simView_] >= ticket.simAttempt_) {
-        return result;
+    const auto view = ticket.simView_;
+    if (ticket.simAttempt_ == 0 || simIssuedLoads_[view] != ticket.simAttempt_ ||
+        simConsumedLoads_[view] >= ticket.simAttempt_) {
+        return {};
     }
-    simConsumedLoads_[ticket.simView_] = ticket.simAttempt_;
-    if (!isCompleteSnapshot || (!validFields.empty() && validFields.size() != loaded.size())) {
-        return result;
+    simConsumedLoads_[view] = ticket.simAttempt_;
+    ReloadMerge merge {ticket, image, pending, hasPendingDiscoveries,
+        removalEvidencePolicy == SimAccountRemovalEvidencePolicy::REQUIRE_CERTIFIED};
+    if (!isCompleteSnapshot || (!validFields.empty() && validFields.size() != loaded.size()) ||
+        !IsConsistentSnapshot(view, loaded, merge.simLoadedIds_)) {
+        return {};
     }
-
-    // Prepare the complete new state before publishing it. The private copy is never used as a second read source.
-    auto accounts = simAccounts_;
-    auto members = simReloadMembers_[ticket.simView_];
-    auto versions = simMembershipVersions_[ticket.simView_];
-    auto retired = simRetiredFieldRevisions_[ticket.simView_];
-    auto clock = simMembershipClock_;
-    std::set<SimSubscriptionId> present;
-    std::set<std::string> identities;
-    std::map<std::string, SimSubscriptionId> knownIccids;
-    for (const auto &[id, account] : simAccounts_) {
-        knownIccids.emplace(account.simIccid_, id);
-    }
-    for (const auto &[view, entries] : simReloadMembers_) {
-        (void)view;
-        for (const auto &[id, member] : entries) {
-            if (!member.simIccid_.empty()) {
-                knownIccids.emplace(member.simIccid_, id);
-            }
-        }
-    }
-    const auto matchesRetainedIdentity = [&](const SimAccountRecord &row) {
-        for (const auto &[view, entries] : simReloadMembers_) {
-            (void)view;
-            const auto member = entries.find(row.simSubscription_);
-            if (member != entries.end() && !member->second.simIccid_.empty() &&
-                member->second.simIccid_ != row.simIccid_) {
-                return false;
-            }
-        }
-        return true;
-    };
-    for (const auto &row : loaded) {
-        const auto &projection = ticket.simView_ == SimAccountReadView::Current ? row.simCurrent_ : row.simHistorical_;
-        const auto current = accounts.find(row.simSubscription_);
-        const auto sameIccid = knownIccids.find(row.simIccid_);
-        if (!projection || row.simSubscription_.simLegacySimId_ < 0 || row.simIccid_.empty() ||
-            row.simIdentityRevision_ == 0 || !present.insert(row.simSubscription_).second ||
-            !identities.insert(row.simIccid_).second ||
-            (current != accounts.end() && current->second.simIccid_ != row.simIccid_) ||
-            (sameIccid != knownIccids.end() && !(sameIccid->second == row.simSubscription_)) ||
-            !matchesRetainedIdentity(row)) {
-            return result;
-        }
-    }
-
-    const auto membershipImage = image && image->simCoversMembership_ ?
-        std::make_optional(image->simPosition_) : std::nullopt;
-    const auto pendingFields = [&](SimSubscriptionId id) {
-        uint8_t fields = 0;
-        for (const auto &item : pending) {
-            if (item.simSubscription_ == id) {
-                fields |= item.simFields_;
-            }
-        }
-        return fields;
-    };
-    const auto fieldImage = [&](unsigned bit) {
-        return image && (image->simCoveredFields_ & bit) ? std::make_optional(image->simPosition_) : std::nullopt;
-    };
-    const auto sameFields = [](const SimAccountFieldRevisions &a, const SimAccountFieldRevisions &b) {
-        return a.simName_ == b.simName_ && a.simNumber_ == b.simNumber_ && a.simActive_ == b.simActive_ &&
-            a.simLabel_ == b.simLabel_ && a.simImsPreference_ == b.simImsPreference_ &&
-            a.simPosition_ == b.simPosition_;
-    };
-
-    // Reuse the field merge against the candidate; only its selected view will be published.
-    SimAccountRegistry candidate;
-    candidate.simAccounts_.swap(accounts);
-    candidate.simRetiredFieldRevisions_[ticket.simView_] = retired;
-    result.simAcceptedAttempt_ = true;
-    result.simRoleMembershipEligible_ = !hasPendingDiscoveries;
-    const bool requiresCertifiedRemoval =
-        removalEvidencePolicy == SimAccountRemovalEvidencePolicy::REQUIRE_CERTIFIED;
+    merge.simResult_.simAcceptedAttempt_ = true;
+    merge.simResult_.simRoleMembershipEligible_ = !hasPendingDiscoveries;
     for (size_t index = 0; index < loaded.size(); ++index) {
-        const auto &row = loaded[index];
-        const auto id = row.simSubscription_;
-        auto existing = candidate.simAccounts_.find(id);
-        const auto expected = ticket.simExpected_.find(id);
-        const bool existed = existing != candidate.simAccounts_.end() && Projection(existing->second, ticket.simView_);
-        auto &member = members[id];
-        const auto memberVersion = versions[id];
-        const bool newerThanTombstone = !retired.count(id) || existed ||
-            (membershipImage &&
-                (!member.simProtection_.simFloor_ || !(*membershipImage == *member.simProtection_.simFloor_)));
-        const bool stableMember = memberVersion <= ticket.simMembershipWatermark_ &&
-            member.simProtection_.CoveredBy(membershipImage) && (!requiresCertifiedRemoval || newerThanTombstone);
-        result.simRoleMembershipEligible_ &= stableMember;
-        const uint8_t columns = (validFields.empty() ? ReloadAllFields : validFields[index]) & ReloadAllFields;
-        auto &disposition = result.simRows_[id];
-        disposition.simInvalid_ = ReloadAllFields & ~columns;
-        if ((expected == ticket.simExpected_.end() && (existed || hasPendingDiscoveries || !stableMember ||
-            columns != ReloadAllFields || clock == std::numeric_limits<uint64_t>::max() ||
-            (retired.count(id) && !MayRecreate(retired.at(id))))) ||
-            (expected != ticket.simExpected_.end() && (!existed || member.simContinuousSince_ >
-                ticket.simMembershipWatermark_ ||
-            existing->second.simIdentityRevision_ != expected->second.simIdentityRevision_))) {
-            result.simRoleMembershipEligible_ = false;
-            disposition.simChangedInputs_ = columns;
-            result.simConflictedFields_ += 6;
-            continue;
-        }
+        const uint8_t columns = validFields.empty() ? ReloadAllFields : validFields[index] & ReloadAllFields;
+        MergeLoadedRow(merge, loaded[index], columns);
+    }
+    RemoveUnloadedAccounts(merge);
 
-        const auto &incoming = ticket.simView_ == SimAccountReadView::Current ? row.simCurrent_ : row.simHistorical_;
-        disposition.simUnresolved_ = columns & pendingFields(id);
-        uint8_t allowed = columns & ~disposition.simUnresolved_;
-        std::array<bool, 6> unchanged {};
-        if (existed) {
-            const auto &previous = *Projection(existing->second, ticket.simView_);
-            unchanged = {previous.simDisplayName_ == incoming->simDisplayName_,
-                previous.simDisplayNumber_ == incoming->simDisplayNumber_, previous.simActive_ == incoming->simActive_,
-                previous.simLegacyLabel_ == incoming->simLegacyLabel_,
-                previous.simImsPreference_ == incoming->simImsPreference_,
-                previous.simLegacyPosition_ == incoming->simLegacyPosition_};
-        }
-        for (size_t field = 0; field < member.simFields_.size(); ++field) {
-            const unsigned bit = 1U << field;
-            const auto sample = fieldImage(bit);
-            const auto &protectedField = member.simFields_[field];
-            if (!protectedField.CoveredBy(sample) ||
-                (sample && protectedField.simObserved_ && sample == protectedField.simFloor_ && !unchanged[field])) {
-                disposition.simUncovered_ |= allowed & bit;
-                allowed &= ~bit;
-            }
-        }
-        // A newly created projection must carry every field; no partial row can revive a tombstone.
-        if (!existed && allowed != ReloadAllFields) {
-            disposition.simChangedInputs_ = allowed;
-            result.simRoleMembershipEligible_ = false;
-            result.simConflictedFields_ += 6;
+    // Roles may only be reloaded with this snapshot if no removed account is still waiting for newer evidence.
+    for (const auto &[id, member] : simReloadMembers_[view]) {
+        if (member.simContinuousSince_) {
             continue;
         }
-        if (existing == candidate.simAccounts_.end()) {
-            existing = candidate.simAccounts_.emplace(id,
-                SimAccountRecord {id, row.simIccid_, row.simIdentityRevision_, {}, {}}).first;
-        }
-        const auto accepted = candidate.AcceptReloadProjection(id, ticket.simView_,
-            existing->second.simIdentityRevision_,
-            expected == ticket.simExpected_.end() ? SimAccountFieldRevisions {} : expected->second.simFields_,
-            *incoming, allowed);
-        const std::array fields {accepted.simNameAccepted_, accepted.simNumberAccepted_, accepted.simActiveAccepted_,
-            accepted.simLabelAccepted_, accepted.simImsAccepted_, accepted.simPositionAccepted_};
-        for (size_t field = 0; field < fields.size(); ++field) {
-            if (fields[field]) {
-                ++result.simAcceptedFields_;
-                disposition.simAccepted_ |= 1U << field;
-                if (const auto position = fieldImage(1U << field)) {
-                    member.simFields_[field].Set(position, true);
-                }
-            } else {
-                ++result.simConflictedFields_;
-            }
-        }
-        disposition.simChangedInputs_ = allowed & ~disposition.simAccepted_;
-        disposition.simMembership_ = existed ? SimAccountReloadMembership::Present : SimAccountReloadMembership::Added;
-        if (!existed) {
-            versions[id] = ++clock;
-            member.simContinuousSince_ = clock;
-            member.simIccid_ = row.simIccid_;
-        }
-        if (stableMember && membershipImage) {
-            member.simProtection_.Set(membershipImage, true);
+        const bool unexplained = simMembershipVersions_[view][id] > ticket.simMembershipWatermark_ &&
+            !simRetiredFieldRevisions_[view].count(id);
+        const bool uncovered = !merge.simLoadedIds_.count(id) &&
+            !member.simProtection_.CoveredBy(merge.MembershipImage());
+        if (unexplained || uncovered) {
+            merge.simResult_.simRoleMembershipEligible_ = false;
         }
     }
+    return merge.simResult_;
+}
 
-    for (auto it = candidate.simAccounts_.begin(); it != candidate.simAccounts_.end();) {
-        const auto id = it->first;
-        auto &projection = Projection(it->second, ticket.simView_);
-        if (projection && !present.count(id)) {
-            auto &disposition = result.simRows_[id];
-            const auto expected = ticket.simExpected_.find(id);
-            auto &member = members[id];
-            bool covered = member.simProtection_.CoveredBy(membershipImage);
-            for (size_t field = 0; field < member.simFields_.size(); ++field) {
-                covered &= member.simFields_[field].CoveredBy(fieldImage(1U << field));
-            }
-            const bool newerMembership = membershipImage && (!member.simProtection_.simFloor_ ||
-                !(*membershipImage == *member.simProtection_.simFloor_));
-            if (!hasPendingDiscoveries && !pendingFields(id) && covered &&
-                (!requiresCertifiedRemoval || newerMembership) && versions[id] <= ticket.simMembershipWatermark_ &&
-                expected != ticket.simExpected_.end() && it->second.simIdentityRevision_ ==
-                    expected->second.simIdentityRevision_ &&
-                sameFields(projection->simRevisions_, expected->second.simFields_) &&
-                clock != std::numeric_limits<uint64_t>::max()) {
+/** @brief Keeps the present state of a loaded row and counts all its fields as conflicted. */
+void SimAccountRegistry::ReloadMerge::RejectRow(SimSubscriptionId id, uint8_t columns)
+{
+    simResult_.simRows_[id].simChangedInputs_ = columns;
+    simResult_.simRoleMembershipEligible_ = false;
+    simResult_.simConflictedFields_ += RELOAD_COLUMNS;
+}
+
+/**
+ * @brief Checks whether a loaded row still describes the account that the load started with.
+ *
+ * An account that was already present must be the same one throughout the load. A row for an account that was absent
+ * may add it, unless it was added meanwhile, a discovery is still open, or the row is incomplete.
+ */
+bool SimAccountRegistry::MayMergeRow(const ReloadMerge &merge, SimSubscriptionId id, uint8_t columns,
+    bool stableMember)
+{
+    const auto view = merge.simTicket_.simView_;
+    const auto account = simAccounts_.find(id);
+    const bool exists = account != simAccounts_.end() && Projection(account->second, view);
+    const auto expected = merge.simTicket_.simExpected_.find(id);
+    if (expected != merge.simTicket_.simExpected_.end()) {
+        return exists && simReloadMembers_[view][id].simContinuousSince_ <= merge.simTicket_.simMembershipWatermark_ &&
+            account->second.simIdentityRevision_ == expected->second.simIdentityRevision_;
+    }
+    const auto &retired = simRetiredFieldRevisions_[view];
+    const auto removed = retired.find(id);
+    return !exists && !merge.simHasPendingDiscoveries_ && stableMember && columns == ReloadAllFields &&
+        CanAdvance(simMembershipClock_) && (removed == retired.end() || MayRecreate(removed->second));
+}
+
+/** @brief Returns the loaded columns whose image is older than a value that was written or read later. */
+uint8_t SimAccountRegistry::UncoveredColumns(const ReloadMerge &merge, const Membership &member,
+    uint8_t changedColumns)
+{
+    uint8_t uncovered = 0;
+    for (size_t index = 0; index < member.simFields_.size(); ++index) {
+        const uint8_t field = 1U << index;
+        const auto image = merge.FieldImage(field);
+        const auto &protection = member.simFields_[index];
+        // Two reads of the same image must agree. A different value is then not newer, but wrong.
+        const bool contradictsSameImage = image && protection.simObserved_ && image == protection.simFloor_ &&
+            (changedColumns & field);
+        if (!protection.CoveredBy(image) || contradictsSameImage) {
+            uncovered |= field;
+        }
+    }
+    return uncovered;
+}
+
+/** @brief Merges one row of a valid snapshot and records what happened to each of its fields. */
+void SimAccountRegistry::MergeLoadedRow(ReloadMerge &merge, const SimAccountRecord &row, uint8_t columns)
+{
+    const auto &ticket = merge.simTicket_;
+    const auto view = ticket.simView_;
+    const auto id = row.simSubscription_;
+    const auto membershipImage = merge.MembershipImage();
+    const auto *present = FindProjection(id, view);
+    const bool existed = present != nullptr;
+    auto &member = simReloadMembers_[view][id];
+    const bool revivesRemoved = !existed && simRetiredFieldRevisions_[view].count(id);
+    const bool stableMember = simMembershipVersions_[view][id] <= ticket.simMembershipWatermark_ &&
+        member.simProtection_.CoveredBy(membershipImage) &&
+        (!merge.simRequiresCertifiedRemoval_ || !revivesRemoved || merge.IsNewerMembership(member));
+    merge.simResult_.simRoleMembershipEligible_ &= stableMember;
+    auto &disposition = merge.simResult_.simRows_[id];
+    disposition.simInvalid_ = ReloadAllFields & ~columns;
+    if (!MayMergeRow(merge, id, columns, stableMember)) {
+        merge.RejectRow(id, columns);
+        return;
+    }
+
+    const auto &loaded = *Projection(row, view);
+    disposition.simUnresolved_ = columns & merge.PendingFields(id);
+    const uint8_t settled = columns & ~disposition.simUnresolved_;
+    disposition.simUncovered_ = settled &
+        UncoveredColumns(merge, member, existed ? ChangedColumns(*present, loaded) : ReloadAllFields);
+    const uint8_t allowed = settled & ~disposition.simUncovered_;
+    // A newly created projection must carry every field; no partial row can revive a tombstone.
+    if (!existed && allowed != ReloadAllFields) {
+        merge.RejectRow(id, allowed);
+        return;
+    }
+    const auto account = simAccounts_.emplace(id,
+        SimAccountRecord {id, row.simIccid_, row.simIdentityRevision_, {}, {}}).first;
+    const auto expected = ticket.simExpected_.find(id);
+    disposition.simAccepted_ = AcceptReloadProjection(id, view, account->second.simIdentityRevision_,
+        existed ? expected->second.simFields_ : SimAccountFieldRevisions {}, loaded, allowed).simFields_;
+    disposition.simChangedInputs_ = allowed & ~disposition.simAccepted_;
+    disposition.simMembership_ = existed ? SimAccountReloadMembership::Present : SimAccountReloadMembership::Added;
+    for (size_t index = 0; index < member.simFields_.size(); ++index) {
+        const uint8_t field = 1U << index;
+        if (!(disposition.simAccepted_ & field)) {
+            ++merge.simResult_.simConflictedFields_;
+            continue;
+        }
+        ++merge.simResult_.simAcceptedFields_;
+        if (const auto image = merge.FieldImage(field)) {
+            member.simFields_[index].Set(image, true);
+        }
+    }
+    if (!existed) {
+        simMembershipVersions_[view][id] = ++simMembershipClock_;
+        member.simContinuousSince_ = simMembershipClock_;
+        member.simIccid_ = row.simIccid_;
+    }
+    if (stableMember && membershipImage) {
+        member.simProtection_.Set(membershipImage, true);
+    }
+}
+
+/**
+ * @brief Checks whether a present account may be removed because the snapshot does not contain it.
+ *
+ * Nothing may have touched the account since the load started, and the image of the snapshot must be new enough for
+ * the membership and for every field. A missing row alone proves nothing.
+ */
+bool SimAccountRegistry::MayRemoveAccount(const ReloadMerge &merge, const SimAccountRecord &account,
+    const Membership &member)
+{
+    const auto &ticket = merge.simTicket_;
+    const auto id = account.simSubscription_;
+    const auto expected = ticket.simExpected_.find(id);
+    return !merge.simHasPendingDiscoveries_ && !merge.PendingFields(id) &&
+        member.simProtection_.CoveredBy(merge.MembershipImage()) && UncoveredColumns(merge, member, 0) == 0 &&
+        (!merge.simRequiresCertifiedRemoval_ || merge.IsNewerMembership(member)) &&
+        simMembershipVersions_[ticket.simView_][id] <= ticket.simMembershipWatermark_ &&
+        expected != ticket.simExpected_.end() &&
+        account.simIdentityRevision_ == expected->second.simIdentityRevision_ &&
+        Projection(account, ticket.simView_)->simRevisions_ == expected->second.simFields_ &&
+        CanAdvance(simMembershipClock_);
+}
+
+/** @brief Removes the accounts that a valid snapshot no longer contains, and keeps their revisions as a tombstone. */
+void SimAccountRegistry::RemoveUnloadedAccounts(ReloadMerge &merge)
+{
+    const auto view = merge.simTicket_.simView_;
+    for (auto entry = simAccounts_.begin(); entry != simAccounts_.end();) {
+        auto &account = entry->second;
+        const auto id = entry->first;
+        auto &projection = Projection(account, view);
+        if (projection && !merge.simLoadedIds_.count(id)) {
+            auto &disposition = merge.simResult_.simRows_[id];
+            auto &member = simReloadMembers_[view][id];
+            if (MayRemoveAccount(merge, account, member)) {
                 disposition.simMembership_ = SimAccountReloadMembership::Removed;
-                retired[id] = projection->simRevisions_;
+                simRetiredFieldRevisions_[view][id] = projection->simRevisions_;
                 projection.reset();
-                versions[id] = ++clock;
-                member.simIccid_ = it->second.simIccid_;
+                simMembershipVersions_[view][id] = ++simMembershipClock_;
+                member.simIccid_ = account.simIccid_;
                 member.simContinuousSince_ = 0;
-                if (membershipImage) {
-                    member.simProtection_.Set(membershipImage, true);
+                if (const auto image = merge.MembershipImage()) {
+                    member.simProtection_.Set(image, true);
                 }
             } else {
-                result.simRoleMembershipEligible_ = false;
-                ++result.simConflictedFields_;
+                merge.simResult_.simRoleMembershipEligible_ = false;
+                ++merge.simResult_.simConflictedFields_;
             }
         }
-        if (!it->second.simCurrent_ && !it->second.simHistorical_) {
-            it = candidate.simAccounts_.erase(it);
-        } else {
-            ++it;
-        }
+        const bool inAnyView = account.simCurrent_ || account.simHistorical_;
+        entry = inAnyView ? std::next(entry) : simAccounts_.erase(entry);
     }
-    for (const auto &[id, member] : members) {
-        if (!member.simContinuousSince_ && versions[id] > ticket.simMembershipWatermark_ && !retired.count(id)) {
-            result.simRoleMembershipEligible_ = false;
-        }
-        if (!member.simContinuousSince_ && !present.count(id) && !member.simProtection_.CoveredBy(membershipImage)) {
-            result.simRoleMembershipEligible_ = false;
-        }
-    }
-    simAccounts_.swap(candidate.simAccounts_);
-    simReloadMembers_[ticket.simView_].swap(members);
-    simMembershipVersions_[ticket.simView_].swap(versions);
-    simRetiredFieldRevisions_[ticket.simView_].swap(retired);
-    simMembershipClock_ = clock;
-    return result;
 }
 } // namespace OHOS::Telephony::MultiSim

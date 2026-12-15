@@ -64,8 +64,8 @@ int main()
     delayed.simActive_ = true;
     delayed.simLegacyLabel_ = 2;
     auto accepted = accounts.AcceptReloadProjection({3}, SimAccountReadView::Current, 1, {}, delayed);
-    assert(accepted.simIdentityAccepted_ && !accepted.simNameAccepted_ && !accepted.simNumberAccepted_ && accepted.simActiveAccepted_);
-    assert(!accepted.simLabelAccepted_ && !accepted.simImsAccepted_);
+    assert(accepted.simIdentityAccepted_ && !(accepted.simFields_ & ReloadName) && !(accepted.simFields_ & ReloadNumber) && (accepted.simFields_ & ReloadActive));
+    assert(!(accepted.simFields_ & ReloadLabel) && !(accepted.simFields_ & ReloadIms));
     assert(!accounts.ReadProjection({3}, SimAccountReadView::Current)->simImsPreference_);
     assert(accounts.ReadProjection({3}, SimAccountReadView::Current)->simRevisions_.simImsPreference_ == 1);
     assert(accounts.ReadProjection({3}, SimAccountReadView::Historical)->simRevisions_.simImsPreference_ == 0);
@@ -105,7 +105,7 @@ int main()
     auto nameOnly = beforeNameLoad;
     nameOnly.simDisplayName_ = u"loaded-name";
     assert(accounts.AcceptReloadProjection({3}, SimAccountReadView::Current, 1,
-        beforeNameLoad.simRevisions_, nameOnly).simNumberAccepted_);
+        beforeNameLoad.simRevisions_, nameOnly).simFields_ & ReloadNumber);
     assert(accounts.ReadProjection({3}, SimAccountReadView::Current)->simRevisions_.simNumber_ ==
         beforeNameLoad.simRevisions_.simNumber_);
 
