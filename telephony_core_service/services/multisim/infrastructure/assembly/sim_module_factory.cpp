@@ -215,7 +215,8 @@ std::optional<SimAccountView> SimModule::ReadAccount(SimSubscriptionId subscript
  * @brief Moves an admitted frame lease into the host queue closure.
  *
  * Admission occurs before `post`; rejection leaves the lease in this call and returns the frame immediately.
- * A successful post transfers the shared lease and task to the queue, which returns the frame when it drops the closure.
+ * A successful post transfers the shared lease and task to the queue. The frame returns once the queue has dropped the
+ * closure and no run of the task is in progress.
  */
 bool SimModule::QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task)
 {
@@ -225,6 +226,9 @@ bool SimModule::QueueModuleTask(const std::function<bool(std::function<void()>)>
     }
     const auto lease = std::make_shared<SimModuleCallLease>(std::move(*call));
     return post([lease, task = std::move(task)]() mutable {
+        // The host may drop the closure while it runs, for example when it clears its queue. This copy keeps the call
+        // open until the task has returned, so drain cannot finish underneath it.
+        const auto executing = lease;
         // The captures of the task can contain a PIN. They end with this run, even if the host keeps the closure.
         const auto work = std::move(task);
         work();
@@ -233,8 +237,8 @@ bool SimModule::QueueModuleTask(const std::function<bool(std::function<void()>)>
 
 bool SimModule::QueueNumberTask(std::function<void()> task)
 {
-    return QueueModuleTask([this](auto work) { return simModulePorts_.simNumberHost_->PostNumberTask(std::move(work)); },
-        std::move(task));
+    const auto post = [this](auto work) { return simModulePorts_.simNumberHost_->PostNumberTask(std::move(work)); };
+    return QueueModuleTask(post, std::move(task));
 }
 
 int32_t SimModule::SetShowNumber(int32_t slot, const std::u16string &number, SimLegacyCallerRef caller,
@@ -303,7 +307,7 @@ void SimModule::ReadNumberAtExecutionPoint(SimSlotId slot, SimCompletionId recei
 {
     SimShowNumberRead result {{}, SimNumberSource::Empty, errors.simUnavailable_};
     if (simSlotCatalog_->Find(slot)) {
-        // A number that was found on the card is also stored. The caller gets the number without waiting for that.
+        // A number that was found on the card or in IMS is also stored. The caller does not wait for that.
         result = simShowNumberQuery_->QueryWithConditionalBackwrite({slot}, errors,
             [this](SimNumberBackwrite backwrite) {
                 QueueNumberTask([this, backwrite = std::move(backwrite)] {

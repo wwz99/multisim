@@ -168,7 +168,7 @@ def main():
         }
     elif args.slice == 'target-ef-refresh':
         required = {
-            'SimModule': ['LoadIccid', 'LoadGid1', 'RefreshIccid', 'RefreshGid1', 'AcceptEfIoEvidence',
+            'SimModule': ['LoadIccid', 'LoadGid1', 'RefreshIccid', 'RefreshGid1', 'AcceptEfEvidence',
                           'ReadIccidRecords', 'ReadGid1Records', 'StopAcceptingAndDrain'],
             'SimEfRecordsRuntime': ['Load', 'Refresh', 'Submit', 'AcceptRead', 'ReadIccid', 'ReadGid1'],
             'SimLoadSession': ['TryConsumeRead', 'InvalidateAffectedReadMembers'],

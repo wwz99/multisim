@@ -109,7 +109,7 @@ public:
     /**
      * @brief Applies the checks of a number or PIN entry, which answers later through a callback.
      * @param[in] available Whether the host installed the ports of this function.
-     * @return First failed check in the legacy order (caller, permission, availability and callback, slot), or no value.
+     * @return First failed check in the legacy order (caller, permission, availability and callback, slot), if any.
      */
     static std::optional<SimLegacyPrimaryError> CheckCallbackEntry(SimSlotId slot, SimLegacyCallerRef caller,
         SimLegacyCallbackRef callback, StateAccess access, bool available, SimLegacyPrimaryHostPort &host);

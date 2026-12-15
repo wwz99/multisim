@@ -967,7 +967,7 @@ EfModuleTestFixture MakeEfModule(const std::shared_ptr<SimEfIoPort> &device)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: ASSERT_TRUE(records) | EXPECT_EQ(records->full, full) | EXPECT_EQ(records->decimal, decimal)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1000,7 +1000,7 @@ TEST(AF2SharedIccid, IccidFullDecimalContract)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_FALSE(module->ReadGid1Records(*current)) | EXPECT_TRUE(module->ReadIccidRecords(*current)) | EXPECT_TRUE(module->ReadIccidRecords(*neighbour))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1082,7 +1082,7 @@ TEST(AF2EfRecords, RefreshIccidLeavesSameCardGid1AndNeighbourInFlight)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadGid1 → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptGid1IoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadGid1 → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptGid1IoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(module->ReadGid1Records(*session), "ABc0") | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.store->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1129,7 +1129,7 @@ TEST(AF2EfRecords, OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsFi
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: 校验 GET RESPONSE/READ BINARY 的原请求关联、解码 ICCID、生产 Records 与 Binding、一次 Store 写入
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::Load | card/records/load_session.cpp#SimLoadSession::AddMember | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::AcceptRead | card/records/load_session.cpp#SimLoadSession::TryConsumeRead
@@ -1188,7 +1188,7 @@ TEST(AF2Iccid, PreIdentityApplicationReadsRawEfAndDiscoversOneAccount)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(fixture.simIo_->simCommands_[1].first.step.request, *request) | EXPECT_TRUE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1222,7 +1222,7 @@ TEST(AF2Iccid, InlineRepliesRetainEachOriginalIoStep)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1266,7 +1266,7 @@ TEST(AF2Iccid, FailedAndMalformedRepliesCannotCreateBinding)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit ⇢ 刷新使用 SimModule::RefreshIccid → SimEfRecordsRuntime::Refresh → SimLoadSession::InvalidateAffectedReadMembers ⇢ 原/邻槽/重载回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit ⇢ 刷新使用 SimModule::RefreshIccid → SimEfRecordsRuntime::Refresh → SimLoadSession::InvalidateAffectedReadMembers ⇢ 原/邻槽/重载回执：SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead → SimTopologyService::RegisterCardDiscoveryObservation → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: 旧回执不发布 Records/Binding，邻槽完成，槽 1 重载后建立 Binding，Store 共写两次，Drain 完成
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::Load | card/records/load_session.cpp#SimLoadSession::AddMember | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::AcceptRead | card/records/load_session.cpp#SimLoadSession::TryConsumeRead
@@ -1312,7 +1312,7 @@ TEST(AF2Iccid, RefreshRejectsOldReadAndLeavesNeighbourRunning)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available) | EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1343,7 +1343,7 @@ TEST(AF2Iccid, RefreshAfterGetResponseHandoffPreventsOldReadBinary)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1384,7 +1384,7 @@ TEST(AF2Iccid, RefreshRevokesOriginalProviderMatchBeforeItsWrite)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_FALSE(module->FindBinding({1})) | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1431,7 +1431,7 @@ TEST(AF2Iccid, FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity)
 // entry_type: module
 // production_entry: SimModule::ObserveVerifiedCard
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimSessionRegistry::PublishVerifiedSession → SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveVerifiedCard
@@ -1468,7 +1468,7 @@ TEST(AF2Iccid, PaddedEfRetainsIdentityAlreadyReadFromCardState)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(module->FindBinding({1})->subscription, bound->subscription) | EXPECT_EQ(module->FindBinding({1})->bindingRevision, bound->bindingRevision) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1507,7 +1507,7 @@ TEST(AF2Iccid, ConflictingIdentityInOneApplicationCannotReplaceRecordsOrBinding)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1544,7 +1544,7 @@ TEST(AF2Iccid, ContradictoryEarlyReplyKeepsOriginalDeviceResponsibility)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → DecodeIccid → SimCardObservationRuntime::PublishRecordIdentity → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(module->ReadIccidRecords(*replaced)->decimal, "8900000000000000002") | EXPECT_TRUE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1586,7 +1586,7 @@ TEST(AF2Iccid, ReplacedApplicationCannotPublishOldIdentity)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence → SimEfRecordsRuntime::AcceptRead → SimLoadSession::TryConsumeRead
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_FALSE(module->ReadIccidRecords(*session)) | EXPECT_FALSE(module->FindBinding({1})) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -1628,7 +1628,7 @@ TEST(AF2Iccid, LateProofAfterUnknownReadClosesResourceWithoutPublishing)
 // entry_type: module
 // production_entry: SimModule::ObserveCardApplication
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfIoEvidence → SimCardCommandTransport::AcceptEvidence
+// call_chain: SimModule::ObserveCardApplication → SimCardObservationRuntime::ObserveCardApplication → SimSessionRegistry::PublishApplicationSession ⇢ 后续输入/回执：SimModule::LoadIccid → SimEfRecordsRuntime::Load → SimLoadSession::AddMember → SimEfRecordsRuntime::Submit → SimCardCommandTransport::Submit → SimModule::AcceptIccidIoEvidence → SimModule::AcceptEfEvidence → SimCardCommandTransport::AcceptEvidence
 // test_doubles: FakeEfIoPort → SimEfIoPort；FakeDiscoveryAccountStore → SimAccountStore
 // assertions: EXPECT_EQ(fixture.simIo_->simCommands_.size(), 1u) | EXPECT_EQ(fixture.simLive_.simStore_->simWrites_, 0u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::ObserveCardApplication
@@ -6076,6 +6076,7 @@ public:
     std::vector<std::pair<uint64_t, SimShowNumberRead>> simReads_;
     std::vector<std::string> simEvents_;
     SimImpuNumberResult simImpu_ {0, {}};
+    std::function<void()> simOnReadTransfer_;
     bool simAcceptingTasks_ {true};
     unsigned simImpuReads_ {};
 
@@ -6098,6 +6099,12 @@ public:
         simQueue_.erase(simQueue_.begin());
         task();
     }
+    /** @brief Runs the first closure where it is stored, so that a hook can destroy it during the run. */
+    void RunNextInQueue()
+    {
+        ASSERT_FALSE(simQueue_.empty());
+        simQueue_.front()();
+    }
     SimImpuNumberResult ReadImpuNumber(SimSlotId) override { ++simImpuReads_; return simImpu_; }
     void NotifyOriginalAccountChanged() override { simEvents_.push_back("notify"); }
     void TransferOriginalShowNumberResult(SimCompletionId completion, int32_t result) override
@@ -6110,6 +6117,7 @@ public:
     {
         ReleaseNumberCallback(completion);
         simReads_.emplace_back(completion.simValue_, result);
+        if (simOnReadTransfer_) { simOnReadTransfer_(); }
     }
     void DeliverOriginalInt(const SimCompletionRoute &, int32_t) override { ADD_FAILURE(); }
 };
@@ -6201,7 +6209,7 @@ struct ShowNumberTestFixture {
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(fixture.simDevice_->simCommands_.front().simTicket_.simSession_.simSession_Generation, 2u) | ASSERT_EQ(fixture.db->Writes().size(), 1u) | EXPECT_EQ(fixture.db->Writes().front().simOperation_.subscription, SimSubscriptionId {56})
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6254,7 +6262,7 @@ TEST(AF2ShowNumber, ReplacementBeforeCardSendPermissionDoesNotIssueOriginalComma
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(f.simHost_->simEvents_, (std::vector<std::string> {"notify", "callback"})) | EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, 0}})) | EXPECT_TRUE(f.simHost_->simRetained_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6322,7 +6330,7 @@ TEST(AF2ShowNumber, LiveCardNumberWriteUpdatesAccountAndCompletes)
 // entry_type: formal_host_entry
 // production_entry: SimModule::GetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckNumberEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(f.simDb_->Writes().size(), 1u) | EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(f.simDevice_->simCommands_.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber
@@ -6383,7 +6391,7 @@ TEST(AF2ShowNumber, QueryUsesRealSourcesAndBackwritePinsOriginalAccount)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(f.simDevice_->simRecords_.back().simNumber_, u"555") | EXPECT_EQ(f.simDevice_->simCommands_.size(), 1u) | EXPECT_EQ(f.simDb_->Writes().size(), 1u)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6424,7 +6432,7 @@ TEST(AF2ShowNumber, EarlyReplyAndStoreFailurePreserveSeparateEffects)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptMsisdnEvidence
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain → SimModule::AcceptMsisdnEvidence
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(f.simDb_->Writes().empty()) | EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6471,7 +6479,7 @@ TEST(AF2ShowNumber, TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfter
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_TRUE(module->ReadAccount({56})->displayNumber.empty()) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty()) | EXPECT_EQ(f.simHost_->simWrites_, (std::vector<std::pair<uint64_t, int32_t>> {{31, TELEPHONY_ERR_FAIL}, {32, TELEPHONY_ERR_FAIL}}))
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6510,7 +6518,7 @@ TEST(AF2ShowNumber, CardFailureAndReplacementDoNotPersist)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::ReconcileAccountMetadata → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_TRUE(module->ReconcileAccountMetadata(original)) | EXPECT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(module->ReadAccount({41})->displayNumber.empty())
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6558,7 +6566,7 @@ TEST(AF2ShowNumber, UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(f.simDevice_->simCommands_[0].simTicket_.simSession_.simSession_Generation, 2u) | ASSERT_EQ(f.simDb_->Writes().size(), 1u) | EXPECT_EQ(f.simDb_->Writes()[0].simOperation_.subscription.legacySimId, 56)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6593,6 +6601,40 @@ TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2ShowNumber.RunningTaskKeepsItsCallWhenTheHostDropsTheClosure
+// business: 卡号码 EF 与账户更新/查询 / Running Task Keeps Its Call When The Host Drops The Closure
+// preconditions: 受控号码回调、账户及 MSISDN 设备状态；宿主在任务执行期间清空队列
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::GetShowNumber
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
+// assertions: EXPECT_NE(duringTask, SimModule::DrainResult::Drained) | EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained)
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber | infrastructure/assembly/sim_module_factory.cpp#SimModule::QueueModuleTask
+// coverage_boundary: 产品调用权限、真实号码 EF 及 Provider
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2ShowNumber, RunningTaskKeepsItsCallWhenTheHostDropsTheClosure)
+{
+    ShowNumberTestFixture f;
+    ASSERT_NO_FATAL_FAILURE(f.DiscoverBoth());
+    auto &module = f.simLive_.simModule_;
+    std::optional<SimModule::DrainResult> duringTask;
+    f.simHost_->simOnReadTransfer_ = [&] {
+        f.simHost_->simQueue_.clear();
+        duringTask = module->StopAcceptingAndDrain();
+    };
+    ASSERT_EQ(module->GetShowNumber(1, {7}, {31}), 0);
+    f.simHost_->RunNextInQueue();
+    ASSERT_TRUE(duringTask);
+    EXPECT_NE(*duringTask, SimModule::DrainResult::Drained);
+    EXPECT_EQ(f.simHost_->simReads_.size(), 1u);
+    EXPECT_TRUE(f.simHost_->simRetained_.empty());
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure
 // business: 卡号码 EF 与账户更新/查询 / Provider Account Fallback After Original Card Failure
 // preconditions: 受控号码回调、账户及 MSISDN 设备状态
@@ -6600,7 +6642,7 @@ TEST(AF2ShowNumber, QueueAdmissionAndExecutionPointUseLegacyOrder)
 // entry_type: formal_host_entry
 // production_entry: SimModule::SetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckNumberEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::SetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimSetShowNumberUseCase::StartAtExecutionPoint ⇢ 后续输入/回执：SimModule::AcceptMsisdnEvidence → SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: ASSERT_EQ(f.simHost_->simWrites_.size(), 1u) | EXPECT_TRUE(f.simDb_->Writes().empty()) | EXPECT_EQ(read.simSource_, SimNumberSource::AccountDisplay)
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::SetShowNumber
@@ -6653,7 +6695,7 @@ TEST(AF2ShowNumber, ProviderAccountFallbackAfterOriginalCardFailure)
 // entry_type: formal_host_entry
 // production_entry: SimModule::GetShowNumber
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckNumberEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
+// call_chain: SimModule::GetShowNumber → SimLegacyFacade::CheckCallbackEntry → SimShowNumberQuery::QueryWithConditionalBackwrite ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 // test_doubles: FakeLegacyNumberHostPort → SimLegacyNumberHostPort；FakeMsisdnPlatformPort → SimMsisdnPlatformPort；FakeAccountMetadataProviderPort → SimAccountMetadataProviderPort
 // assertions: EXPECT_EQ(current->bindingRevision, binding->bindingRevision) | EXPECT_EQ(module->ReadAccount({41})->displayNumber, u"111") | EXPECT_EQ(module->ReadAccount({41}, SimAccountReadView::Historical)->displayNumber, u"111")
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::GetShowNumber

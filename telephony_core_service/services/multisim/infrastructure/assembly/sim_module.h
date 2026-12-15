@@ -34,14 +34,17 @@
 
 namespace OHOS::Telephony::MultiSim {
 /**
- * @brief One complete SIM object graph and the gate through which every call and device reply enters it.
+ * @brief One complete SIM object graph and the gate through which requests and device replies enter it.
  *
  * The module creates the business owners (account, role assignment, card, device), connects them through their ports
  * and forwards calls. It makes no business decision: eligibility, state changes and persistence order belong to the
  * owner, and the order of legacy checks belongs to SimLegacyFacade.
  *
- * A public method has the same three steps: admit the call, return the legacy unavailable result if that fails, and
- * delegate. New requests use SimModuleCallAdmission::NEW_REQUEST. Methods that deliver the result of earlier work use
+ * A method that starts work, changes state or accepts a result has three steps: admit the call, return the legacy
+ * unavailable result if that fails, and delegate. Methods that only copy the present state, such as ReadAccount and
+ * FindBinding, take no lease; their caller must hold a handle to the module.
+ *
+ * New requests use SimModuleCallAdmission::NEW_REQUEST. Methods that deliver the result of earlier work use
  * EXISTING_OPERATION_COMPLETION, because that work must still be able to finish after Stop. Only one Primary switch
  * runs at a time, so those entries use AdmitPrimaryCall.
  *
@@ -87,7 +90,7 @@ public:
     bool AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence);
     /** @brief Starts ICCID loading for a verified session and returns its request identity unless refused. */
     std::optional<SimRequestId> LoadIccid(const SimSessionRef &session);
-    /** @brief Reissues ICCID loading for the verified session after admission. */
+    /** @brief Discards the cached ICCID and any read in flight. The caller must start a new load. */
     bool RefreshIccid(const SimSessionRef &session);
     /** @return Cached ICCID records for the session, or no value if unavailable or not admitted. */
     std::optional<SimIccidRecords> ReadIccidRecords(const SimSessionRef &session);
@@ -95,7 +98,7 @@ public:
     bool AcceptIccidIoEvidence(const SimCardCommandEvidence &evidence);
     /** @brief Starts GID1 loading for a verified session. */
     std::optional<SimRequestId> LoadGid1(const SimSessionRef &session);
-    /** @brief Reissues GID1 loading for the verified session. */
+    /** @brief Discards the cached GID1 and any read in flight. The caller must start a new load. */
     bool RefreshGid1(const SimSessionRef &session);
     /** @return Cached GID1 text for the session, or no value if unavailable. */
     std::optional<std::string> ReadGid1Records(const SimSessionRef &session);
@@ -103,7 +106,7 @@ public:
     bool AcceptGid1IoEvidence(const SimCardCommandEvidence &evidence);
     /** @brief Starts IMSI loading for a verified session. */
     std::optional<SimRequestId> LoadImsi(const SimSessionRef &session);
-    /** @brief Reissues IMSI loading for the verified session. */
+    /** @brief Discards the cached IMSI and any read in flight. The caller must start a new load. */
     bool RefreshImsi(const SimSessionRef &session);
     /** @return Cached IMSI for the session, or no value if unavailable. */
     std::optional<std::string> ReadImsiRecords(const SimSessionRef &session);
@@ -289,7 +292,8 @@ private:
     bool InitializeResources();
     /**
      * @brief Admits a module frame, transfers it into a queue closure, and returns task rejection to the caller.
-     * @note The shared lease capture keeps the module alive until the admitted task executes or the host discards it.
+     * @note The closure and its run share the lease. The module stays alive until the host has dropped the closure and
+     *       the task, if it was started, has returned.
      */
     bool QueueModuleTask(const std::function<bool(std::function<void()>)> &post, std::function<void()> task);
     /** @brief Queues a module task on the number host. */
@@ -307,7 +311,7 @@ private:
         SimLegacyCallerRef caller, SimLegacyCallbackRef callback);
     /** @brief Starts loading one EF field of a session. Returns the request, unless the call or the load is refused. */
     std::optional<SimRequestId> LoadEf(const SimSessionRef &session, SimEfField field);
-    /** @brief Loads one EF field of a session again. */
+    /** @brief Discards the cached value of one EF field and any read in flight. It does not start a new load. */
     bool RefreshEf(const SimSessionRef &session, SimEfField field);
     /** @brief Accepts the evidence of an EF read of the given kind. */
     bool AcceptEfEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind);
@@ -400,7 +404,9 @@ private:
     /** @brief Returns one exact frame identity under the admission mutex and refreshes self-retention. */
     void ReturnCallFrame(uint64_t callFrameId, bool isPrimaryCall);
 
-    /** @brief Issues independent reads under existing module leases, outside the Assignment lock.
+    /** @brief Reads the card status of every physical slot again, outside the Assignment lock.
+     *
+     * Each read takes its own call lease until its first terminal reply. After Stop no further read is started.
      * @param[in] origin Original three-phase step identifying the completed round.
      */
     void RefreshProtocolCards(const SimStepRef &origin);
