@@ -16,8 +16,6 @@
 #include "device/resource/resource_barrier.h"
 #include <algorithm>
 #include <limits>
-#include <set>
-#include <type_traits>
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
@@ -35,6 +33,14 @@ bool EffectAllowsRelease(SimEffectRequirement requirement, SimEffectKnowledge ef
     // reconciled before release.
     return requirement == SimEffectRequirement::NoBusinessWrite || effect != SimEffectKnowledge::Unknown;
 }
+
+/** @brief Sorts a pool set; returns an empty set when it is empty or names a pool twice. */
+std::vector<SimCapacityPoolKey> OrderPools(std::vector<SimCapacityPoolKey> pools)
+{
+    std::sort(pools.begin(), pools.end());
+    return std::adjacent_find(pools.begin(), pools.end()) == pools.end() ? pools :
+        std::vector<SimCapacityPoolKey> {};
+}
 } // namespace
 
 bool SimResourceBarrier::RegisterForInitialCheck(const SimResourceKey &key)
@@ -45,8 +51,7 @@ bool SimResourceBarrier::RegisterForInitialCheck(const SimResourceKey &key)
     if (key.simVerifiedPhysicalDomain_.empty()) {
         return false;
     }
-    return simRecordsByResource_.emplace(key,
-        SimResourceRecord {SimResourceState::Checking, 0, nullptr, SimEffectKnowledge::Unknown, false}).second;
+    return simRecordsByResource_.emplace(key, SimResourceRecord {SimResourceState::Checking, nullptr, false}).second;
 }
 
 bool SimResourceBarrier::AcceptInitialRecoveryEvidence(const SimResourceKey &key,
@@ -65,42 +70,38 @@ bool SimResourceBarrier::AcceptInitialRecoveryEvidence(const SimResourceKey &key
     return true;
 }
 
+bool SimResourceBarrier::MayReserve(const SimStepRef &requester) const
+{
+    const auto &request = requester.simRequest_;
+    return request.simValue_ != 0 && request.simOwner_ != SimRequestOwner::Unspecified &&
+        request.simEpoch_ == simRuntimeEpoch_ && simNextResourceFence_ != std::numeric_limits<uint64_t>::max();
+}
+
 std::optional<SimResourceLease> SimResourceBarrier::Acquire(const std::vector<SimResourceKey> &keys,
     SimStepRef requester, SimEffectRequirement requirement)
 {
     // Admission stays inside this short critical section: validation, ordering,
     // complete-set availability, and publication form one atomic decision.
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (keys.empty() || requester.simRequest_.simValue_ == 0 ||
-        requester.simRequest_.simOwner_ == SimRequestOwner::Unspecified ||
-        requester.simRequest_.simEpoch_ != simRuntimeEpoch_ ||
-        simNextResourceFence_ == std::numeric_limits<uint64_t>::max()) {
+    if (keys.empty() || !MayReserve(requester)) {
         return std::nullopt;
     }
-    static_assert(std::is_nothrow_move_constructible_v<std::optional<SimResourceLease>>);
-    std::optional<SimResourceLease> lease {
-        SimResourceLease {simRuntimeEpoch_, keys, requester, simNextResourceFence_, requirement}};
-    auto &ordered = lease->simResources_;
+    SimResourceLease lease {simRuntimeEpoch_, keys, requester, simNextResourceFence_, requirement};
+    auto &ordered = lease.simResources_;
     std::sort(ordered.begin(), ordered.end());
-    std::vector<SimResourceRecord *> records;
-    records.reserve(ordered.size());
-    for (size_t i = 0; i < ordered.size(); ++i) {
-        const auto &key = ordered[i];
-        if (i > 0 && ordered[i - 1].simVerifiedPhysicalDomain_ == key.simVerifiedPhysicalDomain_) {
-            return std::nullopt;
-        }
-        auto record = simRecordsByResource_.find(key);
-        if (record == simRecordsByResource_.end() || record->second.simState_ != SimResourceState::Available) {
-            return std::nullopt;
-        }
-        records.push_back(&record->second);
+    const bool distinct = std::adjacent_find(ordered.begin(), ordered.end()) == ordered.end();
+    const bool available = std::all_of(ordered.begin(), ordered.end(), [this](const SimResourceKey &key) {
+        const auto record = simRecordsByResource_.find(key);
+        return record != simRecordsByResource_.end() && record->second.simState_ == SimResourceState::Available;
+    });
+    if (!distinct || !available) {
+        return std::nullopt;
     }
-    // Allocate the immutable lease identity before publishing any record. Every
-    // resource shares this control block, so one fence and holder identify the
+    // Every resource shares this lease record, so one fence and holder identify the
     // complete acquisition rather than unrelated per-key leases.
-    const auto registration = std::make_shared<const SimResourceLease>(*lease);
-    for (auto *record : records) {
-        *record = {SimResourceState::InFlight, simNextResourceFence_, registration, SimEffectKnowledge::NotSent, false};
+    const auto registration = std::make_shared<const SimResourceLease>(lease);
+    for (const auto &key : ordered) {
+        simRecordsByResource_.at(key) = {SimResourceState::InFlight, registration, false};
     }
     ++simNextResourceFence_;
     return lease;
@@ -111,25 +112,23 @@ bool SimResourceBarrier::MatchesAll(const SimResourceLease &lease, SimResourceSt
     if (lease.simEpoch_ != simRuntimeEpoch_ || lease.simResources_.empty()) {
         return false;
     }
-    for (const auto &key : lease.simResources_) {
-        auto record = simRecordsByResource_.find(key);
-        if (record == simRecordsByResource_.end() || record->second.simState_ != state ||
-            !record->second.simLease_ || record->second.simFence_ != lease.simFence_ ||
-            !(record->second.simLease_->simHolder_ == lease.simHolder_) ||
-            record->second.simLease_->simEffectRequirement_ != lease.simEffectRequirement_ ||
-            record->second.simLease_->simResources_.size() != lease.simResources_.size()) {
+    return std::all_of(lease.simResources_.begin(), lease.simResources_.end(), [&](const SimResourceKey &key) {
+        const auto record = simRecordsByResource_.find(key);
+        if (record == simRecordsByResource_.end() || record->second.simState_ != state || !record->second.simLease_) {
             return false;
         }
-        const auto &registeredKeys = record->second.simLease_->simResources_;
-        for (size_t i = 0; i < registeredKeys.size(); ++i) {
-            if (registeredKeys[i].simVerifiedPhysicalDomain_ != lease.simResources_[i].simVerifiedPhysicalDomain_) {
-                // Equal-sized duplicate or substituted key lists must not impersonate
-                // the complete resource set registered for the fence.
-                return false;
-            }
-        }
-    }
-    return true;
+        // The resource set must be the registered one as a whole. Otherwise a list that repeats or replaces a key
+        // could release a part of somebody else's lease.
+        const auto &registered = *record->second.simLease_;
+        return registered.simFence_ == lease.simFence_ && registered.simHolder_ == lease.simHolder_ &&
+            registered.simEffectRequirement_ == lease.simEffectRequirement_ &&
+            registered.simResources_ == lease.simResources_;
+    });
+}
+
+bool SimResourceBarrier::WasSent(const SimResourceLease &lease) const
+{
+    return simRecordsByResource_.at(lease.simResources_.front()).simSent_;
 }
 
 bool SimResourceBarrier::MarkSent(const SimResourceLease &lease)
@@ -137,83 +136,61 @@ bool SimResourceBarrier::MarkSent(const SimResourceLease &lease)
     // Mark the whole lease sent atomically. A partial transition would allow one
     // caller to cancel a member while another record correctly requires recovery.
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (!MatchesAll(lease, SimResourceState::InFlight)) {
+    if (!MatchesAll(lease, SimResourceState::InFlight) || WasSent(lease)) {
         return false;
     }
     for (const auto &key : lease.simResources_) {
-        if (simRecordsByResource_.at(key).simSent_) {
-            return false;
-        }
-    }
-    for (const auto &key : lease.simResources_) {
         simRecordsByResource_.at(key).simSent_ = true;
-        simRecordsByResource_.at(key).simEffect_ = SimEffectKnowledge::Unknown;
     }
     return true;
 }
 
-void SimResourceBarrier::Release(const SimResourceLease &lease, SimEffectKnowledge effect)
+void SimResourceBarrier::Release(const SimResourceLease &lease)
 {
     // This helper is called only after the caller has validated the complete
     // lease under simStateMutex_. Dropping shared lease ownership on every key
     // is the barrier's final release of that acquisition identity.
     for (const auto &key : lease.simResources_) {
-        auto &record = simRecordsByResource_.at(key);
-        record.simState_ = SimResourceState::Available;
-        record.simLease_.reset();
-        record.simEffect_ = effect;
-        record.simSent_ = false;
+        simRecordsByResource_.at(key) = {SimResourceState::Available, nullptr, false};
     }
 }
 
 bool SimResourceBarrier::CancelConfirmedNotSent(const SimResourceLease &lease)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (!MatchesAll(lease, SimResourceState::InFlight)) {
-        return false;
-    }
-    for (const auto &key : lease.simResources_) {
-        if (simRecordsByResource_.at(key).simSent_) {
-            return false;
-        }
-    }
     // Cancellation is safe only while every member still proves NotSent. Once
     // MarkSent publishes, the old command must be settled by completion or recovery.
-    Release(lease, SimEffectKnowledge::NotSent);
+    if (!MatchesAll(lease, SimResourceState::InFlight) || WasSent(lease)) {
+        return false;
+    }
+    Release(lease);
     return true;
 }
 
 bool SimResourceBarrier::Complete(const SimResourceLease &lease, const SimCompletionEvidence &evidence)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (!MatchesAll(lease, SimResourceState::InFlight) || !(evidence.simOriginal_ == lease.simHolder_) ||
-        !evidence.simCommandEnded_ || !evidence.simResourceReusable_ ||
-        evidence.simEffect_ == SimEffectKnowledge::NotSent ||
+    if (!MatchesAll(lease, SimResourceState::InFlight) || !WasSent(lease) ||
+        !(evidence.simOriginal_ == lease.simHolder_) || !evidence.simCommandEnded_ ||
+        !evidence.simResourceReusable_ || evidence.simEffect_ == SimEffectKnowledge::NotSent ||
         !EffectAllowsRelease(lease.simEffectRequirement_, evidence.simEffect_)) {
         return false;
     }
-    for (const auto &key : lease.simResources_) {
-        if (!simRecordsByResource_.at(key).simSent_) {
-            return false;
-        }
-    }
-    Release(lease, evidence.simEffect_);
+    Release(lease);
     return true;
 }
 
-bool SimResourceBarrier::Quarantine(const SimResourceLease &lease, SimEffectKnowledge effect)
+bool SimResourceBarrier::Quarantine(const SimResourceLease &lease)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
     if (!MatchesAll(lease, SimResourceState::InFlight)) {
         return false;
     }
-    for (const auto &key : lease.simResources_) {
-        auto &record = simRecordsByResource_.at(key);
-        record.simState_ = SimResourceState::Quarantined;
-        record.simEffect_ = effect;
-    }
     // Keep the shared lease and fence owned by all records. A later recovery
     // must resolve the original command rather than admit a replacement lease.
+    for (const auto &key : lease.simResources_) {
+        simRecordsByResource_.at(key).simState_ = SimResourceState::Quarantined;
+    }
     return true;
 }
 
@@ -225,14 +202,12 @@ bool SimResourceBarrier::AcceptRecoveryEvidence(const SimResourceLease &lease, c
         !EffectAllowsRelease(lease.simEffectRequirement_, evidence.simEffect_)) {
         return false;
     }
-    for (const auto &key : lease.simResources_) {
-        if (simRecordsByResource_.at(key).simSent_ && evidence.simEffect_ == SimEffectKnowledge::NotSent) {
-            // A sent command cannot be rewritten as NotSent during recovery;
-            // recovery must establish a concrete applied/not-applied/rejected effect.
-            return false;
-        }
+    if (WasSent(lease) && evidence.simEffect_ == SimEffectKnowledge::NotSent) {
+        // A sent command cannot be rewritten as NotSent during recovery;
+        // recovery must establish a concrete applied/not-applied/rejected effect.
+        return false;
     }
-    Release(lease, evidence.simEffect_);
+    Release(lease);
     return true;
 }
 
@@ -255,32 +230,40 @@ bool SimResourceBarrier::RegisterCapacityPool(const SimCapacityPoolKey &pool, ui
     return simCapacityUnitsByPool_.emplace(pool, units).second;
 }
 
+bool SimResourceBarrier::KnowsPools(const std::vector<SimCapacityPoolKey> &pools) const
+{
+    return std::all_of(pools.begin(), pools.end(),
+        [this](const SimCapacityPoolKey &pool) { return simCapacityUnitsByPool_.count(pool) != 0; });
+}
+
+bool SimResourceBarrier::IsCapacityInFlight(SimSlotId occupant) const
+{
+    return std::any_of(simCapacityAdmissionsByFence_.begin(), simCapacityAdmissionsByFence_.end(),
+        [occupant](const auto &entry) { return entry.second.simLease_.simOccupant_ == occupant; });
+}
+
 bool SimResourceBarrier::AcceptInitialCapacityOccupancy(const SimInitialCapacityEvidence &evidence)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);
+    const auto &occupants = evidence.simConfirmedOccupants_;
     if (simCapacityOccupancyKnown_ || evidence.simEpoch_ != simRuntimeEpoch_ ||
         !evidence.simNoPriorActivationCanContinue_ ||
-        evidence.simConfirmedOccupants_.size() >= std::numeric_limits<uint64_t>::max() - simNextResourceFence_) {
+        occupants.size() >= std::numeric_limits<uint64_t>::max() - simNextResourceFence_) {
         return false;
-    }
-    for (const auto &[occupant, pools] : evidence.simConfirmedOccupants_) {
-        std::set<SimCapacityPoolKey> distinct(pools.begin(), pools.end());
-        if (pools.empty() || distinct.size() != pools.size()) {
-            return false;
-        }
-        for (const auto &pool : pools) {
-            if (simCapacityUnitsByPool_.count(pool) == 0) {
-                return false;
-            }
-        }
     }
     // Startup usage is a device fact and may exceed the declared units; admission
     // then stays closed for the affected pools until releases bring usage down.
-    for (const auto &[occupant, pools] : evidence.simConfirmedOccupants_) {
-        SimCapacityOccupancyRecord held {simNextResourceFence_++, pools};
-        std::sort(held.simPools_.begin(), held.simPools_.end());
-        simCapacityOccupancyByOccupant_.emplace(occupant, std::move(held));
+    std::map<SimSlotId, SimCapacityOccupancyRecord> occupancy;
+    auto fence = simNextResourceFence_;
+    for (const auto &[occupant, pools] : occupants) {
+        auto ordered = OrderPools(pools);
+        if (ordered.empty() || !KnowsPools(ordered)) {
+            return false;
+        }
+        occupancy.emplace(occupant, SimCapacityOccupancyRecord {fence++, std::move(ordered)});
     }
+    simCapacityOccupancyByOccupant_ = std::move(occupancy);
+    simNextResourceFence_ = fence;
     simCapacityOccupancyKnown_ = true;
     return true;
 }
@@ -306,10 +289,8 @@ SimCapacityUsage SimResourceBarrier::CountCapacity(const SimCapacityPoolKey &poo
 SimCapacityAdmission SimResourceBarrier::CheckCapacity(const std::vector<SimCapacityPoolKey> &pools,
     SimSlotId occupant) const
 {
-    for (const auto &pool : pools) {
-        if (simCapacityUnitsByPool_.count(pool) == 0) {
-            return {std::nullopt, SimCapacityRefusal::UNKNOWN_POOL, std::nullopt};
-        }
+    if (!KnowsPools(pools)) {
+        return {std::nullopt, SimCapacityRefusal::UNKNOWN_POOL, std::nullopt};
     }
     if (!simCapacityOccupancyKnown_) {
         return {std::nullopt, SimCapacityRefusal::CAPACITY_CHECKING, std::nullopt};
@@ -317,10 +298,8 @@ SimCapacityAdmission SimResourceBarrier::CheckCapacity(const std::vector<SimCapa
     if (simCapacityOccupancyByOccupant_.count(occupant) != 0) {
         return {std::nullopt, SimCapacityRefusal::OCCUPANT_HELD, std::nullopt};
     }
-    for (const auto &[fence, admission] : simCapacityAdmissionsByFence_) {
-        if (admission.simLease_.simOccupant_ == occupant) {
-            return {std::nullopt, SimCapacityRefusal::OCCUPANT_IN_FLIGHT, std::nullopt};
-        }
+    if (IsCapacityInFlight(occupant)) {
+        return {std::nullopt, SimCapacityRefusal::OCCUPANT_IN_FLIGHT, std::nullopt};
     }
     // Held and unsettled units both count: an admission whose effect is not yet
     // known may still apply, so its unit cannot be lent to another endpoint.
@@ -336,9 +315,8 @@ SimCapacityAdmission SimResourceBarrier::CheckCapacity(const std::vector<SimCapa
 SimCapacityAdmission SimResourceBarrier::EvaluateCapacity(const std::vector<SimCapacityPoolKey> &pools,
     SimSlotId occupant) const
 {
-    std::vector<SimCapacityPoolKey> ordered = pools;
-    std::sort(ordered.begin(), ordered.end());
-    if (ordered.empty() || std::adjacent_find(ordered.begin(), ordered.end()) != ordered.end()) {
+    const auto ordered = OrderPools(pools);
+    if (ordered.empty()) {
         return {std::nullopt, SimCapacityRefusal::INVALID_REQUEST, std::nullopt};
     }
     std::lock_guard<std::mutex> guard(simStateMutex_);
@@ -348,16 +326,12 @@ SimCapacityAdmission SimResourceBarrier::EvaluateCapacity(const std::vector<SimC
 SimCapacityAdmission SimResourceBarrier::AcquireCapacity(const std::vector<SimCapacityPoolKey> &pools,
     SimSlotId occupant, SimStepRef requester)
 {
-    std::vector<SimCapacityPoolKey> ordered = pools;
-    std::sort(ordered.begin(), ordered.end());
+    auto ordered = OrderPools(pools);
     // Validation, the capacity check and publication of the reservation form one
     // decision under the barrier lock; a separately queried remaining capacity
     // never grants a unit.
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (ordered.empty() || std::adjacent_find(ordered.begin(), ordered.end()) != ordered.end() ||
-        requester.simRequest_.simValue_ == 0 || requester.simRequest_.simOwner_ == SimRequestOwner::Unspecified ||
-        requester.simRequest_.simEpoch_ != simRuntimeEpoch_ ||
-        simNextResourceFence_ == std::numeric_limits<uint64_t>::max()) {
+    if (ordered.empty() || !MayReserve(requester)) {
         return {std::nullopt, SimCapacityRefusal::INVALID_REQUEST, std::nullopt};
     }
     auto admission = CheckCapacity(ordered, occupant);
@@ -447,25 +421,16 @@ std::optional<SimCapacitySettlement> SimResourceBarrier::SettleCapacity(const Si
 std::optional<uint64_t> SimResourceBarrier::ObserveCapacityOccupancy(SimSlotId occupant,
     const std::vector<SimCapacityPoolKey> &pools, SimRuntimeEpoch epoch)
 {
-    std::vector<SimCapacityPoolKey> ordered = pools;
-    std::sort(ordered.begin(), ordered.end());
+    auto ordered = OrderPools(pools);
     std::lock_guard<std::mutex> guard(simStateMutex_);
-    if (epoch != simRuntimeEpoch_ || !simCapacityOccupancyKnown_ || ordered.empty() ||
-        std::adjacent_find(ordered.begin(), ordered.end()) != ordered.end() ||
+    if (epoch != simRuntimeEpoch_ || !simCapacityOccupancyKnown_ || ordered.empty() || !KnowsPools(ordered) ||
         simCapacityOccupancyByOccupant_.count(occupant) != 0 ||
         simNextResourceFence_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
-    for (const auto &pool : ordered) {
-        if (simCapacityUnitsByPool_.count(pool) == 0) {
-            return std::nullopt;
-        }
-    }
-    for (const auto &[fence, admission] : simCapacityAdmissionsByFence_) {
-        if (admission.simLease_.simOccupant_ == occupant) {
-            // The original admission owns this endpoint's outcome; settle it instead.
-            return std::nullopt;
-        }
+    if (IsCapacityInFlight(occupant)) {
+        // The original admission owns this endpoint's outcome; settle it instead.
+        return std::nullopt;
     }
     const auto fence = simNextResourceFence_++;
     simCapacityOccupancyByOccupant_.emplace(occupant, SimCapacityOccupancyRecord {fence, std::move(ordered)});

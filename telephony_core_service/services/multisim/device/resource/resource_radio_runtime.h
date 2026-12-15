@@ -592,10 +592,9 @@ private:
     /**
      * @brief Makes a group depend on recovery and isolates its original physical lease.
      * @param[in,out] group Group whose normal completion has become unprovable.
-     * @param[in] effect Best known business effect retained for recovery.
      * @pre simRuntimeMutex_ is held.
      */
-    void Quarantine(Group &group, SimEffectKnowledge effect);
+    void Quarantine(Group &group);
 
     /** Protects group, transmission, delivery, stop, activity, and token state. */
     mutable std::mutex simRuntimeMutex_;

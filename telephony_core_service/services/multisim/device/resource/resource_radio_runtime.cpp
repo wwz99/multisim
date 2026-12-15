@@ -436,7 +436,7 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SettleHandoff(uint64_t token,
         simTransmissions_.erase(original);
         group.simHasNotSentMember_ = true;
         if (group.simSent_) {
-            Quarantine(group, SimEffectKnowledge::Unknown);
+            Quarantine(group);
         } else if (group.simSubmitting_ == 0 && simResourceBarrier_.CancelConfirmedNotSent(group.simLease_)) {
             simGroups_.erase(found);
             return SimRadioSubmitDisposition::ConfirmedNotSent;
@@ -460,7 +460,7 @@ bool SimResourceRadioRuntime::RecordHandoff(Group &group, uint64_t token, Transm
 {
     if (!group.simSent_) {
         if (!simResourceBarrier_.MarkSent(group.simLease_)) {
-            Quarantine(group, SimEffectKnowledge::Unknown);
+            Quarantine(group);
         }
         group.simSent_ = true;
     }
@@ -470,7 +470,7 @@ bool SimResourceRadioRuntime::RecordHandoff(Group &group, uint64_t token, Transm
     const bool accepted = handoff.simDisposition_ == SimRadioSubmitDisposition::HandoffAccepted &&
         transmission.simSendPermitted_ && handoff.simTransportSerial_.has_value();
     if (!accepted || group.simEndRequested_ || group.simHasNotSentMember_) {
-        Quarantine(group, SimEffectKnowledge::Unknown);
+        Quarantine(group);
     }
     return accepted;
 }
@@ -507,7 +507,7 @@ void SimResourceRadioRuntime::ReplayEarlyResults(Group &group, std::vector<Owner
             continue;
         }
         if (early->simConflict_) {
-            Quarantine(group, SimEffectKnowledge::Unknown);
+            Quarantine(group);
         } else {
             results.push_back(early->simFirst_);
         }
@@ -541,7 +541,7 @@ void SimResourceRadioRuntime::EndLegacySenseSwitch(const SimStepRef &owner, cons
             // cancellable if all of its handoffs prove ConfirmedNotSent.
             group.simEndRequested_ = true;
             if (!group.simDeviceEnded_ && group.simSent_ && !group.simQuarantined_) {
-                Quarantine(group, SimEffectKnowledge::Unknown);
+                Quarantine(group);
             }
         }
     }
@@ -561,12 +561,12 @@ void SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound(const SimStepRef
     }
 }
 
-void SimResourceRadioRuntime::Quarantine(Group &group, SimEffectKnowledge effect)
+void SimResourceRadioRuntime::Quarantine(Group &group)
 {
     // Quarantine preserves the original lease/fence so late evidence can settle
     // the old command. It does not authorize replacement work or imply retry safety.
     group.simQuarantined_ = true;
-    (void)simResourceBarrier_.Quarantine(group.simLease_, effect);
+    (void)simResourceBarrier_.Quarantine(group.simLease_);
 }
 
 std::optional<int32_t> SimResourceRadioRuntime::CloseUpdateAssociations(const SimStepRef &owner)
@@ -765,7 +765,7 @@ bool SimResourceRadioRuntime::AcceptCommandResult(Group &group, const SimRadioSw
         result.simEffect_ == SimEffectKnowledge::Unknown) {
         // Without proof that the command ended, the modem may still act on it. The Owner learns that the effect is
         // unknown, and the lease stays until recovery.
-        Quarantine(group, result.simEffect_);
+        Quarantine(group);
         result.simEffect_ = SimEffectKnowledge::Unknown;
         deliveries.push_back({result});
         return RejectStaleResult();
@@ -791,7 +791,7 @@ bool SimResourceRadioRuntime::CompletePhase(Group &group, const SimRadioSwitchRe
     // UPDATE retain it while waiting for the same protocol round's next phase.
     if (!roundContinues && !simResourceBarrier_.Complete(group.simLease_,
         {group.simLease_.simHolder_, effect, /* simCommandEnded_ = */ true, /* simResourceReusable_ = */ true})) {
-        Quarantine(group, effect);
+        Quarantine(group);
         return false;
     }
     for (const auto token : group.simClosedUpdateTransmissions_) {
@@ -802,7 +802,7 @@ bool SimResourceRadioRuntime::CompletePhase(Group &group, const SimRadioSwitchRe
         group.simAwaitingProtocolPhase_ = true;
         if (simIsStopping_) {
             group.simEndRequested_ = true;
-            Quarantine(group, SimEffectKnowledge::Unknown);
+            Quarantine(group);
         }
     } else if (request.UsesThreePhaseProtocol()) {
         // The physical lease is available, but the original round
@@ -1028,7 +1028,7 @@ std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
             // keep their original responsibility, including calls still in Submit.
             group.simHasNotSentMember_ = true;
             if (group.simSent_) {
-                Quarantine(group, SimEffectKnowledge::Unknown);
+                Quarantine(group);
             }
         }
     }

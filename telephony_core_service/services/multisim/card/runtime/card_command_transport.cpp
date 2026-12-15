@@ -160,7 +160,7 @@ SimCardCommandTransport::HandoffOutcome SimCardCommandTransport::SettleHandoff(c
     if (!maybeSent || pending.simContradictoryEvidence_) {
         // The platform denies a command that has an answer, or two answers differ. No statement can be trusted, so
         // the business result is Unknown and the resources stay locked until the state of the device is verified.
-        pending.simQuarantined_ = simResourceBarrier_.Quarantine(pending.simLease_, SimEffectKnowledge::Unknown);
+        pending.simQuarantined_ = simResourceBarrier_.Quarantine(pending.simLease_);
         pending.simEvidence_ = {{ticket, SimEffectKnowledge::Unknown, false, false, false}};
     }
     pending.simSubmitting_ = false;
@@ -260,7 +260,7 @@ std::optional<SimCardCommandDelivery> SimCardCommandTransport::SettleEvidence(Si
     pending.simDelivered_ = true;
     pending.simEffect_ = evidence.simEffect_;
     if (!pending.simQuarantined_) {
-        pending.simQuarantined_ = simResourceBarrier_.Quarantine(pending.simLease_, evidence.simEffect_);
+        pending.simQuarantined_ = simResourceBarrier_.Quarantine(pending.simLease_);
     }
     return SimCardCommandDelivery {SimEffectKnowledge::Unknown, true, false};
 }

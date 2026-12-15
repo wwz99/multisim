@@ -67,6 +67,8 @@ struct SimResourceKey {
     {
         return simVerifiedPhysicalDomain_ < other.simVerifiedPhysicalDomain_;
     }
+    bool operator==(const SimResourceKey &other) const
+    { return simVerifiedPhysicalDomain_ == other.simVerifiedPhysicalDomain_; }
 };
 
 /**
@@ -315,13 +317,9 @@ struct SimCapacityUsage {
 struct SimResourceRecord {
     /** Current admission and termination state under the barrier mutex. */
     SimResourceState simState_;
-    /** Fence copied from the active lease; zero is used while initially checking. */
-    uint64_t simFence_;
-    /** Shared immutable lease identity retained by every resource in the same acquisition. */
+    /** Immutable lease shared by every resource of one acquisition; null while no command holds the resource. */
     std::shared_ptr<const SimResourceLease> simLease_;
-    /** Latest known business effect, retained through quarantine and release. */
-    SimEffectKnowledge simEffect_;
-    /** Whether the command crossed the submission boundary and therefore cannot be treated as NotSent. */
+    /** Whether the command may have been sent. All resources of a lease change together. */
     bool simSent_;
 };
 
@@ -411,11 +409,11 @@ public:
     /**
      * @brief Preserves a lease as quarantined when its normal release cannot be proved.
      * @param[in] lease Matching InFlight lease.
-     * @param[in] effect Best accepted effect knowledge before recovery.
      * @return True when every matching resource record was isolated.
      * @post The lease and fence remain registered until valid recovery evidence releases them.
+     * @note The barrier keeps no effect. What is known about the command belongs to the owner of the request.
      */
-    bool Quarantine(const SimResourceLease &lease, SimEffectKnowledge effect);
+    bool Quarantine(const SimResourceLease &lease);
     /**
      * @brief Releases a quarantined lease after old-command, state, and reuse reconciliation.
      * @param[in] lease Matching Quarantined lease.
@@ -549,6 +547,16 @@ private:
         std::vector<SimCapacityPoolKey> simPools_;
     };
     /**
+     * @brief Checks that a request step may hold a lease of this barrier instance.
+     * @return False for an unidentified requester, another runtime epoch, or exhausted fences.
+     * @pre The barrier mutex is held by the caller.
+     */
+    bool MayReserve(const SimStepRef &requester) const;
+    /** @brief Reports whether every pool was registered. The barrier mutex must be held. */
+    bool KnowsPools(const std::vector<SimCapacityPoolKey> &pools) const;
+    /** @brief Reports whether an endpoint has an unsettled admission. The barrier mutex must be held. */
+    bool IsCapacityInFlight(SimSlotId occupant) const;
+    /**
      * @brief Finds the first refusal for a sorted pool set and occupant.
      * @param[in] pools Sorted pool set with duplicates already rejected.
      * @param[in] occupant Endpoint that would hold the pools.
@@ -579,12 +587,16 @@ private:
      */
     bool MatchesAll(const SimResourceLease &lease, SimResourceState state) const;
     /**
+     * @brief Reports whether the command of a lease may have been sent.
+     * @param[in] lease Lease that MatchesAll has accepted under the same lock.
+     */
+    bool WasSent(const SimResourceLease &lease) const;
+    /**
      * @brief Resets all records of a fully validated lease to Available.
      * @param[in] lease Fully validated lease with no remaining submission.
-     * @param[in] effect Settled effect retained for the released records.
      * @pre The barrier mutex is held and lease membership has been proven.
      */
-    void Release(const SimResourceLease &lease, SimEffectKnowledge effect);
+    void Release(const SimResourceLease &lease);
     /** Serializes record transitions, leases, and fence allocation; guards no external device calls. */
     mutable std::mutex simStateMutex_;
     /** Immutable generation assigned to every key registered by this barrier instance. */

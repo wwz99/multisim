@@ -55,7 +55,7 @@ int main()
     assert(!barrier.CancelConfirmedNotSent(*write));
     assert(!barrier.Complete(*write, {write->simHolder_, SimEffectKnowledge::Unknown, true, true}));
     assert(barrier.ReadState(first) == SimResourceState::InFlight);
-    assert(barrier.Quarantine(*write, SimEffectKnowledge::Unknown));
+    assert(barrier.Quarantine(*write));
     assert(!barrier.Acquire({first}, Step(3, epoch)));
     assert(!barrier.AcceptInitialRecoveryEvidence(first, {epoch, true, true}));
     assert(!barrier.AcceptRecoveryEvidence(*write,
@@ -80,7 +80,7 @@ int main()
     assert(barrier.Complete(*read, {read->simHolder_, SimEffectKnowledge::Unknown, true, true}));
     auto readLost = barrier.Acquire({first}, Step(7, epoch), SimEffectRequirement::NoBusinessWrite);
     assert(readLost && barrier.MarkSent(*readLost));
-    assert(barrier.Quarantine(*readLost, SimEffectKnowledge::Unknown));
+    assert(barrier.Quarantine(*readLost));
     assert(barrier.AcceptRecoveryEvidence(*readLost,
         {readLost->simHolder_, SimEffectKnowledge::Unknown, true, true, true}));
     assert(barrier.RegisterForInitialCheck(second));
