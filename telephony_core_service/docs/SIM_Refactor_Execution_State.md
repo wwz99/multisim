@@ -95,6 +95,17 @@ Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legac
 | 后续任务 | P3.1、P5.2、P3.3、P3.5 任务卡写有 `multi_card_contract`；激活业务（T3）未完成 |
 | 产品开放项 | 实际产品的上限与组合、启动占用与能力上报的来源、激活并发策略 |
 
+<a id="code-maintainability"></a>
+
+## 代码可读性与基础机制简化（2026-12-15）
+
+状态为 **MULTISIM_CODE_MAINTAINABILITY_REFINEMENT_COMPLETE**，只覆盖 Linux Host。本专项不改变架构职责、业务语义和产品接入状态，也不代表任何业务任务完成。
+[优化报告](../services/multisim/test/docs/evidence/code_maintainability_20261215/README.md)
+
+完整验收候选 `34e388a95a9869150f2fd1aedc554c69f6acc877`：Legacy 187/187、Target 354/354、Both 535/535，Oracle 差异为空；ASan/TSan、架构/GN、完整性、technical 和变异测试通过。
+
+新增业务入口时，按[准入方式](SIM_Development_Guide.md#module-admission)选择准入函数。
+
 ## B. 已完成
 
 - AF-1 核心架构签收：T/A 事实 Owner、原票、Binding、角色准入、资源资格和关闭契约。
