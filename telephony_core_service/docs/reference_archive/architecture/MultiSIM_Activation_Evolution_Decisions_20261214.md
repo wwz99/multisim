@@ -1,6 +1,6 @@
 # 多卡演进架构契约决策记录（2026-12-14）
 
-本记录说明 `MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY` 阶段作出的架构决策，输入基线为 `e6d353c84`。这些决策只建立架构能力和测试防护，不实现激活业务或 eSIM Profile/Port 业务，不改变公开 IPC/IDL/SDK、广播或默认生产装配，也不决定实际产品的激活上限与组合规则。完整契约见[目标架构 §12.3.1](SIM_Target_Architecture_Design_v1.2.md#activation-capacity)。
+本记录说明 `MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY` 阶段作出的架构决策，输入基线为 `e6d353c84`。这些决策只建立架构能力和测试防护，不实现激活业务或 eSIM Profile/Port 业务，不改变公开 IPC/IDL/SDK、广播或默认生产装配，也不决定实际产品的激活上限与组合规则。完整契约见[目标架构 §12.3.1](SIM_Target_Architecture_Design_v1.2.md#activation-capacity)，阶段证据见[验收报告](../../../services/multisim/test/docs/evidence/activation_evolution_architecture_20261214/README.md)。
 
 <a id="ae-01"></a>
 

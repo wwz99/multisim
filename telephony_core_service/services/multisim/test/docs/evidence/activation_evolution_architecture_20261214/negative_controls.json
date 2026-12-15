@@ -1,0 +1,436 @@
+{
+  "candidate": "d5883ac942815678a65bc0c016e64ddfd76ff8a5: production code, tests and gates are blob-identical to the isolated clone snapshot 9c84960c4; the only non-document difference is the host_tsan-only block in test/framework/internal/host/BUILD.gn, which the non-sanitizer --debug-build used for these runs does not apply",
+  "method": "isolated local clone of the candidate with the remote removed; each control edits exactly one anchored location of the real production code (or adds one include for NC8), runs the structure gate and every Target test binary through test.py run --backend target --debug-build, then restores the file with git checkout and checks the clone is clean. A build failure would not count as detection.",
+  "baseline": {
+    "structure_exit": 0,
+    "tests_run": 353,
+    "failed_tests": []
+  },
+  "controls": [
+    {
+      "control": "NC1_catalog_max3",
+      "kind": "production",
+      "injection": "catalog creation refuses more than three endpoints",
+      "expected_degradation": "four-to-six endpoint scenarios cannot be assembled",
+      "edits": [
+        {
+          "file": "infrastructure/assembly/sim_module_factory.cpp",
+          "from": "return !slots.empty();\n}",
+          "to": "return !slots.empty() && slots.size() <= 3;\n}"
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Multi-card count/slot gate: infrastructure/assembly/sim_module_factory.cpp:56: card count compared with a literal: slots.size() <= 3"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1RetainsSharedCardResourceAcrossOwnerStageGaps:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof:FAIL",
+        "sim_test_target_host:AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained:FAIL",
+        "sim_test_target_host:AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore:FAIL",
+        "sim_test_target_host:AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild:FAIL",
+        "sim_test_target_host:MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards:FAIL",
+        "sim_test_target_host:MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable:FAIL",
+        "sim_test_target_host:MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.HostActivationCapabilityIsAssembledFailClosed:FAIL",
+        "sim_test_target_shared_host:FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC2_catalog_max4",
+      "kind": "production",
+      "injection": "catalog creation refuses more than four endpoints",
+      "expected_degradation": "five- and six-endpoint layouts (sparse slots, eUICC beyond two, configured inactive) fail",
+      "edits": [
+        {
+          "file": "infrastructure/assembly/sim_module_factory.cpp",
+          "from": "return !slots.empty();\n}",
+          "to": "return !slots.empty() && slots.size() <= 4;\n}"
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Multi-card count/slot gate: infrastructure/assembly/sim_module_factory.cpp:56: card count compared with a literal: slots.size() <= 4"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL",
+        "sim_test_target_host:MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC3_euicc_max2",
+      "kind": "production",
+      "injection": "catalog creation refuses a third EuiccCapable endpoint",
+      "expected_degradation": "layouts with three or more eUICC endpoints fail",
+      "edits": [
+        {
+          "file": "infrastructure/assembly/sim_module_factory.cpp",
+          "from": "std::set<SimSlotId> slots;\n    for (const auto &slot : catalog.Slots()) {\n        if (",
+          "to": "std::set<SimSlotId> slots;\n    size_t euicc = 0;\n    for (const auto &slot : catalog.Slots()) {\n        if ((slot.simKind_ == SimEndpointKind::EuiccCapable && ++euicc > 2) || "
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC4_binding_index_first3",
+      "kind": "production",
+      "injection": "Binding index registers only the first three catalog endpoints",
+      "expected_degradation": "accounts on the fourth endpoint and later have no Binding",
+      "edits": [
+        {
+          "file": "account/binding_index.cpp",
+          "from": "    for (const auto &descriptor : simSlotCatalog_.Slots()) {\n        simSlots_.emplace(",
+          "to": "    for (const auto &descriptor : simSlotCatalog_.Slots()) {\n        if (simSlots_.size() == 3) { break; }\n        simSlots_.emplace("
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Multi-card count/slot gate: account/binding_index.cpp:24: card count compared with a literal: simSlots_.size() == 3"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild:FAIL",
+        "sim_test_target_host:MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards:FAIL",
+        "sim_test_target_host:MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles:FAIL",
+        "sim_test_target_shared_host:FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC5_active_equals_bound",
+      "kind": "production",
+      "injection": "account existence replaces the active projection in role eligibility",
+      "expected_degradation": "configured inactive accounts become role candidates",
+      "edits": [
+        {
+          "file": "infrastructure/assembly/sim_module_factory.cpp",
+          "from": "return account && account->simActiveProjection_;",
+          "to": "return account.has_value();"
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles:FAIL",
+        "sim_test_replacement_target_host:PrimaryReplacement.InactivePhysicalCardThroughCore:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC6_dense_simid",
+      "kind": "production",
+      "injection": "simId derived from slot + 1 instead of the account Binding",
+      "expected_degradation": "sparse simIds are replaced by dense values",
+      "edits": [
+        {
+          "file": "infrastructure/assembly/sim_module_factory.cpp",
+          "from": "const auto currentSimId = facts ? facts->simBinding_.simSubscription_.simLegacySimId_ : -1;",
+          "to": "const auto currentSimId = facts ? slot.simLegacySlotId_ + 1 : -1;"
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Multi-card count/slot gate: infrastructure/assembly/sim_module_factory.cpp:797: dense identity arithmetic: slot.simLegacySlotId_ + 1"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL",
+        "sim_test_replacement_target_host:DefaultRoleReplacement.AssignThroughCoreManagerInner:FAIL",
+        "sim_test_replacement_target_host:DefaultRoleReplacement.DrainsAcceptedRoleWrite:FAIL",
+        "sim_test_replacement_target_host:DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts:FAIL",
+        "sim_test_replacement_target_host:DefaultRoleReplacement.ReloadsIndependentPersistedRoles:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC7_stale_session_check_removed",
+      "kind": "production",
+      "injection": "stale Card Session check removed before publishing",
+      "expected_degradation": "an old session publishes after card replacement",
+      "edits": [
+        {
+          "file": "card/runtime/card_observation_runtime.cpp",
+          "from": "!simSessionRegistry_.MayPublishVerifiedSession(session) || ",
+          "to": ""
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC8_cross_owner_include",
+      "kind": "structure",
+      "injection": "Card runtime includes an Account private header",
+      "expected_degradation": "cross-owner dependency",
+      "edits": [
+        {
+          "file": "card/runtime/card_observation_runtime.cpp",
+          "from": "#include \"card/runtime/card_observation_runtime.h\"\n",
+          "to": "#include \"card/runtime/card_observation_runtime.h\"\n#include \"account/account_registry.h\"\n"
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Forbidden include: card/runtime/card_observation_runtime.cpp -> account/account_registry.h"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "NC9_dual_card_role_resolution",
+      "kind": "production",
+      "injection": "role resolution skips slots above 1",
+      "expected_degradation": "third and later active cards never receive roles",
+      "edits": [
+        {
+          "file": "role_assignment/assignment_service.cpp",
+          "from": "    for (const auto &slot : simSlotCatalog_.Slots()) {\n        const auto target = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);\n        if (!target || !target->simActive_) {\n            continue;\n        }\n        const auto &binding = target->simBinding_;\n        if (!firstActive",
+          "to": "    for (const auto &slot : simSlotCatalog_.Slots()) {\n        if (slot.simSlot_.simLegacySlotId_ > 1) { continue; }\n        const auto target = simTopologyService_.ReadPrimaryTarget(slot.simSlot_);\n        if (!target || !target->simActive_) {\n            continue;\n        }\n        const auto &binding = target->simBinding_;\n        if (!firstActive"
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Multi-card count/slot gate: role_assignment/assignment_service.cpp:1134: slot literal: slot.simSlot_.simLegacySlotId_ > 1"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards:FAIL",
+        "sim_test_target_host:MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable:FAIL",
+        "sim_test_target_host:MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles:FAIL",
+        "sim_test_target_host:MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles:FAIL",
+        "sim_test_target_shared_host:FourEndpointServiceTestFixture.FourCardsDiscoverAndTakeRolesThroughSharedLibrary:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "A_fixed_capacity_3",
+      "kind": "production",
+      "injection": "capacity check caps every pool at 3 units",
+      "expected_degradation": "a capability declaring 4 or more units admits only 3",
+      "edits": [
+        {
+          "file": "device/resource/resource_barrier.cpp",
+          "from": ">= usage.simUnits_) {",
+          "to": ">= std::min<uint32_t>(usage.simUnits_, 3)) {"
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:ActivationCapacity.ConcurrentRequestsForTheLastUnitAdmitExactlyOne:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/TwoPhysicalTwoEuiccLimitFour:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/TwoPhysicalThreeEuiccLimit4:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/TwoPhysicalThreeEuiccLimit5:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/ConfiguredMeasureIsNotTheLimit:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "B_fixed_capacity_4",
+      "kind": "production",
+      "injection": "capacity check caps every pool at 4 units",
+      "expected_degradation": "a capability declaring 5 units admits only 4",
+      "edits": [
+        {
+          "file": "device/resource/resource_barrier.cpp",
+          "from": ">= usage.simUnits_) {",
+          "to": ">= std::min<uint32_t>(usage.simUnits_, 4)) {"
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/TwoPhysicalThreeEuiccLimit5:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "C_ignore_combinations",
+      "kind": "production",
+      "injection": "Port pools dropped from the admission demand; only endpoint pools count",
+      "expected_degradation": "Profile/Port, per-eUICC and mutually exclusive interface limits are exceeded",
+      "edits": [
+        {
+          "file": "device/resource/activation_capacity_admission.cpp",
+          "from": "        pools.insert(port->simPools_.begin(), port->simPools_.end());\n",
+          "to": ""
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:ActivationCapacity.StartupOccupancyAndInvalidCapabilityFailClosed:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/ProfilesOutnumberPorts:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/SameLimitAtMost1Euicc:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/MutuallyExclusiveInterface:FAIL",
+        "sim_test_target_host:ActivationCapacity/ActivationCapacityTableTestFixture.CapabilityDecidesEveryAdmission/RouteRequirementComesFromTheCapability:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "D_bypass_atomic_admission",
+      "kind": "production",
+      "injection": "AcquireCapacity releases the barrier lock between the check and the reservation",
+      "expected_degradation": "two requests racing for the last unit are both admitted",
+      "edits": [
+        {
+          "file": "device/resource/resource_barrier.cpp",
+          "from": "    auto admission = CheckCapacity(ordered, occupant);\n    if (admission.simRefusal_) {\n        return admission;\n    }\n    SimCapacityLease",
+          "to": "    simStateMutex_.unlock();\n    auto admission = EvaluateCapacity(ordered, occupant);\n    simStateMutex_.lock();\n    if (admission.simRefusal_) {\n        return admission;\n    }\n    SimCapacityLease"
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:ActivationCapacity.ConcurrentRequestsForTheLastUnitAdmitExactlyOne:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "E_configured_as_slot_bound",
+      "kind": "production",
+      "injection": "Manager default-role entry bounds slots by the configured count again",
+      "expected_degradation": "legal sparse slots beyond the configured count are rejected",
+      "edits": [
+        {
+          "file": "infrastructure/compatibility/api/legacy_primary_entry.cpp",
+          "from": "    if (slot < firstSlot || (slot >= 0 && catalog.Find({slot}) == nullptr)) {",
+          "to": "    const auto slotCount = catalog.Capacities().simConfigured_.value_or(0);\n    if (slot < firstSlot || (slot >= 0 && static_cast<uint32_t>(slot) >= slotCount)) {"
+        }
+      ],
+      "structure_gate": {
+        "exit": 1,
+        "message": "structure: FAIL: Multi-card count/slot gate: infrastructure/compatibility/api/legacy_primary_entry.cpp:158: Legacy capacity measure outside the catalog: simConfigured_"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    },
+    {
+      "control": "F_max_slot_range",
+      "kind": "production",
+      "injection": "catalog membership replaced by a 0..highest-slot range",
+      "expected_degradation": "absent slots inside the range are accepted",
+      "edits": [
+        {
+          "file": "infrastructure/compatibility/api/legacy_primary_entry.cpp",
+          "from": "    if (slot < firstSlot || (slot >= 0 && catalog.Find({slot}) == nullptr)) {",
+          "to": "    const auto &known = catalog.Slots();\n    const auto highest = std::max_element(known.begin(), known.end(), [](const auto &l, const auto &r) {\n        return l.simSlot_.simLegacySlotId_ < r.simSlot_.simLegacySlotId_; });\n    if (slot < firstSlot || highest == known.end() || slot > highest->simSlot_.simLegacySlotId_) {"
+        }
+      ],
+      "structure_gate": {
+        "exit": 0,
+        "message": "structure: PASS {\"files\": 114, \"includes\": 210, \"targets\": 25} (textual includes/targets only)"
+      },
+      "build_failed": false,
+      "tests_run": 353,
+      "failed_tests": [
+        "sim_test_target_host:MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount:FAIL"
+      ],
+      "restored_clean": true,
+      "detected": true
+    }
+  ],
+  "repeatability": [
+    {
+      "control": "D_bypass_atomic_admission",
+      "reason": "detection depends on thread interleaving, so the single suite run is complemented by repeated runs",
+      "test": "sim_test_target_host:ActivationCapacity.ConcurrentRequestsForTheLastUnitAdmitExactlyOne",
+      "build": "test.py build --backend target --debug-build in the same isolated clone",
+      "injected_runs": 30,
+      "injected_failures": 30,
+      "restored_runs": 30,
+      "restored_failures": 0,
+      "restored_clean": true,
+      "note": "TSan does not report this control: every access still happens under the barrier lock; the defect is a lost atomicity between check and reservation, which only the behavioural assertion catches"
+    }
+  ],
+  "preliminary_run": "an earlier run on a pre-review snapshot also detected all fifteen controls; its control D added a <thread> include, which the structure gate rejected as an unverified include. That gate hit was incidental, so the final control D omits the include and is detected by the behavioural test alone"
+}

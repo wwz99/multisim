@@ -79,7 +79,9 @@ Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legac
 ## 多卡演进架构契约（2026-12-14）
 
 状态为 **MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY**：仅表示架构能力和持续看护已建立，四卡激活未实现，也不具备产品就绪条件。团队开发准入仍为 `CONDITIONAL_READY`，H07 的人员指派仍待确认。
-[决策记录](reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md)
+[阶段验收报告](../services/multisim/test/docs/evidence/activation_evolution_architecture_20261214/README.md) · [决策记录](reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md)
+
+完整验收候选 `d5883ac942815678a65bc0c016e64ddfd76ff8a5`：Legacy 187/187、Target 353/353、Both 534/534，Oracle 未批准差异为 0（CD-ROLE-02 保持既有批准）；ASan/TSan、架构/GN、完整性、technical 和变异测试通过；15 项负控全部拦截。
 
 | 事项 | 现行规则 |
 | --- | --- |
