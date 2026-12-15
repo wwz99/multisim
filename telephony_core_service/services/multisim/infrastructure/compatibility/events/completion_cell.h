@@ -54,7 +54,9 @@ public:
     bool EndWait(SimWaitState reason)
     {
         if (reason != SimWaitState::CancelledWait && reason != SimWaitState::CallerDied &&
-            reason != SimWaitState::TimedOut) { return false; }
+            reason != SimWaitState::TimedOut) {
+            return false;
+        }
         if (simLifecycleState_ != SimWaitState::Waiting) {
             return false;
         }

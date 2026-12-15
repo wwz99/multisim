@@ -291,7 +291,9 @@ int32_t SimModule::QueueNumberEntry(SimSlotId slot, SimLegacyCallerRef caller, S
 bool SimModule::AcceptMsisdnEvidence(const SimMsisdnTransportEvidence &evidence)
 {
     if (!simMsisdnRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::ShowNumber ||
-        evidence.simTicket_.simKind_ != SimCardCommandKind::WriteMsisdn) { return false; }
+        evidence.simTicket_.simKind_ != SimCardCommandKind::WriteMsisdn) {
+        return false;
+    }
     const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) {
         return false;
@@ -454,7 +456,9 @@ bool SimModule::AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence)
 bool SimModule::AcceptEfIoEvidence(const SimCardCommandEvidence &evidence, SimCardCommandKind kind)
 {
     if (!simEfRecordsRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::LocalCard ||
-        evidence.simTicket_.simKind_ != kind) { return false; }
+        evidence.simTicket_.simKind_ != kind) {
+        return false;
+    }
     const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) {
         return false;
@@ -586,7 +590,9 @@ bool SimModule::AcceptPinIoEvidence(const SimCardCommandEvidence &evidence)
 {
     if (!simPinUnlockRuntime_ || evidence.simTicket_.simStep_.simRequest_.simOwner_ != SimRequestOwner::LocalCard ||
         (evidence.simTicket_.simKind_ != SimCardCommandKind::UnlockPin &&
-            evidence.simTicket_.simKind_ != SimCardCommandKind::UnlockPuk)) { return false; }
+            evidence.simTicket_.simKind_ != SimCardCommandKind::UnlockPuk)) {
+        return false;
+    }
     const auto call = AdmitModuleCall(SimModuleCallAdmission::EXISTING_OPERATION_COMPLETION);
     if (!call) {
         return false;

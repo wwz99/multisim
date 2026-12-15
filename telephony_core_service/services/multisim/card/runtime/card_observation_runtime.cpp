@@ -185,7 +185,9 @@ std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)> SimCardObservatio
             return;
         }
         if (source && raw == SimPhysicalIccStatus::Absent &&
-            simSequence_ == std::numeric_limits<uint64_t>::max()) { return; }
+            simSequence_ == std::numeric_limits<uint64_t>::max()) {
+            return;
+        }
         const auto accepted = simSessionRegistry_.ObservePhysicalCard(slot, sequence, raw, type, source);
         if (accepted && source && raw == SimPhysicalIccStatus::Absent) {
             simResultSink_.AcceptCardSessionInvalidation({*source, ++simSequence_});

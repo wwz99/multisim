@@ -419,7 +419,9 @@ bool SimTopologyService::ReconcileMetadata(const SimAccountMetadataOperation &op
     const auto evidence = simStorePort_.ReadMetadataEvidence(operation);
     guard.lock();
     if (!matches() || !evidence || !(evidence->simOperation_ == operation) ||
-        !evidence->simOutcome_.Settled()) { return false; }
+        !evidence->simOutcome_.Settled()) {
+        return false;
+    }
     const auto previous =
         simPendingMetadata_.at(operation.simOriginal_.simRequest_).simEvidence_.simOutcome_.simEffect_;
     if (previous != SimEffectKnowledge::Unknown && previous != evidence->simOutcome_.simEffect_) {

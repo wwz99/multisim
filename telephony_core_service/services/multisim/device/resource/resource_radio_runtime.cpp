@@ -888,7 +888,9 @@ bool SimResourceRadioRuntime::FlushOwnerDeliveries()
         sink = simResultSink_.lock();
         dispatch = simRadioOwnerDispatchPort_.lock();
         if (!sink || !dispatch || simOwnerDeliveryFrames_ ||
-            simOwnerDeliveryRevision_ == std::numeric_limits<uint64_t>::max()) { return false; }
+            simOwnerDeliveryRevision_ == std::numeric_limits<uint64_t>::max()) {
+            return false;
+        }
         const auto revision = simOwnerDeliveryRevision_;
         guard.unlock();
         const auto ownerDrained = dispatch->RadioOwnerCallbacksDrained();
@@ -944,7 +946,9 @@ bool SimResourceRadioRuntime::Recover(const SimStepRef &original, const SimRecov
 bool SimResourceRadioRuntime::RecoverProtocolRound(const SimRadioProtocolRoundRecovery &evidence)
 {
     if (evidence.simEffect_ != SimEffectKnowledge::ConfirmedNotApplied || !evidence.simOldRoundEnded_ ||
-        !evidence.simCurrentStateVerified_ || !evidence.simResourcesReusable_) { return false; }
+        !evidence.simCurrentStateVerified_ || !evidence.simResourcesReusable_) {
+        return false;
+    }
     OwnerDeliveryFrame delivery(*this);
     std::shared_ptr<SimRadioResultSink> sink;
     std::shared_ptr<SimRadioOwnerDispatchPort> dispatch;
@@ -1013,7 +1017,9 @@ std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
         }
     }
     if (!simGroups_.empty() || !simTransmissions_.empty() || !simSubmittingTransmissions_.empty() ||
-        !simPendingSubmissionResults_.empty() || !LocalOwnerCallbacksDrained()) { return false; }
+        !simPendingSubmissionResults_.empty() || !LocalOwnerCallbacksDrained()) {
+        return false;
+    }
     for (const auto &resource : simResourceBarrier_) {
         const auto state = simRadioResourceBarrier_.ReadState(resource);
         if (!state || *state != SimResourceState::Available) {

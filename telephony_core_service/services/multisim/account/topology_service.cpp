@@ -645,7 +645,9 @@ SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &
         for (const auto &row : loaded.simRows_) {
             complete &= identities.insert(row.simSubscription_).second;
             if (!historical && (!(row.simValidReloadFields_ & ReloadPosition) ||
-                !row.simLegacyPosition_ || row.simLegacyPosition_->simLegacySlotId_ < 0)) { complete = false; }
+                !row.simLegacyPosition_ || row.simLegacyPosition_->simLegacySlotId_ < 0)) {
+                complete = false;
+            }
             const SimAccountProjection projection {row.simName_, row.simNumber_, row.simLegacyLabel_,
                 row.simImsPreference_, row.simActive_, {}, row.simLegacyPosition_};
             records.push_back({row.simSubscription_, row.simIccid_, 1,

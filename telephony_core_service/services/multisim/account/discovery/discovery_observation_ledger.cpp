@@ -96,7 +96,9 @@ bool SimDiscoveryObservationLedger::RevokeIdentity(const SimSessionRef &session,
     const auto found = simAccepted_.find(
         {session.simApplication_.simSlot_, session.simApplication_.simApplicationKey_});
     if (found == simAccepted_.end() || !SameSession(found->second.simSession_, session) ||
-        found->second.simSequence_ != sequence || !found->second.simValid_) { return false; }
+        found->second.simSequence_ != sequence || !found->second.simValid_) {
+        return false;
+    }
     // Preserve the last seen identity and sequence. Only a newer observation of that same
     // identity can reopen discovery within this application session.
     found->second.simValid_ = false;

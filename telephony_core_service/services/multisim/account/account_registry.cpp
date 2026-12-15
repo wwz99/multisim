@@ -499,7 +499,9 @@ SimAccountReloadResult SimAccountRegistry::AcceptReload(const SimAccountReloadTi
 {
     SimAccountReloadResult result;
     if (ticket.simAttempt_ == 0 || simIssuedLoads_[ticket.simView_] != ticket.simAttempt_ ||
-        simConsumedLoads_[ticket.simView_] >= ticket.simAttempt_) { return result; }
+        simConsumedLoads_[ticket.simView_] >= ticket.simAttempt_) {
+        return result;
+    }
     simConsumedLoads_[ticket.simView_] = ticket.simAttempt_;
     if (!isCompleteSnapshot || (!validFields.empty() && validFields.size() != loaded.size())) {
         return result;

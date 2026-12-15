@@ -55,7 +55,9 @@ bool SimActivationProgress::Begin(const SimActivationTransition &transition)
     }
     auto current = simTransitions_.find(transition.simSlot_);
     if (current != simTransitions_.end() && (current->second.simLegacyProgress_ ||
-        current->second.simOwner_ == transition.simOwner_)) { return false; }
+        current->second.simOwner_ == transition.simOwner_)) {
+        return false;
+    }
     simLastStarted_[transition.simSlot_] = transition.simAdmission_;
     simTransitions_.insert_or_assign(transition.simSlot_, transition);
     return true;

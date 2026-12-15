@@ -169,7 +169,9 @@ std::optional<SimRequestId> SimEfRecordsRuntime::Load(const SimSessionRef &sessi
             {token->simMember_, std::nullopt, true, SimLoadAccess::Read, SimLoadMemberState::Pending});
         scope.simInFlight_ = token;
         return true;
-    })) { return std::nullopt; }
+    })) {
+        return std::nullopt;
+    }
 
     // GET_RESPONSE determines the transparent EF length before READ_BINARY is admitted.
     Submit(*step, *token, field, registration->simCommand_, *route, SimEfIoCommand::Code::GetResponse,

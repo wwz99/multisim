@@ -44,7 +44,9 @@ public:
             }
             if (input.simExistingSubscription_) {
                 if (reserved.simPlan_.simSubscription_ == input.simExistingSubscription_ ||
-                    reserved.simResolvedIdentity_ == input.simExistingSubscription_) { return std::nullopt; }
+                    reserved.simResolvedIdentity_ == input.simExistingSubscription_) {
+                    return std::nullopt;
+                }
             } else if (!input.simDiscoveryCall_ && !reserved.simPlan_.simDiscoveryCall_ &&
                 !reserved.simPlan_.simSubscription_ && reserved.simDiscoveredSlot_ == input.simDiscoveredSlot_) {
                 return std::nullopt;
@@ -112,7 +114,9 @@ public:
         }
         if (plan.simDiscoveryCall_ && (evidence.simDiscoveryCall_ != plan.simDiscoveryCall_ ||
             (evidence.simStorageEffect_ == SimEffectKnowledge::ConfirmedApplied &&
-             (!evidence.simAssigned_ || !(reserved.simResolvedIdentity_ == evidence.simAssigned_))))) { return false; }
+             (!evidence.simAssigned_ || !(reserved.simResolvedIdentity_ == evidence.simAssigned_))))) {
+            return false;
+        }
         if (plan.simDiscoveryCall_) {
             if (evidence.simStorageEffect_ == SimEffectKnowledge::ConfirmedApplied && plan.simIncludeInStorage_) {
                 const auto id = *evidence.simAssigned_;
@@ -136,7 +140,9 @@ public:
     {
         const auto found = simReservations_.find(plan.simReservation_.simToken_);
         if (found != simReservations_.end() && SamePlan(found->second.simPlan_, plan) &&
-            found->second.simReceipt_ && *found->second.simReceipt_ == evidence) { simReservations_.erase(found); }
+            found->second.simReceipt_ && *found->second.simReceipt_ == evidence) {
+            simReservations_.erase(found);
+        }
     }
     /** @brief Reads confirmed discovery roles for an assigned subscription. */
     std::optional<SimConfirmedDiscoveryRoles> ReadConfirmedDiscoveryRoles(SimSubscriptionId id) const
