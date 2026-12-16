@@ -2125,7 +2125,7 @@
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L219) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L220) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Does Not Complete Unconfirmed Writes。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2136,7 +2136,7 @@
 
 ### `TargetAdapterIntegration.C0PreservesLegacySuccessForCompletedParameterFailures`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L180) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L181) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Preserves Legacy Success For Completed Parameter Failures。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2147,7 +2147,7 @@
 
 ### `TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L145) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L146) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / C0 Uses Real Assignment Store Adapter。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2158,7 +2158,7 @@
 
 ### `TargetAdapterIntegration.RestoreKeepsLegacyValidSlotAndConditionalIccidRules`
 
-[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L259) · [`SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid`](../../role_assignment/assignment_store_adapter.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp#L260) · [`SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid`](../../role_assignment/assignment_store_adapter.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 参数适配 / Restore Keeps Legacy Valid Slot And Conditional Iccid Rules。受控参数读写结果和完成证据
 - 生产路径　SimAssignmentStoreAdapter::RestorePrimaryIfLegacyValid
@@ -2180,7 +2180,7 @@
 
 ### `TargetPrimary.C0AssignmentServiceAlreadyPrimary`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L226) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L227) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Assignment Service Already Primary。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2191,7 +2191,7 @@
 
 ### `TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L452) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L453) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Different Domains Reject Nested Shared Role Write。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ SimAssignmentService::SetDefaultRole
@@ -2202,7 +2202,7 @@
 
 ### `TargetPrimary.C0KeepsUnfinishedWritesUncommittedAndQualified`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L521) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L523) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Keeps Unfinished Writes Uncommitted And Qualified。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2213,7 +2213,7 @@
 
 ### `TargetPrimary.C0OperationAdmissionRejectsOldEpochStepAndDuplicateCompletion`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L568) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L570) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Admission Rejects Old Epoch Step And Duplicate Completion。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
@@ -2224,7 +2224,7 @@
 
 ### `TargetPrimary.C0OperationConsumesNotSentAndKeepsLateEvidenceSeparate`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L643) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L645) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Operation Consumes Not Sent And Keeps Late Evidence Separate。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin ⇢ 后续输入/回执：SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence
@@ -2235,7 +2235,7 @@
 
 ### `TargetPrimary.C0PreservesPartialEffectsWhenStoreWriteFails`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L358) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L359) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Preserves Partial Effects When Store Write Fails。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2246,7 +2246,7 @@
 
 ### `TargetPrimary.C0RejectsConflictingRequestAndCanRestartAfterFailure`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L408) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L409) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Conflicting Request And Can Restart After Failure。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2257,7 +2257,7 @@
 
 ### `TargetPrimary.C0RejectsMissingInactiveOrChangedTopologyFacts`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L278) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L279) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Missing Inactive Or Changed Topology Facts。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2268,7 +2268,7 @@
 
 ### `TargetPrimary.C0RejectsUnknownStaleOrDifferentRadioObservation`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L327) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L328) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / C0 Rejects Unknown Stale Or Different Radio Observation。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2279,7 +2279,7 @@
 
 ### `TargetPrimary.RadioStepRegistrationDoesNotRequireACardApplication`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L610) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L612) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Radio Step Registration Does Not Require A Card Application。显式槽、绑定和完成路由
 - 生产路径　SimRuntimeOperationStore::Begin
@@ -2290,7 +2290,7 @@
 
 ### `TargetPrimary.SharedWriteSetRejectsDifferentDomainButDisjointRoleAdvances`
 
-[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L687) · [`SimAssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/c0_assignment_service_test.cpp#L689) · [`SimAssignmentAggregate::AdmitRoleWriteSet`](../../role_assignment/assignment_aggregate.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary C0 操作 / Shared Write Set Rejects Different Domain But Disjoint Role Advances。显式槽、绑定和完成路由
 - 生产路径　SimAssignmentAggregate::AdmitRoleWriteSet
@@ -2301,7 +2301,7 @@
 
 ### `TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3356) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3363) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Error Keeps Previous Roles And Completes Original Failure。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2312,7 +2312,7 @@
 
 ### `TargetPrimaryB.BQueuedNormalEvidenceRemainsAttributableWhenTimeoutWins`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3001) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3008) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Queued Normal Evidence Remains Attributable When Timeout Wins。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -2323,7 +2323,7 @@
 
 ### `TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L735) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L740) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Success Commits Only After Matching Reply。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -2334,7 +2334,7 @@
 
 ### `TargetPrimaryB.BSynchronousRecoveryBeforeUnknownHandoffReturnsPreservesEvidence`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3039) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3046) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Synchronous Recovery Before Unknown Handoff Returns Preserves Evidence。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -2345,7 +2345,7 @@
 
 ### `TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3386) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3393) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / B Timeout At45000 Keeps Roles And Rejects Late Reply。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout → SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
@@ -2356,7 +2356,7 @@
 
 ### `TargetPrimaryB.BindingChangeAndUnknownEffectsPreserveIsolation`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3426) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3433) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Binding Change And Unknown Effects Preserve Isolation。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
@@ -2367,7 +2367,7 @@
 
 ### `TargetPrimaryB.C0ReentrantPrimaryNotificationCannotAdmitConflictingRequest`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3582) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3589) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C0 Reentrant Primary Notification Cannot Admit Conflicting Request。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2378,7 +2378,7 @@
 
 ### `TargetPrimaryB.C1BackgroundRetryUsesControlledAsyncScheduler`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4001) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4008) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Background Retry Uses Controlled Async Scheduler。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2389,7 +2389,7 @@
 
 ### `TargetPrimaryB.C1BindingChangeRestoresPrewrittenPrimaryParameters`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3614) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3621) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Binding Change Restores Prewritten Primary Parameters。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2400,7 +2400,7 @@
 
 ### `TargetPrimaryB.C1BindingRevocationAfterSlotPrewriteRestoresOriginalKeysWithoutCheck`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3883) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3890) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Binding Revocation After Slot Prewrite Restores Original Keys Without Check。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2411,7 +2411,7 @@
 
 ### `TargetPrimaryB.C1BuffersSynchronousUpdateErrorAndNotifySeparately`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1639) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1644) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Buffers Synchronous Update Error And Notify Separately。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -2422,7 +2422,7 @@
 
 ### `TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4444) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4451) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Check Failure Restores And Exhausts Five Retries。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2433,7 +2433,7 @@
 
 ### `TargetPrimaryB.C1CompletedPrewriteErrorKeepsLegacyReturnSemantics`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1951) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1956) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Completed Prewrite Error Keeps Legacy Return Semantics。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2444,7 +2444,7 @@
 
 ### `TargetPrimaryB.C1ConfirmedUnsentFirstCheckRestoresOriginalPrewrite`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3921) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3928) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Confirmed Unsent First Check Restores Original Prewrite。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2455,7 +2455,7 @@
 
 ### `TargetPrimaryB.C1DataReportUsesTheAlreadyAdmittedPublication`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1876) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1881) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Data Report Uses The Already Admitted Publication。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2466,7 +2466,7 @@
 
 ### `TargetPrimaryB.C1DestroyedOwnerRejectsQueuedRetryWithoutUaf`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4268) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4275) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Destroyed Owner Rejects Queued Retry Without Uaf。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2477,7 +2477,7 @@
 
 ### `TargetPrimaryB.C1FailedSnapshotReadNeverActsLikeConfirmedEmptyOldValue`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3809) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3816) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Failed Snapshot Read Never Acts Like Confirmed Empty Old Value。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2488,7 +2488,7 @@
 
 ### `TargetPrimaryB.C1FinalStoreFollowsOriginalPublicationOrder`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1784) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1789) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Final Store Follows Original Publication Order。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2499,7 +2499,7 @@
 
 ### `TargetPrimaryB.C1FinalUnknownDataRetainsOriginalStoreResponsibility`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1825) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1830) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Final Unknown Data Retains Original Store Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimPrimaryHostLifecycle::StopAcceptingAndDrain → SimAssignmentService::ReconcileTrackedParameter
@@ -2510,7 +2510,7 @@
 
 ### `TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1461) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1466) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Inline Replies Finish Without Accessing Retired Round。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -2521,7 +2521,7 @@
 
 ### `TargetPrimaryB.C1KnownUnappliedRestoreDoesNotProjectOldSlotOrRetry`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3777) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3784) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Known Unapplied Restore Does Not Project Old Slot Or Retry。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2532,7 +2532,7 @@
 
 ### `TargetPrimaryB.C1LateUpdateErrorDoesNotRewriteSentComplete`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1685) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1690) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Late Update Error Does Not Rewrite Sent Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -2543,7 +2543,7 @@
 
 ### `TargetPrimaryB.C1MissingNativeCapabilityDoesNotPrepareParameters`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1553) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1558) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Missing Native Capability Does Not Prepare Parameters。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2554,7 +2554,7 @@
 
 ### `TargetPrimaryB.C1RecoveryOfFirstRestoreKeyContinuesOriginalIccidBeforeReleasing`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3703) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3710) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Recovery Of First Restore Key Continues Original Iccid Before Releasing。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
@@ -2565,7 +2565,7 @@
 
 ### `TargetPrimaryB.C1RetainedUpdateAckCannotReplaceMissingMemberRecovery`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1745) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1750) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retained Update Ack Cannot Replace Missing Member Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -2576,7 +2576,7 @@
 
 ### `TargetPrimaryB.C1RetryDueAndStopRaceDrainsCallbackBeforeResultDecision`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4238) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4245) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Due And Stop Race Drains Callback Before Result Decision。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2587,7 +2587,7 @@
 
 ### `TargetPrimaryB.C1RetryFreezesFreshNativeRoutesOnlyForNewAttempt`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4088) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4095) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Freezes Fresh Native Routes Only For New Attempt。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2598,7 +2598,7 @@
 
 ### `TargetPrimaryB.C1RetrySchedulerRejectsDuplicateAndBindingChange`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4057) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4064) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Scheduler Rejects Duplicate And Binding Change。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2609,7 +2609,7 @@
 
 ### `TargetPrimaryB.C1RetrySchedulerStopCancelsAndOldEpochCannotRun`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4199) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4206) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Retry Scheduler Stop Cancels And Old Epoch Cannot Run。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2620,7 +2620,7 @@
 
 ### `TargetPrimaryB.C1RevokedBindingCannotAcceptSuccessfulCompleteAsBusinessSuccess`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1912) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1917) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Revoked Binding Cannot Accept Successful Complete As Business Success。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2631,7 +2631,7 @@
 
 ### `TargetPrimaryB.C1SchedulingTheOriginalRetryDoesNotHoldAssignmentCommitLock`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4142) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4149) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Scheduling The Original Retry Does Not Hold Assignment Commit Lock。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2642,7 +2642,7 @@
 
 ### `TargetPrimaryB.C1SharedWriteQualificationBlocksC0InDifferentDomainUntilRelease`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3541) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3548) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Shared Write Qualification Blocks C0 In Different Domain Until Release。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2653,7 +2653,7 @@
 
 ### `TargetPrimaryB.C1SnapshotDoesNotHoldAssignmentLockAndRechecksBinding`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3954) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3961) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Snapshot Does Not Hold Assignment Lock And Rechecks Binding。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2664,7 +2664,7 @@
 
 ### `TargetPrimaryB.C1StopAndQueuedRadioCallbacksRemainOwnerSerialized`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4366) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4373) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop And Queued Radio Callbacks Remain Owner Serialized。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2675,7 +2675,7 @@
 
 ### `TargetPrimaryB.C1StopDuringActiveRoundCancelsRetryAfterConfirmedComplete`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4334) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4341) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop During Active Round Cancels Retry After Confirmed Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2686,7 +2686,7 @@
 
 ### `TargetPrimaryB.C1StopReportsDrainFailureUntilActiveDeviceResultEnds`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4299) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4306) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop Reports Drain Failure Until Active Device Result Ends。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2697,7 +2697,7 @@
 
 ### `TargetPrimaryB.C1StopWithCheckInFlightDoesNotAuthorizeAnotherPhase`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2127) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2132) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Stop With Check In Flight Does Not Authorize Another Phase。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2708,7 +2708,7 @@
 
 ### `TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3482) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3489) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Three Phase Success Rejects Stale Session。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2719,7 +2719,7 @@
 
 ### `TargetPrimaryB.C1UncertainPrewriteRetainsOriginalPrefixAndRestoresItAfterProof`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3836) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3843) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Uncertain Prewrite Retains Original Prefix And Restores It After Proof。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
@@ -2730,7 +2730,7 @@
 
 ### `TargetPrimaryB.C1UncertainRollbackRetainsOriginalKeyAfterComplete`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3652) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3659) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Uncertain Rollback Retains Original Key After Complete。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
@@ -2741,7 +2741,7 @@
 
 ### `TargetPrimaryB.C1UnknownDoesNotScheduleRetry`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4411) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4418) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Unknown Does Not Schedule Retry。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
@@ -2752,7 +2752,7 @@
 
 ### `TargetPrimaryB.C1UpdateErrorAckAndNotifyHaveIndependentResponsibilities`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1580) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1585) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / C1 Update Error Ack And Notify Have Independent Responsibilities。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -2763,7 +2763,7 @@
 
 ### `TargetPrimaryB.ConflictingNativeMemberRoutesRejectBeforeStoreAndSubmit`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1982) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1987) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Conflicting Native Member Routes Reject Before Store And Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2774,7 +2774,7 @@
 
 ### `TargetPrimaryB.DeviceSuccessDoesNotRetireUncertainPrimaryParameter`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2647) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2654) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Device Success Does Not Retire Uncertain Primary Parameter。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter
@@ -2785,7 +2785,7 @@
 
 ### `TargetPrimaryB.HostLifecycleCancelsQueuedRetryAndOldEpochCannotRun`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1057) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1062) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Cancels Queued Retry And Old Epoch Cannot Run。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2796,7 +2796,7 @@
 
 ### `TargetPrimaryB.HostLifecycleCloseIntentRejectsStartBeforeOwnerSeal`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L858) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L863) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Close Intent Rejects Start Before Owner Seal。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::AcceptDeviceResult
@@ -2807,7 +2807,7 @@
 
 ### `TargetPrimaryB.HostLifecycleConcurrentStopCannotDrainBeforeSeals`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L925) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L930) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Concurrent Stop Cannot Drain Before Seals。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2818,7 +2818,7 @@
 
 ### `TargetPrimaryB.HostLifecycleConcurrentStopHasOneCleaner`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L958) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L963) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Concurrent Stop Has One Cleaner。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2829,7 +2829,7 @@
 
 ### `TargetPrimaryB.HostLifecycleDoesNotStopUnrelatedSharedRilConsumer`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1122) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1127) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Does Not Stop Unrelated Shared Ril Consumer。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2840,7 +2840,7 @@
 
 ### `TargetPrimaryB.HostLifecycleHandoffUnknownKeepsDeviceResponsibility`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1311) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1316) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Handoff Unknown Keeps Device Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2851,7 +2851,7 @@
 
 ### `TargetPrimaryB.HostLifecycleOldAndNewInstancesRemainIsolated`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1156) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1161) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Old And New Instances Remain Isolated。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2862,7 +2862,7 @@
 
 ### `TargetPrimaryB.HostLifecycleOldHandleRejectedAndAcceptedRequestCompletes`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L819) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L824) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Old Handle Rejected And Accepted Request Completes。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：SimAssignmentService::StartPrimarySwitch
@@ -2873,7 +2873,7 @@
 
 ### `TargetPrimaryB.HostLifecycleOwnerDispatchFailureIsNotDeviceDrain`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L992) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L997) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Owner Dispatch Failure Is Not Device Drain。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2884,7 +2884,7 @@
 
 ### `TargetPrimaryB.HostLifecyclePostedSealOutlivesCoordinator`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L896) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L901) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Posted Seal Outlives Coordinator。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2895,7 +2895,7 @@
 
 ### `TargetPrimaryB.HostLifecycleQuarantinedResultIsNotDrained`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1344) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1349) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Quarantined Result Is Not Drained。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2906,7 +2906,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopAndExternalResultRaceCompletesOnce`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1226) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1231) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop And External Result Race Completes Once。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -2917,7 +2917,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopAndLateEvidencePreserveOriginalCompletion`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1269) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1274) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop And Late Evidence Preserve Original Completion。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep → SimAssignmentService::AcceptLateRadioEvidence
@@ -2928,7 +2928,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopDuringC1CheckPreservesMemberResponsibility`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1193) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1198) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop During C1 Check Preserves Member Responsibility。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2939,7 +2939,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopOnEmptyHostIsIdempotent`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1028) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1033) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop On Empty Host Is Idempotent。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2950,7 +2950,7 @@
 
 ### `TargetPrimaryB.HostLifecycleStopRequestedFromOwnerCallbackDoesNotJoinSelf`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1089) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1094) · [`SimPrimaryHostLifecycle::StopAcceptingAndDrain`](../../infrastructure/assembly/primary_host_lifecycle.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Host Lifecycle Stop Requested From Owner Callback Does Not Join Self。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimPrimaryHostLifecycle::StopAcceptingAndDrain
@@ -2961,7 +2961,7 @@
 
 ### `TargetPrimaryB.PlatformHandoffDoesNotHoldAssignmentCommitLock`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2312) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2319) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Platform Handoff Does Not Hold Assignment Commit Lock。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2972,7 +2972,7 @@
 
 ### `TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1504) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1509) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Radio Protocols Use Native Members Instead Of Endpoint Count。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -2983,7 +2983,7 @@
 
 ### `TargetPrimaryB.RejectsWrongAssociationAndDoesNotAdvanceNewRequest`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4502) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L4509) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Rejects Wrong Association And Does Not Advance New Request。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptRadioStep
@@ -2994,7 +2994,7 @@
 
 ### `TargetPrimaryB.RemovedBindingDeniesSendEvenWhenNativeRoutesStayCurrent`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2050) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2055) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Removed Binding Denies Send Even When Native Routes Stay Current。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3005,7 +3005,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierBEndsBeforeResultIsDelivered`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2733) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2740) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier B Ends Before Result Is Delivered。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3016,7 +3016,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2852) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2859) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier B Timeout Quarantines Until Real Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -3027,7 +3027,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierC1AutomaticallyRetriesOnlyAfterEachPhaseEnded`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3181) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3188) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier C1 Automatically Retries Only After Each Phase Ended。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3038,7 +3038,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierC1UpdateNotifyCannotCompleteWithoutReuseEvidence`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3230) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3237) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier C1 Update Notify Cannot Complete Without Reuse Evidence。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3049,7 +3049,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierCheckingBlocksSendUntilInitialRecovery`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L777) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L782) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Checking Blocks Send Until Initial Recovery。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio
@@ -3060,7 +3060,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierConfirmedNotSentReturnsAvailable`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2557) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2564) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Confirmed Not Sent Returns Available。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3071,7 +3071,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierDoesNotScheduleRetryBeforeCompleteMembersEnd`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3269) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3276) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Does Not Schedule Retry Before Complete Members End。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3082,7 +3082,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierIsNotAcquiredForC0`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2532) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2539) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Is Not Acquired For C0。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3093,7 +3093,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierLateBResultRecoversOnlyWithCurrentStateProof`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2970) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2977) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Late B Result Recovers Only With Current State Proof。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -3104,7 +3104,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierRejectsDuplicateMemberSubmission`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2826) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2833) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Rejects Duplicate Member Submission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio
@@ -3115,7 +3115,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierRejectsWrongBindingWithoutReleasingLease`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2766) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2773) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Rejects Wrong Binding Without Releasing Lease。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3126,7 +3126,7 @@
 
 ### `TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3327) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3334) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Barrier Stop Separates Owner And Device Drain。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3137,7 +3137,7 @@
 
 ### `TargetPrimaryB.ResourceC1ConcurrentMemberCallbacksStayOwnerSerialized`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3143) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3150) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource C1 Concurrent Member Callbacks Stay Owner Serialized。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3148,7 +3148,7 @@
 
 ### `TargetPrimaryB.ResourceCallbackAfterOwnerDestructionCannotAccessDanglingSink`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3299) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3306) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Callback After Owner Destruction Cannot Access Dangling Sink。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3159,7 +3159,7 @@
 
 ### `TargetPrimaryB.ResourceHandoffAcceptedRequiresExpectedSerial`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1375) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1380) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Handoff Accepted Requires Expected Serial。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio
@@ -3170,7 +3170,7 @@
 
 ### `TargetPrimaryB.ResourceRejectsOldSerialOnCurrentTransportToken`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2797) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2804) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Rejects Old Serial On Current Transport Token。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3181,7 +3181,7 @@
 
 ### `TargetPrimaryB.ResourceRequiresDispatcherBeforeProductSubmit`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3117) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3124) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Requires Dispatcher Before Product Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3192,7 +3192,7 @@
 
 ### `TargetPrimaryB.ResourceRetainsOwnerDeliveryWhenDispatchIsStopped`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3085) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L3092) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Retains Owner Delivery When Dispatch Is Stopped。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3203,7 +3203,7 @@
 
 ### `TargetPrimaryB.ResourceStopSealsUnsubmittedMembersAndRetainsOriginalTransmission`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2486) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2493) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Stop Seals Unsubmitted Members And Retains Original Transmission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3214,7 +3214,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitConfirmedNotSentRejectsContradictoryCallback`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2398) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2405) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Confirmed Not Sent Rejects Contradictory Callback。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3225,7 +3225,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2355) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2362) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Duplicates Deduplicate And Conflicts Quarantine。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3236,7 +3236,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2427) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2434) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Member Cannot Duplicate Or Release Another In Submit。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3247,7 +3247,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitResponseBeforeReturnIsBufferedUntilHandoffClassified`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1431) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1436) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Response Before Return Is Buffered Until Handoff Classified。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimResourceRadioRuntime::AcceptDeviceResult
@@ -3258,7 +3258,7 @@
 
 ### `TargetPrimaryB.ResourceSubmitUnknownQuarantinesInsteadOfConfirmedCancel`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1401) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L1406) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Submit Unknown Quarantines Instead Of Confirmed Cancel。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -3269,7 +3269,7 @@
 
 ### `TargetPrimaryB.ResourceTimeoutDuringSubmitReleasesOnlyAfterConfirmedNotSent`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2883) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2890) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Timeout During Submit Releases Only After Confirmed Not Sent。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout → SimResourceRadioRuntime::AcceptDeviceResult
@@ -3280,7 +3280,7 @@
 
 ### `TargetPrimaryB.ResourceTimeoutDuringSubmitRetainsAcceptedOrUnknownHandoff`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2930) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2937) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Resource Timeout During Submit Retains Accepted Or Unknown Handoff。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -3291,7 +3291,7 @@
 
 ### `TargetPrimaryB.RevocationAfterPermissionKeepsFirstMemberAndDeniesRemainingMembers`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2089) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2094) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Revocation After Permission Keeps First Member And Denies Remaining Members。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3302,7 +3302,7 @@
 
 ### `TargetPrimaryB.RouteRevocationStopsUnsentMemberAndKeepsOriginalRound`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2009) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2014) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Route Revocation Stops Unsent Member And Keeps Original Round。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3313,7 +3313,7 @@
 
 ### `TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2159) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2164) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Stop During Topology Qualification Denies Final Permission。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3324,7 +3324,7 @@
 
 ### `TargetPrimaryB.SuccessfulDeviceEndAfterBindingRemovalCannotReportBusinessSuccess`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2694) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2701) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Successful Device End After Binding Removal Cannot Report Business Success。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch
@@ -3335,7 +3335,7 @@
 
 ### `TargetPrimaryB.TimeoutSealsPermissionBeforeBlockingInPlatformEnd`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2231) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2238) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Timeout Seals Permission Before Blocking In Platform End。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
@@ -3346,7 +3346,7 @@
 
 ### `TargetPrimaryB.UncertainPreferenceRetainsOriginalStoreReceiptWithoutRadioCommand`
 
-[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2590) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/role_assignment/primary/b_async_primary_test.cpp#L2597) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Primary B/C1 协议及设备资源 / Uncertain Preference Retains Original Store Receipt Without Radio Command。受控 Radio 能力、请求代次和同一请求的回执/时序
 - 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::ReconcileTrackedParameter

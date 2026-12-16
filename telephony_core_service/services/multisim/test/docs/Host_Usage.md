@@ -235,7 +235,7 @@ M2 的 `AF2Discovery.LiveBindingsFeedExistingC0AndStaleTargetCannotAdvance` 继�
 
 正式 Host C1 的关闭恢复可运行 `AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck`。
 先在 `SimResourceRadioRuntime::RecoverProtocolRound` 设置断点，核对首条 CHECK 的原票、协议会话和完整成员。随后在
-`SimAssignmentService::AcceptRadioProtocolRoundRecovery` 查看 Owner 对原预写的核对和 Completion。要复现原 Store 回执在
+`SimAssignmentService::ForwardRadioProtocolRoundRecovery` 查看 Owner 对原预写的核对和 Completion。要复现原 Store 回执在
 结束通知中的重入，运行 `AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion`。两个用例的整轮证据
 由受控 Host 适配器提供，RIL/HDI 的真实整轮证明仍通过产品门禁验证。
 
