@@ -1,0 +1,527 @@
+[
+  {
+    "label": "scope",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --target sim_test_target_host --filter 'TargetPrimary.C0AssignmentServiceAlreadyPrimary:TargetPrimary.C0DifferentDomainsRejectNestedSharedRoleWrite:TargetAdapterIntegration.C0UsesRealAssignmentStoreAdapter:TargetPrimaryB.StopDuringTopologyQualificationDeniesFinalPermission:TargetTopologyIntegration.T1NewDiscoveryExecutesOneProviderWriteAndAcceptsTARoles' --full-evidence --jobs 3 --output /tmp/ms-handover16/scope",
+    "report": "/tmp/ms-handover16/scope/sim-fvz7q897/result.json",
+    "report_sha256": "f2a2e032f3fa42d80c38a6b1291fca3e09b93a4dbade500aed2040dd13dd70d0",
+    "head": "34783e43b815a0ebc6b2931d6bc9d84240f32c45",
+    "started_utc": "2026-12-16T01:46:53.208469+00:00",
+    "finished_utc": "2026-12-16T01:46:55.505040+00:00",
+    "status": "PASS",
+    "cases_passed": 5,
+    "cases_by_target": {
+      "sim_test_target_host": 5
+    },
+    "stages": {
+      "host-build": "PASS",
+      "target-sim_test_target_host": "PASS"
+    }
+  },
+  {
+    "label": "legacy",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend legacy --ci --jobs 3 --output /tmp/ms-handover16/legacy",
+    "report": "/tmp/ms-handover16/legacy/sim-7jlf4duq/result.json",
+    "report_sha256": "51c2bd4adcb905f3427ed04d1dc9d960dd88b18a55d69157de3720e101be9e5d",
+    "head": "a81a2391a7e3108838416a2782476834841c1654",
+    "started_utc": "2026-12-16T02:02:37.835267+00:00",
+    "finished_utc": "2026-12-16T02:13:01.949034+00:00",
+    "status": "PASS",
+    "cases_passed": 187,
+    "cases_by_target": {
+      "sim_test_host": 63,
+      "sim_component_test": 1,
+      "sim_primary_slot_entry_test": 20,
+      "sim_g2a_query_test": 7,
+      "sim_upstream_query_test": 7,
+      "sim_primary_slot_real_test": 66,
+      "sim_bootstrap_characterization": 1,
+      "sim_test_replacement_legacy_host": 22
+    },
+    "stages": {
+      "host-build": "PASS",
+      "legacy-sim_test_host": "PASS",
+      "legacy-sim_test_host-execution": "PASS",
+      "legacy-sim_component_test": "PASS",
+      "legacy-sim_primary_slot_entry_test": "PASS",
+      "legacy-sim_g2a_query_test": "PASS",
+      "legacy-sim_g2a_query_test-execution": "PASS",
+      "legacy-sim_upstream_query_test": "PASS",
+      "legacy-sim_upstream_query_test-execution": "PASS",
+      "legacy-sim_primary_slot_real_test": "PASS",
+      "legacy-sim_primary_slot_real_test-execution": "PASS",
+      "legacy-show-number-execution": "PASS",
+      "legacy-ims-preference-execution": "PASS",
+      "legacy-account-metadata-execution": "PASS",
+      "legacy-voice-sms-execution": "PASS",
+      "legacy-data-execution": "PASS",
+      "legacy-sim_bootstrap_characterization": "PASS",
+      "legacy-sim_test_replacement_legacy_host": "PASS",
+      "capability-negative-controls": "PASS",
+      "profile-safety": "PASS",
+      "document-references": "PASS",
+      "integrity": "PASS",
+      "architecture": "PASS",
+      "technical": "PASS",
+      "device-static": "PASS",
+      "migration-equivalence": "PASS",
+      "mutation": "PASS"
+    },
+    "mutation": {
+      "status": "PASS",
+      "binary_before_sha256": "923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e",
+      "binary_after_sha256": "923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e",
+      "mutations": "DETECTED",
+      "production_sources_unchanged": true,
+      "normal_binary_restored": true
+    }
+  },
+  {
+    "label": "target",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --jobs 3 --output /tmp/ms-handover16/target",
+    "report": "/tmp/ms-handover16/target/sim-g0eyglmy/result.json",
+    "report_sha256": "2992111690099c2e19a1c02cb584e56af7e3a6da3b0e644912318050d1591cc2",
+    "head": "719e3c51dc7876e6d3f3a8390887f2d725172205",
+    "started_utc": "2026-12-16T01:55:13.623195+00:00",
+    "finished_utc": "2026-12-16T02:02:34.889925+00:00",
+    "status": "PASS",
+    "cases_passed": 354,
+    "cases_by_target": {
+      "sim_test_target_host": 317,
+      "sim_test_target_shared_host": 6,
+      "sim_test_replacement_target_host": 31
+    },
+    "stages": {
+      "host-build": "PASS",
+      "shared-binary-boundary": "PASS",
+      "shared-test-traceability": "PASS",
+      "replacement-binary-boundary": "PASS",
+      "target-sim_test_target_host": "PASS",
+      "target-show-number-execution": "PASS",
+      "target-ims-preference-execution": "PASS",
+      "target-account-metadata-execution": "PASS",
+      "target-voice-sms-execution": "PASS",
+      "target-data-execution": "PASS",
+      "target-sim_test_target_host-execution": "PASS",
+      "target-sim_test_target_host-topology-execution": "PASS",
+      "target-sim_test_target_host-primary-b-execution": "PASS",
+      "target-sim_test_target_shared_host": "PASS",
+      "target-sim_test_replacement_target_host": "PASS",
+      "document-references": "PASS",
+      "integrity": "PASS",
+      "architecture": "PASS",
+      "technical": "PASS"
+    }
+  },
+  {
+    "label": "shared",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --target sim_test_target_shared_host --full-evidence --jobs 3 --output /tmp/ms-handover16/shared",
+    "report": "/tmp/ms-handover16/shared/sim-gl9q4o4e/result.json",
+    "report_sha256": "dad397b57f626f946a3fd9c1d8248f91f632b71a3e0d87d2b184c3be4479c75d",
+    "head": "a81a2391a7e3108838416a2782476834841c1654",
+    "started_utc": "2026-12-16T02:02:35.014704+00:00",
+    "finished_utc": "2026-12-16T02:02:37.740866+00:00",
+    "status": "PASS",
+    "cases_passed": 6,
+    "cases_by_target": {
+      "sim_test_target_shared_host": 6
+    },
+    "stages": {
+      "host-build": "PASS",
+      "shared-binary-boundary": "PASS",
+      "target-sim_test_target_shared_host": "PASS"
+    }
+  },
+  {
+    "label": "both",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend both --compare-with-oracle --jobs 3 --output /tmp/ms-handover16/both",
+    "report": "/tmp/ms-handover16/both/sim-41ppuarb/result.json",
+    "report_sha256": "6070789dafcf37e12c0a6137efc01f6648803a4a44ca0e27d357207b515f3b18",
+    "head": "ee114e5eef4fd00e8f02b0abf1e8363e65871665",
+    "started_utc": "2026-12-16T01:28:43.540519+00:00",
+    "finished_utc": "2026-12-16T01:55:13.417729+00:00",
+    "status": "PASS",
+    "cases_passed": 535,
+    "cases_by_target": {
+      "sim_test_host": 63,
+      "sim_component_test": 1,
+      "sim_primary_slot_entry_test": 20,
+      "sim_g2a_query_test": 7,
+      "sim_upstream_query_test": 7,
+      "sim_primary_slot_real_test": 66,
+      "sim_bootstrap_characterization": 1,
+      "sim_test_replacement_legacy_host": 22,
+      "sim_test_target_host": 317,
+      "sim_test_replacement_target_host": 31
+    },
+    "stages": {
+      "host-build": "PASS",
+      "replacement-binary-boundary": "PASS",
+      "legacy-sim_test_host": "PASS",
+      "legacy-sim_test_host-execution": "PASS",
+      "legacy-sim_component_test": "PASS",
+      "legacy-sim_primary_slot_entry_test": "PASS",
+      "legacy-sim_g2a_query_test": "PASS",
+      "legacy-sim_g2a_query_test-execution": "PASS",
+      "legacy-sim_upstream_query_test": "PASS",
+      "legacy-sim_upstream_query_test-execution": "PASS",
+      "legacy-sim_primary_slot_real_test": "PASS",
+      "legacy-sim_primary_slot_real_test-execution": "PASS",
+      "legacy-show-number-execution": "PASS",
+      "legacy-ims-preference-execution": "PASS",
+      "legacy-account-metadata-execution": "PASS",
+      "legacy-voice-sms-execution": "PASS",
+      "legacy-data-execution": "PASS",
+      "legacy-sim_bootstrap_characterization": "PASS",
+      "legacy-sim_test_replacement_legacy_host": "PASS",
+      "target-sim_test_target_host": "PASS",
+      "target-show-number-execution": "PASS",
+      "target-ims-preference-execution": "PASS",
+      "target-account-metadata-execution": "PASS",
+      "target-voice-sms-execution": "PASS",
+      "target-data-execution": "PASS",
+      "target-sim_test_target_host-execution": "PASS",
+      "target-sim_test_target_host-topology-execution": "PASS",
+      "target-sim_test_target_host-primary-b-execution": "PASS",
+      "target-sim_test_replacement_target_host": "PASS",
+      "capability-negative-controls": "PASS",
+      "profile-safety": "PASS",
+      "document-references": "PASS",
+      "integrity": "PASS",
+      "architecture": "PASS",
+      "technical": "PASS",
+      "device-static": "PASS",
+      "migration-equivalence": "PASS",
+      "mutation": "PASS"
+    },
+    "differential_sha256": "7bcbc7422e1aed68ebacf2edcce03dd973d7eb408e482cd15a5462f1605f7b0a",
+    "differential": {
+      "legacy": "PASS",
+      "target": "PASS",
+      "oracle": "PASS",
+      "oracle_differences": [],
+      "legacy_target": "PASS",
+      "overall": "PASS",
+      "scenarios": [
+        "SIM-CMI-DATA-EMPTY-CACHE",
+        "SIM-CMI-DATA-EMPTY-SLOT",
+        "SIM-CMI-DEFAULT-ROLE-REPLACEMENT",
+        "SIM-CMI-ROLE-PROVIDER-RELOAD",
+        "SIM-CORE-PRIMARY-ABSENT-CARD",
+        "SIM-CORE-PRIMARY-BINDING-LOSS",
+        "SIM-CORE-PRIMARY-DEDICATED-RADIO",
+        "SIM-CORE-PRIMARY-IN-FLIGHT-DRAIN",
+        "SIM-CORE-PRIMARY-INACTIVE-CARD",
+        "SIM-CORE-PRIMARY-PARAMETER-ONLY",
+        "SIM-CORE-PRIMARY-PROTOCOL",
+        "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
+        "SIM-LEGACY-PHYSICAL-CARD-STATE",
+        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+        "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
+        "SIM024-CMI-IMS-REPLACEMENT",
+        "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
+        "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
+        "SIM026-LEGACY-DEFAULT-SMS-DUAL",
+        "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0"
+      ],
+      "differences": [],
+      "approved_differences": [
+        {
+          "scenario": "SIM-CMI-DATA-EMPTY-SLOT",
+          "decision": "CD-ROLE-02",
+          "legacy_only": [
+            {
+              "legacy_index": 7,
+              "envelope": "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:unasserted"
+            },
+            {
+              "legacy_index": 22,
+              "envelope": "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:unasserted"
+            }
+          ]
+        }
+      ]
+    },
+    "mutation": {
+      "status": "PASS",
+      "binary_before_sha256": "923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e",
+      "binary_after_sha256": "923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e",
+      "mutations": "DETECTED",
+      "production_sources_unchanged": true,
+      "normal_binary_restored": true
+    }
+  },
+  {
+    "label": "pairs",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend both --compare-with-oracle --full-evidence --jobs 3 --output /tmp/ms-handover16/pairs",
+    "report": "/tmp/ms-handover16/pairs/sim-siuk4_s7/result.json",
+    "report_sha256": "bba017acfc1f723b21f871fe79515c6bde3caae2ae1de6f3e90001e099785e75",
+    "head": "34783e43b815a0ebc6b2931d6bc9d84240f32c45",
+    "started_utc": "2026-12-16T01:46:55.678592+00:00",
+    "finished_utc": "2026-12-16T01:48:00.024712+00:00",
+    "status": "PASS",
+    "cases_passed": 52,
+    "cases_by_target": {
+      "sim_test_host": 1,
+      "sim_primary_slot_entry_test": 1,
+      "sim_primary_slot_real_test": 12,
+      "sim_test_replacement_legacy_host": 12,
+      "sim_test_target_host": 14,
+      "sim_test_replacement_target_host": 12
+    },
+    "stages": {
+      "host-build": "PASS",
+      "replacement-binary-boundary": "PASS",
+      "legacy-sim_test_host": "PASS",
+      "legacy-sim_primary_slot_entry_test": "PASS",
+      "legacy-sim_primary_slot_real_test": "PASS",
+      "legacy-sim_test_replacement_legacy_host": "PASS",
+      "target-sim_test_target_host": "PASS",
+      "target-sim_test_replacement_target_host": "PASS"
+    },
+    "differential_sha256": "7bcbc7422e1aed68ebacf2edcce03dd973d7eb408e482cd15a5462f1605f7b0a",
+    "differential": {
+      "legacy": "PASS",
+      "target": "PASS",
+      "oracle": "PASS",
+      "oracle_differences": [],
+      "legacy_target": "PASS",
+      "overall": "PASS",
+      "scenarios": [
+        "SIM-CMI-DATA-EMPTY-CACHE",
+        "SIM-CMI-DATA-EMPTY-SLOT",
+        "SIM-CMI-DEFAULT-ROLE-REPLACEMENT",
+        "SIM-CMI-ROLE-PROVIDER-RELOAD",
+        "SIM-CORE-PRIMARY-ABSENT-CARD",
+        "SIM-CORE-PRIMARY-BINDING-LOSS",
+        "SIM-CORE-PRIMARY-DEDICATED-RADIO",
+        "SIM-CORE-PRIMARY-IN-FLIGHT-DRAIN",
+        "SIM-CORE-PRIMARY-INACTIVE-CARD",
+        "SIM-CORE-PRIMARY-PARAMETER-ONLY",
+        "SIM-CORE-PRIMARY-PROTOCOL",
+        "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
+        "SIM-LEGACY-PHYSICAL-CARD-STATE",
+        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+        "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
+        "SIM024-CMI-IMS-REPLACEMENT",
+        "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
+        "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
+        "SIM026-LEGACY-DEFAULT-SMS-DUAL",
+        "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0"
+      ],
+      "differences": [],
+      "approved_differences": [
+        {
+          "scenario": "SIM-CMI-DATA-EMPTY-SLOT",
+          "decision": "CD-ROLE-02",
+          "legacy_only": [
+            {
+              "legacy_index": 7,
+              "envelope": "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:unasserted"
+            },
+            {
+              "legacy_index": 22,
+              "envelope": "broadcast:usual.event.SIM.DEFAULT_DATA_SUBSCRIPTION_CHANGED:defaultCellularDataSimIdChanged:unasserted"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "label": "asan-shared",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --target sim_test_target_shared_host sim_test_replacement_target_host --sanitizer asan --jobs 3 --output /tmp/ms-handover16/asan-shared",
+    "report": "/tmp/ms-handover16/asan-shared/sim-pic25n0a/result.json",
+    "report_sha256": "820aa0a2eae1aaf1d2e8d882c8b6fc6fa107c5ed5b1feb72da1987631817be60",
+    "head": "ee114e5eef4fd00e8f02b0abf1e8363e65871665",
+    "started_utc": "2026-12-16T01:29:19.855518+00:00",
+    "finished_utc": "2026-12-16T01:32:14.843100+00:00",
+    "status": "FAIL",
+    "cases_passed": 0,
+    "cases_by_target": {},
+    "stages": {
+      "host-build": "PASS",
+      "shared-binary-boundary": "PASS",
+      "replacement-binary-boundary": "PASS",
+      "target-sim_test_target_shared_host": "FAIL",
+      "target-sim_test_replacement_target_host": "FAIL",
+      "target-scenario-support": "BLOCKED"
+    }
+  },
+  {
+    "label": "asan-host",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --target sim_test_target_host --sanitizer asan --jobs 3 --output /tmp/ms-handover16/asan-host",
+    "report": "/tmp/ms-handover16/asan-host/sim-mnesf2a3/result.json",
+    "report_sha256": "8e7f6a61c6bf563cd4044cc4c93e2d14a09c6fa7333f2cfa65f149e13ce7d2d8",
+    "head": "ee114e5eef4fd00e8f02b0abf1e8363e65871665",
+    "started_utc": "2026-12-16T01:32:15.041695+00:00",
+    "finished_utc": "2026-12-16T01:41:08.795276+00:00",
+    "status": "FAIL",
+    "cases_passed": 0,
+    "cases_by_target": {},
+    "stages": {
+      "host-build": "PASS"
+    }
+  },
+  {
+    "label": "asan-shared-retry",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --target sim_test_target_shared_host sim_test_replacement_target_host --sanitizer asan --jobs 3 --output /tmp/ms-handover16/asan-shared-retry",
+    "report": "/tmp/ms-handover16/asan-shared-retry/sim-3lxrwg4p/result.json",
+    "report_sha256": "dd36bfff70299c1394d315a275bab01d4b3d964cffb2527bd9ba0a20ade50704",
+    "head": "f7a51439163a1b98f1fbb94a53078d109bd7a9c3",
+    "started_utc": "2026-12-16T01:37:05.612036+00:00",
+    "finished_utc": "2026-12-16T01:42:39.853733+00:00",
+    "status": "PASS",
+    "cases_passed": 37,
+    "cases_by_target": {
+      "sim_test_target_shared_host": 6,
+      "sim_test_replacement_target_host": 31
+    },
+    "stages": {
+      "host-build": "PASS",
+      "shared-binary-boundary": "PASS",
+      "replacement-binary-boundary": "PASS",
+      "target-sim_test_target_shared_host": "PASS",
+      "target-sim_test_replacement_target_host": "PASS"
+    }
+  },
+  {
+    "label": "asan-host-retry",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --target sim_test_target_host --sanitizer asan --jobs 3 --output /tmp/ms-handover16/asan-host-retry",
+    "report": "/tmp/ms-handover16/asan-host-retry/sim-eyf5pnd7/result.json",
+    "report_sha256": "68aa4738c38c97b0d9115b0b441674e3b8ccd0b541a11fc2cfe57eca5e8e1f21",
+    "head": "f3363ebe8599e5df5e567917b9974107a914b1a0",
+    "started_utc": "2026-12-16T01:42:40.027197+00:00",
+    "finished_utc": "2026-12-16T01:43:07.282935+00:00",
+    "status": "PASS",
+    "cases_passed": 317,
+    "cases_by_target": {
+      "sim_test_target_host": 317
+    },
+    "stages": {
+      "host-build": "PASS",
+      "target-sim_test_target_host": "PASS"
+    }
+  },
+  {
+    "label": "tsan-shared",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --target sim_test_target_shared_host sim_test_replacement_target_host --sanitizer tsan --jobs 3 --output /tmp/ms-handover16/tsan-shared",
+    "report": "/tmp/ms-handover16/tsan-shared/sim-4j_k5q1x/result.json",
+    "report_sha256": "15d9189216f27310088302ae8e8c674740ed4b786f35b6f3cc3e21fdcbaa75ec",
+    "head": "f3363ebe8599e5df5e567917b9974107a914b1a0",
+    "started_utc": "2026-12-16T01:41:09.255756+00:00",
+    "finished_utc": "2026-12-16T01:44:50.036027+00:00",
+    "status": "PASS",
+    "cases_passed": 37,
+    "cases_by_target": {
+      "sim_test_target_shared_host": 6,
+      "sim_test_replacement_target_host": 31
+    },
+    "stages": {
+      "host-build": "PASS",
+      "shared-binary-boundary": "PASS",
+      "replacement-binary-boundary": "PASS",
+      "target-sim_test_target_shared_host": "PASS",
+      "target-sim_test_replacement_target_host": "PASS"
+    }
+  },
+  {
+    "label": "tsan-host",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --target sim_test_target_host --sanitizer tsan --jobs 3 --output /tmp/ms-handover16/tsan-host",
+    "report": "/tmp/ms-handover16/tsan-host/sim-e0sl4zfx/result.json",
+    "report_sha256": "5f041208911041bdc4b483d82331dc40766a6b4e50ef3c6c900d40c061aa5218",
+    "head": "f3363ebe8599e5df5e567917b9974107a914b1a0",
+    "started_utc": "2026-12-16T01:44:50.187821+00:00",
+    "finished_utc": "2026-12-16T01:50:47.388440+00:00",
+    "status": "PASS",
+    "cases_passed": 317,
+    "cases_by_target": {
+      "sim_test_target_host": 317
+    },
+    "stages": {
+      "host-build": "PASS",
+      "target-sim_test_target_host": "PASS"
+    }
+  },
+  {
+    "label": "mutation",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py mutation --jobs 3 --output /tmp/ms-handover16/mutation",
+    "report": "/tmp/ms-handover16/mutation/sim-5j0zp988/result.json",
+    "report_sha256": "53fd107491fa6aa3c956d496a5b3a04e33ec817fd391b117e4bf2b46cffaaae1",
+    "head": "a81a2391a7e3108838416a2782476834841c1654",
+    "started_utc": "2026-12-16T02:13:02.046164+00:00",
+    "finished_utc": "2026-12-16T02:16:10.863036+00:00",
+    "status": "PASS",
+    "cases_passed": 0,
+    "cases_by_target": {},
+    "stages": {
+      "mutation": "PASS"
+    },
+    "mutation": {
+      "status": "PASS",
+      "binary_before_sha256": "923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e",
+      "binary_after_sha256": "923bbdd50228f370bb27c5868eac96985cedadc16610082ad2ebf7de3a65763e",
+      "mutations": "DETECTED",
+      "production_sources_unchanged": true,
+      "normal_binary_restored": true
+    }
+  },
+  {
+    "label": "architecture",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py architecture --jobs 3 --output /tmp/ms-handover16/architecture",
+    "report": "/tmp/ms-handover16/architecture/sim-dq3bd21y/result.json",
+    "report_sha256": "a29ea43d52386823170d36e3c39ebffda525ca9c440d7711455f5a7482f7b544",
+    "head": "f3363ebe8599e5df5e567917b9974107a914b1a0",
+    "started_utc": "2026-12-16T01:39:58.314843+00:00",
+    "finished_utc": "2026-12-16T01:49:14.734531+00:00",
+    "status": "PASS",
+    "cases_passed": 0,
+    "cases_by_target": {},
+    "stages": {
+      "architecture": "PASS"
+    }
+  },
+  {
+    "label": "integrity",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py integrity --jobs 3 --output /tmp/ms-handover16/integrity",
+    "report": "/tmp/ms-handover16/integrity/sim-foayrssz/result.json",
+    "report_sha256": "8b7deb18bc11e6053f91cb156e8b7391349a3d50c6a4537d7bbe37f991ef9041",
+    "head": "f3363ebe8599e5df5e567917b9974107a914b1a0",
+    "started_utc": "2026-12-16T01:39:21.210514+00:00",
+    "finished_utc": "2026-12-16T01:39:34.298830+00:00",
+    "status": "PASS",
+    "cases_passed": 0,
+    "cases_by_target": {},
+    "stages": {
+      "document-references": "PASS",
+      "integrity": "PASS"
+    }
+  },
+  {
+    "label": "technical",
+    "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py technical --jobs 3 --output /tmp/ms-handover16/technical",
+    "report": "/tmp/ms-handover16/technical/sim-3yewz2jh/result.json",
+    "report_sha256": "2a97231b341388ea1f5d137128900e0b65d65b5b1c0e7b1030b46f907699bf14",
+    "head": "f3363ebe8599e5df5e567917b9974107a914b1a0",
+    "started_utc": "2026-12-16T01:39:34.437305+00:00",
+    "finished_utc": "2026-12-16T01:39:58.192469+00:00",
+    "status": "PASS",
+    "cases_passed": 0,
+    "cases_by_target": {},
+    "stages": {
+      "document-references": "PASS",
+      "technical": "PASS"
+    }
+  }
+]

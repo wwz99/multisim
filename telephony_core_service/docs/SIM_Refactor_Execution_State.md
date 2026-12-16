@@ -95,6 +95,14 @@ Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legac
 | 后续任务 | P3.1、P5.2、P3.3、P3.5 任务卡写有 `multi_card_contract`；激活业务（T3）未完成 |
 | 产品开放项 | 实际产品的上限与组合、启动占用与能力上报的来源、激活并发策略 |
 
+<a id="code-maintainability-handover"></a>
+
+## 基础框架开发交接（2026-12-16）
+
+Linux Host 候选 `a81a2391a` 达到 **MULTISIM_CODE_MAINTAINABILITY_HANDOVER_READY**。生产装配与组件测试均显式选择 Primary 范围。任务反查覆盖 906 个函数定义，未改变任务准入、业务进度或 H07 人员指派状态。后续由业务迁移、开发反馈和测试结果推动局部优化。
+
+本轮重新执行 Legacy 187/187、Target 354/354 和 Both 535/535。26 对共同场景没有未批准差异。CD-02 和 CD-ROLE-02 保留各自的双端行为。下文历史报告中“Oracle 差异为空”仅指比较器的未批准差异列表。[交接报告](../services/multisim/test/docs/evidence/code_maintainability_handover_20261216/README.md) · [当前实现定位](SIM_Development_Guide.md#target-reverse)
+
 <a id="code-maintainability"></a>
 
 ## 代码可读性与基础机制简化（2026-12-15）
