@@ -339,7 +339,8 @@ struct TopologyDiscoveryTestFixture {
     RecordingRadioExecutionPort simRadio_;
     RecordingAssignmentOutputPort simOutput_;
     RecordingLegacyIntCompletionPort simCompletion_;
-    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch {5, 9}};
+    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_,
+        SimRuntimeEpoch {5, 9}, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches};
     TopologyDiscoveryTestFixture()
     {
         simTopology_.BindRolePlanner(simService_);
@@ -365,7 +366,8 @@ struct PrimaryTopologyTestFixture {
     RecordingRadioExecutionPort simRadio_;
     RecordingAssignmentOutputPort simOutput_;
     RecordingLegacyIntCompletionPort simCompletion_;
-    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch {5, 9}};
+    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_,
+        SimRuntimeEpoch {5, 9}, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches};
     uint64_t simDiscoveryGeneration_ {0};
     SimBindingRef seed(int slot, SimSubscriptionId subscription, const std::string &iccid, bool active = true)
     {

@@ -442,7 +442,8 @@ struct PrimaryServiceTestFixture {
     RecordingRadioExecutionPort simRadio_;
     RecordingAssignmentOutputPort simOutput_;
     RecordingLegacyIntCompletionPort simCompletion_;
-    SimAssignmentService simService_ {simCatalog_,simStore_,simRadio_,simOutput_,simTopology_,simCompletion_,SimRuntimeEpoch{6,2}};
+    SimAssignmentService simService_ {simCatalog_, simStore_, simRadio_, simOutput_, simTopology_, simCompletion_,
+        SimRuntimeEpoch {6, 2}, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches};
     SimBindingRef simTarget_;
     SimBindingRef Seed()
     {
@@ -537,8 +538,10 @@ struct RadioResourceTestFixture {
     const SimResourceKey simKey_ {"host-primary-radio:conservative-shared"};
     SimResourceBarrier simBarrier_ {{6,2}};
     SimResourceRadioRuntime simRadio_ {simBarrier_, simPlatform_, {simKey_}, SimResourceRadioRuntime::Mode::Execute};
-    std::shared_ptr<SimAssignmentService> simService_=std::make_shared<SimAssignmentService>(simCatalog_,simStore_,simRadio_,
-        simOutput_,simTopology_,simCompletion_,SimRuntimeEpoch{6,2});
+    std::shared_ptr<SimAssignmentService> simService_ = std::make_shared<SimAssignmentService>(
+        simCatalog_, simStore_, simRadio_, simOutput_,
+        simTopology_, simCompletion_, SimRuntimeEpoch {6, 2},
+        SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
     std::shared_ptr<FakeRetryScheduler> simSchedulerOwner_=std::make_shared<FakeRetryScheduler>();
     FakeRetryScheduler &simScheduler_=*simSchedulerOwner_;
     SimBindingRef simTarget_;
@@ -631,8 +634,10 @@ struct AsyncPrimaryTestFixture {
     RecordingRadioExecutionPort simRadio_;
     RecordingAssignmentOutputPort simOutput_;
     RecordingLegacyIntCompletionPort simCompletion_;
-    std::shared_ptr<SimAssignmentService> simService_ = std::make_shared<SimAssignmentService>(simCatalog_, simStore_, simRadio_,
-        simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch{6,2});
+    std::shared_ptr<SimAssignmentService> simService_ = std::make_shared<SimAssignmentService>(
+        simCatalog_, simStore_, simRadio_, simOutput_,
+        simTopology_, simCompletion_, SimRuntimeEpoch {6, 2},
+        SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
     std::shared_ptr<FakeRetryScheduler> simSchedulerOwner_=std::make_shared<FakeRetryScheduler>();
     FakeRetryScheduler &simScheduler_=*simSchedulerOwner_;
     SimBindingRef simTarget_;
@@ -2193,8 +2198,10 @@ TEST(TargetPrimaryB,StopDuringTopologyQualificationDeniesFinalPermission)
         RadioResourceTestFixture fixture;
         FakePausingPrimaryTopologyPort topology(fixture.simTopology_);
         auto entered = topology.simEntered_.get_future();
-        fixture.simService_ = std::make_shared<SimAssignmentService>(fixture.simCatalog_, fixture.simStore_, fixture.simRadio_,
-            fixture.simOutput_, topology, fixture.simCompletion_, SimRuntimeEpoch {6, 2});
+        fixture.simService_ = std::make_shared<SimAssignmentService>(
+            fixture.simCatalog_, fixture.simStore_, fixture.simRadio_, fixture.simOutput_,
+            topology, fixture.simCompletion_, SimRuntimeEpoch {6, 2},
+            SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
         fixture.simRadio_.BindResultSink(fixture.simService_);
         fixture.simService_->BindRetryScheduler(fixture.simSchedulerOwner_);
         auto start = std::async(std::launch::async, [&] { return fixture.Start(usesThreePhaseProtocol); });

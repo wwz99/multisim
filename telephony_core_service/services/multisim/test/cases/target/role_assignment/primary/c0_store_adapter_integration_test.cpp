@@ -108,7 +108,8 @@ struct PrimaryStoreAdapterTestFixture {
     RecordingAssignmentOutputPort simOutput_;
     StubPrimaryTopologyPort simTopology_;
     RecordingLegacyIntCompletionPort simCompletion_;
-    SimAssignmentService simService_ {Catalog(), simStore_, simRadio_, simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch {11, 2}};
+    SimAssignmentService simService_ {Catalog(), simStore_, simRadio_, simOutput_, simTopology_, simCompletion_,
+        SimRuntimeEpoch {11, 2}, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches};
 };
 void ExpectCommonSuccess(const PrimaryStoreAdapterTestFixture &f)
 {

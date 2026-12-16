@@ -204,7 +204,8 @@ struct PrimaryAssignmentTestFixture {
     StubPrimaryTopologyPort simTopology_;
     RecordingRadioExecutionPort simRadio_;
     RecordingLegacyIntCompletionPort simCompletion_ {simTimeline_};
-    SimAssignmentService simService_ {Catalog(), simStore_, simRadio_, simOutput_, simTopology_, simCompletion_, SimRuntimeEpoch {8, 3}};
+    SimAssignmentService simService_ {Catalog(), simStore_, simRadio_, simOutput_, simTopology_, simCompletion_,
+        SimRuntimeEpoch {8, 3}, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches};
 };
 } // namespace
 
@@ -474,7 +475,8 @@ TEST(TargetPrimary, C0DifferentDomainsRejectNestedSharedRoleWrite)
         {SimSlotId {1}, SimEndpointKind::Physical, 0, SimRadioDomainId {"c0-1"}, SimVisibilityClass::Ordinary, false}},
         {2, 2, 2, 2, 2});
     store.simHasRoleProvider_ = true;
-    SimAssignmentService service(catalog, store, radio, output, topology, completion, SimRuntimeEpoch {8, 3});
+    SimAssignmentService service(catalog, store, radio, output, topology, completion,
+        SimRuntimeEpoch {8, 3}, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
     const SimBindingRef otherAccount {{2}, {1}, 4};
     const auto setRole = [&](SimDefaultRole role) {
         service.SetDefaultRole({role, otherAccount.simSubscription_, otherAccount.simSlot_}, otherAccount,

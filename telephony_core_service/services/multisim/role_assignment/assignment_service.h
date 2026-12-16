@@ -112,12 +112,12 @@ public:
      * @param[in] topology Account-qualified target lookup.
      * @param[in] completion Legacy integer completion sink.
      * @param[in] epoch Runtime epoch isolating reloaded state.
-     * @param[in] primaryScope Compatibility/tracked scope selected for this graph.
+     * @param[in] primaryScope Selects the permitted Primary branches and write tracking for this graph.
      * @note Every reference must outlive the service; the scheduler may be weakly retained.
      */
     SimAssignmentService(const SimSlotCatalog &catalog, SimAssignmentStore &store, SimRadioExecutionPort &radio,
         SimAssignmentOutputPort &output, SimPrimaryTopologyPort &topology, SimLegacyIntCompletionPort &completion,
-        SimRuntimeEpoch epoch, SimPrimarySwitchScope primaryScope = SimPrimarySwitchScope::ExistingBranches);
+        SimRuntimeEpoch epoch, SimPrimarySwitchScope primaryScope);
     /**
      * @brief Sets the default account for Voice, SMS or Data, or clears Voice and SMS.
      *
