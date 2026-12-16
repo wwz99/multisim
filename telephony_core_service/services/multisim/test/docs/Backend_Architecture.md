@@ -42,7 +42,9 @@ Host 使用 [统一入口](../scripts/test.py)。已知 ELF 时按所属后端�
 - 设备切换命令数
 - 业务重试数
 
-缺失任一后端、没有共同场景、重复 Scenario、Oracle 不一致或外部业务字段不同，不能得到 PASS。内部对象地址、线程、内部请求序号和调度耗时不参与比较。
+缺失任一后端、没有共同场景、重复 Scenario、Oracle 不一致或契约外差异都会阻止 PASS。内部对象地址、线程、内部请求序号和调度耗时不参与比较。
+
+`differences` 为空只表示在[比较器](../scripts/compare_backends.py)规定的观测范围内没有未批准差异。Primary 槽为 0 时共同投影不比较主卡 ICCID。IMS 替换场景先分别核验 CD-02 的两组 `unbound` 值，再比较共同字段。`SIM-CMI-DATA-EMPTY-SLOT` 逐端核验 [CD-ROLE-02](Default_Role_Compatibility_Decision.md) 允许的广播内容和位置，记录在 `approved_differences`。只读这一列表会遗漏 IMS 差异。
 
 <a id="approved-compatibility"></a>
 
@@ -61,6 +63,8 @@ Host 使用 [统一入口](../scripts/test.py)。已知 ELF 时按所属后端�
 
 ## Target C0 真实调用链
 
+下图为组件测试显式选择 `ExistingBranches` 后的 `AlreadyPrimary` 成功路径。构造 `SimAssignmentService` 必须指定范围。生产装配有 Primary 等待端口时选 `TrackedHost`，否则选 `DirectPrimaryUpdateOnly`。两者的 C0 都经 `RunTrackedPrimaryParameters` 跟踪写入证据。
+
 ```text
 SimAssignmentService::StartPrimarySwitch
   -> SimRuntimeOperationStore::Begin / AdvanceStep
@@ -68,7 +72,8 @@ SimAssignmentService::StartPrimarySwitch
   -> SimPrimaryTopologyPort::ReadPrimaryTarget  (T 外部事实：绑定、激活、ICCID)
   -> SimRadioExecutionPort::ReadPrimaryRadioObservation  (R 外部事实：实际 Modem)
   -> PlanPrimarySwitch(AlreadyPrimary)
-  -> SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet / AcceptTransitionPhase
+  -> SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet
+  -> SimAssignmentService::ExecuteParameterOnlyPrimarySwitch
   -> SimAssignmentStore::WriteUserPrimaryPreference
   -> SimAssignmentStore::WritePrimaryParameters
   -> SimAssignmentAggregate::AcceptPrimaryParameterProjection
@@ -76,11 +81,11 @@ SimAssignmentService::StartPrimarySwitch
   -> SimAssignmentStore::WriteDefaultData
   -> SimAssignmentAggregate::AcceptDataParameterProjection
   -> SimAssignmentOutputPort::PublishDefaultDataChanged
-  -> SimRuntimeOperationStore::MarkTerminal
+  -> SimRuntimeOperationStore::TryMarkTerminal
   -> SimLegacyIntCompletionPort::CompleteLegacyInt
 ```
 
-C0 只在 Radio 观察明确给出 Modem 0、目标槽映射也明确指向 Modem 0 时选择 `AlreadyPrimary`；缺失/未知 Radio 观察不被默认成 M0，也不发送 `SwitchPrimaryRadio`。非 C0 的三阶段、专用 RIL、厂商换路、重试和激活方法仍显式拒绝，未实现假成功。
+`PlanPreparedPrimarySwitch` 拒绝厂商换路。手动且支持专用 RIL 时，计划优先选择专用路径。其余请求在 Radio 明确观察到目标槽位于 Modem 0 且通过普通切换检查后才走 C0。缺失或未知的观察会被拒绝。`DirectPrimaryUpdateOnly` 要求 Store 支持跟踪证据，拒绝专用和三阶段路径。其他范围仍须满足各自的路由和执行条件。
 
 ## 真实逻辑与 Host 替身边界
 
@@ -165,7 +170,7 @@ Target C0 增加 `SimAssignmentStoreAdapter` 的真实实现并独立链接 `ass
 - `WriteDefaultData` → `persist.telephony.MainCellularDataSlotId`
 - `ReadPrimaryParameters` / `RestorePrimaryIfLegacyValid` → 原快照读取与 Legacy 有效槽规则
 
-`WriteDefaultRole` 仍明确返回未确认失败，因为 C0 不使用 SIM 账户数据库；不建立第二套角色数据库，也不绕过 A 调用 Legacy Controller。Host 平台端口只模拟系统参数 API；真实 Provider/SA/IPC 未接入。
+C0 的 Data 走 `WriteDefaultData`。独立的 Voice/SMS 写入由 `WriteDefaultRole` 调用 Provider 端口的 `UpdateDefaultCard`。缺端口或误传 Data 时返回 `NotWritten`。Host 使用受控端口，真实 Provider、SA 和 IPC 仍需产品验证。
 
 `callFinished=false` 的语义不是成功码 0：SimAssignmentService 不交付 Completion，不提交对应业务投影，并将原请求置为 `NeedsReconciliation`；已发生的平台效果由 Host 端口记录，但聚合保留该请求的进行中/未决状态。`callFinished=true` 的非零参数结果在 C0 按 Legacy 的 void/忽略结果语义保留为外部参数事实，不覆盖原 API 成功；主卡/Data 的内存角色和通知仍按原顺序推进。重复完成由 SimRuntimeOperationStore 拒绝旧 Step/重复/终态请求。
 
