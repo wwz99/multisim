@@ -159,7 +159,7 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    停下它的 blocks 所写分支。不得自行扩大 permitted_scope、修改 depends_on 或填写裁决结论。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
-   target_existing_files 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
+   target_existing_files、target_reverse 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
    的来源、SHA、复现条件及待裁决事项。已批准行为按对应契约处理。
 4. 新增或修改 Target C++ 或相关 C++ 测试前，必须读取并执行
    telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md 第 2.2 节及第 10 章的 AI 注释规则。

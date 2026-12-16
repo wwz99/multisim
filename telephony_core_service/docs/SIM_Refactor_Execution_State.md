@@ -253,7 +253,7 @@ Linux 结果与原生产品、CellularData 消费者和生产写权的验证分�
 关系的 SIM 业务的前置条件。外部仓库按[部件开发约束](../AGENTS.md)只读取证，原生产品
 验证和生产写权门禁继续适用。
 
-**CD-ROLE-02 待裁决。** 省略空槽订阅广播可能使真实 CellularData Handler 遗漏数据许可及
+**CD-ROLE-02 的外部影响待裁决（LD-05）。** SIM 内部只对有效账户广播的裁决保持生效。 省略空槽订阅广播可能使真实 CellularData Handler 遗漏数据许可及
 APN 建连或清理评估。它通过 Core CommonEvent 回调重读默认槽，现有账户回调只刷新客户端
 缓存。既有 SIM 验收仅覆盖已登记的 Host 范围，外部兼容性仍待产品证据和独立业务裁决。
 [业务裁决](../services/multisim/test/docs/Default_Role_Compatibility_Decision.md) ·

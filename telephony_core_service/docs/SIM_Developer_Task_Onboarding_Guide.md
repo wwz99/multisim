@@ -56,7 +56,7 @@
 | 任务及业务归属 | `title`、`package`、`owner`、`target_directory` |
 | 状态和先后关系 | `status`、可用的 `stage_status` / `claim_notes`、`depends_on`、`successors` 和 `parallel_candidates`。部分任务有 `admission`，写明 T3 已开放或 Host 尚未实现的范围 |
 | 旧行为和缺口 | 顶层 `behavior_facts[SIM 编号]` 的 `confirmed_behavior`、`legacy_current_definitions`、`open_items` 和 `decisions`，顶层 `decision_register` |
-| 从哪里读代码、哪里能改 | `legacy_source`、`legacy_entry`、`target_existing_files`、`permitted_scope`，配合顶层 `shared_file_ownership` 和任务 `forbidden` |
+| 从哪里读代码、哪里能改 | `legacy_source`、`legacy_entry`、`target_existing_files`、`permitted_scope`，按 [Target 反查说明](SIM_Development_Guide.md#target-reverse) 定位实现，再查顶层 `shared_file_ownership` 和任务 `forbidden` |
 | 验收什么、证据在哪里 | `behavior_contracts`、`acceptance_assertions`、`existing_tests`、`existing_both`、`test_status`、可用的 `test_observations` 和 `product_gate` |
 | 怎么验证 | `commands` 是命令入口。存在 `proposal_commands` 或 `t2_proposals` 时，按其条件等用例实现并注册后执行。空命令或空场景清单需要核查缺口。 |
 | 交给 AI 什么 | `prompts` 和 `prompt_index` 是兼容字段。提交总览中的统一提示词，由 AI 读取结构化字段和证据。 |
