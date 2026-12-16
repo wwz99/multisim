@@ -26029,6 +26029,24 @@
       ],
       "status": "FILE_LINKED"
     },
+    "services/multisim/account/legacy_entry.h": {
+      "gn": [
+        {
+          "target": "topology_contracts",
+          "line": 516
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [],
+      "linked_tasks": [
+        "P1.1-T01"
+      ],
+      "candidate_packages": [
+        "P1.1"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
+    },
     "services/multisim/account/number/set_show_number_use_case.cpp": {
       "gn": [
         {
@@ -27028,6 +27046,24 @@
       ],
       "status": "FILE_LINKED"
     },
+    "services/multisim/card/runtime/card_runtime.h": {
+      "gn": [
+        {
+          "target": "runtime_core",
+          "line": 370
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [],
+      "linked_tasks": [
+        "P2.7-T01"
+      ],
+      "candidate_packages": [
+        "P2.7"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
+    },
     "services/multisim/card/runtime/msisdn_runtime.cpp": {
       "gn": [
         {
@@ -27899,6 +27935,24 @@
         }
       ],
       "status": "SYMBOL_REVERSE_AUDIT_REQUIRED"
+    },
+    "services/multisim/infrastructure/assembly/exports/sim_service_module.h": {
+      "gn": [
+        {
+          "target": "repository_exports",
+          "line": 270
+        }
+      ],
+      "owner": "Infrastructure",
+      "linked_SIM": [],
+      "linked_tasks": [
+        "P6.2-T01"
+      ],
+      "candidate_packages": [
+        "P6.2"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     },
     "services/multisim/infrastructure/assembly/manager_publication.h": {
       "gn": [
@@ -31888,6 +31942,6 @@
     "implementation_audit": "2026-12-13 按 89f463198 核对 Host 实现与任务登记，范围限其 tasks 列表",
     "batch_1_audit": "2026-12-02 首批取证记录。其中 prior_inferred 等数字是当时快照，当前数字见 SIM_Claimable_Tasks.md",
     "run_status": "PARTIAL_EVIDENCE 表示 Host 证据只覆盖部分任务，产品证据没有执行",
-    "target_reverse": "以 ee114e5eef4fd00e8f02b0abf1e8363e65871665 的五组源码为准。收录全部 cpp 和含函数体的头文件，line 指函数名或 BUILD.gn 的 sources 行。linked_tasks 反查 target_existing_files，linked_SIM 反查 target_source。路径仅供阅读，不能推断编译接入、业务完成或编辑权限。"
+    "target_reverse": "以 ee114e5eef4fd00e8f02b0abf1e8363e65871665 的五组源码为准。收录全部 cpp、含函数体的头文件及任务直接引用的声明头文件，line 指函数名或 BUILD.gn 的 sources 行。linked_tasks 反查 target_existing_files，linked_SIM 反查 target_source。路径仅供阅读，不能推断编译接入、业务完成或编辑权限。"
   }
 }
