@@ -23,7 +23,7 @@
       "target": "sim_primary_slot_real_test",
       "file": "services/sim/src/sim_utils.cpp",
       "original": "        hs = std::u16string(cs.get(), 0, outlen);\n",
-      "variant": "        hs = std::u16string(cs.get(), outlen);\n",
+      "variant": "        hs = std::u16string(cs.get(), outlen);\n        hs.erase(std::remove(hs.begin(), hs.end(), u'\\0'), hs.end());\n",
       "case": "LegacyCodecCompatibility.NameDecode",
       "expected_failure": "BEHAVIOR_MISMATCH row=field-80-embedded-nul ",
       "guards": [
@@ -147,9 +147,9 @@
       "risk": "A card report that was on its way is accepted after Stop.",
       "backend": "legacy",
       "target": "sim_primary_slot_real_test",
-      "file": "services/sim/src/sim_state_handle.cpp",
-      "original": "    if(!StopEvents())return false;UnInit();",
-      "variant": "    UnInit();",
+      "file": "utils/common/src/tel_event_queue.cpp",
+      "original": "    if(closed_.load() || lifecycle_->Sealed()) return false;\n",
+      "variant": "",
       "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
       "expected_failure": "LATE_REPORT_AFTER_STOP",
       "guards": [

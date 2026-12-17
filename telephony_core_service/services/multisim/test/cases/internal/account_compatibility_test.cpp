@@ -390,6 +390,19 @@ public:
      */
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> HoldReceiver(int slot) { return simReceivers_[slot].lock(); }
 
+    /**
+     * @brief Sends one card report to a receiver that may belong to a stopped manager.
+     * @param[in] receiver Receiver returned by HoldReceiver().
+     * @return True when the receiver accepted the report for processing.
+     */
+    static bool SendLateReport(const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &receiver)
+    {
+        const auto handler = std::dynamic_pointer_cast<TelEventHandler>(receiver);
+        const bool accepted = handler && handler->SendEvent(RADIO_SIM_STATE_CHANGE);
+        EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+        return accepted;
+    }
+
     /** @brief Gives callback tests the original manager; the driver keeps ownership. */
     SimManager &Manager() { return *simRig_.simManager_; }
 
@@ -460,17 +473,22 @@ public:
                 return "died";
             default:
                 simLateReceiver_ = simAccounts_.HoldReceiver(SimGuard::OBSERVED_SLOT);
-                return simAccounts_.Manager().Stop() ? "stopped" : "stop-failed";
+                simStopped_ = simAccounts_.Manager().Stop();
+                return simStopped_ ? "stopped" : "stop-failed";
         }
     }
 
     void ChangeAccounts()
     {
+        if (simStopped_) {
+            // The receiver is still alive, so it has to refuse a report that was already on its way.
+            ASSERT_NE(simLateReceiver_, nullptr);
+            EXPECT_FALSE(LegacyAccountTestDriver::SendLateReport(simLateReceiver_)) << "LATE_REPORT_AFTER_STOP";
+            return;
+        }
         simInserted_ = !simInserted_;
-        const bool delivered = simAccounts_.Apply({"change", simInserted_ ? SimGuard::LifecycleAction::Insert :
-            SimGuard::LifecycleAction::Remove, SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard, {}});
-        // After Stop the live receiver itself has to refuse a report that was already on its way.
-        EXPECT_EQ(delivered, simLateReceiver_ == nullptr) << "LATE_REPORT_AFTER_STOP";
+        EXPECT_TRUE(simAccounts_.Apply({"change", simInserted_ ? SimGuard::LifecycleAction::Insert :
+            SimGuard::LifecycleAction::Remove, SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard, {}}));
     }
 
     unsigned CallCount(int index) const { return simCallbacks_.at(index)->simCalls_; }
@@ -494,7 +512,8 @@ private:
         std::make_shared<FakeAccountCallback>()};
     LegacyAccountTestDriver simAccounts_;
     bool simInserted_ {false};
-    /** Set by Stop; keeps the card report receiver alive for one late report. */
+    bool simStopped_ {false};
+    /** Keeps the card report receiver alive for one late report. */
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> simLateReceiver_;
 };
 
