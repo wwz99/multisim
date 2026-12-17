@@ -43,9 +43,6 @@ TEST(RecordedCodecCompatibility, NameDecode)
 {
     SimGuard::ExerciseNameDecodeCompatibility(SimGuard::BehaviorSide::Target,
         [](const SimGuard::NameDecodeInput &input) -> std::string {
-            if (input.simEncoding_ == SimGuard::NameEncoding::Cphs) {
-                return DecodeCphsName(input.simData_);
-            }
             if (input.simEncoding_ == SimGuard::NameEncoding::Packed7Bit) {
                 return Gsm7bitDecode(BytesOf(input.simData_), input.simData_.size(),
                     static_cast<uint8_t>(input.simParameter_));

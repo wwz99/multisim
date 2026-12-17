@@ -17,6 +17,20 @@
       ]
     },
     {
+      "id": "BV-CPHS-FF-SKIPPED",
+      "risk": "A CPHS name continues after its 0xFF terminator.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_utils.cpp",
+      "original": "        if (gsmVal == BYTE_VALUE) {\n            break;\n",
+      "variant": "        if (gsmVal == BYTE_VALUE) {\n            continue;\n",
+      "case": "LegacyCodecCompatibility.CphsNameDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=cphs-stops-at-ff ",
+      "guards": [
+        "CPHS terminator"
+      ]
+    },
+    {
       "id": "BV-NAME-NUL-KEPT",
       "risk": "A UCS name is decoded beyond its first U+0000.",
       "backend": "legacy",
@@ -151,7 +165,7 @@
       "original": "    if(closed_.load() || lifecycle_->Sealed()) return false;\n",
       "variant": "",
       "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
-      "expected_failure": "LATE_REPORT_AFTER_STOP",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stopped/late-report ",
       "guards": [
         "late report after Stop"
       ]

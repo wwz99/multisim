@@ -152,6 +152,9 @@ class EvidenceRegisterTest(unittest.TestCase):
         next(row for row in self.scenarios if row['id'] == SCENARIO)['legacy']['test'] = 'Absent.Case'
         self.assertIn('legacy case Absent.Case does not exist', self.found())
         self.setUp()
+        next(row for row in self.scenarios if row['id'] == SCENARIO).pop('observation')
+        self.assertIn('does not record behavior rows', self.found())
+        self.setUp()
         self.row(SCENARIO)['scenario_id'] = 'SIM-ABSENT'
         self.assertIn('scenario SIM-ABSENT is not registered', self.found())
 
@@ -213,10 +216,54 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.scenarios = [row for row in self.scenarios if row['id'] != MISSING_SCENARIO]
         self.assertIn('SIM-014.NUMBER-BCD-DECODE: a registered behavior was removed', self.found())
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
-        plan['retired_behaviors'] = {'SIM-014.NUMBER-BCD-DECODE': 'approved by the architecture review'}
+        for reason in ('approved by the architecture review', 'CD-05'):
+            plan['retired_behaviors'] = {'SIM-014.NUMBER-BCD-DECODE': reason}
+            self.assertIn('a registered behavior was removed', self.found())
+        plan['retired_behaviors'] = {'SIM-014.NUMBER-BCD-DECODE': 'CD-04'}
         self.assertEqual(self.found(), '')
         plan['baseline_commit'] = 'f' * 40
         self.assertIn('baseline_commit is fixed', self.found())
+
+    def test_delivered_claim_cannot_become_weaker(self):
+        for change, text in (({'verification_mode': 'DECISION_PENDING'}, 'verification_mode changed'),
+                             ({'scenario_id': SCENARIO}, 'scenario_id changed'),
+                             ({'target_trigger': ['services/multisim/absent/*']}, 'a target_trigger was removed'),
+                             ({'mutations': []}, 'the registered BV-NUMBER-FF-EMPTY was dropped')):
+            self.setUp()
+            self.row(MISSING_SCENARIO).update(change)
+            self.assertIn('SIM-014.NUMBER-BCD-DECODE: ' + text, self.found())
+        self.setUp()
+        self.data['tasks']['P1.2-T01']['sim_ids'] = []
+        self.assertIn('P1.2-T01: sim_ids lost', self.found())
+        self.setUp()
+        self.row(MISSING_SCENARIO).update(evidence_status='NOT_RUN', evidence_commit=None, target_trigger=[])
+        self.assertIn('needs a target_trigger', self.found())
+        self.setUp()
+        self.data['tasks']['P2.4-T01']['stage_status'] = {'T3': 'PARTIAL_ALL_IMPLEMENTED'}
+        self.assertIn('T3 reports a partial implementation, but no registered behavior passed', self.found())
+
+    def test_decision_must_concern_the_task(self):
+        row = self.row(MISSING_SCENARIO)
+        row.update(verification_mode='DECISION_PENDING', evidence_status='NOT_RUN', evidence_commit=None,
+                   open_decision='LD-01')
+        self.assertIn('open_decision LD-01 does not concern P2.4-T01', self.found())
+        row.update(verification_mode='APPROVED_DIFFERENCE', open_decision=None, approved_decision='CD-03')
+        self.assertIn('decision CD-03 is not a contract of P2.4-T01', self.found())
+
+    def test_separate_slice_can_be_delivered_alone(self):
+        """A CPHS source ends only the CPHS exemption, so the open slice of the task can be delivered."""
+        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
+                patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
+            path = Path(directory) / 'services/multisim/card/records/codec/cphs_codec.cpp'
+            path.parent.mkdir(parents=True)
+            path.write_text('std::string DecodeCphsName(const std::string &hex)\n{\n    return hex;\n}\n')
+            evidence.target_sources.cache_clear()
+            try:
+                found = {row['behavior_id'] for row in evidence.rows_of(self.data)
+                         if evidence.triggered(row, self.data)}
+            finally:
+                evidence.target_sources.cache_clear()
+        self.assertEqual(found, {'SIM-014.CPHS-NAME-DECODE'})
 
     def test_variant_must_belong_to_the_scenario_and_be_detected(self):
         self.row(MISSING_SCENARIO)['mutations'] = ['BV-NAME-STORED-ONLY']
@@ -237,7 +284,9 @@ class EvidenceRegisterTest(unittest.TestCase):
                     properties['behavior_trace'] = json.dumps({**trace, **change})
             value['differential'] = compare_reports(*(value['backend_reports'][side] for side in
                                                       ('legacy', 'target')), [SCENARIO])
-            self.assertEqual(evidence.verdict(scenario(SCENARIO), value)['verdict'], 'NOT_RUN')
+            for observation in ('behavior_trace', None):
+                self.assertEqual(evidence.verdict({**scenario(SCENARIO), 'observation': observation},
+                                                  value)['verdict'], 'NOT_RUN')
 
     def test_call_is_not_a_definition(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)):
@@ -394,6 +443,9 @@ class BehaviorDiagnosisTest(unittest.TestCase):
                          ['LEGACY_BASELINE_CHANGED', 'TARGET_NOT_IMPLEMENTED'])
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a'), failed=['target']))[0],
                          ['TEST_ENGINEERING_ERROR'])
+        silent = report(MISSING_SCENARIO, rows('a'))
+        silent['cases'][0]['details']['properties'] = {}
+        self.assertEqual(self.kinds(silent, MISSING_SCENARIO)[0], ['EVIDENCE_MISSING', 'TARGET_NOT_IMPLEMENTED'])
         absent = scenario(SCENARIO)
         absent['legacy']['test'] = 'Absent.Case'
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a')), registered=absent)[0], ['ENTRY_INVALID'])

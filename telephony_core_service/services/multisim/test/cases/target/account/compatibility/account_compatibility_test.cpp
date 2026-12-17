@@ -34,9 +34,9 @@ namespace OHOS::Telephony::MultiSim::Test {
 TEST(TargetAccountCompatibility, ConfirmedNameWriteReachesEveryView)
 {
     AccountTestDriver<> driver;
-    ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::kNeighborCard));
-    ASSERT_TRUE(driver.InsertCard(SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard));
-    SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Target, driver, SimGuard::kDenseMetadata,
+    ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::g_simNeighborCard));
+    ASSERT_TRUE(driver.InsertCard(SimGuard::OBSERVED_SLOT, SimGuard::g_simFirstCard));
+    SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Target, driver, SimGuard::g_simDenseMetadata,
         SimGuard::BehaviorStatus::Defined, SimGuard::DENSE_METADATA_INPUTS);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

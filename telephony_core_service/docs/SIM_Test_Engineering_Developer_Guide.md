@@ -991,7 +991,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
    ```
 
    终端显示 `behavior-replay: PASS` 表示差异被抓到，并给出报告目录。其中 `behavior-replay.log` 逐项写 `DETECTED`，`behavior-replay/result.json` 有完整差异。第一处是 `ff-padded-record`，Legacy 为 `0816802858353910`，Target 为空。
-5. **接入 Target。** 当前 main 没有号码解码的 Target 实现，所以双端运行返回 `BLOCKED`，类型是 `TARGET_NOT_IMPLEMENTED`。实现放在 `card/records/codec/`，再新增 `cases/target/` 下的测试。它调用同一个共享场景，只把真实 Target 函数作为参数传入，写法参照 `cases/historical/codec_compatibility_binding_test.cpp`。
+5. **接入 Target。** 先用 `task_board.py --task P2.4-T01` 确认号码解码的 T3 已开放。目前只开放了 CPHS 七位解码，它有单独的场景 `SIM-CODEC-CPHS-NAME-DECODE`，做法与本例相同。当前 main 没有号码解码的 Target 实现，所以双端运行返回 `BLOCKED`，类型是 `TARGET_NOT_IMPLEMENTED`。实现放在 `card/records/codec/`，再新增 `cases/target/` 下的测试。它调用同一个共享场景，只把真实 Target 函数作为参数传入，写法参照 `cases/historical/codec_compatibility_binding_test.cpp`。
 6. **打开双端比较。** 把能力表中 `SIM-CODEC-NUMBER-BCD-DECODE` 的 Target 用例填上，`host` 和 `differential` 改为 `SUPPORTED`，删除 `implementation`。新增源码后，即使忘了这一步，检查器也会报错。
 7. **找到新差异时。** 把输入加进共享场景的固定表，期望值取 Legacy 的实际输出。
 
@@ -999,7 +999,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 
 拔卡后只检查 Binding 已清空是不够的。历史上的一份实现清掉了 Binding，但按账户、按槽位和激活列表仍能查到旧卡。
 
-1. **固定步骤。** `cases/shared/account_compatibility_scenario.h` 的 `kAccountLifecycle` 依次插入两张卡、重载、拔卡、再重载、同槽换另一张卡、换回第一张卡。每一步都记录按账户查槽位、按槽位查账户、查询结果、激活列表、邻槽和数据库行。
+1. **固定步骤。** `cases/shared/account_compatibility_scenario.h` 的 `g_simAccountLifecycle` 依次插入两张卡、重载、拔卡、再重载、同槽换另一张卡、换回第一张卡。每一步都记录按账户查槽位、按槽位查账户、查询结果、激活列表、邻槽和数据库行。
 2. **走真实入口。** `cases/internal/account_compatibility_test.cpp` 用 RIL 事件驱动真实的 `MultiSimMonitor` 和 `MultiSimController`。只有数据库是内存表，读写都落在同一份行上，所以“库已更新、缓存没更新”看得出来。
 3. **运行 Legacy 基线。**
 
@@ -1080,7 +1080,9 @@ python3 -B "$TEST/scripts/test.py" mutation --filter BV-NAME-STORED-ONLY --out "
 
 检查器能确认入口、场景、执行结果、提交和裁决是否对得上。它不能判断行为列得全不全、断言够不够，这两点由 `human_review` 指出并由独立审查人负责。它也无法识别手工伪造的报告，审查人应在同一提交上抽查重跑。
 
-机制建立前已有的任务列在 `legacy_evidence_review.compatibility_evidence_migration`。这份清单只减不增，任务状态一有推进就必须先补证据。已交付的行为不能直接删除，确需取消时在 `retired_behaviors` 写明批准依据。
+机制建立前已有的任务列在 `legacy_evidence_review.compatibility_evidence_migration`。这份清单只减不增，任务状态一有推进就必须先补证据。已交付的行为不能直接删除，也不能改弱声明类型、场景、触发条件和变体。确需取消时在 `retired_behaviors` 写明已批准的裁决编号。
+
+已批准的差异（`APPROVED_DIFFERENCE`）目前不能用在逐行场景里，因为已定义的行在两端都按 Legacy 的值断言。第一次用到时，由测试框架维护人先补上单独的 Target 期望值。
 
 ### 5.8.7 常见环境问题
 

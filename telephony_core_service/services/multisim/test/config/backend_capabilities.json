@@ -231,6 +231,25 @@
       "implementation": "TARGET_NOT_IMPLEMENTED"
     },
     {
+      "id": "SIM-CODEC-CPHS-NAME-DECODE",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyCodecCompatibility.CphsNameDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CPHS 7-bit name decoder."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
       "id": "SIM-CODEC-NAME-DECODE",
       "level": "L3",
       "observation": "behavior_trace",
@@ -238,7 +257,7 @@
         "test": "LegacyCodecCompatibility.NameDecode",
         "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Original CPHS, packed 7-bit and UCS name decoders."
+        "reason": "Original packed 7-bit and UCS name decoders."
       },
       "target": {
         "test": null,

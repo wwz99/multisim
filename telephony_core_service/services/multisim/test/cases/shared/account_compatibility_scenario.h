@@ -36,10 +36,10 @@ struct LifecycleCard {
 
 inline constexpr int NEIGHBOR_SLOT = 0;
 inline constexpr int OBSERVED_SLOT = 1;
-inline constexpr LifecycleCard kNeighborCard {"neighbor", "8900000000000000000"};
-inline constexpr LifecycleCard kFirstCard {"first", "8900000000000000001"};
-inline constexpr LifecycleCard kSecondCard {"second", "8900000000000000207"};
-inline constexpr std::array<LifecycleCard, 3> kLifecycleCards {kNeighborCard, kFirstCard, kSecondCard};
+inline constexpr LifecycleCard g_simNeighborCard {"neighbor", "8900000000000000000"};
+inline constexpr LifecycleCard g_simFirstCard {"first", "8900000000000000001"};
+inline constexpr LifecycleCard g_simSecondCard {"second", "8900000000000000207"};
+inline constexpr std::array<LifecycleCard, 3> g_simLifecycleCards {g_simNeighborCard, g_simFirstCard, g_simSecondCard};
 
 /** @brief External operation applied before one observation checkpoint. */
 enum class LifecycleAction { None, Insert, Remove, Reload };
@@ -61,48 +61,48 @@ struct AccountLifecycleStep {
  * store, then both caches are read again. Queries after that must not return the
  * previous account, and the neighbor slot must keep its own.
  */
-inline constexpr AccountLifecycleStep kAccountLifecycle[] = {
-    {"empty-store", LifecycleAction::None, 0, kNeighborCard, {
+inline constexpr AccountLifecycleStep g_simAccountLifecycle[] = {
+    {"empty-store", LifecycleAction::None, 0, g_simNeighborCard, {
         "neighbor:no-account first:no-account second:no-account", "none", "no-card",
         "no-card", "none", "no-card",
         "neighbor:no-row first:no-row second:no-row"}},
-    {"neighbor-inserted", LifecycleAction::Insert, NEIGHBOR_SLOT, kNeighborCard, {
+    {"neighbor-inserted", LifecycleAction::Insert, NEIGHBOR_SLOT, g_simNeighborCard, {
         "neighbor:0 first:no-account second:no-account", "none", "no-card",
         "[neighbor@0]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:no-row second:no-row"}},
-    {"first-inserted", LifecycleAction::Insert, OBSERVED_SLOT, kFirstCard, {
+    {"first-inserted", LifecycleAction::Insert, OBSERVED_SLOT, g_simFirstCard, {
         "neighbor:0 first:1 second:no-account", "first", "success first active=1",
         "[neighbor@0 first@1]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:1/1/2 second:no-row"}},
-    {"first-reloaded", LifecycleAction::Reload, 0, kFirstCard, {
+    {"first-reloaded", LifecycleAction::Reload, 0, g_simFirstCard, {
         "neighbor:0 first:1 second:no-account", "first", "success first active=1",
         "[neighbor@0 first@1]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:1/1/2 second:no-row"}},
-    {"first-removed", LifecycleAction::Remove, OBSERVED_SLOT, kFirstCard, {
+    {"first-removed", LifecycleAction::Remove, OBSERVED_SLOT, g_simFirstCard, {
         "neighbor:0 first:-1 second:no-account", "none", "no-card",
         "[neighbor@0]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:-1/1/-1 second:no-row"}},
-    {"removal-reloaded", LifecycleAction::Reload, 0, kFirstCard, {
+    {"removal-reloaded", LifecycleAction::Reload, 0, g_simFirstCard, {
         "neighbor:0 first:-1 second:no-account", "none", "no-card",
         "[neighbor@0]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:-1/1/-1 second:no-row"}},
-    {"second-in-same-slot", LifecycleAction::Insert, OBSERVED_SLOT, kSecondCard, {
+    {"second-in-same-slot", LifecycleAction::Insert, OBSERVED_SLOT, g_simSecondCard, {
         "neighbor:0 first:-1 second:1", "second", "success second active=1",
         "[neighbor@0 second@1]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:-1/1/-1 second:1/1/2"}},
-    {"replacement-reloaded", LifecycleAction::Reload, 0, kSecondCard, {
+    {"replacement-reloaded", LifecycleAction::Reload, 0, g_simSecondCard, {
         "neighbor:0 first:-1 second:1", "second", "success second active=1",
         "[neighbor@0 second@1]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:-1/1/-1 second:1/1/2"}},
-    {"second-removed", LifecycleAction::Remove, OBSERVED_SLOT, kSecondCard, {
+    {"second-removed", LifecycleAction::Remove, OBSERVED_SLOT, g_simSecondCard, {
         "neighbor:0 first:-1 second:-1", "none", "no-card",
         "[neighbor@0]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:-1/1/-1 second:-1/1/-1"}},
-    {"first-returned", LifecycleAction::Insert, OBSERVED_SLOT, kFirstCard, {
+    {"first-returned", LifecycleAction::Insert, OBSERVED_SLOT, g_simFirstCard, {
         "neighbor:0 first:1 second:-1", "first", "success first active=1",
         "[neighbor@0 first@1]", "neighbor", "success neighbor active=1",
         "neighbor:0/1/1 first:1/1/2 second:-1/1/-1"}},
-    {"neighbor-removed", LifecycleAction::Remove, NEIGHBOR_SLOT, kNeighborCard, {
+    {"neighbor-removed", LifecycleAction::Remove, NEIGHBOR_SLOT, g_simNeighborCard, {
         "neighbor:-1 first:1 second:-1", "first", "success first active=1",
         "[first@1]", "none", "no-card",
         "neighbor:-1/1/-1 first:1/1/2 second:-1/1/-1"}},
@@ -128,13 +128,13 @@ void ExerciseAccountLifecycleCompatibility(BehaviorSide side, Driver &driver)
 {
     BehaviorTrace trace(side);
     std::string operations;
-    for (const auto &step : kAccountLifecycle) {
+    for (const auto &step : g_simAccountLifecycle) {
         ASSERT_TRUE(driver.Apply(step)) << step.simName_;
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
-        const std::string slots = "neighbor:" + driver.ReadSlot(kNeighborCard) + " first:" +
-            driver.ReadSlot(kFirstCard) + " second:" + driver.ReadSlot(kSecondCard);
+        const std::string slots = "neighbor:" + driver.ReadSlot(g_simNeighborCard) + " first:" +
+            driver.ReadSlot(g_simFirstCard) + " second:" + driver.ReadSlot(g_simSecondCard);
         std::string stored;
-        for (const auto &card : kLifecycleCards) {
+        for (const auto &card : g_simLifecycleCards) {
             stored += (stored.empty() ? "" : " ") + std::string(card.simName_) + ":" + driver.ReadStored(card);
         }
         const std::array<std::pair<const char *, std::string>, 7> columns {{
@@ -170,7 +170,7 @@ struct AccountMetadataStep {
 };
 
 /** @brief Name writes whose account identity is inside the Legacy Historical array. */
-inline constexpr AccountMetadataStep kDenseMetadata[] = {
+inline constexpr AccountMetadataStep g_simDenseMetadata[] = {
     {"name-written", "alpha", false, {"success", "alpha", "alpha", "alpha", "neighbor name / neighbor name"}},
     {"name-reloaded", nullptr, false, {"reloaded", "alpha", "alpha", "alpha", "neighbor name / neighbor name"}},
     {"name-repeated", "alpha", false, {"success", "alpha", "alpha", "alpha", "neighbor name / neighbor name"}},
@@ -189,7 +189,7 @@ inline constexpr AccountMetadataStep kDenseMetadata[] = {
  * LD-01 has not decided the Target return value and notification, so these rows
  * record facts and cannot support a compatibility claim.
  */
-inline constexpr AccountMetadataStep kHistoricalMissingMetadata[] = {
+inline constexpr AccountMetadataStep g_simHistoricalMissingMetadata[] = {
     {"name-written", "alpha", false,
         {"historical-missing", "alpha", "alpha", "unavailable", "neighbor name / neighbor name"}},
     {"name-written-again", "beta", false,
@@ -229,10 +229,11 @@ void ExerciseAccountMetadataCompatibility(BehaviorSide side, Driver &driver, con
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
         const std::array<std::pair<const char *, std::string>, 5> columns {{
             {"result", result},
-            {"stored-name", driver.ReadStoredName(kFirstCard)},
+            {"stored-name", driver.ReadStoredName(g_simFirstCard)},
             {"current-name", driver.ReadCurrentName(OBSERVED_SLOT)},
-            {"historical-name", driver.ReadHistoricalName(kFirstCard)},
-            {"neighbor-names", driver.ReadStoredName(kNeighborCard) + " / " + driver.ReadCurrentName(NEIGHBOR_SLOT)},
+            {"historical-name", driver.ReadHistoricalName(g_simFirstCard)},
+            {"neighbor-names",
+                driver.ReadStoredName(g_simNeighborCard) + " / " + driver.ReadCurrentName(NEIGHBOR_SLOT)},
         }};
         for (size_t index = 0; index < columns.size(); ++index) {
             trace.Check(std::string(step.simName_) + "/" + columns[index].first, operations,
@@ -261,7 +262,7 @@ struct CardPresenceStep {
  * The neighbor account is loaded first, because the Legacy lookup result also
  * depends on whether any account has filled the cache.
  */
-inline constexpr CardPresenceStep kCardPresence[] = {
+inline constexpr CardPresenceStep g_simCardPresence[] = {
     {"assembled-without-card", PresenceState::Absent, {"absent", "none", "no-card"}},
     {"card-without-identity", PresenceState::PresentWithoutIdentity, {"present", "none", "not-loaded"}},
     {"unidentified-card-removed", PresenceState::Absent, {"absent", "none", "no-card"}},
@@ -281,7 +282,7 @@ void ExerciseCardPresenceCompatibility(BehaviorSide side, Driver &driver)
 {
     BehaviorTrace trace(side);
     std::string operations;
-    for (const auto &step : kCardPresence) {
+    for (const auto &step : g_simCardPresence) {
         ASSERT_TRUE(driver.SetPresence(OBSERVED_SLOT, step.simState_)) << step.simName_;
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
         trace.Check(std::string(step.simName_) + "/has-card", operations, step.simExpected_[0],

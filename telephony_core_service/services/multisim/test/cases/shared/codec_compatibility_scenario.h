@@ -48,8 +48,6 @@ struct NumberDecodeInput {
 
 /** @brief Original name decoding entry selected by a row. */
 enum class NameEncoding {
-    /** Hexadecimal CPHS text, one default-alphabet unit for each byte. */
-    Cphs,
     /** Packed GSM 7-bit network name with its coding byte. */
     Packed7Bit,
     /** Dialling-number or SPN field whose first byte selects UCS2 0x80, 0x81, 0x82 or CPHS. */
@@ -59,9 +57,8 @@ enum class NameEncoding {
 /** @brief One call of a name decoder. */
 struct NameDecodeInput {
     NameEncoding simEncoding_;
-    /** Hexadecimal text for Cphs, raw bytes otherwise. */
     std::string simData_;
-    /** Coding byte for Packed7Bit, field offset for Field, unused for Cphs. */
+    /** Coding byte for Packed7Bit, field offset for Field. */
     int simParameter_;
 };
 
@@ -149,7 +146,7 @@ inline constexpr int REST_OF_BYTES = -1;
  * "ff-padded-record" is the historical counterexample: a Target that returns an
  * empty string for trailing FF bytes loses a number Legacy still reads.
  */
-inline constexpr NumberDecodeRow NUMBER_DECODE_ROWS[] = {
+inline constexpr NumberDecodeRow g_simNumberDecodeRows[] = {
     {"even-digits", "812143658709", 0, REST_OF_BYTES, NumberAlphabet::Adn, "1234567890"},
     {"odd-digits", "812143F5", 0, REST_OF_BYTES, NumberAlphabet::Adn, "12345"},
     {"international", "9168214365F7", 0, REST_OF_BYTES, NumberAlphabet::Adn, "+861234567"},
@@ -199,7 +196,7 @@ void ExerciseNumberDecodeCompatibility(BehaviorSide side, Decode decode)
         return BehaviorHex(input.simBytes_) + " offset=" + std::to_string(input.simOffset_) + " length=" +
             std::to_string(input.simLength_) + (input.simAlphabet_ == NumberAlphabet::Adn ? " adn" : " caller");
     };
-    for (const auto &row : NUMBER_DECODE_ROWS) {
+    for (const auto &row : g_simNumberDecodeRows) {
         NumberDecodeInput input {CodecBytes(row.simHex_), row.simOffset_, row.simLength_, row.simAlphabet_};
         if (input.simLength_ == REST_OF_BYTES) {
             input.simLength_ = static_cast<int>(input.simBytes_.size()) - input.simOffset_;
@@ -215,6 +212,59 @@ void ExerciseNumberDecodeCompatibility(BehaviorSide side, Decode decode)
     campaign.Finish(trace, 16725214981127221361ULL);
 }
 
+/** @brief Fixed CPHS name row over an unpacked hexadecimal field. */
+struct CphsNameDecodeRow {
+    const char *simId_;
+    const char *simHex_;
+    const char *simExpected_;
+    BehaviorStatus simStatus_ {BehaviorStatus::Defined};
+};
+
+/** @brief CPHS names with the 0xFF terminator, escapes, an unpaired nibble and values outside the alphabet. */
+inline constexpr CphsNameDecodeRow g_simCphsNameDecodeRows[] = {
+    {"cphs-text", "4F7065726174", "Operat"},
+    {"cphs-stops-at-ff", "4142FF43", "AB"},
+    {"cphs-first-ff", "FF4142", ""},
+    {"cphs-extension", "411B6542", "A<E2><82><AC>B"},
+    {"cphs-double-escape", "411B1B42", "A B"},
+    {"cphs-unpaired-nibble", "41424", "AB"},
+    {"cphs-outside-alphabet", "41904280", "AB"},
+    {"cphs-empty", "", ""},
+    {"cphs-invalid-hex", "4G41", "<C2><A1>A", BehaviorStatus::ReachabilityUnproven},
+};
+
+/**
+ * @brief Runs the fixed and generated CPHS names through one production decoder.
+ *
+ * This scenario is separate from the other name encodings, because the CPHS
+ * decoder can be delivered alone.
+ *
+ * @param[in] side Backend that owns @p decode.
+ * @param[in] decode Production decoder; takes the hexadecimal field and returns its raw string.
+ */
+template<class Decode>
+void ExerciseCphsNameDecodeCompatibility(BehaviorSide side, Decode decode)
+{
+    BehaviorTrace trace(side);
+    for (const auto &row : g_simCphsNameDecodeRows) {
+        const std::string hex = row.simHex_;
+        trace.Check(row.simId_, "cphs " + hex, row.simExpected_, BehaviorText(decode(hex)), row.simStatus_);
+    }
+    const BehaviorCampaign campaign;
+    BehaviorRandom random(campaign.simSeed_);
+    for (size_t index = 0; index < campaign.simSamples_; ++index) {
+        const int high = random.Next(0, 1) == 0 ? 0x7F : 0xFF;
+        std::string bytes;
+        for (int count = random.Next(0, 16); count > 0; --count) {
+            bytes += static_cast<char>(random.Next(0, high));
+        }
+        auto hex = BehaviorHex(bytes);
+        hex.resize(hex.size() - (hex.empty() ? 0 : random.Next(0, 1)));
+        trace.Observe("generated-" + std::to_string(index), "cphs " + hex, BehaviorText(decode(hex)));
+    }
+    campaign.Finish(trace, 7779912457973615916ULL);
+}
+
 /** @brief Fixed name row; the parameter follows NameDecodeInput. */
 struct NameDecodeRow {
     const char *simId_;
@@ -226,22 +276,14 @@ struct NameDecodeRow {
 };
 
 /**
- * @brief Fixed names for CPHS, packed GSM 7-bit and the 0x80, 0x81 and 0x82 field forms.
+ * @brief Fixed names for packed GSM 7-bit and the 0x80, 0x81 and 0x82 field forms.
  *
  * Card records reach the field decoder without a content filter, so an embedded
  * U+0000 is defined input: Legacy ends the text there. Both production callers,
  * the SPN parser and the dialling-number record parser, pass offset zero, so
  * non-zero offsets are recorded as facts without a reachability proof.
  */
-inline constexpr NameDecodeRow NAME_DECODE_ROWS[] = {
-    {"cphs-text", NameEncoding::Cphs, "4F7065726174", 0, "Operat"},
-    {"cphs-stops-at-ff", NameEncoding::Cphs, "4142FF43", 0, "AB"},
-    {"cphs-first-ff", NameEncoding::Cphs, "FF4142", 0, ""},
-    {"cphs-extension", NameEncoding::Cphs, "411B6542", 0, "A<E2><82><AC>B"},
-    {"cphs-double-escape", NameEncoding::Cphs, "411B1B42", 0, "A B"},
-    {"cphs-unpaired-nibble", NameEncoding::Cphs, "41424", 0, "AB"},
-    {"cphs-outside-alphabet", NameEncoding::Cphs, "41904280", 0, "AB"},
-    {"cphs-empty", NameEncoding::Cphs, "", 0, ""},
+inline constexpr NameDecodeRow g_simNameDecodeRows[] = {
     {"gsm7-text", NameEncoding::Packed7Bit, "E8329BFD06", 3, "hello"},
     {"gsm7-eight-characters", NameEncoding::Packed7Bit, "E8329BFD4697D9", 0, "hellohel"},
     {"gsm7-filler-dropped", NameEncoding::Packed7Bit, "E8329BFD469701", 7, "hellohe"},
@@ -271,7 +313,6 @@ inline constexpr NameDecodeRow NAME_DECODE_ROWS[] = {
     {"field-82-with-offset", NameEncoding::Field, "4182044E0080818283", 1,
         "<E4><B8><80><E4><B8><81><E4><B8><82><E4><B8><83>",
         BehaviorStatus::ReachabilityUnproven},
-    {"cphs-invalid-hex", NameEncoding::Cphs, "4G41", 0, "<C2><A1>A", BehaviorStatus::ReachabilityUnproven},
 };
 
 /**
@@ -286,16 +327,8 @@ inline NameDecodeInput GenerateNameInput(BehaviorRandom &random)
             bytes += static_cast<char>(random.Next(low, high));
         }
     };
-    const int kind = random.Next(0, 4);
+    const int kind = random.Next(1, 4);
     std::string bytes;
-    if (kind == 0) {
-        const int count = random.Next(0, 16);
-        const int high = random.Next(0, 1) == 0 ? 0x7F : 0xFF;
-        append(bytes, count, 0, high);
-        auto hex = BehaviorHex(bytes);
-        hex.resize(hex.size() - (hex.empty() ? 0 : random.Next(0, 1)));
-        return {NameEncoding::Cphs, hex, 0};
-    }
     if (kind == 1) {
         append(bytes, random.Next(0, 16), 0, 0xFF);
         return {NameEncoding::Packed7Bit, bytes, random.Next(0, 0xFF)};
@@ -326,13 +359,11 @@ void ExerciseNameDecodeCompatibility(BehaviorSide side, Decode decode)
 {
     BehaviorTrace trace(side);
     const auto describe = [](const NameDecodeInput &input) {
-        constexpr const char *names[] = {"cphs ", "gsm7 ", "field "};
-        return names[static_cast<int>(input.simEncoding_)] + (input.simEncoding_ == NameEncoding::Cphs ?
-            input.simData_ : BehaviorHex(input.simData_)) + " parameter=" + std::to_string(input.simParameter_);
+        return (input.simEncoding_ == NameEncoding::Packed7Bit ? "gsm7 " : "field ") + BehaviorHex(input.simData_) +
+            " parameter=" + std::to_string(input.simParameter_);
     };
-    for (const auto &row : NAME_DECODE_ROWS) {
-        const auto data = row.simEncoding_ == NameEncoding::Cphs ? std::string(row.simHex_) : CodecBytes(row.simHex_);
-        const NameDecodeInput input {row.simEncoding_, data, row.simParameter_};
+    for (const auto &row : g_simNameDecodeRows) {
+        const NameDecodeInput input {row.simEncoding_, CodecBytes(row.simHex_), row.simParameter_};
         trace.Check(row.simId_, describe(input), row.simExpected_, BehaviorText(decode(input)), row.simStatus_);
     }
     const BehaviorCampaign campaign;
@@ -341,7 +372,7 @@ void ExerciseNameDecodeCompatibility(BehaviorSide side, Decode decode)
         const auto input = GenerateNameInput(random);
         trace.Observe("generated-" + std::to_string(index), describe(input), BehaviorText(decode(input)));
     }
-    campaign.Finish(trace, 6216694787411508339ULL);
+    campaign.Finish(trace, 6796625368277703807ULL);
 }
 
 /** @brief Fixed PLMN or TLV row over a hexadecimal payload. */
@@ -354,7 +385,7 @@ struct RecordDecodeRow {
 };
 
 /** @brief Fixed PLMN fields, including the three-digit MNC, padding and a truncated field. */
-inline constexpr RecordDecodeRow PLMN_DECODE_ROWS[] = {
+inline constexpr RecordDecodeRow g_simPlmnDecodeRows[] = {
     {"plmn-two-digit-mnc", "64F010", 0, "46001"},
     {"plmn-three-digit-mnc", "130014", 0, "310410"},
     {"plmn-second-field", "64F01064F070", 6, "46007"},
@@ -370,7 +401,7 @@ inline constexpr RecordDecodeRow PLMN_DECODE_ROWS[] = {
  * Non-hexadecimal characters are facts only. Records arrive as hexadecimal text
  * from the RIL service, and no producer of other characters has been proven.
  */
-inline constexpr RecordDecodeRow TLV_DECODE_ROWS[] = {
+inline constexpr RecordDecodeRow g_simTlvDecodeRows[] = {
     {"tlv-single-field", "800364F010", 0, "128:3:64F010;"},
     {"tlv-several-fields", "A3028000C00155DA00", 0, "163:2:8000;192:1:55;218:0:;"},
     {"tlv-unknown-tag", "7E021234", 0, "126:2:1234;"},
@@ -432,11 +463,11 @@ void ExercisePlmnTlvDecodeCompatibility(BehaviorSide side, DecodePlmn decodePlmn
     const auto describe = [](const PlmnDecodeInput &input) {
         return "plmn " + input.simHex_ + " offset=" + std::to_string(input.simOffset_);
     };
-    for (const auto &row : PLMN_DECODE_ROWS) {
+    for (const auto &row : g_simPlmnDecodeRows) {
         const PlmnDecodeInput input {row.simHex_, row.simOffset_};
         trace.Check(row.simId_, describe(input), row.simExpected_, decodePlmn(input), row.simStatus_);
     }
-    for (const auto &row : TLV_DECODE_ROWS) {
+    for (const auto &row : g_simTlvDecodeRows) {
         trace.Check(row.simId_, "tlv " + std::string(row.simHex_), row.simExpected_, readTlv(row.simHex_),
             row.simStatus_);
     }

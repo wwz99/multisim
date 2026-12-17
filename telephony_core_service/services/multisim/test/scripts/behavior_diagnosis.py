@@ -141,6 +141,9 @@ def diagnose(report, test_filter='*', tasks=None, scenarios=None):
         if drift:
             add('LEGACY_BASELINE_CHANGED', samples=drift[:SAMPLES], difference_count=len(drift))
         failures = failed_cases(report, scenario)
+        legacy_run = next((row for row in report.get('cases', []) if row['id'] == scenario['legacy'].get('test')), None)
+        if scenario.get('implementation') and not load_trace(legacy_run):
+            add('EVIDENCE_MISSING', reason='No legacy result was recorded')
         if scenario.get('implementation') == 'TARGET_NOT_IMPLEMENTED':
             if failures and not drift:
                 add('TEST_ENGINEERING_ERROR', reason='An assertion outside the compared rows failed', detail=failures)

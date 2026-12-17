@@ -30,7 +30,7 @@
 namespace SimGuard {
 /** @brief Digests of the reviewed inputs; a changed operation must be reviewed before its digest is updated. */
 inline constexpr uint64_t STATE_PUBLICATION_INPUTS = 1081011517463965202ULL;
-inline constexpr uint64_t ACCOUNT_CALLBACK_INPUTS = 4884241842489283482ULL;
+inline constexpr uint64_t ACCOUNT_CALLBACK_INPUTS = 4499122904457849412ULL;
 
 /** @brief One card report and the Legacy outputs that it adds. */
 struct StatePublicationStep {
@@ -49,7 +49,7 @@ struct StatePublicationStep {
  * Legacy publishes nothing for an unchanged state, except that a registry
  * update which failed to connect is sent again with the next report.
  */
-inline constexpr StatePublicationStep STATE_PUBLICATION[] = {
+inline constexpr StatePublicationStep g_simStatePublicationSteps[] = {
     {"ready", true, false, "registry=1 event=1 observer=1"},
     {"ready-repeated", true, false, "registry=0 event=0 observer=0"},
     {"absent-with-failed-registry", false, true, "registry=1 event=1 observer=1"},
@@ -69,7 +69,7 @@ void ExerciseStatePublicationCompatibility(BehaviorSide side, Driver &driver)
 {
     BehaviorTrace trace(side);
     std::string operations;
-    for (const auto &step : STATE_PUBLICATION) {
+    for (const auto &step : g_simStatePublicationSteps) {
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
         trace.Check(step.simName_, operations, step.simExpected_,
             driver.Report(step.simReady_, step.simRegistryFails_));
@@ -91,7 +91,7 @@ struct AccountCallbackStep {
 };
 
 /** @brief Registration order that separates deduplication, death of one of two callbacks, removal and stop. */
-inline constexpr AccountCallbackStep ACCOUNT_CALLBACKS[] = {
+inline constexpr AccountCallbackStep g_simAccountCallbackSteps[] = {
     {"null-registered", CallbackAction::RegisterNull, 0, {"argument-null", "none"}},
     {"first-registered", CallbackAction::Register, 0, {"success", "first"}},
     {"second-registered", CallbackAction::Register, 1, {"success", "both equally"}},
@@ -110,20 +110,26 @@ inline constexpr AccountCallbackStep ACCOUNT_CALLBACKS[] = {
  * callbacks with each other: a duplicate registration must not raise the count of one.
  *
  * @param[in] side Backend that owns @p driver.
- * @param[in,out] driver Adapter with Operate(action, callback), ChangeAccounts() and
- * CallCount(callback); CallCount accumulates over the whole scenario.
+ * @param[in,out] driver Adapter with Operate(action, callback), ChangeAccounts(), SendLateReport() and
+ * CallCount(callback). CallCount accumulates over the whole scenario. SendLateReport runs after Stop: it sends
+ * a card report to the stopped production receiver, which the driver has to keep alive, and returns "refused"
+ * when the receiver does not take the report for processing, or "accepted" otherwise.
  */
 template<class Driver>
 void ExerciseAccountCallbackCompatibility(BehaviorSide side, Driver &driver)
 {
     BehaviorTrace trace(side);
     std::string operations;
-    for (const auto &step : ACCOUNT_CALLBACKS) {
+    for (const auto &step : g_simAccountCallbackSteps) {
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
         trace.Check(std::string(step.simName_) + "/result", operations, step.simExpected_[0],
             driver.Operate(step.simAction_, step.simCallback_));
         const std::array<unsigned, 2> before {driver.CallCount(0), driver.CallCount(1)};
-        driver.ChangeAccounts();
+        if (step.simAction_ == CallbackAction::Stop) {
+            trace.Check(std::string(step.simName_) + "/late-report", operations, "refused", driver.SendLateReport());
+        } else {
+            driver.ChangeAccounts();
+        }
         const unsigned first = driver.CallCount(0) - before[0];
         const unsigned second = driver.CallCount(1) - before[1];
         std::string reached = first == 0 && second == 0 ? "none" : "both equally";

@@ -54,14 +54,17 @@ TEST(LegacyCodecCompatibility, NumberDecode)
         });
 }
 
+TEST(LegacyCodecCompatibility, CphsNameDecode)
+{
+    SimGuard::ExerciseCphsNameDecodeCompatibility(SimGuard::BehaviorSide::Legacy,
+        [](const std::string &hex) { return SIMUtils::Cphs7bitConvertToString(hex); });
+}
+
 TEST(LegacyCodecCompatibility, NameDecode)
 {
     SimGuard::ExerciseNameDecodeCompatibility(SimGuard::BehaviorSide::Legacy,
         [](const SimGuard::NameDecodeInput &input) -> std::string {
             const int size = static_cast<int>(input.simData_.size());
-            if (input.simEncoding_ == SimGuard::NameEncoding::Cphs) {
-                return SIMUtils::Cphs7bitConvertToString(input.simData_);
-            }
             const auto buffer = LegacyBuffer(input.simData_);
             if (input.simEncoding_ == SimGuard::NameEncoding::Packed7Bit) {
                 return SIMUtils::Gsm7bitConvertToString(buffer.get(), size,

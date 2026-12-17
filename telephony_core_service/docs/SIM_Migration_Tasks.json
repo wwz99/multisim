@@ -2131,7 +2131,7 @@
           "historical_results": []
         },
         {
-          "case": "LegacyCodecCompatibility.NameDecode",
+          "case": "LegacyCodecCompatibility.CphsNameDecode",
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
@@ -2142,11 +2142,22 @@
           "historical_results": []
         },
         {
+          "case": "LegacyCodecCompatibility.NameDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
+              "line": 63
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
           "case": "LegacyCodecCompatibility.PlmnTlvDecode",
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
-              "line": 74
+              "line": 77
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2239,6 +2250,33 @@
           "human_review": "确认 Target 的调用方是否仍按 Legacy 忽略解码返回值、只使用已解出的文本。"
         },
         {
+          "behavior_id": "SIM-014.CPHS-NAME-DECODE",
+          "task_id": "P2.4-T01",
+          "scenario_id": "SIM-CODEC-CPHS-NAME-DECODE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_utils.cpp#SIMUtils::Cphs7bitConvertToString",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/records/codec/*cphs*",
+            "services/multisim/card/records/codec/*#*Cphs*"
+          ],
+          "observable_effects": [
+            "解出的 UTF-8 文本",
+            "首个 FF 处的截止位置",
+            "扩展符、连续扩展符和未配对半字节的结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-CPHS-FF-SKIPPED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "只覆盖 CPHS 七位解码本身。非法十六进制可达性未证明，只约束 Legacy。",
+          "human_review": "确认 Target 的调用方传入的是未解包的十六进制文本，还是原始字节。"
+        },
+        {
           "behavior_id": "SIM-014.NAME-DECODE",
           "task_id": "P2.4-T01",
           "scenario_id": "SIM-CODEC-NAME-DECODE",
@@ -2246,11 +2284,10 @@
           "legacy_entry": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/card/records/codec/*cphs*",
             "services/multisim/card/records/codec/*gsm*",
             "services/multisim/card/records/codec/*ucs*",
-            "services/multisim/card/records/codec/*name*",
-            "services/multisim/card/records/codec/*#*Name*"
+            "services/multisim/card/records/codec/*#*Gsm*",
+            "services/multisim/card/records/codec/*#*Ucs*"
           ],
           "observable_effects": [
             "解出的 UTF-8 文本",
@@ -2268,7 +2305,7 @@
           "historical_defects": [
             "HD-NAME-UCS-NUL"
           ],
-          "coverage_boundary": "带非零偏移的 80、81、82 输入和非法十六进制没有找到生产调用，标为可达性未证明，只约束 Legacy。",
+          "coverage_boundary": "CPHS 单独登记。带非零偏移的 80、81、82 输入没有找到生产调用，标为可达性未证明，只约束 Legacy。",
           "human_review": "如果 Target 新增非零偏移的调用方，先把对应行改为已定义行为再实现。"
         },
         {
@@ -3737,7 +3774,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 501
+              "line": 521
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3748,7 +3785,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 532
+              "line": 552
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4108,7 +4145,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 515
+              "line": 535
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4130,7 +4167,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 523
+              "line": 543
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -5876,7 +5913,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 540
+              "line": 560
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -5940,7 +5977,7 @@
             "登记和注销的返回值",
             "每次账户变化实际收到通知的回调",
             "两个回调中一个的进程死亡后的清理",
-            "Stop 后迟到的卡状态上报不再引起通知"
+            "Stop 后迟到的卡状态上报被拒收"
           ],
           "approved_decision": null,
           "open_decision": null,
@@ -16419,6 +16456,7 @@
       "existing_tests": [
         "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
         "LegacyCodecCompatibility.NumberDecode",
+        "LegacyCodecCompatibility.CphsNameDecode",
         "LegacyCodecCompatibility.NameDecode"
       ],
       "existing_both": [],
@@ -16525,6 +16563,7 @@
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-014.NUMBER-BCD-DECODE",
+          "SIM-014.CPHS-NAME-DECODE",
           "SIM-014.NAME-DECODE"
         ],
         "counterexamples": [
@@ -16534,10 +16573,11 @@
         "commands": {
           "both": [
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-NUMBER-BCD-DECODE",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-CPHS-NAME-DECODE",
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-NAME-DECODE"
           ],
           "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-NUMBER-FF-PADDING:HD-NAME-UCS-NUL",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NUMBER-FF-EMPTY:BV-NAME-NUL-KEPT:BV-NAME-OFFSET-IGNORED",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NUMBER-FF-EMPTY:BV-CPHS-FF-SKIPPED:BV-NAME-NUL-KEPT:BV-NAME-OFFSET-IGNORED",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
@@ -31719,7 +31759,7 @@
     "compatibility_evidence_migration": {
       "baseline_commit": "68d3824097b15f6265f06521cf726e0571862a37",
       "purpose": "本机制建立前已有的任务没有逐行为的双端证据。这里列出它们，不补造记录，也不改历史状态。",
-      "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。已交付的行为不能直接删除，确需取消时在 retired_behaviors 写明批准依据。",
+      "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。已交付的行为不能直接删除，确需取消时在 retired_behaviors 写明已批准的裁决编号。",
       "plan": "各任务在自己的 T2 阶段登记证据。按 depends_on 的顺序迁移，Host 已实现的任务在独立审查前补齐。",
       "retired_behaviors": {},
       "pending_tasks": [

@@ -276,7 +276,7 @@ public:
             return ChangeCard(slot, std::nullopt);
         }
         return ChangeCard(slot, state == SimGuard::PresenceState::PresentWithAccount ?
-            SimGuard::kFirstCard.simIccid_ : "");
+            SimGuard::g_simFirstCard.simIccid_ : "");
     }
 
     /** @brief Reads the original card presence query. */
@@ -437,7 +437,7 @@ private:
 
     std::string NameOf(int32_t identity)
     {
-        for (const auto &card : SimGuard::kLifecycleCards) {
+        for (const auto &card : SimGuard::g_simLifecycleCards) {
             if (simTable_.Read(card.simIccid_, SimData::SIM_ID) == std::to_string(identity)) {
                 return card.simName_;
             }
@@ -473,22 +473,24 @@ public:
                 return "died";
             default:
                 simLateReceiver_ = simAccounts_.HoldReceiver(SimGuard::OBSERVED_SLOT);
-                simStopped_ = simAccounts_.Manager().Stop();
-                return simStopped_ ? "stopped" : "stop-failed";
+                return simAccounts_.Manager().Stop() ? "stopped" : "stop-failed";
         }
     }
 
     void ChangeAccounts()
     {
-        if (simStopped_) {
-            // The receiver is still alive, so it has to refuse a report that was already on its way.
-            ASSERT_NE(simLateReceiver_, nullptr);
-            EXPECT_FALSE(LegacyAccountTestDriver::SendLateReport(simLateReceiver_)) << "LATE_REPORT_AFTER_STOP";
-            return;
-        }
         simInserted_ = !simInserted_;
         EXPECT_TRUE(simAccounts_.Apply({"change", simInserted_ ? SimGuard::LifecycleAction::Insert :
-            SimGuard::LifecycleAction::Remove, SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard, {}}));
+            SimGuard::LifecycleAction::Remove, SimGuard::OBSERVED_SLOT, SimGuard::g_simFirstCard, {}}));
+    }
+
+    /** @brief Sends a card report that was already on its way when Stop completed. */
+    std::string SendLateReport()
+    {
+        if (!simLateReceiver_) {
+            return "receiver-missing";
+        }
+        return LegacyAccountTestDriver::SendLateReport(simLateReceiver_) ? "accepted" : "refused";
     }
 
     unsigned CallCount(int index) const { return simCallbacks_.at(index)->simCalls_; }
@@ -512,7 +514,6 @@ private:
         std::make_shared<FakeAccountCallback>()};
     LegacyAccountTestDriver simAccounts_;
     bool simInserted_ {false};
-    bool simStopped_ {false};
     /** Keeps the card report receiver alive for one late report. */
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> simLateReceiver_;
 };
@@ -526,16 +527,16 @@ TEST(LegacyAccountCompatibility, RemovalReplacementAndReload)
 void InsertNeighborAndFirst(LegacyAccountTestDriver &driver)
 {
     ASSERT_TRUE(driver.Apply({"neighbor", SimGuard::LifecycleAction::Insert, SimGuard::NEIGHBOR_SLOT,
-        SimGuard::kNeighborCard, {}}));
+        SimGuard::g_simNeighborCard, {}}));
     ASSERT_TRUE(driver.Apply({"first", SimGuard::LifecycleAction::Insert, SimGuard::OBSERVED_SLOT,
-        SimGuard::kFirstCard, {}}));
+        SimGuard::g_simFirstCard, {}}));
 }
 
 TEST(LegacyAccountCompatibility, ConfirmedNameWriteReachesEveryView)
 {
     LegacyAccountTestDriver driver;
     ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
-    SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver, SimGuard::kDenseMetadata,
+    SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver, SimGuard::g_simDenseMetadata,
         SimGuard::BehaviorStatus::Defined, SimGuard::DENSE_METADATA_INPUTS);
 }
 
@@ -544,7 +545,7 @@ TEST(LegacyAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
     LegacyAccountTestDriver driver(101);
     ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
     SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver,
-        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen,
+        SimGuard::g_simHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen,
         SimGuard::HISTORICAL_MISSING_INPUTS);
 }
 
@@ -552,7 +553,7 @@ TEST(LegacyAccountCompatibility, PresenceFollowsThePhysicalCard)
 {
     LegacyAccountTestDriver driver;
     ASSERT_TRUE(driver.Apply({"neighbor", SimGuard::LifecycleAction::Insert, SimGuard::NEIGHBOR_SLOT,
-        SimGuard::kNeighborCard, {}}));
+        SimGuard::g_simNeighborCard, {}}));
     SimGuard::ExerciseCardPresenceCompatibility(SimGuard::BehaviorSide::Legacy, driver);
 }
 

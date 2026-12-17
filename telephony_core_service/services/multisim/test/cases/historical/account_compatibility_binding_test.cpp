@@ -58,7 +58,7 @@ public:
     {
         // Assembly stays true for both slots, as the module factory of the recorded commit leaves it.
         if (state == SimGuard::PresenceState::PresentWithAccount) {
-            return InsertCard(slot, SimGuard::kFirstCard);
+            return InsertCard(slot, SimGuard::g_simFirstCard);
         }
         if (state == SimGuard::PresenceState::Absent && simTopology_.FindBinding({slot})) {
             return simTopology_.ForgetAllData(SimSlotId {slot}) && ReloadViews();
@@ -101,7 +101,7 @@ public:
 private:
     std::string NameOf(int32_t identity) const
     {
-        for (const auto &card : SimGuard::kLifecycleCards) {
+        for (const auto &card : SimGuard::g_simLifecycleCards) {
             const auto *row = simTable_.Find(card.simIccid_);
             if (row && row->simSubscription_.simLegacySimId_ == identity) {
                 return card.simName_;
@@ -123,17 +123,17 @@ TEST(RecordedAccountCompatibility, RemovalReplacementAndReload)
 TEST(RecordedAccountCompatibility, PresenceFollowsThePhysicalCard)
 {
     RecordedAccountTestDriver driver;
-    ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::kNeighborCard));
+    ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::g_simNeighborCard));
     SimGuard::ExerciseCardPresenceCompatibility(SimGuard::BehaviorSide::Target, driver);
 }
 
 TEST(RecordedAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
 {
     RecordedAccountTestDriver driver(101);
-    ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::kNeighborCard));
-    ASSERT_TRUE(driver.AcceptCardWithoutHistorical(SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard));
+    ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::g_simNeighborCard));
+    ASSERT_TRUE(driver.AcceptCardWithoutHistorical(SimGuard::OBSERVED_SLOT, SimGuard::g_simFirstCard));
     SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Target, driver,
-        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen,
+        SimGuard::g_simHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen,
         SimGuard::HISTORICAL_MISSING_INPUTS);
 }
 } // namespace OHOS::Telephony::MultiSim::Test
