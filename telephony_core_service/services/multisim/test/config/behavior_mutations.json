@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "purpose": "Single production changes that repeat a known risk. behavior_guardrail.py mutate applies each one in a private checkout; the named case must fail in the named business assertion and pass again afterwards.",
+  "variants": [
+    {
+      "id": "BV-NUMBER-FF-EMPTY",
+      "risk": "An FF padding byte clears the digits decoded before it.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_number_decode.cpp",
+      "original": "        if (!BcdToChar(loFourBit, c, bcdExtType)) {\n            return false;",
+      "variant": "        if (!BcdToChar(loFourBit, c, bcdExtType)) {\n            number.clear();\n            return false;",
+      "case": "LegacyCodecCompatibility.NumberDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ff-padded-record ",
+      "guards": [
+        "HD-NUMBER-FF-PADDING"
+      ]
+    },
+    {
+      "id": "BV-NAME-OFFSET-IGNORED",
+      "risk": "The 0x81 name decoder ignores the field offset.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_utils.cpp",
+      "original": "hs = UcsConvertToString(data, length, offset);",
+      "variant": "hs = UcsConvertToString(data, length, 0);",
+      "case": "LegacyCodecCompatibility.NameDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=field-81-with-offset ",
+      "guards": [
+        "HD-NAME-UCS-NUL"
+      ]
+    },
+    {
+      "id": "BV-TLV-END-TAG-ACCEPTED",
+      "risk": "The FF end tag is read as a field.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/tag_service.cpp",
+      "original": "if (arg == BYTE_ZERO || arg == UINT8_MAX) {",
+      "variant": "if (arg == BYTE_ZERO) {",
+      "case": "LegacyCodecCompatibility.PlmnTlvDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=tlv-ff-tag-before-legal-length ",
+      "guards": [
+        "HD-TLV-INVALID-HEX"
+      ]
+    },
+    {
+      "id": "BV-REMOVAL-KEEPS-CACHE",
+      "risk": "Removal updates the store, but the Current cache keeps the old card.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "        controller_->GetListFromDataBase();\n",
+      "variant": "",
+      "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+      "expected_failure": "BEHAVIOR_MISMATCH row=first-removed/slot-of-identity ",
+      "guards": [
+        "HD-ACCOUNT-REMOVAL"
+      ]
+    },
+    {
+      "id": "BV-REPLACEMENT-KEEPS-MAPPING",
+      "risk": "The stored slot of a removed card is kept, so a second card shares the slot.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "        controller_->ForgetAllData(slotId);\n",
+      "variant": "",
+      "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+      "expected_failure": "BEHAVIOR_MISMATCH row=second-in-same-slot/",
+      "guards": [
+        "HD-ACCOUNT-REPLACEMENT"
+      ]
+    },
+    {
+      "id": "BV-PRESENCE-FROM-ASSEMBLY",
+      "risk": "An assembled slot manager is taken as a present card.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_controller.cpp",
+      "original": "return simStateManager_[slotId]->HasSimCard();",
+      "variant": "return true;",
+      "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+      "expected_failure": "BEHAVIOR_MISMATCH row=assembled-without-card/lookup-in-slot ",
+      "guards": [
+        "HD-CARD-PRESENCE"
+      ]
+    },
+    {
+      "id": "BV-NAME-STORED-ONLY-LEGACY",
+      "risk": "A confirmed name write does not reach the Current cache.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_controller.cpp",
+      "original": "    localCacheInfo_[slotId].showName = Str16ToStr8(name); // save to cache\n",
+      "variant": "",
+      "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+      "expected_failure": "BEHAVIOR_MISMATCH row=name-written/current-name ",
+      "guards": [
+        "HD-METADATA-SIDE-EFFECT"
+      ]
+    },
+    {
+      "id": "BV-REGISTRY-RETRY-REMOVED",
+      "risk": "A failed registry update is not sent again.",
+      "backend": "legacy",
+      "target": "sim_test_host",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "    if (needReupdate_) {",
+      "variant": "    if (false) {",
+      "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent-repeated-after-failure ",
+      "guards": [
+        "HD-STATE-PUBLICATION-RETRY"
+      ]
+    },
+    {
+      "id": "BV-CALLBACK-DUPLICATED",
+      "risk": "A repeated registration of one callback is stored twice.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "isExisted = true;",
+      "variant": "isExisted = false;",
+      "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+      "expected_failure": "BEHAVIOR_MISMATCH row=first-registered-again/notified ",
+      "guards": [
+        "HD-CALLBACK-AFTER-STOP"
+      ]
+    },
+    {
+      "id": "BV-NAME-STORED-ONLY",
+      "risk": "A confirmed name write does not reach the Current view.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_metadata.cpp",
+      "original": "    const bool currentAccepted = original.simCurrent_ && AcceptMetadataInView(original.simSubscription_,\n        SimAccountReadView::Current, original.simCurrent_->simRevisions_, value, outcome.simPosition_);",
+      "variant": "    const bool currentAccepted = original.simCurrent_.has_value();",
+      "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+      "expected_failure": "BEHAVIOR_MISMATCH row=name-written/current-name ",
+      "guards": [
+        "HD-METADATA-SIDE-EFFECT"
+      ]
+    },
+    {
+      "id": "BV-REJECTED-WRITE-ACCEPTED",
+      "risk": "A rejected name write changes the account views.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_metadata.cpp",
+      "original": "    if (outcome.simCallFinished_ && outcome.simEffect_ == SimEffectKnowledge::ConfirmedApplied && legacyAccepts) {",
+      "variant": "    (void)legacyAccepts;\n    if (outcome.simCallFinished_) {",
+      "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+      "expected_failure": "BEHAVIOR_MISMATCH row=write-rejected/result ",
+      "guards": [
+        "HD-METADATA-SIDE-EFFECT"
+      ]
+    },
+    {
+      "id": "BV-STALE-SESSION-ACCEPTED",
+      "risk": "A late report of the previous card session ends the current session.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/runtime/card_observation_runtime.cpp",
+      "original": "if (!simSessionRegistry_.StillCurrent(session) || simSequence_ == std::numeric_limits<uint64_t>::max()) {\n        return false;\n    }\n    EndSession(session);",
+      "variant": "if (simSequence_ == std::numeric_limits<uint64_t>::max()) {\n        return false;\n    }\n    EndSession(session);",
+      "case": "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
+      "expected_failure": "InvalidateVerifiedCard(*first)",
+      "guards": [
+        "late session"
+      ]
+    },
+    {
+      "id": "BV-STALE-BINDING-ACCEPTED",
+      "risk": "A binding of the previous card still matches the slot after replacement.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/binding_index.cpp",
+      "original": "return Find(expected.simSlot_) == expected;",
+      "variant": "return Find(expected.simSlot_).has_value();",
+      "case": "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
+      "expected_failure": "SetShowName(1, u\"issued for old identity\", {7})",
+      "guards": [
+        "same-slot replacement"
+      ]
+    },
+    {
+      "id": "BV-STOP-ADMITS-NEW-CALLS",
+      "risk": "New module calls are admitted after Stop.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "original": "        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && !simAcceptingNewModuleCalls_) ||\n",
+      "variant": "",
+      "case": "AF2Data.StopWaitsForParameterAndAccountNotification",
+      "expected_failure": "SetDefaultCellularDataSlotId(0, {7})",
+      "guards": [
+        "Stop admission"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "purpose": "Recorded Target implementations with a known defect. The current tree never builds them; behavior_guardrail.py replay runs the real Legacy and the recorded Target in an isolated checkout.",
+  "source_ref": "new_branch_for_task",
+  "entry_note": "target_entry names code of the recorded commit and does not exist in the current tree.",
+  "overlay": [
+    "scripts",
+    "cases/shared/behavior_trace.h",
+    "cases/shared/codec_compatibility_scenario.h",
+    "cases/shared/account_compatibility_scenario.h",
+    "cases/shared/output_compatibility_scenario.h",
+    "cases/internal/codec_compatibility_test.cpp",
+    "cases/internal/account_compatibility_test.cpp",
+    "cases/output_compatibility_test.cpp",
+    "cases/target/account/compatibility/account_test_driver.h"
+  ],
+  "bindings": {
+    "cases/historical/codec_compatibility_binding_test.cpp": "cases/target/historical/codec_compatibility_binding_test.cpp",
+    "cases/historical/account_compatibility_binding_test.cpp": "cases/target/historical/account_compatibility_binding_test.cpp",
+    "cases/historical/output_compatibility_binding_test.cpp": "cases/target/historical/output_compatibility_binding_test.cpp"
+  },
+  "defects": [
+    {
+      "id": "HD-NUMBER-FF-PADDING",
+      "findings": [
+        "F-07",
+        "F-15"
+      ],
+      "task": "P2.4-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-CODEC-NUMBER-BCD-DECODE",
+      "legacy_case": "LegacyCodecCompatibility.NumberDecode",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedCodecCompatibility.NumberDecode",
+      "target_entry": "services/multisim/card/records/codec/cphs_codec.cpp#NumberDecode",
+      "trigger": "A dialling number field is padded with FF after its last digit.",
+      "differing_rows": [
+        "ff-padded-record",
+        "ff-padded-record-caller",
+        "ff-padded-twice",
+        "ff-padded-odd-digits",
+        "ff-padded-international"
+      ],
+      "matching_rows": [
+        "even-digits",
+        "odd-digits",
+        "international"
+      ]
+    },
+    {
+      "id": "HD-NAME-UCS-NUL",
+      "findings": [
+        "F-08"
+      ],
+      "task": "P2.4-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-CODEC-NAME-DECODE",
+      "legacy_case": "LegacyCodecCompatibility.NameDecode",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedCodecCompatibility.NameDecode",
+      "target_entry": "services/multisim/card/records/codec/cphs_codec.cpp#DecodeUcsName",
+      "trigger": "A UCS name contains U+0000 before its end.",
+      "differing_rows": [
+        "field-80-embedded-nul",
+        "field-80-leading-nul",
+        "field-81-embedded-nul",
+        "field-82-embedded-nul"
+      ],
+      "matching_rows": [
+        "field-81-count-zero",
+        "field-82-text"
+      ]
+    },
+    {
+      "id": "HD-TLV-INVALID-HEX",
+      "findings": [
+        "F-09"
+      ],
+      "task": "P2.4-T02",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-CODEC-PLMN-TLV-DECODE",
+      "legacy_case": "LegacyCodecCompatibility.PlmnTlvDecode",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedCodecCompatibility.PlmnTlvDecode",
+      "target_entry": "services/multisim/card/records/codec/plmn_tlv_codec.cpp#SimTlvCursor::SimTlvCursor",
+      "trigger": "A TLV text contains a character that is not hexadecimal.",
+      "differing_rows": [
+        "tlv-invalid-value-digit",
+        "tlv-invalid-tag-digit",
+        "tlv-invalid-first-digit"
+      ],
+      "matching_rows": [
+        "tlv-single-field",
+        "tlv-value-truncated",
+        "tlv-stop-at-ff-tag",
+        "tlv-ff-tag-before-legal-length"
+      ],
+      "unsettled": "REACHABILITY_UNPROVEN"
+    },
+    {
+      "id": "HD-ACCOUNT-REMOVAL",
+      "findings": [
+        "F-03",
+        "F-06"
+      ],
+      "task": "P1.1-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+      "legacy_case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedAccountCompatibility.RemovalReplacementAndReload",
+      "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ForgetAllData",
+      "trigger": "A card is removed and its account is queried again.",
+      "differing_rows": [
+        "first-removed/slot-of-identity",
+        "first-removed/identity-in-slot",
+        "first-removed/lookup-in-slot",
+        "first-removed/active-accounts",
+        "removal-reloaded/slot-of-identity"
+      ],
+      "matching_rows": [
+        "first-inserted/slot-of-identity",
+        "first-inserted/lookup-in-slot",
+        "first-removed/neighbor-identity"
+      ]
+    },
+    {
+      "id": "HD-ACCOUNT-REPLACEMENT",
+      "findings": [
+        "F-03"
+      ],
+      "task": "P1.1-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+      "legacy_case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedAccountCompatibility.RemovalReplacementAndReload",
+      "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ReadLegacyAccountAtSlot",
+      "trigger": "A second card is inserted into the slot of a removed card.",
+      "differing_rows": [
+        "second-in-same-slot/slot-of-identity",
+        "second-in-same-slot/identity-in-slot",
+        "second-in-same-slot/lookup-in-slot",
+        "second-in-same-slot/active-accounts",
+        "replacement-reloaded/identity-in-slot"
+      ],
+      "matching_rows": [
+        "first-reloaded/active-accounts",
+        "second-in-same-slot/neighbor-identity"
+      ]
+    },
+    {
+      "id": "HD-CARD-PRESENCE",
+      "findings": [
+        "F-05"
+      ],
+      "task": "P1.1-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-ACCOUNT-CARD-PRESENCE",
+      "legacy_case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedAccountCompatibility.PresenceFollowsThePhysicalCard",
+      "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::IsValidData",
+      "trigger": "A slot is assembled but holds no card.",
+      "differing_rows": [
+        "assembled-without-card/has-card",
+        "unidentified-card-removed/has-card",
+        "account-card-removed/has-card"
+      ],
+      "matching_rows": [
+        "card-without-identity/has-card",
+        "card-with-account/has-card",
+        "card-with-account/identity-in-slot"
+      ]
+    },
+    {
+      "id": "HD-METADATA-SIDE-EFFECT",
+      "findings": [
+        "F-04"
+      ],
+      "task": "P1.1-T02",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING",
+      "legacy_case": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+      "target_entry": "services/multisim/account/topology_metadata.cpp#SimTopologyService::AcceptMetadata",
+      "trigger": "The Provider confirmed a name write, but the account has no Historical view.",
+      "differing_rows": [
+        "name-written/current-name",
+        "name-written-again/current-name"
+      ],
+      "matching_rows": [
+        "name-written/result",
+        "name-written/stored-name",
+        "name-written/historical-name"
+      ],
+      "unsettled": "LD-01"
+    },
+    {
+      "id": "HD-STATE-PUBLICATION-RETRY",
+      "findings": [
+        "F-11"
+      ],
+      "task": "P6.4-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-OUTPUT-STATE-PUBLICATION",
+      "legacy_case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+      "legacy_target": "sim_test_host",
+      "target_case": "RecordedOutputCompatibility.StatePublication",
+      "target_entry": "services/multisim/infrastructure/compatibility/events/legacy_output_adapter.h#SimPublicNotificationTimeline::PublishStateTransition",
+      "trigger": "The registry rejected the last state update and the same state is reported again.",
+      "differing_rows": [
+        "absent-repeated-after-failure"
+      ],
+      "matching_rows": [
+        "ready",
+        "ready-repeated",
+        "absent-repeated-after-retry"
+      ]
+    },
+    {
+      "id": "HD-CALLBACK-AFTER-STOP",
+      "findings": [
+        "F-11"
+      ],
+      "task": "P6.4-T01",
+      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
+      "scenario": "SIM-OUTPUT-ACCOUNT-CALLBACK",
+      "legacy_case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+      "legacy_target": "sim_primary_slot_real_test",
+      "target_case": "RecordedOutputCompatibility.AccountCallbacks",
+      "target_entry": "services/multisim/infrastructure/compatibility/events/legacy_output_adapter.h#SimAccountCallbackRegistry::Notify",
+      "trigger": "An account change is delivered after the module stopped.",
+      "differing_rows": [
+        "stopped/notified"
+      ],
+      "matching_rows": [
+        "first-registered/notified",
+        "first-registered-again/notified",
+        "first-process-died/notified"
+      ]
+    }
+  ]
+}

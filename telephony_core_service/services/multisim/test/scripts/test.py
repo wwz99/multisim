@@ -15,6 +15,7 @@ from time import perf_counter
 from _paths import TEST, REPO
 from backend_selector import (expanded_backends, capability_report, gtest_filter,
                                resolve, scenario_for_test, selected_scenarios)
+from behavior_diagnosis import diagnose
 from compare_backends import compare_reports
 
 from build_replacement import LEGACY, REAL, TARGET, SHARED_TEST, REPLACEMENT_TEST, PROBE, exact_case, file_identity, literal_cases
@@ -61,6 +62,22 @@ def build_plan(args, auto_route):
 
 
 
+def uncommitted_files():
+    """Lists source changes, so a report cannot be taken as evidence of its commit."""
+    names = subprocess.check_output(['git', 'status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'],
+                                    cwd=REPO)
+    return [os.fsdecode(row[3:]) for row in names.split(b'\0') if row]
+
+
+def write_diagnosis(session, result, args):
+    """Explains every scenario of a dual run that did not pass."""
+    diagnosis = diagnose(result, args.filter)
+    (session / 'diagnosis.json').write_text(json.dumps(diagnosis, ensure_ascii=False, indent=2) + '\n')
+    result['diagnosis'] = 'diagnosis.json'
+    for item in diagnosis['findings'] if args.action == 'run' else []:
+        print(f"{item['type']}: {item['scenario']}; see {session / 'diagnosis.json'}", flush=True)
+
+
 def run_architecture_stage(session, run):
     """Run outside the source repository and retain artifacts in this report."""
     destination = session / 'architecture'
@@ -82,7 +99,7 @@ def run_architecture_stage(session, run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['all','build','editor','run','list','debug','technical','architecture','integrity','mutation','device'], nargs='?', default='all')
+    parser.add_argument('action', choices=['all','build','editor','run','list','debug','technical','architecture','integrity','mutation','replay','device'], nargs='?', default='all')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--backend', choices=['legacy','target','both'])
@@ -178,6 +195,7 @@ def main():
     protected = REPO/'default.profraw'
     original = hashlib.sha256(protected.read_bytes()).hexdigest() if protected.is_file() else None
     result = {'head': subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip(),
+              'uncommitted_files': uncommitted_files(),
               'started_utc':datetime.now(timezone.utc).isoformat(),'commands':[], 'cases':[],
               'status':'NOT_RUN', 'backend_config':config, 'init_model':args.init_model, 'sanitizer':args.sanitizer,
               'timings':{'initial_resolution_seconds':resolution_seconds,'discovery':[]},
@@ -237,6 +255,8 @@ def main():
                     result['status'] = 'BLOCKED' if build_exit == 2 else 'FAIL'
                     print(result.get('build', {}).get('error', 'Host build failed') +
                           '; see ' + str(session/'host-build.log'), file=sys.stderr)
+                    if args.backend == 'both' and args.action == 'run':
+                        write_diagnosis(session, result, args)
                     return build_exit
                 selected_targets = [target for target in result['build']['targets'] if target != PROBE]
             if selected_targets and not args.out.is_dir():
@@ -455,8 +475,19 @@ def main():
             legacy_migration.write_text(json.dumps(legacy_report, ensure_ascii=False, indent=2) + '\n')
             run('migration-equivalence', 'verify_migration.py',
                 ['--reports', legacy_migration, '--output', session / 'comparison.json'])
-        if args.action=='mutation' or (args.action=='all' and 'legacy' in expanded_backends(args.backend)):
+        if (args.action == 'mutation' and args.filter == '*') or (
+                args.action == 'all' and 'legacy' in expanded_backends(args.backend)):
             run('mutation','mutations.py',['--out',args.out,'--output',session/'mutation'])
+        if args.action in ('mutation', 'replay'):
+            # Both proofs build private checkouts and leave this source tree untouched.
+            proof = 'mutate' if args.action == 'mutation' else 'replay'
+            options = ['--out', args.out, '--output', session / ('behavior-' + proof), '--jobs', args.jobs]
+            for flag, value in (('--gtest-root', args.gtest_root), ('--openssl-root', args.openssl_root),
+                                ('--runtime-root', args.runtime_root), ('--dependency-config', args.dependency_config)):
+                options += [flag, value] if value else []
+            for name in [] if args.filter == '*' else args.filter.split(':'):
+                options += ['--only', name]
+            run('behavior-' + proof, 'behavior_guardrail.py', [proof, *options])
         if args.action=='device':
             active=expanded_backends(args.backend)
             if 'legacy' in active:
@@ -490,6 +521,7 @@ def main():
                       if row.get('differential') == 'SUPPORTED']
             result['differential']=compare_reports(legacy,target,required,args.compare_with_oracle)
             (session/'differential.json').write_text(json.dumps(result['differential'],ensure_ascii=False,indent=2)+'\n')
+            write_diagnosis(session, result, args)
             overall=result['differential']['overall']
             if overall not in ('PASS',):
                 result['commands'].append({'name':'both-differential','status':overall,'exit_code':2 if overall=='BLOCKED' else 1,
