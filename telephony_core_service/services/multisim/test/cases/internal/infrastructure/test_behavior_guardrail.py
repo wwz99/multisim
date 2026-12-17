@@ -227,11 +227,17 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_delivered_claim_cannot_become_weaker(self):
         for change, text in (({'verification_mode': 'DECISION_PENDING'}, 'verification_mode changed'),
                              ({'scenario_id': SCENARIO}, 'scenario_id changed'),
-                             ({'target_trigger': ['services/multisim/absent/*']}, 'a target_trigger was removed'),
+                             ({'target_trigger': ['services/multisim/absent/*']}, 'target_trigger ['),
                              ({'mutations': []}, 'the registered BV-NUMBER-FF-EMPTY was dropped')):
             self.setUp()
             self.row(MISSING_SCENARIO).update(change)
             self.assertIn('SIM-014.NUMBER-BCD-DECODE: ' + text, self.found())
+        self.setUp()
+        removed = self.row(MISSING_SCENARIO)['target_trigger'].pop()
+        self.assertIn('was removed before both backends passed', self.found())
+        self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
+            'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
+        self.assertEqual(self.found(), '')
         self.setUp()
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
         self.assertIn('P1.2-T01: sim_ids lost', self.found())

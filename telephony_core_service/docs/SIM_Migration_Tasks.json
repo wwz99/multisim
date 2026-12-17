@@ -31762,6 +31762,7 @@
       "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。已交付的行为不能直接删除，确需取消时在 retired_behaviors 写明已批准的裁决编号。",
       "plan": "各任务在自己的 T2 阶段登记证据。按 depends_on 的顺序迁移，Host 已实现的任务在独立审查前补齐。",
       "retired_behaviors": {},
+      "trigger_changes": {},
       "pending_tasks": [
         "P1.1-T03",
         "P1.2-T01",

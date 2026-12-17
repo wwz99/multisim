@@ -310,9 +310,11 @@ def removal_problems(data, rows, reference, approved):
         settled = old['verification_mode'] == 'DECISION_PENDING'
         found += [f'{name}: {key} changed from {old[key]} to {new.get(key)}' for key in CLAIM
                   if new.get(key) != old[key] and not (key == 'verification_mode' and settled)]
-        if new.get('evidence_status') != 'BOTH_PASS' and set(old.get('target_trigger') or []) - set(
-                new.get('target_trigger') or []):
-            found.append(f'{name}: a target_trigger was removed before both backends passed')
+        removed = set(old.get('target_trigger') or []) - set(new.get('target_trigger') or [])
+        explained = {item for item, reason in plan.get('trigger_changes', {}).get(name, {}).items() if reason}
+        if new.get('evidence_status') != 'BOTH_PASS' and removed - explained:
+            found.append(f'{name}: target_trigger {sorted(removed - explained)} was removed before both backends '
+                         'passed; explain it in trigger_changes')
         # A variant that left its manifest is gone for a visible reason; a named one cannot be dropped silently.
         found += [f'{name}: the registered {item} was dropped' for kind in known for item in old.get(kind) or []
                   if item in known[kind] and item not in (new.get(kind) or [])]
