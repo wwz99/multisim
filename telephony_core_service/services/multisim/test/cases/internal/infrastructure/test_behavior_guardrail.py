@@ -15,6 +15,7 @@ import behavior_evidence as evidence  # noqa: E402
 import behavior_guardrail as guardrail  # noqa: E402
 from backend_selector import capabilities  # noqa: E402
 from behavior_trace import approved_decisions, compare_traces, load_trace, oracle_mismatches  # noqa: E402
+from check_public_api import check_shared  # noqa: E402
 from compare_backends import compare_reports  # noqa: E402
 
 SCENARIO = 'SIM-ACCOUNT-METADATA-EFFECTS'
@@ -396,6 +397,26 @@ class BehaviorDiagnosisTest(unittest.TestCase):
         absent = scenario(SCENARIO)
         absent['legacy']['test'] = 'Absent.Case'
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a')), registered=absent)[0], ['ENTRY_INVALID'])
+
+
+class SharedScenarioBoundaryTest(unittest.TestCase):
+    def test_shared_header_reaches_only_checked_siblings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'shared'
+            root.mkdir()
+            (root / 'base.h').write_text('#include <string>\n')
+            user = root / 'user.h'
+            user.write_text('#include "base.h"\n')
+            self.assertEqual(check_shared(root), {'shared/base.h', 'shared/user.h'})
+            for line in ('#include "../base.h"', '#include <base.h>', '#include "absent.h"', '#include "sim_manager.h"',
+                         '#include "../../framework/internal/common/observations.h"', '#include BASE'):
+                user.write_text(line + '\n')
+                with self.assertRaisesRegex(RuntimeError, 'depends on an implementation'):
+                    check_shared(root)
+            user.write_text('#include "base.h"\n')
+            (root / 'base.h').write_text('#include "sim_manager.h"\n')
+            with self.assertRaisesRegex(RuntimeError, 'depends on an implementation'):
+                check_shared(root)
 
 
 class DefectProofTest(unittest.TestCase):

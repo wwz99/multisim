@@ -30,8 +30,6 @@
 
 #include <gtest/gtest.h>
 
-#include "../../framework/internal/common/primary_observation.h"
-
 namespace SimGuard {
 /** @brief Backend that produced a trace; only Legacy rows are checked against unproven facts. */
 enum class BehaviorSide { Legacy, Target };
@@ -114,6 +112,26 @@ inline std::string BehaviorHex(const std::string &bytes)
 }
 
 /**
+ * @brief Quotes text as one JSON string.
+ * @param[in] text Text of any content; bytes above 0x7F are copied unchanged.
+ * @return The quoted text with quotes, backslashes and control characters escaped.
+ */
+inline std::string BehaviorJson(const std::string &text)
+{
+    std::string quoted = "\"";
+    for (const char byte : text) {
+        if (byte == '"' || byte == '\\') {
+            quoted += std::string("\\") + byte;
+        } else if (static_cast<unsigned char>(byte) < 0x20) {
+            quoted += "\\u00" + BehaviorHex(std::string(1, byte));
+        } else {
+            quoted += byte;
+        }
+    }
+    return quoted + "\"";
+}
+
+/**
  * @brief Keeps decoded text readable while making every non-ASCII byte explicit.
  * @param[in] text Raw output of a production function.
  * @return Printable ASCII unchanged, other bytes as <HH>, so reports stay valid JSON.
@@ -160,7 +178,7 @@ public:
         if (status == BehaviorStatus::Defined || simSide_ == BehaviorSide::Legacy) {
             EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
         }
-        Append(id, input, output, status, ",\"expected\":" + Primary::Json(expected));
+        Append(id, input, output, status, ",\"expected\":" + BehaviorJson(expected));
     }
 
     /**
@@ -196,8 +214,8 @@ private:
     {
         constexpr const char *names[] = {"DEFINED", "REACHABILITY_UNPROVEN", "DECISION_OPEN"};
         const std::string state = names[static_cast<int>(status)];
-        simRows_ += std::string(simRows_.empty() ? "" : ",") + "{\"id\":" + Primary::Json(id) + ",\"input\":" +
-            Primary::Json(input) + ",\"status\":\"" + state + "\",\"output\":" + Primary::Json(output) + expected + "}";
+        simRows_ += std::string(simRows_.empty() ? "" : ",") + "{\"id\":" + BehaviorJson(id) + ",\"input\":" +
+            BehaviorJson(input) + ",\"status\":\"" + state + "\",\"output\":" + BehaviorJson(output) + expected + "}";
         for (const unsigned char byte : id + '\n' + input + '\n' + state + '\n') {
             // FNV-1a keeps the digest independent of the standard library hash.
             simInputDigest_ = (simInputDigest_ ^ byte) * 0x100000001B3ULL;

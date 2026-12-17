@@ -4,7 +4,8 @@ import json,re
 from _paths import TEST
 
 LOW_LEVEL = re.compile(r'\b(?:EXPECT_CALL|ON_CALL|StrictMock|NiceMock|PrimaryEnvironment|SimManager|CoreServiceSim|mutex|condition_variable)\b')
-SHARED_INCLUDES = {'array', 'cstddef', 'cstdint', 'string', 'vector', 'gtest/gtest.h', 'telephony_errors.h'}
+SHARED_INCLUDES = {'array', 'cstddef', 'cstdint', 'cstdlib', 'optional', 'string', 'utility', 'vector',
+                   'gtest/gtest.h', 'telephony_errors.h'}
 
 
 def check_shared(root):
@@ -16,7 +17,9 @@ def check_shared(root):
             raise RuntimeError(f'Low-level operation in shared scenario: {path}')
         for directive in re.findall(r'^[ \t]*#[ \t]*include\b([^\n]*)', source, re.M):
             literal = re.fullmatch(r'\s*(?:<([^>]+)>|"([^"]+)")\s*', directive)
-            if not literal or (literal[1] or literal[2]) not in SHARED_INCLUDES:
+            # A quoted sibling passes the same checks in this loop, so it cannot hide an implementation.
+            sibling = literal and literal[2] and f'shared/{literal[2]}' in headers
+            if not literal or not sibling and (literal[1] or literal[2]) not in SHARED_INCLUDES:
                 raise RuntimeError(f'Shared scenario depends on an implementation: {path}: {directive.strip()}')
     return headers
 
