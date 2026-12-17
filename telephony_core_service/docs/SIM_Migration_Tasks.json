@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -2118,6 +2118,39 @@
               "case_level_verification": "同一用例的逐项 PASS 另见 qualified/final-admission，保持该记录的执行 SHA。"
             }
           ]
+        },
+        {
+          "case": "LegacyCodecCompatibility.NumberDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
+              "line": 46
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyCodecCompatibility.NameDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
+              "line": 57
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
+              "line": 74
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -2143,7 +2176,7 @@
         {
           "kind": "test",
           "aspect": "tests",
-          "item": "GSM 七位打包、UCS2 的 80/81/82 前缀和 UCS 空结果落到 CPHS 没有 Legacy 用例。",
+          "item": "号码编码 NumberConvertToBCD 没有 Legacy 用例。",
           "blocks": "T3",
           "tasks": [
             "P2.4-T01"
@@ -2153,17 +2186,7 @@
         {
           "kind": "test",
           "aspect": "tests",
-          "item": "号码 BCD 的加号、奇数位、非法半字节和 #、* 规则没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.4-T01"
-          ],
-          "follow_up": "P2.4-T01"
-        },
-        {
-          "kind": "test",
-          "aspect": "tests",
-          "item": "PLMN、TLV 截断与长度边界、ASN.1 坏节点和部分可读数据没有 Legacy 用例。",
+          "item": "ASN.1 坏节点和部分可读数据没有 Legacy 用例。",
           "blocks": "T3",
           "tasks": [
             "P2.4-T02"
@@ -2182,7 +2205,99 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-014.NUMBER-BCD-DECODE",
+          "task_id": "P2.4-T01",
+          "scenario_id": "SIM-CODEC-NUMBER-BCD-DECODE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_number_decode.cpp#SimNumberDecode::BCDConvertToString",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/records/codec/*number*.cpp",
+            "services/multisim/card/records/codec/*bcd*.cpp"
+          ],
+          "observable_effects": [
+            "解出的号码文本",
+            "遇到非法半字节前已解出的部分",
+            "起始偏移和长度越界时的空结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-NUMBER-FF-EMPTY"
+          ],
+          "historical_defects": [
+            "HD-NUMBER-FF-PADDING"
+          ],
+          "coverage_boundary": "只覆盖 ADN 和来电两种字符表的解码。号码编码 NumberConvertToBCD 没有用例。",
+          "human_review": "确认 Target 的调用方是否仍按 Legacy 忽略解码返回值、只使用已解出的文本。"
+        },
+        {
+          "behavior_id": "SIM-014.NAME-DECODE",
+          "task_id": "P2.4-T01",
+          "scenario_id": "SIM-CODEC-NAME-DECODE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/records/codec/*cphs*.cpp",
+            "services/multisim/card/records/codec/*gsm*.cpp",
+            "services/multisim/card/records/codec/*ucs*.cpp",
+            "services/multisim/card/records/codec/*name*.cpp"
+          ],
+          "observable_effects": [
+            "解出的 UTF-8 文本",
+            "UCS 内嵌 U+0000 处的截止位置",
+            "80、81、82 三种前缀的偏移处理"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-NAME-OFFSET-IGNORED"
+          ],
+          "historical_defects": [
+            "HD-NAME-UCS-NUL"
+          ],
+          "coverage_boundary": "带非零偏移的 80、81、82 输入和非法十六进制没有找到生产调用，标为可达性未证明，只约束 Legacy。",
+          "human_review": "如果 Target 新增非零偏移的调用方，先把对应行改为已定义行为再实现。"
+        },
+        {
+          "behavior_id": "SIM-014.PLMN-TLV-DECODE",
+          "task_id": "P2.4-T02",
+          "scenario_id": "SIM-CODEC-PLMN-TLV-DECODE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/tag_service.cpp#TagService::Next",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/records/codec/*tlv*.cpp",
+            "services/multisim/card/records/codec/*plmn*.cpp",
+            "services/multisim/card/records/codec/*asn*.cpp"
+          ],
+          "observable_effects": [
+            "PLMN 文本",
+            "逐个 TLV 的标签、长度和值",
+            "截断和结束标签处的停止位置"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TLV-END-TAG-ACCEPTED"
+          ],
+          "historical_defects": [
+            "HD-TLV-INVALID-HEX"
+          ],
+          "coverage_boundary": "非法十六进制 TLV 只记录 Legacy 事实，可达性未证明。ASN.1 没有用例。",
+          "human_review": "确认卡数据在进入 TLV 解析前是否已经保证为合法十六进制。"
+        }
+      ]
     },
     "SIM-015": {
       "label": "Refresh、同卡重载、清缓存和失效",
@@ -3610,6 +3725,28 @@
               "environment_index": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_results.md"
             }
           ]
+        },
+        {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 493
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 523
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -3658,7 +3795,7 @@
         {
           "kind": "test",
           "aspect": "sparse_slot",
-          "item": "精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。",
+          "item": "精确 Legacy 入口的未激活分支和私有 out 值没有用例。",
           "blocks": "T3",
           "tasks": [
             "P1.1-T01"
@@ -3687,7 +3824,74 @@
           "follow_up": "P6.6-T01"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-022.ACCOUNT-REMOVAL-REPLACEMENT",
+          "task_id": "P1.1-T01",
+          "scenario_id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/account/topology*.cpp#WriteRemoval",
+            "services/multisim/**/*.cpp#ForgetAllData",
+            "services/multisim/**/*.cpp#GetSimAccountInfo"
+          ],
+          "observable_effects": [
+            "按账户查槽位",
+            "按槽位查账户",
+            "槽位账户查询结果",
+            "激活账户列表",
+            "邻槽的账户和查询结果",
+            "数据库中的槽位、激活和标签列",
+            "重载后的同一组查询"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-REMOVAL-KEEPS-CACHE",
+            "BV-REPLACEMENT-KEEPS-MAPPING"
+          ],
+          "historical_defects": [
+            "HD-ACCOUNT-REMOVAL",
+            "HD-ACCOUNT-REPLACEMENT"
+          ],
+          "coverage_boundary": "两张普通卡、单线程顺序操作。未覆盖 eSIM 占位行、虚拟卡和重载中途的并发查询。",
+          "human_review": "确认 Target 的解绑、重载和查询是否走同一份事实，而不是只清除 Binding。"
+        },
+        {
+          "behavior_id": "SIM-022.CARD-PRESENCE",
+          "task_id": "P1.1-T01",
+          "scenario_id": "SIM-ACCOUNT-CARD-PRESENCE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::IsValidData",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/**/*.cpp#IsValidData",
+            "services/multisim/**/*.cpp#GetSimAccountInfo"
+          ],
+          "observable_effects": [
+            "有卡判断",
+            "槽位中的账户",
+            "无卡与账户未加载两种不同的查询结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-PRESENCE-FROM-ASSEMBLY"
+          ],
+          "historical_defects": [
+            "HD-CARD-PRESENCE"
+          ],
+          "coverage_boundary": "两个槽位始终已装配，只改变卡和账户。Target 的 HasVerifiedCard 要求身份已验证，与 Legacy 的物理有卡不是同一判断。",
+          "human_review": "确认 Target 账户查询使用哪个有卡事实。现有接口不足时先登记设计缺口，不用槽位装配状态代替。"
+        }
+      ]
     },
     "SIM-023": {
       "label": "显示名称、MSISDN 写卡与号码资料同步",
@@ -3892,6 +4096,39 @@
               "environment_index": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_results.md"
             }
           ]
+        },
+        {
+          "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 507
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/account/compatibility/account_compatibility_test.cpp",
+              "line": 34
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 515
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
@@ -3942,16 +4179,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "sparse_slot",
-          "item": "名称写入在 simId 稀疏且 Historical 较短时的组合没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.1-T02"
-          ],
-          "follow_up": "P1.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "persistence",
           "item": "产品 Provider 的行数、提交因果和公开回包。",
@@ -3978,6 +4205,60 @@
       "decisions": [
         "LD-01",
         "LD-16"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-023.NAME-WRITE-EFFECTS",
+          "task_id": "P1.1-T02",
+          "scenario_id": "SIM-ACCOUNT-METADATA-EFFECTS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetShowName",
+          "target_entry": "services/multisim/account/topology_metadata.cpp#SimTopologyService::SetDisplayName",
+          "observable_effects": [
+            "返回结果",
+            "数据库中的名称",
+            "Current 名称",
+            "Historical 名称",
+            "邻槽名称",
+            "写入被拒绝和重载后的同一组读取"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-NAME-STORED-ONLY-LEGACY",
+            "BV-NAME-STORED-ONLY",
+            "BV-REJECTED-WRITE-ACCEPTED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "账户在两个视图中都存在，Provider 给出明确的成功或拒绝。未覆盖回执未知、并发写入和通知。",
+          "human_review": "确认号码、标签等其他字段是否需要同样的副作用对照。"
+        },
+        {
+          "behavior_id": "SIM-023.NAME-WRITE-HISTORICAL-MISSING",
+          "task_id": "P1.1-T02",
+          "scenario_id": "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetShowName",
+          "target_entry": null,
+          "observable_effects": [
+            "返回结果",
+            "数据库中的名称",
+            "Current 名称",
+            "Historical 名称"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-01",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [],
+          "historical_defects": [
+            "HD-METADATA-SIDE-EFFECT"
+          ],
+          "coverage_boundary": "只记录两端事实。LD-01 裁决前，任何一端的结果都不能当作正确答案。",
+          "human_review": "由架构负责人与业务负责人裁决 LD-01，再把各行改为已定义行为。"
+        }
       ]
     },
     "SIM-024": {
@@ -5441,7 +5722,19 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        {
+          "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/output_compatibility_test.cpp",
+              "line": 48
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        }
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -5499,7 +5792,37 @@
           "follow_up": "P6.3-T02、P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-032.STATE-PUBLICATION",
+          "task_id": "P6.4-T01",
+          "scenario_id": "SIM-OUTPUT-STATE-PUBLICATION",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/**/*.cpp#UpdateSimState"
+          ],
+          "observable_effects": [
+            "Registry 更新次数",
+            "公共事件次数",
+            "内部观察者通知次数"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-REGISTRY-RETRY-REMOVED"
+          ],
+          "historical_defects": [
+            "HD-STATE-PUBLICATION-RETRY"
+          ],
+          "coverage_boundary": "单槽顺序上报，Registry 只失败一次。未覆盖重连排队和双槽交错。",
+          "human_review": "确认补发只针对上次失败的 Registry 更新，不扩大到公共事件和内部观察者。"
+        }
+      ]
     },
     "SIM-033": {
       "label": "账户回调、token、死亡清理与 Registry 更新",
@@ -5540,7 +5863,19 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        {
+          "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 531
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        }
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -5563,7 +5898,7 @@
         {
           "kind": "test",
           "aspect": "lifecycle",
-          "item": "多个回调并存时的死亡清理、登记失败和通知中注销没有 Legacy 用例。",
+          "item": "登记失败和通知中注销没有 Legacy 用例。",
           "blocks": "T3",
           "tasks": [
             "P6.4-T01"
@@ -5581,7 +5916,39 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-033.ACCOUNT-CALLBACK",
+          "task_id": "P6.4-T01",
+          "scenario_id": "SIM-OUTPUT-ACCOUNT-CALLBACK",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RegisterSimAccountCallback",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/**/*.cpp#RegisterSimAccountCallback",
+            "services/multisim/**/*.cpp#NotifySimAccountChanged"
+          ],
+          "observable_effects": [
+            "登记和注销的返回值",
+            "每次账户变化实际收到通知的回调",
+            "进程死亡后的清理",
+            "Stop 后迟到上报的通知"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-CALLBACK-DUPLICATED"
+          ],
+          "historical_defects": [
+            "HD-CALLBACK-AFTER-STOP"
+          ],
+          "coverage_boundary": "本地回调对象和受控死亡通知。未覆盖真实 Binder、登记失败和通知过程中注销。",
+          "human_review": "确认 Stop 之后迟到的账户变化在 Target 中由谁拦截。"
+        }
+      ]
     },
     "SIM-034": {
       "label": "DataShare/CES/Registry 就绪、服务重连与重查",
@@ -9359,7 +9726,9 @@
         "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
         "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
         "RealSimPrimary.IndependentDefaultDataUsesOriginalManagerContract",
-        "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity"
+        "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+        "LegacyAccountCompatibility.RemovalReplacementAndReload",
+        "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP11T01.PreservesCharacterizedBehavior",
@@ -9672,7 +10041,33 @@
             "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::FindBinding\""
           }
         }
-      ]
+      ],
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-022.ACCOUNT-REMOVAL-REPLACEMENT",
+          "SIM-022.CARD-PRESENCE"
+        ],
+        "counterexamples": [
+          "HD-ACCOUNT-REMOVAL：拔卡只清除 Binding，按账户、按槽位和激活列表仍返回旧账户，重载后依旧。",
+          "HD-ACCOUNT-REPLACEMENT：同槽换卡后，槽位查询仍返回第一张卡，激活列表同时出现两张卡。",
+          "HD-CARD-PRESENCE：用槽位装配状态回答有没有卡，空槽位也回答有卡。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-CARD-PRESENCE"
+          ],
+          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-ACCOUNT-REMOVAL:HD-ACCOUNT-REPLACEMENT:HD-CARD-PRESENCE",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-PRESENCE-FROM-ASSEMBLY",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T01 --report <both 运行的 result.json>"
+        },
+        "missing_evidence": [
+          "账户未激活分支、私有输出参数、读取失败和 GET_ALL 裁剪的 Legacy 用例",
+          "Target 的解绑写入、公开账户查询和有卡判断入口及双端运行",
+          "Target 发现账户时由谁提供默认标签：当前生产代码没有调用方提供 simLegacyLabel_，数据库标签列与 Legacy 不同"
+        ],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P1.1-T02": {
       "title": "单字段 Store CRUD",
@@ -9943,14 +10338,18 @@
         "AccountProviderHost.AdapterUsesOneInsertThenReadBackIdentity",
         "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
         "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
-        "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop"
+        "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
+        "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+        "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+        "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry"
       ],
       "existing_both": [
-        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL"
+        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+        "SIM-ACCOUNT-METADATA-EFFECTS"
       ],
       "suggested_target_case": "MigrationP11T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
-      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_COMBINED_NOT_RUN; PROPOSALS_NOT_RUN",
+      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_LEGACY_PASS_TARGET_DECISION_OPEN; PROPOSALS_NOT_RUN",
       "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知 DECISION_REQUIRED",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -10400,7 +10799,31 @@
             "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::UpdateMetadata\""
           }
         }
-      ]
+      ],
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-023.NAME-WRITE-EFFECTS",
+          "SIM-023.NAME-WRITE-HISTORICAL-MISSING"
+        ],
+        "counterexamples": [
+          "HD-METADATA-SIDE-EFFECT：Provider 已确认写入新名称，Current 仍是旧名称，也没有待处理记录。预期行为等 LD-01。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-METADATA-EFFECTS",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-METADATA-HISTORICAL-MISSING"
+          ],
+          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-METADATA-SIDE-EFFECT",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NAME-STORED-ONLY-LEGACY:BV-NAME-STORED-ONLY:BV-REJECTED-WRITE-ACCEPTED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T02 --report <both 运行的 result.json>"
+        },
+        "missing_evidence": [
+          "LD-01 裁决，以及裁决后名称写入返回值和通知的双端用例",
+          "号码、标签字段的同类副作用对照",
+          "零行更新、重复关闭游标和合法稀疏导入的用例"
+        ],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P1.1-T03": {
       "title": "身份未知的原票恢复",
@@ -15988,7 +16411,9 @@
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "T1_T2_READY",
       "existing_tests": [
-        "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
+        "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
+        "LegacyCodecCompatibility.NumberDecode",
+        "LegacyCodecCompatibility.NameDecode"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP24T01.PreservesCharacterizedBehavior",
@@ -16086,10 +16511,36 @@
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
       "admission": {
-        "t3_open_scope": "CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。",
+        "t3_open_scope": "CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节；GSM 七位和 UCS 名称解码；号码 BCD 解码。新文件放在 card/records/codec/。",
         "t3_evidence": [
-          "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
+          "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
+          "LegacyCodecCompatibility.NameDecode",
+          "LegacyCodecCompatibility.NumberDecode"
         ]
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-014.NUMBER-BCD-DECODE",
+          "SIM-014.NAME-DECODE"
+        ],
+        "counterexamples": [
+          "HD-NUMBER-FF-PADDING：号码后面有 FF 填充时返回空号码。Legacy 保留 FF 之前已解出的数字。",
+          "HD-NAME-UCS-NUL：名称中间出现 U+0000 时继续解码。Legacy 在这里结束。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-NUMBER-BCD-DECODE",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-NAME-DECODE"
+          ],
+          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-NUMBER-FF-PADDING:HD-NAME-UCS-NUL",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NUMBER-FF-EMPTY:BV-NAME-OFFSET-IGNORED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T01 --report <both 运行的 result.json>"
+        },
+        "missing_evidence": [
+          "号码编码 NumberConvertToBCD 的 Legacy 用例",
+          "Target 的 GSM7、CPHS、UCS 和号码解码实现及双端运行"
+        ],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
     },
     "P2.4-T02": {
@@ -16181,7 +16632,9 @@
       "mechanism": "`card/records/codec/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "T1_T2_READY",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyCodecCompatibility.PlmnTlvDecode"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP24T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp",
@@ -16262,6 +16715,27 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "NOT_RUN"
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-014.PLMN-TLV-DECODE"
+        ],
+        "counterexamples": [
+          "HD-TLV-INVALID-HEX：非法十六进制的解析结果不同。输入可达性未证明，只作事实差异。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-PLMN-TLV-DECODE"
+          ],
+          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-TLV-INVALID-HEX",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TLV-END-TAG-ACCEPTED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T02 --report <both 运行的 result.json>"
+        },
+        "missing_evidence": [
+          "ASN.1 坏节点和部分可读数据的 Legacy 用例",
+          "Target 的 PLMN 和 TLV 解析实现及双端运行"
+        ],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
     },
     "P2.5-T01": {
@@ -23874,7 +24348,9 @@
         "ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction",
         "ShutdownExtra.FailedWatcherRemovalKeepsStoppingAndRetries",
         "PairingReview.IccidObserverUnregisterReleasesSubscriber",
-        "PairingReview.PartialInitializationAndRepeatedUnregister"
+        "PairingReview.PartialInitializationAndRepeatedUnregister",
+        "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+        "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP64T01.PreservesCharacterizedBehavior",
@@ -24018,7 +24494,33 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "复用 watcher、注销、登记快照的 Host 夹具。与 P2.1-T02 合一条两槽时轨，覆盖六类通知次数、负载、调用/入队顺序与快照；产品另验实际消费、死亡和重连。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)"
+      "claim_notes": "复用 watcher、注销、登记快照的 Host 夹具。与 P2.1-T02 合一条两槽时轨，覆盖六类通知次数、负载、调用/入队顺序与快照；产品另验实际消费、死亡和重连。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-032.STATE-PUBLICATION",
+          "SIM-033.ACCOUNT-CALLBACK"
+        ],
+        "counterexamples": [
+          "HD-STATE-PUBLICATION-RETRY：上次 Registry 更新失败后，相同状态再次上报时不补发。",
+          "HD-CALLBACK-AFTER-STOP：模块停止后，迟到的账户变化仍通知回调。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-OUTPUT-STATE-PUBLICATION",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-OUTPUT-ACCOUNT-CALLBACK"
+          ],
+          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-STATE-PUBLICATION-RETRY:HD-CALLBACK-AFTER-STOP",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REGISTRY-RETRY-REMOVED:BV-CALLBACK-DUPLICATED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T01 --report <both 运行的 result.json>"
+        },
+        "missing_evidence": [
+          "内部订阅的路由、首次补发、重复登记和非法槽位的 Legacy 用例",
+          "登记失败和通知过程中注销的 Legacy 用例",
+          "重连排队、注册期间与 Stop 交错的确定性用例",
+          "Target 的状态发布和账户回调实现及双端运行"
+        ],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P6.4-T02": {
       "title": "用户切换、重连和诊断",
@@ -31093,6 +31595,7 @@
       "after_delivery": [
         "T1：更新事实的 confirmed_behavior、legacy_current_definitions 和 open_items",
         "T2：登记 existing_tests 和 test_status，删除已补齐的 open_items",
+        "T2：在事实的 compatibility_evidence 登记每个行为的场景和证据，在任务的 compatibility_testing 写明必需行为、已知反例和待补证据，再运行 behavior_evidence.py check",
         "T3：更新 stage_status.T3、test_status 和 claim_notes 的已实现与剩余范围",
         "T4：更新 stage_status.T4 和审查记录链接；Host 范围全部完成时才把 status 改为 REUSE_HOST_SAMPLE_PRODUCT_OPEN",
         "每次修改 JSON 后运行 task_board.py 重新生成视图，再运行 test.py integrity"
@@ -31209,7 +31712,77 @@
       "test": "缺少刻画用例，由列出的任务在 T2 补齐后删除该项，阻塞 T3",
       "external": "行为在本仓之外，由 follow_up 提供证据。blocks 为 T4 时只影响整卡和产品验收，为 T3 时先阻塞实现"
     },
-    "reading": "每条 open_items 的 aspect 取自 aspects。没有列出的维度表示已按当前源码核对，或对该行为不适用。旧实现中的缺陷和取舍见 decision_register。"
+    "reading": "每条 open_items 的 aspect 取自 aspects。没有列出的维度表示已按当前源码核对，或对该行为不适用。旧实现中的缺陷和取舍见 decision_register。",
+    "compatibility_evidence_migration": {
+      "baseline_commit": "68d3824097b15f6265f06521cf726e0571862a37",
+      "purpose": "本机制建立前已有的任务没有逐行为的双端证据。这里列出它们，不补造记录，也不改历史状态。",
+      "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。",
+      "plan": "各任务在自己的 T2 阶段登记证据。按 depends_on 的顺序迁移，Host 已实现的任务在独立审查前补齐。",
+      "pending_tasks": [
+        "P1.1-T03",
+        "P1.2-T01",
+        "P1.2-T02",
+        "P1.3-T01",
+        "P1.3-T02",
+        "P1.4-T01",
+        "P1.4-T02",
+        "P2.1-T01",
+        "P2.1-T02",
+        "P2.2-T01",
+        "P2.2-T02",
+        "P2.3-T01",
+        "P2.3-T02",
+        "P2.5-T01",
+        "P2.5-T02",
+        "P2.6-T01",
+        "P2.6-T02",
+        "P2.6-T03",
+        "P2.6-T04",
+        "P2.7-T01",
+        "P3.1-T01",
+        "P3.1-T02",
+        "P3.2-T01",
+        "P3.2-T02",
+        "P3.3-T01",
+        "P3.3-T02",
+        "P3.4-T01",
+        "P3.4-T02",
+        "P3.5-T01",
+        "P3.5-T02",
+        "P4.1-T01",
+        "P4.1-T02",
+        "P4.2-T01",
+        "P4.2-T02",
+        "P4.3-T01",
+        "P4.3-T02",
+        "P4.4-T01",
+        "P4.4-T02",
+        "P4.5-T01",
+        "P4.5-T02",
+        "P4.6-T01",
+        "P4.6-T02",
+        "P5.1-T01",
+        "P5.1-T02",
+        "P5.2-T01",
+        "P5.2-T02",
+        "P5.3-T01",
+        "P5.3-T02",
+        "P5.4-T01",
+        "P5.4-T02",
+        "P6.1-T01",
+        "P6.1-T02",
+        "P6.2-T01",
+        "P6.3-T01",
+        "P6.3-T02",
+        "P6.4-T02",
+        "P6.5-T01",
+        "P6.6-T01",
+        "P7.1",
+        "P7.2",
+        "P7.3",
+        "P7.4"
+      ]
+    }
   },
   "decision_register": {
     "updated": "2026-12-15",

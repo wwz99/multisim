@@ -72,6 +72,7 @@ def check():
             ('check_shared_binary.py', []),
             ('check_upstream_sync.py', []),
             ('task_board.py', ['--check']),
+            ('behavior_evidence.py', ['check']),
             ('generate_manager_seam.py', ['--replacement', '--check']),
             ('check_cpp_naming.py', []),
             ('check_test_naming.py', []),

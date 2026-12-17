@@ -472,9 +472,34 @@ def task_card(task_id, data):
     lines += [f'  {name}：{text}' for name in ('legacy', 'target', 'both')
               for text in ([commands[name]] if isinstance(commands.get(name), str) and commands[name]
                            else commands.get(name) or [])]
+    lines += compatibility_lines(task_id, data)
     lines += ['', f"验收：{task.get('acceptance_assertions')}", f"产品证据：{task.get('product_gate')}", '',
               f'统一 AI 开发提示词：task_board.py --task {task_id} --prompt（正文在 docs/SIM_Migration_Overview.md#ai-task-prompt）']
     return '\n'.join(lines)
+
+
+def compatibility_lines(task_id, data):
+    """Prints the entries, effects, counterexamples and gaps of the compatibility tests of one task."""
+    plan = data['tasks'][task_id].get('compatibility_testing')
+    if not plan:
+        return ['', '兼容测试', '  未登记。声明与 Legacy 一致前，先按测试工程指导 5.8 节登记行为和证据。']
+    states = {'BOTH_PASS': '双端通过', 'TARGET_NOT_IMPLEMENTED': 'Target 未实现', 'DECISION_OPEN': '待裁决',
+              'FAIL': '双端不一致', 'NOT_RUN': '未执行'}
+    lines = ['', '兼容测试（写法见 docs/SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail）']
+    for fact in data['behavior_facts'].values():
+        for row in fact.get('compatibility_evidence', []):
+            if row['task_id'] == task_id:
+                lines += [f"  {row['behavior_id']}：{states[row['evidence_status']]}，场景 {row['scenario_id']}",
+                          f"    Legacy 入口：{row['legacy_entry']}",
+                          f"    Target 入口：{row.get('target_entry') or '未实现'}",
+                          f"    观测：{'、'.join(row['observable_effects'])}",
+                          f"    范围：{row['coverage_boundary']}", f"    人工审查：{row['human_review']}"]
+    lines += ['  已知反例'] + [f'    {text}' for text in plan['counterexamples']]
+    commands = plan['commands']
+    lines += ['  执行'] + [f'    {text}' for text in [*commands['both'], commands['replay'], commands['mutation'],
+                                                  commands['admit']] if text]
+    lines += ['  待补证据'] + [f'    {text}' for text in plan['missing_evidence']]
+    return lines + [f"  完成条件：{plan['completion_rule']}"]
 
 
 def prompt(task_id):
