@@ -169,18 +169,25 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 5. 检查既有测试、Fixture、Scenario、Oracle 和构建入口，制定 permitted_scope 内的
    最小方案。按当前阶段增加或调整正常、异常、边界以及适用并发/生命周期测试，
    复用正式对象图及外部 Mock。其他 Owner、共享源表和共同 Scenario 由对应维护人处理。
+   要声明与 Legacy 一致时，按 telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md
+   第 5.8 节执行：先读本任务的 compatibility_testing，按任务类型选择纯函数差分或有状态场景，
+   用真实 Legacy 入口固定旧行为，再写 Target。输入和期望值放在共享 Scenario，期望值取 Legacy 实际输出，
+   禁止自写算法充当 Legacy。除返回值外，还要观测对外查询、存储、通知和失败后的状态。
 6. 由 existing_tests、commands 和近期证据定位精确用例、后端和目标。按当前 CLI 帮助
    核对参数，再 list 和 run，分别记录查询与执行结果。调试时从当前源码定位真实生产断点。仅在实现
    并注册后运行 proposal_commands 或 t2_proposals 中的提议命令。先固定 Legacy 可观察结果，
    再用 Target 校验。有 Both 支持时使用共同 Scenario 和 Oracle，批准差异用对应契约。
    分别执行本阶段适用的构建、回归、架构/GN/静态检查、ASan/TSan 和产品验证。
+   双端不一致时读 diagnosis.json，把失败输入加为固定用例，只改 Target。为关键断言登记错误改法，
+   用 test.py mutation 确认能被抓到。未批准的差异不能登记为 PASS。遇到 DECISION_OPEN 或契约不明时，
+   停下相关实现并请求裁决。
 7. 逐项对照 acceptance_assertions。涉及 C++ 改动时，交付前必须对照实现执行注释一致性自检，
    记录结论及待确认问题。
    按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、
    源码/ELF 身份、结果、原始报告及剩余缺口。分开记录 Host、Both/Oracle、检测器、
    产品构建和真机结果，未执行记 NOT_RUN，受阻记 BLOCKED 并给原因。只按实证更新
    任务 JSON（字段见 development_guide.admission_rules.after_delivery）和本轮变化报告，
-   区分组件与整卡结论。更新后运行 task_board.py 重新生成准入视图，再运行 test.py integrity。
+   区分组件与整卡结论。兼容结论以 behavior_evidence.py admit 返回 0 为准。更新后运行 task_board.py 重新生成准入视图，再运行 test.py integrity。
    产品接入、写权切换、提交和推送各自遵守 AGENTS.md 和本次授权。
 8. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
    或 Oracle 断言、遗漏异常和边界、把 Host 通过当作产品通过，或将未验证的内容标为完成。

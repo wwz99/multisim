@@ -47,11 +47,15 @@ Legacy 调试使用普通 Verify 构建保留的 DWARF。
 | `framework/sim_protocol_test.h` | 可控请求、回包和状态协议 |
 | `framework/internal/host/` | Host Fixture、Mock、Stub 和后端装配 |
 | `config/backend_capabilities.json` | Scenario 与 Legacy/Target GTest 映射 |
+| `cases/historical/` | 历史错误实现的接线，只供隔离回放，不进当前构建 |
+| `config/historical_defects.json`、`config/behavior_mutations.json` | 已知缺陷和错误改法，证明测试能抓错 |
 | `docs/evidence/` | 按阶段、SHA 和输入保留的证据摘要 |
 
 新建 Target 专属测试 CPP 可放在 `cases/target/`。下一次 Host 构建自动更新
 Target 测试源表。可移植业务序列从 `cases/shared/` 复用，两个后端保持独立
 装配。参见 [M9 架构基础记录](../../../docs/reference_archive/milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md)。
+
+声明与 Legacy 一致前，先按[兼容测试的最短路径](../../../docs/SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)固定旧行为。
 
 ## Legacy / Target 双后端
 

@@ -931,6 +931,8 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 | `cases/internal/primary_expectations.py` | Oracle 及业务结果归一化 |
 | `scripts/compare_backends.py` | 实际结果差分 |
 
+比较 Legacy 旧行为的新场景不再扩充上面的 Golden，改用逐行记录的共享场景，见 [5.8](#behavior-guardrail)。
+
 不要为了让测试通过而直接修改 Golden。
 
 如果 Target 的新行为与 Legacy 不同，首先判断是：
@@ -941,6 +943,148 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 - 尚未确认的业务决策。
 
 已经批准的 CD-01/CD-02/CD-03 等兼容决策必须独立遵循，不允许通过修改共同 Oracle 隐藏差异。
+
+---
+
+<a id="behavior-guardrail"></a>
+
+## 5.8 兼容测试：先固定 Legacy，再写 Target
+
+只要任务要声明“与 Legacy 一致”，就按本节做。顺序是固定的：先让 Legacy 用例记录旧行为，再写 Target 用例，双端比较通过后登记证据。没有 Legacy 执行结果的声明会被检查器拒绝。
+
+### 5.8.1 最短路径
+
+下面的命令从仓库根执行，`$TEST`、`$SIM_BUILD` 和三个依赖变量按 [6.1](#test-running) 准备。
+
+| 要回答的问题 | 怎么做 |
+|---|---|
+| 1. 我的任务属于哪种测试 | 输入相同、输出就相同的解码或换算，用样例 A。结果取决于前面的操作，用样例 B。要控制线程、回调或 Stop 的先后，先看 [5.5](#test-authoring) 的受控协议，再按样例 B 记录可见结果 |
+| 2. Legacy 入口在哪里 | 在 `telephony_core_service/` 下运行 `python3 -B services/multisim/test/scripts/task_board.py --task P2.4-T01`，看“兼容测试”和“Legacy 源码”两段 |
+| 3. Target 入口在哪里 | 同一命令的“兼容测试”段。显示“Target 未实现”时，目标目录见任务 JSON 的 `target_directory` |
+| 4. 怎样保证两端输入相同 | 输入、步骤和期望值只写一份，放在 `cases/shared/*_compatibility_scenario.h`。两端的测试文件只接各自的真实入口 |
+| 5. 怎样新增用例 | 在共享场景的表里加一行，写清输入和 Legacy 实测输出。Legacy 测试放 `cases/internal/`，Target 测试放 `cases/target/` |
+| 6. 怎样构建和运行 | 见 5.8.2 和 5.8.3 的命令。双端一起跑用 `run --backend both --filter <场景编号>` |
+| 7. 怎样设断点 | `test.py debug`，见 [7.6](#test-debugging)。断点设在第 2、3 问查到的入口 |
+| 8. 怎样看差异 | 打开本次输出目录的 `diagnosis.json`，字段见 5.8.5 |
+| 9. 怎样修失败 | 按 `diagnosis.json` 的 `next_step` 改 Target。不改 Legacy、期望值和比较规则。把失败的输入加成共享场景的固定行 |
+| 10. 怎样登记证据 | 见 5.8.6 |
+| 11. 怎样算完成 | `behavior_evidence.py admit --task <任务编号>` 返回 0，再交独立审查 |
+
+### 5.8.2 样例 A：号码解码（P2.4-T01）
+
+卡里的号码字段经常用 FF 填满。输入 `81 80 61 08 82 85 53 93 01 FF` 时，Legacy 读到 FF 就停下，返回已经解出的 `0816802858353910`。`SimNumberDecode::BCDConvertToString` 这时的返回值是失败，但调用方仍使用已写入的文本。只看返回值，很容易写出“失败就返回空”的错误实现。
+
+1. **看 Legacy。** 入口是 `services/sim/src/sim_number_decode.cpp` 的 `SimNumberDecode::BCDConvertToString`，调用方是 `SIMUtils` 和 `SimFile` 一类的读卡代码。把调用方怎样使用返回值一起看完。
+2. **看输入表。** `cases/shared/codec_compatibility_scenario.h` 有正常、边界、截断、非法输入，另有固定种子生成的输入。`cases/internal/codec_compatibility_test.cpp` 把它们送进真实 Legacy 函数。
+3. **运行 Legacy 基线。**
+
+   ```bash
+   python3 -B "$TEST/scripts/test.py" run --backend legacy \
+       --target sim_primary_slot_real_test \
+       --filter LegacyCodecCompatibility.NumberDecode --out "$SIM_BUILD"
+   ```
+
+4. **看错误实现怎样被发现。** 历史分支上有一份会返回空号码的 Target。下面的命令在隔离目录检出那份代码，用真实的两端比较，不改当前工作区。
+
+   ```bash
+   python3 -B "$TEST/scripts/test.py" replay --filter HD-NUMBER-FF-PADDING --out "$SIM_BUILD"
+   ```
+
+   输出 `DETECTED` 表示差异被抓到。报告里的第一处差异是 `ff-padded-record`，Legacy 为 `0816802858353910`，Target 为空。
+5. **接入 Target。** 当前 main 没有号码解码的 Target 实现，所以双端运行返回 `BLOCKED`，类型是 `TARGET_NOT_IMPLEMENTED`。实现放在 `card/records/codec/`，再新增 `cases/target/` 下的测试。它调用同一个共享场景，只把真实 Target 函数作为参数传入，写法参照 `cases/historical/codec_compatibility_binding_test.cpp`。
+6. **打开双端比较。** 把能力表中 `SIM-CODEC-NUMBER-BCD-DECODE` 的 Target 用例填上，`host` 和 `differential` 改为 `SUPPORTED`，删除 `implementation`。新增源码后，即使忘了这一步，检查器也会报错。
+7. **找到新差异时。** 把输入加进共享场景的固定表，期望值取 Legacy 的实际输出。
+
+### 5.8.3 样例 B：拔卡和换卡后的账户查询（P1.1-T01）
+
+拔卡后只检查 Binding 已清空是不够的。历史上的一份实现清掉了 Binding，但按账户、按槽位和激活列表仍能查到旧卡。
+
+1. **固定步骤。** `cases/shared/account_compatibility_scenario.h` 的 `kAccountLifecycle` 依次插入两张卡、重载、拔卡、再重载、同槽换另一张卡、换回第一张卡。每一步都记录按账户查槽位、按槽位查账户、查询结果、激活列表、邻槽和数据库行。
+2. **走真实入口。** `cases/internal/account_compatibility_test.cpp` 用 RIL 事件驱动真实的 `MultiSimMonitor` 和 `MultiSimController`。只有数据库是内存表，读写都落在同一份行上，所以“库已更新、缓存没更新”看得出来。
+3. **运行 Legacy 基线。**
+
+   ```bash
+   python3 -B "$TEST/scripts/test.py" run --backend legacy \
+       --target sim_primary_slot_real_test \
+       --filter LegacyAccountCompatibility.RemovalReplacementAndReload --out "$SIM_BUILD"
+   ```
+
+4. **看错误实现怎样被发现。**
+
+   ```bash
+   python3 -B "$TEST/scripts/test.py" replay \
+       --filter HD-ACCOUNT-REMOVAL:HD-ACCOUNT-REPLACEMENT --out "$SIM_BUILD"
+   ```
+
+   第一处对外差异出现在拔卡之后，Legacy 查不到第一张卡，Target 仍返回槽位 1。换卡后激活列表同时有两张卡。
+5. **接入 Target。** 当前 main 没有解绑写库和公开账户查询的 Target 入口，这一步待 P1.1-T01 实现。可以直接复用 `cases/target/account/compatibility/account_test_driver.h` 装配真实账户服务，解绑和查询的接法参照 `cases/historical/account_compatibility_binding_test.cpp`。
+6. **已有双端结果的同类场景。** 名称写入在 main 两端都有实现，可以完整跑一遍：
+
+   ```bash
+   python3 -B "$TEST/scripts/test.py" run --backend both \
+       --filter SIM-ACCOUNT-METADATA-EFFECTS --out "$SIM_BUILD"
+   ```
+
+### 5.8.4 证明测试真的能抓住错误
+
+测试通过只说明当前代码没问题，不说明测试有用。`config/behavior_mutations.json` 登记了小段错误改法，例如“拔卡后不刷新缓存”。下面的命令在隔离副本中逐个套用，要求指定用例在指定断言失败，恢复后再次通过：
+
+```bash
+python3 -B "$TEST/scripts/test.py" mutation --filter BV-NAME-STORED-ONLY --out "$SIM_BUILD"
+```
+
+不带 `--filter` 会跑完全部变体和原有的状态变异，原有变异需要 `$SIM_BUILD` 已构建过 Legacy。编译失败、崩溃或用例没有执行都不算抓住错误。为新行为写测试时，至少登记一个对应的错误改法。登记项要写明文件、原代码、错误代码、用例和预期失败的行。
+
+### 5.8.5 读懂失败结果
+
+双端运行会在输出目录写 `diagnosis.json`，可以直接交给 AI。每条包含任务、行为、场景、代码 SHA、首个差异的输入和两端结果、两端入口、复现命令和下一步。
+
+| `type` | 含义 | 该做什么 |
+|---|---|---|
+| `BEHAVIOR_MISMATCH` | 同一输入，两端结果不同 | 改 Target |
+| `LEGACY_BASELINE_CHANGED` | Legacy 结果偏离已记录的值 | 先查 Legacy 或输入的改动 |
+| `EVIDENCE_MISSING` | 某一端没有执行结果 | 补跑双端 |
+| `ENTRY_INVALID` | 登记的入口或用例在源码中不存在 | 改登记 |
+| `ENVIRONMENT_MISSING` | 缺依赖或工具 | 按 `reason` 准备环境 |
+| `TARGET_NOT_IMPLEMENTED` | Target 还没实现 | 实现后接入同一场景 |
+| `DECISION_OPEN` | 没有契约说明哪端正确 | 找裁决人，不声明兼容 |
+| `TEST_ENGINEERING_ERROR` | 构建失败、崩溃或两端输入不同 | 先修测试工程 |
+
+退出码统一为：0 通过，1 行为不一致或检查失败，2 缺实现、缺证据、缺环境或待裁决。
+
+### 5.8.6 登记证据和任务准入
+
+每个行为在任务 JSON 的 `behavior_facts[<SIM 编号>].compatibility_evidence` 占一行，写明任务、场景、两端入口、观测内容、证据 SHA 和没有覆盖的范围。任务卡的 `compatibility_testing` 列出必需行为、已知反例和待补证据。步骤如下：
+
+1. 提交代码和测试，保证工作区干净。
+2. 在该提交上运行双端场景，取得 `result.json`。
+3. 记录结果。`record` 只接受当前历史中、工作区干净的报告。台账仍在引用的旧记录会保留。
+
+   ```bash
+   python3 -B "$TEST/scripts/behavior_evidence.py" record --report <result.json>
+   ```
+
+4. 更新 `evidence_commit` 和 `evidence_status`，运行 `behavior_evidence.py check`。
+5. 申请完成任务时，用当前提交的报告检查准入：
+
+   ```bash
+   python3 -B "$TEST/scripts/behavior_evidence.py" admit --task P1.1-T02 --report <result.json>
+   ```
+
+`evidence_status` 只有这几个值：`BOTH_PASS`、`TARGET_NOT_IMPLEMENTED`、`DECISION_OPEN`、`FAIL`、`NOT_RUN`。`TARGET_NOT_IMPLEMENTED` 不是永久豁免，`target_trigger` 指定的源码或入口一出现，检查就会失败，直到双端跑通。
+
+检查器能确认入口、场景、执行结果、提交和裁决是否对得上。它不能判断行为列得全不全、断言够不够，这两点由 `human_review` 指出并由独立审查人负责。
+
+机制建立前已有的任务列在 `legacy_evidence_review.compatibility_evidence_migration`。这份清单只减不增，任务状态一有推进就必须先补证据。
+
+### 5.8.7 常见环境问题
+
+| 现象 | 处理 |
+|---|---|
+| `Commit is not available` | 回放需要历史提交，运行 `git fetch origin new_branch_for_task`。只读取，不合并 |
+| `Missing` 或依赖路径报错 | 首次构建要传 `--gtest-root`、`--openssl-root` 和 `--runtime-root`，准备方法见 [6.1](#test-running) |
+| 回放或变异很慢 | 首次要完整构建隔离副本，之后增量构建。副本在 `$SIM_BUILD/behavior-guardrail/`，可以删除 |
+| `result.json` 被 `record` 拒绝 | 报告来自未提交的改动。先提交，再重新运行 |
 
 ---
 
@@ -973,9 +1117,37 @@ Legacy admission，即 `all --backend legacy --ci`；Target 和 Both 不接受
 - GoogleTest；
 - 固定版本的其他 Host 依赖。
 
-首次构建前，按锁文件准备依赖。下面的示例用 `SIM_GTEST_ROOT`、`SIM_OPENSSL_ROOT`
-和 `SIM_RUNTIME_ROOT` 表示本机准备好的 GoogleTest、OpenSSL 头文件和 Host Runtime
-目录。在当前终端为这三个变量设置实际路径。有验证过的依赖记录时，也可直接传
+首次构建前，按锁文件准备依赖。新机器上依次执行下面的命令，脚本会核对校验和与提交，
+不一致就停止。锁文件中的 Ubuntu 下载地址会随新版本发布失效，所以 OpenSSL 头文件从
+Launchpad 的固定版本下载，校验和不变。
+
+```bash
+SIM_DEPS=${SIM_DEPS:-$HOME/.cache/multisim/deps}
+GTEST=b514bdc898e2951020cbdca1304b75f5950d1f59
+DEB=libssl-dev_3.0.13-0ubuntu3.16_amd64.deb
+mkdir -p "$SIM_DEPS/sources"
+curl -fsSL -o "$SIM_DEPS/gtest.tar.gz" "https://codeload.github.com/google/googletest/tar.gz/$GTEST"
+curl -fsSL -o "$SIM_DEPS/$DEB" "https://launchpad.net/ubuntu/+archive/primary/+files/$DEB"
+python3 -B "$TEST/scripts/prepare_dependencies.py" --archive "$SIM_DEPS/gtest.tar.gz" --destination "$SIM_DEPS/gtest"
+python3 -B "$TEST/scripts/prepare_openssl.py" --archive "$SIM_DEPS/$DEB" --destination "$SIM_DEPS/openssl"
+while read -r name sha; do
+    git init -q "$SIM_DEPS/sources/$name"
+    git -C "$SIM_DEPS/sources/$name" remote add origin "https://github.com/openharmony/$name"
+    git -C "$SIM_DEPS/sources/$name" fetch -q --depth 1 origin "$sha"
+    git -C "$SIM_DEPS/sources/$name" checkout -q --detach FETCH_HEAD
+done <<'LIST'
+third_party_bounds_checking_function 61baa7a3eb9347efca58397d1d0504faa96d79f0
+third_party_cJSON 28dba43de56de279d1b5b74565f4277c89c50f35
+commonlibrary_c_utils 3bdc11e00e7bf6e577cee300ad51045ca9958efd
+LIST
+python3 -B "$TEST/scripts/prepare_runtime.py" --source-cache "$SIM_DEPS/sources" --output "$SIM_DEPS/runtime"
+
+export SIM_GTEST_ROOT="$SIM_DEPS/gtest/googletest-$GTEST"
+export SIM_OPENSSL_ROOT="$SIM_DEPS/openssl"
+export SIM_RUNTIME_ROOT="$SIM_DEPS/runtime"
+```
+
+后面的命令用这三个变量表示 GoogleTest、OpenSSL 头文件和 Host Runtime 目录。有验证过的依赖记录时，也可直接传
 `--dependency-config` 指向该构建目录的 `replacement.json`。 [测试入口](../services/multisim/test/README.md#在独立工作区开发) · [依赖锁文件](../services/multisim/test/framework/internal/host/configs/dependency_lock.json)
 
 每个工作区选择独立的构建目录。WSL 下将输出放在 Linux 文件系统，减少 Windows 挂载目录的开销。
@@ -1677,6 +1849,9 @@ VS Code GUI 使用同一 `flow_lldb.py`。本轮只验证了 CLI/LLDB，GUI 未�
 - [ ] 新增 Target 测试源能够被自动发现。
 - [ ] 如果存在共同业务场景，Legacy 和 Target 使用一致的业务契约。
 - [ ] Both 场景使用稳定 Scenario ID。
+- [ ] 声明与 Legacy 一致的行为有真实 Legacy 执行结果，并已登记证据。 [5.8](#behavior-guardrail)
+- [ ] 观测了返回值以外的效果：对外查询、存储、通知和失败后的状态。
+- [ ] 至少一个登记的错误改法被该用例抓到。
 - [ ] 没有未经批准修改历史 Golden。
 - [ ] 单例运行通过。
 - [ ] 相关回归通过。

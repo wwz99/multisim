@@ -118,9 +118,9 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 
 ## 6. 跟做一遍 P1.1-T01
 
-在“账户、绑定、资料与 IMS 偏好”找到“按卡槽找账户，按账户找当前或历史位置”。以下示例在 2026-12-15 核对过。实际领取时重新运行 `task_board.py --task`。 [P1.1-T01 业务卡](SIM_Development_Guide.md#p11-t01) · [任务 JSON](SIM_Migration_Tasks.json)
+在“账户、绑定、资料与 IMS 偏好”找到“按卡槽找账户，按账户找当前或历史位置”。以下示例在 2026-12-17 核对过。实际领取时重新运行 `task_board.py --task`。 [P1.1-T01 业务卡](SIM_Development_Guide.md#p11-t01) · [任务 JSON](SIM_Migration_Tasks.json)
 
-1. 查状态。示例中 `status` 是 `T1_T2_READY`，`depends_on` 是空数组，复用 M9 架构基础。T1 和 T2 可以开始。T3 是“先完成本卡 T2”，缺两项：精确 Legacy 入口的空、未加载、未激活分支（SIM-022），以及失败读和成功空图像的返回（SIM-021）。所以本轮只补测试，不改生产代码。
+1. 查状态。示例中 `status` 是 `T1_T2_READY`，`depends_on` 是空数组，复用 M9 架构基础。T1 和 T2 可以开始。T3 是“先完成本卡 T2”，缺两项：精确 Legacy 入口的未激活分支和私有输出参数（SIM-022），以及失败读和成功空图像的返回（SIM-021）。所以本轮只补测试，不改生产代码。
 2. 查 Legacy。沿 `legacy_source` 查 `CoreServiceStub::OnGetSlotId`、`CoreServiceSim::GetSlotId`、`SimManager::GetSlotId`，再到 `MultiSimController` 的槽位、账户和历史查询。下列路径均相对于部件根。 [Core Stub](../services/core/src/core_service_stub.cpp) · [Core SIM](../services/core/src/core_service_sim.cpp) · [SIM Manager](../services/sim/src/sim_manager.cpp) · [Controller](../services/sim/src/multi_sim_controller.cpp)
 3. 查 Target 和范围。目标目录是 `services/multisim/account`。JSON 把实现阶段的候选改动限于 `account_registry.cpp`、`binding_index.cpp`、`topology_service.cpp`、`legacy_entry.h` 和提议的 Target 测试文件 `services/multisim/test/cases/target/migration/p1_1_t01_test.cpp`。示例阶段不动 Target 生产文件。P1.1-T02 也改 `account`，先与该任务的领取人约定文件。补 Legacy 用例要改的 `primary_initialization_test.cpp` 是共享文件，先取得维护角色同意。
 4. 查已有用例。Legacy 有 `RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind`，Target 有 `AF2Reload.SparseAccountsRebindToTheObservedApplications`。它们能提供稀疏账户换槽证据，公开查询入口和边界仍需核对。Both/Oracle 需要另查已登记的同输入 Scenario。示例中 `existing_both` 为空。 [Legacy 用例源文件](../services/multisim/test/cases/internal/primary_initialization_test.cpp) · [Target 用例源文件](../services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp)
@@ -140,6 +140,7 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 | 找现有用例，区分 Legacy、Target 和 Both | [测试入口与源码位置](../services/multisim/test/README.md#代码在哪里) · [双后端关系](SIM_Test_Engineering_Developer_Guide.md#test-backends) |
 | 复用 Fixture、Scenario 和已有断言，新增用例 | [用例组织](SIM_Test_Engineering_Developer_Guide.md#test-organization) · [新增用例](SIM_Test_Engineering_Developer_Guide.md#test-authoring) |
 | 查找并执行精确用例，做 Both/Oracle | [运行与差分](SIM_Test_Engineering_Developer_Guide.md#test-running) · [支持矩阵](../services/multisim/test/config/backend_capabilities.json) |
+| 声明与 Legacy 一致：固定旧行为、双端比较、证明测试能抓错 | [兼容测试的最短路径和两个样例](SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail) |
 | 从用例找到真实生产调用栈并设置断点 | [Target 流程索引](../services/multisim/test/docs/Test_Flow_Traceability.md) · [Legacy / Target 调试](SIM_Test_Engineering_Developer_Guide.md#test-debugging) |
 | 收集执行报告、XML、构建日志和 ELF 身份 | [测试结果与证据](SIM_Test_Engineering_Developer_Guide.md#test-evidence) |
 
@@ -165,6 +166,7 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 | Target 实现 | 适用阶段的实际 Diff、正式入口、Owner 与改动范围 |
 | C++ 注释 | 对照 Diff 复核函数头与实际行为，并查 AI 的注释自检结论和待确认问题。 [统一注释规范](MultiSIM_CPP_Coding_Standard.md#functions) |
 | 测试和架构检查 | 精确用例、执行 SHA、后端、环境、命令、源码/ELF 身份、原始报告和适用架构/GN 检查 |
+| 兼容声明 | `behavior_evidence.py admit --task <任务编号>` 的结果。返回 0 才能写“兼容 Legacy” |
 | Both/Oracle 和 ASan/TSan | 适用时分别登记同一输入、两端结果、Oracle 差异及检测器覆盖范围 |
 | 产品验证 | 分别记录产品构建、原生接口/平台、真机或 HIL 及切换验收状态，按 `product_gate` 补齐 |
 | 台账和审查 | 按下表更新 JSON，变化报告记录本轮增量，附独立审查人、候选 SHA、结论范围及遗留项 |
@@ -174,7 +176,7 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 | 阶段 | 更新什么 |
 | --- | --- |
 | T1 | 相关 `behavior_facts` 的 `confirmed_behavior`、`legacy_current_definitions` 和 `open_items`。没有源码依据的内容写进 `open_items`，不写成已证实 |
-| T2 | `existing_tests`、`test_status` 和 `stage_status.T2`。删除已补齐的 `open_items` |
+| T2 | `existing_tests`、`test_status` 和 `stage_status.T2`。删除已补齐的 `open_items`。按[兼容证据登记](SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)更新 `compatibility_evidence` 和 `compatibility_testing` |
 | T3 | `stage_status.T3`、`test_status` 和 `claim_notes` 的已实现与剩余范围 |
 | T4 | `stage_status.T4` 和审查记录链接。`status` 由审查结论决定，前置、许可范围和裁决结论由架构负责人修改 |
 
