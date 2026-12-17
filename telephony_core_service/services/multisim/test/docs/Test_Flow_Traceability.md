@@ -7,7 +7,7 @@
 | `component_integration` | 47 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 1 |
-| `service_integration` | 146 |
+| `service_integration` | 147 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2122,6 +2122,17 @@
 - 断言　验证原 EF 票、Binding、Primary/Data/Voice/SMS、回执和通知顺序
 - 边界　Host ELF 中的真实 Target 图和模拟外部端口，原生 HDI、DataShare 与产品 CFI 单独验收
 - 断点　[`CreateSimServiceModule`](../../infrastructure/assembly/sim_service_module.cpp) → [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimModule::SetPrimarySlotId`](../../infrastructure/assembly/sim_module_factory.cpp)
+
+### `TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView`
+
+[测试源码](../cases/target/account/compatibility/account_compatibility_test.cpp#L34) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　账户名称写入副作用 / 已确认写入到达存储行与两份账户视图。邻槽与本槽账户均经真实发现路径建行并绑定；随后依次写入、重载、重复写入、拒绝写入、恢复写入
+- 生产路径　SimTopologyService::SetDisplayName → SimAccountStoreAdapter::WriteDisplayName → SimTopologyService::AcceptMetadata → SimTopologyService::ReloadAccounts
+- 替身　FakeAccountTable → SimAccountStore / SimAccountMetadataProviderPort；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　每步比较返回、存储行、Current、Historical 与邻槽名称；期望值取自同场景的真实 Legacy 执行
+- 边界　完整 SimModule、真实 Provider 进程、通知投递
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::AcceptMetadata`](../../account/topology_metadata.cpp)
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
 

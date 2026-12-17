@@ -11,6 +11,8 @@ TEST = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(TEST / 'cases/internal'))
 from primary_expectations import differential_oracle
+from backend_selector import capabilities
+from behavior_trace import compare_traces, load_trace, oracle_mismatches
 
 C0_ORACLE = differential_oracle(C0)
 DATA_CONTRACT = json.loads((TEST / 'cases/data/default_data_contract.json').read_text())
@@ -24,6 +26,13 @@ REAL_SIM_COUNT_CONTRACT = json.loads((TEST / 'cases/data/real_sim_count_contract
 PHYSICAL_CARD_STATE_CONTRACT = json.loads((TEST / 'cases/data/physical_card_state_contract.json').read_text())
 METADATA_CONTRACT = json.loads((TEST / 'cases/data/account_metadata_contract.json').read_text())
 CALL_MESSAGE_CONTRACTS = json.loads((TEST / 'cases/data/default_voice_sms_contract.json').read_text())['scenarios']
+
+
+def trace_scenarios(rows=None):
+    """Lists scenarios that publish behavior rows, with the decision approved for each exempt row."""
+    return {row['id']: row.get('approved_rows', {}) for row in (capabilities() if rows is None else rows)
+            if row.get('observation') == 'behavior_trace'}
+
 
 def load_oracle(scenario, backend=None):
     if scenario == PHYSICAL_CARD_STATE_CONTRACT['id']:
@@ -105,6 +114,11 @@ def normalized(case):
     if not case:
         return {}
     scenario = case.get('scenario')
+    trace = load_trace(case)
+    if trace:
+        return {'scenario': scenario, 'status': case.get('status'), 'behavior_trace': trace}
+    if scenario in trace_scenarios():
+        return {}
     observation = None
     if scenario == PHYSICAL_CARD_STATE_CONTRACT['id']:
         observation = 'physical_card_state_observation'
@@ -185,7 +199,7 @@ def normalized(case):
     return {key: case[key] for key in DEFAULT_FIELDS if key in case}
 
 
-def compare(left, right, required_scenarios=None, approved_differences=None):
+def compare(left, right, required_scenarios=None, approved_differences=None, open_differences=None):
     def index(cases):
         rows = {}
         duplicates = set()
@@ -211,6 +225,17 @@ def compare(left, right, required_scenarios=None, approved_differences=None):
         a, b = left_index.get(scenario), right_index.get(scenario)
         if not a or not b:
             differences.append({'scenario': scenario, 'missing': 'legacy' if not a else 'target'})
+            continue
+        if 'behavior_trace' in a and 'behavior_trace' in b:
+            rows = compare_traces(scenario, a['behavior_trace'], b['behavior_trace'],
+                                  trace_scenarios().get(scenario))
+            differences += rows['engineering'] + rows['differences']
+            if approved_differences is not None:
+                approved_differences += rows['approved']
+            if open_differences is not None:
+                open_differences += rows['open']
+            elif rows['open']:
+                differences += rows['open']
             continue
         if scenario == IMS_REPLACEMENT_CONTRACT['id']:
             approved = IMS_REPLACEMENT_CONTRACT['CD-02']
@@ -238,8 +263,9 @@ def compare(left, right, required_scenarios=None, approved_differences=None):
 
 def compare_reports(left, right, required_scenarios, compare_oracle=True):
     approved_differences = []
+    open_differences = []
     scenarios, differences = compare(left.get('cases', []), right.get('cases', []), required_scenarios,
-                                     approved_differences)
+                                     approved_differences, open_differences)
     statuses = (left.get('status'), right.get('status'))
     missing = any(item.get('missing') for item in differences)
     executed = bool(scenarios) and not missing
@@ -251,6 +277,9 @@ def compare_reports(left, right, required_scenarios, compare_oracle=True):
                 by_scenario = {case.get('scenario'): normalized(case) for case in report.get('cases', [])}
                 indexes.append(by_scenario.get(scenario, {}))
             for backend, value in zip(('legacy', 'target'), indexes):
+                if 'behavior_trace' in value:
+                    oracle_differences += oracle_mismatches(scenario, backend, value['behavior_trace'])
+                    continue
                 oracle = load_oracle(scenario, backend)
                 mismatches = {key: {'expected': expected, 'actual': value.get(key)}
                               for key, expected in oracle.items() if value.get(key) != expected}
@@ -260,6 +289,9 @@ def compare_reports(left, right, required_scenarios, compare_oracle=True):
         overall = 'BLOCKED'
     elif 'FAIL' in statuses or differences or oracle_differences:
         overall = 'FAIL'
+    elif open_differences:
+        # Both sides ran, but no contract says which result is right. This is not a pass.
+        overall = 'BLOCKED'
     else:
         overall = 'PASS'
     return {
@@ -270,6 +302,7 @@ def compare_reports(left, right, required_scenarios, compare_oracle=True):
         'legacy_target': 'BLOCKED' if not executed else ('FAIL' if differences else 'PASS'),
         'overall': overall, 'scenarios': scenarios, 'differences': differences,
         'approved_differences': approved_differences,
+        'open_differences': open_differences,
     }
 
 

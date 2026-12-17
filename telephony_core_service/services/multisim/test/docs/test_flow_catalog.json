@@ -4826,6 +4826,33 @@
       "binary_target": "sim_test_target_shared_host"
     },
     {
+      "test_id": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+      "macro": "TEST",
+      "test_source": "cases/target/account/compatibility/account_compatibility_test.cpp",
+      "test_line": 34,
+      "breakpoints": [
+        {
+          "source": "account/topology_metadata.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::SetDisplayName"
+        },
+        {
+          "source": "account/topology_metadata.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::AcceptMetadata"
+        }
+      ],
+      "business": "账户名称写入副作用 / 已确认写入到达存储行与两份账户视图",
+      "preconditions": "邻槽与本槽账户均经真实发现路径建行并绑定；随后依次写入、重载、重复写入、拒绝写入、恢复写入",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::SetDisplayName",
+      "production_source": "account/topology_metadata.cpp",
+      "call_chain": "SimTopologyService::SetDisplayName → SimAccountStoreAdapter::WriteDisplayName → SimTopologyService::AcceptMetadata → SimTopologyService::ReloadAccounts",
+      "test_doubles": "FakeAccountTable → SimAccountStore / SimAccountMetadataProviderPort；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口",
+      "assertions": "每步比较返回、存储行、Current、Historical 与邻槽名称；期望值取自同场景的真实 Legacy 执行",
+      "coverage_boundary": "完整 SimModule、真实 Provider 进程、通知投递",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites",
       "macro": "TEST",
       "test_source": "cases/target/role_assignment/primary/c0_store_adapter_integration_test.cpp",

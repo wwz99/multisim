@@ -1,0 +1,536 @@
+/*
+ * Copyright (c) 2026 multisim contributors.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Legacy side of the account compatibility scenarios. Card status arrives as
+ * RIL events, so SimManager, MultiSimMonitor, MultiSimController and
+ * SimRdbHelper run their original order. Only RIL replies and the Provider
+ * table are controlled.
+ */
+#include <gmock/gmock.h>
+
+#include <algorithm>
+#include <map>
+#include <optional>
+
+#include "../shared/account_compatibility_scenario.h"
+#include "../shared/output_compatibility_scenario.h"
+#include "ffrt_runtime.h"
+#include "internal/host/primary/primary_environment.h"
+#include "sim_account_callback.h"
+#include "str_convert.h"
+
+namespace {
+/**
+ * @brief In-process callback with one Binder identity and one death notification.
+ *
+ * The original registration code sees the object through IRemoteBroker and
+ * IRemoteObject. Real Binder transport and process death stay outside Host.
+ */
+class FakeAccountCallback final : public OHOS::Telephony::SimAccountCallback, public OHOS::IRemoteObject,
+    public std::enable_shared_from_this<FakeAccountCallback> {
+public:
+    void OnSimAccountChanged() override { ++simCalls_; }
+    /** @brief Delivers the death notification that the original code registered. */
+    void Die()
+    {
+        const auto recipient = simRecipient_;
+        if (recipient) {
+            recipient->OnRemoteDied(OHOS::wptr<OHOS::IRemoteObject>(OHOS::sptr<OHOS::IRemoteObject>(
+                std::static_pointer_cast<OHOS::IRemoteObject>(shared_from_this()))));
+        }
+    }
+
+    std::atomic<unsigned> simCalls_ {0};
+    OHOS::sptr<OHOS::IRemoteObject::DeathRecipient> simRecipient_;
+};
+} // namespace
+
+namespace OHOS {
+// Host declares these Binder members without a runtime; this executable has local callbacks only.
+sptr<IRemoteObject> IRemoteBroker::AsObject()
+{
+    auto *callback = dynamic_cast<FakeAccountCallback *>(this);
+    return callback ? sptr<IRemoteObject>(std::static_pointer_cast<IRemoteObject>(callback->shared_from_this())) :
+        sptr<IRemoteObject>(nullptr);
+}
+bool IRemoteObject::AddDeathRecipient(const sptr<DeathRecipient> &recipient)
+{
+    auto *callback = dynamic_cast<FakeAccountCallback *>(this);
+    if (callback == nullptr) {
+        return false;
+    }
+    callback->simRecipient_ = recipient;
+    return true;
+}
+} // namespace OHOS
+
+namespace {
+using namespace OHOS::Telephony;
+using Sim028Host::ProviderRow;
+constexpr const char *ACCOUNT_TABLE_URI = "datashare:///com.ohos.simability/sim/sim_info";
+
+/**
+ * @brief Keeps Provider rows across inserts and updates of one test.
+ *
+ * Predicates and columns come from the original SimRdbHelper calls. Access uses
+ * the rig mutex because production tasks reach the Provider from several threads.
+ */
+class FakeAccountTable {
+public:
+    /**
+     * @brief Replaces the account expectations of @p rig with this table.
+     * @param[in] rig Environment whose Provider mock delegates here.
+     * @param[in] firstIdentity Account ID of the first inserted row; later rows count up from it.
+     */
+    FakeAccountTable(Sim028Host::PrimaryEnvironment &rig, int firstIdentity)
+        : simRig_(rig), simFirstIdentity_(firstIdentity)
+    {
+        using testing::_;
+        EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillRepeatedly(
+            [this](auto &uri, const auto &where, auto &, auto *) {
+                EXPECT_EQ(uri.ToString(), ACCOUNT_TABLE_URI);
+                std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+                ++simQueries_;
+                return Select(where);
+            });
+        EXPECT_CALL(*rig.simProvider_, Insert(_, _)).WillRepeatedly([this](auto &uri, const auto &values) {
+            EXPECT_EQ(uri.ToString(), ACCOUNT_TABLE_URI);
+            std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+            ProviderRow row;
+            Assign(row, values);
+            row.simCells_[SimData::SIM_ID] = static_cast<int64_t>(simRows_.size() + simFirstIdentity_);
+            simRows_.push_back(row);
+            return static_cast<int>(simRows_.size());
+        });
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly(
+            [this](auto &uri, const auto &where, const auto &values) -> int {
+                EXPECT_EQ(uri.ToString(), ACCOUNT_TABLE_URI);
+                std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+                if (simRejectWrites_) {
+                    return INVALID_VALUE;
+                }
+                for (auto &row : simRows_) {
+                    if (row.Matches(where)) {
+                        Assign(row, values);
+                    }
+                }
+                return 0;
+            });
+    }
+
+    /**
+     * @brief Reads one persisted column by card identity.
+     * @param[in] iccid Card identity.
+     * @param[in] column Provider column.
+     * @return Column text, or an empty string when the card has no row.
+     */
+    std::string Read(const std::string &iccid, const std::string &column)
+    {
+        std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+        for (const auto &row : simRows_) {
+            if (ProviderRow::Text(row.simCells_.at(SimData::ICC_ID)) == iccid) {
+                return ProviderRow::Text(row.simCells_.at(column));
+            }
+        }
+        return "";
+    }
+
+    /** @brief Makes later updates fail before they change a row. */
+    void RejectWrites(bool enabled)
+    {
+        std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+        simRejectWrites_ = enabled;
+    }
+
+    /** @brief Counts Provider reads, so a reload that reads nothing cannot pass as a reload. */
+    unsigned QueryCount()
+    {
+        std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+        return simQueries_;
+    }
+
+private:
+    static void Assign(ProviderRow &row, const OHOS::DataShare::DataShareValuesBucket &values)
+    {
+        for (const auto &[column, value] : values.valuesMap) {
+            row.simCells_[column] = value;
+        }
+    }
+
+    std::shared_ptr<OHOS::DataShare::DataShareResultSet> Select(const OHOS::DataShare::DataSharePredicates &where) const
+    {
+        std::vector<std::string> columns;
+        std::vector<OHOS::DataShare::DataShareResultSet::Row> rows;
+        const ProviderRow layout;
+        for (const auto &cell : layout.simCells_) {
+            columns.push_back(cell.first);
+        }
+        for (const auto &row : simRows_) {
+            if (!row.Matches(where)) {
+                continue;
+            }
+            OHOS::DataShare::DataShareResultSet::Row selected;
+            for (const auto &column : columns) {
+                selected.push_back(row.simCells_.at(column));
+            }
+            rows.push_back(std::move(selected));
+        }
+        return std::make_shared<OHOS::DataShare::DataShareResultSet>(columns, rows);
+    }
+
+    Sim028Host::PrimaryEnvironment &simRig_;
+    std::vector<ProviderRow> simRows_;
+    const int simFirstIdentity_;
+    unsigned simQueries_ {0};
+    bool simRejectWrites_ {false};
+};
+
+/**
+ * @brief Drives the original Legacy object graph through card status changes.
+ *
+ * The driver owns the graph and waits for the production scheduler to become
+ * idle after each operation, so a checkpoint never observes a partial refresh.
+ */
+class LegacyAccountTestDriver {
+public:
+    /**
+     * @brief Starts the original managers with absent cards and an empty account table.
+     * @param[in] firstIdentity First account ID assigned by the Provider table.
+     */
+    explicit LegacyAccountTestDriver(int firstIdentity = 1)
+        : simRig_(true, nullptr, true), simTable_(simRig_, firstIdentity)
+    {
+        using testing::_;
+        simRig_.ArmDualBootstrapExpectations();
+        EXPECT_CALL(*simRig_.simRil_, SetPrimarySlot(_, _)).WillRepeatedly([this](int slot, const auto &event) {
+            // This original request is owned by the controller that also owns the cache reload events.
+            simRig_.TrackBootstrapRequest();
+            simController_ = event->GetOwner();
+            auto accepted = std::make_shared<RadioResponseInfo>();
+            accepted->error = ErrType::NONE;
+            Sim028Host::PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()}, accepted);
+            return 0;
+        });
+        EXPECT_CALL(*simRig_.simRil_, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
+            auto status = std::make_shared<SimCardStatusInfo>();
+            status->index = slot;
+            status->simType = ICC_USIM_TYPE;
+            std::lock_guard<std::mutex> lock(simCardsMutex_);
+            const auto card = simCards_.find(slot);
+            status->simState = card == simCards_.end() ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
+            status->iccid = card == simCards_.end() ? "" : card->second;
+            Sim028Host::PrimaryEnvironment::Reply(
+                {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, status);
+            return 0;
+        });
+        simRig_.simManager_ = std::make_shared<SimManager>(simRig_.simRil_);
+        CoreManagerInner::GetInstance().OnInit(nullptr, simRig_.simManager_, simRig_.simRil_);
+        simRig_.simCoreRilAttached_ = true;
+        simRig_.simCore_.SetSimManager(simRig_.simManager_);
+        EXPECT_TRUE(simRig_.simManager_->OnInit(SIM_SLOT_COUNT_MD + 1));
+        EXPECT_TRUE(Settle());
+    }
+
+    /**
+     * @brief Applies one scenario operation through its original trigger.
+     * @param[in] step Operation, slot and card.
+     * @return True when the operation was delivered and all production work finished.
+     */
+    bool Apply(const SimGuard::AccountLifecycleStep &step)
+    {
+        if (step.simAction_ == SimGuard::LifecycleAction::None) {
+            return true;
+        }
+        if (step.simAction_ == SimGuard::LifecycleAction::Reload) {
+            return ReloadViews();
+        }
+        return ChangeCard(step.simSlot_, step.simAction_ == SimGuard::LifecycleAction::Insert ?
+            std::make_optional<std::string>(step.simCard_.simIccid_) : std::nullopt);
+    }
+
+    /** @brief Reads the Current cache and then the Historical cache through the original retry event. */
+    bool ReloadViews()
+    {
+        const auto queries = simTable_.QueryCount();
+        return Deliver(simController_.lock(), MultiSimController::REFRESH_LOCAL_CACHE_RETRY) &&
+            simTable_.QueryCount() >= queries + 2;
+    }
+
+    /** @brief Applies a physical card state; a card without identity answers with an empty ICCID. */
+    bool SetPresence(int slot, SimGuard::PresenceState state)
+    {
+        if (state == SimGuard::PresenceState::Absent) {
+            return ChangeCard(slot, std::nullopt);
+        }
+        return ChangeCard(slot, state == SimGuard::PresenceState::PresentWithAccount ?
+            SimGuard::kFirstCard.simIccid_ : "");
+    }
+
+    /** @brief Reads the original card presence query. */
+    std::string ReadPresence(int slot)
+    {
+        bool present = false;
+        const int32_t result = simRig_.simManager_->HasSimCard(slot, present);
+        return result == TELEPHONY_ERR_SUCCESS ? (present ? "present" : "absent") : "error " + std::to_string(result);
+    }
+
+    /** @brief Writes a display name through the original manager and names its result code. */
+    std::string WriteName(int slot, const std::string &name)
+    {
+        const int32_t result = simRig_.simManager_->SetShowName(slot, OHOS::Str8ToStr16(name));
+        EXPECT_TRUE(Settle());
+        switch (result) {
+            case TELEPHONY_ERR_SUCCESS:
+                return "success";
+            case TELEPHONY_ERR_DATABASE_WRITE_FAIL:
+                return "write-failed";
+            case TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS:
+                return "historical-missing";
+            default:
+                return "error " + std::to_string(result);
+        }
+    }
+
+    /** @brief Makes later Provider updates fail without changing a row. */
+    void RejectWrites(bool enabled) { simTable_.RejectWrites(enabled); }
+
+    /** @brief Reads the persisted display name of a card. */
+    std::string ReadStoredName(const SimGuard::LifecycleCard &card)
+    {
+        return simTable_.Read(card.simIccid_, SimData::SHOW_NAME);
+    }
+
+    /** @brief Reads the display name that public callers receive for @p slot. */
+    std::string ReadCurrentName(int slot)
+    {
+        IccAccountInfo info;
+        return simRig_.simManager_->GetSimAccountInfo(slot, false, info) == TELEPHONY_ERR_SUCCESS ?
+            OHOS::Str16ToStr8(info.showName) : "unavailable";
+    }
+
+    /** @brief Reads the display name of a card from the list of all known accounts. */
+    std::string ReadHistoricalName(const SimGuard::LifecycleCard &card)
+    {
+        std::vector<IccAccountInfo> accounts;
+        simRig_.simManager_->GetAllSimAccountInfoList(false, accounts);
+        for (const auto &account : accounts) {
+            if (OHOS::Str16ToStr8(account.iccId) == card.simIccid_) {
+                return OHOS::Str16ToStr8(account.showName);
+            }
+        }
+        return "unavailable";
+    }
+
+    /** @brief Queries the slot of a card's persisted account ID, or "-1" when the card has no account. */
+    std::string ReadSlot(const SimGuard::LifecycleCard &card)
+    {
+        const auto identity = simTable_.Read(card.simIccid_, SimData::SIM_ID);
+        return identity.empty() ? "no-account" : std::to_string(simRig_.simManager_->GetSlotId(std::stoi(identity)));
+    }
+
+    /** @brief Queries the account ID of @p slot and translates it to the card name. */
+    std::string ReadIdentity(int slot) { return NameOf(simRig_.simManager_->GetSimId(slot)); }
+
+    /** @brief Queries the account of @p slot and names the original result code. */
+    std::string ReadLookup(int slot)
+    {
+        IccAccountInfo info;
+        const int32_t result = simRig_.simManager_->GetSimAccountInfo(slot, false, info);
+        switch (result) {
+            case TELEPHONY_ERR_SUCCESS:
+                return "success " + NameOf(info.simId) + " active=" + std::to_string(info.isActive);
+            case TELEPHONY_ERR_NO_SIM_CARD:
+                return "no-card";
+            case CORE_ERR_SIM_CARD_LOAD_FAILED:
+                return "not-loaded";
+            case TELEPHONY_ERR_SLOTID_INVALID:
+                return "slot-invalid";
+            default:
+                return "error " + std::to_string(result);
+        }
+    }
+
+    /** @brief Lists active accounts as card name and slot, in the original order. */
+    std::string ReadActive()
+    {
+        std::vector<IccAccountInfo> accounts;
+        const int32_t result = simRig_.simManager_->GetActiveSimAccountInfoList(false, accounts);
+        std::string text;
+        for (const auto &account : accounts) {
+            text += (text.empty() ? "" : " ") + NameOf(account.simId) + "@" + std::to_string(account.slotIndex);
+        }
+        return result == TELEPHONY_ERR_SUCCESS ? "[" + text + "]" : "no-card";
+    }
+
+    /** @brief Reads the persisted slot, activation and label written by the production code. */
+    std::string ReadStored(const SimGuard::LifecycleCard &card)
+    {
+        const auto slot = simTable_.Read(card.simIccid_, SimData::SLOT_INDEX);
+        return slot.empty() ? "no-row" : slot + "/" + simTable_.Read(card.simIccid_, SimData::IS_ACTIVE) + "/" +
+            simTable_.Read(card.simIccid_, SimData::SIM_LABEL_INDEX);
+    }
+
+    /** @brief Gives callback tests the original manager; the driver keeps ownership. */
+    SimManager &Manager() { return *simRig_.simManager_; }
+
+private:
+    bool ChangeCard(int slot, const std::optional<std::string> &iccid)
+    {
+        {
+            std::lock_guard<std::mutex> lock(simCardsMutex_);
+            if (iccid) {
+                simCards_[slot] = *iccid;
+            } else {
+                simCards_.erase(slot);
+            }
+        }
+        {
+            std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+            const auto registration = simRig_.simNotifications_.find({slot, RADIO_SIM_STATE_CHANGE});
+            if (registration != simRig_.simNotifications_.end()) {
+                simReceivers_[slot] = registration->second;
+            }
+        }
+        // After Stop removes the registration, this is a report that was already on its way.
+        return Deliver(simReceivers_[slot].lock(), RADIO_SIM_STATE_CHANGE);
+    }
+
+    bool Settle() { return SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)) && simRig_.AwaitBootstrap(); }
+
+    bool Deliver(const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &receiver, int eventId)
+    {
+        const auto handler = std::dynamic_pointer_cast<TelEventHandler>(receiver);
+        return handler && handler->SendEvent(eventId) && Settle();
+    }
+
+    std::string NameOf(int32_t identity)
+    {
+        for (const auto &card : SimGuard::kLifecycleCards) {
+            if (simTable_.Read(card.simIccid_, SimData::SIM_ID) == std::to_string(identity)) {
+                return card.simName_;
+            }
+        }
+        return identity == INVALID_VALUE ? "none" : "unknown " + std::to_string(identity);
+    }
+
+    std::mutex simCardsMutex_;
+    std::map<int, std::string> simCards_;
+    /** Set by the RIL boundary; the production graph keeps ownership of the controller. */
+    std::weak_ptr<OHOS::AppExecFwk::EventHandler> simController_;
+    std::map<int, std::weak_ptr<OHOS::AppExecFwk::EventHandler>> simReceivers_;
+    Sim028Host::PrimaryEnvironment simRig_;
+    FakeAccountTable simTable_;
+};
+
+/** @brief Registers local callbacks with the original manager and changes accounts by moving a card. */
+class LegacyCallbackTestDriver {
+public:
+    std::string Operate(SimGuard::CallbackAction action, int index)
+    {
+        const OHOS::sptr<SimAccountCallback> callback(
+            std::static_pointer_cast<SimAccountCallback>(simCallbacks_.at(index)));
+        switch (action) {
+            case SimGuard::CallbackAction::RegisterNull:
+                return NameOf(simAccounts_.Manager().RegisterSimAccountCallback(0, nullptr));
+            case SimGuard::CallbackAction::Register:
+                return NameOf(simAccounts_.Manager().RegisterSimAccountCallback(0, callback));
+            case SimGuard::CallbackAction::Unregister:
+                return NameOf(simAccounts_.Manager().UnregisterSimAccountCallback(callback));
+            case SimGuard::CallbackAction::Die:
+                simCallbacks_.at(index)->Die();
+                return "died";
+            default:
+                simStopped_ = simAccounts_.Manager().Stop();
+                return simStopped_ ? "stopped" : "stop-failed";
+        }
+    }
+
+    void ChangeAccounts()
+    {
+        simInserted_ = !simInserted_;
+        const bool delivered = simAccounts_.Apply({"change", simInserted_ ? SimGuard::LifecycleAction::Insert :
+            SimGuard::LifecycleAction::Remove, SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard, {}});
+        EXPECT_TRUE(delivered || simStopped_);
+    }
+
+    unsigned CallCount(int index) const { return simCallbacks_.at(index)->simCalls_; }
+
+private:
+    static std::string NameOf(int32_t result)
+    {
+        switch (result) {
+            case TELEPHONY_SUCCESS:
+                return "success";
+            case TELEPHONY_ERR_ARGUMENT_NULL:
+                return "argument-null";
+            case TELEPHONY_ERROR:
+                return "missing";
+            default:
+                return "error " + std::to_string(result);
+        }
+    }
+
+    std::array<std::shared_ptr<FakeAccountCallback>, 2> simCallbacks_ {std::make_shared<FakeAccountCallback>(),
+        std::make_shared<FakeAccountCallback>()};
+    LegacyAccountTestDriver simAccounts_;
+    bool simInserted_ {false};
+    bool simStopped_ {false};
+};
+
+TEST(LegacyAccountCompatibility, RemovalReplacementAndReload)
+{
+    LegacyAccountTestDriver driver;
+    SimGuard::ExerciseAccountLifecycleCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+}
+
+void InsertNeighborAndFirst(LegacyAccountTestDriver &driver)
+{
+    ASSERT_TRUE(driver.Apply({"neighbor", SimGuard::LifecycleAction::Insert, SimGuard::NEIGHBOR_SLOT,
+        SimGuard::kNeighborCard, {}}));
+    ASSERT_TRUE(driver.Apply({"first", SimGuard::LifecycleAction::Insert, SimGuard::OBSERVED_SLOT,
+        SimGuard::kFirstCard, {}}));
+}
+
+TEST(LegacyAccountCompatibility, ConfirmedNameWriteReachesEveryView)
+{
+    LegacyAccountTestDriver driver;
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
+    SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver, SimGuard::kDenseMetadata,
+        SimGuard::BehaviorStatus::Defined);
+}
+
+TEST(LegacyAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
+{
+    LegacyAccountTestDriver driver(101);
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
+    SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver,
+        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen);
+}
+
+TEST(LegacyAccountCompatibility, PresenceFollowsThePhysicalCard)
+{
+    LegacyAccountTestDriver driver;
+    ASSERT_TRUE(driver.Apply({"neighbor", SimGuard::LifecycleAction::Insert, SimGuard::NEIGHBOR_SLOT,
+        SimGuard::kNeighborCard, {}}));
+    SimGuard::ExerciseCardPresenceCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+}
+
+TEST(LegacyAccountCompatibility, AccountCallbacksFollowRegistrationAndStop)
+{
+    LegacyCallbackTestDriver driver;
+    SimGuard::ExerciseAccountCallbackCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+}
+} // namespace

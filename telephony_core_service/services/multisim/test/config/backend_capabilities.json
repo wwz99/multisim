@@ -210,6 +210,177 @@
         "reason": "Pure Host business-decision rule; it is not a device integration test."
       },
       "differential": "NOT_APPLICABLE"
+    },
+    {
+      "id": "SIM-CODEC-NUMBER-BCD-DECODE",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyCodecCompatibility.NumberDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original BCD number decoder with fixed, boundary and seeded inputs."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-CODEC-NAME-DECODE",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyCodecCompatibility.NameDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CPHS, packed 7-bit and UCS name decoders."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-CODEC-PLMN-TLV-DECODE",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyCodecCompatibility.PlmnTlvDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original PLMN and TLV readers."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original managers driven by card state events over a stateful Provider table."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-CARD-PRESENCE",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original presence and lookup queries over physical card states."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-METADATA-EFFECTS",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original name write with stored row, both caches and rejection."
+      },
+      "target": {
+        "test": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Account service and store adapter over a stateful table."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original name write for an identity beyond the Historical array."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "LD-01 has not decided the Target return value and notification for this state."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "DECISION_OPEN",
+      "open_decision": "LD-01"
+    },
+    {
+      "id": "SIM-OUTPUT-STATE-PUBLICATION",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original state handler with a registry that rejects one update."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-OUTPUT-ACCOUNT-CALLBACK",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original monitor registration with local callbacks, death notification and stop."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
     }
   ]
 }
