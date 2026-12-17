@@ -133,6 +133,7 @@ TEST(RecordedAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
     ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::kNeighborCard));
     ASSERT_TRUE(driver.AcceptCardWithoutHistorical(SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard));
     SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Target, driver,
-        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen);
+        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen,
+        SimGuard::HISTORICAL_MISSING_INPUTS);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

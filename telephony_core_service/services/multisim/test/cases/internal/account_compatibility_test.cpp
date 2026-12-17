@@ -383,6 +383,13 @@ public:
             simTable_.Read(card.simIccid_, SimData::SIM_LABEL_INDEX);
     }
 
+    /**
+     * @brief Returns the receiver of card reports of @p slot, as the RIL holds it for a report on its way.
+     * @param[in] slot Slot with at least one earlier card change.
+     * @return Shared ownership that outlives Stop, or null before the first card change.
+     */
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> HoldReceiver(int slot) { return simReceivers_[slot].lock(); }
+
     /** @brief Gives callback tests the original manager; the driver keeps ownership. */
     SimManager &Manager() { return *simRig_.simManager_; }
 
@@ -404,7 +411,6 @@ private:
                 simReceivers_[slot] = registration->second;
             }
         }
-        // After Stop removes the registration, this is a report that was already on its way.
         return Deliver(simReceivers_[slot].lock(), RADIO_SIM_STATE_CHANGE);
     }
 
@@ -453,8 +459,8 @@ public:
                 simCallbacks_.at(index)->Die();
                 return "died";
             default:
-                simStopped_ = simAccounts_.Manager().Stop();
-                return simStopped_ ? "stopped" : "stop-failed";
+                simLateReceiver_ = simAccounts_.HoldReceiver(SimGuard::OBSERVED_SLOT);
+                return simAccounts_.Manager().Stop() ? "stopped" : "stop-failed";
         }
     }
 
@@ -463,7 +469,8 @@ public:
         simInserted_ = !simInserted_;
         const bool delivered = simAccounts_.Apply({"change", simInserted_ ? SimGuard::LifecycleAction::Insert :
             SimGuard::LifecycleAction::Remove, SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard, {}});
-        EXPECT_TRUE(delivered || simStopped_);
+        // After Stop the live receiver itself has to refuse a report that was already on its way.
+        EXPECT_EQ(delivered, simLateReceiver_ == nullptr) << "LATE_REPORT_AFTER_STOP";
     }
 
     unsigned CallCount(int index) const { return simCallbacks_.at(index)->simCalls_; }
@@ -487,7 +494,8 @@ private:
         std::make_shared<FakeAccountCallback>()};
     LegacyAccountTestDriver simAccounts_;
     bool simInserted_ {false};
-    bool simStopped_ {false};
+    /** Set by Stop; keeps the card report receiver alive for one late report. */
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> simLateReceiver_;
 };
 
 TEST(LegacyAccountCompatibility, RemovalReplacementAndReload)
@@ -509,7 +517,7 @@ TEST(LegacyAccountCompatibility, ConfirmedNameWriteReachesEveryView)
     LegacyAccountTestDriver driver;
     ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
     SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver, SimGuard::kDenseMetadata,
-        SimGuard::BehaviorStatus::Defined);
+        SimGuard::BehaviorStatus::Defined, SimGuard::DENSE_METADATA_INPUTS);
 }
 
 TEST(LegacyAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
@@ -517,7 +525,8 @@ TEST(LegacyAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
     LegacyAccountTestDriver driver(101);
     ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
     SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Legacy, driver,
-        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen);
+        SimGuard::kHistoricalMissingMetadata, SimGuard::BehaviorStatus::DecisionOpen,
+        SimGuard::HISTORICAL_MISSING_INPUTS);
 }
 
 TEST(LegacyAccountCompatibility, PresenceFollowsThePhysicalCard)

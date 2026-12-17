@@ -166,7 +166,7 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 | Target 实现 | 适用阶段的实际 Diff、正式入口、Owner 与改动范围 |
 | C++ 注释 | 对照 Diff 复核函数头与实际行为，并查 AI 的注释自检结论和待确认问题。 [统一注释规范](MultiSIM_CPP_Coding_Standard.md#functions) |
 | 测试和架构检查 | 精确用例、执行 SHA、后端、环境、命令、源码/ELF 身份、原始报告和适用架构/GN 检查 |
-| 兼容声明 | `behavior_evidence.py admit --task <任务编号>` 的结果。返回 0 才能写“兼容 Legacy” |
+| 兼容声明 | `behavior_evidence.py admit --task <任务编号>` 加双端和变体报告的结果。返回 0 才能写“兼容 Legacy” |
 | Both/Oracle 和 ASan/TSan | 适用时分别登记同一输入、两端结果、Oracle 差异及检测器覆盖范围 |
 | 产品验证 | 分别记录产品构建、原生接口/平台、真机或 HIL 及切换验收状态，按 `product_gate` 补齐 |
 | 台账和审查 | 按下表更新 JSON，变化报告记录本轮增量，附独立审查人、候选 SHA、结论范围及遗留项 |

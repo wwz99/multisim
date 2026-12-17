@@ -35,18 +35,19 @@ def rows(*outputs, status='DEFINED', expected=None):
 
 def case(name, scenario_id, trace_rows, status='PASS'):
     """Builds one executed case that recorded behavior rows."""
-    trace = {'format': 'behavior_trace/1', 'seed': 7, 'rows': trace_rows}
+    trace = {'format': 'behavior_trace/1', 'seed': 7, 'reviewed_inputs': True, 'rows': trace_rows}
     return {'id': name, 'scenario': scenario_id, 'status': status, 'valid_xml': True, 'unsafe_runtime': False,
             'details': {'gtest': status, 'properties': {'behavior_trace': json.dumps(trace)}, 'failures': []}}
 
 
-def report(scenario_id, legacy, target=None, head='0' * 40, **status):
-    """Builds a dual report with the real comparison."""
+def report(scenario_id, legacy, target=None, head='0' * 40, failed=()):
+    """Builds a dual report with the real comparison; failed names backends whose case failed."""
+    status = {side: 'FAIL' if side in failed else 'PASS' for side in ('legacy', 'target')}
     tests = scenario(scenario_id)
-    cases = {'legacy': [case(tests['legacy']['test'], scenario_id, legacy, status.get('legacy', 'PASS'))],
+    cases = {'legacy': [case(tests['legacy']['test'], scenario_id, legacy, status['legacy'])],
              'target': [case(tests['target']['test'] or 'Absent.Case', scenario_id, target,
-                             status.get('target', 'PASS'))] if target else []}
-    backends = {side: {'status': status.get(side, 'PASS') if found else 'BLOCKED', 'cases': found}
+                             status['target'])] if target else []}
+    backends = {side: {'status': status[side] if found else 'BLOCKED', 'cases': found}
                 for side, found in cases.items()}
     required = [scenario_id] if tests['differential'] == 'SUPPORTED' else []
     return {'head': head, 'uncommitted_files': [], 'commands': [{'name': 'host-build', 'status': 'PASS'}],
@@ -103,18 +104,31 @@ class BehaviorComparisonTest(unittest.TestCase):
 
 class EvidenceRegisterTest(unittest.TestCase):
     def setUp(self):
+        """Builds a complete register from the real rows, so a case never depends on the delivery state of a task."""
         self.data = evidence.load_tasks()
         self.scenarios = capabilities()
-        self.record = json.loads(evidence.RECORD.read_text())
+        self.record = {'commits': {evidence.BASELINE: {}}, 'proofs': {}}
+        states = {row['id']: row.get('implementation') or 'BOTH_PASS' for row in self.scenarios}
+        for fact in self.data['behavior_facts'].values():
+            for row in fact.get('compatibility_evidence', []):
+                status = states[row['scenario_id']]
+                row.update(evidence_status=status, evidence_commit=evidence.BASELINE)
+                self.record['commits'][evidence.BASELINE][row['scenario_id']] = {'verdict': status}
+        for kind, known in evidence.proof_manifests().items():
+            for name, entry in known.items():
+                self.record['proofs'][name] = {'commit': evidence.BASELINE, 'status': 'DETECTED',
+                                               'proves': evidence.proof_content(kind, entry)}
+        self.reference = copy.deepcopy(self.data)
 
     def row(self, scenario_id):
         return next(row for fact in self.data['behavior_facts'].values()
                     for row in fact.get('compatibility_evidence', []) if row['scenario_id'] == scenario_id)
 
     def found(self):
-        return '\n'.join(evidence.problems(self.data, self.scenarios, self.record))
+        return '\n'.join(evidence.problems(self.data, self.scenarios, self.record, reference=self.reference))
 
     def test_current_register_is_consistent(self):
+        self.assertEqual('\n'.join(evidence.problems(evidence.load_tasks())), '')
         self.assertEqual(self.found(), '')
 
     def test_claim_without_legacy_execution_is_rejected(self):
@@ -151,11 +165,86 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.assertIn(f'connect the Target to {MISSING_SCENARIO}', self.found())
         row['target_trigger'] = ['services/multisim/account/*absent*.cpp']
         self.assertIn('provides a Target implementation', self.found())
-        row['target_trigger'] = []
+        row.update(evidence_status='NOT_RUN', evidence_commit=None)
+        self.assertIn('provides a Target implementation', self.found())
+        row.update(evidence_status='TARGET_NOT_IMPLEMENTED', target_trigger=[])
         self.assertIn('needs a target_trigger', self.found())
+
+    def test_recorded_target_sources_end_every_exemption(self):
+        """The triggers have to find the implementations that were once written, including header-only ones."""
+        commit = json.loads(guardrail.DEFECTS.read_text())['defects'][0]['commit']
+        if not guardrail.has_commit(commit):
+            self.skipTest(f'commit {commit} is not available')
+        prefix = 'telephony_core_service/'
+        names = evidence.git('ls-tree', '-r', '--name-only', commit, '--', prefix + 'services/multisim').stdout.split()
+        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
+                patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
+            for name in names:
+                if not name.startswith(prefix + 'services/multisim/test/') and name.endswith(('.cpp', '.h')):
+                    path = Path(directory) / name[len(prefix):]
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(evidence.git('show', f'{commit}:{name}').stdout)
+            evidence.target_sources.cache_clear()
+            try:
+                for row in evidence.rows_of(self.data):
+                    if row['evidence_status'] == 'TARGET_NOT_IMPLEMENTED':
+                        self.assertTrue(evidence.triggered(row, self.data), row['behavior_id'])
+            finally:
+                evidence.target_sources.cache_clear()
+
+    def test_task_cannot_progress_before_its_behaviors_passed(self):
+        for change in ({'status': 'ACCEPTED'}, {'stage_status': {'T3': 'DONE'}},
+                       {'stage_status': {'T3': 'HOST_IMPLEMENTED', 'T4': 'NOT_RUN'}},
+                       {'stage_status': {'T4': 'COMPONENT_PASS'}}):
+            for status in ('TARGET_NOT_IMPLEMENTED', 'NOT_RUN'):
+                self.setUp()
+                self.data['tasks']['P2.4-T01'].update(change)
+                self.row(MISSING_SCENARIO)['evidence_status'] = status
+                self.assertIn(f'P2.4-T01: the task reports progress, but SIM-014.NUMBER-BCD-DECODE is {status}',
+                              self.found())
         self.setUp()
-        self.data['tasks']['P2.4-T01']['status'] = 'ACCEPTED'
-        self.assertIn('task status is ACCEPTED', self.found())
+        self.row(SCENARIO)['evidence_status'] = 'FAIL'
+        self.assertIn('the two backends differ', self.found())
+
+    def test_delivered_behavior_cannot_disappear(self):
+        self.data['behavior_facts']['SIM-014']['compatibility_evidence'].pop(0)
+        self.data['tasks']['P2.4-T01']['compatibility_testing']['required_behaviors'].pop(0)
+        self.scenarios = [row for row in self.scenarios if row['id'] != MISSING_SCENARIO]
+        self.assertIn('SIM-014.NUMBER-BCD-DECODE: a registered behavior was removed', self.found())
+        plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
+        plan['retired_behaviors'] = {'SIM-014.NUMBER-BCD-DECODE': 'approved by the architecture review'}
+        self.assertEqual(self.found(), '')
+        plan['baseline_commit'] = 'f' * 40
+        self.assertIn('baseline_commit is fixed', self.found())
+
+    def test_variant_must_belong_to_the_scenario_and_be_detected(self):
+        self.row(MISSING_SCENARIO)['mutations'] = ['BV-NAME-STORED-ONLY']
+        self.assertIn('which is not a case of ' + MISSING_SCENARIO, self.found())
+        for change, text in (({'status': 'NOT_DETECTED'}, 'does not prove'), ({'proves': 'other'}, 'does not prove'),
+                             ({'commit': 'f' * 40}, 'no execution of BV-NUMBER-FF-EMPTY')):
+            self.setUp()
+            self.record['proofs']['BV-NUMBER-FF-EMPTY'].update(change)
+            self.assertIn(text, self.found())
+
+    def test_rows_without_trace_or_with_other_inputs_are_not_evidence(self):
+        for change in ({'reviewed_inputs': False}, None):
+            value = report(SCENARIO, rows('a'), rows('a'))
+            for side in value['backend_reports'].values():
+                properties = side['cases'][0]['details']['properties']
+                trace = json.loads(properties.pop('behavior_trace'))
+                if change:
+                    properties['behavior_trace'] = json.dumps({**trace, **change})
+            value['differential'] = compare_reports(*(value['backend_reports'][side] for side in
+                                                      ('legacy', 'target')), [SCENARIO])
+            self.assertEqual(evidence.verdict(scenario(SCENARIO), value)['verdict'], 'NOT_RUN')
+
+    def test_call_is_not_a_definition(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)):
+            (Path(directory) / 'a.cpp').write_text(
+                'void A::Run()\n{\n    if (B::Use(1)) {\n        B::Call();\n    }\n}\n')
+            self.assertIsNone(evidence.entry_problem('a.cpp#A::Run'))
+            for name in ('B::Use', 'B::Call', 'A::Absent'):
+                self.assertTrue(evidence.entry_problem('a.cpp#' + name), name)
 
     def test_failed_execution_and_unrelated_commit_are_rejected(self):
         """G07, and a recorded FAIL that the ledger calls a pass."""
@@ -165,8 +254,7 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         self.row(SCENARIO)['evidence_commit'] = 'a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8'
         self.assertIn('no execution of ' + SCENARIO, self.found())
-        facts = self.record['commits'][row['evidence_commit']]
-        self.record['commits']['f' * 40] = facts
+        self.record['commits']['f' * 40] = self.record['commits'][evidence.BASELINE]
         self.row(SCENARIO)['evidence_commit'] = 'f' * 40
         self.assertIn('is not part of the current history', self.found())
 
@@ -180,6 +268,8 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         next(row for row in self.scenarios if row['id'] == SCENARIO)['approved_rows'] = {'row': 'CD-07'}
         self.assertIn("unapproved decisions ['CD-07']", self.found())
+        next(row for row in self.scenarios if row['id'] == SCENARIO)['approved_rows'] = {'row': 'CD-03'}
+        self.assertIn('the claim does not name that decision', self.found())
 
     def test_required_behaviors_and_scenarios_need_rows(self):
         self.data['tasks']['P1.1-T01']['compatibility_testing']['required_behaviors'].append('SIM-022.NEW')
@@ -200,6 +290,9 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.data['tasks']['P2.2-T01']['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
         self.assertIn('P2.2-T01: progress since the baseline needs evidence rows', self.found())
         self.setUp()
+        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
+        self.assertIn('P2.2-T01: a migrated task cannot return', self.found())
+        self.setUp()
         self.data['tasks']['P9.9-T01'] = dict(self.data['tasks']['P2.2-T01'])
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].append('P9.9-T01')
         self.assertIn('P9.9-T01: new tasks cannot join pending_tasks', self.found())
@@ -215,26 +308,54 @@ class EvidenceRegisterTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, text):
                     evidence.verified_report(path)
 
-    def test_admission_needs_a_passing_report_of_the_current_commit(self):
+    def test_admission_needs_every_kind_of_evidence_for_the_current_source(self):
         head = evidence.git('rev-parse', 'HEAD').stdout.strip()
-        task = self.data['tasks']['P1.1-T02']
-        task['compatibility_testing'].update(required_behaviors=['SIM-023.NAME-WRITE-EFFECTS'], missing_evidence=[])
-        fact = self.data['behavior_facts']['SIM-023']
-        fact['compatibility_evidence'] = [self.row(SCENARIO)]
-        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'problems', return_value=[]):
-            path = Path(directory) / 'result.json'
+        task, row = self.data['tasks']['P1.1-T02'], self.row(SCENARIO)
+        self.data['behavior_facts']['SIM-023']['compatibility_evidence'] = [row]
+        task['compatibility_testing']['missing_evidence'] = []
+        for fact in task['sim_ids']:
+            self.data['behavior_facts'][fact]['open_items'] = []
+        comparison = report(SCENARIO, rows('a'), rows('a'), head)
+        proof = {'format': evidence.PROOF_FORMAT, 'action': 'mutate', 'head': head, 'uncommitted_files': [],
+                 'results': [{'id': name, 'status': 'DETECTED', 'recovered': True} for name in row['mutations']]}
+        real = evidence.git
+        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'problems', return_value=[]), \
+                patch.object(evidence, 'git') as git:
+            changes = {'status': '', 'diff': ''}
+            git.side_effect = lambda *args: type('Done', (), {'returncode': 0, 'stdout': changes[args[0]]}) \
+                if args[0] in changes else real(*args)
 
-            def admit(**change):
-                path.write_text(json.dumps({**report(SCENARIO, rows('a'), rows('a'), head), **change}))
-                return evidence.admit('P1.1-T02', [path], self.data)['status']
+            def admit(*reports):
+                paths = []
+                for index, value in enumerate(reports):
+                    paths.append(Path(directory) / f'{index}.json')
+                    paths[-1].write_text(json.dumps(value))
+                return evidence.admit('P1.1-T02', paths, self.data)['status']
 
-            self.assertEqual(evidence.admit('P1.1-T02', [], self.data)['status'], 'BLOCKED')
-            self.assertEqual(admit(), 'PASS')
-            self.assertEqual(admit(**{key: value for key, value in report(
-                SCENARIO, rows('a'), rows('b'), head).items() if key != 'head'}), 'FAIL')
-            self.assertEqual(admit(head=evidence.git('rev-parse', 'HEAD~1').stdout.strip()), 'FAIL')
-            task['compatibility_testing']['missing_evidence'] = ['one open case']
+            self.assertEqual(admit(comparison, proof), 'PASS')
             self.assertEqual(admit(), 'BLOCKED')
+            self.assertEqual(admit(comparison), 'BLOCKED')
+            self.assertEqual(admit(proof), 'BLOCKED')
+            self.assertEqual(admit(report(SCENARIO, rows('a'), rows('b'), head), proof), 'FAIL')
+            unproven = copy.deepcopy(proof)
+            unproven['results'][0]['recovered'] = False
+            self.assertEqual(admit(comparison, unproven), 'BLOCKED')
+            for name, value, expected in (('status', ' M a.cpp', 'BLOCKED'),
+                                          ('diff', evidence.BOOKKEEPING[0] + 'any\0', 'PASS'),
+                                          ('diff', 'services/any.cpp\0', 'FAIL')):
+                changes.update(status='', diff='')
+                changes[name] = value
+                self.assertEqual(admit(comparison, proof), expected, value)
+            changes['diff'] = ''
+            row['evidence_status'] = 'NOT_RUN'
+            self.assertEqual(admit(comparison, proof), 'BLOCKED')
+            row['evidence_status'] = 'BOTH_PASS'
+            task['compatibility_testing']['missing_evidence'] = ['one open case']
+            self.assertEqual(admit(comparison, proof), 'BLOCKED')
+            task['compatibility_testing']['missing_evidence'] = []
+            self.data['behavior_facts']['SIM-023']['open_items'] = [
+                {'item': 'one open fact', 'blocks': 'T3', 'tasks': ['P1.1-T02']}]
+            self.assertEqual(admit(comparison, proof), 'BLOCKED')
 
 
 class BehaviorDiagnosisTest(unittest.TestCase):
@@ -267,6 +388,11 @@ class BehaviorDiagnosisTest(unittest.TestCase):
         self.assertEqual(self.kinds(report(SCENARIO, rows('a', expected=['b']), rows('a', expected=['a'])))[0],
                          ['LEGACY_BASELINE_CHANGED'])
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a')))[0], [])
+        drifted = report(MISSING_SCENARIO, rows('a', expected=['b']), failed=['legacy'])
+        self.assertEqual(self.kinds(drifted, MISSING_SCENARIO)[0],
+                         ['LEGACY_BASELINE_CHANGED', 'TARGET_NOT_IMPLEMENTED'])
+        self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a'), failed=['target']))[0],
+                         ['TEST_ENGINEERING_ERROR'])
         absent = scenario(SCENARIO)
         absent['legacy']['test'] = 'Absent.Case'
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a')), registered=absent)[0], ['ENTRY_INVALID'])

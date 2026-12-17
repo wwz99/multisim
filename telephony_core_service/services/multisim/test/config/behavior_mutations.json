@@ -17,6 +17,20 @@
       ]
     },
     {
+      "id": "BV-NAME-NUL-KEPT",
+      "risk": "A UCS name is decoded beyond its first U+0000.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_utils.cpp",
+      "original": "        hs = std::u16string(cs.get(), 0, outlen);\n",
+      "variant": "        hs = std::u16string(cs.get(), outlen);\n",
+      "case": "LegacyCodecCompatibility.NameDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=field-80-embedded-nul ",
+      "guards": [
+        "HD-NAME-UCS-NUL"
+      ]
+    },
+    {
       "id": "BV-NAME-OFFSET-IGNORED",
       "risk": "The 0x81 name decoder ignores the field offset.",
       "backend": "legacy",
@@ -27,7 +41,7 @@
       "case": "LegacyCodecCompatibility.NameDecode",
       "expected_failure": "BEHAVIOR_MISMATCH row=field-81-with-offset ",
       "guards": [
-        "HD-NAME-UCS-NUL"
+        "name field offset"
       ]
     },
     {
@@ -41,7 +55,7 @@
       "case": "LegacyCodecCompatibility.PlmnTlvDecode",
       "expected_failure": "BEHAVIOR_MISMATCH row=tlv-ff-tag-before-legal-length ",
       "guards": [
-        "HD-TLV-INVALID-HEX"
+        "TLV end tag"
       ]
     },
     {
@@ -97,7 +111,7 @@
       "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
       "expected_failure": "BEHAVIOR_MISMATCH row=name-written/current-name ",
       "guards": [
-        "HD-METADATA-SIDE-EFFECT"
+        "name write side effects"
       ]
     },
     {
@@ -125,7 +139,21 @@
       "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
       "expected_failure": "BEHAVIOR_MISMATCH row=first-registered-again/notified ",
       "guards": [
-        "HD-CALLBACK-AFTER-STOP"
+        "callback deduplication"
+      ]
+    },
+    {
+      "id": "BV-STOP-KEEPS-EVENTS",
+      "risk": "A card report that was on its way is accepted after Stop.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "    if(!StopEvents())return false;UnInit();",
+      "variant": "    UnInit();",
+      "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+      "expected_failure": "LATE_REPORT_AFTER_STOP",
+      "guards": [
+        "late report after Stop"
       ]
     },
     {
@@ -139,7 +167,7 @@
       "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
       "expected_failure": "BEHAVIOR_MISMATCH row=name-written/current-name ",
       "guards": [
-        "HD-METADATA-SIDE-EFFECT"
+        "name write side effects"
       ]
     },
     {
@@ -153,7 +181,7 @@
       "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
       "expected_failure": "BEHAVIOR_MISMATCH row=write-rejected/result ",
       "guards": [
-        "HD-METADATA-SIDE-EFFECT"
+        "rejected name write"
       ]
     },
     {

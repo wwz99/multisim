@@ -60,7 +60,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 **[P1.1-T01](SIM_Development_Guide.md#p11-t01) GetSlotId/GetSimId/GetTargetSimId 与历史查询**：先完成本卡 T2
 
-- SIM-022 精确 Legacy 入口的未激活分支和私有 out 值没有用例。（本任务补齐）
+- SIM-022 精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。（本任务补齐）
 - SIM-021 失败读、成功空图像与 GET_ALL 裁剪的返回没有精确入口用例。（本任务补齐）
 
 **[P1.1-T02](SIM_Development_Guide.md#p11-t02) 单字段 Store CRUD**：先完成本卡 T2
@@ -91,7 +91,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 **[P2.4-T01](SIM_Development_Guide.md#p24-t01) GSM/CPHS/号码纯解码**：部分可以开始
 
-- CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节；GSM 七位和 UCS 名称解码；号码 BCD 解码。新文件放在 card/records/codec/。
+- CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。
 - SIM-014 号码编码 NumberConvertToBCD 没有 Legacy 用例。（本任务补齐）
 
 **[P2.4-T02](SIM_Development_Guide.md#p24-t02) PLMN/TLV/ASN.1 纯解析**：先完成本卡 T2

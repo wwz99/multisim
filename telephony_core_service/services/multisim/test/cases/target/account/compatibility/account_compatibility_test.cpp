@@ -37,6 +37,6 @@ TEST(TargetAccountCompatibility, ConfirmedNameWriteReachesEveryView)
     ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::kNeighborCard));
     ASSERT_TRUE(driver.InsertCard(SimGuard::OBSERVED_SLOT, SimGuard::kFirstCard));
     SimGuard::ExerciseAccountMetadataCompatibility(SimGuard::BehaviorSide::Target, driver, SimGuard::kDenseMetadata,
-        SimGuard::BehaviorStatus::Defined);
+        SimGuard::BehaviorStatus::Defined, SimGuard::DENSE_METADATA_INPUTS);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

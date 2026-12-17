@@ -113,7 +113,10 @@ inline NumberDecodeInput GenerateNumberInput(BehaviorRandom &random)
         const int kind = random.Next(0, 3);
         std::string bytes(1, static_cast<char>(random.Next(0, 1) == 0 ? 0x81 : 0x91));
         for (int count = random.Next(0, 14); count > 0; --count) {
-            bytes += static_cast<char>(kind == 0 ? random.Next(0, 0xFF) : random.Next(0, 9) * 16 + random.Next(0, 9));
+            // Separate statements keep the sequence independent of the compiler's evaluation order.
+            const int high = kind == 0 ? 0 : random.Next(0, 9);
+            const int low = kind == 0 ? random.Next(0, 0xFF) : random.Next(0, 9);
+            bytes += static_cast<char>(high * 16 + low);
         }
         for (int padding = kind == 1 ? random.Next(1, 4) : 0; padding > 0; --padding) {
             bytes += static_cast<char>(0xFF);
@@ -286,7 +289,9 @@ inline NameDecodeInput GenerateNameInput(BehaviorRandom &random)
     const int kind = random.Next(0, 4);
     std::string bytes;
     if (kind == 0) {
-        append(bytes, random.Next(0, 16), 0, random.Next(0, 1) == 0 ? 0x7F : 0xFF);
+        const int count = random.Next(0, 16);
+        const int high = random.Next(0, 1) == 0 ? 0x7F : 0xFF;
+        append(bytes, count, 0, high);
         auto hex = BehaviorHex(bytes);
         hex.resize(hex.size() - (hex.empty() ? 0 : random.Next(0, 1)));
         return {NameEncoding::Cphs, hex, 0};

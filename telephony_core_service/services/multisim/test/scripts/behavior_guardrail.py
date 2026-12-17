@@ -183,7 +183,8 @@ def judge_defect(defect, report):
     missing = [name for name in defect['differing_rows'] if name not in found]
     unexpected = [name for name in defect.get('matching_rows', []) if name in found]
     open_rows = {row['row'] for row in differential.get('open_differences', [])}
-    first = min(rows, key=lambda row: row['row_index'], default=None)
+    first = min((found[name] for name in defect['differing_rows'] if name in found),
+                key=lambda row: row['row_index'], default=None)
     detected = not missing and not unexpected
     status = 'NOT_DETECTED'
     if detected:
@@ -324,6 +325,9 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     work = args.out.resolve() / 'behavior-guardrail'
     work.mkdir(parents=True, exist_ok=True)
+    if not any(getattr(args, name) for name in DEPENDENCIES) and (args.out / 'replacement.json').is_file():
+        # The private checkouts use the dependencies that the last build below --out was verified with.
+        args.dependency_config = args.out / 'replacement.json'
     known = json.loads((DEFECTS if args.action == 'replay' else VARIANTS).read_text())
     names = {row['id'] for row in known['defects' if args.action == 'replay' else 'variants']}
     if set(args.only or ()) - names:

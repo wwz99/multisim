@@ -299,7 +299,8 @@ def compare_reports(left, right, required_scenarios, compare_oracle=True):
         'oracle': 'NOT_RUN' if not compare_oracle else ('BLOCKED' if not executed else
                   ('FAIL' if oracle_differences else 'PASS')),
         'oracle_differences': oracle_differences,
-        'legacy_target': 'BLOCKED' if not executed else ('FAIL' if differences else 'PASS'),
+        'legacy_target': 'BLOCKED' if not executed else ('FAIL' if differences else 'BLOCKED' if open_differences else
+                                                        'PASS'),
         'overall': overall, 'scenarios': scenarios, 'differences': differences,
         'approved_differences': approved_differences,
         'open_differences': open_differences,

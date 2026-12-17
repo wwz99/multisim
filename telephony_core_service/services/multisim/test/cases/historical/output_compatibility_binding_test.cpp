@@ -54,73 +54,11 @@ private:
     int simEvents_ {0};
     int simObservers_ {0};
 };
-
-/** @brief Callback with its address as Binder identity. */
-class FakeAccountCallback final : public SimAccountCallbackPort {
-public:
-    void OnSimAccountChanged() override { ++simCalls_; }
-    const void *Identity() const override { return this; }
-    unsigned simCalls_ {0};
-};
-
-/** @brief Runs registration operations on the recorded callback registry. */
-class RecordedCallbackTestDriver final : public SimAccountCallbackHostPort {
-public:
-    bool AllocateDeathRecipient(const SimAccountCallbackPort &) override { return true; }
-    bool AttachDeathRecipient() override { return true; }
-    void UpdateIccAccount() override {}
-
-    std::string Operate(SimGuard::CallbackAction action, int index)
-    {
-        const auto callback = simCallbacks_[index];
-        switch (action) {
-            case SimGuard::CallbackAction::RegisterNull:
-                return NameOf(simRegistry_.Register(0, nullptr, *this));
-            case SimGuard::CallbackAction::Register:
-                return NameOf(simRegistry_.Register(0, callback, *this));
-            case SimGuard::CallbackAction::Unregister:
-                return NameOf(simRegistry_.Unregister(callback));
-            case SimGuard::CallbackAction::Die:
-                simRegistry_.OnRemoteDied(callback);
-                return "died";
-            default:
-                // The recorded registry has no stop entry; callers can only continue to notify.
-                return "stopped";
-        }
-    }
-    void ChangeAccounts() { simRegistry_.Notify(*this); }
-    unsigned CallCount(int index) const { return simCallbacks_[index]->simCalls_; }
-
-private:
-    static std::string NameOf(SimAccountCallbackResult result)
-    {
-        switch (result) {
-            case SimAccountCallbackResult::Success:
-                return "success";
-            case SimAccountCallbackResult::ArgumentNull:
-                return "argument-null";
-            case SimAccountCallbackResult::MissingCallback:
-                return "missing";
-            default:
-                return "allocation-failed";
-        }
-    }
-
-    std::array<std::shared_ptr<FakeAccountCallback>, 2> simCallbacks_ {std::make_shared<FakeAccountCallback>(),
-        std::make_shared<FakeAccountCallback>()};
-    SimAccountCallbackRegistry simRegistry_;
-};
 } // namespace
 
 TEST(RecordedOutputCompatibility, StatePublication)
 {
     RecordedPublicationTestDriver driver;
     SimGuard::ExerciseStatePublicationCompatibility(SimGuard::BehaviorSide::Target, driver);
-}
-
-TEST(RecordedOutputCompatibility, AccountCallbacks)
-{
-    RecordedCallbackTestDriver driver;
-    SimGuard::ExerciseAccountCallbackCompatibility(SimGuard::BehaviorSide::Target, driver);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

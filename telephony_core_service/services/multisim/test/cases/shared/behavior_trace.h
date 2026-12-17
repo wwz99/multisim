@@ -24,6 +24,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -176,20 +177,18 @@ public:
     /**
      * @brief Publishes the rows as one GoogleTest property for the existing report chain.
      * @param[in] seed Seed of the generated rows; zero when the scenario generates none.
+     * @param[in] inputDigest Digest of the reviewed inputs, or nullopt for a campaign with other inputs.
+     *            Only a run with the reviewed inputs can be registered as compatibility evidence.
      */
-    void Publish(uint64_t seed = 0) const
+    void Publish(uint64_t seed, std::optional<uint64_t> inputDigest) const
     {
+        if (inputDigest) {
+            EXPECT_EQ(simInputDigest_, *inputDigest) << "CORPUS_CHANGED: review the inputs, then update the digest";
+        }
         testing::Test::RecordProperty(BEHAVIOR_TRACE_PROPERTY, "{\"format\":\"behavior_trace/1\",\"seed\":\"" +
-            std::to_string(seed) + "\",\"rows\":[" + simRows_ + "]}");
+            std::to_string(seed) + "\",\"reviewed_inputs\":" +
+            (inputDigest == simInputDigest_ ? "true" : "false") + ",\"rows\":[" + simRows_ + "]}");
     }
-
-    /**
-     * @brief Returns a digest of all row names, inputs and states, excluding outputs.
-     *
-     * Scenarios pin the digest of their default corpus. Removing or weakening a
-     * sample therefore fails on both backends instead of shrinking coverage silently.
-     */
-    uint64_t InputDigest() const { return simInputDigest_; }
 
 private:
     void Append(const std::string &id, const std::string &input, const std::string &output, BehaviorStatus status,
@@ -207,6 +206,10 @@ private:
 
     BehaviorSide simSide_;
     std::string simRows_;
+    /**
+     * Covers row names, inputs and states, but not outputs. Scenarios pin it, so removing
+     * a sample fails on both backends instead of shrinking the coverage silently.
+     */
     uint64_t simInputDigest_ {0xCBF29CE484222325ULL};
 };
 
@@ -227,11 +230,8 @@ struct BehaviorCampaign {
      */
     void Finish(const BehaviorTrace &trace, uint64_t defaultDigest) const
     {
-        if (simSeed_ == DEFAULT_BEHAVIOR_SEED && simSamples_ == DEFAULT_BEHAVIOR_SAMPLES) {
-            EXPECT_EQ(trace.InputDigest(), defaultDigest) <<
-                "CORPUS_CHANGED: review the inputs, then update the digest";
-        }
-        trace.Publish(simSeed_);
+        const bool isDefault = simSeed_ == DEFAULT_BEHAVIOR_SEED && simSamples_ == DEFAULT_BEHAVIOR_SAMPLES;
+        trace.Publish(simSeed_, isDefault ? std::make_optional(defaultDigest) : std::nullopt);
     }
 };
 } // namespace SimGuard

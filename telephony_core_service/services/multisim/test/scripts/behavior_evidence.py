@@ -3,8 +3,8 @@
 Checks that every compatibility claim of the migration ledger is backed by an executed comparison.
 
 check   verifies the ledger against sources, scenarios, decisions and the retained record (integrity gate).
-record  retains the facts of dual-backend reports that were produced from a clean commit.
-admit   decides whether one task may claim Legacy compatibility on the current commit.
+record  retains the facts of dual-backend, replay and mutation reports that were produced from a clean commit.
+admit   decides whether one task may claim Legacy compatibility on the current source.
 
 Exit codes: 0 satisfied, 1 a claim is false or a comparison failed, 2 evidence or a decision is still missing.
 """
@@ -23,6 +23,11 @@ from behavior_trace import approved_decisions, load_trace
 TASKS = CORE / 'docs/SIM_Migration_Tasks.json'
 RECORD = TEST / 'docs/evidence/behavior_compatibility/record.json'
 FORMAT = 'behavior_evidence/1'
+PROOF_FORMAT = 'behavior_guardrail/1'
+# Tasks of this commit predate the register. A new or progressed task cannot be added to their list.
+BASELINE = '68d3824097b15f6265f06521cf726e0571862a37'
+# Changes below these paths cannot alter an executed result.
+BOOKKEEPING = ('telephony_core_service/docs/', 'telephony_core_service/services/multisim/test/docs/')
 REQUIRED = ('behavior_id', 'task_id', 'scenario_id', 'verification_mode', 'legacy_entry', 'observable_effects',
             'evidence_status', 'coverage_boundary', 'human_review')
 KEYS = REQUIRED + ('target_entry', 'target_trigger', 'approved_decision', 'open_decision', 'evidence_commit',
@@ -33,7 +38,10 @@ ALLOWED = {
     'APPROVED_DIFFERENCE': {'BOTH_PASS', 'TARGET_NOT_IMPLEMENTED', 'FAIL', 'NOT_RUN'},
     'DECISION_PENDING': {'DECISION_OPEN', 'NOT_RUN'},
 }
-EXECUTED = {'BOTH_PASS', 'TARGET_NOT_IMPLEMENTED', 'DECISION_OPEN', 'FAIL'}
+DETECTED = {'DETECTED', 'OPEN_DIFFERENCE_DETECTED'}
+COMPLETED = ('REUSE_HOST_SAMPLE_PRODUCT_OPEN', 'ACCEPTED')
+# Every other T3 text reports an implementation.
+UNIMPLEMENTED = ('AWAIT', 'NOT_STARTED', 'NOT_RUN', 'PARTIAL')
 MANUAL_SCOPE = ('A person still has to judge whether the listed behaviors are complete and whether the observed '
                 'effects cover the business risk.')
 
@@ -57,6 +65,20 @@ def is_ancestor(commit):
         git('merge-base', '--is-ancestor', commit, 'HEAD').returncode == 0
 
 
+def only_bookkeeping_since(commit):
+    """Reports whether HEAD differs from a tested commit only in documents and records."""
+    names = git('diff', '--name-only', '-z', '--no-renames', commit, 'HEAD')
+    return names.returncode == 0 and all(name.startswith(BOOKKEEPING) for name in names.stdout.split('\0') if name)
+
+
+@lru_cache(maxsize=None)
+def proof_manifests():
+    """Returns the registered code variants and historical defects by ID."""
+    return {name: {row['id']: row for row in json.loads((TEST / 'config' / file).read_text())[key]}
+            for name, file, key in (('mutations', 'behavior_mutations.json', 'variants'),
+                                    ('historical_defects', 'historical_defects.json', 'defects'))}
+
+
 @lru_cache(maxsize=None)
 def source_text(path):
     return path.read_text(errors='replace')
@@ -70,10 +92,12 @@ def entry_problem(entry):
         return f'{entry} is not a file and symbol of the component'
     owner, _, method = symbol.rpartition('::')
     text = source_text(path)
-    if re.search(r'\b' + re.escape(symbol) + r'\s*\(', text):
+    body = r'\s*\([^;{}]*\)[^;{}]*\{'
+    # An out-of-class definition starts at the line start; a call is indented inside a body.
+    if re.search(r'^[^\s#/][^;{}()\n]*\b' + re.escape(symbol) + body + '|^' + re.escape(symbol) + body, text, re.M):
         return None
-    inline = owner and re.search(r'\b(class|struct)\s+' + re.escape(owner) + r'\b', text) and \
-        re.search(r'\b' + re.escape(method) + r'\s*\(', text)
+    inline = owner and re.search(r'\b(class|struct)\s+' + re.escape(owner) + r'\b[^;]*\{', text) and \
+        re.search(r'\b' + re.escape(method) + body, text)
     return None if inline else f'{symbol} is not defined in {name}'
 
 
@@ -98,28 +122,26 @@ def triggered(row, data):
     """
     Returns why a missing Target implementation can no longer be claimed.
 
-    A trigger is 'pattern#Symbol' for a named entry, or 'directory/pattern' for a planned source. A source in a
-    planned directory that no row names ends the exemption of every row of that directory, whatever its name is.
+    A trigger is 'pattern#Symbol' for an entry, where * in Symbol stands for any part of an identifier, or
+    'directory/pattern' for a planned source. A source in a planned directory that no row names ends the
+    exemption of every row of that directory, whatever its name is.
     """
     triggers = {item for other in rows_of(data) for item in other.get('target_trigger') or [] if '#' not in item}
     for trigger in row.get('target_trigger') or []:
         pattern, _, symbol = trigger.partition('#')
         if symbol:
-            use = re.compile(r'\b' + re.escape(symbol) + r'\s*\(')
+            use = re.compile(r'\b' + re.escape(symbol).replace(r'\*', r'\w*') + r'\s*\(',
+                             re.I if '*' in symbol else 0)
             hit = next((path for path in target_sources(pattern) if use.search(source_text(path))), None)
         else:
             directory = pattern.rpartition('/')[0]
             named = {path for item in triggers for path in target_sources(item)}
-            hit = next((path for path in target_sources(directory + '/*.cpp')
+            hit = next((path for path in target_sources(directory + '/*')
                         if path in target_sources(pattern) or path not in named), None)
         if hit:
             return f'{hit.relative_to(CORE)} provides a Target implementation'
-    task = data['tasks'][row['task_id']]
-    if task['status'] in ('REUSE_HOST_SAMPLE_PRODUCT_OPEN', 'ACCEPTED'):
-        return f"task status is {task['status']}"
-    if task.get('suggested_target_case') in registered_tests():
-        return f"{task['suggested_target_case']} exists"
-    return None
+    case = data['tasks'][row['task_id']].get('suggested_target_case')
+    return f'{case} exists' if case in registered_tests() else None
 
 
 def row_problems(row, data, scenarios, approved):
@@ -154,9 +176,12 @@ def row_problems(row, data, scenarios, approved):
             found.append('TARGET_NOT_IMPLEMENTED differs from the scenario registration')
         if not row.get('target_trigger'):
             found.append('TARGET_NOT_IMPLEMENTED needs a target_trigger that ends the exemption')
+    if not tests['target']:
         reason = triggered(row, data)
         if reason:
             found.append(f'{reason}; connect the Target to {row["scenario_id"]} and run both backends')
+    if status == 'FAIL':
+        found.append('the two backends differ; correct the Target before the change is delivered')
     if status != 'NOT_RUN' and (status == 'DECISION_OPEN') != (implementation == 'DECISION_OPEN'):
         found.append('the open decision differs from the scenario registration')
     decisions = data['decision_register']['items']
@@ -170,9 +195,42 @@ def row_problems(row, data, scenarios, approved):
         found.append(f"decision {row.get('approved_decision')} is not approved")
     if mode != 'APPROVED_DIFFERENCE' and row.get('approved_decision'):
         found.append('approved_decision needs the claim APPROVED_DIFFERENCE')
-    unapproved = set(scenario.get('approved_rows', {}).values()) - approved
-    found += [f'scenario exempts rows with unapproved decisions {sorted(unapproved)}'] if unapproved else []
+    used = set(scenario.get('approved_rows', {}).values())
+    found += [f'scenario exempts rows with unapproved decisions {sorted(used - approved)}'] if used - approved else []
+    if used - {row.get('approved_decision')}:
+        found.append(f'scenario exempts rows with {sorted(used)}, but the claim does not name that decision')
     return found
+
+
+def proof_problems(row, record, scenarios):
+    """Checks that each named variant or defect belongs to the scenario and was really detected."""
+    found = []
+    scenario = scenarios.get(row.get('scenario_id'), {})
+    tests = {(scenario.get(side) or {}).get('test') for side in ('legacy', 'target')} - {None}
+    for kind, known in proof_manifests().items():
+        for name in row.get(kind) or []:
+            entry = known.get(name)
+            if not entry:
+                found.append(f'{kind} names unknown {name}')
+                continue
+            case = entry['case'] if kind == 'mutations' else entry['legacy_case']
+            if case not in tests:
+                found.append(f'{name} runs {case}, which is not a case of {row.get("scenario_id")}')
+            fact = record.get('proofs', {}).get(name)
+            if row.get('evidence_status') == 'NOT_RUN':
+                continue
+            if not fact or not is_ancestor(fact['commit']):
+                found.append(f'no execution of {name} is recorded in the current history')
+            elif fact['status'] not in DETECTED or fact['proves'] != proof_content(kind, entry):
+                found.append(f'the recorded execution of {name} does not prove its current definition')
+    return found
+
+
+def proof_content(kind, entry):
+    """Returns the part of a manifest entry whose change invalidates an earlier proof."""
+    keys = ('file', 'original', 'variant', 'case', 'expected_failure') if kind == 'mutations' else \
+        ('commit', 'scenario', 'legacy_case', 'target_case', 'differing_rows', 'matching_rows')
+    return hashlib.sha256(json.dumps([entry.get(key) for key in keys]).encode()).hexdigest()
 
 
 def record_problems(row, record):
@@ -190,14 +248,53 @@ def record_problems(row, record):
     return []
 
 
+def progress_problems(data, rows):
+    """Rejects a task that reports an implementation or a review before its behaviors passed."""
+    found = []
+    for key in sorted({row.get('task_id') for row in rows} & set(data['tasks'])):
+        task, stages = data['tasks'][key], data['tasks'][key].get('stage_status') or {}
+        complete = task['status'] in COMPLETED or stages.get('T4', 'NOT_RUN') != 'NOT_RUN'
+        implemented = complete or not stages.get('T3', 'NOT_STARTED').startswith(UNIMPLEMENTED)
+        for row in rows:
+            if row.get('task_id') != key or row.get('evidence_status') == 'BOTH_PASS':
+                continue
+            if complete or implemented and row.get('verification_mode') != 'DECISION_PENDING':
+                found.append(f"{key}: the task reports progress, but {row.get('behavior_id')} is "
+                             f"{row.get('evidence_status')}")
+    return found
+
+
+def reference_ledger():
+    """Loads the ledger of the delivered branch, or of HEAD when this checkout has no remote branch."""
+    base = git('merge-base', 'HEAD', 'origin/main')
+    content = git('show', (base.stdout.strip() if base.returncode == 0 else 'HEAD') + ':' +
+                  TASKS.relative_to(REPO).as_posix())
+    return json.loads(content.stdout) if content.returncode == 0 else None
+
+
+def removal_problems(data, rows, reference):
+    """Rejects delivered behaviors that disappear, and delivered tasks that return to the exemption list."""
+    if not reference:
+        return []
+    plan = data['legacy_evidence_review'].get('compatibility_evidence_migration') or {}
+    before = reference['legacy_evidence_review'].get('compatibility_evidence_migration')
+    retired, names = plan.get('retired_behaviors', {}), {row.get('behavior_id') for row in rows}
+    found = [f"{row['behavior_id']}: a registered behavior was removed; give the approved reason in retired_behaviors"
+             for row in rows_of(reference) if row['behavior_id'] not in names and not retired.get(row['behavior_id'])]
+    returned = set(plan.get('pending_tasks', [])) - set(before['pending_tasks']) if before else set()
+    return found + [f'{key}: a migrated task cannot return to pending_tasks' for key in sorted(returned)]
+
+
 def migration_problems(data, rows):
     """Keeps the list of tasks without rows shrinking and bound to its baseline."""
     plan = data['legacy_evidence_review'].get('compatibility_evidence_migration')
     if not plan:
         return ['compatibility_evidence_migration is missing']
-    content = git('show', plan['baseline_commit'] + ':' + TASKS.relative_to(REPO).as_posix())
+    if plan['baseline_commit'] != BASELINE:
+        return [f'baseline_commit is fixed to {BASELINE}']
+    content = git('show', BASELINE + ':' + TASKS.relative_to(REPO).as_posix())
     if content.returncode:
-        return [f"baseline commit {plan['baseline_commit']} is not available; fetch the full main history"]
+        return [f'baseline commit {BASELINE} is not available; fetch the full main history']
     before = json.loads(content.stdout)['tasks']
     pending, covered = plan['pending_tasks'], {row['task_id'] for row in rows}
     found = [f'{key}: task has evidence rows and must leave pending_tasks' for key in pending if key in covered]
@@ -230,35 +327,34 @@ def requirement_problems(data, rows):
     return found
 
 
-def problems(data, scenarios=None, record=None, approved=None):
+def problems(data, scenarios=None, record=None, approved=None, reference=None):
     """Returns every claim that its evidence does not support."""
     scenarios = {row['id']: row for row in (capabilities() if scenarios is None else scenarios)}
     record = json.loads(RECORD.read_text()) if record is None else record
     approved = approved_decisions() if approved is None else approved
-    proofs = {name: {row['id'] for row in json.loads((TEST / 'config' / file).read_text())[key]}
-              for name, file, key in (('mutations', 'behavior_mutations.json', 'variants'),
-                                      ('historical_defects', 'historical_defects.json', 'defects'))}
     rows, found = rows_of(data), []
     for row in rows:
         own = row_problems(row, data, scenarios, approved)
         own += [] if own else record_problems(row, record)
-        for name, known in proofs.items():
-            own += [f'{name} names unknown {item}' for item in row.get(name, []) if item not in known]
-        if row.get('evidence_status') in ('BOTH_PASS', 'TARGET_NOT_IMPLEMENTED') and not row.get('mutations'):
+        own += proof_problems(row, record, scenarios)
+        if row.get('verification_mode') != 'DECISION_PENDING' and not row.get('mutations'):
             own.append('no behavior variant proves that the scenario detects wrong code')
         found += [f"{row.get('behavior_id')}: {text}" for text in own]
     claimed = {row.get('scenario_id') for row in rows}
     found += [f'{key}: scenario records behavior rows but no task claims them' for key, row in scenarios.items()
               if row.get('observation') == 'behavior_trace' and key not in claimed]
-    return found + requirement_problems(data, rows) + migration_problems(data, rows)
+    return found + requirement_problems(data, rows) + migration_problems(data, rows) + \
+        progress_problems(data, rows) + removal_problems(data, rows, reference or reference_ledger())
 
 
 def stale(rows):
-    """Lists rows whose production entry changed after the recorded execution."""
+    """Lists rows whose production entry or shared scenario changed after the recorded execution."""
     result = []
     for row in rows:
         files = [(CORE / row[key].partition('#')[0]).relative_to(REPO).as_posix()
                  for key in ('legacy_entry', 'target_entry') if row.get(key)]
+        files += [path.relative_to(REPO).as_posix()
+                  for path in (TEST / 'cases/shared').glob('*compatibility_scenario.h')]
         if row.get('evidence_commit') and git('diff', '--quiet', row['evidence_commit'], '--', *files).returncode:
             result.append(row['behavior_id'])
     return result
@@ -269,12 +365,13 @@ def verdict(scenario, report):
     cases = {side: next((case for case in (report.get('backend_reports') or {}).get(side, {}).get('cases', [])
                          if scenario[side].get('test') and case['id'] == scenario[side]['test']), None)
              for side in ('legacy', 'target')}
-    facts = {}
+    facts, traces = {}, {}
     for side, case in cases.items():
         if not case:
             continue
         trace = load_trace(case) if case['status'] in ('PASS', 'FAIL') else None
         facts[side] = {'case': case['id'], 'status': case['status']}
+        traces[side] = trace
         if trace:
             outputs = json.dumps([[row['id'], row['input'], row['output']] for row in trace['rows']])
             facts[side].update(rows=len(trace['rows']), outputs_sha256=hashlib.sha256(outputs.encode()).hexdigest())
@@ -283,15 +380,21 @@ def verdict(scenario, report):
     touched = [key for key in ('differences', 'oracle_differences') for row in differential.get(key, [])
                if row.get('scenario') == scenario['id'] and not row.get('missing')]
     unresolved = any(row.get('scenario') == scenario['id'] for row in differential.get('open_differences', []))
+    # A case without its rows, or with other inputs than the reviewed ones, proves nothing about the scenario.
+    traced = scenario.get('observation') != 'behavior_trace' or all(
+        trace and trace.get('reviewed_inputs') is True for trace in traces.values())
     if not cases['legacy'] or (scenario['target'].get('test') and not cases['target']):
         facts['verdict'] = 'NOT_RUN'
     elif touched or not passed['legacy'] or (cases['target'] and not passed['target']):
         facts['verdict'] = 'FAIL'
+    elif not traced:
+        facts['verdict'] = 'NOT_RUN'
     elif scenario.get('implementation'):
         facts['verdict'] = scenario['implementation']
     elif unresolved:
         facts['verdict'] = 'DECISION_OPEN'
-    elif scenario['id'] in differential.get('scenarios', []):
+    elif scenario['id'] in differential.get('scenarios', []) and all(cases.values()) and not any(
+            row.get('scenario') == scenario['id'] for row in differential.get('differences', [])):
         facts['verdict'] = 'BOTH_PASS'
     else:
         facts['verdict'] = 'NOT_RUN'
@@ -308,23 +411,38 @@ def verified_report(path):
     return report
 
 
+def proof_facts(report):
+    """Extracts the detected variants and defects of one replay or mutation report."""
+    kind = 'mutations' if report['action'] == 'mutate' else 'historical_defects'
+    known = proof_manifests()[kind]
+    return {row['id']: {'commit': report['head'], 'status': row['status'],
+                        'proves': proof_content(kind, known[row['id']])}
+            for row in report['results'] if row['id'] in known and
+            (kind == 'historical_defects' or row.get('recovered') or row['status'] not in DETECTED)}
+
+
 def record_reports(paths, data, previous=None):
     """Adds the executed facts of the claimed scenarios and keeps the older facts that a row still names."""
     scenarios = {row['id']: row for row in capabilities()}
     commits = {}
+    named = {name for row in rows_of(data) for kind in proof_manifests() for name in row.get(kind) or []}
+    proofs = {name: fact for name, fact in (previous or {}).get('proofs', {}).items() if name in named}
     for row in rows_of(data):
         kept = ((previous or {}).get('commits', {}).get(row.get('evidence_commit')) or {}).get(row['scenario_id'])
         if kept:
             commits.setdefault(row['evidence_commit'], {})[row['scenario_id']] = kept
     for path in paths:
         report = verified_report(path)
+        if report.get('format') == PROOF_FORMAT:
+            proofs.update({name: fact for name, fact in proof_facts(report).items() if name in named})
+            continue
         for name in sorted({row['scenario_id'] for row in rows_of(data)} & set(scenarios)):
             facts = verdict(scenarios[name], report)
             if facts['verdict'] != 'NOT_RUN':
                 commits.setdefault(report['head'], {})[name] = facts
     return {'format': FORMAT, 'command': 'behavior_evidence.py record',
             'purpose': 'Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.',
-            'commits': commits}
+            'commits': commits, 'proofs': dict(sorted(proofs.items()))}
 
 
 def admit(task_id, paths, data):
@@ -335,19 +453,31 @@ def admit(task_id, paths, data):
     rows = [row for row in rows_of(data) if row['task_id'] == task_id]
     if not rows:
         open_items.append('the task has no compatibility evidence')
-    head = git('rev-parse', 'HEAD').stdout.strip()
+    if git('status', '--porcelain').stdout:
+        open_items.append('the checkout has uncommitted changes')
     reports = [verified_report(path) for path in paths]
-    failed += [f"{path}: the report belongs to {report['head']}, not to {head}"
-               for path, report in zip(paths, reports) if report['head'] != head]
+    failed += [f"{path}: source or tests changed after the tested commit {report['head']}"
+               for path, report in zip(paths, reports) if not only_bookkeeping_since(report['head'])]
     scenarios = {row['id']: row for row in capabilities()}
+    proofs = {}
+    for report in reports:
+        proofs.update(proof_facts(report) if report.get('format') == PROOF_FORMAT else {})
     for row in rows:
-        states = {verdict(scenarios[row['scenario_id']], report)['verdict'] for report in reports} - {'NOT_RUN'}
+        states = {verdict(scenarios[row['scenario_id']], report)['verdict'] for report in reports
+                  if report.get('format') != PROOF_FORMAT} - {'NOT_RUN'}
         if 'FAIL' in states:
             failed.append(f"{row['behavior_id']}: the comparison failed")
         elif states != {'BOTH_PASS'}:
-            open_items.append(f"{row['behavior_id']}: {'/'.join(sorted(states)) or 'NOT_RUN'}")
+            open_items.append(f"{row['behavior_id']}: {'/'.join(sorted(states)) or 'NOT_RUN'} in the given reports")
+        if row['evidence_status'] != 'BOTH_PASS':
+            open_items.append(f"{row['behavior_id']}: the ledger says {row['evidence_status']}")
+        open_items += [f"{row['behavior_id']}: {name} was not detected in the given reports"
+                       for name in row['mutations'] if proofs.get(name, {}).get('status') not in DETECTED]
     open_items += [f'missing evidence: {text}' for text in plan.get('missing_evidence', [])]
-    return {'format': 'behavior_admission/1', 'task': task_id, 'head': head,
+    open_items += [f"{fact}: {entry['item']}" for fact in task.get('sim_ids', [])
+                   for entry in data['behavior_facts'][fact].get('open_items', [])
+                   if entry['blocks'] == 'T3' and task_id in entry['tasks']]
+    return {'format': 'behavior_admission/1', 'task': task_id, 'head': git('rev-parse', 'HEAD').stdout.strip(),
             'status': 'FAIL' if failed else 'BLOCKED' if open_items else 'PASS',
             'violations': failed, 'open_items': open_items, 'human_review': MANUAL_SCOPE}
 
@@ -355,7 +485,8 @@ def admit(task_id, paths, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('action', choices=['check', 'record', 'admit'], nargs='?', default='check')
-    parser.add_argument('--report', type=Path, action='append', default=[], help='result.json of a dual-backend run')
+    parser.add_argument('--report', type=Path, action='append', default=[],
+                        help='result.json of a dual-backend, replay or mutation run; repeat for several')
     parser.add_argument('--task', help='Task to admit')
     args = parser.parse_args()
     data = load_tasks()

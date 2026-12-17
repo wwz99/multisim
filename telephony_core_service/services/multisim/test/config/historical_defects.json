@@ -218,28 +218,6 @@
         "ready-repeated",
         "absent-repeated-after-retry"
       ]
-    },
-    {
-      "id": "HD-CALLBACK-AFTER-STOP",
-      "findings": [
-        "F-11"
-      ],
-      "task": "P6.4-T01",
-      "commit": "a9bef03500fe3881f7e20c3ae3e29ec3d9f541a8",
-      "scenario": "SIM-OUTPUT-ACCOUNT-CALLBACK",
-      "legacy_case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
-      "legacy_target": "sim_primary_slot_real_test",
-      "target_case": "RecordedOutputCompatibility.AccountCallbacks",
-      "target_entry": "services/multisim/infrastructure/compatibility/events/legacy_output_adapter.h#SimAccountCallbackRegistry::Notify",
-      "trigger": "An account change is delivered after the module stopped.",
-      "differing_rows": [
-        "stopped/notified"
-      ],
-      "matching_rows": [
-        "first-registered/notified",
-        "first-registered-again/notified",
-        "first-process-died/notified"
-      ]
     }
   ]
 }

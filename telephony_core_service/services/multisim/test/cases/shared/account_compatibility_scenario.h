@@ -108,6 +108,9 @@ inline constexpr AccountLifecycleStep kAccountLifecycle[] = {
         "neighbor:-1/1/-1 first:1/1/2 second:-1/1/-1"}},
 };
 
+/** @brief Digest of the reviewed lifecycle operations. */
+inline constexpr uint64_t ACCOUNT_LIFECYCLE_INPUTS = 10047920031543032498ULL;
+
 /**
  * @brief Runs the account lifecycle through one backend and compares every checkpoint.
  *
@@ -148,8 +151,13 @@ void ExerciseAccountLifecycleCompatibility(BehaviorSide side, Driver &driver)
                 step.simExpected_[index], columns[index].second);
         }
     }
-    trace.Publish();
+    trace.Publish(0, ACCOUNT_LIFECYCLE_INPUTS);
 }
+
+/** @brief Digests of the reviewed inputs; a changed operation must be reviewed before its digest is updated. */
+inline constexpr uint64_t DENSE_METADATA_INPUTS = 13873511982776369382ULL;
+inline constexpr uint64_t HISTORICAL_MISSING_INPUTS = 6995511888917748519ULL;
+inline constexpr uint64_t CARD_PRESENCE_INPUTS = 16583794665983324077ULL;
 
 /** @brief One metadata operation and the Legacy value of every observed column. */
 struct AccountMetadataStep {
@@ -200,10 +208,11 @@ inline constexpr AccountMetadataStep kHistoricalMissingMetadata[] = {
  * @param[in,out] driver Backend adapter with the neighbor and first card already accepted.
  * @param[in] steps Operations with recorded Legacy values.
  * @param[in] status Whether a contract or recorded Legacy behavior decides these rows.
+ * @param[in] inputDigest Digest of the reviewed operations of @p steps.
  */
 template<class Driver, size_t Count>
 void ExerciseAccountMetadataCompatibility(BehaviorSide side, Driver &driver, const AccountMetadataStep (&steps)[Count],
-    BehaviorStatus status)
+    BehaviorStatus status, uint64_t inputDigest)
 {
     BehaviorTrace trace(side);
     driver.WriteName(NEIGHBOR_SLOT, "neighbor name");
@@ -230,7 +239,7 @@ void ExerciseAccountMetadataCompatibility(BehaviorSide side, Driver &driver, con
                 step.simExpected_[index], columns[index].second, status);
         }
     }
-    trace.Publish();
+    trace.Publish(0, inputDigest);
 }
 
 /** @brief Physical card and identity state applied before a presence checkpoint. */
@@ -282,7 +291,7 @@ void ExerciseCardPresenceCompatibility(BehaviorSide side, Driver &driver)
         trace.Check(std::string(step.simName_) + "/lookup-in-slot", operations, step.simExpected_[2],
             driver.ReadLookup(OBSERVED_SLOT));
     }
-    trace.Publish();
+    trace.Publish(0, CARD_PRESENCE_INPUTS);
 }
 } // namespace SimGuard
 #endif // SIM_TEST_ACCOUNT_COMPATIBILITY_SCENARIO_H

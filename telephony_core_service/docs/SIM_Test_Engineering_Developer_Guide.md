@@ -990,7 +990,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
    python3 -B "$TEST/scripts/test.py" replay --filter HD-NUMBER-FF-PADDING --out "$SIM_BUILD"
    ```
 
-   输出 `DETECTED` 表示差异被抓到。报告里的第一处差异是 `ff-padded-record`，Legacy 为 `0816802858353910`，Target 为空。
+   终端显示 `behavior-replay: PASS` 表示差异被抓到，并给出报告目录。其中 `behavior-replay.log` 逐项写 `DETECTED`，`behavior-replay/result.json` 有完整差异。第一处是 `ff-padded-record`，Legacy 为 `0816802858353910`，Target 为空。
 5. **接入 Target。** 当前 main 没有号码解码的 Target 实现，所以双端运行返回 `BLOCKED`，类型是 `TARGET_NOT_IMPLEMENTED`。实现放在 `card/records/codec/`，再新增 `cases/target/` 下的测试。它调用同一个共享场景，只把真实 Target 函数作为参数传入，写法参照 `cases/historical/codec_compatibility_binding_test.cpp`。
 6. **打开双端比较。** 把能力表中 `SIM-CODEC-NUMBER-BCD-DECODE` 的 Target 用例填上，`host` 和 `differential` 改为 `SUPPORTED`，删除 `implementation`。新增源码后，即使忘了这一步，检查器也会报错。
 7. **找到新差异时。** 把输入加进共享场景的固定表，期望值取 Legacy 的实际输出。
@@ -1016,7 +1016,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
        --filter HD-ACCOUNT-REMOVAL:HD-ACCOUNT-REPLACEMENT --out "$SIM_BUILD"
    ```
 
-   第一处对外差异出现在拔卡之后，Legacy 查不到第一张卡，Target 仍返回槽位 1。换卡后激活列表同时有两张卡。
+   报告的 `first_difference` 出现在拔卡之后，Legacy 查不到第一张卡，Target 仍返回槽位 1。换卡后激活列表同时有两张卡。
 5. **接入 Target。** 当前 main 没有解绑写库和公开账户查询的 Target 入口，这一步待 P1.1-T01 实现。可以直接复用 `cases/target/account/compatibility/account_test_driver.h` 装配真实账户服务，解绑和查询的接法参照 `cases/historical/account_compatibility_binding_test.cpp`。
 6. **已有双端结果的同类场景。** 名称写入在 main 两端都有实现，可以完整跑一遍：
 
@@ -1033,7 +1033,9 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 python3 -B "$TEST/scripts/test.py" mutation --filter BV-NAME-STORED-ONLY --out "$SIM_BUILD"
 ```
 
-不带 `--filter` 会跑完全部变体和原有的状态变异，原有变异需要 `$SIM_BUILD` 已构建过 Legacy。编译失败、崩溃或用例没有执行都不算抓住错误。为新行为写测试时，至少登记一个对应的错误改法。登记项要写明文件、原代码、错误代码、用例和预期失败的行。
+不带 `--filter` 会跑完全部变体和原有的状态变异，原有变异需要 `$SIM_BUILD` 已构建过 Legacy。编译失败、崩溃或用例没有执行都不算抓住错误。为新行为写测试时，至少登记一个对应的错误改法。登记项要写明文件、原代码、错误代码、用例和预期失败的行，用例必须属于证据行的场景。
+
+每个变体都要重新链接测试程序，Legacy 侧约 4 分钟一个。开发时只跑相关变体，提交证据前再跑本任务的全部变体。`replay` 和 `mutation` 沿用 `$SIM_BUILD` 上次构建时的依赖路径，所以先执行 [6.2](#test-running) 的构建。
 
 ### 5.8.5 读懂失败结果
 
@@ -1057,32 +1059,35 @@ python3 -B "$TEST/scripts/test.py" mutation --filter BV-NAME-STORED-ONLY --out "
 每个行为在任务 JSON 的 `behavior_facts[<SIM 编号>].compatibility_evidence` 占一行，写明任务、场景、两端入口、观测内容、证据 SHA 和没有覆盖的范围。任务卡的 `compatibility_testing` 列出必需行为、已知反例和待补证据。步骤如下：
 
 1. 提交代码和测试，保证工作区干净。
-2. 在该提交上运行双端场景，取得 `result.json`。
-3. 记录结果。`record` 只接受当前历史中、工作区干净的报告。台账仍在引用的旧记录会保留。
+2. 在该提交上运行双端场景，再运行本任务登记的变体和历史缺陷。双端报告是输出目录的 `result.json`，变体和缺陷的报告分别在 `behavior-mutate/` 和 `behavior-replay/` 下。
+3. 记录结果。`record` 只接受当前历史中、工作区干净、使用默认输入集合的报告。台账仍在引用的旧记录会保留。
 
    ```bash
-   python3 -B "$TEST/scripts/behavior_evidence.py" record --report <result.json>
+   python3 -B "$TEST/scripts/behavior_evidence.py" record --report <双端 result.json> --report <变体 result.json>
    ```
 
 4. 更新 `evidence_commit` 和 `evidence_status`，运行 `behavior_evidence.py check`。
-5. 申请完成任务时，用当前提交的报告检查准入：
+5. 提交台账和记录，再检查准入。报告之后只允许改文档和记录，源码或测试有改动就要重跑。
 
    ```bash
-   python3 -B "$TEST/scripts/behavior_evidence.py" admit --task P1.1-T02 --report <result.json>
+   python3 -B "$TEST/scripts/behavior_evidence.py" admit --task P1.1-T02 \
+       --report <双端 result.json> --report <变体 result.json>
    ```
 
-`evidence_status` 只有这几个值：`BOTH_PASS`、`TARGET_NOT_IMPLEMENTED`、`DECISION_OPEN`、`FAIL`、`NOT_RUN`。`TARGET_NOT_IMPLEMENTED` 不是永久豁免，`target_trigger` 指定的源码或入口一出现，检查就会失败，直到双端跑通。
+   返回 0 要求每个行为双端通过、变体被抓到、台账已登记，并且 `missing_evidence` 和挡住 T3 的 `open_items` 都已清空。
 
-检查器能确认入口、场景、执行结果、提交和裁决是否对得上。它不能判断行为列得全不全、断言够不够，这两点由 `human_review` 指出并由独立审查人负责。
+`evidence_status` 只有这几个值：`BOTH_PASS`、`TARGET_NOT_IMPLEMENTED`、`DECISION_OPEN`、`FAIL`、`NOT_RUN`。`TARGET_NOT_IMPLEMENTED` 不是永久豁免，`target_trigger` 指定的源码或入口一出现，检查就会失败，直到双端跑通。登记为 `NOT_RUN` 也一样。它按文件名和函数名匹配，新实现的命名差得太远时可能漏掉，所以领取任务后先核对这些模式。登记为 `FAIL`，或行为没有通过就推进任务状态，检查都会失败。
 
-机制建立前已有的任务列在 `legacy_evidence_review.compatibility_evidence_migration`。这份清单只减不增，任务状态一有推进就必须先补证据。
+检查器能确认入口、场景、执行结果、提交和裁决是否对得上。它不能判断行为列得全不全、断言够不够，这两点由 `human_review` 指出并由独立审查人负责。它也无法识别手工伪造的报告，审查人应在同一提交上抽查重跑。
+
+机制建立前已有的任务列在 `legacy_evidence_review.compatibility_evidence_migration`。这份清单只减不增，任务状态一有推进就必须先补证据。已交付的行为不能直接删除，确需取消时在 `retired_behaviors` 写明批准依据。
 
 ### 5.8.7 常见环境问题
 
 | 现象 | 处理 |
 |---|---|
 | `Commit is not available` | 回放需要历史提交，运行 `git fetch origin new_branch_for_task`。只读取，不合并 |
-| `Missing` 或依赖路径报错 | 首次构建要传 `--gtest-root`、`--openssl-root` 和 `--runtime-root`，准备方法见 [6.1](#test-running) |
+| `Set SIM_GTEST_ROOT`、`Real Primary requires` 或其他依赖路径报错 | 在 `$SIM_BUILD` 先按 6.2 构建一次，命令要带 `--gtest-root`、`--openssl-root` 和 `--runtime-root`，准备方法见 [6.1](#test-running) |
 | 回放或变异很慢 | 首次要完整构建隔离副本，之后增量构建。副本在 `$SIM_BUILD/behavior-guardrail/`，可以删除 |
 | `result.json` 被 `record` 拒绝 | 报告来自未提交的改动。先提交，再重新运行 |
 

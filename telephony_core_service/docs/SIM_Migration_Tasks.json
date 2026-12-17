@@ -2215,8 +2215,10 @@
           "legacy_entry": "services/sim/src/sim_number_decode.cpp#SimNumberDecode::BCDConvertToString",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/card/records/codec/*number*.cpp",
-            "services/multisim/card/records/codec/*bcd*.cpp"
+            "services/multisim/card/records/codec/*number*",
+            "services/multisim/card/records/codec/*bcd*",
+            "services/multisim/card/records/codec/*#*Number*",
+            "services/multisim/card/records/codec/*#*Bcd*"
           ],
           "observable_effects": [
             "解出的号码文本",
@@ -2244,10 +2246,11 @@
           "legacy_entry": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/card/records/codec/*cphs*.cpp",
-            "services/multisim/card/records/codec/*gsm*.cpp",
-            "services/multisim/card/records/codec/*ucs*.cpp",
-            "services/multisim/card/records/codec/*name*.cpp"
+            "services/multisim/card/records/codec/*cphs*",
+            "services/multisim/card/records/codec/*gsm*",
+            "services/multisim/card/records/codec/*ucs*",
+            "services/multisim/card/records/codec/*name*",
+            "services/multisim/card/records/codec/*#*Name*"
           ],
           "observable_effects": [
             "解出的 UTF-8 文本",
@@ -2259,6 +2262,7 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
+            "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
           ],
           "historical_defects": [
@@ -2275,9 +2279,11 @@
           "legacy_entry": "services/sim/src/tag_service.cpp#TagService::Next",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/card/records/codec/*tlv*.cpp",
-            "services/multisim/card/records/codec/*plmn*.cpp",
-            "services/multisim/card/records/codec/*asn*.cpp"
+            "services/multisim/card/records/codec/*tlv*",
+            "services/multisim/card/records/codec/*plmn*",
+            "services/multisim/card/records/codec/*asn*",
+            "services/multisim/card/records/codec/*#*Plmn*",
+            "services/multisim/card/records/codec/*#*Tlv*"
           ],
           "observable_effects": [
             "PLMN 文本",
@@ -3731,7 +3737,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 493
+              "line": 501
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3742,7 +3748,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 523
+              "line": 532
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3795,7 +3801,7 @@
         {
           "kind": "test",
           "aspect": "sparse_slot",
-          "item": "精确 Legacy 入口的未激活分支和私有 out 值没有用例。",
+          "item": "精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。",
           "blocks": "T3",
           "tasks": [
             "P1.1-T01"
@@ -3834,9 +3840,9 @@
           "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/account/topology*.cpp#WriteRemoval",
-            "services/multisim/**/*.cpp#ForgetAllData",
-            "services/multisim/**/*.cpp#GetSimAccountInfo"
+            "services/multisim/account/topology*#WriteRemoval*",
+            "services/multisim/**/*.[ch]*#ForgetAllData",
+            "services/multisim/**/*.[ch]*#GetSimAccountInfo"
           ],
           "observable_effects": [
             "按账户查槽位",
@@ -3870,8 +3876,8 @@
           "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::IsValidData",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/**/*.cpp#IsValidData",
-            "services/multisim/**/*.cpp#GetSimAccountInfo"
+            "services/multisim/**/*.[ch]*#IsValidData",
+            "services/multisim/**/*.[ch]*#GetSimAccountInfo"
           ],
           "observable_effects": [
             "有卡判断",
@@ -4102,7 +4108,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 507
+              "line": 515
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4124,7 +4130,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 515
+              "line": 523
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -5802,7 +5808,8 @@
           "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/**/*.cpp#UpdateSimState"
+            "services/multisim/**/*.[ch]*#UpdateSimState",
+            "services/multisim/**/*.[ch]*#*StateTransition*"
           ],
           "observable_effects": [
             "Registry 更新次数",
@@ -5869,7 +5876,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 531
+              "line": 540
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -5926,27 +5933,26 @@
           "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RegisterSimAccountCallback",
           "target_entry": null,
           "target_trigger": [
-            "services/multisim/**/*.cpp#RegisterSimAccountCallback",
-            "services/multisim/**/*.cpp#NotifySimAccountChanged"
+            "services/multisim/**/*.[ch]*#*SimAccountCallback*",
+            "services/multisim/**/*.[ch]*#*SimAccountChanged"
           ],
           "observable_effects": [
             "登记和注销的返回值",
             "每次账户变化实际收到通知的回调",
-            "进程死亡后的清理",
-            "Stop 后迟到上报的通知"
+            "两个回调中一个的进程死亡后的清理",
+            "Stop 后迟到的卡状态上报不再引起通知"
           ],
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-CALLBACK-DUPLICATED"
+            "BV-CALLBACK-DUPLICATED",
+            "BV-STOP-KEEPS-EVENTS"
           ],
-          "historical_defects": [
-            "HD-CALLBACK-AFTER-STOP"
-          ],
+          "historical_defects": [],
           "coverage_boundary": "本地回调对象和受控死亡通知。未覆盖真实 Binder、登记失败和通知过程中注销。",
-          "human_review": "确认 Stop 之后迟到的账户变化在 Target 中由谁拦截。"
+          "human_review": "确认 Stop 之后迟到的卡状态上报在 Target 中由谁拦截。历史分支的回调注册表没有停止入口，也没有生产调用方。"
         }
       ]
     },
@@ -10059,7 +10065,7 @@
           ],
           "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-ACCOUNT-REMOVAL:HD-ACCOUNT-REPLACEMENT:HD-CARD-PRESENCE",
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-PRESENCE-FROM-ASSEMBLY",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T01 --report <both 运行的 result.json>"
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
           "账户未激活分支、私有输出参数、读取失败和 GET_ALL 裁剪的 Legacy 用例",
@@ -10815,7 +10821,7 @@
           ],
           "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-METADATA-SIDE-EFFECT",
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NAME-STORED-ONLY-LEGACY:BV-NAME-STORED-ONLY:BV-REJECTED-WRITE-ACCEPTED",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T02 --report <both 运行的 result.json>"
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T02 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
           "LD-01 裁决，以及裁决后名称写入返回值和通知的双端用例",
@@ -16511,11 +16517,9 @@
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
       "admission": {
-        "t3_open_scope": "CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节；GSM 七位和 UCS 名称解码；号码 BCD 解码。新文件放在 card/records/codec/。",
+        "t3_open_scope": "CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。",
         "t3_evidence": [
-          "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
-          "LegacyCodecCompatibility.NameDecode",
-          "LegacyCodecCompatibility.NumberDecode"
+          "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
         ]
       },
       "compatibility_testing": {
@@ -16533,8 +16537,8 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CODEC-NAME-DECODE"
           ],
           "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-NUMBER-FF-PADDING:HD-NAME-UCS-NUL",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NUMBER-FF-EMPTY:BV-NAME-OFFSET-IGNORED",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T01 --report <both 运行的 result.json>"
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NUMBER-FF-EMPTY:BV-NAME-NUL-KEPT:BV-NAME-OFFSET-IGNORED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
           "号码编码 NumberConvertToBCD 的 Legacy 用例",
@@ -16729,7 +16733,7 @@
           ],
           "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-TLV-INVALID-HEX",
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TLV-END-TAG-ACCEPTED",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T02 --report <both 运行的 result.json>"
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T02 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
           "ASN.1 坏节点和部分可读数据的 Legacy 用例",
@@ -24501,17 +24505,16 @@
           "SIM-033.ACCOUNT-CALLBACK"
         ],
         "counterexamples": [
-          "HD-STATE-PUBLICATION-RETRY：上次 Registry 更新失败后，相同状态再次上报时不补发。",
-          "HD-CALLBACK-AFTER-STOP：模块停止后，迟到的账户变化仍通知回调。"
+          "HD-STATE-PUBLICATION-RETRY：上次 Registry 更新失败后，相同状态再次上报时不补发。"
         ],
         "commands": {
           "both": [
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-OUTPUT-STATE-PUBLICATION",
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-OUTPUT-ACCOUNT-CALLBACK"
           ],
-          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-STATE-PUBLICATION-RETRY:HD-CALLBACK-AFTER-STOP",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REGISTRY-RETRY-REMOVED:BV-CALLBACK-DUPLICATED",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T01 --report <both 运行的 result.json>"
+          "replay": "python3 -B \"$TEST/scripts/test.py\" replay --filter HD-STATE-PUBLICATION-RETRY",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REGISTRY-RETRY-REMOVED:BV-CALLBACK-DUPLICATED:BV-STOP-KEEPS-EVENTS",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
           "内部订阅的路由、首次补发、重复登记和非法槽位的 Legacy 用例",
@@ -31716,8 +31719,9 @@
     "compatibility_evidence_migration": {
       "baseline_commit": "68d3824097b15f6265f06521cf726e0571862a37",
       "purpose": "本机制建立前已有的任务没有逐行为的双端证据。这里列出它们，不补造记录，也不改历史状态。",
-      "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。",
+      "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。已交付的行为不能直接删除，确需取消时在 retired_behaviors 写明批准依据。",
       "plan": "各任务在自己的 T2 阶段登记证据。按 depends_on 的顺序迁移，Host 已实现的任务在独立审查前补齐。",
+      "retired_behaviors": {},
       "pending_tasks": [
         "P1.1-T03",
         "P1.2-T01",

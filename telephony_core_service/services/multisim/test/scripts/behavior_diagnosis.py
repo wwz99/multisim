@@ -11,7 +11,7 @@ from pathlib import Path
 
 from backend_selector import selected_scenarios
 from behavior_evidence import entry_problem, load_tasks, registered_tests, rows_of
-from behavior_trace import load_trace
+from behavior_trace import load_trace, oracle_mismatches
 
 FORMAT = 'behavior_diagnosis/1'
 SAMPLES = 5
@@ -94,6 +94,20 @@ def irregular_end(report, scenario):
     return None, None
 
 
+def legacy_drift(report, scenario):
+    """Lists Legacy rows that left their recorded value, also when no Target exists to compare with."""
+    case = next((row for row in report.get('cases', []) if row['id'] == scenario['legacy'].get('test')), None)
+    trace = load_trace(case)
+    return oracle_mismatches(scenario['id'], 'legacy', trace) if trace else []
+
+
+def failed_cases(report, scenario):
+    """Lists the failed assertions of the registered cases."""
+    names = {scenario[side].get('test') for side in ('legacy', 'target')}
+    return [{'case': case['id'], 'failures': case['details'].get('failures', [])[:SAMPLES]}
+            for case in report.get('cases', []) if case['id'] in names and case['status'] == 'FAIL']
+
+
 def invalid_entry(scenario, ledger):
     """Returns which registered entry or case no longer exists in the source."""
     entry = describe(scenario, ledger)
@@ -122,7 +136,14 @@ def diagnose(report, test_filter='*', tasks=None, scenarios=None):
         if kind:
             add(kind, reason=reason)
             continue
+        before = len(found)
+        drift = legacy_drift(report, scenario)
+        if drift:
+            add('LEGACY_BASELINE_CHANGED', samples=drift[:SAMPLES], difference_count=len(drift))
+        failures = failed_cases(report, scenario)
         if scenario.get('implementation') == 'TARGET_NOT_IMPLEMENTED':
+            if failures and not drift:
+                add('TEST_ENGINEERING_ERROR', reason='An assertion outside the compared rows failed', detail=failures)
             add('TARGET_NOT_IMPLEMENTED', reason=scenario['target'].get('reason'))
             continue
         own = {key: [row for row in differential.get(key, []) if row.get('scenario') == scenario['id']]
@@ -143,12 +164,14 @@ def diagnose(report, test_filter='*', tasks=None, scenarios=None):
         if own['open_differences']:
             add('DECISION_OPEN', **summarize(own['open_differences']))
         legacy = [row for row in own['oracle_differences'] if row.get('backend') == 'legacy']
-        if legacy:
+        if legacy and not drift:
             add('LEGACY_BASELINE_CHANGED', samples=legacy[:SAMPLES], difference_count=len(legacy))
-        elif own['oracle_differences'] and not rows:
+        elif own['oracle_differences'] and not rows and not legacy:
             add('BEHAVIOR_MISMATCH', detail=own['oracle_differences'][:SAMPLES])
         if not any(own.values()) and scenario.get('implementation') == 'DECISION_OPEN':
             add('DECISION_OPEN', reason=scenario['target'].get('reason'))
+        if failures and all(item['type'] in ('DECISION_OPEN', 'EVIDENCE_MISSING') for item in found[before:]):
+            add('TEST_ENGINEERING_ERROR', reason='An assertion outside the compared rows failed', detail=failures)
     return {'format': FORMAT, 'head': report.get('head'), 'status': report.get('status'), 'findings': found}
 
 

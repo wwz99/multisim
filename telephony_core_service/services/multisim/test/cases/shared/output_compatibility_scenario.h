@@ -28,6 +28,10 @@
 #include "behavior_trace.h"
 
 namespace SimGuard {
+/** @brief Digests of the reviewed inputs; a changed operation must be reviewed before its digest is updated. */
+inline constexpr uint64_t STATE_PUBLICATION_INPUTS = 1081011517463965202ULL;
+inline constexpr uint64_t ACCOUNT_CALLBACK_INPUTS = 4884241842489283482ULL;
+
 /** @brief One card report and the Legacy outputs that it adds. */
 struct StatePublicationStep {
     const char *simName_;
@@ -70,7 +74,7 @@ void ExerciseStatePublicationCompatibility(BehaviorSide side, Driver &driver)
         trace.Check(step.simName_, operations, step.simExpected_,
             driver.Report(step.simReady_, step.simRegistryFails_));
     }
-    trace.Publish();
+    trace.Publish(0, STATE_PUBLICATION_INPUTS);
 }
 
 /** @brief Operation on the account callback registrations. */
@@ -86,16 +90,16 @@ struct AccountCallbackStep {
     std::array<const char *, 2> simExpected_;
 };
 
-/** @brief Registration order that separates deduplication, removal, process death and stop. */
+/** @brief Registration order that separates deduplication, death of one of two callbacks, removal and stop. */
 inline constexpr AccountCallbackStep ACCOUNT_CALLBACKS[] = {
     {"null-registered", CallbackAction::RegisterNull, 0, {"argument-null", "none"}},
     {"first-registered", CallbackAction::Register, 0, {"success", "first"}},
     {"second-registered", CallbackAction::Register, 1, {"success", "both equally"}},
     {"first-registered-again", CallbackAction::Register, 0, {"success", "both equally"}},
+    {"first-process-died", CallbackAction::Die, 0, {"died", "second"}},
+    {"first-registered-after-death", CallbackAction::Register, 0, {"success", "both equally"}},
     {"second-unregistered", CallbackAction::Unregister, 1, {"success", "first"}},
     {"second-unregistered-again", CallbackAction::Unregister, 1, {"missing", "first"}},
-    {"first-process-died", CallbackAction::Die, 0, {"died", "none"}},
-    {"first-registered-after-death", CallbackAction::Register, 0, {"success", "first"}},
     {"stopped", CallbackAction::Stop, 0, {"stopped", "none"}},
 };
 
@@ -128,7 +132,7 @@ void ExerciseAccountCallbackCompatibility(BehaviorSide side, Driver &driver)
         }
         trace.Check(std::string(step.simName_) + "/notified", operations, step.simExpected_[1], reached);
     }
-    trace.Publish();
+    trace.Publish(0, ACCOUNT_CALLBACK_INPUTS);
 }
 } // namespace SimGuard
 #endif // SIM_TEST_OUTPUT_COMPATIBILITY_SCENARIO_H
