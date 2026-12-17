@@ -2238,8 +2238,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-NUMBER-FF-EMPTY"
           ],
@@ -2267,8 +2267,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-CPHS-FF-SKIPPED"
           ],
@@ -2296,8 +2296,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
@@ -2329,8 +2329,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-TLV-END-TAG-ACCEPTED"
           ],
@@ -3892,8 +3892,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING"
@@ -3923,8 +3923,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-PRESENCE-FROM-ASSEMBLY"
           ],
@@ -4267,8 +4267,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-NAME-STORED-ONLY-LEGACY",
             "BV-NAME-STORED-ONLY",
@@ -4293,8 +4293,8 @@
           ],
           "approved_decision": null,
           "open_decision": "LD-01",
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [],
           "historical_defects": [
             "HD-METADATA-SIDE-EFFECT"
@@ -5855,8 +5855,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-REGISTRY-RETRY-REMOVED"
           ],
@@ -5981,8 +5981,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "TARGET_NOT_IMPLEMENTED",
+          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
           "mutations": [
             "BV-CALLBACK-DUPLICATED",
             "BV-STOP-KEEPS-EVENTS"

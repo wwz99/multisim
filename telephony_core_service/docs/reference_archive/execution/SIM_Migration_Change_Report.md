@@ -1,5 +1,14 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-17，建立增量业务兼容性测试防护网。只改测试工程、任务台账和指导，未改 Legacy 和 Target 生产代码，没有放宽已有断言和 Oracle。共享场景的头文件检查多允许了同目录受检头文件和三个标准库头文件（`cstdlib`、`optional`、`utility`），并有反例自检。
+
+- 新增逐行记录输入和输出的共享场景，双端比较支持逐行差分。号码、CPHS 和其他名称、PLMN 和 TLV 解码，拔卡、换卡、有卡判断、名称写入、状态发布和账户回调都有真实 Legacy 基线。名称写入已有 main 双端结果。
+- `test.py replay` 在隔离目录用真实代码重现八项已知错误，`test.py mutation` 另外逐个套用登记的错误改法，证明用例能抓到它们。
+- 任务 JSON 新增 `compatibility_evidence` 和 `compatibility_testing`，先覆盖 P2.4-T01、P2.4-T02、P1.1-T01、P1.1-T02 和 P6.4-T01。`behavior_evidence.py` 核对入口、执行结果、提交和裁决，并入 `test.py integrity`。其余任务列入只减不增的迁移清单。
+- 上述任务的 `open_items` 按已有用例更新，任务状态、依赖、许可范围和裁决结论均未改变。
+
+[验收报告](../test_engineering/MultiSIM_Incremental_Behavior_Guardrail_Acceptance_Report.md) · [使用方法](../../SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)
+
 2026-12-15，任务准入、Legacy 证据和共享文件责任收口。只改文档、任务台账和台账检查脚本，未改生产代码、Legacy 业务、测试断言和 Oracle。
 
 - 按提交 `cc9dd4636c8d` 的源码重读全部 62 条行为事实。原来标为推断的 29 条补齐源码依据后改为部分证实，没有一条升为完全证实。未证实或没有用例的内容逐条写入 `open_items`，注明由谁补齐、挡住哪个阶段。

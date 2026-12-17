@@ -33,7 +33,7 @@
 | [milestones/](milestones/) | AF-1 签收、AF-2 交付及 [M9 验收](milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md) |
 | [execution/](execution/) | [执行历史](execution/SIM_Refactor_Execution_History_20261130.md)与固定基线记录 |
 | [knowledge/](knowledge/) | 跨仓、权限、编译条件、构建及定位线索 |
-| [test_engineering/](test_engineering/) | [SetPrimarySlotId 系统测试设计](test_engineering/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)、测试工程演进、Host 专项调查与阶段验证 |
+| [test_engineering/](test_engineering/) | [SetPrimarySlotId 系统测试设计](test_engineering/SetPrimarySlotId_系统测试用例设计说明书_v6.0.md)、[兼容测试防护网验收](test_engineering/MultiSIM_Incremental_Behavior_Guardrail_Acceptance_Report.md)、测试工程演进、Host 专项调查与阶段验证 |
 | [history/](history/) | [统一前设计依据](history/pre_unification_20261015/README.md)、[独立评审](history/reviews/)、[候选补丁](history/patches/)和[汇报资料](history/presentations/) |
 
 SetPrimarySlotId Legacy Proxy/Stub 辅助层的撤回依据见[历史审查报告](history/reviews/SetPrimarySlotId_Legacy入口代码修改必要性审查报告.md)。

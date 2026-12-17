@@ -1,1 +1,217 @@
-{"format": "behavior_evidence/1", "commits": {}}
+{
+  "format": "behavior_evidence/1",
+  "command": "behavior_evidence.py record",
+  "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
+  "commits": {
+    "3e2703c0097575dc7204c81508f56f60b10cb576": {
+      "SIM-ACCOUNT-CARD-PRESENCE": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+          "status": "PASS",
+          "rows": 15,
+          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-ACCOUNT-METADATA-EFFECTS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+          "status": "PASS",
+          "rows": 35,
+          "outputs_sha256": "75d2ebcede35afbed5352afdd9b99fb8fda147bf86d8e27109deb38b7cd85a2b"
+        },
+        "target": {
+          "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+          "status": "PASS",
+          "rows": 35,
+          "outputs_sha256": "75d2ebcede35afbed5352afdd9b99fb8fda147bf86d8e27109deb38b7cd85a2b"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+          "status": "PASS",
+          "rows": 15,
+          "outputs_sha256": "69e0889be1223f027eab50b6c9e8b17482b2107b659a08a0cb2a8acd92d2052c"
+        },
+        "verdict": "DECISION_OPEN"
+      },
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-CODEC-CPHS-NAME-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.CphsNameDecode",
+          "status": "PASS",
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-CODEC-NAME-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.NameDecode",
+          "status": "PASS",
+          "rows": 625,
+          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-CODEC-NUMBER-BCD-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.NumberDecode",
+          "status": "PASS",
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-CODEC-PLMN-TLV-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
+          "status": "PASS",
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-OUTPUT-ACCOUNT-CALLBACK": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+          "status": "PASS",
+          "rows": 19,
+          "outputs_sha256": "0a20a574ee3e41ac0aa8e5d91d483c7d79aafbb79f2c009c4f08c5a3c3849abf"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      },
+      "SIM-OUTPUT-STATE-PUBLICATION": {
+        "legacy": {
+          "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "dfc2f9dfc2278cd602f7e4edbc8aa96aabfbc99df94a9676303dfbe606249335"
+        },
+        "verdict": "TARGET_NOT_IMPLEMENTED"
+      }
+    }
+  },
+  "proofs": {
+    "BV-CALLBACK-DUPLICATED": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "f23b83a7021c2e16db9de6f10507726eebe87ec508b6a111dbaf194a13827c10"
+    },
+    "BV-CPHS-FF-SKIPPED": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "57b3cf19c4f59e697da2f954f81e7b8a4beedaa26ac401b6bf11e4f5fb99d2b5"
+    },
+    "BV-NAME-NUL-KEPT": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "33c108f021c4a1ef668e9abe1c8a678e6bf1133bc7f910373fe9d8d284816816"
+    },
+    "BV-NAME-OFFSET-IGNORED": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "8c81dc4673d1c3bf10364b93a8145ad773e92031ace99a57a17f6f8ee2d3e3fe"
+    },
+    "BV-NAME-STORED-ONLY": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "9c9b77be6859c4fd36b2668c2c910bae8b19e2b23b25f8dc543ea6930e5adafe"
+    },
+    "BV-NAME-STORED-ONLY-LEGACY": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "cd8d14b222b02d92785abec12e7113a2ab1d4ffde5e604ef1e1071defd2cc783"
+    },
+    "BV-NUMBER-FF-EMPTY": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "962cb38c0301748c7b679b6a16f6ccdc63e7317540dfacd8f97f487d371a7575"
+    },
+    "BV-PRESENCE-FROM-ASSEMBLY": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "26883c743062d6a7e87140ddadf0f93cc6f30abe6275466aacd90ca1eed077f7"
+    },
+    "BV-REGISTRY-RETRY-REMOVED": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "b43edc5551b73ae6118971c54b44a02fe9aca3c42652bc6c341b630fcd4d9863"
+    },
+    "BV-REJECTED-WRITE-ACCEPTED": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "bd7c8022db57508a914054f638a45de35b34c462b40d5d51a1ed15d290efb6e6"
+    },
+    "BV-REMOVAL-KEEPS-CACHE": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "7c0cf005fe7a8f08c606cfa8c9a3fa9f6e825ca72220b82c14e5e3a2febffb6a"
+    },
+    "BV-REPLACEMENT-KEEPS-MAPPING": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
+    },
+    "BV-STOP-KEEPS-EVENTS": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
+    },
+    "BV-TLV-END-TAG-ACCEPTED": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "d185d494fd57c7b36e3d4b2bd1baaa3d1933b0289ea3de7645f63591ee6eac39"
+    },
+    "HD-ACCOUNT-REMOVAL": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "f42de77da6b6e8901d38607405fd5eadcf6e1acf355b4b8a4a8f88cdb1781101"
+    },
+    "HD-ACCOUNT-REPLACEMENT": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "2f5da5c6748b15f11398acb3052a8e67ea7ad718fdd53b23bb38d69cb83f5865"
+    },
+    "HD-CARD-PRESENCE": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "4314b669ef855ee838a4c197d66e713ab7567b4ca37b08b118c40b5fb7235253"
+    },
+    "HD-METADATA-SIDE-EFFECT": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "OPEN_DIFFERENCE_DETECTED",
+      "proves": "c69b0e608e83cb46a64fa2cb9ed4dd7b0a15ef135b36c29884164f2caece9521"
+    },
+    "HD-NAME-UCS-NUL": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "07cb293b97bedafe280eb45e8d565a14d6aa999cc0bfae37d2b7bf7f47f232ec"
+    },
+    "HD-NUMBER-FF-PADDING": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "b5dd54d3f8c62b22fedbc5d7dd7c39a8b2953151e85b30ed8defc859abd1247a"
+    },
+    "HD-STATE-PUBLICATION-RETRY": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "DETECTED",
+      "proves": "4730b061c80742ca900886dc5ef6c15650982fe8fba42e3124191d3604eee81c"
+    },
+    "HD-TLV-INVALID-HEX": {
+      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "status": "OPEN_DIFFERENCE_DETECTED",
+      "proves": "fa0fa14addd7a6e540bf3518278160ddadcfeec7db0c7db2c0cb6c3d7a042f91"
+    }
+  }
+}

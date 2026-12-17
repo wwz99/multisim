@@ -1037,6 +1037,14 @@ python3 -B "$TEST/scripts/test.py" mutation --filter BV-NAME-STORED-ONLY --out "
 
 每个变体都要重新链接测试程序，Legacy 侧约 4 分钟一个。开发时只跑相关变体，提交证据前再跑本任务的全部变体。`replay` 和 `mutation` 沿用 `$SIM_BUILD` 上次构建时的依赖路径，所以先执行 [6.2](#test-running) 的构建。
 
+编解码场景还会用固定种子生成 600 组输入，两次运行的输入和结果完全相同。想扩大范围时换种子和数量，报告里的行号和种子能重现同一组输入。这类报告只用来找问题，不能登记为证据：
+
+```bash
+SIM_BEHAVIOR_SEED=12345 SIM_BEHAVIOR_SAMPLES=2000 python3 -B "$TEST/scripts/test.py" run \
+    --backend legacy --target sim_primary_slot_real_test \
+    --filter 'LegacyCodecCompatibility.*' --out "$SIM_BUILD"
+```
+
 ### 5.8.5 读懂失败结果
 
 双端运行会在输出目录写 `diagnosis.json`，可以直接交给 AI。每条包含任务、行为、场景、代码 SHA、首个差异的输入和两端结果、两端入口、复现命令和下一步。
