@@ -2339,7 +2339,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）已在提交 df536d9d1df9 通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN）；P2.4-T02（PLMN/TLV/ASN.1）已在 T4 修复提交 a09b4ceb7216 完成 T02-F1/F3/F4 修复并重跑 Both 零差异比对、变异抓错与全量回归，待独立 T4 复审签收；两项均余 P7.3 原生编译与平台差异验收。",
+      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD，提交 df536d9d1df9）与 P2.4-T02（PLMN/TLV/ASN.1，提交 a09b4ceb7216）均已通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN），仅余 P7.3 原生编译与平台差异验收。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -16835,7 +16835,7 @@
       ],
       "mechanism": "`card/records/codec/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyCodecCompatibility.PlmnTlvDecode",
         "LegacyCodecCompatibility.Asn1MalformedAndPartialData",
@@ -16925,8 +16925,8 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_IMPLEMENTED_PENDING_T4",
-        "T4": "NOT_RUN"
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN"
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -16946,7 +16946,7 @@
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": "本切片限 PLMN/TLV 纯解析与共享 ASN.1 契约补测（公共 utils/codec 维持原链接归属，不重复实现）。已在实现提交 319316cbcc48 与 T4 修复提交 a09b4ceb7216 完成：T2 补齐 LegacyCodecCompatibility.Asn1MalformedAndPartialData（在宿主/设备测试配置挂入原版 utils/codec/src/asn1_*.cpp 与 utils/codec/include，修复 T02-F1）；T3 在 card/records/codec/plmn_tlv_codec.{h,cpp} 实现 DecodeBcdPlmn 与 SimTlvCursor final（修复 T02-F3 行宽/final/注释）并在 p2_4_t02_test.cpp 补齐边界单测；已在干净提交 a09b4ceb7216 重跑通过 SIM-CODEC-PLMN-TLV-DECODE Both 零差异比对、BV-TLV-END-TAG-ACCEPTED 变异抓错检验、全量 Target 回归与 run_architecture.py --with-gn（已写入 record.json）。共享测试/构建文件改动（codec_compatibility_test.cpp、component_sources.gni、framework/internal/host/BUILD.gn、test/BUILD.gn、backend_capabilities.json、services/multisim/BUILD.gn）已在提交正文完整列明（T02-F4），待测试工程维护人确认并按计划补齐 Target 侧变异项（T02-F2）；待独立 T4 复审签收及 P7.3 产品编译验证。"
+      "claim_notes": "本切片限 PLMN/TLV 纯解析与共享 ASN.1 契约补测（公共 utils/codec 维持原链接归属，不重复实现）。已在实现提交 319316cbcc48 与 T4 修复提交 a09b4ceb7216 完成：T2 补齐 LegacyCodecCompatibility.Asn1MalformedAndPartialData（在宿主与设备组件测试配置挂入原版 utils/codec/src/asn1_*.cpp 与 utils/codec/include，修复 T02-F1）；T3 在 card/records/codec/plmn_tlv_codec.{h,cpp} 实现 DecodeBcdPlmn 与 SimTlvCursor final（修复 T02-F3）并在 p2_4_t02_test.cpp 补齐边界单测；于提交 610d53493ec5 刷新 record.json 与台账行号。已通过独立 T4 复审签收（无剩余阻塞项）：stage_status.T4 推进为 CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN，status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。合入主线时由测试工程维护人确认共享测试文件改动并跟进 T02-F2 Target 侧变异补充，产品原生门禁由 P7.3 承接。"
     },
     "P2.5-T01": {
       "title": "卡型/AID 与透明 EF",
