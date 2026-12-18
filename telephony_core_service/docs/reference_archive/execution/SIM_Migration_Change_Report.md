@@ -1,5 +1,12 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-18，完成 P2.4-T02（PLMN/TLV 纯解析与共享 ASN.1 契约补测，分支 `feat/p2-4-t02`，实现提交 `319316cbcc48`）的 Linux Host T2 缺口补齐、Target T3 实现与干净提交兼容证据登记。未修改 `services/sim/`、`utils/codec/` Legacy 生产代码与冻结 Golden（公共 `utils/codec` 维持原链接归属）。
+
+- T2 缺口收口：在宿主测试配置（[component_sources.gni](../../../services/multisim/test/framework/component_sources.gni) 与 [BUILD.gn](../../../services/multisim/test/framework/internal/host/BUILD.gn)）挂入原版 `utils/codec/src/asn1_*.cpp` 与头文件，在 [codec_compatibility_test.cpp](../../../services/multisim/test/cases/internal/codec_compatibility_test.cpp) 追加 `LegacyCodecCompatibility.Asn1MalformedAndPartialData`（覆盖长标签/4 字节长度、坏子节点停止并保留已解析部分且返回成功、`Asn1AsInteger` 失败返回 `-1`、超 255 子节点与超 10240 字节构建返回空），并关闭台账对应 T2 `open_items`。
+- T3 Target 实现：在 `services/multisim/card/records/codec/` 新增 [plmn_tlv_codec.h](../../../services/multisim/card/records/codec/plmn_tlv_codec.h) / [plmn_tlv_codec.cpp](../../../services/multisim/card/records/codec/plmn_tlv_codec.cpp)（实现无溢出 `DecodeBcdPlmn` 与 `SimTlvCursor`，满足 `-fno-exceptions -fno-rtti`、命名与 Doxygen 规范及结构白名单）；在 [p2_4_t02_test.cpp](../../../services/multisim/test/cases/target/migration/p2_4_t02_test.cpp) 新增 3 条 Target 测试，并在 [backend_capabilities.json](../../../services/multisim/test/config/backend_capabilities.json) 开启 `SIM-CODEC-PLMN-TLV-DECODE` 的 Target/Both 映射。
+- 干净提交实测与证据登记：在干净提交 `319316cbcc48` 上运行 `SIM-CODEC-PLMN-TLV-DECODE` Both 场景（26 条固定行 + 600 组固定种子输入）`PASS` 且 0 差异；登记变异 `BV-TLV-END-TAG-ACCEPTED` 为 `DETECTED` 且恢复 `PASS`；已通过 `behavior_evidence.py record` 写入 [record.json](../../../services/multisim/test/docs/evidence/behavior_compatibility/record.json) 并将 `SIM-014.PLMN-TLV-DECODE` 更新为 `BOTH_PASS`。Target 全量回归（3 个可执行目标 + 边界检查）、`run_architecture.py --with-gn`（43/43 GN 骨架对象）、命名（122 文件）、追踪目录（351 用例）与文档引用检查全部 `PASS`。
+- 剩余未闭合项：保持 `stage_status.T4 = NOT_RUN` 与 `status = T1_T2_READY`，待测试工程维护人确认共享测试文件改动并由独立审查人完成 T4 审查，原生编译/平台差异继续由 `P7.3` 承接。
+
 2026-12-18（T4 复审前修复轮），按独立 T4 审查意见对 P2.4-T01 完成阻塞项与元数据修复（修复提交 `df536d9d1df9`）：
 
 - 阻塞项 F1/F2 修复：在 [gsm_ucs_name_codec.cpp](../../../services/multisim/card/records/codec/gsm_ucs_name_codec.cpp) 中将 UTF-16 未配对高/低代理码元确定性替换为 `U+FFFD` 并同步 [gsm_ucs_name_codec.h](../../../services/multisim/card/records/codec/gsm_ucs_name_codec.h) Doxygen 契约；将长度、偏移与 septet 计数计算改为无溢出 `size_t` 实现（`totalBytes + totalBytes / 7`）消除全部有符号 `int` 加法/乘法溢出。

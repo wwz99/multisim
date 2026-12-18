@@ -2091,7 +2091,9 @@
         "services/multisim/card/records/codec/number_bcd_codec.h",
         "services/multisim/card/records/codec/number_bcd_codec.cpp",
         "services/multisim/card/records/codec/gsm_ucs_name_codec.h",
-        "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp"
+        "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+        "services/multisim/card/records/codec/plmn_tlv_codec.h",
+        "services/multisim/card/records/codec/plmn_tlv_codec.cpp"
       ],
       "target_current_definitions": [
         {
@@ -2118,6 +2120,16 @@
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
           "line": 294,
           "symbol": "DecodeUcsOrCphsNameField"
+        },
+        {
+          "path": "services/multisim/card/records/codec/plmn_tlv_codec.cpp",
+          "line": 69,
+          "symbol": "DecodeBcdPlmn"
+        },
+        {
+          "path": "services/multisim/card/records/codec/plmn_tlv_codec.cpp",
+          "line": 107,
+          "symbol": "SimTlvCursor::Next"
         }
       ],
       "evidence_label_historical": null,
@@ -2157,7 +2169,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
-              "line": 46
+              "line": 52
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2168,7 +2180,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
-              "line": 104
+              "line": 110
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2179,7 +2191,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
-              "line": 110
+              "line": 116
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2190,7 +2202,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
-              "line": 124
+              "line": 130
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2201,7 +2213,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
-              "line": 60
+              "line": 66
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2272,6 +2284,50 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "LegacyCodecCompatibility.Asn1MalformedAndPartialData",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
+              "line": 149
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "TargetCodecCompatibility.PlmnTlvDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp",
+              "line": 47
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP24T02.DecodesPlmnBoundariesAndOverflowOffsets",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp",
+              "line": 81
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP24T02.ParsesTlvBinaryAndBoundaryStreams",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp",
+              "line": 118
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -2283,7 +2339,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）已在提交 df536d9d1df9 完成 Host 实现、三项 Both 零差异与四项变异证据登记并通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN），仅余 P7.3 原生编译与平台差异验收；P2.4-T02（PLMN/TLV/ASN.1）尚无 Target 实现。",
+      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）已在提交 df536d9d1df9 通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN）；P2.4-T02（PLMN/TLV/ASN.1）已在提交 319316cbcc48 完成 Host 实现、Both 零差异比对、变异抓错与 ASN.1 刻画用例，待独立 T4 审查；两项均余 P7.3 原生编译与平台差异验收。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -2294,16 +2350,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "tests",
-          "item": "ASN.1 坏节点和部分可读数据没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.4-T02"
-          ],
-          "follow_up": "P2.4-T02"
-        },
         {
           "kind": "external",
           "aspect": "config",
@@ -2414,7 +2460,7 @@
           "scenario_id": "SIM-CODEC-PLMN-TLV-DECODE",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/tag_service.cpp#TagService::Next",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/records/codec/plmn_tlv_codec.cpp#SimTlvCursor::Next",
           "target_trigger": [
             "services/multisim/card/records/codec/*tlv*",
             "services/multisim/card/records/codec/*plmn*",
@@ -2429,15 +2475,15 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "TARGET_NOT_IMPLEMENTED",
-          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "319316cbcc487a7e579c8c7d829fbc858352921e",
           "mutations": [
             "BV-TLV-END-TAG-ACCEPTED"
           ],
           "historical_defects": [
             "HD-TLV-INVALID-HEX"
           ],
-          "coverage_boundary": "非法十六进制 TLV 只记录 Legacy 事实，可达性未证明。ASN.1 没有用例。",
+          "coverage_boundary": "非法十六进制 TLV 只记录 Legacy 事实，可达性未证明。ASN.1 坏节点、部分可读数据、Asn1AsInteger 失败与构建上限已补 LegacyCodecCompatibility.Asn1MalformedAndPartialData（公共 utils/codec 维持原链接归属）。",
           "human_review": "确认卡数据在进入 TLV 解析前是否已经保证为合法十六进制。"
         }
       ]
@@ -16779,7 +16825,10 @@
       ],
       "acceptance_assertions": "截断、填充、长度边界与未知 tag；公共 utils 维持原链接归属",
       "target_directory": "services/multisim/card/records/codec",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/records/codec/plmn_tlv_codec.h",
+        "services/multisim/card/records/codec/plmn_tlv_codec.cpp"
+      ],
       "permitted_scope": [
         "services/multisim/card/records/codec/",
         "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp"
@@ -16788,12 +16837,18 @@
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "T1_T2_READY",
       "existing_tests": [
-        "LegacyCodecCompatibility.PlmnTlvDecode"
+        "LegacyCodecCompatibility.PlmnTlvDecode",
+        "LegacyCodecCompatibility.Asn1MalformedAndPartialData",
+        "TargetCodecCompatibility.PlmnTlvDecode",
+        "MigrationP24T02.DecodesPlmnBoundariesAndOverflowOffsets",
+        "MigrationP24T02.ParsesTlvBinaryAndBoundaryStreams"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-CODEC-PLMN-TLV-DECODE"
+      ],
       "suggested_target_case": "MigrationP24T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_4_t02_test.cpp",
-      "test_status": "HOST_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "HOST_BOTH_PASS_1_SCENARIO; MUTATION_1_DETECTED; ASN1_LEGACY_PASS; TARGET_FULL_PASS; PRODUCT_BLOCKED",
       "product_gate": "原生编译/平台差异（如适用）",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -16868,8 +16923,10 @@
         "test_gate": "NOT_RUN，无当前统一 Host 已注册的 Target PLMN/TLV/ASN.1 用例"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "NOT_RUN"
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_PENDING_T4",
+        "T4": "NOT_RUN"
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -16886,12 +16943,10 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TLV-END-TAG-ACCEPTED",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T02 --report <双端 result.json> --report <变体 result.json>"
         },
-        "missing_evidence": [
-          "ASN.1 坏节点和部分可读数据的 Legacy 用例",
-          "Target 的 PLMN 和 TLV 解析实现及双端运行"
-        ],
+        "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
-      }
+      },
+      "claim_notes": "本切片限 PLMN/TLV 纯解析与共享 ASN.1 契约补测（公共 utils/codec 维持原链接归属，不重复实现）。已在干净提交 319316cbcc48 完成：T2 补齐 LegacyCodecCompatibility.Asn1MalformedAndPartialData（在宿主测试配置挂入原版 utils/codec/src/asn1_*.cpp 覆盖坏节点/部分可读/Asn1AsInteger/构建上限）；T3 在 card/records/codec/plmn_tlv_codec.{h,cpp} 实现 DecodeBcdPlmn 与 SimTlvCursor 并在 p2_4_t02_test.cpp 补齐边界单测；在该干净提交通过 SIM-CODEC-PLMN-TLV-DECODE Both 零差异比对、BV-TLV-END-TAG-ACCEPTED 变异抓错检验与全量 Target 回归（已由 behavior_evidence.py record 登记至 record.json）。待测试工程维护人确认共享测试文件改动（codec_compatibility_test.cpp、component_sources.gni、framework/internal/host/BUILD.gn、backend_capabilities.json），并待独立 T4 审查签收及 P7.3 产品编译验证。"
     },
     "P2.5-T01": {
       "title": "卡型/AID 与透明 EF",

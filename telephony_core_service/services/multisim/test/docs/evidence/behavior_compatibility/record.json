@@ -3,7 +3,7 @@
   "command": "behavior_evidence.py record",
   "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
   "commits": {
-    "7f7fa52a3a377947981eaefa3d61a90efb2cf93b": {
+    "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.NumberDecode",
@@ -121,49 +121,19 @@
         "verdict": "TARGET_NOT_IMPLEMENTED"
       }
     },
-    "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b": {
-      "SIM-CODEC-NUMBER-BCD-DECODE": {
+    "319316cbcc487a7e579c8c7d829fbc858352921e": {
+      "SIM-CODEC-PLMN-TLV-DECODE": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.NumberDecode",
+          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
           "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
         },
         "target": {
-          "case": "TargetCodecCompatibility.NumberDecode",
+          "case": "TargetCodecCompatibility.PlmnTlvDecode",
           "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-CPHS-NAME-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.CphsNameDecode",
-          "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.CphsNameDecode",
-          "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-NAME-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.NameDecode",
-          "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.NameDecode",
-          "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
         },
         "verdict": "BOTH_PASS"
       }
@@ -236,7 +206,7 @@
       "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
     },
     "BV-TLV-END-TAG-ACCEPTED": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "319316cbcc487a7e579c8c7d829fbc858352921e",
       "status": "DETECTED",
       "proves": "d185d494fd57c7b36e3d4b2bd1baaa3d1933b0289ea3de7645f63591ee6eac39"
     },
