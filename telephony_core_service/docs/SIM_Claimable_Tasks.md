@@ -45,13 +45,13 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [P1.1-T01](SIM_Development_Guide.md#p11-t01) | GetSlotId/GetSimId/GetTargetSimId 与历史查询 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项；分支裁决 LD-29 | — |
-| [P1.1-T02](SIM_Development_Guide.md#p11-t02) | 单字段 Store CRUD | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项；分支裁决 LD-01 | — |
+| [P1.1-T01](SIM_Development_Guide.md#p11-t01) | GetSlotId/GetSimId/GetTargetSimId 与历史查询 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项；分支裁决 LD-29、LD-33 | — |
+| [P1.1-T02](SIM_Development_Guide.md#p11-t02) | 单字段 Store CRUD | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项；分支裁决 LD-01、LD-32、LD-33 | — |
 | [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | 分支裁决 LD-03、LD-27 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项；分支裁决 LD-04 | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P2.2-T01](SIM_Development_Guide.md#p22-t01) | 硬件资源键与组申请 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人 |
 | [P2.2-T02](SIM_Development_Guide.md#p22-t02) | 结束、隔离及资源复用 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人 |
-| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | — |
+| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项；分支裁决 LD-34 | — |
 | [P2.4-T02](SIM_Development_Guide.md#p24-t02) | PLMN/TLV/ASN.1 纯解析 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P6.4-T01](SIM_Development_Guide.md#p64-t01) | 通知与回调死亡 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | 架构与业务负责人、公共框架维护人 |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 公共框架维护人 |
@@ -63,11 +63,14 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 - SIM-022 精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。（本任务补齐）
 - SIM-021 失败读、成功空图像与 GET_ALL 裁剪的返回没有精确入口用例。（本任务补齐）
 - LD-29 发现账户时的默认标签由谁计算：P1.1-T01 的默认标签分支，等架构负责人裁决
+- LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
 
 **[P1.1-T02](SIM_Development_Guide.md#p11-t02) 单字段 Store CRUD**：先完成本卡 T2
 
 - SIM-055 零行更新、重复关闭游标和合法稀疏导入没有完整用例。（本任务补齐）
 - LD-01 写入成功后因 Historical 越界报错：P1.1-T02 的稀疏账户写后返回与通知分支，等架构负责人与业务负责人裁决
+- LD-32 号码与激活写入同样因 Historical 越界报错：P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支，等架构负责人与业务负责人裁决
+- LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
 
 **[P2.1-T01](SIM_Development_Guide.md#p21-t01) 卡状态、锁因与卡型查询**：组件已实现
 
@@ -94,6 +97,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 - CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。
 - SIM-014 号码编码 NumberConvertToBCD 没有 Legacy 用例。（本任务补齐）
+- LD-34 卡内编码字段的 Legacy 未定义输入：P2.4-T01、P2.6-T04 中上述输入的解码分支，等架构负责人裁决
 
 **[P2.4-T02](SIM_Development_Guide.md#p24-t02) PLMN/TLV/ASN.1 纯解析**：先完成本卡 T2
 
@@ -128,10 +132,10 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P2.6-T01](SIM_Development_Guide.md#p26-t01) | READY、锁定加载和 Refresh | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T02](SIM_Development_Guide.md#p26-t02) | RIL IMSI 重取与记录输出 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T03](SIM_Development_Guide.md#p26-t03) | 卡侧语音邮箱、计数和呼转 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.5-T02；本卡刻画 2 项；分支裁决 LD-08、LD-09 | Card Records 维护人 |
-| [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.4-T01；本卡刻画 1 项 | Card Records 维护人 |
+| [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.4-T01；本卡刻画 1 项；分支裁决 LD-34 | Card Records 维护人 |
 | [P2.7-T01](SIM_Development_Guide.md#p27-t01) | 逐消费者移除废弃接缝 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.4-T01、P1.4-T02、P2.3-T01、P2.3-T02、P2.6-T01、P2.6-T02、P2.6-T03、P2.6-T04、P5.1-T01、P5.1-T02、P5.2-T01、P5.2-T02；本卡刻画 1 项 | Card 运行时维护人 |
-| [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项 | Device 资源维护人（只读） |
-| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；外部输入 1 项；分支裁决 LD-23 | Device 资源维护人（只读） |
+| [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；分支裁决 LD-32、LD-33 | Device 资源维护人（只读） |
+| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；外部输入 1 项；分支裁决 LD-23、LD-32 | Device 资源维护人（只读） |
 | [P3.2-T02](SIM_Development_Guide.md#p32-t02) | Core/eSIM 同偏好冲突 | Role Assignment | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T02、P1.2-T02；本卡刻画 1 项 | Role Assignment 维护人 |
 | [P3.3-T02](SIM_Development_Guide.md#p33-t02) | DSDS/M0/M2 与厂商换槽 | Role Assignment | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T02、P3.2-T01、P3.2-T02、P3.4-T01、P3.4-T02；本卡刻画 2 项 | Role Assignment 维护人（只读） |
 | [P3.4-T01](SIM_Development_Guide.md#p34-t01) | 原生成员和路由冻结 | Device | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 1 项 | Device 资源维护人（只读） |
@@ -200,7 +204,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |
 | --- | --- | --- | --- | --- | --- |
-| LD-01 | 写入成功后因 Historical 越界报错 | Target 是保留“已写入但报错且不通知”，还是按 CD-04 的稀疏身份原则返回成功并通知？ | 采用 A。禁止用 simId-1 作下标，按账户身份更新；不创建缺失的 Historical 账户；结果未知沿用待对账；版本冲突保留异常记录并由下一次 Reload 收敛。 | 架构负责人与业务负责人 | P1.1-T02 的稀疏账户写后返回与通知分支 |
+| LD-01 | 写入成功后因 Historical 越界报错 | Target 的 Historical 按 CD-04 保留稀疏账户。simId 大于 Legacy Historical 行数、但两个视图都有该账户时（情形 A2），Target 是返回成功并通知，还是复刻 Legacy 的越界错误且不通知？Historical 真缺失时（情形 B）是否保留 Legacy 的部分成功？ | 采用 A：A2 返回成功并通知；B 保留 Legacy 部分成功。禁止用 simId-1 作下标，按账户身份更新；不创建缺失的 Historical 账户；结果未知沿用待对账；版本冲突保留异常记录并由下一次 Reload 收敛。 | 架构负责人与业务负责人 | P1.1-T02 的稀疏账户写后返回与通知分支 |
 | LD-02 | 发现写入的证据互相矛盾 | 这类请求由谁调查、以什么状态收口？ | 保留原票和预留，在 Drain 报告中列出，不自动发布也不自动重写。 | 架构负责人 | P1.1-T03 的矛盾证据处置分支 |
 | LD-03 | 个性化锁原始值超出日志映射 | 产品会不会上报这些值？Target 收到时按哪种锁因对外呈现？ | 先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。 | 架构负责人与业务负责人 | 个性化锁 4 到 11 的接纳与锁因分支 |
 | LD-04 | 映射合成缺卡之后旧回包再变就绪 | Target 是否对外保留这次短暂的 READY？ | 不复现。Target 以会话代次拒绝旧回包，按批准差异登记，并说明通知次数变化。 | 架构负责人与业务负责人 | P2.1-T02 的映射后晚回分支 |
@@ -222,6 +226,9 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | LD-27 | P2.1-T01 能否作为已满足的前置 | 组件交付是否足以满足后续卡的 T3 前置？ | 同意后把状态改为 REUSE_HOST_SAMPLE_PRODUCT_OPEN，依赖边不变。T4 记录已写明组件可复用，但没有授权改变整卡状态。 | 架构负责人 | 只影响后续卡的 T3 解锁，不阻塞任何可领取任务 |
 | LD-28 | Legacy 用例文件是否统一放开给业务任务 | 是否统一允许业务任务在这些文件中追加自己的 Legacy 用例？ | 统一允许，只追加本任务用例，不改已有断言和 Fixture。裁决后删去逐次征求同意的要求。 | 架构负责人 | 各任务 T2 中的 Legacy 用例。裁决前逐次取得维护角色同意即可继续 |
 | LD-29 | 发现账户时的默认标签由谁计算 | 标签策略放在 Account，产品参数和 eSIM 类型由 Device 或宿主端口提供，是否需要新增共享端口？ | 行为保持 Legacy。策略归 Account，参数由宿主端口提供，eSIM 类型取 Device 能力事实，不从槽号推断。新增端口按共享接口流程由架构负责人批准。 | 架构负责人 | P1.1-T01 的默认标签分支 |
+| LD-32 | 号码与激活写入同样因 Historical 越界报错 | simId 超出 Legacy Historical 行数时，号码写入和激活写入是否按 LD-01 的结论处理？激活写入已改 Current 的激活状态，是否需要单独规定？ | 号码写入随 LD-01 的结论；激活写入在 P3.1 实现前单独取证（含进行中标记和激活广播），再按同一原则裁决。 | 架构负责人与业务负责人 | P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支 |
+| LD-33 | Current 占位行的 simId 未初始化 | Target 对“卡在位、Current 中没有该槽账户”的查询与写入返回什么？ | 采用 A：视同 Current 中没有该槽账户，各入口走 Legacy 已定义的 GetTargetSimId 失败分支（多为 TELEPHONY_ERR_ARGUMENT_INVALID，simId 输出 0），不写任何视图，不通知。 | 架构负责人与业务负责人 | P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支 |
+| LD-34 | 卡内编码字段的 Legacy 未定义输入 | Target 对这些输入返回什么？ | 采用 A：按字段无法解码处理，名称返回空串，号码返回已解码字符且不补 +；记录日志，不崩溃，不读越界。 | 架构负责人 | P2.4-T01、P2.6-T04 中上述输入的解码分支 |
 
 <a id="shared-files"></a>
 
@@ -305,7 +312,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | 处理方式 | 条数 | 含义 |
 | --- | ---: | --- |
-| `DECISION_REQUIRED` | 22 | 未裁决前不实现 blocks 所列分支，同一任务的其他分支不受影响 |
+| `DECISION_REQUIRED` | 25 | 未裁决前不实现 blocks 所列分支，同一任务的其他分支不受影响 |
 | `NEEDS_TEST` | 1 | 源码疑点，由任务在 T2 取证后改为其他处理方式 |
 | `PRESERVE_LEGACY` | 5 | 默认按旧行为实现，改变结果须先裁决 |
 | `TARGET_CONTRACT` | 3 | 已有 Target 契约规定处理方式，不需要新裁决 |

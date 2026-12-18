@@ -580,12 +580,12 @@ std::shared_ptr<FakeAccountCallback> ObserveAccountChanges(LegacyAccountTestDriv
     return callback;
 }
 
-// Evidence for LD-01: the original manager notifies only when every view accepted the name.
+// The original manager notifies account listeners only when every view accepted the name. Evidence for LD-01.
 TEST(LegacyAccountCompatibility, NameWriteNotifiesOnlyWholeSuccess)
 {
     LegacyAccountTestDriver dense;
     ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(dense));
-    dense.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name");
+    ASSERT_EQ(dense.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name"), "success");
     const auto denseCallback = ObserveAccountChanges(dense);
     EXPECT_EQ(WriteNameAndObserve(dense, *denseCallback, "alpha"),
         "success | alpha | alpha | alpha | neighbor name | 1");
@@ -597,30 +597,18 @@ TEST(LegacyAccountCompatibility, NameWriteNotifiesOnlyWholeSuccess)
     dense.RejectWrites(false);
 }
 
-// Evidence for LD-01: Provider and Current keep the new name, Historical misses it, and nobody is notified.
+// A sparse account ID keeps the new name in Provider and Current, misses Historical, and notifies nobody.
+// Evidence for LD-01.
 TEST(LegacyAccountCompatibility, NameWriteBeyondHistoricalRowsDoesNotNotify)
 {
     // Account IDs 101 and 102 lie beyond the two Historical rows that SortAllCache can place.
     LegacyAccountTestDriver sparse(101);
     ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(sparse));
-    sparse.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name");
+    // The neighbor write misses Historical as well; its stored name is what the observation below compares.
+    ASSERT_EQ(sparse.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name"), "historical-missing");
     const auto sparseCallback = ObserveAccountChanges(sparse);
     EXPECT_EQ(WriteNameAndObserve(sparse, *sparseCallback, "alpha"),
         "historical-missing | alpha | alpha | unavailable | neighbor name | 0");
-}
-
-// Evidence for LD-01: a card without a Current account cannot reach any view.
-TEST(LegacyAccountCompatibility, NameWriteWithoutCurrentAccount)
-{
-    // A present card whose identity has not been read has no account in the Current view.
-    LegacyAccountTestDriver unread;
-    ASSERT_TRUE(unread.Apply({"neighbor", SimGuard::LifecycleAction::Insert, SimGuard::NEIGHBOR_SLOT,
-        SimGuard::g_simNeighborCard, {}}));
-    unread.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name");
-    ASSERT_TRUE(unread.SetPresence(SimGuard::OBSERVED_SLOT, SimGuard::PresenceState::PresentWithoutIdentity));
-    const auto unreadCallback = ObserveAccountChanges(unread);
-    EXPECT_EQ(WriteNameAndObserve(unread, *unreadCallback, "alpha"),
-        "historical-missing |  | unavailable | unavailable | neighbor name | 0");
 }
 
 TEST(LegacyAccountCompatibility, PresenceFollowsThePhysicalCard)
