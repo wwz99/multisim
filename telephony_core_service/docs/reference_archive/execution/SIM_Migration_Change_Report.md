@@ -1,5 +1,22 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-17，架构裁决收口与 AI 决策权限治理。未改 Legacy 和 Target 生产代码，未改 Oracle、批准清单和已有断言，任务状态、依赖和许可范围不变。
+
+- `decision_register` 新增以下内容：
+  - 正式批准索引：CD-01～CD-04、CD-ROLE-01～03、AE-01～AE-04。原文没有批准人的，不补写。
+  - 历史提案 CD-05～CD-23：全部未批准，逐条给出处置。
+  - 治理规则和每项事项的阻塞阶段。
+  - LD-29～LD-34：默认标签、有卡判断、Legacy 启动越界、号码与激活写入越界、占位行 simId 未初始化、卡内编码字段的未定义输入。
+  - LD-01 拆成 A1、A2，补充 Host 实测和三个方案，仍待裁决。
+- `task_board.py` 新增 `--decision`、`--check-decisions`、`--check-changes`；`--check` 和 `behavior_evidence.py admit` 纳入裁决检查。
+  - 批准只有在可信基线（与 `origin/main` 的合并基点）中已存在时才生效。
+  - 权限变化由可信基线中的检查器判断。
+  - 自批准、引用历史提案、把待裁决分支记为完成、改写批准原文，都会被拒绝或交人评审。
+- P2.1-T01 补写排除说明：个性化锁 4～11 未实现，待 LD-03 裁决。
+- 新增两个 LD-01 的 Legacy 刻画用例，观测返回值、三处视图、邻槽和通知次数。新增 45 项治理自检。
+
+[验收报告](../architecture/MultiSIM_Architecture_Decision_Governance_Acceptance_Report.md) · [裁决与 AI 决策权限指南](../../SIM_Architecture_Decision_and_AI_Authority_Guide.md)
+
 2026-12-17，建立增量业务兼容性测试防护网。只改测试工程、任务台账和指导，未改 Legacy 和 Target 生产代码，没有放宽已有断言和 Oracle。共享场景的头文件检查多允许了同目录受检头文件和三个标准库头文件（`cstdlib`、`optional`、`utility`），并有反例自检。
 
 - 新增逐行记录输入和输出的共享场景，双端比较支持逐行差分。号码、CPHS 和其他名称、PLMN 和 TLV 解码，拔卡、换卡、有卡判断、名称写入、状态发布和账户回调都有真实 Legacy 基线。名称写入已有 main 双端结果。

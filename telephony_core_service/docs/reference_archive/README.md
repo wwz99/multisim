@@ -27,7 +27,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [architecture/](architecture/) | 主设计、目录和源码详细设计、批准裁决、开闭源边界分析 |
+| [architecture/](architecture/) | 主设计、目录和源码详细设计、批准裁决、[裁决收口与权限治理验收](architecture/MultiSIM_Architecture_Decision_Governance_Acceptance_Report.md)、开闭源边界分析 |
 | [business/](business/) | 旧接口、业务流程和专项实现对照 |
 | [migration/](migration/) | 功能/WU 台账、开发指导 v2.3、目录迁移记录 |
 | [milestones/](milestones/) | AF-1 签收、AF-2 交付及 [M9 验收](milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md) |
