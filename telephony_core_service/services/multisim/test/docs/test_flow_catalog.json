@@ -3853,7 +3853,7 @@
       "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
-      "test_line": 170,
+      "test_line": 171,
       "breakpoints": [
         {
           "source": "card/records/codec/number_bcd_codec.cpp",
@@ -3877,10 +3877,41 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 224,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/gsm_ucs_name_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeUcsOrCphsNameField"
+        },
+        {
+          "source": "card/records/codec/gsm_ucs_name_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeGsm7BitName"
+        },
+        {
+          "source": "card/records/codec/number_bcd_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeBcdNumber"
+        }
+      ],
+      "business": "P2.4-T01 未配对 UTF-16 代理码元、极端有符号边界与嵌入式 NUL 专项验证",
+      "preconditions": "无外部状态；构造未配对高/低代理、合法代理对、INT_MAX/INT_MIN 偏移与长度、短 0x80 字段与嵌入式 NUL",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DecodeUcsOrCphsNameField",
+      "production_source": "card/records/codec/gsm_ucs_name_codec.cpp",
+      "call_chain": "DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber",
+      "test_doubles": "无；纯函数直测",
+      "assertions": "验证未配对高/低代理确定性替换为 U+FFFD、合法代理对输出 4 字节 UTF-8、极端 signed int 边界无溢出且安全返回空串、CPHS 遇嵌入式 NUL 截止",
+      "coverage_boundary": "仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
-      "test_line": 137,
+      "test_line": 138,
       "breakpoints": [
         {
           "source": "card/records/codec/cphs_codec.cpp",
@@ -5021,7 +5052,7 @@
       "test_id": "TargetCodecCompatibility.CphsNameDecode",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
-      "test_line": 88,
+      "test_line": 89,
       "breakpoints": [
         {
           "source": "card/records/codec/cphs_codec.cpp",
@@ -5044,7 +5075,7 @@
       "test_id": "TargetCodecCompatibility.NameDecode",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
-      "test_line": 109,
+      "test_line": 110,
       "breakpoints": [
         {
           "source": "card/records/codec/gsm_ucs_name_codec.cpp",
@@ -5071,7 +5102,7 @@
       "test_id": "TargetCodecCompatibility.NumberDecode",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
-      "test_line": 62,
+      "test_line": 63,
       "breakpoints": [
         {
           "source": "card/records/codec/number_bcd_codec.cpp",

@@ -23,21 +23,22 @@
 
 namespace OHOS::Telephony::MultiSim {
 namespace {
-constexpr int BITS_PER_BYTE = 8;
-constexpr int BITS_PER_GSM7_CHAR = 7;
+constexpr size_t BITS_PER_BYTE = 8;
+constexpr size_t BITS_PER_GSM7_CHAR = 7;
 constexpr uint8_t SPARE_BITS_MASK = 0x0F;
 constexpr uint8_t SPARE_SEVEN_BITS = 7;
 constexpr size_t GSM7_ALPHABET_SIZE = 128;
 constexpr uint8_t UCS2_DIRECT_PREFIX = 0x80;
 constexpr uint8_t UCS2_BASE_81_PREFIX = 0x81;
 constexpr uint8_t UCS2_BASE_82_PREFIX = 0x82;
-constexpr int UCS2_81_HEADER_BYTES = 3;
-constexpr int UCS2_82_HEADER_BYTES = 4;
+constexpr size_t UCS2_81_HEADER_BYTES = 3;
+constexpr size_t UCS2_82_HEADER_BYTES = 4;
 constexpr uint8_t UCS2_HIGH_BIT_MASK = 0x80;
 constexpr uint8_t UCS2_LOW_SEVEN_BITS = 0x7F;
 constexpr char16_t UCS2_PADDING_CODE_UNIT = u'\uFFFF';
-constexpr char16_t UTF8_ONE_BYTE_LIMIT = 0x0080;
-constexpr char16_t UTF8_TWO_BYTE_LIMIT = 0x0800;
+constexpr uint32_t UTF8_ONE_BYTE_LIMIT = 0x0080U;
+constexpr uint32_t UTF8_TWO_BYTE_LIMIT = 0x0800U;
+constexpr uint32_t UNICODE_REPLACEMENT_CODE_POINT = 0xFFFDU;
 constexpr char16_t UTF16_HIGH_SURROGATE_START = 0xD800;
 constexpr char16_t UTF16_HIGH_SURROGATE_END = 0xDBFF;
 constexpr char16_t UTF16_LOW_SURROGATE_START = 0xDC00;
@@ -63,7 +64,7 @@ constexpr std::array<char16_t, GSM7_ALPHABET_SIZE> GSM7_DEFAULT_TABLE = {
 
 /**
  * @brief Appends one Unicode scalar value to a UTF-8 output buffer without throwing.
- * @param[in] codePoint Unicode scalar value in [0, 0x10FFFF].
+ * @param[in] codePoint Unicode scalar value in [0, 0x10FFFF] excluding surrogates.
  * @param[in,out] utf8Output Destination UTF-8 string appended in place.
  */
 void AppendCodePointAsUtf8(uint32_t codePoint, std::string &utf8Output)
@@ -90,9 +91,15 @@ void AppendCodePointAsUtf8(uint32_t codePoint, std::string &utf8Output)
 }
 
 /**
- * @brief Converts a UTF-16 string into UTF-8 without relying on throwing standard converters.
- * @param[in] utf16Text Input UTF-16 sequence.
- * @return Encoded UTF-8 text.
+ * @brief Converts a UTF-16 string into valid UTF-8 without throwing exceptions.
+ *
+ * Valid high+low surrogate pairs decode into supplementary Unicode scalar
+ * values. Any unpaired high surrogate (0xD800..0xDBFF not followed by a low
+ * surrogate) or unpaired low surrogate (0xDC00..0xDFFF) is deterministically
+ * replaced with U+FFFD so ill-formed surrogate UTF-8 is never emitted.
+ *
+ * @param[in] utf16Text Input UTF-16 code-unit sequence.
+ * @return Valid UTF-8 string.
  */
 std::string EncodeUtf16ToUtf8(const std::u16string &utf16Text)
 {
@@ -100,17 +107,25 @@ std::string EncodeUtf16ToUtf8(const std::u16string &utf16Text)
     utf8Output.reserve(utf16Text.size());
     for (size_t index = 0; index < utf16Text.size(); ++index) {
         const char16_t unit = utf16Text[index];
-        if (unit >= UTF16_HIGH_SURROGATE_START && unit <= UTF16_HIGH_SURROGATE_END &&
-            index + 1 < utf16Text.size()) {
-            const char16_t low = utf16Text[index + 1];
-            if (low >= UTF16_LOW_SURROGATE_START && low <= UTF16_LOW_SURROGATE_END) {
+        if (unit >= UTF16_HIGH_SURROGATE_START && unit <= UTF16_HIGH_SURROGATE_END) {
+            if (index + 1 < utf16Text.size() &&
+                utf16Text[index + 1] >= UTF16_LOW_SURROGATE_START &&
+                utf16Text[index + 1] <= UTF16_LOW_SURROGATE_END) {
                 const uint32_t scalar = 0x10000U +
                     ((static_cast<uint32_t>(unit - UTF16_HIGH_SURROGATE_START) << 10U) |
-                        static_cast<uint32_t>(low - UTF16_LOW_SURROGATE_START));
+                        static_cast<uint32_t>(utf16Text[index + 1] - UTF16_LOW_SURROGATE_START));
                 AppendCodePointAsUtf8(scalar, utf8Output);
                 ++index;
-                continue;
+            } else {
+                // Replace unpaired high surrogate deterministically with U+FFFD.
+                AppendCodePointAsUtf8(UNICODE_REPLACEMENT_CODE_POINT, utf8Output);
             }
+            continue;
+        }
+        if (unit >= UTF16_LOW_SURROGATE_START && unit <= UTF16_LOW_SURROGATE_END) {
+            // Replace unpaired low surrogate deterministically with U+FFFD.
+            AppendCodePointAsUtf8(UNICODE_REPLACEMENT_CODE_POINT, utf8Output);
+            continue;
         }
         AppendCodePointAsUtf8(static_cast<uint32_t>(unit), utf8Output);
     }
@@ -120,14 +135,14 @@ std::string EncodeUtf16ToUtf8(const std::u16string &utf16Text)
 /**
  * @brief Converts raw bytes to uppercase hexadecimal text for CPHS fallback decoding.
  * @param[in] bytes Source byte buffer.
- * @param[in] length Number of bytes to format.
- * @return Uppercase hexadecimal string of length `2 * length`.
+ * @param[in] totalLength Number of bytes to format.
+ * @return Uppercase hexadecimal string of length `2 * totalLength`.
  */
-std::string FormatBytesAsUpperHex(const uint8_t *bytes, int length)
+std::string FormatBytesAsUpperHex(const uint8_t *bytes, size_t totalLength)
 {
     std::string hex;
-    hex.reserve(static_cast<size_t>(length) * 2U);
-    for (int index = 0; index < length; ++index) {
+    hex.reserve(totalLength * 2U);
+    for (size_t index = 0; index < totalLength; ++index) {
         hex.push_back(HEX_DIGITS[(bytes[index] >> 4U) & 0x0FU]);
         hex.push_back(HEX_DIGITS[bytes[index] & 0x0FU]);
     }
@@ -137,24 +152,25 @@ std::string FormatBytesAsUpperHex(const uint8_t *bytes, int length)
 /**
  * @brief Decodes a 0x80 big-endian UCS2 field, stopping at the first U+0000 code unit.
  *
- * Matches Legacy SIMUtils by reading `(length - 1) / 2` big-endian code units from `bytes + 1`
- * and returning an empty string safely when fewer than two payload bytes follow.
+ * Matches Legacy SIMUtils by reading `(totalLength - 1) / 2` big-endian code
+ * units from `bytes + 1` and returning an empty string safely when fewer than
+ * two payload bytes follow.
  *
  * @param[in] bytes Raw EF alpha-identifier bytes.
- * @param[in] length Total accessible length of @p bytes.
+ * @param[in] totalLength Total accessible length of @p bytes.
  * @return UTF-16 prefix decoded before U+0000.
  */
-std::u16string DecodeDirectUcs2(const uint8_t *bytes, int length)
+std::u16string DecodeDirectUcs2(const uint8_t *bytes, size_t totalLength)
 {
-    const int codeUnitCount = (length - 1) / 2;
-    if (codeUnitCount <= 0) {
+    if (totalLength < 3U) {
         return u"";
     }
+    const size_t codeUnitCount = (totalLength - 1U) / 2U;
     std::u16string result;
-    result.reserve(static_cast<size_t>(codeUnitCount));
-    for (int index = 0; index < codeUnitCount; ++index) {
-        const uint8_t high = bytes[1 + index * 2];
-        const uint8_t low = bytes[2 + index * 2];
+    result.reserve(codeUnitCount);
+    for (size_t index = 0; index < codeUnitCount; ++index) {
+        const uint8_t high = bytes[1U + index * 2U];
+        const uint8_t low = bytes[2U + index * 2U];
         const char16_t unit = static_cast<char16_t>((static_cast<uint16_t>(high) << 8U) | low);
         // Legacy constructs u16string from a C-style char16_t pointer, truncating at U+0000.
         if (unit == u'\0') {
@@ -168,25 +184,26 @@ std::u16string DecodeDirectUcs2(const uint8_t *bytes, int length)
 /**
  * @brief Decodes a 0x81 half-page compressed UCS2 field, stopping at the first U+0000 code unit.
  * @param[in] bytes Raw EF alpha-identifier bytes.
- * @param[in] length Total accessible length of @p bytes.
- * @param[in] offset Byte offset of the 0x81 prefix byte.
+ * @param[in] totalLength Total accessible length of @p bytes.
+ * @param[in] startOffset Byte offset of the 0x81 prefix byte.
  * @return UTF-16 prefix decoded before U+0000.
  */
-std::u16string DecodeHalfPageUcs2(const uint8_t *bytes, int length, int offset)
+std::u16string DecodeHalfPageUcs2(const uint8_t *bytes, size_t totalLength, size_t startOffset)
 {
-    if (length <= offset + 2) {
+    if (startOffset >= totalLength || totalLength - startOffset <= UCS2_81_HEADER_BYTES) {
         return u"";
     }
-    const int declaredCount = static_cast<int>(bytes[offset + 1]);
-    const int maxCount = std::min(declaredCount, length - UCS2_81_HEADER_BYTES);
-    if (maxCount <= 0) {
+    const size_t declaredCount = static_cast<size_t>(bytes[startOffset + 1U]);
+    const size_t remainingAfterOffset = totalLength - startOffset - UCS2_81_HEADER_BYTES;
+    const size_t limit = std::min(declaredCount, remainingAfterOffset);
+    if (limit == 0U) {
         return u"";
     }
-    const uint16_t base = static_cast<uint16_t>(static_cast<uint16_t>(bytes[offset + 2]) << 7U);
+    const uint32_t base = static_cast<uint32_t>(bytes[startOffset + 2U]) << 7U;
     std::u16string result;
-    result.reserve(static_cast<size_t>(maxCount));
-    for (int index = 0; index < maxCount && offset + UCS2_81_HEADER_BYTES + index < length; ++index) {
-        const uint8_t raw = bytes[offset + UCS2_81_HEADER_BYTES + index];
+    result.reserve(limit);
+    for (size_t index = 0; index < limit; ++index) {
+        const uint8_t raw = bytes[startOffset + UCS2_81_HEADER_BYTES + index];
         const uint16_t codeUnit = ((raw & UCS2_HIGH_BIT_MASK) != 0) ?
             static_cast<uint16_t>(base + (raw & UCS2_LOW_SEVEN_BITS)) :
             static_cast<uint16_t>(raw & UCS2_LOW_SEVEN_BITS);
@@ -201,26 +218,27 @@ std::u16string DecodeHalfPageUcs2(const uint8_t *bytes, int length, int offset)
 /**
  * @brief Decodes a 0x82 full-base compressed UCS2 field, stopping at the first U+0000 code unit.
  * @param[in] bytes Raw EF alpha-identifier bytes.
- * @param[in] length Total accessible length of @p bytes.
- * @param[in] offset Byte offset of the 0x82 prefix byte.
+ * @param[in] totalLength Total accessible length of @p bytes.
+ * @param[in] startOffset Byte offset of the 0x82 prefix byte.
  * @return UTF-16 prefix decoded before U+0000.
  */
-std::u16string DecodeWideBaseUcs2(const uint8_t *bytes, int length, int offset)
+std::u16string DecodeWideBaseUcs2(const uint8_t *bytes, size_t totalLength, size_t startOffset)
 {
-    if (length <= offset + 3) {
+    if (startOffset >= totalLength || totalLength - startOffset <= UCS2_82_HEADER_BYTES) {
         return u"";
     }
-    const int declaredCount = static_cast<int>(bytes[offset + 1]);
-    const int maxCount = std::min(declaredCount, length - UCS2_82_HEADER_BYTES);
-    if (maxCount <= 0) {
+    const size_t declaredCount = static_cast<size_t>(bytes[startOffset + 1U]);
+    const size_t remainingAfterOffset = totalLength - startOffset - UCS2_82_HEADER_BYTES;
+    const size_t limit = std::min(declaredCount, remainingAfterOffset);
+    if (limit == 0U) {
         return u"";
     }
-    const uint16_t base = static_cast<uint16_t>(
-        (static_cast<uint16_t>(bytes[offset + 2]) << 8U) + bytes[offset + 3]);
+    const uint32_t base = (static_cast<uint32_t>(bytes[startOffset + 2U]) << 8U) |
+        static_cast<uint32_t>(bytes[startOffset + 3U]);
     std::u16string result;
-    result.reserve(static_cast<size_t>(maxCount));
-    for (int index = 0; index < maxCount && offset + UCS2_82_HEADER_BYTES + index < length; ++index) {
-        const uint8_t raw = bytes[offset + UCS2_82_HEADER_BYTES + index];
+    result.reserve(limit);
+    for (size_t index = 0; index < limit; ++index) {
+        const uint8_t raw = bytes[startOffset + UCS2_82_HEADER_BYTES + index];
         const uint16_t codeUnit = ((raw & UCS2_HIGH_BIT_MASK) != 0) ?
             static_cast<uint16_t>(base + (raw & UCS2_LOW_SEVEN_BITS)) :
             static_cast<uint16_t>(raw);
@@ -238,12 +256,14 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
     if (bytes == nullptr || byteLength <= 0) {
         return "";
     }
-    const int septetCount = (byteLength * BITS_PER_BYTE) / BITS_PER_GSM7_CHAR;
+    // Compute floor(8 * totalBytes / 7) as totalBytes + totalBytes / 7 without overflow.
+    const size_t totalBytes = static_cast<size_t>(byteLength);
+    const size_t septetCount = totalBytes + (totalBytes / BITS_PER_GSM7_CHAR);
     std::u16string decoded;
-    decoded.reserve(static_cast<size_t>(septetCount));
-    int byteIndex = 0;
-    int bitsLeft = BITS_PER_BYTE;
-    for (int septet = 0; septet < septetCount; ++septet) {
+    decoded.reserve(septetCount);
+    size_t byteIndex = 0;
+    size_t bitsLeft = BITS_PER_BYTE;
+    for (size_t septet = 0; septet < septetCount; ++septet) {
         uint8_t gsmValue = 0;
         if (bitsLeft == BITS_PER_BYTE) {
             gsmValue = static_cast<uint8_t>(bytes[byteIndex] & 0x7FU);
@@ -255,7 +275,7 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
         } else {
             const uint8_t lowPart = static_cast<uint8_t>(bytes[byteIndex] >> (BITS_PER_BYTE - bitsLeft));
             const uint8_t highMask = static_cast<uint8_t>((1U << (BITS_PER_GSM7_CHAR - bitsLeft)) - 1U);
-            const uint8_t highPart = static_cast<uint8_t>((bytes[byteIndex + 1] & highMask) << bitsLeft);
+            const uint8_t highPart = static_cast<uint8_t>((bytes[byteIndex + 1U] & highMask) << bitsLeft);
             gsmValue = static_cast<uint8_t>(lowPart | highPart);
             bitsLeft = BITS_PER_BYTE - (BITS_PER_GSM7_CHAR - bitsLeft);
             ++byteIndex;
@@ -273,17 +293,19 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
 
 std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int length)
 {
-    if (bytes == nullptr || offset < 0 || offset >= length) {
+    if (bytes == nullptr || offset < 0 || length <= 0 || offset >= length) {
         return "";
     }
+    const size_t startOffset = static_cast<size_t>(offset);
+    const size_t totalLength = static_cast<size_t>(length);
     std::u16string ucsText;
-    const uint8_t prefix = bytes[offset];
+    const uint8_t prefix = bytes[startOffset];
     if (prefix == UCS2_DIRECT_PREFIX) {
-        ucsText = DecodeDirectUcs2(bytes, length);
-    } else if (length >= UCS2_81_HEADER_BYTES && prefix == UCS2_BASE_81_PREFIX) {
-        ucsText = DecodeHalfPageUcs2(bytes, length, offset);
-    } else if (length >= UCS2_82_HEADER_BYTES && prefix == UCS2_BASE_82_PREFIX) {
-        ucsText = DecodeWideBaseUcs2(bytes, length, offset);
+        ucsText = DecodeDirectUcs2(bytes, totalLength);
+    } else if (totalLength >= UCS2_81_HEADER_BYTES && prefix == UCS2_BASE_81_PREFIX) {
+        ucsText = DecodeHalfPageUcs2(bytes, totalLength, startOffset);
+    } else if (totalLength >= UCS2_82_HEADER_BYTES && prefix == UCS2_BASE_82_PREFIX) {
+        ucsText = DecodeWideBaseUcs2(bytes, totalLength, startOffset);
     }
     if (!ucsText.empty()) {
         // Trim trailing U+FFFF padding; all-padding UCS still returns empty without CPHS fallback.
@@ -293,6 +315,6 @@ std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int lengt
         return EncodeUtf16ToUtf8(ucsText);
     }
     // Fall back to CPHS over the full byte array when UCS prefix is absent or yields empty text.
-    return DecodeCphs7BitName(FormatBytesAsUpperHex(bytes, length));
+    return DecodeCphs7BitName(FormatBytesAsUpperHex(bytes, totalLength));
 }
 } // namespace OHOS::Telephony::MultiSim

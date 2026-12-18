@@ -49,9 +49,12 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
  * - `0x82` (`length >= 4`): 2-byte big-endian base (`bytes[offset + 2..3]`).
  *
  * UCS decoding terminates at the first embedded U+0000 code unit and strips
- * trailing U+FFFF padding from non-empty UCS results. When UCS yields an empty
- * sequence (including a leading U+0000 or an unprefixed field), falls back to
- * `DecodeCphs7BitName` over the entire `[0, length)` byte slice.
+ * trailing U+FFFF padding from non-empty UCS results. Valid UTF-16 surrogate
+ * pairs encode to 4-byte UTF-8, while any unpaired high or low surrogate code
+ * unit is deterministically replaced with U+FFFD to guarantee valid UTF-8
+ * output without throwing. When UCS yields an empty sequence (including a
+ * leading U+0000 or an unprefixed field), falls back to `DecodeCphs7BitName`
+ * over the entire `[0, length)` byte slice.
  *
  * @param[in] bytes Raw EF alpha-identifier bytes; may be null.
  * @param[in] offset Starting byte offset of the coding-prefix check within @p bytes.

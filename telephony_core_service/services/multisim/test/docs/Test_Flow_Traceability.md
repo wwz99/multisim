@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 47 |
 | `object_graph_integration` | 147 |
-| `production_function_unit` | 6 |
+| `production_function_unit` | 7 |
 | `service_integration` | 147 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -1773,7 +1773,7 @@
 
 ### `MigrationP24T01.EncodesNumbersToBcdConsistently`
 
-[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L170) · [`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L171) · [`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　P2.4-T01 号码 BCD 编码与解码往返及边界验证。无外部状态；覆盖偶/奇位数、国际加号、includeLength、ADN/Caller 扩展表与非法字符失败保留前缀
 - 生产路径　EncodeNumberToBcd → DecodeBcdNumber
@@ -1782,9 +1782,20 @@
 - 边界　仅覆盖 Host 纯编解码契约；ADN/语音邮箱写入消费者分别归 P4.1 与 P2.6-T03
 - 断点　[`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) → [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
 
+### `MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L224) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 未配对 UTF-16 代理码元、极端有符号边界与嵌入式 NUL 专项验证。无外部状态；构造未配对高/低代理、合法代理对、INT_MAX/INT_MIN 偏移与长度、短 0x80 字段与嵌入式 NUL
+- 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber
+- 替身　无；纯函数直测
+- 断言　验证未配对高/低代理确定性替换为 U+FFFD、合法代理对输出 4 字节 UTF-8、极端 signed int 边界无溢出且安全返回空串、CPHS 遇嵌入式 NUL 截止
+- 边界　仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3
+- 断点　[`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeGsm7BitName`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
+
 ### `MigrationP24T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L137) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L138) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　P2.4-T01 CPHS 七位解码核心契约回归。无外部状态；覆盖空串、首 FF、中段 FF、扩展 ESC、未映射 ESC、连续 ESC、未配对半字节与超表值
 - 生产路径　DecodeCphs7BitName
@@ -2213,7 +2224,7 @@
 
 ### `TargetCodecCompatibility.CphsNameDecode`
 
-[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L88) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L89) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　CPHS 七位名称解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景固定向量与固定种子生成的十六进制文本
 - 生产路径　DecodeCphs7BitName
@@ -2224,7 +2235,7 @@
 
 ### `TargetCodecCompatibility.NameDecode`
 
-[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L109) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L110) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　GSM7 压缩与 UCS2(0x80/0x81/0x82)/CPHS 拨号名解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景的 GSM7 与 80/81/82/CPHS 固定向量及 600 组固定种子输入
 - 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName
@@ -2235,7 +2246,7 @@
 
 ### `TargetCodecCompatibility.NumberDecode`
 
-[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L62) · [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L63) · [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　号码 BCD 解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景的固定向量（含 FF 填充、非法半字节、越界与加号规则）和 600 组固定种子输入
 - 生产路径　DecodeBcdNumber
