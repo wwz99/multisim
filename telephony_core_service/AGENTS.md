@@ -88,7 +88,7 @@ MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改�
 - 确需修改部件内 `services/multisim/` 之外的生产代码时，MUST 说明必要性、最小范围，以及对既有业务行为、接口、ABI、性能、资源所有权和占用的影响，并提供实际验证证据。禁止将 Host 专用协调机制无条件引入默认生产路径。
 - 已批准的兼容行为须保留，禁止复制 Legacy 未定义行为。对未初始化读取等历史缺陷做确定性修正时，MUST 记录原因、外部消费者影响及必要的架构裁决。SIM 内部测试只证明其覆盖范围，外部消费者兼容性须按实际证据确认。
 - 生产写权迁移须有明确授权和完整验证，正常维护授权仅覆盖对应维护任务。
-- 实现和验收只能依据 `decision_register.formal_decisions` 及已批准的 `resolution`，历史提案不是依据。AI MUST NOT 新增、修改或删除批准记录，MUST NOT 自行选择待裁决分支的外部行为。权限分级、检查命令和诊断见[裁决与 AI 决策权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md)。
+- 涉及裁决的实现和验收只能依据 `decision_register.formal_decisions`，以及 `outcome` 为 `APPROVED` 且已在可信基线中的 `resolution`，历史提案不是依据。AI MUST NOT 新增、修改或删除批准记录，MUST NOT 自行选择待裁决分支的外部行为。权限分级、检查命令和诊断见[裁决与 AI 决策权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md)。
 
 ### 5.3 外部消费者与 Linux Host
 

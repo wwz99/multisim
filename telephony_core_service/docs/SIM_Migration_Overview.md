@@ -158,10 +158,11 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    open_items 是尚未证实的内容，不能当作已知行为。DECISION_REQUIRED 的建议不是结论，
    停下它的 blocks 所写分支。不得自行扩大 permitted_scope、修改 depends_on 或填写裁决结论。
    对任务卡“裁决与权限”中列出的每个编号运行 task_board.py --decision <编号>，按其中的
-   “裁决前允许/禁止”工作。只有 formal_decisions 和已有 resolution 的条目是批准依据，
-   historical_proposals 中的历史提案（如 CD-05～CD-23）不是。AI 不能新增、修改或删除批准记录。
-   发现新的外部行为差异时，停下该分支，按 decision_register 的格式起草 DECISION_REQUIRED 条目
-   并说明证据，继续不受影响的部分。权限分级见
+   “裁决前允许/禁止”工作。涉及裁决的实现和验收，只能依据 formal_decisions，以及 outcome 为
+   APPROVED 且已在可信基线中的 resolution；historical_proposals 中的历史提案（如 CD-05～CD-23）
+   不是依据。AI 不能新增、修改或删除批准记录。Target 与 Legacy 已定义行为不一致时修 Target；
+   只有 Legacy 未定义、两种外部结果都说得通，或需要改变 Legacy 已定义语义时，才停下该分支，
+   按 decision_register 的格式起草 DECISION_REQUIRED 条目并说明证据，继续不受影响的部分。权限分级见
    telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
