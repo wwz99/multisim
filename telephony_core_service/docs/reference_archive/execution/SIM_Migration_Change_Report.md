@@ -1,5 +1,12 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-18（T4 复审前修复轮），按独立 T4 审查意见对 P2.4-T01 完成阻塞项与元数据修复（修复提交 `df536d9d1df9`）：
+
+- 阻塞项 F1/F2 修复：在 [gsm_ucs_name_codec.cpp](../../../services/multisim/card/records/codec/gsm_ucs_name_codec.cpp) 中将 UTF-16 未配对高/低代理码元确定性替换为 `U+FFFD` 并同步 [gsm_ucs_name_codec.h](../../../services/multisim/card/records/codec/gsm_ucs_name_codec.h) Doxygen 契约；将长度、偏移与 septet 计数计算改为无溢出 `size_t` 实现（`totalBytes + totalBytes / 7`）消除全部有符号 `int` 加法/乘法溢出。
+- F4 边界单测补齐：在 [p2_4_t01_test.cpp](../../../services/multisim/test/cases/target/migration/p2_4_t01_test.cpp) 新增 `MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds`（覆盖孤立代理码元、大长度/极端 `INT_MAX` 与负偏移边界、短 `0x80`、BCD 越界/溢出及 CPHS 内嵌 NUL，并补充 `0x91 + '#'` 断言），同步刷新 `test_flow_catalog.json` 与 `Test_Flow_Traceability.md`（348 条用例校验 `PASS`）。
+- 干净提交重跑与证据更新：在干净提交 `df536d9d1df9` 上重跑全部 3 项 Both 差分场景（0 差异 `PASS`）、Target/Legacy 精确用例、全量 Target 回归（3 个可执行目标 `PASS`）、4 项登记变异（4/4 `DETECTED` 且 `recovered=true`）、`run_architecture.py --with-gn`（42/42 GN 骨架目标 `PASS`）、C++/测试命名与文档引用检查全部 `PASS`，并通过 `behavior_evidence.py record` 更新 [record.json](../../../services/multisim/test/docs/evidence/behavior_compatibility/record.json)。
+- F5 元数据修正与待确认项：在 [SIM_Migration_Tasks.json](../../SIM_Migration_Tasks.json) 修正 `SIM-014` 全部源码与测试行号并将 `target_inventory_status` 更新为 `HOST_SLICE`，将三条 `P2.4-T01` 兼容证据的 `evidence_commit` 更新为 `df536d9d1df9`。保持 `stage_status.T4 = NOT_RUN` 与 `status = T1_T2_READY`，待测试工程维护人确认 `codec_compatibility_test.cpp` 共享改动及后续 Target 侧变异补充计划（F3）并完成独立 T4 复审签收（原生编译/平台差异仍由 `P7.3` 承接）。
+
 2026-12-18，完成 P2.4-T01（GSM/CPHS/号码纯解码与号码 BCD 编码）的 Linux Host T2 缺口补齐、Target T3 实现与干净提交兼容证据登记（实现提交 `7f7fa52a3a37`）。未修改 Legacy 生产代码与冻结 Golden；共享文件仅在 `backend_capabilities.json` 开启 P2.4-T01 三个场景的 Target/Both 映射，在 `codec_compatibility_test.cpp` 追加 `LegacyCodecCompatibility.NumberEncode`，并在 `BUILD.gn` 已有 `runtime_core` 中登记新增源码。
 
 - T2 缺口收口：在 [codec_compatibility_test.cpp](../../../services/multisim/test/cases/internal/codec_compatibility_test.cpp) 新增 `LegacyCodecCompatibility.NumberEncode`，以真实 `SimNumberDecode::NumberConvertToBCD` 固定偶/奇位、`+` 国际标志、`includeLen`、ADN/Caller 扩展表及非法输入失败保留前缀行为，并在台账删除对应 `open_items`。

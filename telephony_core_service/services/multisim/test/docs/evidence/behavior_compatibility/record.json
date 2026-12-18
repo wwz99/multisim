@@ -3,6 +3,53 @@
   "command": "behavior_evidence.py record",
   "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
   "commits": {
+    "7f7fa52a3a377947981eaefa3d61a90efb2cf93b": {
+      "SIM-CODEC-NUMBER-BCD-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.NumberDecode",
+          "status": "PASS",
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.NumberDecode",
+          "status": "PASS",
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-CODEC-CPHS-NAME-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.CphsNameDecode",
+          "status": "PASS",
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.CphsNameDecode",
+          "status": "PASS",
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-CODEC-NAME-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.NameDecode",
+          "status": "PASS",
+          "rows": 625,
+          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.NameDecode",
+          "status": "PASS",
+          "rows": 625,
+          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "3e2703c0097575dc7204c81508f56f60b10cb576": {
       "SIM-CODEC-PLMN-TLV-DECODE": {
         "legacy": {
@@ -74,7 +121,7 @@
         "verdict": "TARGET_NOT_IMPLEMENTED"
       }
     },
-    "7f7fa52a3a377947981eaefa3d61a90efb2cf93b": {
+    "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.NumberDecode",
@@ -129,17 +176,17 @@
       "proves": "f23b83a7021c2e16db9de6f10507726eebe87ec508b6a111dbaf194a13827c10"
     },
     "BV-CPHS-FF-SKIPPED": {
-      "commit": "7f7fa52a3a377947981eaefa3d61a90efb2cf93b",
+      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
       "status": "DETECTED",
       "proves": "57b3cf19c4f59e697da2f954f81e7b8a4beedaa26ac401b6bf11e4f5fb99d2b5"
     },
     "BV-NAME-NUL-KEPT": {
-      "commit": "7f7fa52a3a377947981eaefa3d61a90efb2cf93b",
+      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
       "status": "DETECTED",
       "proves": "33c108f021c4a1ef668e9abe1c8a678e6bf1133bc7f910373fe9d8d284816816"
     },
     "BV-NAME-OFFSET-IGNORED": {
-      "commit": "7f7fa52a3a377947981eaefa3d61a90efb2cf93b",
+      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
       "status": "DETECTED",
       "proves": "8c81dc4673d1c3bf10364b93a8145ad773e92031ace99a57a17f6f8ee2d3e3fe"
     },
@@ -154,7 +201,7 @@
       "proves": "cd8d14b222b02d92785abec12e7113a2ab1d4ffde5e604ef1e1071defd2cc783"
     },
     "BV-NUMBER-FF-EMPTY": {
-      "commit": "7f7fa52a3a377947981eaefa3d61a90efb2cf93b",
+      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
       "status": "DETECTED",
       "proves": "962cb38c0301748c7b679b6a16f6ccdc63e7317540dfacd8f97f487d371a7575"
     },
