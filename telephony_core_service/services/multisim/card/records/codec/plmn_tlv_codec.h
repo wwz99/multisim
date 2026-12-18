@@ -54,7 +54,7 @@ std::string DecodeBcdPlmn(const std::string &rawHex, int offset = 0);
  * (yielding length 0 if 0x81 is the final byte), and stops on unsupported
  * length encodings or truncated values.
  */
-class SimTlvCursor {
+class SimTlvCursor final {
 public:
     /** @brief Sentinel tag code returned before the first field or after termination. */
     static constexpr int INVALID_TAG_CODE = -1;

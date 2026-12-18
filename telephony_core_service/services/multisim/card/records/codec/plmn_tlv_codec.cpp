@@ -37,6 +37,11 @@ constexpr uint8_t TLV_END_TAG_FF = 0xFF;
 constexpr uint8_t TLV_LONG_LENGTH_FLAG = 0x80;
 constexpr uint8_t TLV_EXTENDED_ONE_BYTE_LENGTH = 0x81;
 
+/**
+ * @brief Converts one ASCII hexadecimal digit to its 4-bit numeric value.
+ * @param[in] ch Candidate hexadecimal character.
+ * @return Value in [0, 15] for '0'-'9', 'a'-'f', 'A'-'F'; -1 otherwise.
+ */
 int ParseHexDigit(char ch)
 {
     if (ch >= '0' && ch <= '9') {
@@ -51,6 +56,18 @@ int ParseHexDigit(char ch)
     return -1;
 }
 
+/**
+ * @brief Parses the longest valid base-16 prefix from a two-character pair.
+ *
+ * Matches Legacy TagService std::from_chars(..., 16) prefix conversion without
+ * depending on <charconv>: invalid first digit yields 0, valid first digit
+ * followed by invalid second digit yields that single nibble, and two valid
+ * digits combine into one byte.
+ *
+ * @param[in] first High-nibble character of the pair.
+ * @param[in] second Low-nibble character of the pair.
+ * @return Parsed byte value in [0, 255].
+ */
 uint8_t ParseHexBytePrefix(char first, char second)
 {
     const int firstDigit = ParseHexDigit(first);
@@ -169,7 +186,8 @@ uint8_t SimTlvCursor::GetValueLength() const
 void SimTlvCursor::GetValue(std::vector<uint8_t> &result) const
 {
     result.clear();
-    if (simValueOffset_ > simBytes_.size() || static_cast<size_t>(simValueLength_) > (simBytes_.size() - simValueOffset_)) {
+    if (simValueOffset_ > simBytes_.size() ||
+        static_cast<size_t>(simValueLength_) > (simBytes_.size() - simValueOffset_)) {
         return;
     }
     const auto beginIt = simBytes_.begin() + static_cast<std::ptrdiff_t>(simValueOffset_);
