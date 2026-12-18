@@ -5263,7 +5263,7 @@
       "label": "RadioProtocol/Modem 观察、三阶段切换",
       "legacy_entry_inventory": "RadioProtocolController::Get/SetRadioProtocol/Process*Communication",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "协议切换已在进行时直接返回 false。依次执行 CHECK、UPDATE、NOTIFY、COMPLETE 四段，回包按 sessionId 匹配；任一段出错即标记失败，并以旧协议发 COMPLETE。目标技术和 modemId 按槽数对称互换，槽 2 跳过。总等待超时返回 false，清理后递增 sessionId。激活命令默认按失败处理，所有槽共用一个应答量。",
+      "confirmed_behavior": "协议切换已在进行时直接返回 false，不新增下发 RIL 命令且不破坏原进行中会话（RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive 已实证）。依次执行 CHECK、UPDATE、NOTIFY、COMPLETE 四段，回包按 sessionId 匹配；但 ProcessResponseInfoOfEvent 对 RadioResponseInfo::error != NONE 直接置失败且未核对 sessionId。任一段出错即标记失败，并以旧协议发 COMPLETE。目标技术和 modemId 按槽数对称互换，槽 2 跳过。ProcessSetRadioProtocolTimeout 先调用 CleanUpCommunication 清空协议向量再调 ExecuteCompleteCommunication，导致 SendRadioProtocolEvent 因空向量早退而未实际向 RIL 发 COMPLETE，总等待超时返回 false 并递增 sessionId。激活命令默认按失败处理，所有槽共用一个应答量。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/radio_protocol_controller.cpp",
@@ -5356,6 +5356,44 @@
               "environment_index": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_results.md"
             }
           ]
+        },
+        {
+          "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 998
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
+              "group": "p2.2-t01-both",
+              "report": ".host-out/results/sim-ri6vm3u7/result.json",
+              "backend": "legacy"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP22T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_2_t01_test.cpp",
+              "line": 381
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
+              "group": "p2.2-t01-both",
+              "report": ".host-out/results/sim-ri6vm3u7/result.json",
+              "backend": "target"
+            }
+          ]
         }
       ],
       "existing_scenario": null,
@@ -5388,16 +5426,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "neighbour",
-          "item": "Legacy 两槽协议对共享物理资源的互斥没有对照用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.2-T01"
-          ],
-          "follow_up": "P2.2-T01"
-        },
         {
           "kind": "test",
           "aspect": "lifecycle",
@@ -5434,6 +5462,32 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-029.DUAL-SLOT-RADIO-PROTOCOL-MUTEX",
+          "task_id": "P2.2-T01",
+          "scenario_id": "SIM-RADIO-PROTOCOL-SHARED-MUTEX",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol",
+          "target_entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio",
+          "observable_effects": [
+            "两槽三阶段协议 CHECK 与 COMPLETE 在途期间并发竞争请求被互斥拒绝",
+            "互斥拒绝期间 RIL/平台无新增下发命令且不破坏进行中会话",
+            "第一轮完整结束释放物理域后，下一轮可正常重入且 session 递增并完成 6 次协议交互"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
+          "mutations": [
+            "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
+            "BV-RESOURCE-BARRIER-MUTEX-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "覆盖受控双槽共享物理域三阶段互斥、零额外发令与释放后重入；多键原子组、四端点双栈稀疏路由、无证据拒绝伪造独占与隔离 Drain 由 p2_2_t01_test.cpp 专项验证；真实 RIL/HDI 共享物理域、路由与硬件结束信号归 P7.3。",
+          "human_review": "确认真实产品 RIL/HDI 的物理共享域划分与端口路由在 P7.3 联验前继续由宿主保守声明，不凭槽号推断独占。"
+        }
       ]
     },
     "SIM-030": {
@@ -15604,12 +15658,20 @@
         "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
         "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
         "AF2Module.SharedResourceAllowsOnlyOneCompetingOwner",
-        "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace"
+        "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace",
+        "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+        "MigrationP22T01.PreservesCharacterizedBehavior",
+        "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
+        "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
+        "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
+        "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-RADIO-PROTOCOL-SHARED-MUTEX"
+      ],
       "suggested_target_case": "MigrationP22T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t01_test.cpp",
-      "test_status": "HOST_TARGET_4_PASS; LEGACY_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_5_PASS; HOST_TARGET_33_PASS; HOST_TARGET_FULL_329_PASS; HOST_BOTH_1_PASS; HOST_MUTATION_2_DETECTED; HOST_TARGET_TSAN_8_PASS; PRODUCT_BLOCKED",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15654,10 +15716,15 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Module.SharedResourceAllowsOnlyOneCompetingOwner\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP22T01.*\" --full-evidence"
         ],
-        "legacy": [],
-        "both": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive\" --full-evidence"
+        ],
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-RADIO-PROTOCOL-SHARED-MUTEX"
+        ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -15754,10 +15821,30 @@
         "summary": "已启动 Legacy 协议组与 Target 共享物理域定向审计。四端点/双栈的产品路由和资源同域证据待核。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_COMPLETED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED"
       },
-      "claim_notes": "先复用已声明共享域和组准入的 Host 证据。P2.3 和 EF 消费已核实的物理域与原 route，真拓扑由 RIL/HDI 提供。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)"
+      "claim_notes": "干净提交 2d17c3c03f8b 已完成 P2.2-T01 Host T1/T2/T3 证据闭环：补齐 Legacy 双卡互斥与 Target p2_2_t01_test.cpp（双卡互斥、多键原子组、四端点双栈稀疏路由、拒绝伪造独占、隔离与 Stop/Drain），SIM-RADIO-PROTOCOL-SHARED-MUTEX Both 12/12 行零差异通过，2 项变异均 DETECTED 且恢复通过，TSan 8/8 通过；整卡状态保持 T1_T2_READY 待独立 T4 审查，真实物理共享域与硬件结束信号由 RIL/HDI 与 P7.3 提供。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-029.DUAL-SLOT-RADIO-PROTOCOL-MUTEX"
+        ],
+        "counterexamples": [
+          "BV-RADIO-PROTOCOL-MUTEX-LEGACY：并发两槽协议切换在已有切换进行中时错误返回成功而非互斥拒绝。",
+          "BV-RESOURCE-BARRIER-MUTEX-TARGET：SimResourceBarrier 在共享物理域处于 InFlight 时错误放行竞争命令。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-RADIO-PROTOCOL-SHARED-MUTEX"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-RADIO-PROTOCOL-MUTEX-LEGACY:BV-RESOURCE-BARRIER-MUTEX-TARGET",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.2-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.2-T02": {
       "title": "结束、隔离及资源复用",
@@ -31884,7 +31971,6 @@
         "P1.4-T02",
         "P2.1-T01",
         "P2.1-T02",
-        "P2.2-T01",
         "P2.2-T02",
         "P2.3-T01",
         "P2.3-T02",

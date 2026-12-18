@@ -3,7 +3,7 @@
   "command": "behavior_evidence.py record",
   "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
   "commits": {
-    "7f7fa52a3a377947981eaefa3d61a90efb2cf93b": {
+    "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.NumberDecode",
@@ -121,49 +121,19 @@
         "verdict": "TARGET_NOT_IMPLEMENTED"
       }
     },
-    "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b": {
-      "SIM-CODEC-NUMBER-BCD-DECODE": {
+    "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f": {
+      "SIM-RADIO-PROTOCOL-SHARED-MUTEX": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.NumberDecode",
+          "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
           "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+          "rows": 12,
+          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
         },
         "target": {
-          "case": "TargetCodecCompatibility.NumberDecode",
+          "case": "MigrationP22T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-CPHS-NAME-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.CphsNameDecode",
-          "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.CphsNameDecode",
-          "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-NAME-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.NameDecode",
-          "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.NameDecode",
-          "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+          "rows": 12,
+          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
         },
         "verdict": "BOTH_PASS"
       }
@@ -210,6 +180,11 @@
       "status": "DETECTED",
       "proves": "26883c743062d6a7e87140ddadf0f93cc6f30abe6275466aacd90ca1eed077f7"
     },
+    "BV-RADIO-PROTOCOL-MUTEX-LEGACY": {
+      "commit": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
+      "status": "DETECTED",
+      "proves": "8b2e73f6078c883cb57c7369b3d727989dae4ef485b1581c46bae23841b018b3"
+    },
     "BV-REGISTRY-RETRY-REMOVED": {
       "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
       "status": "DETECTED",
@@ -229,6 +204,11 @@
       "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
       "status": "DETECTED",
       "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
+    },
+    "BV-RESOURCE-BARRIER-MUTEX-TARGET": {
+      "commit": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
+      "status": "DETECTED",
+      "proves": "2fccb84040e593a13160ad5aaf760abca398cae98eadd101e94b70b5d230b136"
     },
     "BV-STOP-KEEPS-EVENTS": {
       "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
