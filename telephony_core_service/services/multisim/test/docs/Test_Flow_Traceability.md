@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 47 |
+| `component_integration` | 52 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 7 |
 | `service_integration` | 147 |
@@ -1770,6 +1770,61 @@
 - 断言　EXPECT_EQ(f.graph.accountStore.writes, 4u) | EXPECT_EQ(f.graph.accountStore.otherWrites.load(), 0u) | EXPECT_EQ(f.graph.accountStore.inserts, 0u)
 - 边界　Factory/SimModule、真实卡观察来源和 Provider
 - 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp)
+
+### `MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L550) · [`SimResourceBarrier::Acquire`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 多硬件资源键原子组申请（全成功或全失败）与乱序并发无死锁互斥。屏障内注册多物理域（含 Available、Checking、InFlight、Quarantined 混合状态）
+- 生产路径　SimResourceBarrier::Acquire → SimResourceBarrier::Quarantine → SimResourceBarrier::AcceptRecoveryEvidence → SimResourceBarrier::CancelConfirmedNotSent
+- 替身　无；直测 SimResourceBarrier 生产实现
+- 断言　验证空键/重复键/未知键/跨代/Checking/InFlight/Quarantined 均原子拒绝且不部分锁住邻域；逆序多键并发申请不死锁且仅一方获得规范排序的同 fence 租约
+- 边界　进程内单 SimResourceBarrier 实例的原子组准入；跨进程与真实 RIL 共享域归 P7.3
+- 断点　[`SimResourceBarrier::Acquire`](../../device/resource/resource_barrier.cpp)
+
+### `MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L631) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 四端点双栈（含稀疏槽号）、共享物理资源互斥与不同路由独立并发。槽目录声明稀疏四端点（2 Physical + 2 EuiccCapable）、双栈物理域、共享 eUICC 总线与双待容量池
+- 生产路径　SimActivationCapacityAdmission::Admit → SimResourceBarrier::Acquire → SimResourceRadioRuntime::SwitchPrimaryRadio
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　验证共享 eUICC 总线跨 Owner 互斥、不同物理栈路由可并发执行、四端点双栈协议按 2 个稀疏路由原生成员发 6 条命令而非 12 条、共享硬件开关池与双待池按真实需求准入
+- 边界　受控四端点双栈拓扑与计数容量准入；真实 RIL/HDI 物理域与 eUICC Port 归 P7.3
+- 断点　[`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L381) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 纯双卡共享物理域三阶段协议互斥、错包拒绝与释放重入（与 Legacy 共享 BehaviorTrace 同步骤对照）。双槽两协议成员共享同一已验证物理域；初始恢复证据已接纳，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::Complete → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　与 Legacy 共享 12 行 BehaviorTrace（CHECK 与 COMPLETE 在途互斥零额外发令、释放后第二轮 session 递增并完成），并额外核对错 serial/session 拒收与 Drain
+- 边界　仅覆盖受控双槽物理域的 Host 组件互斥行为；真实 RIL/HDI 共享域与路由归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T01.QuarantineAndStopDrainRequireRealTermination`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L868) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 多物理域三阶段协议隔离、Stop 封口与完整整轮恢复后 Drain。四端点稀疏路由的双栈三阶段协议已发出 CHECK，随后收到缺少结束/复用证据的结果并触发 Stop
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::RecoverProtocolRound
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　验证未证明结束的结果隔离全部物理域并向 Owner 报告 Unknown、Stop 后保持未 Drained 并拒接新请求、残缺恢复被拒、完整整轮恢复释放全部物理域并使 CloseGate 返回 true
+- 边界　受控 Host 隔离与排空闭环；真实 RIL/HDI 设备终止事件源归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T01.RejectsForgedExclusivityWithoutEvidence`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L748) · [`SimResourceBarrier::AcceptInitialRecoveryEvidence`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 无初始恢复证据、矛盾路由观测与伪造释放证据的严格拒绝。构造未完成初始检查的物理域、各类矛盾路由观测与不完整/伪造租约释放证据
+- 生产路径　SimResourceBarrier::AcceptInitialRecoveryEvidence → SimResourceBarrier::Complete → SimResourceBarrier::AcceptRecoveryEvidence → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::SwitchPrimaryRadio
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　验证缺少有效初始恢复证据拒绝开放、矛盾路由清空 simRouting_、不匹配路由/成员集拒绝发令、子集键/错 fence/未结束/未复用/已发令取消等伪造释放全部返回 false
+- 边界　受控 Host 负控边界验证；真实 RIL/HDI 硬件终止凭据来源归 P7.3
+- 断点　[`SimResourceBarrier::AcceptInitialRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::Complete`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
 
 ### `MigrationP24T01.EncodesNumbersToBcdConsistently`
 

@@ -3850,6 +3850,145 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 550,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::Acquire"
+        }
+      ],
+      "business": "P2.2-T01 多硬件资源键原子组申请（全成功或全失败）与乱序并发无死锁互斥",
+      "preconditions": "屏障内注册多物理域（含 Available、Checking、InFlight、Quarantined 混合状态）",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceBarrier::Acquire",
+      "production_source": "device/resource/resource_barrier.cpp",
+      "call_chain": "SimResourceBarrier::Acquire → SimResourceBarrier::Quarantine → SimResourceBarrier::AcceptRecoveryEvidence → SimResourceBarrier::CancelConfirmedNotSent",
+      "test_doubles": "无；直测 SimResourceBarrier 生产实现",
+      "assertions": "验证空键/重复键/未知键/跨代/Checking/InFlight/Quarantined 均原子拒绝且不部分锁住邻域；逆序多键并发申请不死锁且仅一方获得规范排序的同 fence 租约",
+      "coverage_boundary": "进程内单 SimResourceBarrier 实例的原子组准入；跨进程与真实 RIL 共享域归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 631,
+      "breakpoints": [
+        {
+          "source": "device/resource/activation_capacity_admission.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivationCapacityAdmission::Admit"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::ReadPrimaryRadioObservation"
+        }
+      ],
+      "business": "P2.2-T01 四端点双栈（含稀疏槽号）、共享物理资源互斥与不同路由独立并发",
+      "preconditions": "槽目录声明稀疏四端点（2 Physical + 2 EuiccCapable）、双栈物理域、共享 eUICC 总线与双待容量池",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivationCapacityAdmission::Admit",
+      "production_source": "device/resource/activation_capacity_admission.cpp",
+      "call_chain": "SimActivationCapacityAdmission::Admit → SimResourceBarrier::Acquire → SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "验证共享 eUICC 总线跨 Owner 互斥、不同物理栈路由可并发执行、四端点双栈协议按 2 个稀疏路由原生成员发 6 条命令而非 12 条、共享硬件开关池与双待池按真实需求准入",
+      "coverage_boundary": "受控四端点双栈拓扑与计数容量准入；真实 RIL/HDI 物理域与 eUICC Port 归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 381,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
+        }
+      ],
+      "business": "P2.2-T01 纯双卡共享物理域三阶段协议互斥、错包拒绝与释放重入（与 Legacy 共享 BehaviorTrace 同步骤对照）",
+      "preconditions": "双槽两协议成员共享同一已验证物理域；初始恢复证据已接纳，平台与 Owner 派发端口受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::Complete → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound",
+      "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "与 Legacy 共享 12 行 BehaviorTrace（CHECK 与 COMPLETE 在途互斥零额外发令、释放后第二轮 session 递增并完成），并额外核对错 serial/session 拒收与 Drain",
+      "coverage_boundary": "仅覆盖受控双槽物理域的 Host 组件互斥行为；真实 RIL/HDI 共享域与路由归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 868,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::RecoverProtocolRound"
+        }
+      ],
+      "business": "P2.2-T01 多物理域三阶段协议隔离、Stop 封口与完整整轮恢复后 Drain",
+      "preconditions": "四端点稀疏路由的双栈三阶段协议已发出 CHECK，随后收到缺少结束/复用证据的结果并触发 Stop",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::RecoverProtocolRound",
+      "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "验证未证明结束的结果隔离全部物理域并向 Owner 报告 Unknown、Stop 后保持未 Drained 并拒接新请求、残缺恢复被拒、完整整轮恢复释放全部物理域并使 CloseGate 返回 true",
+      "coverage_boundary": "受控 Host 隔离与排空闭环；真实 RIL/HDI 设备终止事件源归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 748,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::AcceptInitialRecoveryEvidence"
+        },
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::Complete"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::ReadPrimaryRadioObservation"
+        }
+      ],
+      "business": "P2.2-T01 无初始恢复证据、矛盾路由观测与伪造释放证据的严格拒绝",
+      "preconditions": "构造未完成初始检查的物理域、各类矛盾路由观测与不完整/伪造租约释放证据",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceBarrier::AcceptInitialRecoveryEvidence",
+      "production_source": "device/resource/resource_barrier.cpp",
+      "call_chain": "SimResourceBarrier::AcceptInitialRecoveryEvidence → SimResourceBarrier::Complete → SimResourceBarrier::AcceptRecoveryEvidence → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "验证缺少有效初始恢复证据拒绝开放、矛盾路由清空 simRouting_、不匹配路由/成员集拒绝发令、子集键/错 fence/未结束/未复用/已发令取消等伪造释放全部返回 false",
+      "coverage_boundary": "受控 Host 负控边界验证；真实 RIL/HDI 硬件终止凭据来源归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",

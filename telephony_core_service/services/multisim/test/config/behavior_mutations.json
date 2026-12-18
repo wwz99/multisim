@@ -239,6 +239,34 @@
       "guards": [
         "Stop admission"
       ]
+    },
+    {
+      "id": "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
+      "risk": "A concurrent dual-slot radio protocol switch reports success instead of being rejected while another switch is active.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/radio_protocol_controller.cpp",
+      "original": "    if (isCommunicating_) {\n        TELEPHONY_LOGE(\"protocol is communicating, can not set now\");\n        return false;\n    }\n",
+      "variant": "    if (isCommunicating_) {\n        TELEPHONY_LOGE(\"protocol is communicating, can not set now\");\n        return true;\n    }\n",
+      "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+      "expected_failure": "BEHAVIOR_MISMATCH row=contention-during-check/competing-rejected ",
+      "guards": [
+        "dual-slot radio protocol mutual exclusion"
+      ]
+    },
+    {
+      "id": "BV-RESOURCE-BARRIER-MUTEX-TARGET",
+      "risk": "SimResourceBarrier admits a competing command while the shared physical resource domain is still InFlight.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_barrier.cpp",
+      "original": "        return record != simRecordsByResource_.end() && record->second.simState_ == SimResourceState::Available;\n",
+      "variant": "        return record != simRecordsByResource_.end() && record->second.simState_ != SimResourceState::Checking;\n",
+      "case": "MigrationP22T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=contention-during-check/competing-rejected ",
+      "guards": [
+        "shared physical domain exclusive acquisition"
+      ]
     }
   ]
 }

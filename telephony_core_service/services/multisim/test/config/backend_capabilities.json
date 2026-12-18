@@ -397,6 +397,24 @@
       },
       "differential": "NOT_APPLICABLE",
       "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-RADIO-PROTOCOL-SHARED-MUTEX",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original dual-slot RadioProtocolController three-phase switch with concurrent contention during CHECK and COMPLETE."
+      },
+      "target": {
+        "test": "MigrationP22T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimResourceRadioRuntime and SimResourceBarrier sharing a verified dual-slot physical domain."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
