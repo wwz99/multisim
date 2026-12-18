@@ -130,7 +130,7 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 | 2026-12-13 实现核对 | P3.2-T01、P3.3-T01、P3.4-T02、P3.5-T01/T02 的 Host 实现已存在，只补产品证据或复核前置；P3.1-T01、P3.2-T02、P3.3-T02、P3.4-T01、P2.5-T01、P2.6-T01/T02 部分实现；ADN（P2.5-T02 → P2.6-T01 → P4.1）未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
 | 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
 
-上表是各批次的背景。现在能领取哪些任务、T3 是否开放，以[任务准入视图](SIM_Claimable_Tasks.md)为准。P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle，其中 P2.4-T01 的 CPHS 解码已开放 T3。共享 Session、装配、卡命令、测试源表与 Scenario 由[共享文件责任表](SIM_Claimable_Tasks.md#shared-files)中的维护角色评审，具体人员待项目负责人指定。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
+上表是各批次的背景。现在能领取哪些任务、T3 是否开放，以[任务准入视图](SIM_Claimable_Tasks.md)为准。P1.1-T01/T02 可继续账户入口取证，P2.4-T01 已完成 Host 实现与独立 T4 复审（`REUSE_HOST_SAMPLE_PRODUCT_OPEN`，原生产品编译/平台差异留 P7.3），P2.4-T02 可按现有排期独立补解码 Oracle。共享 Session、装配、卡命令、测试源表与 Scenario 由[共享文件责任表](SIM_Claimable_Tasks.md#shared-files)中的维护角色评审，具体人员待项目负责人指定。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
 
 <a id="ai-task-prompt"></a>
 

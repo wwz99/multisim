@@ -2283,7 +2283,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）已在提交 7f7fa52a3a37 完成 Host 实现、三项 Both 零差异与四项变异证据登记，待独立 T4 与 P7.3 原生编译验收；P2.4-T02（PLMN/TLV/ASN.1）尚无 Target 实现。",
+      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）已在提交 df536d9d1df9 完成 Host 实现、三项 Both 零差异与四项变异证据登记并通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN），仅余 P7.3 原生编译与平台差异验收；P2.4-T02（PLMN/TLV/ASN.1）尚无 Target 实现。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
