@@ -4470,7 +4470,8 @@
       "decisions": [
         "LD-20",
         "LD-23",
-        "LD-32"
+        "LD-32",
+        "LD-33"
       ]
     },
     "SIM-025": {
@@ -31914,7 +31915,7 @@
         ],
         "options": {
           "A": "A2 返回成功并通知；B 保留 Legacy 部分成功（Provider 与 Current 新值、Historical 缺失、返回原错误码、不通知）。即 Target 当前实现。",
-          "B": "完全复刻 Legacy：凡 simId 超出 Legacy Historical 行数一律返回越界错误且不通知，即使 Target 的 Historical 里有该账户。与 AGENTS.md 5.1、CD-04 冲突，选它须同时修改这两项规则。",
+          "B": "完全复刻 Legacy：凡 simId 超出 Legacy Historical 行数一律返回越界错误且不通知，即使 Target 的 Historical 里有该账户。与 AGENTS.md 5.1 和 CD-04 的稀疏身份原则冲突，选它须作为对这两项的兼容例外明确批准。",
           "C": "历史分支 CD-05 的原子化：失败时回滚 Provider 和 Current。与 Legacy 已定义的部分成功不一致，且 Provider 已确认写入后无法可靠回滚，不推荐。"
         },
         "target_status": "Target 当前行为即方案 A。裁决前该行为不能登记为兼容通过，相关证据行保持 DECISION_PENDING。"
@@ -32544,7 +32545,7 @@
             "symbol": "MultiSimController::SetActiveSimSatellite"
           }
         ],
-        "finding": "simId 超出 Historical 长度时返回 ARRAY_OUT_OF_BOUNDS，进行中标志保持 1。搜网据此判断是否开关 Radio。",
+        "finding": "simId 超出 Historical 长度时返回 ARRAY_OUT_OF_BOUNDS，进行中标志保持 1。搜网据此判断是否开关 Radio。同一分支的返回值和部分效果见 LD-32。",
         "question": "Target 是否在该返回上清除标志？",
         "recommendation": "清除标志，返回值按 LD-01 的结论处理。",
         "decider_role": "架构负责人与业务负责人",
@@ -32725,11 +32726,11 @@
             "symbol": "MultiSimController::IsValidData"
           }
         ],
-        "finding": "Legacy 只在 ICC_CARD_ABSENT，或 eSIM 槽为 ICC_CONTENT_UNKNOWN 时判为无卡；身份未加载、卡锁定都算有卡。Target 的 HasManagerSimCard、SetShowName 和默认角色入口的有卡检查（CardPresenceCheck）用 HasVerifiedCard，身份未验证时判为无卡。Target 已有物理卡事实 SimPhysicalCardStatus::Present()，但 ObservePhysicalCard 对卡锁状态不产生事实，所以锁卡时 Present() 没有来源；SimEndpointKind::EuiccCapable 已定义，生产中没有来源填写它。卡在位但身份未读时，Legacy SetShowName 通过有卡检查后使用未初始化的 simId，见 LD-33。",
+        "finding": "Legacy 只在 ICC_CARD_ABSENT，或 eSIM 槽为 ICC_CONTENT_UNKNOWN 时判为无卡；身份未加载、卡锁定都算有卡。Target 的 HasManagerSimCard、SetShowName 和默认角色入口的有卡检查（CardPresenceCheck）用 HasVerifiedCard，身份未验证时判为无卡。Target 已有物理卡事实 SimPhysicalCardStatus::Present()，但 ObservePhysicalCard 把 PIN、PUK 锁映射为 Locked 并记录物理卡事实，但个性化锁和其他未建模的原始值返回空（card/state/session_registry.cpp:143），这些状态下 Present() 没有来源；SimEndpointKind::EuiccCapable 已定义，生产中没有来源填写它。卡在位但身份未读时，Legacy SetShowName 通过有卡检查后使用未初始化的 simId，见 LD-33。",
         "question": "无。Legacy 行为已定义，默认保留。",
         "recommendation": "对应任务改用 Card 的物理卡事实；eSIM 的 CONTENT_UNKNOWN 需要 Device 提供槽类型事实。软件装配、身份验证和账户绑定都不得代替有卡判断。",
         "decider_role": "架构负责人",
-        "blocks": "不阻塞。各入口任务按 Legacy 修正 Target；装配文件 sim_module_factory.cpp 只能由 P6.1-T01 修改，需测试工程维护人和架构负责人评审；eSIM 槽类型事实和锁卡状态的物理卡事实按共享接口流程新增，锁卡原始值的映射依赖 LD-03。",
+        "blocks": "不阻塞。各入口任务按 Legacy 修正 Target。有卡判断应由 Card 提供窄接口，Assembly 只转发（AGENTS.md 第 3 节）。CardPresenceCheck 所在的 sim_module_factory.cpp 由装配与 SO 接口维护人维护、架构负责人评审，可修改的任务是 P6.1-T01、P6.1-T02、P6.2-T01，其他任务只追加一处接线；eSIM 槽类型事实和未建模锁卡状态的物理卡事实按共享接口流程新增，锁卡原始值的映射依赖 LD-03。",
         "resolution": null,
         "blocked_stages": []
       },
@@ -32759,7 +32760,7 @@
             "symbol": "MultiSimMonitor::ResetSimLoadAccount"
           }
         ],
-        "finding": "SimManager::InitSingleSimObject 先把 MultiSimMonitor 赋给 multiSimMonitor_，再调用 Init() 给 isSimAccountLoaded_ 分配空间。InitMultiSimObject 已为每个槽异步提交 RefreshSimState。任一槽的拔卡事件（实测为槽 2）若落在这两步之间，ResetSimLoadAccount 只按 simStateManager_ 长度检查槽号，随后写空数组越界。2026-12-17 在 39c6ce28 的 Both 运行中，LegacyAccountCompatibility.RemovalReplacementAndReload 以 SIGSEGV 退出；12 路并行重复 480 次复现 4 次，gdb 堆栈为 SimStateHandle::HandleSimAbsent(slotId=2) → SimManager::ResetSimLoadAccount → MultiSimMonitor::ResetSimLoadAccount。单独串行 200 次未复现。这同时是数据竞争：事件线程读取 isSimAccountLoaded_ 时，初始化线程可能正在分配它。Legacy 进程因此崩溃重启，对外表现为电话服务短暂不可用，已注册的回调和订阅丢失。",
+        "finding": "SimManager::InitSingleSimObject 先把 MultiSimMonitor 赋给 multiSimMonitor_，再调用 Init() 给 isSimAccountLoaded_ 分配空间。InitMultiSimObject 已为每个槽异步提交 RefreshSimState。任一槽的拔卡事件（实测为槽 2）若落在这两步之间，ResetSimLoadAccount 只按 simStateManager_ 长度检查槽号，随后写空数组越界。2026-12-17 在 39c6ce28 的 Both 运行中，LegacyAccountCompatibility.RemovalReplacementAndReload 以 SIGSEGV 退出；12 路并行重复 480 次复现 4 次，gdb 堆栈为 SimStateHandle::HandleSimAbsent(slotId=2) → SimManager::ResetSimLoadAccount → MultiSimMonitor::ResetSimLoadAccount。单独串行 200 次未复现。这同时是数据竞争：事件线程写入 isSimAccountLoaded_ 时，初始化线程可能正在分配它。Legacy 进程因此崩溃重启，对外表现为电话服务短暂不可用；已注册的回调和订阅随进程丢失是推断，未实测。",
         "question": "无。AGENTS.md 规定不复制 Legacy 未定义行为：Target 在账户加载状态就绪前收到的卡事件必须有确定结果。",
         "recommendation": "Legacy 生产代码不改，只登记。P6.1-T01 实现启动发布时，用确定性同步点覆盖“任一槽卡事件早于账户加载状态就绪”，Target 不得崩溃或丢失后续加载。Legacy 侧用例在高负载下可能偶发崩溃，复跑结果须如实记录，不得放宽断言或跳过用例。",
         "decider_role": "无需人工裁决（AGENTS.md 已规定）",
@@ -32801,8 +32802,8 @@
             "symbol": "MultiSimController::SetActiveSimSatellite"
           }
         ],
-        "finding": "号码写入先写 Provider 和 Current，再按 simId-1 写 Historical，越界时返回 ARRAY_OUT_OF_BOUNDS（:1815）。激活写入在 :983 越界时复位进行中标记后返回越界错误；:1028 和 :1095 已改 Current 的 isActive 后返回越界错误。与 LD-01 同源。",
-        "question": "simId 超出 Legacy Historical 行数时，号码写入和激活写入是否按 LD-01 的结论处理？激活写入已改 Current 的激活状态，是否需要单独规定？",
+        "finding": "号码写入：SetShowNumber 先写卡 MSISDN（:1779），再写 Provider（:1803）和 Current（:1813），最后按 simId-1 写 Historical，越界时返回 ARRAY_OUT_OF_BOUNDS（:1815），Manager 不通知。GetShowNumber 发现卡上号码与缓存不同时异步调用 SetShowNumberToDB（:1747），结果只写日志。激活写入：普通激活在 SetActiveSimToRil 成功（:1002）后进入 UpdataCacheSetActiveState，Modem 已切换、Current 的 isActive 已改（:980），Provider 尚未写，越界时复位进行中标志并返回越界错误（:983）；:1028 与 :983 条件相同，只有 Historical 在两处之间被并发缩小时才可达；卫星激活在写 Provider 之后越界（:1095），不清除进行中标志，即 LD-23。与 LD-01 同源。",
+        "question": "simId 超出 Legacy Historical 行数时，号码写入和激活写入是否按 LD-01 的结论处理？卡和 Modem 已经生效的副作用如何对外报告？卫星激活的进行中标志见 LD-23。",
         "recommendation": "号码写入随 LD-01 的结论；激活写入在 P3.1 实现前单独取证（含进行中标记和激活广播），再按同一原则裁决。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支",
@@ -32812,14 +32813,14 @@
           "T4"
         ],
         "evidence": [
-          "源码：SetShowNumberToDB 越界检查在 :1815，写 Provider（:1803）和 Current（:1813）之后。",
-          "源码：激活路径 :983、:1028、:1095 用 allLocalCacheInfo_[curSimId-1]，越界返回 ARRAY_OUT_OF_BOUNDS。",
+          "源码：SetShowNumber :1767-1782，SetShowNumberToDB :1785-1819；GetShowNumber 的异步回写 :1747-1751。",
+          "源码：激活路径 :975-990（UpdataCacheSetActiveState）、:991-1035（SetActiveCommonSim）、:1056-1100（SetActiveSimSatellite）。",
           "未实测：号码与激活的 Host 用例尚未编写；激活路径还涉及 Radio 和广播，需要 P3.1 的激活测试环境。"
         ],
         "options": {
           "A": "与 LD-01 相同：两视图都有时成功并按各入口的 Legacy 规则通知；Historical 真缺失时保留 Legacy 部分成功。",
           "B": "完全复刻 Legacy 的越界错误，与 AGENTS.md 5.1、CD-04 冲突。",
-          "C": "号码按 A，激活另行取证后决定。"
+          "C": "号码按 A，激活另行取证后决定；卫星激活的进行中标志按 LD-23。"
         },
         "target_status": "Target set_show_number_use_case.cpp:97 把 HistoricalMissing 映射为同一 Legacy 错误码；两视图都有时的号码结果与 LD-01 的 A2 相同。Target 激活写入尚未实现该分支。"
       },
@@ -32829,11 +32830,13 @@
         "tasks": [
           "P1.1-T01",
           "P1.1-T02",
-          "P3.1-T01"
+          "P3.1-T01",
+          "P3.1-T02"
         ],
         "facts": [
           "SIM-022",
-          "SIM-023"
+          "SIM-023",
+          "SIM-024"
         ],
         "legacy_anchors": [
           {
@@ -32852,24 +32855,26 @@
             "symbol": "MultiSimController::GetTargetSimId"
           }
         ],
-        "finding": "SortCache 在缓存非空时为每个槽补一个占位行，占位行的 simId 未初始化。卡在位但身份未读的槽，GetTargetSimId 返回成功和这个未定义的值；SetShowName、SetShowNumber 和激活入口随后用它写 Provider 和 Historical：值越界时返回越界错误，落在合法范围内时会改写别的账户。Legacy 没有已定义结果。",
-        "question": "Target 对“卡在位、Current 中没有该槽账户”的查询与写入返回什么？",
-        "recommendation": "采用 A：视同 Current 中没有该槽账户，各入口走 Legacy 已定义的 GetTargetSimId 失败分支（多为 TELEPHONY_ERR_ARGUMENT_INVALID，simId 输出 0），不写任何视图，不通知。",
+        "finding": "SortCache 在缓存非空时为每个槽补一个占位行，占位行的 simId 未初始化。卡在位但身份未读的槽，GetTargetSimId 返回成功和这个未定义的值。SetShowName、SetShowNumberToDB 和 SetActiveSimSatellite 随后用它写 Provider 和 Historical：值越界时返回越界错误，落在合法范围内时会改写别的账户。SetActiveSim 只拒绝 simId 不大于 0 的值，正值同样会被使用。GetShowName 只读占位行的名称，不使用 simId。Legacy 没有已定义结果。",
+        "question": "Target 对“卡在位、Current 中没有该槽账户”的各写入入口返回什么？",
+        "recommendation": "采用 A：视同 Current 缓存中没有该槽账户，各入口取 Legacy 在缓存为空时已定义的结果：SetShowName 返回 TELEPHONY_ERR_ARGUMENT_INVALID、不写任何视图、不通知；GetTargetSimId 返回 ARGUMENT_INVALID、simId 输出 0；SetActiveSim 和 SetActiveSimSatellite 返回 ARGUMENT_INVALID；SetShowNumber 先写卡 MSISDN，SetShowNumberToDB 以 0 返回，Manager 按成功通知，Provider 与缓存不写。",
         "decider_role": "架构负责人与业务负责人",
-        "blocks": "P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支",
+        "blocks": "P1.1-T01、P1.1-T02、P3.1-T01、P3.1-T02 中卡在位但身份未读的分支",
         "resolution": null,
         "blocked_stages": [
           "T3",
           "T4"
         ],
         "evidence": [
-          "源码：SimRdbInfo::simId 没有初始值（sim_rdb_info.h:30）；SortCache 的 emptyUnit 只设置 isActive、iccId 和 slotIndex。",
+          "源码：SimRdbInfo::simId 没有初始值（sim_rdb_info.h:30）；SortCache 的 emptyUnit 只设置 isActive、iccId 和 slotIndex（multi_sim_controller.cpp:795-823）。",
+          "缓存为空时的已定义分支：SetShowName 在 GetTargetSimId 失败时返回 ARGUMENT_INVALID（:1843-1846）；SetShowNumberToDB 第一项检查 `return false`（:1787-1789），即返回 0，而 SetShowNumber 已先写卡 MSISDN（:1779），SimManager 在返回 0 时通知（sim_manager.cpp:494-496）；SetActiveSim 在 GetTargetSimId 失败或 simId 不大于 0 时返回 ARGUMENT_INVALID（:1045）；SetActiveSimSatellite 在 GetTargetSimId 失败时返回 ARGUMENT_INVALID（:1064），没有 simId 不大于 0 的保护，占位行时会用未定义值写 Provider（:1083）。",
           "Host 观察：在一次运行中，身份未读时 SetShowName 返回越界错误、Provider 未写、通知 0 次。该结果取决于未初始化的值，不能作为兼容依据，相关用例已删除。",
+          "未核实：其他读取占位行 simId 的位置，例如 :1676、:1689 附近的广播。",
           "历史分支 CD-07 只记录了空缓存边界，漏掉了这一情形。"
         ],
         "options": {
-          "A": "视同没有账户：走 GetTargetSimId 失败分支的 Legacy 错误码，simId 输出 0。",
-          "B": "返回无卡（Target 当前做法）。与 LD-30“有卡判断沿用物理卡状态”冲突。",
+          "A": "各入口取 Legacy 缓存为空时的已定义结果（见建议，号码入口返回成功并通知，其余返回 ARGUMENT_INVALID）。",
+          "B": "统一返回无卡（Target 名称写入的现状）。与 LD-30“有卡判断沿用物理卡状态”冲突。",
           "C": "复刻某次观察到的越界错误。依赖未定义值，不推荐。"
         },
         "target_status": "Target 的名称写入在身份未验证时返回无卡（HasVerifiedCard）；其他入口未逐一核实。"
@@ -32901,7 +32906,7 @@
             "symbol": "SimNumberDecode::BCDConvertToString"
           }
         ],
-        "finding": "四类卡数据输入在 Legacy 中没有定义结果（见 codec_compatibility_scenario.h:21-26）：名称 0x80 且负载少于 2 字节时从空指针构造字符串；名称 0x80 或 0x82 解出 UTF-16 代理项时转换抛异常，-fno-exceptions 下进程终止；名称 0x82 在非零偏移且剩余不足 4 字节时读越界；号码 0x91 后只有一个 * 或 # 时解引用 end 迭代器。前三类在偏移 0 即可由卡数据触发。",
+        "finding": "四类卡数据输入在 Legacy 中没有定义结果（见 codec_compatibility_scenario.h:21-26）：名称 0x80 且负载少于 2 字节时从空指针构造字符串；名称 0x80 或 0x82 解出 UTF-16 代理项时转换抛异常，-fno-exceptions 下进程终止；名称 0x82 在非零偏移且剩余不足 4 字节时读越界；号码 0x91 后只有一个 * 或 # 时解引用 end 迭代器。第一、二类和号码类在偏移 0 即可由卡数据触发；第三类需要非零偏移，本部件的生产调用方都传 0。",
         "question": "Target 对这些输入返回什么？",
         "recommendation": "采用 A：按字段无法解码处理，名称返回空串，号码返回已解码字符且不补 +；记录日志，不崩溃，不读越界。",
         "decider_role": "架构负责人",
@@ -33203,7 +33208,7 @@
             "maps_to": [
               "LD-01"
             ],
-            "blocks": "由 LD-01 决定（对应方案 C 或 A2）"
+            "blocks": "由 LD-01 决定（对应方案 C）"
           }
         ],
         "recommendation": "废弃。由 LD-01 统一裁决，推荐方案见 LD-01。"
@@ -33391,7 +33396,7 @@
               "LD-01",
               "LD-32"
             ],
-            "blocks": "稀疏账户的返回值由 LD-01、LD-32 决定（方案 B）"
+            "blocks": "稀疏账户的返回值由 LD-01、LD-32 决定（A2 选方案 A 还是 B）"
           },
           {
             "category": "JOINT_DECISION",
@@ -33402,7 +33407,7 @@
             "maps_to": [
               "LD-01"
             ],
-            "blocks": "由 LD-01 决定（对应方案 C 或 A2）"
+            "blocks": "由 LD-01 决定（对应方案 C）"
           }
         ],
         "recommendation": "第一项已由 CD-04 和 AGENTS.md 5.1 覆盖；稀疏账户的返回值和部分效果由 LD-01、LD-32 裁决，不作一揽子规定。"
@@ -33449,7 +33454,7 @@
             ],
             "maps_to": [],
             "blocks": "不阻塞",
-            "basis": "AGENTS.md 默认保留 Legacy 已定义行为；CD-01、CD-02 为已批准例外"
+            "basis": "AGENTS.md 默认保留 Legacy 已定义行为；CD-01、CD-02 为已批准例外；LD-01、LD-32 的 A2 若按方案 A 批准，也将成为例外"
           }
         ],
         "recommendation": "即默认的保留 Legacy 规则，不需要裁决。例外：CD-01、CD-02 已批准改变个别入口的结果。"
@@ -33468,7 +33473,7 @@
             "maps_to": [
               "LD-01"
             ],
-            "blocks": "由 LD-01 决定（对应方案 C 或 A2）"
+            "blocks": "由 LD-01 决定（对应方案 C）"
           },
           {
             "category": "LEGACY_EVIDENCE_SUFFICES",
@@ -33502,7 +33507,7 @@
             ],
             "maps_to": [],
             "blocks": "不阻塞",
-            "basis": "AGENTS.md 默认保留 Legacy 已定义行为；CD-02 为已批准例外"
+            "basis": "AGENTS.md 默认保留 Legacy 已定义行为；CD-02 为已批准例外；LD-01、LD-32 的 A2 若按方案 A 批准，也将成为例外"
           },
           {
             "category": "JOINT_DECISION",
@@ -33750,12 +33755,12 @@
         },
         "MAINTAINER_REVIEW": {
           "label": "维护人确认",
-          "scope": "共享头文件、多任务共用接口、公共测试 Fixture、GN 依赖、公共基础设施、多个模块依赖的数据结构、门禁脚本与配置。",
+          "scope": "共享头文件、多任务共用接口、公共测试 Fixture、GN 依赖、公共基础设施、多个模块依赖的数据结构、门禁脚本与配置、门禁自测。",
           "condition": "提交说明写影响面，由 shared_file_ownership 或 protected_paths 登记的角色评审。"
         },
         "HUMAN_DECISION": {
           "label": "人工裁决",
-          "scope": "改变 Legacy 外部行为、新增兼容差异、改变状态所有权、持久化顺序、写入原子性、失败与通知语义、线程模型与生命周期契约、组件职责、生产写权，引入新架构机制，变更正式裁决。",
+          "scope": "改变 Legacy 外部行为、新增兼容差异、改变状态所有权、持久化顺序、写入原子性、失败与通知语义、线程模型与生命周期契约、组件职责、生产写权，引入新架构机制，变更正式裁决，扩大任务可改范围或改变验收标准。",
           "condition": "AI 只能取证和起草提案，由 decider_role 写入 resolution，批准记录进入可信基线后才生效。"
         }
       },

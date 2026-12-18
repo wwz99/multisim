@@ -63,14 +63,14 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 - SIM-022 精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。（本任务补齐）
 - SIM-021 失败读、成功空图像与 GET_ALL 裁剪的返回没有精确入口用例。（本任务补齐）
 - LD-29 发现账户时的默认标签由谁计算：P1.1-T01 的默认标签分支，等架构负责人裁决
-- LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
+- LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01、P3.1-T02 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
 
 **[P1.1-T02](SIM_Development_Guide.md#p11-t02) 单字段 Store CRUD**：先完成本卡 T2
 
 - SIM-055 零行更新、重复关闭游标和合法稀疏导入没有完整用例。（本任务补齐）
 - LD-01 写入成功后因 Historical 越界报错：P1.1-T02 的稀疏账户写后返回与通知分支，等架构负责人与业务负责人裁决
 - LD-32 号码与激活写入同样因 Historical 越界报错：P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支，等架构负责人与业务负责人裁决
-- LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
+- LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01、P3.1-T02 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
 
 **[P2.1-T01](SIM_Development_Guide.md#p21-t01) 卡状态、锁因与卡型查询**：组件已实现
 
@@ -135,7 +135,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.4-T01；本卡刻画 1 项；分支裁决 LD-34 | Card Records 维护人 |
 | [P2.7-T01](SIM_Development_Guide.md#p27-t01) | 逐消费者移除废弃接缝 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.4-T01、P1.4-T02、P2.3-T01、P2.3-T02、P2.6-T01、P2.6-T02、P2.6-T03、P2.6-T04、P5.1-T01、P5.1-T02、P5.2-T01、P5.2-T02；本卡刻画 1 项 | Card 运行时维护人 |
 | [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；分支裁决 LD-32、LD-33 | Device 资源维护人（只读） |
-| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；外部输入 1 项；分支裁决 LD-23、LD-32 | Device 资源维护人（只读） |
+| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；外部输入 1 项；分支裁决 LD-23、LD-32、LD-33 | Device 资源维护人（只读） |
 | [P3.2-T02](SIM_Development_Guide.md#p32-t02) | Core/eSIM 同偏好冲突 | Role Assignment | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T02、P1.2-T02；本卡刻画 1 项 | Role Assignment 维护人 |
 | [P3.3-T02](SIM_Development_Guide.md#p33-t02) | DSDS/M0/M2 与厂商换槽 | Role Assignment | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T02、P3.2-T01、P3.2-T02、P3.4-T01、P3.4-T02；本卡刻画 2 项 | Role Assignment 维护人（只读） |
 | [P3.4-T01](SIM_Development_Guide.md#p34-t01) | 原生成员和路由冻结 | Device | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 1 项 | Device 资源维护人（只读） |
@@ -226,8 +226,8 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | LD-27 | P2.1-T01 能否作为已满足的前置 | 组件交付是否足以满足后续卡的 T3 前置？ | 同意后把状态改为 REUSE_HOST_SAMPLE_PRODUCT_OPEN，依赖边不变。T4 记录已写明组件可复用，但没有授权改变整卡状态。 | 架构负责人 | 只影响后续卡的 T3 解锁，不阻塞任何可领取任务 |
 | LD-28 | Legacy 用例文件是否统一放开给业务任务 | 是否统一允许业务任务在这些文件中追加自己的 Legacy 用例？ | 统一允许，只追加本任务用例，不改已有断言和 Fixture。裁决后删去逐次征求同意的要求。 | 架构负责人 | 各任务 T2 中的 Legacy 用例。裁决前逐次取得维护角色同意即可继续 |
 | LD-29 | 发现账户时的默认标签由谁计算 | 标签策略放在 Account，产品参数和 eSIM 类型由 Device 或宿主端口提供，是否需要新增共享端口？ | 行为保持 Legacy。策略归 Account，参数由宿主端口提供，eSIM 类型取 Device 能力事实，不从槽号推断。新增端口按共享接口流程由架构负责人批准。 | 架构负责人 | P1.1-T01 的默认标签分支 |
-| LD-32 | 号码与激活写入同样因 Historical 越界报错 | simId 超出 Legacy Historical 行数时，号码写入和激活写入是否按 LD-01 的结论处理？激活写入已改 Current 的激活状态，是否需要单独规定？ | 号码写入随 LD-01 的结论；激活写入在 P3.1 实现前单独取证（含进行中标记和激活广播），再按同一原则裁决。 | 架构负责人与业务负责人 | P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支 |
-| LD-33 | Current 占位行的 simId 未初始化 | Target 对“卡在位、Current 中没有该槽账户”的查询与写入返回什么？ | 采用 A：视同 Current 中没有该槽账户，各入口走 Legacy 已定义的 GetTargetSimId 失败分支（多为 TELEPHONY_ERR_ARGUMENT_INVALID，simId 输出 0），不写任何视图，不通知。 | 架构负责人与业务负责人 | P1.1-T01、P1.1-T02、P3.1-T01 中卡在位但身份未读的分支 |
+| LD-32 | 号码与激活写入同样因 Historical 越界报错 | simId 超出 Legacy Historical 行数时，号码写入和激活写入是否按 LD-01 的结论处理？卡和 Modem 已经生效的副作用如何对外报告？卫星激活的进行中标志见 LD-23。 | 号码写入随 LD-01 的结论；激活写入在 P3.1 实现前单独取证（含进行中标记和激活广播），再按同一原则裁决。 | 架构负责人与业务负责人 | P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支 |
+| LD-33 | Current 占位行的 simId 未初始化 | Target 对“卡在位、Current 中没有该槽账户”的各写入入口返回什么？ | 采用 A：视同 Current 缓存中没有该槽账户，各入口取 Legacy 在缓存为空时已定义的结果：SetShowName 返回 TELEPHONY_ERR_ARGUMENT_INVALID、不写任何视图、不通知；GetTargetSimId 返回 ARGUMENT_INVALID、simId 输出 0；SetActiveSim 和 SetActiveSimSatellite 返回 ARGUMENT_INVALID；SetShowNumber 先写卡 MSISDN，SetShowNumberToDB 以 0 返回，Manager 按成功通知，Provider 与缓存不写。 | 架构负责人与业务负责人 | P1.1-T01、P1.1-T02、P3.1-T01、P3.1-T02 中卡在位但身份未读的分支 |
 | LD-34 | 卡内编码字段的 Legacy 未定义输入 | Target 对这些输入返回什么？ | 采用 A：按字段无法解码处理，名称返回空串，号码返回已解码字符且不补 +；记录日志，不崩溃，不读越界。 | 架构负责人 | P2.4-T01、P2.6-T04 中上述输入的解码分支 |
 
 <a id="shared-files"></a>
