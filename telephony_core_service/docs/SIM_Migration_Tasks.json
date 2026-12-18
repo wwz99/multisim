@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-17",
+  "date": "2026-12-18",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -31867,7 +31867,7 @@
     }
   },
   "decision_register": {
-    "updated": "2026-12-17",
+    "updated": "2026-12-18",
     "policy": "登记旧行为的缺陷和待裁决的取舍。登记不等于批准。建议只供裁决参考，结论由 decider_role 写入 resolution 后生效。",
     "handling_definitions": {
       "DECISION_REQUIRED": "未裁决前不实现 blocks 所列分支，同一任务的其他分支不受影响",
@@ -31933,13 +31933,16 @@
         "legacy_anchors": [],
         "finding": "Provider 回执的身份或列掩码互相矛盾，或者全部列都有证据但归属混合时，现有规则没有最终分支。",
         "question": "这类请求由谁调查、以什么状态收口？",
-        "recommendation": "保留原票和预留，在 Drain 报告中列出，不自动发布也不自动重写。",
+        "recommendation": "账户发现按原请求受控对账，区分缺证、冲突与确认部分写入，禁止猜测成败、盲重写或提前发布，保留预留至处置确认并报告未结请求。",
         "decider_role": "架构负责人",
         "blocks": "P1.1-T03 的矛盾证据处置分支",
         "resolution": null,
         "blocked_stages": [
           "T3",
           "T4"
+        ],
+        "evidence": [
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-02（第 5 节）"
         ]
       },
       "LD-03": {
@@ -32360,13 +32363,16 @@
         ],
         "finding": "不检查卡型就把当前文件转换为 IsimFile 再读取，非 ISIM 卡属于未定义行为。",
         "question": "非 ISIM 卡返回什么？",
-        "recommendation": "返回空串。AGENTS 禁止复制未定义行为，此处只需登记确定性修正。",
+        "recommendation": "GetSimIst 只返回本代有效 ISIM 应用已加载的真实 IST，其余缺失、不适用或失效情形返回空串。",
         "decider_role": "架构负责人",
         "blocks": "P2.5-T01 的 IST 视图",
         "resolution": null,
         "blocked_stages": [
           "T3",
           "T4"
+        ],
+        "evidence": [
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-17（第 6 节）"
         ]
       },
       "LD-18": {
@@ -32387,13 +32393,16 @@
         ],
         "finding": "关闭后没有清空句柄，重复关闭会再次 dlclose；关闭也没有与 ffrt 中的校验任务互斥。",
         "question": "无业务取舍，只需确认 Target 的加载与关闭归属。",
-        "recommendation": "Target 以单一所有者管理句柄，执行中的校验结束后再关闭。",
+        "recommendation": "电子卡校验库由单一所有者按需复用，约 25 秒仅作空闲检查，跨槽保护已接纳任务至真实结束，停止封口并幂等释放。",
         "decider_role": "架构负责人",
         "blocks": "P5.4-T01 的 CA 库生命周期",
         "resolution": null,
         "blocked_stages": [
           "T3",
           "T4"
+        ],
+        "evidence": [
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-18（第 7 节）"
         ]
       },
       "LD-19": {
@@ -32641,12 +32650,15 @@
         "legacy_anchors": [],
         "finding": "Card 组件实现和独立 T4 已通过，台账状态仍是 T1_T2_READY。P2.3、P2.5、P4.3 的 6 张直接后续卡因此等待，其中 P4.3 的两张只等它。剩余的公开查询、通知和产品证据已经分给 P6.3-T02、P6.4-T01、P2.1-T02 和 P7.3。",
         "question": "组件交付是否足以满足后续卡的 T3 前置？",
-        "recommendation": "同意后把状态改为 REUSE_HOST_SAMPLE_PRODUCT_OPEN，依赖边不变。T4 记录已写明组件可复用，但没有授权改变整卡状态。",
+        "recommendation": "仅将 P2.1-T01 已经独立复审的 Host 组件能力计作开发前置，保留全部依赖、个性化锁、公开兼容和产品责任。",
         "decider_role": "架构负责人",
         "blocks": "只影响后续卡的 T3 解锁，不阻塞任何可领取任务",
         "resolution": null,
         "reference": "services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission",
-        "blocked_stages": []
+        "blocked_stages": [],
+        "evidence": [
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-27（第 8 节）"
+        ]
       },
       "LD-28": {
         "title": "Legacy 用例文件是否统一放开给业务任务",
@@ -32656,11 +32668,14 @@
         "legacy_anchors": [],
         "finding": "63 张业务任务的 permitted_scope 只含各自的 Target 测试文件，T2 要补的 Legacy 用例却须写进测试工程的公共文件。AI 不能自行扩大许可范围。",
         "question": "是否统一允许业务任务在这些文件中追加自己的 Legacy 用例？",
-        "recommendation": "统一允许，只追加本任务用例，不改已有断言和 Fixture。裁决后删去逐次征求同意的要求。",
+        "recommendation": "已合法领取的业务任务可在登记的四个 Legacy 公共文件追加本任务独立 TEST/TEST_F，无须逐次事前许可，保留评审和验证。",
         "decider_role": "架构负责人",
         "blocks": "各任务 T2 中的 Legacy 用例。裁决前逐次取得维护角色同意即可继续",
         "resolution": null,
-        "blocked_stages": []
+        "blocked_stages": [],
+        "evidence": [
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-28（第 9 节）"
+        ]
       },
       "LD-29": {
         "title": "发现账户时的默认标签由谁计算",
@@ -32688,15 +32703,18 @@
             "symbol": "MultiSimHelper::GetPsimLabelIndex"
           }
         ],
-        "finding": "Legacy 依据系统参数 persist.ril.sim_switch、槽号、是否 eSIM 和 emptyiccid 前缀计算默认标签。Target 的 SimCardDiscoveryObservation 有标签字段，但卡运行时构造观察时没有填写，生产代码里没有调用方提供，所以 Target 建行时标签列为空。",
+        "finding": "Legacy 重插时可能省略标签列。卡运行时构造观察未填标签，Target 新建时计划可能不含标签位，已有行时可能把旧值放回写计划。省略列与写回旧值的并发效果不同。",
         "question": "标签策略放在 Account，产品参数和 eSIM 类型由 Device 或宿主端口提供，是否需要新增共享端口？",
-        "recommendation": "行为保持 Legacy。策略归 Account，参数由宿主端口提供，eSIM 类型取 Device 能力事实，不从槽号推断。新增端口按共享接口流程由架构负责人批准。",
+        "recommendation": "默认标签策略归 Account，按场景写指定值、写无效值或省略标签列，允许补齐事实输入，新增窄接口须另行评审。",
         "decider_role": "架构负责人",
         "blocks": "P1.1-T01 的默认标签分支",
         "resolution": null,
         "blocked_stages": [
           "T3",
           "T4"
+        ],
+        "evidence": [
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-29（第 10 节）"
         ]
       },
       "LD-30": {
@@ -32906,9 +32924,9 @@
             "symbol": "SimNumberDecode::BCDConvertToString"
           }
         ],
-        "finding": "四类卡数据输入在 Legacy 中没有定义结果（见 codec_compatibility_scenario.h:21-26）：名称 0x80 且负载少于 2 字节时从空指针构造字符串；名称 0x80 或 0x82 解出 UTF-16 代理项时转换抛异常，-fno-exceptions 下进程终止；名称 0x82 在非零偏移且剩余不足 4 字节时读越界；号码 0x91 后只有一个 * 或 # 时解引用 end 迭代器。第一、二类和号码类在偏移 0 即可由卡数据触发；第三类需要非零偏移，本部件的生产调用方都传 0。",
+        "finding": "四类卡数据输入在 Legacy 中没有定义结果（见 codec_compatibility_scenario.h:21-26）：名称 0x80 且负载少于 2 字节时从空指针构造字符串；名称 0x80 或 0x82 解出非法 UTF-16 代理序列时转换可能抛异常并终止进程，合法代理对不在此列；名称 0x82 在非零偏移且剩余不足 4 字节时读越界；号码 0x91 后只有一个 * 或 # 时解引用 end 迭代器。第一、二类和号码类在偏移 0 即可由卡数据触发；第三类需要非零偏移，本部件的生产调用方都传 0。",
         "question": "Target 对这些输入返回什么？",
-        "recommendation": "采用 A：按字段无法解码处理，名称返回空串，号码返回已解码字符且不补 +；记录日志，不崩溃，不读越界。",
+        "recommendation": "仅四类未定义输入采用方案 A，短 0x80、非法 UTF-16、非零偏移且剩余不足的 0x82 名称返回空串，0x91 后单个星号或井号原样保留。",
         "decider_role": "架构负责人",
         "blocks": "P2.4-T01、P2.6-T04 中上述输入的解码分支",
         "resolution": null,
@@ -32919,7 +32937,8 @@
         "evidence": [
           "源码：sim_utils.cpp:281-286、:300；sim_number_decode.cpp:226-228。",
           "这些输入已从双端兼容场景中排除（codec_compatibility_scenario.h:21-26），没有复制未定义行为。",
-          "Target 尚无编解码实现（card/records/codec/ 不存在）。"
+          "Target 尚无编解码实现（card/records/codec/ 不存在）。",
+          "第一批技术依据及验收场景（设计输入，生效看可信基线）：docs/SIM_Architecture_Decision_Record_Batch_01.md#ld-34（第 11 节）"
         ],
         "options": {
           "A": "字段无法解码：名称空串，号码不补 +。",

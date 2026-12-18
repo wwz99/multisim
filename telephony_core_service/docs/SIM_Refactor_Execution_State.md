@@ -72,7 +72,7 @@ Linux Primary 里程碑保持待完成，默认生产装配和写权仍归 Legac
 | 正常修改的门禁 | 现有文件保留登记的 GN 目标；新文件只能进入同目录（新目录取最近已登记目录）已有文件所在的 source_set；include、GN 依赖、单一目标归属、生成源表、ELF（含测试可执行文件不得再编译 Target 生产源码）、命名、流程目录和 Legacy 字节基准照常检查。合并冲突中的生成文件重新生成，不手工合并 |
 | 入口模板与共享代码 | 查询、同步写入、异步操作三类模板，以及需要定向评审的共享路径 [业务入口模板](SIM_Development_Guide.md#business-entry) · [部件约束](../AGENTS.md#team-development) |
 | 任务领取 | [任务准入视图](SIM_Claimable_Tasks.md)由任务 JSON 生成，写明每张任务 T1～T3 的状态、缺项和解锁条件；已实现与剩余范围见[实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
-| T1/T2 | 前置已满足的任务可以做 T1 和 T2。前置未满足的任务只做 T1 和 Legacy 刻画。`PRODUCT_GATED` 只准备允许的证据。Legacy 用例写在共享测试文件中，动手前取得维护角色同意 |
+| T1/T2 | 前置已满足的任务可以做 T1 和 T2。前置未满足的任务只做 T1 和 Legacy 刻画。`PRODUCT_GATED` 只准备允许的证据。Legacy 用例写在共享测试文件中，按[共享规则](SIM_Test_Engineering_Developer_Guide.md#batch-01)核查 LD-28，例外未启用时动手前取得维护角色同意 |
 | T3 | 可以领取不等于 T3 已开放。只有视图中 T3 为“可以开始”或“部分可以开始”的任务可以改 Target 生产代码。修改共享路径的 T3 由架构负责人临时兼任维护角色逐次评审。全面开放的最小条件：项目负责人为各维护角色指定人员，写入 `assignee` 和 `assignment_source`。[共享文件责任](SIM_Claimable_Tasks.md#shared-files) |
 | 跨 SO 调试 | [真实入口跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)；VS Code GUI 本轮未执行 |
 | Legacy 行为基准 | Oracle 参照为上游 `26ab42bff` 加登记的本地修复，不是纯上游：[同步记录](../services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json)（受保护）与[行为分类](../services/multisim/test/docs/Legacy_Behavior_Baseline.json) |

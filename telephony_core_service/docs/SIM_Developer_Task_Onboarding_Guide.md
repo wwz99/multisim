@@ -33,7 +33,7 @@
    python3 -B services/multisim/test/scripts/task_board.py --task P1.1-T01
    ```
 
-4. 把许可范围展开到本轮实际会改的文件，与同时进行的任务对照。改动落在[共享文件责任](SIM_Claimable_Tasks.md#shared-files)所列路径时，开工前先找维护角色，提交说明写明影响面，并请跨 Owner 评审角色评审。表中人员写“待指定”的，目前找架构负责人。只在 Owner 内部开发时无需维护角色批准。T2 要写 Legacy 用例时，用例文件也是共享文件，按[该节的规则](SIM_Claimable_Tasks.md#stages)先取得同意。许可范围不够时停下来找架构负责人，AI 不能自行扩大。
+4. T2 补旧端测试先核对 [LD-28 的领取与追加边界](SIM_Test_Engineering_Developer_Guide.md#batch-01)。仅在该项可信生效且共享登记开放后，符合条件的追加免逐次事前许可。其他共享修改按下述流程办理。把许可范围展开到本轮实际会改的文件，与同时进行的任务对照。改动落在[共享文件责任](SIM_Claimable_Tasks.md#shared-files)所列路径时，开工前先找维护角色，提交说明写明影响面，并请跨 Owner 评审角色评审。表中人员写“待指定”的，目前找架构负责人。只在 Owner 内部开发时无需维护角色批准。T2 要写 Legacy 用例时，用例文件也是共享文件，按[生成视图](SIM_Claimable_Tasks.md#stages)核对适用条件。许可范围不够时停下来找架构负责人，AI 不能自行扩大。
 5. 与团队确认没有人在做同一阶段，再通过团队已有的协作方式登记任务号、实际开发人员、领取阶段、拟改文件、共享文件对接人和证据位置。仓内的 `owner` 表示负责该业务的模块或团队，个人领取人按团队渠道登记。
 
 开工前逐项核对下面的条件。
@@ -122,7 +122,7 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 
 1. 查状态。示例中 `status` 是 `T1_T2_READY`，`depends_on` 是空数组，复用 M9 架构基础。T1 和 T2 可以开始。T3 是“先完成本卡 T2”，缺两项：精确 Legacy 入口的未激活分支和私有输出参数（SIM-022），以及失败读和成功空图像的返回（SIM-021）。所以本轮只补测试，不改生产代码。
 2. 查 Legacy。沿 `legacy_source` 查 `CoreServiceStub::OnGetSlotId`、`CoreServiceSim::GetSlotId`、`SimManager::GetSlotId`，再到 `MultiSimController` 的槽位、账户和历史查询。下列路径均相对于部件根。 [Core Stub](../services/core/src/core_service_stub.cpp) · [Core SIM](../services/core/src/core_service_sim.cpp) · [SIM Manager](../services/sim/src/sim_manager.cpp) · [Controller](../services/sim/src/multi_sim_controller.cpp)
-3. 查 Target 和范围。目标目录是 `services/multisim/account`。JSON 把实现阶段的候选改动限于 `account_registry.cpp`、`binding_index.cpp`、`topology_service.cpp`、`legacy_entry.h` 和提议的 Target 测试文件 `services/multisim/test/cases/target/migration/p1_1_t01_test.cpp`。示例阶段不动 Target 生产文件。P1.1-T02 也改 `account`，先与该任务的领取人约定文件。补 Legacy 用例要改的 `primary_initialization_test.cpp` 是共享文件，先取得维护角色同意。
+3. 查 Target 和范围。目标目录是 `services/multisim/account`。JSON 把实现阶段的候选改动限于 `account_registry.cpp`、`binding_index.cpp`、`topology_service.cpp`、`legacy_entry.h` 和提议的 Target 测试文件 `services/multisim/test/cases/target/migration/p1_1_t01_test.cpp`。示例阶段不动 Target 生产文件。P1.1-T02 也改 `account`，先与该任务的领取人约定文件。补 Legacy 用例要改的 `primary_initialization_test.cpp` 是共享文件，按[领取步骤](#claim)第 4 步核对，例外未启用时须先取得维护角色同意。
 4. 查已有用例。Legacy 有 `RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind`，Target 有 `AF2Reload.SparseAccountsRebindToTheObservedApplications`。它们能提供稀疏账户换槽证据，公开查询入口和边界仍需核对。Both/Oracle 需要另查已登记的同输入 Scenario。示例中 `existing_both` 为空。 [Legacy 用例源文件](../services/multisim/test/cases/internal/primary_initialization_test.cpp) · [Target 用例源文件](../services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp)
 5. 登记本轮领取范围。复制完整统一提示词，替换成 `P1.1-T01` 后提交。核对 AI 读到示例对应的账户查询任务，并报告从已取证的 T1 缺口和允许的 Host T2 接续。 [统一 AI 开发提示词](SIM_Migration_Overview.md#ai-task-prompt)
 6. 看 AI 如何取证。先核对活动槽、历史无绑定、稀疏账户标识、错误和 out 参数，按 `commands.setup`、`commands.list` 和适用的精确 `run` 查用例、复跑相应后端。并行执行者分别指定自己的 `--out` 与 `--output`。提议的 `MigrationP11T01.PreservesCharacterizedBehavior` 等实现并注册后才运行。

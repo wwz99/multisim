@@ -1006,3 +1006,19 @@ IDE转到定义只会落到已有定义。业务方法未定义是当前状态�
 全部B+输入文件的逐文件映射见[source_migration.json](../../../services/multisim/test/cases/architecture/source_migration.json)的layout_revision（输入5404aefe，88项，含old/target、SHA256、动作、logical_owner及依赖/测试影响、remaining_work）。本分支G2a两个新增文件由同一清单的additions记录，含历史源码路径/提交/摘要和readonly_query逻辑target；两历史集合合计90文件；后加设计副本按documentation_additions精确摘要追溯。目录迁移时的91项输入/目标、风险与Owner见directory_migration_20261112.json及本批迁移映射；历史输入摘要与layout_history不改写。§3.1列出全部实际业务文件。
 
 原73文件的destinations继续指向当前落点，并保留原摘要和拆分来源；layout_history保存上一轮layout_revision，当前记录不可用前轮PASS代替。每个C++输入除预处理指令外的token顺序必须与本轮输入一致；include另由边界检查与GN验证。未实现的方法不补成功桩。
+
+<a id="batch-01"></a>
+
+## 第一批设计输入如何落实到实现
+
+根据[主设计边界](SIM_Target_Architecture_Design_v1.2.md#batch-01)，各行须在对应裁决可信生效后实施。先沿现有对象图核对输入和写权，新增共享签名另行评审。
+
+| 入口与责任 | 实现约束 | 完成条件 |
+| --- | --- | --- |
+| Account 发现计划 [LD-29](../../SIM_Architecture_Decision_Record_Batch_01.md#ld-29) | 由设备拓扑、端口能力、卡身份和宿主配置形成带来源的输入。分开计算查询投影和持久化意图。写指定值、写 INVALID_VALUE 均须置 DiscoveryLabel，不更新则清除此位并省略该列。 | Columns、实际写入桶和分列证据相符。重插不写列时保留并发新值。 |
+| Account 对账 [LD-02](../../SIM_Architecture_Decision_Record_Batch_01.md#ld-02) | 按原请求关联代次、身份、列掩码与真实完成证据。缺证补证，矛盾隔离调查，确认部分写入转业务处置。设计诊断、调查入口及退出条件，禁止自动重写、推断失败、提前发布或长期挂起代替恢复。 | Store 可证明效果，Account 复核绑定资格，Role Assignment 确认预留处置。Drain 枚举未结原票，无关账户可前进。 |
+| Card 文件 [LD-17](../../SIM_Architecture_Decision_Record_Batch_01.md#ld-17) | 按当前应用及代次接纳 IST 回包，读取时核对身份和有效数据，撤销后不可见。 | 不支持、不可用或无有效数据返回空串，保持现有签名。 |
+| Card 记录 [LD-34](../../SIM_Architecture_Decision_Record_Batch_01.md#ld-34) | 先校验偏移、剩余长度、代理对和迭代器。仅四类输入采用字段级处置。消费者区分失败与有效空值，保留无关字段。 | 单次失败不覆盖旧值，安全负控与既有双端回归分开。 |
+| 校验请求 [LD-18](../../SIM_Architecture_Decision_Record_Batch_01.md#ld-18) | 接纳时保护排队任务，复用 Runtime 在途管理。Infrastructure 同步首装、复用、使用结束与空闲回收，跨槽复核计时事件。投递、加载、解析或校验失败均结清原责任。 | Card 按本代接纳。SimModule 停止后拒新，全部真实效果结束后幂等关闭并清空句柄、符号。 |
+
+组件可复用的证据和公共文件追加边界见[开发与测试指导](../../SIM_Test_Engineering_Developer_Guide.md#batch-01)。

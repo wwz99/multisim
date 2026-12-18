@@ -90,7 +90,7 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 | --- | ---: | --- |
 | [P2.6-T01 卡资料加载](SIM_Development_Guide.md#p26-t01) | 7 | 提供可按卡和轮次区分的加载结果，供电话簿、卡内短信、运营商配置等消费。 |
 | [P5.1-T02 通道关闭](SIM_Development_Guide.md#p51-t02) | 7 | 提供命令分片、关闭和真实结束的证据，供 eSIM 配置、下载和运营商授权规则读取使用。 |
-| [P2.1-T01 卡状态](SIM_Development_Guide.md#p21-t01)、[P2.1-T02 可信拔卡](SIM_Development_Guide.md#p21-t02) | 各 6 | 卡安全、文件访问、账户发现和通道的前置。P2.1-T01 的组件交付能否视为满足前置，见待裁决事项 LD-27。 |
+| [P2.1-T01 卡状态](SIM_Development_Guide.md#p21-t01)、[P2.1-T02 可信拔卡](SIM_Development_Guide.md#p21-t02) | 各 6 | 卡安全、文件访问、账户发现和通道的前置。P2.1-T01 的组件交付能否视为满足前置，按 LD-27 可信生效状态和生成视图核对。 |
 | [P2.2-T01 设备资源](SIM_Development_Guide.md#p22-t01)、[P2.2-T02 资源复用](SIM_Development_Guide.md#p22-t02) | 各 6 | 提供物理域、路由和真实结束的凭据。 |
 | [P2.4-T02 结构化解析](SIM_Development_Guide.md#p24-t02)、[P5.1-T01 开通道](SIM_Development_Guide.md#p51-t01) | 各 6 | 分别供运营商规则和 eSIM 下载解析、eSIM 配置与下载使用。 |
 
@@ -152,6 +152,9 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    claim_notes。逐项读取 depends_on 中前置任务的阶段、契约和证据。
    parallel_candidates 和 successors 用于分工。同时核对顶层
    shared_file_ownership（paths、maintainer_role、reviewer_role）、其他人的未提交改动和适用 product_gate。
+   第一批技术依据见 telephony_core_service/docs/SIM_Architecture_Decision_Record_Batch_01.md。
+   T2 另查 LD-28。只有该项可信生效且共享规则已启用，合法领取者才可免逐次许可追加自己的独立用例。
+   未启用时按原共享登记先取得同意。任务号不能证明身份。既有用例、Fixture、Oracle、门禁均不得借此修改。
    开工前先报告任务号、选择的阶段、前置证据或缺口、拟改文件和共享维护角色。继续最早尚未闭合且当前允许的阶段：
    T1 定向只读取证，T2 刻画行为和建回归，T3 只在准入结论为“可以开始”或“部分可以开始”时
    实现已开放的范围，T4 交独立审查人。其他情况不改 Target 生产代码，记录其余阻塞。
@@ -179,6 +182,7 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    要声明与 Legacy 一致时，按 telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md
    第 5.8 节执行：先读本任务的 compatibility_testing，按任务类型选择纯函数差分或有状态场景，
    用真实 Legacy 入口固定旧行为，再写 Target。输入和期望值放在共享 Scenario，期望值取 Legacy 实际输出，
+   禁止用 Legacy 危险路径建立 Oracle。LD-34 四类异常只做 Target 安全测试，合法代理对和已定义输入保留回归。
    禁止自写算法充当 Legacy。除返回值外，还要观测对外查询、存储、通知和失败后的状态。
 6. 由 existing_tests、commands 和近期证据定位精确用例、后端和目标。按当前 CLI 帮助
    核对参数，再 list 和 run，分别记录查询与执行结果。调试时从当前源码定位真实生产断点。仅在实现

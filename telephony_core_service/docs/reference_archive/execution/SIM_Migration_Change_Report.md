@@ -1,5 +1,7 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-18，归档[第一批裁决依据](../../SIM_Architecture_Decision_Record_Batch_01.md#index)，补充任务取证、设计边界和验收场景。仅凭设计稿不能改变准入、依赖、共享权限或产品验收。
+
 2026-12-17，架构裁决收口与 AI 决策权限治理。未改 Legacy 和 Target 生产代码，未改 Oracle、批准清单和已有断言，任务状态、依赖和许可范围不变。
 
 - `decision_register` 新增以下内容：

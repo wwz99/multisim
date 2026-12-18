@@ -50,6 +50,8 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 
 批准写在 `resolution` 中，字段为 `outcome`、`decision`、`tasks`、`behavior_scope`、`supersedes` 和 `approval`。`approval` 需要 `record`（仓内存在、且原文写到该编号的批准文件）、`approved_on`（YYYY-MM-DD）、`baseline`（提交号）和 `approver_role`。`approver_role` 不能是 AI、模型、机器人或自动化账号。登记事项的 `tasks` 属于批准内容：批准后再给事项加任务，批准即失效，要重新评审。
 
+[第一批技术依据](SIM_Architecture_Decision_Record_Batch_01.md#index)按编号定位。仅负责人可在[确认区](SIM_Architecture_Decision_Record_Batch_01.md#confirmation)具名注明实际批准范围、日期、所审提交与评审依据，并亲自写入七项各自的 resolution。LD-28 的 tasks 保持空数组，范围限既有业务任务的 T2 及指定登记，不能写 ALL。不得将设计稿、建议或空确认区当成审批。先评审登记差异，再核对合入后的可信记录，最后评审配套准入与权限修改。原始 handling 只统计分类，有效未决数须排除可信生效的批准，候选自报的结论不解锁任务。
+
 **可信基线。** 新增或修改的批准只有在可信基线中已经存在时才生效。可信基线是当前提交与 `origin/main` 的合并基点；CI 可以用环境变量 `SIM_GOVERNANCE_TRUSTED_BASE` 指定。`--base` 只能重复这个提交，不能指定候选提交自己，也不能选更旧的 main；`origin/main` 不可用且没有该环境变量时，检查返回 2（AUTH-07）。可信基线中已批准事项的批准原文被修改，按 AUTH-01 交人审。待审提交自己写入的 `APPROVED`、批准人或批准文件只是提案：`--check-changes` 返回 2，`admit` 把它列为“批准记录不在可信基线中，尚未生效”。关闭一个待裁决事项（写入 `REJECTED`、`WITHDRAWN` 等）同样需要评审，`admit` 在它进入可信基线前继续按待裁决处理。
 
 **检查器自身。** `--check-changes` 运行可信基线中的检查器，候选提交对检查器、门禁或治理规则的修改不会影响本次结论，只会被报为 AUTH-05、AUTH-06。可信基线里还没有检查器时，才用候选版本检查，并报 AUTH-06 说明这一点。

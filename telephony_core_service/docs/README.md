@@ -7,7 +7,7 @@
 | 开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md) · [现在可以领取哪些任务](SIM_Claimable_Tasks.md#group-ready) | 按业务选任务，确认可开展阶段，使用统一提示词并检查交付。 |
 | 测试开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md) | 确认测试范围，补用例、执行、调试并收集证据。 |
 
-哪些裁决可以作为依据、AI 能自己决定什么、什么必须交给人，见[裁决与 AI 决策权限指南](SIM_Architecture_Decision_and_AI_Authority_Guide.md)。
+[第一批七项裁决依据](SIM_Architecture_Decision_Record_Batch_01.md#index)按业务问题查源码、方案和验收边界。哪些裁决可以作为依据、AI 能自己决定什么、什么必须交给人，见[裁决与 AI 决策权限指南](SIM_Architecture_Decision_and_AI_Authority_Guide.md)。
 
 当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。旧行为的源码证据、待裁决事项和共享文件责任也在其中，[任务准入视图](SIM_Claimable_Tasks.md)由它生成。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
 

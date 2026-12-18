@@ -8,6 +8,7 @@
 
 | 查找内容 | 入口 |
 | --- | --- |
+| 第一批设计取舍与测试边界 | [七项裁决依据](../SIM_Architecture_Decision_Record_Batch_01.md#index)，生效状态查任务台账与可信主线 |
 | 目标架构与批准范围 | [目标架构主设计](architecture/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions) |
 | Linux 双配置替换与交接门禁 | [生产宿主集成设计](architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) |
 | 五组目录、源码与 GN 装配 | [目录设计](architecture/SIM重构代码目录结构设计方案.md) · [源码详细设计](architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md) |
