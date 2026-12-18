@@ -39,7 +39,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 <a id="group-ready"></a>
 
-## 可以领取，没有未满足的前置（10）
+## 可以领取，没有未满足的前置（9）
 
 可以领取 T1 和 T2。能否修改 Target 生产代码看 T3 一列，具体缺项见表后清单。
 
@@ -51,7 +51,6 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项；分支裁决 LD-04 | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P2.2-T01](SIM_Development_Guide.md#p22-t01) | 硬件资源键与组申请 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人 |
 | [P2.2-T02](SIM_Development_Guide.md#p22-t02) | 结束、隔离及资源复用 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人 |
-| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
 | [P2.4-T02](SIM_Development_Guide.md#p24-t02) | PLMN/TLV/ASN.1 纯解析 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P6.4-T01](SIM_Development_Guide.md#p64-t01) | 通知与回调死亡 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | 架构与业务负责人、公共框架维护人 |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 公共框架维护人 |
@@ -89,10 +88,6 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 - SIM-029 未登记租约的设备回包如何收口（D2D-07）没有用例。（本任务补齐）
 
-**[P2.4-T01](SIM_Development_Guide.md#p24-t01) GSM/CPHS/号码纯解码**：可以开始
-
-- CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。
-
 **[P2.4-T02](SIM_Development_Guide.md#p24-t02) PLMN/TLV/ASN.1 纯解析**：先完成本卡 T2
 
 - SIM-014 ASN.1 坏节点和部分可读数据没有 Legacy 用例。（本任务补齐）
@@ -126,7 +121,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P2.6-T01](SIM_Development_Guide.md#p26-t01) | READY、锁定加载和 Refresh | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T02](SIM_Development_Guide.md#p26-t02) | RIL IMSI 重取与记录输出 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T03](SIM_Development_Guide.md#p26-t03) | 卡侧语音邮箱、计数和呼转 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.5-T02；本卡刻画 2 项；分支裁决 LD-08、LD-09 | Card Records 维护人 |
-| [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.4-T01；本卡刻画 1 项 | Card Records 维护人 |
+| [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 1 项 | Card Records 维护人 |
 | [P2.7-T01](SIM_Development_Guide.md#p27-t01) | 逐消费者移除废弃接缝 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.4-T01、P1.4-T02、P2.3-T01、P2.3-T02、P2.6-T01、P2.6-T02、P2.6-T03、P2.6-T04、P5.1-T01、P5.1-T02、P5.2-T01、P5.2-T02；本卡刻画 1 项 | Card 运行时维护人 |
 | [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项 | Device 资源维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；外部输入 1 项；分支裁决 LD-23 | Device 资源维护人（只读） |
@@ -158,7 +153,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 <a id="group-host"></a>
 
-## Host 已实现，等待验收（8）
+## Host 已实现，等待验收（9）
 
 不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、独立审查和产品证据。
 
@@ -166,6 +161,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P1.3-T01](SIM_Development_Guide.md#p13-t01) | 在位、历史标签和 eSIM 资料 | Account | Host 已实现 | Host 已实现 | Host 部分实现 | 占位行、未挂槽 eSIM 资料、产品标签键和角色列保真还没有 Target 实现，等 P1.1-T02 的写入边界和 P5.2 的 Profile 资料；前置 P1.1-T02 收口后复核本任务用例 | 架构与业务负责人（只读） |
 | [P1.3-T02](SIM_Development_Guide.md#p13-t02) | IMS 偏好接口回归 | Account | Host 已实现 | Host 已实现 | Host 已实现 | 前置 P1.1-T02 收口后复核本任务用例 | 架构与业务负责人（只读） |
+| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | Host 已实现 | Host 已实现 | Host 已实现 | — | — |
 | [P3.2-T01](SIM_Development_Guide.md#p32-t01) | 逐键写域与初始化角色字段 | Role Assignment | Host 已实现 | Host 已实现 | Host 已实现 | 前置 P1.1-T02、P1.2-T02 收口后复核本任务用例 | Role Assignment 维护人 |
 | [P3.3-T01](SIM_Development_Guide.md#p33-t01) | B/C1 阶段成功与恢复 | Role Assignment | Host 已实现 | Host 已实现 | Host 已实现 | 前置 P2.2-T02、P3.2-T01、P3.2-T02、P3.4-T01、P3.4-T02 收口后复核本任务用例 | 装配与 SO 接口维护人（只读）、Device 资源维护人（只读）、Role Assignment 维护人（只读）、架构与业务负责人（只读） |
 | [P3.4-T02](SIM_Development_Guide.md#p34-t02) | Radio 交接与真设备结束 | Device | Host 已实现 | Host 已实现 | Host 已实现 | 前置 P2.2-T01、P3.4-T01 收口后复核本任务用例 | Device 资源维护人（只读）、Role Assignment 维护人（只读） |
@@ -258,9 +254,9 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | 分组 | 任务数 |
 | --- | ---: |
-| 可以领取，没有未满足的前置 | 10 |
+| 可以领取，没有未满足的前置 | 9 |
 | 前置未满足 | 41 |
-| Host 已实现，等待验收 | 8 |
+| Host 已实现，等待验收 | 9 |
 | 受产品门禁约束 | 8 |
 | 整卡已验收 | 0 |
 
@@ -268,10 +264,9 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 可以开始 | 1 |
 | 先完成本卡 T2 | 8 |
 | 不能开始 | 41 |
-| Host 已实现 | 7 |
+| Host 已实现 | 8 |
 | Host 部分实现 | 1 |
 | 组件已实现 | 1 |
 | 仅限产品验证 | 8 |
@@ -282,8 +277,8 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | --- | ---: | --- |
 | T1 | 20 | `SOURCE_AUDIT_STARTED` 14、`BASELINE_CAPTURED_WITH_GAPS` 6 |
 | T2 | 20 | `HOST_EVIDENCE_CAPTURED` 8、`HOST_EXECUTED_WITH_OPEN_GAPS` 6、`NOT_RUN` 3、`READY_FOR_HOST_CHARACTERIZATION` 2、`READY_FOR_DETERMINISTIC_HOST_BRANCHES` 1 |
-| T3 | 27 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`NOT_STARTED` 3、`AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION` 1、`AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE` 1、`AWAIT_T2_AND_CONTRACT_EVIDENCE` 1、`AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE` 1、`CARD_OWNER_FIX_VERIFIED` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_IMPLEMENTED_PENDING_T4` 1、`HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
-| T4 | 12 | `NOT_RUN` 11、`CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN` 1 |
+| T3 | 27 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`NOT_STARTED` 3、`AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION` 1、`AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE` 1、`AWAIT_T2_AND_CONTRACT_EVIDENCE` 1、`AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE` 1、`CARD_OWNER_FIX_VERIFIED` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_IMPLEMENTED_AND_VERIFIED` 1、`HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
+| T4 | 12 | `NOT_RUN` 10、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 
@@ -320,7 +315,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | 领域 | 任务数 | 可以领取 | 前置未满足 | Host 已实现 | 产品门禁 | 已验收 | 有阶段记录 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 2 | 5 | 2 | 0 | 0 | 9 |
-| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 4 | 9 | 0 | 0 | 0 | 10 |
+| [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 3 | 9 | 1 | 0 | 0 | 10 |
 | [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 2 | 1 | 1 | 0 | 0 | 4 |
 | [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 0 | 4 | 2 | 0 | 0 | 5 |
 | [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 0 | 0 | 2 |
