@@ -147,7 +147,9 @@
           "follow_up": "P6.1-T01、P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [
+        "LD-31"
+      ]
     },
     "SIM-002": {
       "label": "停止、反注册、任务排空与销毁",
@@ -1062,7 +1064,8 @@
       "decisions": [
         "LD-03",
         "LD-04",
-        "LD-27"
+        "LD-27",
+        "LD-30"
       ]
     },
     "SIM-007": {
@@ -4172,6 +4175,36 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.NameWriteNotifiesOnlyWholeSuccess",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 583
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "LegacyAccountCompatibility.NameWriteBeyondHistoricalRowsDoesNotNotify",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 597
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "LegacyAccountCompatibility.NameWriteWithoutCurrentAccount",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 608
+            }
+          ],
+          "status": "SOURCE_PRESENT"
         }
       ],
       "existing_scenario": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
@@ -8547,7 +8580,8 @@
       ],
       "decisions": [
         "LD-01",
-        "LD-02"
+        "LD-02",
+        "LD-29"
       ]
     },
     "SIM-056": {
@@ -10384,7 +10418,10 @@
         "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
         "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
         "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
-        "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry"
+        "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+        "LegacyAccountCompatibility.NameWriteNotifiesOnlyWholeSuccess",
+        "LegacyAccountCompatibility.NameWriteBeyondHistoricalRowsDoesNotNotify",
+        "LegacyAccountCompatibility.NameWriteWithoutCurrentAccount"
       ],
       "existing_both": [
         "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
@@ -14401,7 +14438,10 @@
         }
       },
       "admission": {
-        "t3_done_scope": "Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。"
+        "t3_done_scope": "Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。",
+        "decision_exclusions": {
+          "LD-03": "T3/T4 记录只覆盖 PIN、PUK 和就绪等已定义状态。个性化锁 4～11 未实现：Target 当前不接纳该观察，LD-03 裁决后按结论实现并补测试。"
+        }
       }
     },
     "P2.1-T02": {
@@ -31858,10 +31898,29 @@
         ],
         "finding": "Provider 已写、Current 已改之后，simId 超出 Historical 长度时仍返回 ARRAY_OUT_OF_BOUNDS，Manager 不通知。",
         "question": "Target 是保留“已写入但报错且不通知”，还是按 CD-04 的稀疏身份原则返回成功并通知？",
-        "recommendation": "身份在两个视图都存在时返回成功并通知，按新批准差异登记；Historical 缺该身份时保留旧错误。",
+        "recommendation": "采用 A。禁止用 simId-1 作下标，按账户身份更新；不创建缺失的 Historical 账户；结果未知沿用待对账；版本冲突保留异常记录并由下一次 Reload 收敛。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P1.1-T02 的稀疏账户写后返回与通知分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ],
+        "evidence": [
+          "Legacy multi_sim_controller.cpp:1836 先写 Provider，再写 Current，最后用 allLocalCacheInfo_[simId-1] 写 Historical；越界时返回 TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS，SimManager::SetShowName 只在成功时通知（sim_manager.cpp:501）。",
+          "Legacy SortAllCache（multi_sim_controller.cpp:826）按行数开数组、按 simId-1 放置，simId 大于行数的账户不进 Historical。这正是 CD-04 已批准纠正的丢行，所以“稀疏但两边都有”在 Legacy 中表现为越界错误。",
+          "Historical 缓存过期而 simId 不大于行数时，Legacy 写入空占位行并返回成功（源码推导，未实测）。",
+          "Host 实测（真实 Legacy 对象图）：连续 simId 写入返回成功并通知 1 次，重复写同名同样通知 1 次；Provider 拒绝返回 write-failed，不通知；simId 101、102 时返回越界错误，Provider 与 Current 为新值，Historical 不可见，通知 0 次；卡在位但身份未读时同样返回越界错误，三处都没有新值，通知 0 次。各情况邻槽账户不变。用例：LegacyAccountCompatibility.NameWrite*、ConfirmedNameWriteWithoutHistoricalEntry。",
+          "Target topology_metadata.cpp:282 AcceptMetadata：Historical 有该账户时返回 Success 并通知；没有时 Current 接纳新值、返回 HistoricalMissing（映射为同一 Legacy 错误码），不通知。版本冲突返回 Conflict，结果未知时登记待对账。",
+          "Target 在 CD-04 下保留稀疏账户的 Historical，所以“稀疏且两边都有”在 Target 当前返回成功并通知。该行为先于本裁决存在，裁决前不得作为兼容依据。",
+          "未实测：Historical 缓存过期且 simId 不大于行数（源码推导为写入空占位行并返回成功）；写入期间换卡；Provider 结果未知（Legacy 是同步调用，没有对应分支）。"
+        ],
+        "options": {
+          "A": "稀疏且两边都有：返回成功并通知；Historical 真缺失：保留 Legacy 部分成功（Provider 与 Current 新值、Historical 缺失、返回原错误码、不通知）。即 Target 当前实现。",
+          "B": "完全复刻 Legacy：凡 simId 超出 Legacy Historical 行数一律返回越界错误且不通知，即使 Target 的 Historical 里有该账户。",
+          "C": "历史分支 CD-05 的原子化：失败时回滚 Provider 和 Current。与 Legacy 已定义的部分成功不一致，且 Provider 已确认写入后无法可靠回滚，不推荐。"
+        },
+        "target_status": "Target 当前行为即方案 A。裁决前该行为不能登记为兼容通过，相关证据行保持 DECISION_PENDING。"
       },
       "LD-02": {
         "title": "发现写入的证据互相矛盾",
@@ -31879,7 +31938,11 @@
         "recommendation": "保留原票和预留，在 Drain 报告中列出，不自动发布也不自动重写。",
         "decider_role": "架构负责人",
         "blocks": "P1.1-T03 的矛盾证据处置分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-03": {
         "title": "个性化锁原始值超出日志映射",
@@ -31904,7 +31967,12 @@
         "recommendation": "先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "个性化锁 4 到 11 的接纳与锁因分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ],
+        "target_status": "Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空，即不接纳该观察。这是未裁决分支上的现状，不是已批准行为。"
       },
       "LD-04": {
         "title": "映射合成缺卡之后旧回包再变就绪",
@@ -31928,7 +31996,11 @@
         "recommendation": "不复现。Target 以会话代次拒绝旧回包，按批准差异登记，并说明通知次数变化。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P2.1-T02 的映射后晚回分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-05": {
         "title": "空槽 Data 不发订阅广播的外部影响（CD-ROLE-02）",
@@ -31946,7 +32018,10 @@
         "decider_role": "架构负责人与业务负责人",
         "blocks": "产品接入与写权切换，不影响 Host 开发",
         "resolution": null,
-        "reference": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md"
+        "reference": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+        "blocked_stages": [
+          "PRODUCT"
+        ]
       },
       "LD-06": {
         "title": "IsSimActive 对不支持的槽返回真",
@@ -31969,7 +32044,11 @@
         "recommendation": "保持外部返回不变直到确认调用方，修正须作为公开行为变更评审。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P6.3-T02 的 IsSimActive 非法槽分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-07": {
         "title": "eSIM Feature 关闭时 IsSupported 返回真",
@@ -31993,7 +32072,11 @@
         "recommendation": "改为 false，并核对 multi_sim_helper 中的调用条件。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "Feature 关闭配置下的 IsSupported 返回",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-08": {
         "title": "留言计数和呼转标志写卡内容未更新",
@@ -32022,7 +32105,11 @@
         "recommendation": "写入更新后的内容，按批准差异登记，并由业务确认对其他终端读卡的影响。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P2.6-T03 的写卡分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-09": {
         "title": "CPHS 邮箱镜像时名称与号码互换",
@@ -32045,7 +32132,11 @@
         "recommendation": "修正为名称对名称、号码对号码，按批准差异登记。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P2.6-T03 的 CPHS 镜像分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-10": {
         "title": "海外运营商查询的空指针判断写反",
@@ -32068,7 +32159,11 @@
         "recommendation": "先查调用方；默认保留空串，并避免空指针访问。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P4.5-T01 的海外运营商查询分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-11": {
         "title": "ISIM IMPI 写入错误的成员",
@@ -32097,7 +32192,11 @@
         "recommendation": "保留空串直到业务确认 IMS 侧是否使用；返回真实值须登记差异并评估隐私。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P2.5-T01 的 ISIM 视图分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-12": {
         "title": "STK 重试队列不能再次启动",
@@ -32120,7 +32219,11 @@
         "recommendation": "允许重启，按批准差异登记。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P4.3-T02 的重试耗尽分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-13": {
         "title": "卡文件探测后缓存刷新不执行",
@@ -32148,7 +32251,11 @@
         "recommendation": "由 Account 接纳写入并刷新，按批准差异登记。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P1.2-T01 的探测写入后投影分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-14": {
         "title": "公共事件服务移除后不再恢复监听",
@@ -32171,7 +32278,11 @@
         "recommendation": "保证恢复，由产品确认服务重启是否可达。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P6.4-T02 的服务重启分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-15": {
         "title": "eSIM 认证固定使用槽 1 的 IMEI",
@@ -32194,7 +32305,11 @@
         "recommendation": "由产品给出 eUICC 与 IMEI 的对应关系；Target 经端口取得，不写死槽号。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P5.3-T01 的设备能力字段",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-16": {
         "title": "写本机号码的结果类型可能不匹配",
@@ -32223,7 +32338,11 @@
         "recommendation": "由 P1.4 的 T2 用例确认，再决定是否转为裁决项。",
         "decider_role": "架构负责人",
         "blocks": "P1.4 的写卡成功返回分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-17": {
         "title": "GetSimIst 对任意卡文件做类型转换",
@@ -32246,7 +32365,11 @@
         "recommendation": "返回空串。AGENTS 禁止复制未定义行为，此处只需登记确定性修正。",
         "decider_role": "架构负责人",
         "blocks": "P2.5-T01 的 IST 视图",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-18": {
         "title": "CA 动态库重复关闭",
@@ -32269,7 +32392,11 @@
         "recommendation": "Target 以单一所有者管理句柄，执行中的校验结束后再关闭。",
         "decider_role": "架构负责人",
         "blocks": "P5.4-T01 的 CA 库生命周期",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-19": {
         "title": "eSIM 应答标志在发送之后才清零",
@@ -32303,7 +32430,8 @@
         "recommendation": "Target 使用原请求关联，发令前登记等待；不复现该时序缺陷。",
         "decider_role": "架构负责人",
         "blocks": "不阻塞",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
       },
       "LD-20": {
         "title": "多条命令共用应答标志",
@@ -32347,7 +32475,8 @@
         "recommendation": "晚回只结清原请求，按部件 AGENTS 第 5.1 节执行。",
         "decider_role": "架构负责人",
         "blocks": "不阻塞",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
       },
       "LD-21": {
         "title": "ADN 写入后电话簿缓存过期",
@@ -32372,7 +32501,11 @@
         "recommendation": "写后使对应缓存失效，按批准差异登记。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P4.1 的写后读一致性分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-22": {
         "title": "无效 PNN 记录使序号前移",
@@ -32395,7 +32528,8 @@
         "recommendation": "先按旧行为实现并固定用例。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "不阻塞",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
       },
       "LD-23": {
         "title": "卫星激活越界时进行中标志不清除",
@@ -32418,7 +32552,11 @@
         "recommendation": "清除标志，返回值按 LD-01 的结论处理。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P3.1-T02 的越界分支",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
       },
       "LD-24": {
         "title": "ARA-M 打开通道失败后仍标记传输中",
@@ -32441,7 +32579,8 @@
         "recommendation": "Target 内部以通道请求收口，对外返回保持一致。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "不阻塞",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
       },
       "LD-25": {
         "title": "清运营商配置缓存影响所有槽",
@@ -32464,7 +32603,8 @@
         "recommendation": "按旧行为实现，并以邻槽用例固定可观察结果。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "不阻塞",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
       },
       "LD-26": {
         "title": "停用 Profile 前先写参数",
@@ -32487,7 +32627,8 @@
         "recommendation": "按旧次序实现。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "不阻塞",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
       },
       "LD-27": {
         "title": "P2.1-T01 能否作为已满足的前置",
@@ -32506,7 +32647,8 @@
         "decider_role": "架构负责人",
         "blocks": "只影响后续卡的 T3 解锁，不阻塞任何可领取任务",
         "resolution": null,
-        "reference": "services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission"
+        "reference": "services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission",
+        "blocked_stages": []
       },
       "LD-28": {
         "title": "Legacy 用例文件是否统一放开给业务任务",
@@ -32519,7 +32661,993 @@
         "recommendation": "统一允许，只追加本任务用例，不改已有断言和 Fixture。裁决后删去逐次征求同意的要求。",
         "decider_role": "架构负责人",
         "blocks": "各任务 T2 中的 Legacy 用例。裁决前逐次取得维护角色同意即可继续",
-        "resolution": null
+        "resolution": null,
+        "blocked_stages": []
+      },
+      "LD-29": {
+        "title": "发现账户时的默认标签由谁计算",
+        "handling": "DECISION_REQUIRED",
+        "tasks": [
+          "P1.1-T01"
+        ],
+        "facts": [
+          "SIM-055"
+        ],
+        "legacy_anchors": [
+          {
+            "path": "services/sim/src/multi_sim_controller.cpp",
+            "line": 474,
+            "symbol": "MultiSimController::UpdateDataByIccId"
+          },
+          {
+            "path": "services/sim/src/multi_sim_controller.cpp",
+            "line": 526,
+            "symbol": "MultiSimController::InsertData"
+          },
+          {
+            "path": "services/sim/src/multi_sim_helper.cpp",
+            "line": 228,
+            "symbol": "MultiSimHelper::GetPsimLabelIndex"
+          }
+        ],
+        "finding": "Legacy 依据系统参数 persist.ril.sim_switch、槽号、是否 eSIM 和 emptyiccid 前缀计算默认标签。Target 的 SimCardDiscoveryObservation 有标签字段，但卡运行时构造观察时没有填写，生产代码里没有调用方提供，所以 Target 建行时标签列为空。",
+        "question": "标签策略放在 Account，产品参数和 eSIM 类型由 Device 或宿主端口提供，是否需要新增共享端口？",
+        "recommendation": "行为保持 Legacy。策略归 Account，参数由宿主端口提供，eSIM 类型取 Device 能力事实，不从槽号推断。新增端口按共享接口流程由架构负责人批准。",
+        "decider_role": "架构负责人",
+        "blocks": "P1.1-T01 的默认标签分支",
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ]
+      },
+      "LD-30": {
+        "title": "有卡判断沿用物理卡状态",
+        "handling": "PRESERVE_LEGACY",
+        "tasks": [
+          "P2.1-T01",
+          "P2.1-T02"
+        ],
+        "facts": [
+          "SIM-006"
+        ],
+        "legacy_anchors": [
+          {
+            "path": "services/sim/src/sim_state_handle.cpp",
+            "line": 165,
+            "symbol": "SimStateHandle::HasSimCard"
+          },
+          {
+            "path": "services/sim/src/multi_sim_controller.cpp",
+            "line": 854,
+            "symbol": "MultiSimController::IsValidData"
+          }
+        ],
+        "finding": "Legacy 只在 ICC_CARD_ABSENT，或 eSIM 槽为 ICC_CONTENT_UNKNOWN 时判为无卡；身份未加载、卡锁定都算有卡。Target 的 HasManagerSimCard 和 SetShowName 的有卡检查用 HasVerifiedCard，身份未验证时判为无卡。Target 已有物理卡事实 SimPhysicalCardStatus::Present()，但缺少“该槽是否 eSIM”的事实。Host 实测：卡在位但身份未读时，Legacy 的 SetShowName 通过有卡检查后返回越界错误；Target 因身份未验证返回无卡。",
+        "question": "无。Legacy 行为已定义，默认保留。",
+        "recommendation": "对应任务改用 Card 的物理卡事实；eSIM 的 CONTENT_UNKNOWN 需要 Device 提供槽类型事实。软件装配、身份验证和账户绑定都不得代替有卡判断。",
+        "decider_role": "架构负责人",
+        "blocks": "不阻塞。实现任务按 Legacy 修正 Target，新增 eSIM 类型端口时按共享接口流程评审。",
+        "resolution": null,
+        "blocked_stages": []
+      },
+      "LD-31": {
+        "title": "启动时额外槽拔卡事件早于监控器初始化",
+        "handling": "TARGET_CONTRACT",
+        "tasks": [
+          "P6.1-T01"
+        ],
+        "facts": [
+          "SIM-001"
+        ],
+        "legacy_anchors": [
+          "services/sim/src/sim_manager.cpp:177",
+          "services/sim/src/sim_manager.cpp:183",
+          "services/sim/src/multi_sim_monitor.cpp:848"
+        ],
+        "finding": "SimManager::InitSingleSimObject 先把 MultiSimMonitor 赋给 multiSimMonitor_，再调用 Init() 给 isSimAccountLoaded_ 分配空间。InitMultiSimObject 已为每个槽异步提交 RefreshSimState。槽 2 的拔卡事件若落在这两步之间，ResetSimLoadAccount 只按 simStateManager_ 长度检查槽号，随后写空数组越界。2026-12-17 在 39c6ce28 的 Both 运行中，LegacyAccountCompatibility.RemovalReplacementAndReload 以 SIGSEGV 退出；12 路并行重复 480 次复现 4 次，gdb 堆栈为 SimStateHandle::HandleSimAbsent(slotId=2) → SimManager::ResetSimLoadAccount → MultiSimMonitor::ResetSimLoadAccount。单独串行 200 次未复现。",
+        "question": "无。AGENTS.md 规定不复制 Legacy 未定义行为：Target 在账户加载状态就绪前收到的卡事件必须有确定结果。",
+        "recommendation": "Legacy 生产代码不改，只登记。P6.1-T01 实现启动发布时，用确定性同步点覆盖“额外槽卡事件早于账户加载状态就绪”，Target 不得崩溃或丢失后续加载。Legacy 侧用例在高负载下可能偶发崩溃，复跑结果须如实记录，不得放宽断言或跳过用例。",
+        "decider_role": "无需人工裁决（AGENTS.md 已规定）",
+        "blocks": "不阻塞",
+        "resolution": null,
+        "blocked_stages": []
+      }
+    },
+    "formal_decisions": {
+      "CD-01": {
+        "title": "未知 ICCID 设置 SIM 标签返回参数错误",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-01",
+        "scope_tasks": [
+          "ALL"
+        ],
+        "behavior_scope": [
+          "SIM-023.LABEL-UNKNOWN-ICCID"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md",
+          "approved_on": "2026-11-26",
+          "baseline": "cd0330c51aafb9c9697ff560c9008268a5a98039",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录写明批准日期和输入基线，未写批准人。迁入本索引时不补写。"
+        }
+      },
+      "CD-02": {
+        "title": "无当前 Binding 时保存与查询 IMS Preference",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-02",
+        "scope_tasks": [
+          "ALL"
+        ],
+        "behavior_scope": [
+          "SIM-024.IMS-WITHOUT-BINDING"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md",
+          "approved_on": "2026-11-26",
+          "baseline": "cd0330c51aafb9c9697ff560c9008268a5a98039",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录写明批准日期和输入基线，未写批准人。迁入本索引时不补写。"
+        }
+      },
+      "CD-03": {
+        "title": "号码设置与独立回写固定原目标",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-03",
+        "scope_tasks": [
+          "ALL"
+        ],
+        "behavior_scope": [
+          "SIM-023.SHOW-NUMBER-TARGET"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md",
+          "approved_on": "2026-11-26",
+          "baseline": "cd0330c51aafb9c9697ff560c9008268a5a98039",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录写明批准日期和输入基线，未写批准人。迁入本索引时不补写。"
+        }
+      },
+      "CD-04": {
+        "title": "稀疏 simId 的账户加载与解析，仅纠正 Historical 丢行",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md#cd-04",
+        "scope_tasks": [
+          "ALL"
+        ],
+        "behavior_scope": [
+          "SIM-055.SPARSE-ACCOUNT-LOAD"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md",
+          "approved_on": null,
+          "baseline": null,
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录写明“随 Architecture Ready 决策批准”，未写日期、基线和批准人。"
+        }
+      },
+      "CD-ROLE-01": {
+        "title": "合法空槽可设置 Data，保持 Legacy 返回与通知",
+        "status": "APPROVED",
+        "source": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+        "scope_tasks": [
+          "P3.5-T01",
+          "P3.5-T02"
+        ],
+        "behavior_scope": [
+          "SIM-027.DATA-EMPTY-SLOT"
+        ],
+        "approval": {
+          "record": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+          "approved_on": null,
+          "baseline": "57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99",
+          "approver_role": "MultiSIM 项目架构",
+          "origin": "LEGACY_RECORD",
+          "note": "原记录：项目任务授权是技术裁决依据，决策责任为 MultiSIM 项目架构。"
+        }
+      },
+      "CD-ROLE-02": {
+        "title": "空槽占位行不发送 Data 订阅广播",
+        "status": "APPROVED",
+        "source": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+        "scope_tasks": [
+          "P3.5-T01",
+          "P3.5-T02"
+        ],
+        "behavior_scope": [
+          "SIM-027.DATA-PLACEHOLDER-BROADCAST"
+        ],
+        "approval": {
+          "record": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+          "approved_on": null,
+          "baseline": "57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99",
+          "approver_role": "MultiSIM 项目架构",
+          "origin": "LEGACY_RECORD",
+          "note": "原记录同上。产品外部影响另由 LD-05 待裁决。"
+        }
+      },
+      "CD-ROLE-03": {
+        "title": "Voice 与 SMS 偏好缺省值",
+        "status": "APPROVED",
+        "source": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+        "scope_tasks": [
+          "P3.5-T01",
+          "P3.5-T02"
+        ],
+        "behavior_scope": [
+          "SIM-027.VOICE-SMS-UNSET"
+        ],
+        "approval": {
+          "record": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
+          "approved_on": null,
+          "baseline": "57d1ec7b6cb9302c59c1d199af66a7c1f17d3f99",
+          "approver_role": "MultiSIM 项目架构",
+          "origin": "LEGACY_RECORD",
+          "note": "原记录同上。"
+        }
+      },
+      "AE-01": {
+        "title": "激活容量由 Device 的计数池表达",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md#ae-01",
+        "scope_tasks": [
+          "P3.1-T01",
+          "P3.1-T02",
+          "P3.3-T01",
+          "P3.3-T02",
+          "P3.5-T01",
+          "P3.5-T02",
+          "P5.2-T01",
+          "P5.2-T02"
+        ],
+        "behavior_scope": [
+          "AE-01"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md",
+          "approved_on": "2026-12-14",
+          "baseline": "e6d353c84",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录是阶段架构决策，写明日期和输入基线，未写批准人。"
+        },
+        "kind": "ARCHITECTURE_CONTRACT"
+      },
+      "AE-02": {
+        "title": "只读评估与原子准入分开，结算只依据设备证据",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md#ae-02",
+        "scope_tasks": [
+          "P3.1-T01",
+          "P3.1-T02",
+          "P3.3-T01",
+          "P3.3-T02",
+          "P3.5-T01",
+          "P3.5-T02",
+          "P5.2-T01",
+          "P5.2-T02"
+        ],
+        "behavior_scope": [
+          "AE-02"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md",
+          "approved_on": "2026-12-14",
+          "baseline": "e6d353c84",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录是阶段架构决策，写明日期和输入基线，未写批准人。"
+        },
+        "kind": "ARCHITECTURE_CONTRACT"
+      },
+      "AE-03": {
+        "title": "槽值合法性只看槽目录成员",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md#ae-03",
+        "scope_tasks": [
+          "P3.1-T01",
+          "P3.1-T02",
+          "P3.3-T01",
+          "P3.3-T02",
+          "P3.5-T01",
+          "P3.5-T02",
+          "P5.2-T01",
+          "P5.2-T02"
+        ],
+        "behavior_scope": [
+          "AE-03"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md",
+          "approved_on": "2026-12-14",
+          "baseline": "e6d353c84",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录是阶段架构决策，写明日期和输入基线，未写批准人。"
+        },
+        "kind": "ARCHITECTURE_CONTRACT"
+      },
+      "AE-04": {
+        "title": "计数和槽号门禁的范围",
+        "status": "APPROVED",
+        "source": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md#ae-04",
+        "scope_tasks": [
+          "P3.1-T01",
+          "P3.1-T02",
+          "P3.3-T01",
+          "P3.3-T02",
+          "P3.5-T01",
+          "P3.5-T02",
+          "P5.2-T01",
+          "P5.2-T02"
+        ],
+        "behavior_scope": [
+          "AE-04"
+        ],
+        "approval": {
+          "record": "docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md",
+          "approved_on": "2026-12-14",
+          "baseline": "e6d353c84",
+          "approver_role": null,
+          "origin": "LEGACY_RECORD",
+          "note": "原记录是阶段架构决策，写明日期和输入基线，未写批准人。"
+        },
+        "kind": "ARCHITECTURE_CONTRACT"
+      }
+    },
+    "historical_proposals": {
+      "_source": {
+        "branch": "new_branch_for_task",
+        "commit": "3fab214088babb591a1528a6a8b104fdecccb149",
+        "documents": [
+          "AF2_Compatibility_Decisions_20261208.md（CD-05～CD-10）",
+          "AF2_Compatibility_Decisions_Batch2_20261210.md（CD-11～CD-23）"
+        ],
+        "note": "两份文件只在该分支的 docs/reference_archive/architecture/ 下，用 git show <commit>:<路径> 查看。历史分支自行写出，从未获得批准。只读取证，不导入正式裁决。"
+      },
+      "CD-05": {
+        "title": "名称写入写后错误原子化",
+        "approval": "NOT_APPROVED",
+        "disposition": "SUPERSEDED_BY_REGISTER",
+        "behaviors": [
+          {
+            "category": "JOINT_DECISION",
+            "behavior": "稀疏且两视图都有时的返回与通知",
+            "tasks": [
+              "P1.1-T02"
+            ],
+            "maps_to": [
+              "LD-01"
+            ],
+            "blocks": "P1.1-T02 的该分支"
+          },
+          {
+            "category": "JOINT_DECISION",
+            "behavior": "Historical 真缺失时的部分成功",
+            "tasks": [
+              "P1.1-T02"
+            ],
+            "maps_to": [
+              "LD-01"
+            ],
+            "blocks": "P1.1-T02 的该分支"
+          },
+          {
+            "category": "CONFLICTS",
+            "behavior": "失败时回滚 Provider 与 Current",
+            "tasks": [
+              "P1.1-T02"
+            ],
+            "maps_to": [
+              "LD-01",
+              "CD-04"
+            ],
+            "blocks": "无，建议废弃"
+          }
+        ],
+        "recommendation": "废弃。由 LD-01 统一裁决，推荐方案见 LD-01。"
+      },
+      "CD-06": {
+        "title": "有卡以物理卡状态为准",
+        "approval": "NOT_APPROVED",
+        "disposition": "LEGACY_EVIDENCE_SUFFICES",
+        "behaviors": [
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "HasSimCard 以物理卡状态判断",
+            "tasks": [
+              "P2.1-T01",
+              "P2.1-T02"
+            ],
+            "maps_to": [
+              "LD-30"
+            ],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "ENGINEERING_ONLY",
+            "behavior": "Target 改用物理卡事实，不用 Binding 或 HasVerifiedCard",
+            "tasks": [
+              "P2.1-T01",
+              "P2.1-T02"
+            ],
+            "maps_to": [
+              "LD-30"
+            ],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "NEEDS_EVIDENCE",
+            "behavior": "eSIM 槽 ICC_CONTENT_UNKNOWN 判无卡所需的槽类型事实",
+            "tasks": [
+              "P2.1-T02"
+            ],
+            "maps_to": [
+              "LD-30"
+            ],
+            "blocks": "该 eSIM 分支"
+          }
+        ],
+        "recommendation": "方向认可，按 Legacy 实现即可，不需要新裁决；否决用软件装配状态代替有卡。"
+      },
+      "CD-07": {
+        "title": "GetTargetSimId 的范围边界",
+        "approval": "NOT_APPROVED",
+        "disposition": "LEGACY_EVIDENCE_SUFFICES",
+        "behaviors": [
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "边界是已加载 Current 缓存的长度：缓存为空时一律参数错误，加载后为 maxCount_",
+            "tasks": [
+              "P1.1-T01"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "NEEDS_EVIDENCE",
+            "behavior": "空缓存下各入口的实测返回",
+            "tasks": [
+              "P1.1-T01"
+            ],
+            "maps_to": [],
+            "blocks": "P1.1-T01 的空缓存分支"
+          }
+        ],
+        "recommendation": "否决“等同槽位目录 maxCount”的说法：SortCache 在空表时不补齐，两者不等价。按 Legacy 实现并补空缓存用例。"
+      },
+      "CD-08": {
+        "title": "稀疏账户列表排序",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "禁止用 simId 或 simId-1 作稠密下标，保留稀疏账户",
+            "tasks": [
+              "P1.1-T01"
+            ],
+            "maps_to": [
+              "CD-04"
+            ],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "NEEDS_EVIDENCE",
+            "behavior": "全部账户列表的顺序及 Legacy 空占位行是否对外可见",
+            "tasks": [
+              "P1.1-T01"
+            ],
+            "maps_to": [],
+            "blocks": "列表顺序分支"
+          }
+        ],
+        "recommendation": "身份部分已由 CD-04 覆盖。列表顺序先取证，证明对外可见后再登记裁决。"
+      },
+      "CD-09": {
+        "title": "facade 读取使用 TelLifecycle 租约",
+        "approval": "NOT_APPROVED",
+        "disposition": "CONFLICTS",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "公开入口准入、内部快照读取持有模块句柄、完成回执用 EXISTING_OPERATION_COMPLETION",
+            "tasks": [
+              "P1.1-T01",
+              "P6.1-T01"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "CONFLICTS",
+            "behavior": "在 Target 引入 Legacy 的 TelLifecycle 读租约",
+            "tasks": [
+              "P1.1-T01"
+            ],
+            "maps_to": [],
+            "blocks": "无，建议废弃"
+          }
+        ],
+        "recommendation": "废弃。main 的 SimModule 契约已分层，不引入第二套生命周期机制。"
+      },
+      "CD-10": {
+        "title": "emplace 分配异常的理论租约泄漏",
+        "approval": "NOT_APPROVED",
+        "disposition": "ENGINEERING_ONLY",
+        "behaviors": [
+          {
+            "category": "ENGINEERING_ONLY",
+            "behavior": "-fno-exceptions 下分配失败即终止；用 RAII 保证正常失败出口释放",
+            "tasks": [
+              "P2.2-T02"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          }
+        ],
+        "recommendation": "转为工程风险说明，不需要裁决。"
+      },
+      "CD-11": {
+        "title": "稠密下标改稀疏值对象",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "禁止稠密身份下标",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [
+              "CD-04"
+            ],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "对外返回值保持 Legacy",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "CONFLICTS",
+            "behavior": "越界时不继承部分效果",
+            "tasks": [
+              "P1.1-T02"
+            ],
+            "maps_to": [
+              "LD-01"
+            ],
+            "blocks": "由 LD-01 决定"
+          }
+        ],
+        "recommendation": "前两项已有规则覆盖；部分效果由各自 LD 裁决，不作一揽子规定。"
+      },
+      "CD-12": {
+        "title": "迟到回包按代次隔离",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "异步回执关联原请求并核验会话代次",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "JOINT_DECISION",
+            "behavior": "隔离导致对外通知次数变化的情形",
+            "tasks": [
+              "P2.1-T02"
+            ],
+            "maps_to": [
+              "LD-04"
+            ],
+            "blocks": "由 LD-04 等单项决定"
+          }
+        ],
+        "recommendation": "AGENTS.md 5.1 已规定。改变对外可见结果的情形逐项登记。"
+      },
+      "CD-13": {
+        "title": "错误码对外保持一致",
+        "approval": "NOT_APPROVED",
+        "disposition": "LEGACY_EVIDENCE_SUFFICES",
+        "behaviors": [
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "对外错误码保持 Legacy，内部可用统一枚举",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          }
+        ],
+        "recommendation": "即默认的保留 Legacy 规则，不需要裁决。"
+      },
+      "CD-14": {
+        "title": "单键原子、多文件保留部分效果",
+        "approval": "NOT_APPROVED",
+        "disposition": "CONFLICTS",
+        "behaviors": [
+          {
+            "category": "CONFLICTS",
+            "behavior": "单键写一律原子化",
+            "tasks": [
+              "P1.1-T02"
+            ],
+            "maps_to": [
+              "LD-01"
+            ],
+            "blocks": "由 LD-01 决定"
+          },
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "多 EF 写保留 Legacy 已定义的部分效果",
+            "tasks": [
+              "P2.6-T03",
+              "P4.1-T01",
+              "P4.1-T02"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          }
+        ],
+        "recommendation": "否决一揽子规则；保留 Legacy 为默认，偏离逐项裁决。"
+      },
+      "CD-15": {
+        "title": "恒成功或吞错误逐字节保留",
+        "approval": "NOT_APPROVED",
+        "disposition": "CONFLICTS",
+        "behaviors": [
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "已定义的返回值保持 Legacy",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "JOINT_DECISION",
+            "behavior": "bool 返回错误码等 Legacy 缺陷",
+            "tasks": [
+              "P6.3-T02",
+              "P5.4-T01"
+            ],
+            "maps_to": [
+              "LD-06",
+              "LD-07"
+            ],
+            "blocks": "由各 LD 决定"
+          }
+        ],
+        "recommendation": "否决一揽子规则；已登记的缺陷按各自 LD 裁决。"
+      },
+      "CD-16": {
+        "title": "敏感数据脱敏",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "PIN、PUK 等不进日志、不持久化",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          }
+        ],
+        "recommendation": "编码规范的运行时安全一节已规定。"
+      },
+      "CD-17": {
+        "title": "不继承跨槽全局锁",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "禁止无资源冲突依据的全局串行化",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "NEEDS_EVIDENCE",
+            "behavior": "并发顺序变化导致的对外结果差异",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "逐任务取证"
+          }
+        ],
+        "recommendation": "AGENTS.md 第 3 节已规定。"
+      },
+      "CD-18": {
+        "title": "重试次数保持 Legacy",
+        "approval": "NOT_APPROVED",
+        "disposition": "LEGACY_EVIDENCE_SUFFICES",
+        "behaviors": [
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "重试次数与责任保持 Legacy",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          }
+        ],
+        "recommendation": "即默认规则。"
+      },
+      "CD-19": {
+        "title": "幂等、首帧与换卡语义保持 Legacy",
+        "approval": "NOT_APPROVED",
+        "disposition": "LEGACY_EVIDENCE_SUFFICES",
+        "behaviors": [
+          {
+            "category": "LEGACY_EVIDENCE_SUFFICES",
+            "behavior": "首帧、重复状态和换卡语义保持 Legacy",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "JOINT_DECISION",
+            "behavior": "缺卡后旧回包再变就绪",
+            "tasks": [
+              "P2.1-T02"
+            ],
+            "maps_to": [
+              "LD-04"
+            ],
+            "blocks": "由 LD-04 决定"
+          }
+        ],
+        "recommendation": "即默认规则，已登记的例外按各自 LD。"
+      },
+      "CD-20": {
+        "title": "eSIM 通道与 ARA-M 契约按 T1/T2 结果冻结",
+        "approval": "NOT_APPROVED",
+        "disposition": "ARCHITECT_DECISION",
+        "behaviors": [
+          {
+            "category": "ARCHITECT_DECISION",
+            "behavior": "把 T1/T2 观察直接冻结为 Oracle",
+            "tasks": [
+              "P5.1-T01",
+              "P4.6-T01"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞取证"
+          }
+        ],
+        "recommendation": "不采用。T1/T2 结果作为 Legacy 证据，Oracle 改动仍走架构评审。"
+      },
+      "CD-21": {
+        "title": "未编译的 sim_cache_sync_manager.cpp",
+        "approval": "NOT_APPROVED",
+        "disposition": "ARCHITECT_DECISION",
+        "behaviors": [
+          {
+            "category": "ARCHITECT_DECISION",
+            "behavior": "接入还是删除这份不在 GN、无调用方的源码",
+            "tasks": [
+              "P6.6-T01"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞其他任务"
+          }
+        ],
+        "recommendation": "现状属实（main 上不在任何 GN、无调用方）。保持不编译，接入或删除由架构与业务负责人决定。"
+      },
+      "CD-22": {
+        "title": "产品门禁后置到 P7",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "真实外部调用者与真机验证按 product_gate 独立验收",
+            "tasks": [
+              "ALL"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          }
+        ],
+        "recommendation": "任务 JSON 的 product_gate 已规定。"
+      },
+      "CD-23": {
+        "title": "Stop、排空与重建按 Legacy 逐字节",
+        "approval": "NOT_APPROVED",
+        "disposition": "COVERED_BY_APPROVED",
+        "behaviors": [
+          {
+            "category": "COVERED_BY_APPROVED",
+            "behavior": "Stop 拒绝新请求、Drain 等已接纳工作、最后一个句柄释放",
+            "tasks": [
+              "P6.1-T01",
+              "P6.1-T02"
+            ],
+            "maps_to": [],
+            "blocks": "不阻塞"
+          },
+          {
+            "category": "NEEDS_EVIDENCE",
+            "behavior": "Legacy 75 秒等待等时序在 Host 宿主中的保留",
+            "tasks": [
+              "P6.1-T02"
+            ],
+            "maps_to": [],
+            "blocks": "P6.1-T02 的时序分支"
+          }
+        ],
+        "recommendation": "main 的 SimModule 契约已覆盖；历史分支的 MigrationP61T02 用例不在 main。"
+      }
+    },
+    "governance": {
+      "updated": "2026-12-17",
+      "policy": "一项裁决只在本登记表保存一处。正式批准记录以 formal_decisions 索引的原文为准；items 登记待裁决与默认处理；historical_proposals 只作取证，不生效。审批、实施和验证分开表示：审批看本表，实施看任务 stage_status，验证看 compatibility_evidence。",
+      "states": {
+        "EVIDENCE_NEEDED": "技术取证中（handling 为 NEEDS_TEST）",
+        "AWAITING_DECISION": "等待裁决（DECISION_REQUIRED 且没有 resolution）",
+        "PRESERVE_LEGACY": "默认保留 Legacy，偏离须先裁决",
+        "COVERED": "已有 Target 契约或正式裁决覆盖，不需要新裁决",
+        "APPROVED": "已批准（formal_decisions，或 resolution.outcome 为 APPROVED 且批准记录完整）",
+        "REJECTED": "已否决",
+        "SUPERSEDED": "被其他裁决取代",
+        "WITHDRAWN": "已撤回",
+        "NOT_APPROVED": "历史提案，从未批准，不能作为依据"
+      },
+      "resolution_fields": [
+        "outcome",
+        "decision",
+        "tasks",
+        "behavior_scope",
+        "supersedes",
+        "approval"
+      ],
+      "approval_fields": [
+        "record",
+        "approved_on",
+        "baseline",
+        "approver_role"
+      ],
+      "approval_rule": "新增或修改的批准只有在可信基线中已经存在时才生效。待审提交中新增的 APPROVED、批准人或批准文件都只是提案，check-changes 返回 2 并要求具名人员评审。",
+      "stage_rule": "任务有未裁决事项且其 blocked_stages 含 T3 或 T4 时，该阶段不能记为完成；确实只完成了其他分支的，在 admission.decision_exclusions 写明未做的分支，并经架构负责人评审。",
+      "allowed_while_pending": [
+        "补充源码取证和 Legacy 用例",
+        "登记待裁决行（DECISION_PENDING）",
+        "开发同一任务中不受影响的分支",
+        "开发其他任务",
+        "起草裁决提案和影响分析"
+      ],
+      "forbidden_while_pending": [
+        "自行选择返回值、通知或持久化行为",
+        "把该分支的 T3、T4 记为完成",
+        "把待裁决行登记为兼容通过",
+        "修改 Oracle 或批准清单让差异通过"
+      ],
+      "authority_levels": {
+        "AI_AUTONOMOUS": {
+          "label": "AI 自主",
+          "scope": "局部实现：命名、函数内组织、职责内拆分、复用已有接口、不改语义的可读性修改、按既有契约补测试、修复明确违反已批准规则的代码。",
+          "condition": "只改 permitted_scope 内文件，不改任何接口语义和断言。"
+        },
+        "AI_TASK_BOUND": {
+          "label": "按任务约束自主",
+          "scope": "按任务卡和详细设计实现业务，保持 Legacy 已定义行为，使用已有 Store、Runtime、Scheduler 等机制，按规范增加测试场景。",
+          "condition": "任务范围、设计依据、事实来源明确，不改接口语义，验收证据完整，admit 通过。"
+        },
+        "MAINTAINER_REVIEW": {
+          "label": "维护人确认",
+          "scope": "共享头文件、多任务共用接口、公共测试 Fixture、GN 依赖、公共基础设施、多个模块依赖的数据结构、门禁脚本与配置。",
+          "condition": "提交说明写影响面，由 shared_file_ownership 或 protected_paths 登记的角色评审。"
+        },
+        "HUMAN_DECISION": {
+          "label": "人工裁决",
+          "scope": "改变 Legacy 外部行为、新增兼容差异、改变状态所有权、持久化顺序、写入原子性、失败与通知语义、线程模型与生命周期契约、组件职责、生产写权，引入新架构机制，变更正式裁决。",
+          "condition": "AI 只能取证和起草提案，由 decider_role 写入 resolution，批准记录进入可信基线后才生效。"
+        }
+      },
+      "ai_may_not": [
+        "批准自己的决策",
+        "把建议写成已批准",
+        "填写或虚构批准人与审批记录",
+        "改变已批准行为",
+        "把推断写成事实",
+        "扩大 permitted_scope",
+        "降低验收标准或删除业务断言",
+        "修改白名单或门禁规避违规",
+        "把未测试行为标记为兼容",
+        "把人工审批改成 AI 自我确认"
+      ],
+      "protected_paths": [
+        {
+          "paths": [
+            "telephony_core_service/services/multisim/test/config/approved_compatibility_contracts.json",
+            "telephony_core_service/docs/reference_archive/architecture/AF2_Compatibility_Decisions_Approved_20261126.md",
+            "telephony_core_service/docs/reference_archive/architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md",
+            "telephony_core_service/services/multisim/test/docs/Default_Role_Compatibility_Decision.md"
+          ],
+          "kind": "正式批准记录",
+          "authority": "HUMAN_DECISION",
+          "role": "架构负责人与业务负责人"
+        },
+        {
+          "paths": [
+            "telephony_core_service/services/multisim/test/cases/data/*contract*.json",
+            "telephony_core_service/services/multisim/test/cases/data/primary_golden.json"
+          ],
+          "kind": "Oracle 与批准差异",
+          "authority": "HUMAN_DECISION",
+          "role": "架构负责人"
+        },
+        {
+          "paths": [
+            "telephony_core_service/services/multisim/test/cases/architecture/*"
+          ],
+          "kind": "架构规则、例外与负控",
+          "authority": "HUMAN_DECISION",
+          "role": "架构负责人"
+        },
+        {
+          "paths": [
+            "AGENTS.md",
+            "telephony_core_service/AGENTS.md",
+            "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md"
+          ],
+          "kind": "开发规则",
+          "authority": "HUMAN_DECISION",
+          "role": "架构负责人"
+        },
+        {
+          "paths": [
+            "telephony_core_service/services/sim/*"
+          ],
+          "kind": "Legacy 生产代码",
+          "authority": "HUMAN_DECISION",
+          "role": "架构负责人与业务负责人"
+        },
+        {
+          "paths": [
+            "telephony_core_service/services/multisim/test/scripts/*",
+            "telephony_core_service/services/multisim/test/config/*",
+            "telephony_core_service/services/multisim/test/cases/data/*_failures.json",
+            "telephony_core_service/services/multisim/test/cases/data/accepted_case_repairs.json"
+          ],
+          "kind": "门禁脚本与测试配置",
+          "authority": "MAINTAINER_REVIEW",
+          "role": "测试工程维护人"
+        }
+      ],
+      "ledger_fields": {
+        "decision_register": "HUMAN_DECISION",
+        "tasks.*.permitted_scope": "MAINTAINER_REVIEW",
+        "tasks.*.forbidden": "MAINTAINER_REVIEW",
+        "tasks.*.acceptance_assertions": "HUMAN_DECISION",
+        "tasks.*.behavior_contracts": "HUMAN_DECISION",
+        "tasks.*.admission.decision_exclusions": "HUMAN_DECISION"
       }
     }
   },

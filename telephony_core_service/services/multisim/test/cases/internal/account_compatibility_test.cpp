@@ -549,6 +549,80 @@ TEST(LegacyAccountCompatibility, ConfirmedNameWriteWithoutHistoricalEntry)
         SimGuard::HISTORICAL_MISSING_INPUTS);
 }
 
+/**
+ * @brief Writes a display name and reports every view together with the account-change notifications it caused.
+ * @param[in,out] driver Legacy graph with the neighbor account and any observed account already inserted.
+ * @param[in] callback Callback registered with the original manager.
+ * @param[in] name Name to write into the observed slot.
+ * @return "result | stored | current | historical | neighbor | notifications".
+ */
+std::string WriteNameAndObserve(LegacyAccountTestDriver &driver, const FakeAccountCallback &callback,
+    const std::string &name)
+{
+    const unsigned before = callback.simCalls_;
+    const std::string result = driver.WriteName(SimGuard::OBSERVED_SLOT, name);
+    return result + " | " + driver.ReadStoredName(SimGuard::g_simFirstCard) + " | " +
+        driver.ReadCurrentName(SimGuard::OBSERVED_SLOT) + " | " + driver.ReadHistoricalName(SimGuard::g_simFirstCard) +
+        " | " + driver.ReadStoredName(SimGuard::g_simNeighborCard) + " | " +
+        std::to_string(callback.simCalls_ - before);
+}
+
+/**
+ * @brief Registers one local account callback with the original manager.
+ * @param[in,out] driver Legacy graph.
+ * @return The registered callback.
+ */
+std::shared_ptr<FakeAccountCallback> ObserveAccountChanges(LegacyAccountTestDriver &driver)
+{
+    auto callback = std::make_shared<FakeAccountCallback>();
+    EXPECT_EQ(driver.Manager().RegisterSimAccountCallback(0,
+        OHOS::sptr<SimAccountCallback>(std::static_pointer_cast<SimAccountCallback>(callback))), TELEPHONY_SUCCESS);
+    return callback;
+}
+
+// Evidence for LD-01: the original manager notifies only when every view accepted the name.
+TEST(LegacyAccountCompatibility, NameWriteNotifiesOnlyWholeSuccess)
+{
+    LegacyAccountTestDriver dense;
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(dense));
+    dense.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name");
+    const auto denseCallback = ObserveAccountChanges(dense);
+    EXPECT_EQ(WriteNameAndObserve(dense, *denseCallback, "alpha"),
+        "success | alpha | alpha | alpha | neighbor name | 1");
+    EXPECT_EQ(WriteNameAndObserve(dense, *denseCallback, "alpha"),
+        "success | alpha | alpha | alpha | neighbor name | 1");
+    dense.RejectWrites(true);
+    EXPECT_EQ(WriteNameAndObserve(dense, *denseCallback, "beta"),
+        "write-failed | alpha | alpha | alpha | neighbor name | 0");
+    dense.RejectWrites(false);
+}
+
+// Evidence for LD-01: Provider and Current keep the new name, Historical misses it, and nobody is notified.
+TEST(LegacyAccountCompatibility, NameWriteBeyondHistoricalRowsDoesNotNotify)
+{
+    // Account IDs 101 and 102 lie beyond the two Historical rows that SortAllCache can place.
+    LegacyAccountTestDriver sparse(101);
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(sparse));
+    sparse.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name");
+    const auto sparseCallback = ObserveAccountChanges(sparse);
+    EXPECT_EQ(WriteNameAndObserve(sparse, *sparseCallback, "alpha"),
+        "historical-missing | alpha | alpha | unavailable | neighbor name | 0");
+}
+
+// Evidence for LD-01: a card without a Current account cannot reach any view.
+TEST(LegacyAccountCompatibility, NameWriteWithoutCurrentAccount)
+{
+    // A present card whose identity has not been read has no account in the Current view.
+    LegacyAccountTestDriver unread;
+    ASSERT_TRUE(unread.Apply({"neighbor", SimGuard::LifecycleAction::Insert, SimGuard::NEIGHBOR_SLOT,
+        SimGuard::g_simNeighborCard, {}}));
+    unread.WriteName(SimGuard::NEIGHBOR_SLOT, "neighbor name");
+    ASSERT_TRUE(unread.SetPresence(SimGuard::OBSERVED_SLOT, SimGuard::PresenceState::PresentWithoutIdentity));
+    const auto unreadCallback = ObserveAccountChanges(unread);
+    EXPECT_EQ(WriteNameAndObserve(unread, *unreadCallback, "alpha"),
+        "historical-missing |  | unavailable | unavailable | neighbor name | 0");
+}
+
 TEST(LegacyAccountCompatibility, PresenceFollowsThePhysicalCard)
 {
     LegacyAccountTestDriver driver;
