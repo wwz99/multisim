@@ -26,6 +26,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/records/codec/cphs_codec.cpp",
   "$sim_target_root/card/records/codec/gsm_ucs_name_codec.cpp",
   "$sim_target_root/card/records/codec/number_bcd_codec.cpp",
+  "$sim_target_root/card/records/codec/plmn_tlv_codec.cpp",
   "$sim_target_root/card/records/ef_records_runtime.cpp",
   "$sim_target_root/card/records/iccid_records_runtime.cpp",
   "$sim_target_root/card/records/load_session.cpp",

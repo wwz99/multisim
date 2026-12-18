@@ -14,6 +14,7 @@ config("production_headers") {
             "services/network_search/include",
             "services/core/include",
             "services/telephony_ext_wrapper/include",
+            "utils/codec/include",
             "utils/common/include",
             "utils/log/include",
             "utils/preferences/include",

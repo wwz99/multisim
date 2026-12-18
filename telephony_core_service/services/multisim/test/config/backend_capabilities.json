@@ -276,13 +276,12 @@
         "reason": "Original PLMN and TLV readers."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "TargetCodecCompatibility.PlmnTlvDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Target BCD PLMN decoder and SIM TLV cursor for P2.4-T02."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",

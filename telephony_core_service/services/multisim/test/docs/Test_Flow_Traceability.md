@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 47 |
 | `object_graph_integration` | 147 |
-| `production_function_unit` | 7 |
+| `production_function_unit` | 10 |
 | `service_integration` | 147 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -1804,6 +1804,28 @@
 - 边界　仅覆盖 CPHS 七位解码契约回归；号码编码回归见同文件独立用例
 - 断点　[`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp)
 
+### `MigrationP24T02.DecodesPlmnBoundariesAndOverflowOffsets`
+
+[测试源码](../cases/target/migration/p2_4_t02_test.cpp#L81) · [`DecodeBcdPlmn`](../../card/records/codec/plmn_tlv_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T02 PLMN 偏移边界、填充与有符号溢出防护专项验证。无外部状态；构造合法 5/6 位 PLMN、首字节 F 填充、小写 f、截断、负偏移与 INT_MAX 偏移输入
+- 生产路径　DecodeBcdPlmn
+- 替身　无；直接调用 Target PLMN 解码函数
+- 断言　核对 5/6 位解码结果、首字节 F 空返、截断空返、负偏移与 INT_MAX/INT_MIN 偏移不溢出且返回空串
+- 边界　仅覆盖 DecodeBcdPlmn 边界与防溢出语义；不含 EF_PLMN 记录表读取与产品编译
+- 断点　[`DecodeBcdPlmn`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP24T02.ParsesTlvBinaryAndBoundaryStreams`
+
+[测试源码](../cases/target/migration/p2_4_t02_test.cpp#L118) · [`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T02 TLV 字节流构造、最大双字节长度、未知标签及终止后访问器安全验证。无外部状态；构造二进制向量 TLV、255 字节 0x81 扩展长度、0x80/0x82 非法长度、00/FF 停止标签、截断与奇数十六进制流
+- 生产路径　SimTlvCursor::Next → SimTlvCursor::GetTagCode → SimTlvCursor::GetValueLength → SimTlvCursor::GetValue
+- 替身　无；直接调用 Target SimTlvCursor
+- 断言　核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值
+- 边界　仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务
+- 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
+
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
 [测试源码](../cases/target/migration/p6_1_t01_test.cpp#L267) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
@@ -2254,6 +2276,17 @@
 - 断言　逐行核对 ADN/Caller 字符表、FF 填充保留前缀、越界空返回及国际加号插入规则
 - 边界　仅覆盖 BCD 号码纯解码；消费者接入与原生编译分别归对应后续任务
 - 断点　[`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
+
+### `TargetCodecCompatibility.PlmnTlvDecode`
+
+[测试源码](../cases/target/migration/p2_4_t02_test.cpp#L47) · [`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　PLMN 与 TLV 纯解析 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景固定向量（含 5/6 位 PLMN、未知 tag、单/双字节长度、00/FF 停止、截断及非法十六进制事实行）和 600 组固定种子输入
+- 生产路径　SimTlvCursor::Next → DecodeBcdPlmn → SimTlvCursor::GetTagCode → SimTlvCursor::GetValueLength → SimTlvCursor::GetValue
+- 替身　无；纯函数与值对象直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 PLMN 文本、TLV 标签、长度、值及在截断与结束标签处的停止位置
+- 边界　仅覆盖 Target PLMN/TLV 纯解析；共享 ASN.1 维持 utils/codec 原归属，消费者接入与原生编译归后续任务
+- 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
 
 ### `TargetPrimary.C0AssignmentServiceAlreadyPrimary`
 

@@ -30,6 +30,10 @@ sim_primary_support_sources = [
   "$sim_core_root/frameworks/native/src/operator_config_types.cpp",
   "$sim_core_root/services/core/src/core_service_hisysevent.cpp",
   "$sim_core_root/services/tel_ril/src/observer_handler.cpp",
+  "$sim_core_root/utils/codec/src/asn1_builder.cpp",
+  "$sim_core_root/utils/codec/src/asn1_decoder.cpp",
+  "$sim_core_root/utils/codec/src/asn1_node.cpp",
+  "$sim_core_root/utils/codec/src/asn1_utils.cpp",
   "$sim_core_root/utils/common/src/str_convert.cpp",
   "$sim_core_root/utils/common/src/telephony_common_utils.cpp",
 ]
