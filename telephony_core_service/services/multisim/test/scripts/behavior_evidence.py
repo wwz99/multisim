@@ -19,6 +19,7 @@ from pathlib import Path
 from _paths import CORE, REPO, TEST
 from backend_selector import capabilities
 from behavior_trace import approved_decisions, load_trace
+import decision_governance as governance
 
 TASKS = CORE / 'docs/SIM_Migration_Tasks.json'
 RECORD = TEST / 'docs/evidence/behavior_compatibility/record.json'
@@ -514,12 +515,46 @@ def admit(task_id, paths, data):
         open_items += [f"{row['behavior_id']}: {name} was not detected in the given reports"
                        for name in row.get('mutations') or [] if proofs.get(name, {}).get('status') not in DETECTED]
     open_items += [f'missing evidence: {text}' for text in plan.get('missing_evidence', [])]
-    open_items += [f"{fact}: {entry['item']}" for fact in task.get('sim_ids', [])
-                   for entry in data['behavior_facts'][fact].get('open_items', [])
-                   if entry['blocks'] == 'T3' and task_id in entry['tasks']]
+    facts = [(fact, entry) for fact in task.get('sim_ids', [])
+             for entry in data['behavior_facts'][fact].get('open_items', [])
+             if entry['blocks'] == 'T3' and task_id in entry['tasks']]
+    open_items += [f"{fact}: {entry['item']}" for fact, entry in facts]
+    # Undecided branches block delivery; approvals written by this change are not yet effective.
+    base = governance.trusted_base()
+    trusted = governance.load_at(base) if base else None
+    if trusted is None:
+        open_items.append('no trusted base: approvals of this change cannot be verified')
+    decided, waiting = governance.admission(task_id, data, trusted)
+    failed += [f"{row['rule']} {row['message']}" for row in decided]
+    open_items += waiting
     return {'format': 'behavior_admission/1', 'task': task_id, 'head': git('rev-parse', 'HEAD').stdout.strip(),
             'status': 'FAIL' if failed else 'BLOCKED' if open_items else 'PASS',
-            'violations': failed, 'open_items': open_items, 'human_review': MANUAL_SCOPE}
+            'violations': failed, 'open_items': open_items,
+            'waiting_for': waiting_for(open_items, facts, data), 'human_review': MANUAL_SCOPE}
+
+
+def waiting_for(open_items, facts, data):
+    """Says who can close each open item: the AI with more evidence, a named role, or a product device run."""
+    external = {f"{fact}: {entry['item']}" for fact, entry in facts if entry.get('kind') == 'external'}
+    roles = {key: row['decider_role'] for key, row in data['decision_register']['items'].items()}
+    found = []
+    for text in open_items:
+        key = text.split(' ', 1)[0].rstrip(':')
+        if key in roles:
+            found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False, 'role': roles[key]})
+        elif '批准记录不在可信基线中' in text:
+            found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False,
+                          'role': '架构负责人与业务负责人'})
+        elif text.endswith('the ledger says DECISION_OPEN'):
+            found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False,
+                          'role': '见该行为引用的 decision_register 条目'})
+        elif text in external:
+            found.append({'item': text, 'category': 'PRODUCT_DEVICE', 'ai_may_fix': False, 'role': '产品与真机验证'})
+        elif text.startswith('no trusted base'):
+            found.append({'item': text, 'category': 'MAINTAINER_REVIEW', 'ai_may_fix': False, 'role': '测试工程维护人'})
+        else:
+            found.append({'item': text, 'category': 'EVIDENCE_NEEDED', 'ai_may_fix': True, 'role': None})
+    return found
 
 
 def main():

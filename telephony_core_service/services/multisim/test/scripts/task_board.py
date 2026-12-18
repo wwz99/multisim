@@ -8,6 +8,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import decision_governance as governance
+
 COMPONENT = Path(__file__).resolve().parents[4]
 TASKS = COMPONENT / 'docs' / 'SIM_Migration_Tasks.json'
 VIEW = COMPONENT / 'docs' / 'SIM_Claimable_Tasks.md'
@@ -135,7 +137,8 @@ def problems(data):
     """Returns every contradiction in the ledger that would mislead a developer."""
     tasks, facts = data['tasks'], data['behavior_facts']
     return (dependency_problems(tasks) + task_problems(data) + fact_problems(data, facts, tasks) +
-            decision_problems(data, facts, tasks) + responsibility_problems(data))
+            decision_problems(data, facts, tasks) + responsibility_problems(data) +
+            [f"{row['rule']} {row['message']}" for row in governance.consistency(data)])
 
 
 def dependency_problems(tasks):
@@ -465,6 +468,7 @@ def task_card(task_id, data):
              for key, entry in task_decisions(task_id, data)]
     if notes:
         lines += ['', '旧行为登记与裁决'] + notes
+    lines += authority_lines(task_id, data)
     commands = task.get('commands') or {}
     lines += ['', '测试', f"  已有用例：{'、'.join(task.get('existing_tests') or []) or '无'}",
               f"  建议测试文件：{task.get('suggested_test_file') or '未指定'}"]
@@ -476,6 +480,29 @@ def task_card(task_id, data):
     lines += ['', f"验收：{task.get('acceptance_assertions')}", f"产品证据：{task.get('product_gate')}", '',
               f'统一 AI 开发提示词：task_board.py --task {task_id} --prompt（正文在 docs/SIM_Migration_Overview.md#ai-task-prompt）']
     return '\n'.join(lines)
+
+
+def authority_lines(task_id, data):
+    """Prints what the task may decide itself and which branches wait for a person."""
+    rules = data['decision_register'].get('governance')
+    if not rules:
+        return []
+    levels = rules['authority_levels']
+    lines = ['', '裁决与权限（说明见 docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md）',
+             f"  可以自主：{levels['AI_TASK_BOUND']['scope']}条件：{levels['AI_TASK_BOUND']['condition']}",
+             f"  需要维护人：{levels['MAINTAINER_REVIEW']['scope']}",
+             f"  需要人工裁决：{levels['HUMAN_DECISION']['scope']}"]
+    excluded = (data['tasks'][task_id].get('admission') or {}).get('decision_exclusions') or {}
+    waiting = list(governance.pending_items(data, task_id))
+    for key, entry in waiting:
+        lines += [f"  暂停的分支：{key} {entry['title']}，阻塞 {entry['blocks']}，由{entry['decider_role']}裁决",
+                  f'    查看：task_board.py --decision {key}']
+        if key in excluded:
+            lines.append(f'    已登记的排除：{excluded[key]}')
+    if waiting:
+        lines += ['  裁决前允许'] + [f'    {text}' for text in rules['allowed_while_pending']]
+        lines += ['  裁决前禁止'] + [f'    {text}' for text in rules['forbidden_while_pending']]
+    return lines
 
 
 def compatibility_lines(task_id, data):
@@ -514,8 +541,26 @@ def main():
     parser.add_argument('--check', action='store_true', help='fail when the ledger is inconsistent or the view is stale')
     parser.add_argument('--task', help='print admission, evidence and scope of one task')
     parser.add_argument('--prompt', action='store_true', help='with --task, print the AI prompt instead')
+    parser.add_argument('--decision', help='print the state, blocked scope and options of one decision')
+    parser.add_argument('--check-decisions', action='store_true',
+                        help='check decisions, approvals and task states; exit 1 on a contradiction')
+    parser.add_argument('--check-changes', action='store_true',
+                        help='classify authority changes against a trusted base; exit 2 when a person must review')
+    parser.add_argument('--base', help='trusted base commit for --check-changes (default: merge base with origin/main)')
+    parser.add_argument('--replay', type=Path,
+                        help='with --check-decisions, apply the current rules to another ledger file')
+    parser.add_argument('--json', action='store_true', help='print decision_governance/1 JSON instead of text')
     args = parser.parse_args()
     data = json.loads(TASKS.read_text(encoding='utf-8'))
+    if args.decision:
+        card = governance.decision_card(args.decision, data)
+        if card is None:
+            print(f'unknown decision {args.decision}', file=sys.stderr)
+            return 1
+        print(card)
+        return 0
+    if args.check_decisions or args.check_changes:
+        return governance_command(args, data)
     if args.task:
         if args.task not in data['tasks']:
             print(f'unknown task {args.task}', file=sys.stderr)
@@ -536,6 +581,30 @@ def main():
     VIEW.write_text(text, encoding='utf-8')
     print(f'wrote {VIEW.relative_to(COMPONENT)}')
     return 0
+
+
+def governance_command(args, data):
+    """Runs the decision consistency or change check and prints text or JSON."""
+    if args.check_changes:
+        code, base, found = governance.check_changes(args.base)
+        result = governance.report('check-changes', found, base=base)
+        header = f"authority changes against {base or 'no trusted base'}: {result['status']}"
+    else:
+        if args.replay:
+            replayed = json.loads(args.replay.read_text(encoding='utf-8'))
+            # The rules and the decision catalogue are the current ones; tasks and items come from the replayed file.
+            for key in ('formal_decisions', 'historical_proposals', 'governance'):
+                replayed['decision_register'].setdefault(key, data['decision_register'].get(key, {}))
+            # Older ledgers lack the blocked stages; the current register states them for the same items.
+            for key, item in replayed['decision_register']['items'].items():
+                current = data['decision_register']['items'].get(key, {})
+                item.setdefault('blocked_stages', current.get('blocked_stages', ['T3', 'T4']))
+            data = replayed
+        found = governance.consistency(data, sources=not args.replay)
+        result = governance.report('check-decisions', found, ledger=str(args.replay or TASKS.relative_to(COMPONENT)))
+        header = f"decision consistency: {result['status']} ({len(found)} findings)"
+    print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else governance.render(found, header))
+    return result['exit_code']
 
 
 if __name__ == '__main__':

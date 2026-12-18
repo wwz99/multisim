@@ -45,7 +45,11 @@ def ledger(tasks, facts=None, decisions=None):
             'development_guide': live['development_guide'], 'milestones': live['milestones'],
             'legacy_evidence_review': live['legacy_evidence_review'],
             'decision_register': {'handling_definitions': live['decision_register']['handling_definitions'],
-                                  'items': decisions or {}}}
+                                  'items': decisions or {},
+                                  # The formal index must accompany the approved-difference list of the live tree.
+                                  'formal_decisions': live['decision_register']['formal_decisions'],
+                                  'historical_proposals': live['decision_register']['historical_proposals'],
+                                  'governance': live['decision_register']['governance']}}
 
 
 def decision(handling='DECISION_REQUIRED', tasks=('A',)):

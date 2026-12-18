@@ -375,8 +375,11 @@ class EvidenceRegisterTest(unittest.TestCase):
         proof = {'format': evidence.PROOF_FORMAT, 'action': 'mutate', 'head': head, 'uncommitted_files': [],
                  'results': [{'id': name, 'status': 'DETECTED', 'recovered': True} for name in row['mutations']]}
         real = evidence.git
+        real_decisions = evidence.governance.admission
+        # Decision items are checked separately at the end; the evidence rules are isolated from them here.
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'problems', return_value=[]), \
-                patch.object(evidence, 'git') as git:
+                patch.object(evidence, 'git') as git, \
+                patch.object(evidence.governance, 'admission', return_value=([], [])) as decisions:
             changes = {'status': '', 'diff': ''}
             git.side_effect = lambda *args: type('Done', (), {'returncode': 0, 'stdout': changes[args[0]]}) \
                 if args[0] in changes else real(*args)
@@ -412,6 +415,17 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.data['behavior_facts']['SIM-023']['open_items'] = [
                 {'item': 'one open fact', 'blocks': 'T3', 'tasks': ['P1.1-T02']}]
             self.assertEqual(admit(comparison, proof), 'BLOCKED')
+            self.data['behavior_facts']['SIM-023']['open_items'] = []
+            self.assertEqual(admit(comparison, proof), 'PASS')
+            # LD-01 is undecided, so the same complete evidence cannot deliver the task.
+            decisions.side_effect = real_decisions
+            self.assertEqual(admit(comparison, proof), 'BLOCKED')
+            waiting = evidence.admit('P1.1-T02', [], self.data)['waiting_for']
+            ld01 = next(row for row in waiting if row['item'].startswith('LD-01 '))
+            self.assertEqual((ld01['category'], ld01['ai_may_fix'], ld01['role']),
+                             ('HUMAN_DECISION', False, '架构负责人与业务负责人'))
+            self.assertEqual({row['category'] for row in waiting if row['item'].startswith('SIM-023.')},
+                             {'EVIDENCE_NEEDED'})
 
 
 class BehaviorDiagnosisTest(unittest.TestCase):
