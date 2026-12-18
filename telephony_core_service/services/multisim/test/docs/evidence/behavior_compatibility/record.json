@@ -50,7 +50,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "3e2703c0097575dc7204c81508f56f60b10cb576": {
+    "319316cbcc487a7e579c8c7d829fbc858352921e": {
       "SIM-CODEC-PLMN-TLV-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.PlmnTlvDecode",
@@ -58,8 +58,16 @@
           "rows": 626,
           "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
         },
-        "verdict": "TARGET_NOT_IMPLEMENTED"
-      },
+        "target": {
+          "case": "TargetCodecCompatibility.PlmnTlvDecode",
+          "status": "PASS",
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "3e2703c0097575dc7204c81508f56f60b10cb576": {
       "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
           "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
@@ -121,7 +129,7 @@
         "verdict": "TARGET_NOT_IMPLEMENTED"
       }
     },
-    "319316cbcc487a7e579c8c7d829fbc858352921e": {
+    "a09b4ceb72166302f018bc4393b26da3b56c9a48": {
       "SIM-CODEC-PLMN-TLV-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.PlmnTlvDecode",
@@ -206,7 +214,7 @@
       "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
     },
     "BV-TLV-END-TAG-ACCEPTED": {
-      "commit": "319316cbcc487a7e579c8c7d829fbc858352921e",
+      "commit": "a09b4ceb72166302f018bc4393b26da3b56c9a48",
       "status": "DETECTED",
       "proves": "d185d494fd57c7b36e3d4b2bd1baaa3d1933b0289ea3de7645f63591ee6eac39"
     },
