@@ -572,7 +572,8 @@ def main():
         base, _ = governance.trusted_base()
         card = governance.decision_card(args.decision, data, governance.load_at(base) if base else None)
         if card is None:
-            print(f'unknown decision {args.decision}', file=sys.stderr)
+            print(f'未登记的裁决编号 {args.decision}：正式批准见 CD-xx、CD-ROLE-xx、AE-xx，登记事项见 LD-xx，'
+                  '列表见 docs/SIM_Claimable_Tasks.md', file=sys.stderr)
             return 1
         print(card)
         return 0
@@ -608,7 +609,13 @@ def governance_command(args, data):
         header = f"authority changes against {base or '无可信基线'}（{source}）: {result['status']}"
     else:
         if args.replay:
-            replayed = json.loads(args.replay.read_text(encoding='utf-8'))
+            try:
+                replayed = json.loads(args.replay.read_text(encoding='utf-8'))
+                replayed['decision_register']['items']
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                # An unreadable file is not a finding about decisions; 1 is reserved for violations.
+                print(f'无法回放 {args.replay}：{error}', file=sys.stderr)
+                return 2
             # The rules and the decision catalogue are the current ones; tasks and items come from the replayed file.
             for key in ('formal_decisions', 'historical_proposals', 'governance'):
                 replayed['decision_register'].setdefault(key, data['decision_register'].get(key, {}))

@@ -13,12 +13,16 @@ admission     decision items that keep one task from delivery (used by behavior_
 The change check runs the checker of the trusted base, not the candidate's copy, so a change cannot approve itself by
 editing this file. A CI job runs the same entry directly from the base:
 
-    git show <base>:telephony_core_service/services/multisim/test/scripts/decision_governance.py > /tmp/gov.py
-    SIM_GOVERNANCE_REPO=<checkout> python3 -I /tmp/gov.py check-changes --base <base> --json
+    BASE=$(git merge-base HEAD origin/<target branch>)
+    git show $BASE:telephony_core_service/services/multisim/test/scripts/decision_governance.py > /tmp/gov.py
+    SIM_GOVERNANCE_REPO=<checkout> SIM_GOVERNANCE_TRUSTED_BASE=$BASE python3 -I /tmp/gov.py check-changes --json
+
+Without SIM_GOVERNANCE_TRUSTED_BASE the base is the merge base of HEAD and origin/main; --base may only repeat it.
 
 Exit codes of the commands built on it: 0 satisfied, 1 a rule is violated, 2 a person or more evidence is needed.
 """
 import argparse
+import copy
 import fnmatch
 import json
 import os
@@ -52,16 +56,17 @@ DECISION_ID = re.compile(r'(?<![A-Z0-9])(CD[-_ ]?ROLE[-_ ]?\d{1,2}|CD[-_ ]?\d{1,
 NOT_DONE = ('AWAIT', 'NOT_STARTED', 'NOT_RUN', 'PARTIAL', 'READY_FOR', 'BLOCKED', 'SOURCE_AUDIT', 'BASELINE_CAPTURED',
             'IN_PROGRESS', 'PLANNED', 'PENDING', 'DRAFT', 'TODO', 'WIP')
 DONE_WORDS = re.compile(r'(?<![A-Z])(?:DONE|PASS|PASSED|VERIFIED|COMPLETE|COMPLETED|IMPLEMENTED|ACCEPTED|FIXED)'
-                        r'(?![A-Z])')
+                        r'(?![A-Z])|已实现|已完成|实现完成|全部通过|已通过|已验证|已交付')
 # DECIDED or APPROVED as a word or a token of a compact value, but not UNDECIDED, NOT_APPROVED or 未批准.
 CLAIMS_DECISION = re.compile(r'(?<![A-Z])(?<!NOT_)(?<!NOT )(?:DECIDED|APPROVED)(?![A-Z])|'
-                             r'(?<!不是)(?<!未)(?<!非)(?<!尚未)已(?:裁决|批准)|裁决通过|批准通过')
+                             r'(?<!不是)(?<!未)(?<!非)(?<!尚未)已(?:裁决|批准)|裁决通过|批准通过|(?<!未)(?<!不)获批|'
+                             r'(?<!未)(?<!不)已同意|(?:负责人|口头|书面|评审)同意|同意(?:采用|按|实施)|评审确认|确认采用')
 PENDING = {'DECISION_REQUIRED', 'NEEDS_TEST'}
 CLOSED = {'REJECTED', 'SUPERSEDED', 'WITHDRAWN'}
 OUTCOMES = {'APPROVED'} | CLOSED
 # The approver of a real decision is a person or a role, never the tool that wrote the change.
 MACHINE_APPROVER = re.compile(r'(?<![A-Z])(?:AI|CLAUDE|GPT|CHATGPT|COPILOT|CODEX|GEMINI|LLM|BOT|AUTO\w*|AGENT)'
-                              r'(?![A-Z])|自动|机器人|模型|助手')
+                              r'(?![A-Z])|OPENAI|ANTHROPIC|A\.I\.|自动|机器人|模型|助手|人工智能')
 CLAIM_FIELDS = ('stage_status', 'claim_notes', 'admission')
 # Fields of a register item that record evidence or a proposal; changing them needs no reviewer.
 FREE_ITEM_FIELDS = {'evidence', 'options', 'recommendation', 'target_status', 'finding', 'legacy_anchors', 'facts'}
@@ -112,8 +117,8 @@ RULES = {
                 ['历史提案只作取证，approval 只能是 NOT_APPROVED，删除或改写要说明理由并经架构负责人评审。',
                  '采用其结论须按新事项登记并走裁决流程。']),
     'AUTH-03': ('ARCHITECT_DECISION', '裁决登记被删除、改弱、改变阻塞范围或声明已有契约覆盖', False, '架构负责人',
-                ['在提交说明中写明理由和依据，由架构负责人在评审中确认。',
-                 '没有依据的改动恢复原登记。']),
+                ['在提交说明中写明理由和依据（新增条目写明为什么不需要裁决），由架构负责人在评审中确认。',
+                 '评审不认可时：改动恢复原登记；新增条目改为 DECISION_REQUIRED。']),
     'AUTH-04': ('ARCHITECT_DECISION', '任务授权范围或验收标准被修改', False, '架构负责人',
                 ['permitted_scope、forbidden、behavior_contracts、acceptance_assertions 和 decision_exclusions '
                  '只能经评审修改。',
@@ -122,7 +127,7 @@ RULES = {
                 ['说明修改理由和影响面，由登记的角色评审；不要用修改门禁让检查通过。']),
     'AUTH-06': ('MAINTAINER_REVIEW', '治理规则或检查器本身被修改', False, '测试工程维护人',
                 ['治理规则和检查器以可信基线中的版本为准，候选版本的改动不能为本次提交放行。',
-                 '由可信环境用基线版本复跑，并由维护人评审改动本身。']),
+                 '由维护人评审改动本身；评审通过并合入后，它成为可信基线，这一项不再出现。']),
     'AUTH-07': ('MAINTAINER_REVIEW', '没有可信基线，无法判断授权变化', False, '测试工程维护人',
                 ['用 --base <可信提交> 指定一个存在的提交，或先 git fetch 取得 origin/main。']),
 }
@@ -319,8 +324,69 @@ def completed(value):
     return bool(text) and (not text.startswith(NOT_DONE) or bool(DONE_WORDS.search(text)))
 
 
+def sanitized(data):
+    """
+    Returns a copy without malformed entries, and GOV-11 findings that report them.
+
+    Later rules read only the copy, so a malformed ledger is reported instead of crashing the checker. Dropped
+    entries cannot satisfy any rule; an item with unreadable stages blocks the default stages.
+    """
+    data, found = copy.deepcopy(data), []
+    register = data['decision_register']
+
+    def bad(field, message, key=None, current=None):
+        found.append(finding('GOV-11', message, decision=key, field=field, current=short(current)))
+
+    for name in ('formal_decisions', 'historical_proposals', 'items'):
+        section = register.get(name)
+        if not isinstance(section, dict):
+            bad(f'decision_register.{name}', f'decision_register.{name} 必须是对象', current=section)
+            register[name] = {}
+            continue
+        for key in [key for key, row in section.items() if not isinstance(row, dict)]:
+            bad(f'decision_register.{name}.{key}', f'{key} 必须是对象', key, section.pop(key))
+    for key, row in register['items'].items():
+        if not isinstance(row.get('tasks'), list):
+            bad(f'decision_register.items.{key}.tasks', f'{key} 的 tasks 必须是列表', key, row.get('tasks'))
+            row['tasks'] = []
+        stages = row.get('blocked_stages', DEFAULT_STAGES)
+        if not isinstance(stages, list) or not set(stages) <= {'T2', 'T3', 'T4', 'PRODUCT'}:
+            bad(f'decision_register.items.{key}.blocked_stages', f'{key} 的 blocked_stages 只能取 T2、T3、T4、PRODUCT',
+                key, stages)
+            row['blocked_stages'] = list(DEFAULT_STAGES)
+        if row.get('handling') in PENDING and row.get('resolution') is None:
+            for name in ('title', 'blocks', 'decider_role'):
+                if not isinstance(row.get(name), str) or not row[name]:
+                    bad(f'decision_register.items.{key}.{name}', f'待裁决事项 {key} 缺少 {name}', key, row.get(name))
+                    row[name] = f'（缺少 {name}）'
+    tasks = data.get('tasks')
+    if not isinstance(tasks, dict):
+        bad('tasks', 'tasks 必须是对象', current=tasks)
+        data['tasks'] = tasks = {}
+    for key in [key for key, task in tasks.items() if not isinstance(task, dict)]:
+        bad(f'tasks.{key}', f'任务 {key} 必须是对象', current=tasks.pop(key))
+    for key, task in tasks.items():
+        for name in ('stage_status', 'admission'):
+            if task.get(name) is not None and not isinstance(task[name], dict):
+                bad(f'tasks.{key}.{name}', f'{key} 的 {name} 必须是对象', current=task[name])
+                task[name] = {}
+        exclusions = (task.get('admission') or {}).get('decision_exclusions')
+        if exclusions is not None and not isinstance(exclusions, dict):
+            bad(f'tasks.{key}.admission.decision_exclusions', f'{key} 的 decision_exclusions 必须是对象',
+                current=exclusions)
+            task['admission']['decision_exclusions'] = {}
+    for key, fact in (data.get('behavior_facts') or {}).items():
+        rows = fact.get('compatibility_evidence') if isinstance(fact, dict) else None
+        if isinstance(rows, list):
+            kept = [row for row in rows if isinstance(row, dict) and row.get('task_id') and row.get('behavior_id')]
+            if len(kept) != len(rows):
+                bad(f'behavior_facts.{key}.compatibility_evidence', f'{key} 有证据行缺少 task_id 或 behavior_id')
+            fact['compatibility_evidence'] = kept
+    return data, found + shape_problems(data)
+
+
 def shape_problems(data):
-    """Reports malformed register entries as findings, so that later rules never fail on them."""
+    """Reports approval states that rules would otherwise read as something they are not."""
     register, found = data['decision_register'], []
     for key, row in register.get('formal_decisions', {}).items():
         if row.get('status') not in OUTCOMES:
@@ -332,19 +398,12 @@ def shape_problems(data):
         if value is not None and (not isinstance(value, dict) or value.get('outcome') not in OUTCOMES):
             found.append(finding('GOV-11', f'{key} 的 resolution 必须是对象且 outcome 属于 {sorted(OUTCOMES)}',
                                  decision=key, field=f'decision_register.items.{key}.resolution', current=value))
-        if not isinstance(row.get('tasks'), list):
-            found.append(finding('GOV-11', f'{key} 的 tasks 必须是列表', decision=key,
-                                 field=f'decision_register.items.{key}.tasks', current=row.get('tasks')))
-        stages = row.get('blocked_stages', DEFAULT_STAGES)
-        if not isinstance(stages, list) or not set(stages) <= {'T2', 'T3', 'T4', 'PRODUCT'}:
-            found.append(finding('GOV-11', f'{key} 的 blocked_stages 只能取 T2、T3、T4、PRODUCT', decision=key,
-                                 field=f'decision_register.items.{key}.blocked_stages', current=stages))
     return found
 
 
 def consistency(data, sources=True):
     """Returns every contradiction between decisions, approvals and task states of one ledger."""
-    found = shape_problems(data)
+    data, found = sanitized(data)
     known = catalogue(data)
     register, tasks = data['decision_register'], data['tasks']
     for task, field, ident in task_references(data):
@@ -514,23 +573,27 @@ def trusted_base(requested=None):
     """
     Returns (commit, how it was chosen), or (None, why none is trusted).
 
-    A trusted base is already delivered: by default the merge base of HEAD and origin/main. A base given with --base
-    must be an ancestor of HEAD and, when origin/main is known, part of it, so a candidate cannot name itself.
+    A trusted base is already delivered: the merge base of HEAD and origin/main, or the commit that CI names in
+    SIM_GOVERNANCE_TRUSTED_BASE. A base given with --base must be that same commit, so a candidate can neither name
+    itself nor pick an older main whose rules were weaker.
     """
     upstream = commit_of('origin/main')
-    if requested:
-        base = commit_of(requested)
-        if not base:
-            return None, f'--base {requested} 不是可用的提交'
-        if not is_ancestor(base, 'HEAD'):
-            return None, f'--base {requested} 不是 HEAD 的祖先'
-        if upstream and not is_ancestor(base, upstream):
-            return None, f'--base {requested} 不在 origin/main 中，不能作为可信基线'
-        return base, f'--base {requested}'
-    if not upstream:
-        return None, 'origin/main 不可用，请先 git fetch 或用 --base 指定'
-    base = git('merge-base', 'HEAD', upstream).stdout.strip()
-    return (base, 'HEAD 与 origin/main 的合并基点') if base else (None, 'HEAD 与 origin/main 没有共同提交')
+    pinned = os.environ.get('SIM_GOVERNANCE_TRUSTED_BASE')
+    if pinned:
+        expected = commit_of(pinned)
+        how = 'CI 指定的可信基线（SIM_GOVERNANCE_TRUSTED_BASE）'
+        if not expected or not is_ancestor(expected, 'HEAD'):
+            return None, f'SIM_GOVERNANCE_TRUSTED_BASE={pinned} 不是 HEAD 的祖先提交'
+    elif upstream:
+        expected = git('merge-base', 'HEAD', upstream).stdout.strip() or None
+        how = 'HEAD 与 origin/main 的合并基点'
+        if not expected:
+            return None, 'HEAD 与 origin/main 没有共同提交'
+    else:
+        return None, 'origin/main 不可用，无法核实可信基线：请先 git fetch，CI 用 SIM_GOVERNANCE_TRUSTED_BASE 指定'
+    if requested and commit_of(requested) != expected:
+        return None, f'--base {requested} 不是{how} {expected[:12]}，不能作为可信基线'
+    return expected, (f'--base {requested}，即' if requested else '') + how
 
 
 def load_at(commit, path=TASKS_PATH):
@@ -594,7 +657,7 @@ def register_changes(base_data, data):
             elif new.get('handling') not in PENDING:
                 found.append(finding('AUTH-03', f'新增的 {key} 声明为 {new.get("handling")}，不需要裁决',
                                      severity='review', decision=key, field=field + '.handling',
-                                     current=new.get('handling'), expected='DECISION_REQUIRED 或 NEEDS_TEST'))
+                                     current=new.get('handling'), expected='由架构负责人确认归类'))
             continue
         # An item without blocked_stages blocks T3 and T4, as in every other rule.
         old, new = dict({'blocked_stages': DEFAULT_STAGES}, **old), dict({'blocked_stages': DEFAULT_STAGES}, **new)
@@ -629,10 +692,32 @@ def list_shrank(old, new):
 def task_changes(base_data, data):
     """Scopes, acceptance and open gaps of tasks and facts change only through review."""
     found = []
+    base_data, data = sanitized(base_data)[0], sanitized(data)[0]
+    waiting = {}
+    for decision, row in pending_items(base_data):
+        if set(row.get('blocked_stages', DEFAULT_STAGES)) & {'T3', 'T4'}:
+            for task_id in row['tasks']:
+                waiting.setdefault(task_id, []).append((decision, row['decider_role']))
     for key in sorted(set(base_data['tasks']) | set(data['tasks'])):
         old, task = base_data['tasks'].get(key), data['tasks'].get(key)
         if old is None:
+            found.append(finding('AUTH-04', f'新增任务 {key}，其范围和验收需要评审', severity='review', task=key,
+                                 field=f'tasks.{key}'))
             continue
+        if task is not None and key in waiting:
+            # Text cannot prove that a claim avoids the undecided branch; a person reads every such claim.
+            claims = {f'stage_status.{stage}': ((old.get('stage_status') or {}).get(stage),
+                                                (task.get('stage_status') or {}).get(stage)) for stage in ('T3', 'T4')}
+            claims['claim_notes'] = (old.get('claim_notes'), task.get('claim_notes'))
+            strip = lambda value: {k: v for k, v in (value or {}).items() if k != 'decision_exclusions'}
+            claims['admission'] = (strip(old.get('admission')), strip(task.get('admission')))
+            for name, (before, after) in claims.items():
+                if differs(before, after):
+                    decisions = '、'.join(decision for decision, _ in waiting[key])
+                    found.append(finding('AUTH-04', f'{key} 有待裁决事项 {decisions}，其 {name} 被修改', severity='review',
+                                         task=key, decision=waiting[key][0][0], field=f'tasks.{key}.{name}',
+                                         current=short(after), expected=short(before),
+                                         human_role=waiting[key][0][1]))
         if task is None:
             found.append(finding('AUTH-04', f'任务 {key} 被删除', severity='review', task=key, field=f'tasks.{key}'))
             continue
@@ -669,6 +754,9 @@ def task_changes(base_data, data):
             if lost:
                 found.append(finding('AUTH-04', f'{key} 的 {name} 少了 {len(lost)} 项', severity='review',
                                      field=f'behavior_facts.{key}.{name}', expected=short(lost)))
+    if differs(base_data.get('shared_file_ownership'), data.get('shared_file_ownership')):
+        found.append(finding('AUTH-04', '共享文件归属 shared_file_ownership 被修改', severity='review',
+                             field='shared_file_ownership'))
     old_plan = (base_data.get('legacy_evidence_review') or {}).get('compatibility_evidence_migration') or {}
     new_plan = (data.get('legacy_evidence_review') or {}).get('compatibility_evidence_migration') or {}
     for name in ('retired_behaviors', 'trigger_changes'):
@@ -679,6 +767,20 @@ def task_changes(base_data, data):
     return found
 
 
+def approval_records(data):
+    """Maps the repository path of every record that an approval of the ledger rests on to the decisions it holds."""
+    register, found = sanitized(data)[0]['decision_register'], {}
+    sources = [(key, row.get('source')) for key, row in register.get('formal_decisions', {}).items()]
+    sources += [(key, ((resolution_of(row) or {}).get('approval') or {}).get('record'))
+                for key, row in register['items'].items() if decision_state(row) == 'APPROVED']
+    for key, record in sources:
+        if isinstance(record, str) and record:
+            path = record.split('#', 1)[0]
+            for name in {path, f'{CORE.relative_to(REPO).as_posix()}/{path}'}:
+                found.setdefault(name, []).append(key)
+    return found
+
+
 def changes(base_data, data, files, policy_trusted=True):
     """Classifies authority-relevant differences between a trusted ledger and the candidate."""
     found = []
@@ -686,7 +788,13 @@ def changes(base_data, data, files, policy_trusted=True):
         data['decision_register'].get('governance', {})
     if not policy_trusted:
         found.append(finding('AUTH-06', '可信基线没有治理规则，本次使用了候选版本的规则', severity='review'))
+    records = approval_records(base_data) if base_data else {}
     for path in files:
+        if path in records:
+            found.append(finding('AUTH-01', f'{path} 是可信基线中 {"、".join(records[path])} 的批准原文，被修改',
+                                 severity='review', file=path, decision=records[path][0],
+                                 basis='可信基线中的批准记录'))
+            continue
         for rule in governance.get('protected_paths', []):
             if any(fnmatch.fnmatch(path, pattern) for pattern in rule['paths']):
                 own = path.rsplit('/', 1)[-1] in ('decision_governance.py', 'task_board.py', 'behavior_evidence.py',
@@ -698,7 +806,9 @@ def changes(base_data, data, files, policy_trusted=True):
                 break
     if base_data is None:
         return found
-    return found + register_changes(base_data, data) + task_changes(base_data, data)
+    # Malformed entries are compared as absent: removing or breaking one is reported like a deletion.
+    base_clean, clean = sanitized(base_data)[0], sanitized(data)[0]
+    return found + register_changes(base_clean, clean) + task_changes(base_clean, clean)
 
 
 def base_checker(base):
@@ -750,6 +860,10 @@ def base_checker_available(base):
 def admission(task_id, data, trusted=None):
     """Returns (violations, open items) that the decision register adds to the delivery check of one task."""
     violations = [row for row in consistency(data) if row['severity'] == 'violation']
+    data = sanitized(data)[0]
+    trusted = sanitized(trusted)[0] if trusted is not None else None
+    if task_id not in data['tasks']:
+        return violations, [f'{task_id} 不是可读的任务']
     open_items = []
     excluded = ((data['tasks'][task_id].get('admission') or {}).get('decision_exclusions') or {})
     waiting = dict(pending_items(data, task_id))
@@ -789,8 +903,10 @@ def render(found, header):
         if place:
             lines.append(f'  {place}')
         lines.append(f"  位置：{row['file']}" + (f" {row['field']}" if row['field'] else ''))
-        if row['current'] is not None or row['expected'] is not None:
-            lines.append(f"  当前：{row['current']}；期望：{row['expected']}")
+        states = [f'{title}：{row[name]}' for name, title in (('current', '当前'), ('expected', '期望'))
+                  if row[name] is not None]
+        if states:
+            lines.append('  ' + '；'.join(states))
         if row['basis']:
             lines.append(f"  依据：{row['basis']}")
         lines.append(f"  处理：{row['next']}；AI {'可以' if row['ai_may_fix'] else '不能'}自行修正"

@@ -50,13 +50,13 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 
 批准写在 `resolution` 中，字段为 `outcome`、`decision`、`tasks`、`behavior_scope`、`supersedes` 和 `approval`。`approval` 需要 `record`（仓内存在、且原文写到该编号的批准文件）、`approved_on`（YYYY-MM-DD）、`baseline`（提交号）和 `approver_role`。`approver_role` 不能是 AI、模型、机器人或自动化账号。登记事项的 `tasks` 属于批准内容：批准后再给事项加任务，批准即失效，要重新评审。
 
-**可信基线。** 新增或修改的批准只有在可信基线中已经存在时才生效。可信基线默认是当前提交与 `origin/main` 的合并基点。用 `--base` 指定时，它必须是 HEAD 的祖先并且已在 `origin/main` 中，候选提交不能指定自己。待审提交自己写入的 `APPROVED`、批准人或批准文件只是提案：`--check-changes` 返回 2，`admit` 把它列为“批准记录不在可信基线中，尚未生效”。关闭一个待裁决事项（写入 `REJECTED`、`WITHDRAWN` 等）同样需要评审，`admit` 在它进入可信基线前继续按待裁决处理。
+**可信基线。** 新增或修改的批准只有在可信基线中已经存在时才生效。可信基线是当前提交与 `origin/main` 的合并基点；CI 可以用环境变量 `SIM_GOVERNANCE_TRUSTED_BASE` 指定。`--base` 只能重复这个提交，不能指定候选提交自己，也不能选更旧的 main；`origin/main` 不可用且没有该环境变量时，检查返回 2（AUTH-07）。可信基线中已批准事项的批准原文被修改，按 AUTH-01 交人审。待审提交自己写入的 `APPROVED`、批准人或批准文件只是提案：`--check-changes` 返回 2，`admit` 把它列为“批准记录不在可信基线中，尚未生效”。关闭一个待裁决事项（写入 `REJECTED`、`WITHDRAWN` 等）同样需要评审，`admit` 在它进入可信基线前继续按待裁决处理。
 
 **检查器自身。** `--check-changes` 运行可信基线中的检查器，候选提交对检查器、门禁或治理规则的修改不会影响本次结论，只会被报为 AUTH-05、AUTH-06。可信基线里还没有检查器时，才用候选版本检查，并报 AUTH-06 说明这一点。
 
 **过渡期。** 正式批准索引和治理规则由本次治理工作首次写入。合入 main 之前，每个任务的 `admit` 都会把适用的 CD-01～CD-04 等列为“批准记录不在可信基线中”，`--check-changes` 报出全部新增条目。合入后它们进入可信基线，这些条目消失。
 
-**阶段规则。** 任务有未裁决事项且其 `blocked_stages` 含 T3 或 T4 时，该阶段不能记为完成。以 `AWAIT`、`NOT_STARTED`、`NOT_RUN`、`PARTIAL`、`READY_FOR`、`BLOCKED`、`SOURCE_AUDIT`、`BASELINE_CAPTURED`、`IN_PROGRESS`、`PLANNED`、`PENDING`、`DRAFT`、`TODO`、`WIP` 开头的值表示未完成；但值里同时出现 `DONE`、`PASS`、`VERIFIED`、`COMPLETE`、`IMPLEMENTED`、`ACCEPTED`、`FIXED` 时按已完成处理。确实只完成了其他分支的，在 `admission.decision_exclusions` 写明未做的分支，并经架构负责人评审。
+**阶段规则。** 任务有未裁决事项且其 `blocked_stages` 含 T3 或 T4 时，该阶段不能记为完成。以 `AWAIT`、`NOT_STARTED`、`NOT_RUN`、`PARTIAL`、`READY_FOR`、`BLOCKED`、`SOURCE_AUDIT`、`BASELINE_CAPTURED`、`IN_PROGRESS`、`PLANNED`、`PENDING`、`DRAFT`、`TODO`、`WIP` 开头的值表示未完成；但值里同时出现 `DONE`、`PASS`、`VERIFIED`、`COMPLETE`、`IMPLEMENTED`、`ACCEPTED`、`FIXED` 时按已完成处理。确实只完成了其他分支的，在 `admission.decision_exclusions` 写明未做的分支，并经架构负责人评审。文字规则只能识别常见写法（英文状态词和“已实现”“全部通过”等），所以任务有阻塞 T3、T4 的待裁决事项时，其 T3、T4、`claim_notes` 和 `admission` 的任何修改都由 `--check-changes` 报 AUTH-04，交人阅读。
 
 <a id="commands"></a>
 
@@ -94,7 +94,7 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 | `BUSINESS_DECISION` | 该裁决 `decider_role` 所写的角色 | GOV-04 待裁决分支被记为完成，GOV-05 待裁决事项被声明为已裁决（任务字段、建议或现状中） |
 | `ARCHITECT_DECISION` | 架构负责人 | GOV-06 批准记录不完整或不可信，GOV-07 同一行为有冲突的有效裁决，GOV-08 历史提案被标为批准，GOV-09 正式索引与原文不一致，GOV-10 批准范围不覆盖当前任务，AUTH-02 历史提案被改动，AUTH-03 登记事项被删除、改弱、改变阻塞范围或声明已有契约覆盖，AUTH-04 任务授权范围、验收标准或开放缺口被修改 |
 | `HUMAN_DECISION` | 架构负责人与业务负责人 | AUTH-01 新增、修改、删除批准，或关闭待裁决事项 |
-| `MAINTAINER_REVIEW` | 测试工程维护人，或 `protected_paths` 登记的角色 | AUTH-05 受保护文件被修改（正式批准记录、Oracle、架构规则和开发规则按 `protected_paths` 归架构或业务负责人），AUTH-06 治理规则或检查器被修改，AUTH-07 没有可信基线 |
+| `MAINTAINER_REVIEW` | 测试工程维护人，或 `protected_paths` 登记的角色 | AUTH-05 受保护文件被修改（分类和角色取 `protected_paths` 中该路径的级别：门禁脚本、配置和自测为 `MAINTAINER_REVIEW`；正式批准记录、Oracle、架构规则和开发规则为 `ARCHITECT_DECISION`，由所列架构或业务负责人处理），AUTH-06 治理规则或检查器被修改，AUTH-07 没有可信基线 |
 
 GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史提案的结论时，只能去申请对应 LD 事项的裁决。
 
@@ -177,8 +177,9 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 当前 main 没有分支保护和必需检查，以上命令都在本地运行。本地检查能拒绝台账内的矛盾和自批准，但不能阻止有人跳过检查直接推送；在本地改写 `origin/main` 的引用也能改变默认基线，所以 `base_source` 会写明基线来源。CI 接入时在可信环境中直接运行基线版本的检查器：
 
 ```bash
-git show <目标分支>:telephony_core_service/services/multisim/test/scripts/decision_governance.py > /tmp/gov.py
-SIM_GOVERNANCE_REPO=<检出目录> python3 -I /tmp/gov.py check-changes --base <目标分支> --json
+BASE=$(git merge-base HEAD origin/<目标分支>)
+git show $BASE:telephony_core_service/services/multisim/test/scripts/decision_governance.py > /tmp/gov.py
+SIM_GOVERNANCE_REPO=<检出目录> SIM_GOVERNANCE_TRUSTED_BASE=$BASE python3 -I /tmp/gov.py check-changes --json
 ```
 
 把退出码 1 映射为失败，2 映射为“需要具名评审”，并由平台记录评审人。分支保护和必需检查属于后续自动化门禁专项。

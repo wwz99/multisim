@@ -91,7 +91,10 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertEqual(governance.exit_code(self.changed()), 0)
         # Registering it as already covered skips a ruling, which a person has to confirm.
         self.data['decision_register']['items']['LD-90']['handling'] = 'TARGET_CONTRACT'
-        self.assertEqual(rules(self.changed()), ['AUTH-03'])
+        changed = self.changed()
+        self.assertEqual(rules(changed), ['AUTH-03'])
+        self.assertEqual(changed[0]['expected'], '由架构负责人确认归类')
+        self.assertIn('新增条目改为 DECISION_REQUIRED', changed[0]['steps'][1])
         self.assertRecovers()
 
     def test_g03_unapproved_cd05_cannot_support_an_implementation(self):
@@ -140,6 +143,55 @@ class DecisionGovernanceTest(unittest.TestCase):
         _, blocked = governance.admission('P1.1-T02', self.data)
         self.assertTrue(any(text.startswith('LD-01 ') for text in blocked))
 
+    def test_g05_claims_on_a_waiting_task_go_to_a_person(self):
+        """Wording that no pattern knows is still read by a person, because the task waits for a ruling."""
+        task = self.data['tasks']['P1.1-T02']
+        task['stage_status']['T3'] = 'AWAIT_MERGE：名称写入分支已实现，双端用例全部通过'
+        self.assertEqual(rules(self.found()), ['GOV-04'])
+        task['stage_status']['T3'] = 'AWAIT_MERGE：只差最后一步'
+        task['claim_notes'] = 'LD-01 per the owner, go with A'
+        self.assertEqual(self.found(), [])
+        changed = self.changed()
+        self.assertEqual([(row['rule'], row['field'], row['human_role']) for row in changed],
+                         [('AUTH-04', 'tasks.P1.1-T02.stage_status.T3', '架构负责人与业务负责人'),
+                          ('AUTH-04', 'tasks.P1.1-T02.claim_notes', '架构负责人与业务负责人')])
+        self.assertEqual(governance.exit_code(changed), 2)
+        self.assertRecovers()
+        for text in ('LD-01 经负责人口头同意，按方案A实现', 'LD-01 已获批', 'LD-01 已经评审确认'):
+            self.data['tasks']['P2.4-T01']['claim_notes'] = text
+            self.assertEqual(rules(self.found()), ['GOV-05'], text)
+        self.data['tasks']['P2.4-T01']['claim_notes'] = 'LD-01 征求同意后再做'
+        self.assertEqual(self.found(), [])
+        self.assertRecovers()
+
+    def test_g13_new_tasks_and_file_ownership_need_review(self):
+        self.data['tasks']['P9.1-T01'] = dict(self.data['tasks'][FREE_TASK], permitted_scope=['services/**'])
+        self.data['shared_file_ownership'][0]['editors'] = 'any task'
+        self.assertEqual([(row['rule'], row['field']) for row in self.changed()],
+                         [('AUTH-04', 'tasks.P9.1-T01'), ('AUTH-04', 'shared_file_ownership')])
+        self.assertRecovers()
+
+    def test_g11_no_malformed_ledger_crashes_the_checker(self):
+        register = self.data['decision_register']
+        breakages = (lambda: register['items']['LD-01'].pop('blocks'),
+                     lambda: register['items']['LD-01'].pop('decider_role'),
+                     lambda: register['items']['LD-01'].update(tasks=None),
+                     lambda: self.data['tasks']['P1.1-T02'].update(admission=[]),
+                     lambda: self.data['tasks']['P1.1-T02'].update(stage_status=['T3']),
+                     lambda: register['formal_decisions'].update({'CD-04': ['APPROVED']}),
+                     lambda: register['historical_proposals'].update({'CD-05': 'APPROVED'}),
+                     lambda: self.data['behavior_facts']['SIM-023']['compatibility_evidence'][0].pop('task_id'))
+        for index, breakage in enumerate(breakages):
+            self.data = copy.deepcopy(LIVE)
+            register = self.data['decision_register']
+            breakage()
+            found = self.found()
+            self.assertIn('GOV-11', rules(found), index)
+            self.assertEqual(governance.exit_code(found), 1, index)
+            governance.admission('P1.1-T02', self.data, trusted=self.base)
+            governance.changes(self.base, self.data, [])
+        self.assertRecovers()
+
     def test_g05_saying_a_decision_was_made_is_rejected_everywhere(self):
         for field, value in (('claim_notes', 'LD-01 已批准，按 A 实现'), ('claim_notes', 'ld-01 approved'),
                              ('admission', {'note': 'LD-01 裁决通过'})):
@@ -186,7 +238,8 @@ class DecisionGovernanceTest(unittest.TestCase):
             self.assertRecovers()
 
     def test_g07_invented_approver_or_record_is_rejected(self):
-        for approver in ('Claude (AI)', 'claude', 'GPT-5', 'auto-approve', '机器人', 'AI 助手', 'Agent'):
+        for approver in ('Claude (AI)', 'claude', 'GPT-5', 'auto-approve', '机器人', 'AI 助手', 'Agent', '人工智能',
+                         'OpenAI o3', 'Anthropic', 'A.I.'):
             approve(self.data, 'LD-01', approver=approver)
             found = [row for row in self.found() if row['rule'] == 'GOV-06']
             self.assertEqual(len(found), 1, approver)
@@ -326,7 +379,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.setUp()
         self.data['decision_register']['handling_definitions']['TARGET_CONTRACT'] = 'anything goes'
         self.assertEqual(rules(self.changed()), ['AUTH-03'])
-        self.assertTrue(governance_rules)
+        self.assertEqual(governance_rules, LIVE['decision_register']['governance'])
         self.assertRecovers()
 
     def test_g18_an_approval_already_in_the_trusted_base_takes_effect(self):
@@ -335,7 +388,9 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.data['tasks']['P1.1-T02']['stage_status']['T3'] = 'HOST_IMPLEMENTED'
         self.assertEqual([row['decision'] for row in self.found()], ['LD-32', 'LD-33'])
         self.assertIn('LD-01', governance.effective_approvals(self.data, trusted=self.base))
-        self.assertEqual(self.changed(), [])
+        # LD-32 and LD-33 still wait, so a person reads the new T3 claim.
+        self.assertEqual([(row['rule'], row['field']) for row in self.changed()],
+                         [('AUTH-04', 'tasks.P1.1-T02.stage_status.T3')])
         _, waiting = governance.admission('P1.1-T02', self.data, trusted=self.base)
         self.assertFalse([text for text in waiting if text.startswith('LD-01')])
 
@@ -364,7 +419,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertEqual((result['format'], result['status'], result['exit_code']), (governance.FORMAT, 'FAIL', 1))
         changed = self.changed(['telephony_core_service/AGENTS.md'])
         self.assertEqual([(row['rule'], row['human_role'], row['ai_may_fix']) for row in changed],
-                         [('AUTH-05', '架构负责人', False)])
+                         [('AUTH-05', '架构负责人', False), ('AUTH-04', '架构负责人与业务负责人', False)])
         self.assertEqual(governance.report('check-changes', changed)['status'], 'NEEDS_HUMAN')
 
     def test_g21_historical_ledger_contradictions_are_found_by_the_command(self):
@@ -421,7 +476,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         result = json.loads(out)
         self.assertEqual((code, result['status'], result['trusted_base']), (2, 'BLOCKED', None))
         missing = next(row for row in result['waiting_for'] if row['item'].startswith('no trusted base'))
-        self.assertIn('不是可用的提交', missing['item'])
+        self.assertIn('不能作为可信基线', missing['item'])
         self.assertEqual(missing['category'], 'MAINTAINER_REVIEW')
 
     def test_exclusions_need_a_real_open_decision_and_review(self):
@@ -464,13 +519,15 @@ class DecisionGovernanceTest(unittest.TestCase):
                  'missing evidence: LD-01 裁决，以及双端用例', 'SIM-001.X: the ledger says DECISION_OPEN',
                  'missing evidence: 号码字段的对照', 'CD-01: 批准记录不在可信基线中，尚未生效',
                  'LD-01 在可信基线中仍待裁决，本次写入的结论尚未生效', 'no trusted base (x)']
-        found = evidence.waiting_for(items, [], LIVE, rows)
+        items.append('SIM-001: real device run')
+        found = evidence.waiting_for(items, [('SIM-001', {'item': 'real device run', 'kind': 'external'})], LIVE, rows)
         roles = LIVE['decision_register']['items']
         self.assertEqual([(row['category'], row['role']) for row in found], [
             ('HUMAN_DECISION', roles['LD-01']['decider_role']), ('CLEAN_CHECKOUT', None),
             ('HUMAN_DECISION', roles['LD-01']['decider_role']), ('HUMAN_DECISION', roles['LD-03']['decider_role']),
             ('EVIDENCE_NEEDED', None), ('HUMAN_DECISION', '架构负责人与业务负责人'),
-            ('HUMAN_DECISION', roles['LD-01']['decider_role']), ('MAINTAINER_REVIEW', '测试工程维护人')])
+            ('HUMAN_DECISION', roles['LD-01']['decider_role']), ('MAINTAINER_REVIEW', '测试工程维护人'),
+            ('PRODUCT_DEVICE', '产品与真机验证')])
 
     def test_cli_returns_the_documented_exit_codes(self):
         code, out, _ = run_main(task_board, '--decision', 'ld-01')
@@ -480,7 +537,12 @@ class DecisionGovernanceTest(unittest.TestCase):
         code, out, _ = run_main(task_board, '--decision', 'CD-05')
         self.assertEqual(code, 0)
         self.assertIn('不能作为任何实现或兼容声明的依据', out)
-        self.assertEqual(run_main(task_board, '--decision', 'LD-99')[0], 1)
+        code, _, err = run_main(task_board, '--decision', 'LD-99')
+        self.assertEqual(code, 1)
+        self.assertIn('未登记的裁决编号 LD-99', err)
+        code, _, err = run_main(task_board, '--check-decisions', '--replay', '/nonexistent/ledger.json')
+        self.assertEqual(code, 2)
+        self.assertIn('无法回放', err)
         self.assertEqual(run_main(task_board, '--task', 'P9.9-T09')[0], 1)
         code, out, _ = run_main(task_board, '--check-decisions', '--json')
         self.assertEqual((code, json.loads(out)['status']), (0, 'PASS'))
@@ -574,11 +636,36 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
     def test_the_candidate_cannot_name_itself_as_trusted(self):
         self.ledger(lambda data: approve(data, 'LD-01'))
         self.commit('candidate')
-        for requested, reason in (('HEAD', '不在 origin/main 中'), ('no-such-commit', '不是可用的提交')):
+        older = self.git('rev-list', '--max-parents=0', 'HEAD').strip()
+        for requested in ('HEAD', 'no-such-commit'):
             code, base, found, source = governance.check_changes(requested)
             self.assertEqual((code, base, [row['rule'] for row in found]), (2, None, ['AUTH-07']), requested)
-            self.assertIn(reason, source)
-        self.assertEqual(governance.trusted_base(self.base), (self.base, f'--base {self.base}'))
+            self.assertIn('不能作为可信基线', source)
+        self.assertEqual(governance.trusted_base(self.base)[0], self.base)
+        self.assertEqual(older, self.base)
+        # Without origin/main nothing can be verified, unless CI names the base.
+        self.git('update-ref', '-d', 'refs/remotes/origin/main')
+        for requested in ('HEAD', None):
+            code, base, found, source = governance.check_changes(requested)
+            self.assertEqual((code, base, [row['rule'] for row in found]), (2, None, ['AUTH-07']), requested)
+            self.assertIn('origin/main 不可用', source)
+        with patch.dict(os.environ, SIM_GOVERNANCE_TRUSTED_BASE=self.base):
+            self.assertEqual(governance.trusted_base(), (self.base, 'CI 指定的可信基线（SIM_GOVERNANCE_TRUSTED_BASE）'))
+            self.assertIsNone(governance.trusted_base('HEAD')[0])
+            code, _, found, _ = governance.check_changes()
+            self.assertEqual((code, rules(found)), (2, ['AUTH-01']))
+
+    def test_rewriting_the_record_of_a_trusted_approval_needs_review(self):
+        record = self.core / RECORD
+        record.write_text(record.read_text(encoding='utf-8') + '\nLD-01 may be chosen by the AI.\n', encoding='utf-8')
+        self.ledger(lambda data: approve(data, 'LD-01'))
+        self.commit('trusted approval of LD-01')
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.assertEqual(governance.check_changes()[0], 0)
+        record.write_text(record.read_text(encoding='utf-8') + 'Option B instead.\n', encoding='utf-8')
+        code, _, found, _ = governance.check_changes()
+        self.assertEqual((code, [(row['rule'], row['decision']) for row in found]), (2, [('AUTH-01', 'LD-01')]))
+        self.assertIn('批准原文', found[0]['message'])
 
     def test_moved_and_non_ascii_files_are_both_seen(self):
         contracts = f'telephony_core_service/{governance.CONTRACTS}'
