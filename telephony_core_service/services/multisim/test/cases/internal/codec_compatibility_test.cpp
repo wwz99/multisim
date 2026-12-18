@@ -54,6 +54,53 @@ TEST(LegacyCodecCompatibility, NumberDecode)
         });
 }
 
+/**
+ * @brief Characterizes Legacy SimNumberDecode::NumberConvertToBCD across ADN, Caller, length prefix, and error paths.
+ */
+TEST(LegacyCodecCompatibility, NumberEncode)
+{
+    auto encode = [](const std::string &number, bool includeLength, int extType) {
+        std::vector<uint8_t> encoded;
+        const bool ok = SimNumberDecode::NumberConvertToBCD(number, encoded, includeLength, extType);
+        return std::pair<bool, std::vector<uint8_t>> {ok, encoded};
+    };
+
+    // Even and odd digit counts with default ADN extension and no length byte.
+    EXPECT_EQ(encode("1234567890", false, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x81, 0x21, 0x43, 0x65, 0x87, 0x09}}));
+    EXPECT_EQ(encode("12345", false, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x81, 0x21, 0x43, 0xF5}}));
+
+    // Leading or embedded '+' sets the international TON/NPI flag (0x91) and omits '+' from nibbles.
+    EXPECT_EQ(encode("+861234567", false, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x91, 0x68, 0x21, 0x43, 0x65, 0xF7}}));
+    EXPECT_EQ(encode("#31#+123", false, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x91, 0x3B, 0xB1, 0x21, 0xF3}}));
+
+    // includeLen prepends raw character count minus one when '+' is present.
+    EXPECT_EQ(encode("+86123", true, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x05, 0x91, 0x68, 0x21, 0xF3}}));
+    EXPECT_EQ(encode("", true, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x00, 0x81}}));
+    EXPECT_EQ(encode("", false, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x81}}));
+
+    // ADN ("*#,N;") vs Caller ("*#abc") extension nibbles 0xA..0xE.
+    EXPECT_EQ(encode("*#,N;", false, SimNumberDecode::BCD_TYPE_ADN),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x81, 0xBA, 0xDC, 0xFE}}));
+    EXPECT_EQ(encode("*#abc", false, SimNumberDecode::BCD_TYPE_CALLER),
+        (std::pair<bool, std::vector<uint8_t>> {true, {0x81, 0xBA, 0xDC, 0xFE}}));
+
+    // Illegal character and unknown extension type fail while keeping already-pushed prefix bytes.
+    const auto invalidChar = encode("12X4", false, SimNumberDecode::BCD_TYPE_ADN);
+    EXPECT_FALSE(invalidChar.first);
+    EXPECT_EQ(invalidChar.second, (std::vector<uint8_t> {0x81, 0x21}));
+
+    const auto unknownExt = encode("12*", false, 99);
+    EXPECT_FALSE(unknownExt.first);
+    EXPECT_EQ(unknownExt.second, (std::vector<uint8_t> {0x81, 0x21}));
+}
+
 TEST(LegacyCodecCompatibility, CphsNameDecode)
 {
     SimGuard::ExerciseCphsNameDecodeCompatibility(SimGuard::BehaviorSide::Legacy,

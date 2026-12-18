@@ -2085,8 +2085,41 @@
       "design_owner": "R",
       "design_line": 423,
       "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_source": [
+        "services/multisim/card/records/codec/cphs_codec.h",
+        "services/multisim/card/records/codec/cphs_codec.cpp",
+        "services/multisim/card/records/codec/number_bcd_codec.h",
+        "services/multisim/card/records/codec/number_bcd_codec.cpp",
+        "services/multisim/card/records/codec/gsm_ucs_name_codec.h",
+        "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/records/codec/cphs_codec.cpp",
+          "line": 142,
+          "symbol": "DecodeCphs7BitName"
+        },
+        {
+          "path": "services/multisim/card/records/codec/number_bcd_codec.cpp",
+          "line": 167,
+          "symbol": "DecodeBcdNumber"
+        },
+        {
+          "path": "services/multisim/card/records/codec/number_bcd_codec.cpp",
+          "line": 187,
+          "symbol": "EncodeNumberToBcd"
+        },
+        {
+          "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+          "line": 210,
+          "symbol": "DecodeGsm7BitName"
+        },
+        {
+          "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+          "line": 246,
+          "symbol": "DecodeUcsOrCphsNameField"
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
         {
@@ -2162,6 +2195,72 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "LegacyCodecCompatibility.NumberEncode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
+              "line": 60
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "TargetCodecCompatibility.NumberDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+              "line": 63
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "TargetCodecCompatibility.CphsNameDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+              "line": 88
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "TargetCodecCompatibility.NameDecode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+              "line": 110
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP24T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+              "line": 139
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP24T01.EncodesNumbersToBcdConsistently",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+              "line": 173
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -2173,7 +2272,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无解码实现。CPHS 七位切片已有 Legacy 字节用例，其余格式先补刻画。",
+      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）Target 已在 Host 实现并通过工作区双端零差异验证，待干净提交登记 record/admit 与独立 T4；P2.4-T02（PLMN/TLV/ASN.1）尚无 Target 实现。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -2184,16 +2283,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "tests",
-          "item": "号码编码 NumberConvertToBCD 没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.4-T01"
-          ],
-          "follow_up": "P2.4-T01"
-        },
         {
           "kind": "test",
           "aspect": "tests",
@@ -2224,7 +2313,7 @@
           "scenario_id": "SIM-CODEC-NUMBER-BCD-DECODE",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_number_decode.cpp#SimNumberDecode::BCDConvertToString",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/records/codec/number_bcd_codec.cpp#DecodeBcdNumber",
           "target_trigger": [
             "services/multisim/card/records/codec/*number*",
             "services/multisim/card/records/codec/*bcd*",
@@ -2238,15 +2327,15 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "TARGET_NOT_IMPLEMENTED",
-          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-NUMBER-FF-EMPTY"
           ],
           "historical_defects": [
             "HD-NUMBER-FF-PADDING"
           ],
-          "coverage_boundary": "只覆盖 ADN 和来电两种字符表的解码。号码编码 NumberConvertToBCD 没有用例。",
+          "coverage_boundary": "覆盖 ADN 和来电两种字符表的解码；号码编码 NumberConvertToBCD 已补 LegacyCodecCompatibility.NumberEncode 与 Target 对照用例。",
           "human_review": "确认 Target 的调用方是否仍按 Legacy 忽略解码返回值、只使用已解出的文本。"
         },
         {
@@ -2255,7 +2344,7 @@
           "scenario_id": "SIM-CODEC-CPHS-NAME-DECODE",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_utils.cpp#SIMUtils::Cphs7bitConvertToString",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/records/codec/cphs_codec.cpp#DecodeCphs7BitName",
           "target_trigger": [
             "services/multisim/card/records/codec/*cphs*",
             "services/multisim/card/records/codec/*#*Cphs*"
@@ -2267,8 +2356,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "TARGET_NOT_IMPLEMENTED",
-          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-CPHS-FF-SKIPPED"
           ],
@@ -2282,7 +2371,7 @@
           "scenario_id": "SIM-CODEC-NAME-DECODE",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp#DecodeUcsOrCphsNameField",
           "target_trigger": [
             "services/multisim/card/records/codec/*gsm*",
             "services/multisim/card/records/codec/*ucs*",
@@ -2296,8 +2385,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "TARGET_NOT_IMPLEMENTED",
-          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
@@ -16445,7 +16534,14 @@
       ],
       "acceptance_assertions": "首 FF、扩展 ESC、连续 ESC、奇数半字节；保留字节级 Oracle",
       "target_directory": "services/multisim/card/records/codec",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/records/codec/cphs_codec.h",
+        "services/multisim/card/records/codec/cphs_codec.cpp",
+        "services/multisim/card/records/codec/number_bcd_codec.h",
+        "services/multisim/card/records/codec/number_bcd_codec.cpp",
+        "services/multisim/card/records/codec/gsm_ucs_name_codec.h",
+        "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp"
+      ],
       "permitted_scope": [
         "services/multisim/card/records/codec/",
         "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp"
@@ -16456,13 +16552,23 @@
       "existing_tests": [
         "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
         "LegacyCodecCompatibility.NumberDecode",
+        "LegacyCodecCompatibility.NumberEncode",
         "LegacyCodecCompatibility.CphsNameDecode",
-        "LegacyCodecCompatibility.NameDecode"
+        "LegacyCodecCompatibility.NameDecode",
+        "TargetCodecCompatibility.NumberDecode",
+        "TargetCodecCompatibility.CphsNameDecode",
+        "TargetCodecCompatibility.NameDecode",
+        "MigrationP24T01.PreservesCharacterizedBehavior",
+        "MigrationP24T01.EncodesNumbersToBcdConsistently"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-CODEC-NUMBER-BCD-DECODE",
+        "SIM-CODEC-CPHS-NAME-DECODE",
+        "SIM-CODEC-NAME-DECODE"
+      ],
       "suggested_target_case": "MigrationP24T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
-      "test_status": "HOST_PASS_1; PRODUCT_BLOCKED",
+      "test_status": "HOST_BOTH_PASS_3_SCENARIOS_UNCOMMITTED; MUTATION_PENDING_CLEAN_COMMIT; PRODUCT_BLOCKED",
       "product_gate": "原生编译/平台差异（如适用）",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -16512,7 +16618,7 @@
         "T3": "执行 P2.4-T01，阶段 T3。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 T1_T2_READY。\n任务 GSM/CPHS/号码纯解码。Owner Card。SIM SIM-014。\n硬前置 无新增硬前置，复用 M9 Architecture Ready。对照实际工作 SHA 和工作区差异；Wave 1 表示排期。\nT1/T2 证据、硬前置和契约齐备后按许可范围实现。\nLegacy 入口 SimFileParse、SimCharDecode、SimNumberDecode、SIMUtils、TagService、ASN.1。源码锚点 telephony_core_service/services/sim/src/sim_utils.cpp:212 SIMUtils::Cphs7bitDecodeChar；telephony_core_service/services/sim/src/sim_utils.cpp:234 SIMUtils::Cphs7bitConvertToString；telephony_core_service/services/sim/src/sim_file.cpp:1591 SimFile::ProcessGetSpnCphsDone；telephony_core_service/services/sim/src/sim_file.cpp:1610 SimFile::ProcessGetSpnShortCphsDone；telephony_core_service/services/sim/src/sim_file_parse.cpp:30 SimFileParse::ParseSpn；telephony_core_service/services/sim/src/esim_file.cpp:3036 EsimFile::ProcessAuthenticateServer；telephony_core_service/services/sim/src/esim_file.cpp:2114 EsimFile::ProcessLoadBoundProfilePackage。\nTarget 目录 telephony_core_service/services/multisim/card/records/codec。复用 `card/records/codec/`。接口冻结 复用现有契约，新增共享接口先由相应维护者冻结。\n允许范围 services/multisim/card/records/codec/、services/multisim/test/cases/target/migration/p2_4_t01_test.cpp。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 CPHS 七位解码遇首个 FF 停止，现有用例覆盖首字节填充、转义和未配对半字节。Card Records 消费同一算法。共享 ASN.1 的本次差异为错误分支诊断值，不能从日志值派生业务返回。。验收断言 首 FF、扩展 ESC、连续 ESC、奇数半字节；保留字节级 Oracle。产品门禁 原生编译/平台差异（如适用）。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte。已注册 Both 场景 待核实适用的已注册场景。\n本切片限 GSM/CPHS/号码纯解码。SimFile 两处 CPHS 调用是消费者入口，Records 联验交 P2.6-T04。关联 SIM-014 的 eSIM/ASN.1 线索不扩大修改范围。测试源表由 P6.2-T01 指定维护人处理；共同 Scenario 由 P7.3 指定维护人处理。\n新增提案 MigrationP24T01.PreservesCharacterizedBehavior，拟用 services/multisim/test/cases/target/migration/p2_4_t01_test.cpp。实现并注册后才使用 proposal_commands。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\"\npython3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n测试先行。以真实 Legacy 已确认契约为依据，复用现有分层对象图、Owner、Session/Request/Barrier，外部返回、错误顺序及回调偏序按用例保留。区分客户端超时、效果未知与真实结束；旧回复只结算原票。仅改许可文件，必要共享接入交维护者。运行精确与回归门禁，对并发/资源变更使用仓内锁定配置分别取 ASan/TSan。交付可审查 Diff 和剩余产品条件。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。",
         "T4": "执行 P2.4-T01，阶段 T4。基线 7e4b665bea670307cc7f2d709302cc86cc9a7519。状态 T1_T2_READY。\n任务 GSM/CPHS/号码纯解码。Owner Card。SIM SIM-014。\n硬前置 无新增硬前置，复用 M9 Architecture Ready。对照实际工作 SHA 和工作区差异；Wave 1 表示排期。\n独立审查 Diff、重跑适用门禁并记录证据。\nLegacy 入口 SimFileParse、SimCharDecode、SimNumberDecode、SIMUtils、TagService、ASN.1。源码锚点 telephony_core_service/services/sim/src/sim_utils.cpp:212 SIMUtils::Cphs7bitDecodeChar；telephony_core_service/services/sim/src/sim_utils.cpp:234 SIMUtils::Cphs7bitConvertToString；telephony_core_service/services/sim/src/sim_file.cpp:1591 SimFile::ProcessGetSpnCphsDone；telephony_core_service/services/sim/src/sim_file.cpp:1610 SimFile::ProcessGetSpnShortCphsDone；telephony_core_service/services/sim/src/sim_file_parse.cpp:30 SimFileParse::ParseSpn；telephony_core_service/services/sim/src/esim_file.cpp:3036 EsimFile::ProcessAuthenticateServer；telephony_core_service/services/sim/src/esim_file.cpp:2114 EsimFile::ProcessLoadBoundProfilePackage。\nTarget 目录 telephony_core_service/services/multisim/card/records/codec。复用 `card/records/codec/`。接口冻结 复用现有契约，新增共享接口先由相应维护者冻结。\n允许范围 services/multisim/card/records/codec/、services/multisim/test/cases/target/migration/p2_4_t01_test.cpp。共享文件见 shared_file_ownership。装配、共同 Scenario、源表的维护入口依次为 P6.1-T01 P7.3 指定测试维护人 P6.2-T01 指定构建维护人。\n当前契约线索 CPHS 七位解码遇首个 FF 停止，现有用例覆盖首字节填充、转义和未配对半字节。Card Records 消费同一算法。共享 ASN.1 的本次差异为错误分支诊断值，不能从日志值派生业务返回。。验收断言 首 FF、扩展 ESC、连续 ESC、奇数半字节；保留字节级 Oracle。产品门禁 原生编译/平台差异（如适用）。\n限制 保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。 应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。 仅在当前授权范围内产生工作区 Diff。本文生成任务没有授权提交、推送、产品接线或切换写权。\n现有测试 SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte。已注册 Both 场景 待核实适用的已注册场景。\n本切片限 GSM/CPHS/号码纯解码。SimFile 两处 CPHS 调用是消费者入口，Records 联验交 P2.6-T04。关联 SIM-014 的 eSIM/ASN.1 线索不扩大修改范围。测试源表由 P6.2-T01 指定维护人处理；共同 Scenario 由 P7.3 指定维护人处理。\n新增提案 MigrationP24T01.PreservesCharacterizedBehavior，拟用 services/multisim/test/cases/target/migration/p2_4_t01_test.cpp。实现并注册后才使用 proposal_commands。\n从根目录设置 TEST=telephony_core_service/services/multisim/test。构建和报告使用独立 --out 与 --output。\npython3 -B \"$TEST/scripts/test.py\" list --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\"\npython3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte\" --full-evidence\npython3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci\npython3 -B \"$TEST/scripts/test.py\" all --backend target\npython3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch\npython3 -B \"$TEST/scripts/test.py\" integrity\n产品验证按实际后端和配置单独取证。commands.native 是 Legacy 原生入口，Target 原生仍受链接/接入限制。\n独立复核。按本 SHA 和实际待审 Diff 双向追踪所有变更方法与 Legacy/已批准来源，审查写、执行和重试的唯一权属、请求关联、文件冲突和 DAG 前置。复核精确实际入口与原始证据，审查 Stop/Drain、重建、乱序回包和邻卡。按 Host 与产品实际范围分别输出 PASS、BLOCKED 或 NEEDS_DECISION，并引用路径和行号。\n记录实际执行 SHA、后端、环境、命令、原始报告和未覆盖分支。"
       },
-      "claim_notes": "本切片限 GSM/CPHS/号码纯解码。SimFile 两处 CPHS 调用是消费者入口，Records 联验交 P2.6-T04。关联 SIM-014 的 eSIM/ASN.1 线索不扩大修改范围。共同 Scenario 按 shared_file_ownership 找维护角色，测试源表用脚本重新生成。",
+      "claim_notes": "本切片限 GSM/CPHS/号码纯解码与号码 BCD 编码。Host 已实现 cphs_codec、number_bcd_codec 与 gsm_ucs_name_codec 并通过三个 Both 场景零差异比对（尚未在干净提交上通过 behavior_evidence.py record/admit 正式登记）。SimFile 两处 CPHS 调用是消费者入口，Records 联验交 P2.6-T04。关联 SIM-014 的 eSIM/ASN.1 线索不扩大修改范围。共同 Scenario 按 shared_file_ownership 找维护角色，测试源表用脚本重新生成。",
       "task_kind": "BUSINESS_MIGRATION",
       "proposal_commands": {
         "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
@@ -16551,8 +16657,10 @@
         "summary": "CPHS 五个确定向量以 Legacy 实测固定。GSM7/UCS 与号码坏码前缀尚缺字节级样本及 Target 消费实现。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "AWAIT_CLEAN_COMMIT_EVIDENCE_RECORD",
+        "T4": "NOT_RUN"
       },
       "admission": {
         "t3_open_scope": "CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。",
@@ -16581,8 +16689,7 @@
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
-          "号码编码 NumberConvertToBCD 的 Legacy 用例",
-          "Target 的 GSM7、CPHS、UCS 和号码解码实现及双端运行"
+          "干净提交上的双端与变异证据登记（behavior_evidence.py record / admit）"
         ],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }

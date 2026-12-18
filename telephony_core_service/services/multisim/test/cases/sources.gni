@@ -10,6 +10,7 @@ sim_target_case_sources = [
   "$sim_case_root/target/device/activation_capacity_test.cpp",
   "$sim_case_root/target/device/radio_receipt_test.cpp",
   "$sim_case_root/target/infrastructure/sim_module_integration_test.cpp",
+  "$sim_case_root/target/migration/p2_4_t01_test.cpp",
   "$sim_case_root/target/migration/p6_1_t01_test.cpp",
   "$sim_case_root/target/role_assignment/primary/b_async_primary_test.cpp",
   "$sim_case_root/target/role_assignment/primary/c0_assignment_service_test.cpp",

@@ -3850,6 +3850,56 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 170,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/number_bcd_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::EncodeNumberToBcd"
+        },
+        {
+          "source": "card/records/codec/number_bcd_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeBcdNumber"
+        }
+      ],
+      "business": "P2.4-T01 号码 BCD 编码与解码往返及边界验证",
+      "preconditions": "无外部状态；覆盖偶/奇位数、国际加号、includeLength、ADN/Caller 扩展表与非法字符失败保留前缀",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "EncodeNumberToBcd",
+      "production_source": "card/records/codec/number_bcd_codec.cpp",
+      "call_chain": "EncodeNumberToBcd → DecodeBcdNumber",
+      "test_doubles": "无；纯函数直测，与 LegacyCodecCompatibility.NumberEncode 对齐",
+      "assertions": "验证字节编码结果、失败返回及保留前缀，并核对单字符 0x91+* 等安全边界不越界",
+      "coverage_boundary": "仅覆盖 Host 纯编解码契约；ADN/语音邮箱写入消费者分别归 P4.1 与 P2.6-T03",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP24T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 137,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/cphs_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeCphs7BitName"
+        }
+      ],
+      "business": "P2.4-T01 CPHS 七位解码核心契约回归",
+      "preconditions": "无外部状态；覆盖空串、首 FF、中段 FF、扩展 ESC、未映射 ESC、连续 ESC、未配对半字节与超表值",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DecodeCphs7BitName",
+      "production_source": "card/records/codec/cphs_codec.cpp",
+      "call_chain": "DecodeCphs7BitName",
+      "test_doubles": "无；纯函数直测",
+      "assertions": "验证五个既定 Legacy 向量以及未映射 ESC 退回基本表、跳过超表值保留 ESC、末尾孤立 ESC 与空输入",
+      "coverage_boundary": "仅覆盖 CPHS 七位解码契约回归；号码编码回归见同文件独立用例",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",
@@ -4965,6 +5015,79 @@
       "test_doubles": "无",
       "assertions": "EXPECT_EQ(plan->onDeviceSuccess.back(), SimPrimaryAction::ReturnOriginalResult) | EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(), SimPrimaryAction::ExecuteThreePhase), 0)",
       "coverage_boundary": "计划纯函数，不运行 Assignment 或设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "TargetCodecCompatibility.CphsNameDecode",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 88,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/cphs_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeCphs7BitName"
+        }
+      ],
+      "business": "CPHS 七位名称解码 / 与 Legacy 同输入逐行比对",
+      "preconditions": "无外部状态；直接传入共享场景固定向量与固定种子生成的十六进制文本",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DecodeCphs7BitName",
+      "production_source": "card/records/codec/cphs_codec.cpp",
+      "call_chain": "DecodeCphs7BitName",
+      "test_doubles": "无；纯函数直测，期望值取自同场景真实 Legacy 执行",
+      "assertions": "逐行核对 UTF-8 文本、首 FF 停止、扩展 ESC、连续 ESC、未配对半字节与超表跳过",
+      "coverage_boundary": "仅覆盖 CPHS 七位纯解码；SimFile 消费者联验归 P2.6-T04，原生编译归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "TargetCodecCompatibility.NameDecode",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 109,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/gsm_ucs_name_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeUcsOrCphsNameField"
+        },
+        {
+          "source": "card/records/codec/gsm_ucs_name_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeGsm7BitName"
+        }
+      ],
+      "business": "GSM7 压缩与 UCS2(0x80/0x81/0x82)/CPHS 拨号名解码 / 与 Legacy 同输入逐行比对",
+      "preconditions": "无外部状态；直接传入共享场景的 GSM7 与 80/81/82/CPHS 固定向量及 600 组固定种子输入",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DecodeUcsOrCphsNameField",
+      "production_source": "card/records/codec/gsm_ucs_name_codec.cpp",
+      "call_chain": "DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName",
+      "test_doubles": "无；纯函数直测，期望值取自同场景真实 Legacy 执行",
+      "assertions": "逐行核对 GSM7 7 比特余位裁剪、80/81/82 内嵌 U+0000 截断、尾部 U+FFFF 裁剪及空结果回退 CPHS",
+      "coverage_boundary": "仅覆盖 GSM7/UCS/CPHS 纯解码；SPN/ADN 消费者联验分别归 P2.6-T04 与 P4.1",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "TargetCodecCompatibility.NumberDecode",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 62,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/number_bcd_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeBcdNumber"
+        }
+      ],
+      "business": "号码 BCD 解码 / 与 Legacy 同输入逐行比对",
+      "preconditions": "无外部状态；直接传入共享场景的固定向量（含 FF 填充、非法半字节、越界与加号规则）和 600 组固定种子输入",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DecodeBcdNumber",
+      "production_source": "card/records/codec/number_bcd_codec.cpp",
+      "call_chain": "DecodeBcdNumber",
+      "test_doubles": "无；纯函数直测，期望值取自同场景真实 Legacy 执行",
+      "assertions": "逐行核对 ADN/Caller 字符表、FF 填充保留前缀、越界空返回及国际加号插入规则",
+      "coverage_boundary": "仅覆盖 BCD 号码纯解码；消费者接入与原生编译分别归对应后续任务",
       "binary_target": "sim_test_target_host"
     },
     {

@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 47 |
 | `object_graph_integration` | 147 |
-| `production_function_unit` | 1 |
+| `production_function_unit` | 6 |
 | `service_integration` | 147 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -1771,6 +1771,28 @@
 - 边界　Factory/SimModule、真实卡观察来源和 Provider
 - 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp)
 
+### `MigrationP24T01.EncodesNumbersToBcdConsistently`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L170) · [`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 号码 BCD 编码与解码往返及边界验证。无外部状态；覆盖偶/奇位数、国际加号、includeLength、ADN/Caller 扩展表与非法字符失败保留前缀
+- 生产路径　EncodeNumberToBcd → DecodeBcdNumber
+- 替身　无；纯函数直测，与 LegacyCodecCompatibility.NumberEncode 对齐
+- 断言　验证字节编码结果、失败返回及保留前缀，并核对单字符 0x91+* 等安全边界不越界
+- 边界　仅覆盖 Host 纯编解码契约；ADN/语音邮箱写入消费者分别归 P4.1 与 P2.6-T03
+- 断点　[`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) → [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
+
+### `MigrationP24T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L137) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 CPHS 七位解码核心契约回归。无外部状态；覆盖空串、首 FF、中段 FF、扩展 ESC、未映射 ESC、连续 ESC、未配对半字节与超表值
+- 生产路径　DecodeCphs7BitName
+- 替身　无；纯函数直测
+- 断言　验证五个既定 Legacy 向量以及未映射 ESC 退回基本表、跳过超表值保留 ESC、末尾孤立 ESC 与空输入
+- 边界　仅覆盖 CPHS 七位解码契约回归；号码编码回归见同文件独立用例
+- 断点　[`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp)
+
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
 [测试源码](../cases/target/migration/p6_1_t01_test.cpp#L267) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
@@ -2188,6 +2210,39 @@
 - 断言　EXPECT_EQ(plan->onDeviceSuccess.back(), SimPrimaryAction::ReturnOriginalResult) | EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(), SimPrimaryAction::ExecuteThreePhase), 0)
 - 边界　计划纯函数，不运行 Assignment 或设备
 - 断点　[`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp)
+
+### `TargetCodecCompatibility.CphsNameDecode`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L88) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　CPHS 七位名称解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景固定向量与固定种子生成的十六进制文本
+- 生产路径　DecodeCphs7BitName
+- 替身　无；纯函数直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 UTF-8 文本、首 FF 停止、扩展 ESC、连续 ESC、未配对半字节与超表跳过
+- 边界　仅覆盖 CPHS 七位纯解码；SimFile 消费者联验归 P2.6-T04，原生编译归 P7.3
+- 断点　[`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp)
+
+### `TargetCodecCompatibility.NameDecode`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L109) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　GSM7 压缩与 UCS2(0x80/0x81/0x82)/CPHS 拨号名解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景的 GSM7 与 80/81/82/CPHS 固定向量及 600 组固定种子输入
+- 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName
+- 替身　无；纯函数直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 GSM7 7 比特余位裁剪、80/81/82 内嵌 U+0000 截断、尾部 U+FFFF 裁剪及空结果回退 CPHS
+- 边界　仅覆盖 GSM7/UCS/CPHS 纯解码；SPN/ADN 消费者联验分别归 P2.6-T04 与 P4.1
+- 断点　[`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeGsm7BitName`](../../card/records/codec/gsm_ucs_name_codec.cpp)
+
+### `TargetCodecCompatibility.NumberDecode`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L62) · [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　号码 BCD 解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景的固定向量（含 FF 填充、非法半字节、越界与加号规则）和 600 组固定种子输入
+- 生产路径　DecodeBcdNumber
+- 替身　无；纯函数直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 ADN/Caller 字符表、FF 填充保留前缀、越界空返回及国际加号插入规则
+- 边界　仅覆盖 BCD 号码纯解码；消费者接入与原生编译分别归对应后续任务
+- 断点　[`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
 
 ### `TargetPrimary.C0AssignmentServiceAlreadyPrimary`
 

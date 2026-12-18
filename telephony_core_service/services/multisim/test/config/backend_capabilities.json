@@ -222,13 +222,12 @@
         "reason": "Original BCD number decoder with fixed, boundary and seeded inputs."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "TargetCodecCompatibility.NumberDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Target Card Records BCD number decoder with fixed, boundary and seeded inputs."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CODEC-CPHS-NAME-DECODE",
@@ -241,13 +240,12 @@
         "reason": "Original CPHS 7-bit name decoder."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "TargetCodecCompatibility.CphsNameDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Target Card Records CPHS 7-bit name decoder."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CODEC-NAME-DECODE",
@@ -260,13 +258,12 @@
         "reason": "Original packed 7-bit and UCS name decoders."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "TargetCodecCompatibility.NameDecode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Target Card Records packed 7-bit and UCS/CPHS name decoders."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CODEC-PLMN-TLV-DECODE",
