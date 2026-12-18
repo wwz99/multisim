@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -312,10 +313,17 @@ def removal_problems(data, rows, reference, approved):
         found += [f'{name}: {key} changed from {old[key]} to {new.get(key)}' for key in CLAIM
                   if new.get(key) != old[key] and not (key == 'verification_mode' and settled)]
         removed = set(old.get('target_trigger') or []) - set(new.get('target_trigger') or [])
-        explained = {item for item, reason in plan.get('trigger_changes', {}).get(name, {}).items() if reason}
+        explained = {item for item, reason in plan.get('trigger_changes', {}).get(name, {}).items()
+                     if str(reason or '').strip()}
         if new.get('evidence_status') != 'BOTH_PASS' and removed - explained:
             found.append(f'{name}: target_trigger {sorted(removed - explained)} was removed before both backends '
                          'passed; explain it in trigger_changes')
+        # A pattern that already finds a Target source ends the exemption; no explanation can take it away.
+        for item in sorted(removed):
+            hit = new.get('evidence_status') != 'BOTH_PASS' and triggered(dict(new, target_trigger=[item],
+                                                                               task_id=new['task_id']), data)
+            if hit and 'provides a Target implementation' in hit:
+                found.append(f'{name}: the removed target_trigger {item} still finds a Target source ({hit})')
         # A variant that left its manifest is gone for a visible reason; a named one cannot be dropped silently.
         found += [f'{name}: the registered {item} was dropped' for kind in known for item in old.get(kind) or []
                   if item in known[kind] and item not in (new.get(kind) or [])]
@@ -486,7 +494,7 @@ def record_reports(paths, data, previous=None):
             'commits': commits, 'proofs': dict(sorted(proofs.items()))}
 
 
-def admit(task_id, paths, data):
+def admit(task_id, paths, data, base=None):
     """Returns the admission status of one task and every reason that blocks it."""
     failed, open_items = list(problems(data)), []
     task = data['tasks'][task_id]
@@ -520,34 +528,41 @@ def admit(task_id, paths, data):
              if entry['blocks'] == 'T3' and task_id in entry['tasks']]
     open_items += [f"{fact}: {entry['item']}" for fact, entry in facts]
     # Undecided branches block delivery; approvals written by this change are not yet effective.
-    base = governance.trusted_base()
-    trusted = governance.load_at(base) if base else None
+    commit, source = governance.trusted_base(base)
+    trusted = governance.load_at(commit) if commit else None
     if trusted is None:
-        open_items.append('no trusted base: approvals of this change cannot be verified')
+        open_items.append(f'no trusted base ({source}): approvals of this change cannot be verified')
     decided, waiting = governance.admission(task_id, data, trusted)
     failed += [f"{row['rule']} {row['message']}" for row in decided]
     open_items += waiting
     return {'format': 'behavior_admission/1', 'task': task_id, 'head': git('rev-parse', 'HEAD').stdout.strip(),
             'status': 'FAIL' if failed else 'BLOCKED' if open_items else 'PASS',
             'violations': failed, 'open_items': open_items,
-            'waiting_for': waiting_for(open_items, facts, data), 'human_review': MANUAL_SCOPE}
+            'trusted_base': commit, 'waiting_for': waiting_for(open_items, facts, data, rows),
+            'human_review': MANUAL_SCOPE}
 
 
-def waiting_for(open_items, facts, data):
+def waiting_for(open_items, facts, data, rows):
     """Says who can close each open item: the AI with more evidence, a named role, or a product device run."""
     external = {f"{fact}: {entry['item']}" for fact, entry in facts if entry.get('kind') == 'external'}
     roles = {key: row['decider_role'] for key, row in data['decision_register']['items'].items()}
+    undecided = {row['behavior_id']: governance.normalize(row['open_decision']) for row in rows
+                 if row.get('open_decision')}
     found = []
     for text in open_items:
         key = text.split(' ', 1)[0].rstrip(':')
+        named = sorted(governance.cited(text) & set(roles))
         if key in roles:
             found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False, 'role': roles[key]})
+        elif text == 'the checkout has uncommitted changes':
+            found.append({'item': text, 'category': 'CLEAN_CHECKOUT', 'ai_may_fix': True, 'role': None})
         elif '批准记录不在可信基线中' in text:
             found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False,
                           'role': '架构负责人与业务负责人'})
-        elif text.endswith('the ledger says DECISION_OPEN'):
+        elif text.endswith('the ledger says DECISION_OPEN') or text.startswith('missing evidence: ') and named:
+            decision = undecided.get(key) or (named[0] if named else None)
             found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False,
-                          'role': '见该行为引用的 decision_register 条目'})
+                          'role': roles.get(decision, '见该行为引用的 decision_register 条目')})
         elif text in external:
             found.append({'item': text, 'category': 'PRODUCT_DEVICE', 'ai_may_fix': False, 'role': '产品与真机验证'})
         elif text.startswith('no trusted base'):
@@ -563,6 +578,7 @@ def main():
     parser.add_argument('--report', type=Path, action='append', default=[],
                         help='result.json of a dual-backend, replay or mutation run; repeat for several')
     parser.add_argument('--task', help='Task to admit')
+    parser.add_argument('--base', help='with admit: trusted base commit (default: merge base with origin/main)')
     args = parser.parse_args()
     data = load_tasks()
     if args.action == 'record':
@@ -575,8 +591,9 @@ def main():
         return 0
     if args.action == 'admit':
         if args.task not in data['tasks']:
-            parser.error('admit needs a registered --task')
-        result = admit(args.task, args.report, data)
+            print(f'unknown task {args.task}', file=sys.stderr)
+            return 1
+        result = admit(args.task, args.report, data, args.base)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return {'PASS': 0, 'FAIL': 1, 'BLOCKED': 2}[result['status']]
     found = problems(data)

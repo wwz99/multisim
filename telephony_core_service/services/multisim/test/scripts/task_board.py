@@ -464,7 +464,9 @@ def task_card(task_id, data):
         for key in sim_ids:
             fact = data['behavior_facts'][key]
             lines.append(f"  {key} {fact['label']}（{fact['status']}）：{fact.get('confirmed_behavior') or '未证实'}")
-    notes = [f"  {key} {entry['title']}（{entry['handling']}）：{entry['recommendation']}"
+    notes = [f"  {key} {entry['title']}（{entry['handling']}）："
+             + ('建议（未批准）：' if entry['handling'] in governance.PENDING else '处理：') + entry['recommendation']
+             if entry.get('resolution') is None else f"  {key} {entry['title']}（{entry['resolution'].get('outcome')}）"
              for key, entry in task_decisions(task_id, data)]
     if notes:
         lines += ['', '旧行为登记与裁决'] + notes
@@ -492,8 +494,13 @@ def authority_lines(task_id, data):
              f"  可以自主：{levels['AI_TASK_BOUND']['scope']}条件：{levels['AI_TASK_BOUND']['condition']}",
              f"  需要维护人：{levels['MAINTAINER_REVIEW']['scope']}",
              f"  需要人工裁决：{levels['HUMAN_DECISION']['scope']}"]
+    formal = [f"{key} {row['title']}" for key, row in data['decision_register'].get('formal_decisions', {}).items()
+              if row.get('status') == 'APPROVED' and (task_id in row.get('scope_tasks', []) or
+                                                      'ALL' in row.get('scope_tasks', []))]
+    lines += ['  适用的正式批准：' + ('；'.join(formal) if formal else '无')]
     excluded = (data['tasks'][task_id].get('admission') or {}).get('decision_exclusions') or {}
-    waiting = list(governance.pending_items(data, task_id))
+    waiting = [(key, entry) for key, entry in governance.pending_items(data, task_id)
+               if entry.get('blocked_stages', governance.DEFAULT_STAGES)]
     for key, entry in waiting:
         lines += [f"  暂停的分支：{key} {entry['title']}，阻塞 {entry['blocks']}，由{entry['decider_role']}裁决",
                   f'    查看：task_board.py --decision {key}']
@@ -551,9 +558,19 @@ def main():
                         help='with --check-decisions, apply the current rules to another ledger file')
     parser.add_argument('--json', action='store_true', help='print decision_governance/1 JSON instead of text')
     args = parser.parse_args()
+    # Options that only make sense together are rejected instead of being ignored.
+    if args.replay and not args.check_decisions:
+        parser.error('--replay needs --check-decisions')
+    if args.base and not args.check_changes:
+        parser.error('--base needs --check-changes')
+    if args.json and not (args.check_decisions or args.check_changes):
+        parser.error('--json needs --check-decisions or --check-changes')
+    if args.prompt and not args.task:
+        parser.error('--prompt needs --task')
     data = json.loads(TASKS.read_text(encoding='utf-8'))
     if args.decision:
-        card = governance.decision_card(args.decision, data)
+        base, _ = governance.trusted_base()
+        card = governance.decision_card(args.decision, data, governance.load_at(base) if base else None)
         if card is None:
             print(f'unknown decision {args.decision}', file=sys.stderr)
             return 1
@@ -586,9 +603,9 @@ def main():
 def governance_command(args, data):
     """Runs the decision consistency or change check and prints text or JSON."""
     if args.check_changes:
-        code, base, found = governance.check_changes(args.base)
-        result = governance.report('check-changes', found, base=base)
-        header = f"authority changes against {base or 'no trusted base'}: {result['status']}"
+        _, base, found, source = governance.check_changes(args.base)
+        result = governance.report('check-changes', found, base=base, base_source=source)
+        header = f"authority changes against {base or '无可信基线'}（{source}）: {result['status']}"
     else:
         if args.replay:
             replayed = json.loads(args.replay.read_text(encoding='utf-8'))
@@ -598,9 +615,13 @@ def governance_command(args, data):
             # Older ledgers lack the blocked stages; the current register states them for the same items.
             for key, item in replayed['decision_register']['items'].items():
                 current = data['decision_register']['items'].get(key, {})
-                item.setdefault('blocked_stages', current.get('blocked_stages', ['T3', 'T4']))
+                item.setdefault('blocked_stages', current.get('blocked_stages', governance.DEFAULT_STAGES))
             data = replayed
         found = governance.consistency(data, sources=not args.replay)
+        if args.replay:
+            # Findings point into the replayed file, not into the live ledger.
+            for row in found:
+                row['file'] = str(args.replay) if row['file'] == governance.TASKS_PATH else row['file']
         result = governance.report('check-decisions', found, ledger=str(args.replay or TASKS.relative_to(COMPONENT)))
         header = f"decision consistency: {result['status']} ({len(found)} findings)"
     print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else governance.render(found, header))

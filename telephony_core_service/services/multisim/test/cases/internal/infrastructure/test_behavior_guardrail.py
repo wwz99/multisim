@@ -235,8 +235,10 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         removed = self.row(MISSING_SCENARIO)['target_trigger'].pop()
         self.assertIn('was removed before both backends passed', self.found())
-        self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
-            'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
+        plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
+        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: '   '}}
+        self.assertIn('was removed before both backends passed', self.found())
+        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
         self.assertEqual(self.found(), '')
         self.setUp()
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
@@ -247,6 +249,25 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         self.data['tasks']['P2.4-T01']['stage_status'] = {'T3': 'PARTIAL_ALL_IMPLEMENTED'}
         self.assertIn('T3 reports a partial implementation, but no registered behavior passed', self.found())
+
+    def test_an_explanation_cannot_remove_a_trigger_that_finds_a_source(self):
+        """Removing the trigger that matches a new Target file would hide it; no explanation allows that."""
+        row = self.row(MISSING_SCENARIO)
+        row['target_trigger'].remove('services/multisim/card/records/codec/*number*')
+        self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
+            'SIM-014.NUMBER-BCD-DECODE': {'services/multisim/card/records/codec/*number*': 'not needed any more'}}
+        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
+                patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
+            path = Path(directory) / 'services/multisim/card/records/codec/cphs_number.cpp'
+            path.parent.mkdir(parents=True)
+            path.write_text('std::string Decode(const std::string &hex)\n{\n    return hex;\n}\n')
+            evidence.target_sources.cache_clear()
+            try:
+                found = self.found()
+            finally:
+                evidence.target_sources.cache_clear()
+        self.assertIn('SIM-014.NUMBER-BCD-DECODE: the removed target_trigger services/multisim/card/records/codec/'
+                      '*number* still finds a Target source', found)
 
     def test_decision_must_concern_the_task(self):
         row = self.row(MISSING_SCENARIO)
