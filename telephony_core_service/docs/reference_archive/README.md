@@ -24,6 +24,8 @@
 
 ## 历史证据与目录导航
 
+[第一批七项架构裁决准备阶段验收](architecture/MultiSIM_Architecture_Decision_Batch_01_Acceptance_Report.md)记录真实主线和隔离演练的差异、回归证据及待人工登记事项。
+
 沿[迁移审计时间线](execution/SIM_Refactor_Execution_History_20261130.md#migration-audits-20261202)回查批次 1、2A～2F 和 2D 收口的固定报告。当前轮次增量见[变化报告](execution/SIM_Migration_Change_Report.md)。
 
 | 目录 | 内容 |
