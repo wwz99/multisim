@@ -1082,7 +1082,7 @@ SIM_BEHAVIOR_SEED=12345 SIM_BEHAVIOR_SAMPLES=2000 python3 -B "$TEST/scripts/test
        --report <双端 result.json> --report <变体 result.json>
    ```
 
-   返回 0 要求每个行为双端通过、变体被抓到、台账已登记，并且 `missing_evidence` 和挡住 T3 的 `open_items` 都已清空。
+   返回 0 要求每个行为双端通过、变体被抓到、台账已登记，并且 `missing_evidence` 和挡住 T3 的 `open_items` 都已清空。本任务还有未裁决且阻塞 T3、T4 的事项时返回 2，本次改动新写入、尚未进入可信基线的批准也不生效。输出的 `waiting_for` 写明每一项由谁处理：`EVIDENCE_NEEDED` 由开发人员补证据，`HUMAN_DECISION` 交所列角色，`PRODUCT_DEVICE` 留给产品与真机。规则见[裁决与 AI 决策权限指南](SIM_Architecture_Decision_and_AI_Authority_Guide.md#commands)。
 
 `evidence_status` 只有这几个值：`BOTH_PASS`、`TARGET_NOT_IMPLEMENTED`、`DECISION_OPEN`、`FAIL`、`NOT_RUN`。`TARGET_NOT_IMPLEMENTED` 不是永久豁免，`target_trigger` 指定的源码或入口一出现，检查就会失败，直到双端跑通。登记为 `NOT_RUN` 也一样。它按文件名和函数名匹配，新实现的命名差得太远时可能漏掉，所以领取任务后先核对这些模式。登记为 `FAIL`，或行为没有通过就推进任务状态，检查都会失败。
 

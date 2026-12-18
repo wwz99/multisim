@@ -44,7 +44,7 @@
 | 是否能和别人并行 | `parallel_candidates` 用于找候选。双方还要各自满足本阶段的前置、契约和许可范围，并确认共享文件的维护分工。排在同一 `wave` 也要做这些检查。 |
 | 是否可以修改 Target 生产代码 | T3 写“可以开始”时按许可范围实现。写“部分可以开始”时只做 `admission.t3_open_scope` 所列部分。其他状态都不改生产代码。 |
 | 旧行为有没有依据 | 查本任务 `sim_ids` 对应的 `behavior_facts`。`confirmed_behavior` 是已由源码证实的内容。`open_items` 是还没证实或没有用例的内容，`blocks` 写明它挡住 T3 还是 T4。设计文档的描述不能代替源码证据。 |
-| 旧行为是否要有人裁决 | 查 `decision_register` 中含本任务的条目。`DECISION_REQUIRED` 只停下 `blocks` 所写的分支，其余部分照常做。`recommendation` 是建议，不是结论。 |
+| 旧行为是否要有人裁决 | 看任务卡的“裁决与权限”一节，对列出的编号运行 `task_board.py --decision <编号>`。`DECISION_REQUIRED` 只停下 `blocks` 所写的分支，其余部分照常做。`recommendation` 是建议，不是结论。CD-05～CD-23 是未批准的历史提案，不能引用。 [裁决与 AI 决策权限指南](SIM_Architecture_Decision_and_AI_Authority_Guide.md) |
 | 当前阶段被卡住 | 记录缺少的交付、证据或环境。按本卡明确允许的范围做定向取证或测试，或从清单选另一项任务。 |
 
 ## 3. 从 JSON 读取任务定义
@@ -195,5 +195,5 @@ Host 用例只覆盖所运行的入口、数据和替身环境。产品构建、
 5. 运行 `task_board.py --task <任务编号> --prompt`，取出提示词。
 6. 启动 AI 开发，核对读取的仓库和阶段。
 7. 检查代码、测试和证据。
-8. 更新任务 JSON，重新生成准入视图。
+8. 更新任务 JSON，重新生成准入视图，运行 `task_board.py --check-decisions` 和 `--check-changes`。
 9. 完成适用的独立审查。

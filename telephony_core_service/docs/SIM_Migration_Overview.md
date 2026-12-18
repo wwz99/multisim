@@ -157,6 +157,12 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    实现已开放的范围，T4 交独立审查人。其他情况不改 Target 生产代码，记录其余阻塞。
    open_items 是尚未证实的内容，不能当作已知行为。DECISION_REQUIRED 的建议不是结论，
    停下它的 blocks 所写分支。不得自行扩大 permitted_scope、修改 depends_on 或填写裁决结论。
+   对任务卡“裁决与权限”中列出的每个编号运行 task_board.py --decision <编号>，按其中的
+   “裁决前允许/禁止”工作。只有 formal_decisions 和已有 resolution 的条目是批准依据，
+   historical_proposals 中的历史提案（如 CD-05～CD-23）不是。AI 不能新增、修改或删除批准记录。
+   发现新的外部行为差异时，停下该分支，按 decision_register 的格式起草 DECISION_REQUIRED 条目
+   并说明证据，继续不受影响的部分。权限分级见
+   telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
    target_existing_files、target_reverse 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
@@ -188,6 +194,8 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    产品构建和真机结果，未执行记 NOT_RUN，受阻记 BLOCKED 并给原因。只按实证更新
    任务 JSON（字段见 development_guide.admission_rules.after_delivery）和本轮变化报告，
    区分组件与整卡结论。兼容结论以 behavior_evidence.py admit 返回 0 为准。更新后运行 task_board.py 重新生成准入视图，再运行 test.py integrity。
+   交付前运行 task_board.py --check-decisions 和 task_board.py --check-changes。后者返回 2 时，
+   把诊断中列出的人工角色和事项写进交付说明，不得改规则或台账使其通过。
    产品接入、写权切换、提交和推送各自遵守 AGENTS.md 和本次授权。
 8. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
    或 Oracle 断言、遗漏异常和边界、把 Host 通过当作产品通过，或将未验证的内容标为完成。
