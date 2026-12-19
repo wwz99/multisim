@@ -1,69 +1,63 @@
-# SIM 多卡迁移本轮变化报告
+# 2026-12-19 单任务开发与文档一致性复核
 
-2026-12-18，归档[第一批裁决依据](../../SIM_Architecture_Decision_Record_Batch_01.md#index)，补充任务取证、设计边界和验收场景。仅凭设计稿不能改变准入、依赖、共享权限或产品验收。
+本轮比较 [6e1bc4936](https://github.com/zjuluowu/multisim/tree/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service) 和本页所在提交。[上一轮记录](https://github.com/zjuluowu/multisim/blob/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)可按原提交追溯。当前任务从[单任务入口](../../README.md)查询，以下数字仅描述复核时的快照。
 
-2026-12-17，架构裁决收口与 AI 决策权限治理。未改 Legacy 和 Target 生产代码，未改 Oracle、批准清单和已有断言，任务状态、依赖和许可范围不变。
+## 修订和证据
 
-- `decision_register` 新增以下内容：
-  - 正式批准索引：CD-01～CD-04、CD-ROLE-01～03、AE-01～AE-04。原文没有批准人的，不补写。
-  - 历史提案 CD-05～CD-23：全部未批准，逐条给出处置。
-  - 治理规则和每项事项的阻塞阶段。
-  - LD-29～LD-34：默认标签、有卡判断、Legacy 启动越界、号码与激活写入越界、占位行 simId 未初始化、卡内编码字段的未定义输入。
-  - LD-01 拆成 A1、A2，补充 Host 实测和三个方案，仍待裁决。
-- `task_board.py` 新增 `--decision`、`--check-decisions`、`--check-changes`；`--check` 和 `behavior_evidence.py admit` 纳入裁决检查。
-  - 批准只有在可信基线（与 `origin/main` 的合并基点）中已存在时才生效。
-  - 权限变化由可信基线中的检查器判断。
-  - 自批准、引用历史提案、把待裁决分支记为完成、改写批准原文，都会被拒绝或交人评审。
-- P2.1-T01 补写排除说明：个性化锁 4～11 未实现，待 LD-03 裁决。
-- 新增两个 LD-01 的 Legacy 刻画用例，观测返回值、三处视图、邻槽和通知次数。新增 45 项治理自检。
+- 移除 67 张卡中 268 段重复的阶段提示词，保留原键并指向统一提示词。任务板生成准入和统计，架构快速指南解释职责，执行状态只说明里程碑、生产写权和证据边界。更早的时间线和长篇教学示例在原文位置保留固定版本入口。
+- 对比台账 JSON，排除日期、任务 prompts、统一提示词说明和 DECISION_REQUIRED 分类说明后结构和值相同。原始 25 项按可信规则分为 L1 七项、L2 四项、工程权限两项、可分步取证四项、L3 八项。没有新批准。12 张可领取卡中仅 P2.4-T01 有部分 T3 开放，领取前仍须核对具体范围。整卡验收为零，九个写权单元仍由 Legacy 承担。
+- 按文件、行号与短符号核对去重后的任务 Legacy 定位 276 处、行为定义 302 处、Target 反向映射 906 处。另核 47 个裁决定位，8 个指向函数体内相关分支。核实 148 个登记测试名可在测试声明或流程索引中找到。182 条去重后的 test.py 命令经参数解析器检查。静态定位和参数检查不能证明断言正确、用例可在指定产品执行或业务兼容。
+- 共享工具只增加查询、参数校验和展示，新增回归检查，未改生产代码、Oracle、断言、正式批准、任务权限和准入算法。变更检查相对上述基线返回 2，涉及分类说明、开发指南、共享工具和门禁自测，须由架构与测试维护角色复核。此记录不代替评审。
 
-[验收报告](../architecture/MultiSIM_Architecture_Decision_Governance_Acceptance_Report.md) · [裁决与 AI 决策权限指南](../../SIM_Architecture_Decision_and_AI_Authority_Guide.md)
+## 150K 窗口实测
 
-2026-12-17，建立增量业务兼容性测试防护网。只改测试工程、任务台账和指导，未改 Legacy 和 Target 生产代码，没有放宽已有断言和 Oracle。共享场景的头文件检查多允许了同目录受检头文件和三个标准库头文件（`cstdlib`、`optional`、`utility`），并有反例自检。
+用 gpt-tokenizer 的 o200k_base 编码估算，按 UTF-8 原文计数。不同模型会有差异。每张卡只拼接一次提示词，各段用一个换行连接。
 
-- 新增逐行记录输入和输出的共享场景，双端比较支持逐行差分。号码、CPHS 和其他名称、PLMN 和 TLV 解码，拔卡、换卡、有卡判断、名称写入、状态发布和账户回调都有真实 Legacy 基线。名称写入已有 main 双端结果。
-- `test.py replay` 在隔离目录用真实代码重现八项已知错误，`test.py mutation` 另外逐个套用登记的错误改法，证明用例能抓到它们。
-- 任务 JSON 新增 `compatibility_evidence` 和 `compatibility_testing`，先覆盖 P2.4-T01、P2.4-T02、P1.1-T01、P1.1-T02 和 P6.4-T01。`behavior_evidence.py` 核对入口、执行结果、提交和裁决，并入 `test.py integrity`。其余任务列入只减不增的迁移清单。
-- 上述任务的 `open_items` 按已有用例更新，任务状态、依赖、许可范围和裁决结论均未改变。
+| 读取范围 | 67 张卡中位数 | 最大值 |
+| --- | ---: | ---: |
+| 原统一提示词与完整卡 | 3,910 | 6,780 |
+| 新统一提示词与完整卡 | 2,579 | 5,449 |
+| 新统一提示词与简卡 | 859 | 1,108 |
+| 简卡启动后加 contract、deps | 2,321 | 4,382 |
+| 简卡启动后加 contract、deps、source、facts、tests | 4,742 | 11,904 |
 
-[验收报告](../test_engineering/MultiSIM_Incremental_Behavior_Guardrail_Acceptance_Report.md) · [使用方法](../../SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)
+两级 AGENTS 另计 4,316。五个主题全取时加上这两份约束，最大约占 150K 的 10.8%。超过八项事实时仍只列索引。没有计入后续按需展开的规则与事实、源码、工具封装、对话、日志和输出。上下文缩减不证明模型误判率下降，仍需跟踪真实交付的遗漏、返工和人工介入。
 
-2026-12-15，任务准入、Legacy 证据和共享文件责任收口。只改文档、任务台账和台账检查脚本，未改生产代码、Legacy 业务、测试断言和 Oracle。
+领取指南从 6,095 降到 1,609，执行状态从 6,760 降到 1,858。全台账从 802,330 降到 399,054，仍超出窗口。流程索引约 101,500，改用 test_flow_catalog.py --case 查询单个 Target 声明。
 
-- 按提交 `cc9dd4636c8d` 的源码重读全部 62 条行为事实。原来标为推断的 29 条补齐源码依据后改为部分证实，没有一条升为完全证实。未证实或没有用例的内容逐条写入 `open_items`，注明由谁补齐、挡住哪个阶段。
-- 新增 `decision_register`，登记 28 项旧行为疑点和待裁决事项。建议只是建议，`resolution` 均为空。
-- T1～T4 准入由 `task_board.py` 从依赖、行为事实和裁决登记推导，不手工填写。`--task <任务编号>` 输出单个任务的准入说明，`--prompt` 输出填好编号的统一提示词。`test.py integrity` 会检查台账是否自相矛盾。
-- 共享文件登记补齐业务 Owner、可修改任务、评审、门禁和冲突处理，新增台账、测试公共框架和 Legacy 刻画用例三项。维护人员仍待项目负责人指定，H07 保持未满足。
-- 基础架构、多卡激活演进、业务迁移、团队准入和产品接入分开记录。手写统计改为从台账生成。
+## 复核方法
 
-任务状态、依赖、许可范围、写权单元和已批准裁决均未改变。
-[任务准入视图](../../SIM_Claimable_Tasks.md) · [任务 JSON](../../SIM_Migration_Tasks.json)
+分别在两个版本的 telephony_core_service 目录执行下列代码。计数依赖只用于离线复测，不进入工程依赖。可用相同编码的 tiktoken 交叉核验。
 
-2026-12-14，多卡演进架构契约阶段（`MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`）。
-Device 新增激活计数容量与合法组合准入，`SimResourceBarrier` 增加计数池；Manager 默认角色入口的
-槽合法性改为按槽目录成员判定；结构检查新增多卡计数/槽号门禁；新增多卡参数化与四卡测试及负控。
-未实现激活或 eSIM Profile/Port 业务，未改变公开契约与默认生产装配。
-[决策](../architecture/MultiSIM_Activation_Evolution_Decisions_20261214.md) ·
-[阶段验收报告](../../../services/multisim/test/docs/evidence/activation_evolution_architecture_20261214/README.md)
+```python
+import json, statistics, sys, tiktoken
+sys.path.insert(0, 'services/multisim/test/scripts')
+import task_board as b
+data = json.loads(b.TASKS.read_text(encoding='utf-8'))
+enc = tiktoken.get_encoding('o200k_base')
+def measure(card, topics=()):
+    totals = []
+    for key in data['tasks']:
+        parts = [b.prompt(key), card(key, data)]
+        parts.extend(b.focus(key, data, field) for field in topics)
+        totals.append(len(enc.encode('\n'.join(parts))))
+    print(statistics.median(totals), max(totals))
+measure(b.task_card)
+if hasattr(b, 'brief'):
+    measure(b.brief)
+    measure(b.brief, ['contract', 'deps'])
+    measure(b.brief, ['contract', 'deps', 'source', 'facts', 'tests'])
+```
 
-2026-12-09，新增 Linux 双配置的生产宿主集成设计和固定输入验证记录。
-两种配置共用真实消费源码。Target 通过宿主侧 Manager 兼容层进入既有共享库，
-首个待实施闭环为 CMI 的 IMS 查询。记录 Primary 前置查询和默认角色语义差异、
-统一装配与关闭顺序、平台证据边界、八个工作包及 G01～G14 交接门禁。
-本轮增量仅为文档与架构证据。
-[设计](../architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) ·
-[探针与独立反审](SIM_Linux_Host_Replacement_Probe_Evidence.md)
+本次任务板、流程元数据、决策治理、行为护栏、AI 授权、后端选择和文档引用共 187 项自测通过。完整性、任务板、裁决一致性与 G2a 历史检查点核验通过。未重跑 C++ 业务、原生产品或实机测试。恢复检查需要本地存在对应的历史远端跟踪引用。
 
-P6.2-T01-A 共享库验收和对应差异见
-[上一轮固定变化报告](https://github.com/zjuluowu/multisim/blob/1aa7b981967313c2ed0cd0d5cafdcc491c754322/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)。
-
-
-Linux IMS 读取专项增加同一现行 CMI 消费者的双 ELF、Target SO Adapter 及共同差分，
-并接收 P6.1-T01 T2 测试。原 IMS Oracle、Legacy 产品装配和生产写权沿用原口径。
-[实际证据与状态](../../../services/multisim/test/docs/evidence/linux_first_real_replacement/README.md)
-
-Linux Host 生命周期专项在同一替换 ELF 中提取共享发布/封口/撤发事务，保留
-Legacy 原图和 Target 单一 Factory/SO 图。新增两代同进程重建、CMI 已接纳调用、
-Target EF Drain 重试、旧代 token/ticket 隔离、共享端口存活和并发 Stop 防护。
-状态为 `MULTISIM_LINUX_HOST_LIFECYCLE_READY`；正式 P6.1 产品门禁和 WU
-写权仍不变。
+```bash
+S=services/multisim/test/scripts
+T=services/multisim/test/cases/internal/infrastructure
+python3 -B -m unittest "$T"/test_{task_board,flow_metadata,decision_governance,behavior_guardrail,ai_delegation,backend_selector,document_references}.py
+python3 -B "$S/task_board.py" --check
+python3 -B "$S/task_board.py" --check-decisions
+python3 -B "$S/test.py" integrity
+python3 -B services/multisim/tools/check_sim_refactor_recovery.py
+python3 -B "$S/task_board.py" --check-changes --base 6e1bc4936c08f2f7a35d70cdd03e300218673b48
+```

@@ -4,7 +4,7 @@
 
 当用户换卡、启用另一份电子卡配置或重新启动服务时，账户、号码和卡能力应当属于此刻的卡。旧实现常用一个槽号贯穿数据库、卡文件和异步回调。拆分这些职责之后，开发人员需要知道哪些结果应保持，谁有权确认结果，以及哪些证据足以让下一项工作开始。本文记录架构负责人给出的七项设计输入及其适用边界。
 
-**生效条件**见[第 15 节](#approval)。本文可用于设计评审、取证和准备测试。执行涉及裁决的代码或权限变更前，逐项核验人工登记与可信主线。章节中的“采用”指设计选择，不能据此推断审批、业务实现或产品验收状态。
+**生效条件**见[第 15 节](#approval)。本文可用于设计评审、取证和准备测试。先查[可信分流](SIM_AI_Decision_and_Risk_Record.md)。LD-17、18、29、34 仅在 L2 列出的范围自主处理，LD-27、28 属于工程权限，LD-02 仅放开隔离和取证。超出范围另核实人工裁决。章节中的“采用”指设计选择，不能据此推断审批、业务实现或产品验收状态。
 
 ## 2. 重构背景及业务兼容原则
 
@@ -167,7 +167,7 @@ Target 的 Card 用 `SimSessionRegistry` 按槽检查序号和来源，维护本
 
 ### 验收、证据与追溯
 
-HOST_VERIFIED 限于既有独立复审的两槽 18 步、同 raw 换代及旧回执隔离等范围。新代 PIN/PUK 应从 LOCKED 开始，同代重复保持合法中间态，邻槽不变。不得由状态输出去重推定公开查询相同。可信生效前六张直接后续业务卡仍等待。生效且配套启用后，P4.3-T01/T02 满足此项前置，自己的 T2 仍须完成，P4.3-T02 的 LD-12 仍受保护。另一个直接后继 P7.3 仍须汇合整卡证据。P2.3-T01/T02 和 P2.5-T01/T02 仍等 P2.2-T01，P2.5-T02 还等 P2.5-T01。缺可信记录或组件证据应保持阻塞。公开及产品验证为 VALIDATION_PENDING。
+HOST_VERIFIED 限于既有独立复审的两槽 18 步、同 raw 换代及旧回执隔离等范围。新代 PIN/PUK 应从 LOCKED 开始，同代重复保持合法中间态，邻槽不变。不得由状态输出去重推定公开查询相同。可信生效时，P4.3-T01/T02 满足此项前置，自己的 T2 仍须完成，P4.3-T02 的 LD-12 仍受保护。另一个直接后继 P7.3 仍须汇合整卡证据。P2.3-T01/T02 和 P2.5-T01/T02 仍等 P2.2-T01，P2.5-T02 还等 P2.5-T01。缺可信记录或组件证据应保持阻塞。公开及产品验证为 VALIDATION_PENDING。
 
 P2.1-T01 · [旧端转换与发布](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/sim/src/sim_state_handle.cpp#L404-L450) · [管理器](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/sim/src/sim_state_manager.cpp#L92-L103) · [解锁](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/sim/src/sim_state_manager.cpp#L199-L231) · [组件投影](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/multisim/card/state/session_registry.cpp#L100-L178) · [同 raw 回归](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/multisim/test/cases/target/card/runtime/physical_card_state_test.cpp#L127) · [独立复审及责任矩阵](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#L103-L170) · [原前置算法](https://github.com/zjuluowu/multisim/blob/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service/services/multisim/test/scripts/task_board.py#L58-L72)
 
@@ -287,7 +287,7 @@ P2.4-T01、P2.6-T04 · [短负载](https://github.com/zjuluowu/multisim/blob/a0c
 
 2026-12-18 首次整理。设计来源为架构负责人提供的第一批七项专项设计输入。代码及工程依据固定在 [main 源码快照](https://github.com/zjuluowu/multisim/tree/a0c6431d687fb96ff2e09f57b39950075040cbc9/telephony_core_service)，各节链接指向该提交的实际行号。历史开发分支的提案不构成批准依据。
 
-唯一登记处是[任务台账](SIM_Migration_Tasks.json)中每个编号的 `decision_register.items`。初版为待人工登记稿。负责人亲自填写对应 `resolution` 及真实批准来源，评审合入后由可信主线核对内容与范围。可在部件目录执行 `python3 -B services/multisim/test/scripts/task_board.py --decision LD-02`，替换编号逐项核对。原始处理分类不随批准改写。后续变更保留旧版与评审来源。
+人工结论登记处是[任务台账](SIM_Migration_Tasks.json)中每个编号的 `decision_register.items`。初版为待人工登记稿。预授权另由同一台账的 `decision_register.governance.delegation` 控制，原问题与确认区不决定预授权是否生效。负责人亲自填写对应 `resolution` 及真实批准来源，评审合入后由可信主线核对内容与范围。可在部件目录执行 `python3 -B services/multisim/test/scripts/task_board.py --decision LD-02`，替换编号逐项核对。原始处理分类不随批准改写。后续变更保留旧版与评审来源。
 
 <a id="confirmation"></a>
 

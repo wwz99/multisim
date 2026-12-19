@@ -37,17 +37,7 @@ flowchart LR
 
 ## 当前进度
 
-| 看哪个交付结果 | 台账能证明什么 |
-| --- | --- |
-| 架构基础 | AF-1 已签收，AF-2 M9 已达到 Host Architecture Ready。五组业务目录、Host 对象装配和回归样板已建立，可供后续迁移复用。 |
-| 多卡激活演进 | 容量准入契约、槽合法性规则和多卡门禁已建立。四卡激活业务未实现。 |
-| Legacy 行为分析 | 62 条行为事实都已按当前源码逐条阅读，没有仅凭设计推断的条目。每条仍有未证实或没有用例的内容，写在 `open_items`，所以都标为部分证实。需要人裁决的旧行为另行登记。 |
-| 测试用例建设 | 已有 Legacy、Target 和 Both 测试入口及 Oracle 对照。测试建设的整体完成率未统计。 |
-| Target 生产代码迁移 | 已有账户、角色和卡操作等实现切片，可在 Host 验证。迁入的生产功能占比未统计。 |
-| 单任务整体验收 | 67 张任务卡中整卡验收为 0。 |
-| 产品接入与生产切换 | 9 个写权单元均由 Legacy 承担生产写入。真实环境联验及逐单元切换仍受产品门禁约束。 |
-
-里程碑以[执行状态](SIM_Refactor_Execution_State.md#current-status)为准。基础架构和多卡激活演进是两个独立里程碑，都不表示业务迁移完成。任务分组、T3 准入、阶段记录、Legacy 证据和共享文件责任的当前数字由任务台账生成，见[分类统计](SIM_Claimable_Tasks.md#statistics)。不同口径的数字不能合成一个完成率。每项通过证据只覆盖所记录的后端、输入与环境。
+[执行状态](SIM_Refactor_Execution_State.md#current-status)区分基础架构、激活演进、业务、团队和产品。[动态任务统计](SIM_Claimable_Tasks.md#statistics)区分阶段、证据和整卡结果。业务任务数、行为事实数与用例数不可相除推断迁移完成率。历史报告的 PASS 仅对当时的输入和环境有效。
 
 <a id="roadmap"></a>
 
@@ -117,92 +107,30 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 
 ## 开始开发
 
-从[任务准入视图](SIM_Claimable_Tasks.md)选现在可以领取的任务，从领域表进入业务任务卡，再按开发人员指导书确认领取阶段、依赖与共享文件分工。任务执行时提交完整提示词，`task_board.py --task <任务编号> --prompt` 可以直接输出填好编号的版本。编写、执行和调试测试时使用测试工程指导书。 [领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim) · [业务任务卡](SIM_Development_Guide.md#business-tasks) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md)
+从[领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim)选定一张卡。只提交下方统一提示词，逐步查询约束、前置、源码、事实和用例。
 
 <a id="current-work"></a>
 
 ## 当前开发重点与并行分工
 
-| 批次 | 当前进度与领取条件 |
-| --- | --- |
-| 2E · 账户 | P1.3 已有 CD-01/CD-02、常规双端 Oracle 和原票隔离。P1.2 与 P1.4 分别复用发现/Reload、号码回退/CD-03 样板。可先做窄取证，实施分别等 P1.2 的查询及失效契约、P1.3 的 P1.1-T02、P1.4 的 P2.6-T02。 |
-| 2F · 卡态与安全 | P2.1-T01 Card 组件通过独立复审。P2.3、P2.5 和 P4.3 可复用原 Session、同 raw 换代及输出意图准备 T1/T2，正式实施沿原硬前置。 [阶段准入](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview-admission) |
-| 2026-12-13 实现核对 | P3.2-T01、P3.3-T01、P3.4-T02、P3.5-T01/T02 的 Host 实现已存在，只补产品证据或复核前置；P3.1-T01、P3.2-T02、P3.3-T02、P3.4-T01、P2.5-T01、P2.6-T01/T02 部分实现；ADN（P2.5-T02 → P2.6-T01 → P4.1）未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) |
-| 2G · 双槽与产品门禁 | D1～D5 和回调/资源的 Host 单项可复用。P2.1-T02 与 P6.4-T01 并行准备，合成一条双槽时轨，核对六类通知的次数、载荷、顺序和快照。P2.2-T01/T02 可分别取物理域与真实结束凭据。 |
-
-上表是各批次的背景。现在能领取哪些任务、T3 是否开放，以[任务准入视图](SIM_Claimable_Tasks.md)为准。P1.1-T01/T02 可继续账户入口取证，P2.4-T01/T02 可按现有排期独立补解码 Oracle，其中 P2.4-T01 的 CPHS 解码已开放 T3。共享 Session、装配、卡命令、测试源表与 Scenario 由[共享文件责任表](SIM_Claimable_Tasks.md#shared-files)中的维护角色评审，具体人员待项目负责人指定。设备、真实 Provider/通知、原生 SA/IPC、eSIM/vSIM 和产品 ABI/CFI 仍受产品环境门禁。P7.3 汇合产品证据后才办理试切。 [审计矩阵、依赖与验收条件](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)
+- 以[可领取任务](SIM_Claimable_Tasks.md#group-ready)和本卡的 T3 结论分工。排期、已实现样板与当前准入分开。共享文件先查[责任表](SIM_Claimable_Tasks.md#shared-files)。
+- 卡态的直接业务下游按 LD-27 复用已签收组件，保留其他硬前置和自身 T2。P2.4-T01 只按开放切片进入实现。账户查询、写后副作用及缺失身份按各自行为分支取证。
+- 只有可信授权范围内的选择可以自主执行。[风险记录](SIM_AI_Decision_and_Risk_Record.md)用于追溯。[历史核对](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)不授予权限。
 
 <a id="ai-task-prompt"></a>
 
 ## 统一 AI 开发提示词
 
-本节是统一提示词的唯一权威版本。复制完整代码块，只替换首行的 `<任务编号>`。任务 JSON 的 `prompts` 和 `prompt_index` 为兼容字段，执行以本节和结构化任务条款为准。C++ 注释模板及交付自检见[统一编码规范](MultiSIM_CPP_Coding_Standard.md#functions)和[AI 注释规则](MultiSIM_CPP_Coding_Standard.md#ai-comments)。
+统一提示词仅在此维护。用 `task_board.py --task <任务编号> --prompt` 自动填入任务号。任务 JSON 的 `prompts` 和 `prompt_index` 保留兼容索引，阶段由任务板推导。
 
 ```text
 请在当前仓库执行 SIM 多卡迁移任务 <任务编号>。
-
-1. 确认当前仓库根、分支、完整 Git SHA、工作区状态和授权，先读适用的 AGENTS.md。
-   从该检出读取 telephony_core_service/docs/SIM_Migration_Tasks.json，
-   用 JSON 解析器定向提取 tasks[任务编号]。仓库、文件或任务条目不可用时先报告。
-   在 telephony_core_service/ 下运行 python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>，
-   取得 T1～T4 准入结论。按 sim_ids 查 behavior_facts 的 confirmed_behavior 和 open_items，
-   查 decision_register 中含本任务的条目。用 telephony_core_service/docs/SIM_Development_Guide.md
-   的短卡确认业务目标，依据 legacy_source、target_directory 和 permitted_scope 定位当前文件。
-2. 按 development_guide.status_definitions 解释 status，核对可用的 stage_status 和
-   claim_notes。逐项读取 depends_on 中前置任务的阶段、契约和证据。
-   parallel_candidates 和 successors 用于分工。同时核对顶层
-   shared_file_ownership（paths、maintainer_role、reviewer_role）、其他人的未提交改动和适用 product_gate。
-   第一批技术依据见 telephony_core_service/docs/SIM_Architecture_Decision_Record_Batch_01.md。
-   T2 另查 LD-28。只有该项可信生效且共享规则已启用，合法领取者才可免逐次许可追加自己的独立用例。
-   未启用时按原共享登记先取得同意。任务号不能证明身份。既有用例、Fixture、Oracle、门禁均不得借此修改。
-   开工前先报告任务号、选择的阶段、前置证据或缺口、拟改文件和共享维护角色。继续最早尚未闭合且当前允许的阶段：
-   T1 定向只读取证，T2 刻画行为和建回归，T3 只在准入结论为“可以开始”或“部分可以开始”时
-   实现已开放的范围，T4 交独立审查人。其他情况不改 Target 生产代码，记录其余阻塞。
-   open_items 是尚未证实的内容。逐项运行 task_board.py --decision <编号>，核对可信授权。
-   按 L0 常规实现、L1 保留已定义行为、L2 限定取舍、L3 升级分流。仅暂停未授权的争议部分。
-   SPLIT 先隔离和取证。未列出的内部选择用 LOCAL 或 BOUNDARY，不得改变对外语义。
-   对风险选择运行 task_board.py --task <任务编号> --risk-template <规则>，将依据、可能误判、
-   反例和回退追加到 ai_decisions。重新生成任务视图和风险记录，原记录不可改写。独立审查反查漏记。
-   禁止扩大 permitted_scope、修改 depends_on、改写批准或把历史提案和建议当成批准。
-   人工批准仅认可信基线中的 formal_decisions 和有效 APPROVED resolution。规则冲突时提交选项和证据。
-   具体操作见 telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md。
-3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
-   数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
-   target_existing_files、target_reverse 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
-   的来源、SHA、复现条件及待裁决事项。已批准行为按对应契约处理。
-4. 新增或修改 Target C++ 或相关 C++ 测试前，必须读取并执行
-   telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md 第 2.2 节及第 10 章的 AI 注释规则。
-   必须随代码生成或更新注释，按 MultiSIM 统一 Doxygen 模板编写适用的函数头。复杂业务函数、
-   状态机、异步及生命周期代码必须说明业务意图和约束。按规范解释影响理解的现代 C++ 机制。
-   注释必须有实际代码、业务契约和架构依据。禁止猜测或添加空泛、凑数的注释。
-5. 检查既有测试、Fixture、Scenario、Oracle 和构建入口，制定 permitted_scope 内的
-   最小方案。按当前阶段增加或调整正常、异常、边界以及适用并发/生命周期测试，
-   复用正式对象图及外部 Mock。其他 Owner、共享源表和共同 Scenario 由对应维护人处理。
-   要声明与 Legacy 一致时，按 telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md
-   第 5.8 节执行：先读本任务的 compatibility_testing，按任务类型选择纯函数差分或有状态场景，
-   用真实 Legacy 入口固定旧行为，再写 Target。输入和期望值放在共享 Scenario，期望值取 Legacy 实际输出，
-   禁止用 Legacy 危险路径建立 Oracle。LD-34 四类异常只做 Target 安全测试，合法代理对和已定义输入保留回归。
-   禁止自写算法充当 Legacy。除返回值外，还要观测对外查询、存储、通知和失败后的状态。
-6. 由 existing_tests、commands 和近期证据定位精确用例、后端和目标。按当前 CLI 帮助
-   核对参数，再 list 和 run，分别记录查询与执行结果。调试时从当前源码定位真实生产断点。仅在实现
-   并注册后运行 proposal_commands 或 t2_proposals 中的提议命令。先固定 Legacy 可观察结果，
-   再用 Target 校验。有 Both 支持时使用共同 Scenario 和 Oracle，批准差异用对应契约。
-   分别执行本阶段适用的构建、回归、架构/GN/静态检查、ASan/TSan 和产品验证。
-   双端不一致时读 diagnosis.json，把失败输入加为固定用例，只改 Target。为关键断言登记错误改法，
-   用 test.py mutation 确认能被抓到。未批准的差异不能登记为 PASS。遇到 DECISION_OPEN 或契约不明时，
-   先核对可信预授权，只停下未覆盖的争议部分。
-7. 逐项对照 acceptance_assertions。涉及 C++ 改动时，交付前必须对照实现执行注释一致性自检，
-   记录结论及待确认问题。
-   按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、
-   源码/ELF 身份、结果、原始报告及剩余缺口。分开记录 Host、Both/Oracle、检测器、
-   产品构建和真机结果，未执行记 NOT_RUN，受阻记 BLOCKED 并给原因。只按实证更新
-   任务 JSON（字段见 development_guide.admission_rules.after_delivery）和本轮变化报告，
-   区分组件与整卡结论。兼容结论以 behavior_evidence.py admit 返回 0 为准。更新后运行 task_board.py 重新生成准入视图，再运行 test.py integrity。
-   交付前运行 task_board.py --check-decisions 和 task_board.py --check-changes。后者返回 2 时，
-   把诊断中列出的人工角色和事项写进交付说明，不得改规则或台账使其通过。
-   产品接入、写权切换、提交和推送各自遵守 AGENTS.md 和本次授权。
-8. 禁止越过架构边界、改变任务范围、改 Legacy 生产代码掩盖 Target 问题、降低 Golden
-   或 Oracle 断言、遗漏异常和边界、把 Host 通过当作产品通过，或将未验证的内容标为完成。
+从仓库根读取根和部件 AGENTS，核对 HEAD、工作区、领取人和本次授权。设 S=telephony_core_service/services/multisim/test/scripts。先执行 python3 -B "$S/task_board.py" --task <任务编号> --brief。
+按同一任务的 --focus deps、contract 核实前置、Owner、共享角色、可改范围和验收边界。需要时分别取 source、facts、tests，按 --decision 核对涉及的有效契约和裁决。先报告可做阶段和缺口。不要整读台账、全量用例索引、历史报告或日志。
+T1 沿真实 Legacy 调用链核实返回、输出、写入顺序、部分失败、通知、换卡、晚回与关闭。T2 先固化行为和反例，前置未满足只做允许的旧端刻画。LD-28 只允许有领取记录的限定追加。T3 仅实现开放范围，T4 交独立审查。Host、产品和写权分别验收。
+改动前读适用架构、测试及编码规则，C++ 含函数头和 AI 注释要求。复用既有机制，保持已定义行为。仅在可信授权内选择。登记的 L1、全部 L2 和有误判风险的内部取舍均用 --risk-template 记录依据、误判、反例、回退与验证。仅暂停未授权争议。禁止自批、扩权、复制未定义行为或降低断言。
+按任务发现再运行真实用例，区分提议和实测，执行适用的 Both/Oracle、变体、架构/GN、Sanitizer 与产品核验。按 SIM_Developer_Task_Onboarding_Guide.md#delivery 更新台账和变化报告，重生成视图，运行 --check-decisions、--check-changes 与 test.py integrity。只有使用实际报告的 behavior_evidence.py admit 返回 0 才声明兼容。
+交付实际 Diff、被测 SHA、命令、结果、原始证据、未完成项与复审范围。恢复时重查基线与准入。按本次授权处理提交和推送。
 ```
 
 ## 按需查找

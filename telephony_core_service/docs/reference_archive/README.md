@@ -1,6 +1,6 @@
 # SIM 重构备查资料
 
-日常开发从[迁移总览](../SIM_Migration_Overview.md)开始。当前任务和证据查[任务 JSON](../SIM_Migration_Tasks.json)，项目里程碑和产品状态查[执行状态](../SIM_Refactor_Execution_State.md#current-status)。
+日常开发从[单任务入口](../README.md)开始。准入与统计查[任务板](../SIM_Claimable_Tasks.md#statistics)，项目里程碑和产品状态查[执行状态](../SIM_Refactor_Execution_State.md#current-status)。
 
 <a id="current-references"></a>
 
@@ -43,7 +43,7 @@ SetPrimarySlotId Legacy Proxy/Stub 辅助层的撤回依据见[历史审查报�
 
 ## 版本和归档规则
 
-- 每个逻辑主题只维护一个当前有效版本，并从权威入口链接。任务状态写入 JSON，迁移总览按 JSON 更新汇总，变化报告仅记录本轮增量。发布下一轮时，将仍需追溯的上一轮变化指向固定 Git 提交。
+- 每个逻辑主题只维护一个当前有效版本，并从权威入口链接。任务状态写入 JSON，由任务板生成汇总，变化报告仅记录本轮增量。发布下一轮时，将仍需追溯的上一轮变化指向固定 Git 提交。
 - 新版接替时，先将仍有效的决策、技术指导或验收事实归入对应文档，再删除旧文件。审查需要的旧输入用固定 Git 提交追溯。
 - 按独立事件保留有审查价值的评审、批准、验收和候选补丁。历史材料仅用于追溯其基线和结论，现行设计和实现查上方入口。
 - 原始测试证据保留在[测试证据目录](../../services/multisim/test/docs/evidence/)及测试工程对应的历史归档。

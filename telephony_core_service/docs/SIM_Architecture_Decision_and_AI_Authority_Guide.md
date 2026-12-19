@@ -62,16 +62,9 @@ python3 -B "$S/behavior_evidence.py" admit --task P2.4-T01
 
 ## 2. 权限分级
 
-这里的分级只描述“谁能拍板”，与测试等级、架构层次和任务阶段 T1～T4 无关。
+以[预授权表](#delegation)判断谁能选择结果。维护角色复核共享头、公共 Fixture、GN 依赖、门禁及共用接口。LD-28 免去限定追加的事前许可，保留事后评审。正式裁决、生产写权、降低验收标准和外部行为例外不在自主权限内。
 
-| 级别 | 范围 | 条件 |
-| --- | --- | --- |
-| AI 自主 | 局部实现：命名、函数内组织、职责内拆分、复用已有接口、不改语义的可读性修改、按既有契约补测试、修复明确违反已批准规则的代码 | 只改 `permitted_scope` 内文件，不改任何接口语义和断言 |
-| 按任务约束自主 | 按任务卡和详细设计实现业务，保持 Legacy 已定义行为，使用已有 Store、Runtime、Scheduler 等机制，按规范增加测试场景 | 任务范围、设计依据、事实来源明确，不改接口语义，验收证据完整，`admit` 通过 |
-| 维护人确认 | 共享头文件、多任务共用接口、公共测试 Fixture、GN 依赖、公共基础设施、多个模块依赖的数据结构、门禁脚本与配置、门禁自测 | 提交说明写影响面，由 `shared_file_ownership` 或 `protected_paths` 登记的角色评审 |
-| 人工裁决 | 改变 Legacy 外部行为、新增兼容差异、改变状态所有权、持久化顺序、写入原子性、失败与通知语义、线程模型与生命周期契约、组件职责、生产写权，引入新架构机制，变更正式裁决，扩大任务可改范围或改变验收标准 | AI 只能取证和起草提案，由 `decider_role` 写入 `resolution`，批准记录进入可信基线后才生效 |
-
-AI 不得：批准自己的决策；把建议写成已批准；填写或虚构批准人与审批记录；改变已批准行为；把推断写成事实；扩大 `permitted_scope`；降低验收标准或删除业务断言；修改白名单或门禁规避违规；把未测试行为标记为兼容；把人工审批改成 AI 自我确认。
+AI 不得自批、伪造审批、扩大许可、删除断言、改变已批准行为或修改门禁规避问题。推断和未测试的结果不能作为兼容证据。
 
 检查器只能核对结构：编号是否存在、状态是否矛盾、批准是否来自可信基线、授权字段是否被改。它不能判断一项提案在业务上对不对，也不能判断行为列得是否完整、`TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 的归类是否成立。这些由具名评审人负责，`check-changes` 用退出码 2 把它们交出来，不会显示为通过。
 
@@ -82,7 +75,7 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 | 状态 | 含义 |
 | --- | --- |
 | `EVIDENCE_NEEDED` | 技术取证中（`handling` 为 `NEEDS_TEST`） |
-| `AWAITING_DECISION` | 等待裁决（`DECISION_REQUIRED` 且没有 `resolution`） |
+| `AWAITING_DECISION` | 尚无人工结论（`DECISION_REQUIRED` 且没有 `resolution`）。执行前查可信分流，仅未覆盖的争议等待人工处理 |
 | `PRESERVE_LEGACY` | 默认保留 Legacy，偏离须先裁决 |
 | `COVERED` | 已有 Target 契约、现行规则或正式裁决覆盖（`handling` 为 `TARGET_CONTRACT`），不需要新裁决 |
 | `APPROVED` | 已批准 |
@@ -93,13 +86,11 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 
 批准写在 `resolution` 中，字段为 `outcome`、`decision`、`tasks`、`behavior_scope`、`supersedes` 和 `approval`。`approval` 需要 `record`（仓内存在、且原文写到该编号的批准文件）、`approved_on`（YYYY-MM-DD）、`baseline`（提交号）和 `approver_role`。`approver_role` 不能是 AI、模型、机器人或自动化账号。登记事项的 `tasks` 属于批准内容：批准后再给事项加任务，批准即失效，要重新评审。
 
-[第一批技术依据](SIM_Architecture_Decision_Record_Batch_01.md#index)按编号定位。仅负责人可在[确认区](SIM_Architecture_Decision_Record_Batch_01.md#confirmation)具名注明实际批准范围、日期、所审提交与评审依据，并亲自写入七项各自的 resolution。LD-28 的 tasks 保持空数组，范围限既有业务任务的 T2 及指定登记，不能写 ALL。不得将设计稿、建议或空确认区当成审批。先评审登记差异，再核对合入后的可信记录，最后评审配套准入与权限修改。原始 handling 只统计分类，有效等待范围须排除可信生效的批准和预授权，候选自报的结论不解锁任务。
+[第一批技术依据](SIM_Architecture_Decision_Record_Batch_01.md#index)描述可选方案。只有正式审批才由责任人填写确认区与 resolution。不能把技术建议、预授权、原始 handling 分类或 AI 风险记录互相替代。
 
 **可信基线。** 新增或修改的批准只有在可信基线中已经存在时才生效。可信基线是当前提交与 `origin/main` 的合并基点；CI 可以用环境变量 `SIM_GOVERNANCE_TRUSTED_BASE` 指定。`--base` 只能重复这个提交，不能指定候选提交自己，也不能选更旧的 main；`origin/main` 不可用且没有该环境变量时，检查返回 2（AUTH-07）。可信基线中已批准事项的批准原文被修改，按 AUTH-01 交人审。待审提交自己写入的 `APPROVED`、批准人或批准文件只是提案：`--check-changes` 返回 2，`admit` 把它列为“批准记录不在可信基线中，尚未生效”。关闭一个待裁决事项（写入 `REJECTED`、`WITHDRAWN` 等）同样需要评审，`admit` 在它进入可信基线前继续按待裁决处理。
 
 **检查器自身。** `--check-changes` 运行可信基线中的检查器，候选提交对检查器、门禁或治理规则的修改不会影响本次结论，只会被报为 AUTH-05、AUTH-06。可信基线里还没有检查器时，才用候选版本检查，并报 AUTH-06 说明这一点。
-
-**过渡期。** 正式批准索引和治理规则由本次治理工作首次写入。合入 main 之前，每个任务的 `admit` 都会把适用的 CD-01～CD-04 等列为“批准记录不在可信基线中”，`--check-changes` 报出全部新增条目。合入后它们进入可信基线，这些条目消失。
 
 **阶段规则。** 任务有未被预授权覆盖的未裁决事项且其 `blocked_stages` 含 T3 或 T4 时，该阶段不能记为完成。以 `AWAIT`、`NOT_STARTED`、`NOT_RUN`、`PARTIAL`、`READY_FOR`、`BLOCKED`、`SOURCE_AUDIT`、`BASELINE_CAPTURED`、`IN_PROGRESS`、`PLANNED`、`PENDING`、`DRAFT`、`TODO`、`WIP` 开头的值表示未完成；但值里同时出现 `DONE`、`PASS`、`VERIFIED`、`COMPLETE`、`IMPLEMENTED`、`ACCEPTED`、`FIXED` 时按已完成处理。确实只完成了其他分支的，在 `admission.decision_exclusions` 写明未做的分支，并经架构负责人评审。文字规则只能识别常见写法（英文状态词和“已实现”“全部通过”等），所以任务有阻塞 T3、T4 的待裁决事项时，其 T3、T4、`claim_notes` 和 `admission` 的任何修改都由 `--check-changes` 报 AUTH-04，交人阅读。
 
@@ -153,7 +144,7 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 | 检查器报 `AI_FIXABLE` | 按步骤修正并复跑 |
 | 缺用例、缺 Legacy 观测 | 自己补证据，属于 T1、T2 |
 | Legacy 行为本身是缺陷（越界、未定义行为、崩溃），且只有一种合理的确定结果 | 不改 Legacy 生产代码。先核对预授权，未覆盖时在 `decision_register` 登记为 `TARGET_CONTRACT` 并写明依据（如 AGENTS.md 禁止复制未定义行为）。已在预授权内时只追加风险记录。新增 `TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 条目会被 `--check-changes` 报为 AUTH-03，由架构负责人确认归类 |
-| Legacy 未定义，或两种外部行为都说得通，没有契约规定哪个对 | 停下该分支，起草 `DECISION_REQUIRED` 条目：现象、证据、方案、影响、建议、裁决人、阻塞范围 |
+| Legacy 未定义或外部结果有多解，且契约和预授权均未覆盖 | 停下该分支，起草 `DECISION_REQUIRED` 条目：现象、证据、方案、影响、建议、裁决人、阻塞范围 |
 | 需要改返回值、通知、持久化顺序、写入原子性或生命周期契约，改变 Legacy 已定义的语义 | 停下，提交人工裁决 |
 | 需要扩大可改文件或放宽验收标准 | 停下，交架构负责人 |
 | 需要改门禁、Oracle 或白名单才能变绿 | 不改。先查是不是 Target 错了 |
@@ -162,7 +153,7 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 
 ## 7. 示例一：名称写入遇到待裁决分支（P1.1-T02）
 
-1. **领取。** `task_board.py --task P1.1-T02` 的“裁决与权限”一节显示：LD-01 暂停“稀疏账户写后返回与通知分支”，LD-32 暂停号码写后分支，LD-33 暂停“卡在位但身份未读”的分支，都由架构负责人与业务负责人裁决。连续 simId、Provider 失败、重复写、重载等分支照常开发。
+1. **领取。** `task_board.py --task P1.1-T02` 的“裁决与权限”一节显示：LD-01 暂停“稀疏账户写后返回与通知分支”，LD-32 暂停号码写后分支，LD-33 可做身份隔离和恢复测试，仅暂停各写入入口的返回、已写卡副作用与通知选择，都由架构负责人与业务负责人裁决。连续 simId、Provider 失败、重复写、重载等分支照常开发。
 2. **查裁决。** `task_board.py --decision LD-01` 给出现象、Host 实测、三个方案和“建议（未批准）”。建议不是结论。
 3. **取证。** Legacy `MultiSimController::SetShowName` 先写 Provider 和 Current，再按 `simId - 1` 下标写 Historical。运行 `python3 -B services/multisim/test/scripts/test.py run --backend legacy --target sim_primary_slot_real_test --filter "LegacyAccountCompatibility.NameWrite*"`：
    - 情形 A1（simId 不大于 Historical 行数）：返回成功，三处都是新值，通知 1 次；Provider 拒绝时返回写失败，不通知。两个后端一致。

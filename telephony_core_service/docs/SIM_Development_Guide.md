@@ -1,14 +1,14 @@
 # SIM 多卡业务任务卡
 
-第一批涉及的任务在下表末列链接到各自验收场景。先查 [LD 生效条件](SIM_Architecture_Decision_and_AI_Authority_Guide.md#states)，只对生效范围实施。T2 共享文件规则见[测试指导](SIM_Test_Engineering_Developer_Guide.md#batch-01)。
+第一批涉及的任务在下表末列链接到各自验收场景。先查 [可信授权范围](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)，只对生效范围实施。T2 共享文件规则见[测试指导](SIM_Test_Engineering_Developer_Guide.md#batch-01)。
 
 <a id="business-tasks"></a>
 
 首次领取任务，先看操作步骤。 [开发人员任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim)
 
-从总览的领域表进入负责的业务。每行是一项已批准任务，写业务功能、已有证据和剩余工作。现在能做哪个阶段、不能做什么、由什么条件解锁，以[任务准入视图](SIM_Claimable_Tasks.md)为准。在 `telephony_core_service/` 下运行 `python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>`，可以看到该任务的准入结论、Legacy 源码、行为事实、许可范围和测试命令。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
+从总览的领域表进入负责的业务。每行列出任务定义和已有证据，不授予实施权限。现在能做哪个阶段、不能做什么、由什么条件解锁，以[任务准入视图](SIM_Claimable_Tasks.md)为准。在 `telephony_core_service/` 下运行 `python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>`，可以看到该任务的准入结论、Legacy 源码、行为事实、许可范围和测试命令。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
 
-完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。旧行为有哪些已由源码证实、哪些还没有，写在 `behavior_facts`。需要人裁决的旧行为写在 `decision_register`。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
+先用 `--brief` 查看准入，按需取 `--focus source`、`facts`、`contract`、`deps` 或 `tests`。完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。旧行为有哪些已由源码证实、哪些还没有，写在 `behavior_facts`。旧问题写在 `decision_register`，当前等待范围看可信分流。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
 
 <a id="target-reverse"></a>
 

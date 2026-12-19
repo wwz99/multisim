@@ -208,6 +208,52 @@ class Live(unittest.TestCase):
     def setUpClass(cls):
         cls.data = json.loads(task_board.TASKS.read_text(encoding='utf-8'))
 
+    def test_start_view_preserves_admission_and_scope(self):
+        for key, task in self.data['tasks'].items():
+            with self.subTest(task=key):
+                card = task_board.brief(key, self.data)
+                for stage, state in task_board.admission(key, self.data).items():
+                    self.assertIn(f'{stage} {task_board.LABELS[state[0]]}', card)
+                for text in [task['product_gate'], *task['permitted_scope']]:
+                    self.assertIn(text, card)
+                if 't3_open_scope' in task.get('admission', {}):
+                    self.assertIn(task['admission']['t3_open_scope'], card)
+                for rule, _ in task_board.task_decisions(key, self.data):
+                    self.assertIn(rule, card)
+                self.assertIn(key, task_board.prompt(key))
+                for stage, pointer in task['prompts'].items():
+                    self.assertIn(f'--task {key} --prompt', pointer)
+                    self.assertIn(stage, pointer)
+
+    def test_topics_match_the_ledger(self):
+        for key, task in self.data['tasks'].items():
+            with self.subTest(task=key):
+                for topic, field in [('contract', 'permitted_scope'), ('source', 'legacy_source'),
+                                     ('tests', 'commands'), ('deps', 'depends_on')]:
+                    view = json.loads(task_board.focus(key, self.data, topic))
+                    self.assertEqual(view[field], task[field])
+                    self.assertNotIn('prompts', view)
+                facts = json.loads(task_board.focus(key, self.data, 'facts'))
+                self.assertEqual(set(facts) - {'expand'}, set(task['sim_ids']))
+                if len(task['sim_ids']) > 8:
+                    self.assertIn('expand', facts)
+                    first = task['sim_ids'][0]
+                    detail = json.loads(task_board.focus(key, self.data, 'facts', first))
+                    self.assertEqual(list(detail), [first])
+                    self.assertIn('confirmed_behavior', detail[first])
+                    self.assertNotIn('confirmed_behavior', facts[first])
+        with self.assertRaises(ValueError):
+            task_board.focus('P2.4-T01', self.data, 'facts', 'SIM-9999')
+
+    def test_section_is_bounded(self):
+        name = 'SIM_Developer_Task_Onboarding_Guide.md'
+        body = task_board.read_section(name + '#claim')
+        self.assertIn('--brief', body)
+        self.assertNotIn('T4 交付', body)
+        for bad in ['../' + name + '#claim', name, name + '#unknown', 'SIM_Migration_Tasks.json#tasks']:
+            with self.assertRaises(ValueError):
+                task_board.read_section(bad)
+
     def test_ledger_is_consistent(self):
         self.assertEqual(task_board.problems(self.data), [])
 
