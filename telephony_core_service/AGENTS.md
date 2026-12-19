@@ -88,7 +88,8 @@ MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改�
 - 确需修改部件内 `services/multisim/` 之外的生产代码时，MUST 说明必要性、最小范围，以及对既有业务行为、接口、ABI、性能、资源所有权和占用的影响，并提供实际验证证据。禁止将 Host 专用协调机制无条件引入默认生产路径。
 - 已批准的兼容行为须保留，禁止复制 Legacy 未定义行为。对未初始化读取等历史缺陷做确定性修正时，MUST 记录原因、外部消费者影响及必要的架构裁决。SIM 内部测试只证明其覆盖范围，外部消费者兼容性须按实际证据确认。
 - 生产写权迁移须有明确授权和完整验证，正常维护授权仅覆盖对应维护任务。
-- 涉及裁决的实现和验收只能依据 `decision_register.formal_decisions`，以及 `outcome` 为 `APPROVED` 且已在可信基线中的 `resolution`，历史提案不是依据。AI MUST NOT 新增、修改或删除批准记录，MUST NOT 自行选择待裁决分支的外部行为。权限分级、检查命令和诊断见[裁决与 AI 决策权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md)。
+- AI MUST 按可信基线中 `decision_register.governance.delegation` 的范围应用 L0～L3 分级。优先保持已定义行为，禁止复制未定义行为。职责稳定、身份正确、最小影响、证据可复核。授权内的风险选择 MUST 在 `ai_decisions` 追加依据、误判风险、反例与回退，按[权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)生成[风险记录](docs/SIM_AI_Decision_and_Risk_Record.md)。仅 LD-28 指定追加免逐次事前许可，保留维护人和业务评审。
+- 人工裁决仅认可信基线中的 formal_decisions 和有效 APPROVED resolution。AI MUST NOT 改写批准、扩大权限或以自己的记录批准外部行为差异。仅暂停未授权的争议分支，继续无关工作。
 
 ### 5.3 外部消费者与 Linux Host
 

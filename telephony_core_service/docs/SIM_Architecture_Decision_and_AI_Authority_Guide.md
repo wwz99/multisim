@@ -2,6 +2,49 @@
 
 本指南说明哪些依据可以用来实现和验收，AI 能自己决定什么、什么必须交给人，以及检查器怎样把这些规则落到台账上。规则数据都在[任务 JSON](SIM_Migration_Tasks.json) 的 `decision_register`，检查器是 `services/multisim/test/scripts/decision_governance.py`，通过 `task_board.py` 和 `behavior_evidence.py admit` 调用。
 
+<a id="delegation"></a>
+
+## 预授权与风险追溯
+
+**领取时先查任务卡，再按可信规则执行。** [自主决策与风险记录](SIM_AI_Decision_and_Risk_Record.md)对照业务问题列出选择、反例与升级边界。原始 LD 状态描述人工裁决，单独保留。当前可执行范围取任务原有准入条件与可信规则的交集。登记表的建议、示例或待合入变更均不能放行。下面涉及等待人工裁决的条款适用于这一交集之外的争议。
+
+| 分级 | 当前允许的行动 | 留痕和交付 |
+| --- | --- | --- |
+| L0 常规实现 | 已有明确结果的正常实现、拆分和修错 | 常规代码和测试记录 |
+| L1 兼容选择 | 保持已定义的结果、顺序、通知、失败后的部分效果和邻槽隔离。缺陷修正另议 | 列出的历史缺陷均有风险，逐任务留痕。一般内部取舍有误判风险时使用 LOCAL |
+| L2 有限取舍 | 仅限明确列举的安全处置或既有契约已限定唯一结果的防御性处理 BOUNDARY | 必须记录并验证反例，按正常独立审查交付，无须另等架构师逐项签字 |
+| L3 保留事项 | 改变已定义外部行为、跨组件契约、生产写权、不可逆副作用或批准例外需责任人裁决 | 只停受影响分支。SPLIT 可以先做隔离及取证，争议仍保留。ENGINEERING 只授予表内工程权限 |
+
+依次核对有效契约、旧端事实、身份和副作用。一个事实只由原 Owner 写入。拒绝串卡、旧代污染、未定义访问和盲重写。多个方案都符合规则时优先影响小、能验证、可撤销的方案。缺事实先补证，不把推断当事实。规则冲突时保留最小争议，交对应业务、产品或架构负责人。复用公共机制不得改变其生命周期。涉及消费者的结果要检查调用链。不能用 Host 结论放行产品。
+
+### 如何记录并纠正选择
+
+在部件目录运行，下面的任务和规则可替换为本任务的实际范围。
+
+```bash
+S=services/multisim/test/scripts
+python3 -B "$S/task_board.py" --task P2.4-T01
+python3 -B "$S/task_board.py" --decision LD-34
+python3 -B "$S/task_board.py" --task P2.4-T01 --risk-template LD-34
+python3 -B "$S/task_board.py"
+python3 -B "$S/task_board.py" --check
+python3 -B "$S/task_board.py" --check-changes
+python3 -B "$S/behavior_evidence.py" admit --task P2.4-T01
+```
+
+1. 将模板填好后追加到任务 JSON 顶层 `ai_decisions`。每条使用唯一的 `id`、实际 `actor` 和 `date`。在 `context` 写入口、条件、消费者与排除范围。在 `choice`、`alternative`、`basis` 写选择、放弃的方案、事实来源和未知假设。用 `risk`、`counterexample`、`rollback` 说明最可能错在哪里、怎样证伪、如何撤销和处理已发生的副作用。不能填写批准字段。
+2. 取证中使用 PLANNED，`commit` 为 null，`evidence` 写验证计划。实施后先提交代码和原始验证报告。报告写明验证记录号、任务号、规则号、授权版本、被测 SHA、命令、结果和未覆盖项。随后追加 VERIFIED，填入报告所在的完整提交号和相对部件的报告路径。报告须在 docs 或测试目录内，保留原文。核验提交归属、标识和文件，仍需独立核对其断言。运行上面最后四条命令，交付时为 admit 补齐实际 --report 参数。
+3. 同一任务和规则的新记录用 `previous` 关联上条记录号，首次为 null。每次修订覆盖该组全部适用情形。被反例推翻时追加 REOPENED，撤回受影响完成声明，按版本反查其他使用方，补失败用例和修正记录。禁止覆盖原记录。升级规则须换版本，历史版本列入 `retired_versions`，重验后再交付。台账自动生成独立文档，不能编辑生成物替代登记。
+4. T4 从实际差异反查漏记。默认标签省略列与回写旧值在顺序测试中可能相同，需在读取和提交之间并发改标。异常名称解码为空时，验证上层不会覆盖已有有效名。脚本不能证明风险无遗漏，不能代替独立审查、双端比较或验收。按实际交付抽查漏记率、误判纠正率、等待时间、例行咨询次数和未授权差异，用另一人或工具复跑相同反例。
+
+### 两项工程权限
+
+- LD-27 仅复用已签收的 Card 组件。六张指定直接业务卡保留全部依赖，P4.3 两张仍先补各自 T2。撤回组件复审后恢复阻塞。不得据此宣称整卡、个性化锁、正式通知、公开接口或产品通过。
+- LD-28 仅对合法领取的 T2 业务任务生效。每个新增用例向顶层 `legacy_test_claims` 追加一条，字段为 `task`、`stage`（T2）、`actor`、`source`（可核对的领取依据）、`path`（登记的四个部件相对路径之一）、`case`（Suite.Name）。在末尾命名空间关闭前连续追加独立 TEST 或 TEST_F，保持旧内容逐字节不变。仅在测试内部使用局部数据。复杂宏、静态对象和其他修改不能使用此例外。合入前由维护人和业务 Owner 复核身份、隔离、旧断言及单跑与合跑结果。结构检查不能代替 C++ 语义审查。
+
+`decision_register.governance.delegation` 定义授权版本、任务和上限。可信基线与候选必须一致。业务候选不得自行改规则、提高权限、扩展接口或用通用记录替代指定规则。GOV-13 指出风险记录与证据问题，GOV-14 指出越权追加。没有可信基线时拒绝模板授权。检查器的退出码 2 仍须按诊断处理。
+
+
 <a id="sources"></a>
 
 ## 1. 四类依据
@@ -9,7 +52,7 @@
 | 类别 | 在哪里 | 能不能作为实现和验收依据 |
 | --- | --- | --- |
 | 正式批准 | `decision_register.formal_decisions`：CD-01～CD-04、CD-ROLE-01～03、AE-01～AE-04。每条指向批准原文，`approval.origin` 为 `LEGACY_RECORD` 表示原文没有写具名批准人，这里不补造 | 能，范围以 `scope_tasks` 和 `behavior_scope` 为限 |
-| 登记事项 | `decision_register.items`（LD-xx）。`handling` 说明默认处理；`DECISION_REQUIRED` 未裁决前停下 `blocks` 所写分支 | 只有 `resolution.outcome` 为 `APPROVED`、批准字段完整（批准文件须写到该编号）且已在可信基线中的，才能作为依据。`REJECTED`、`SUPERSEDED`、`WITHDRAWN` 不能引用 |
+| 登记事项 | `decision_register.items`（LD-xx）。`handling` 说明默认处理；`DECISION_REQUIRED` 仅暂停可信预授权之外的争议分支 | 只有 `resolution.outcome` 为 `APPROVED`、批准字段完整（批准文件须写到该编号）且已在可信基线中的，才能作为依据。`REJECTED`、`SUPERSEDED`、`WITHDRAWN` 不能引用 |
 | 历史提案 | `decision_register.historical_proposals`：CD-05～CD-23，来自 `new_branch_for_task` 的文档，从未批准 | 不能。每条给出处置分类、对应的 LD 事项，已有规则覆盖的写明 `basis` |
 | 规则与门禁 | `governance.protected_paths` 列出的规则文件、Oracle、批准清单、门禁脚本和门禁自测 | 是验收的尺子，改它要按对应权限评审 |
 
@@ -50,7 +93,7 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 
 批准写在 `resolution` 中，字段为 `outcome`、`decision`、`tasks`、`behavior_scope`、`supersedes` 和 `approval`。`approval` 需要 `record`（仓内存在、且原文写到该编号的批准文件）、`approved_on`（YYYY-MM-DD）、`baseline`（提交号）和 `approver_role`。`approver_role` 不能是 AI、模型、机器人或自动化账号。登记事项的 `tasks` 属于批准内容：批准后再给事项加任务，批准即失效，要重新评审。
 
-[第一批技术依据](SIM_Architecture_Decision_Record_Batch_01.md#index)按编号定位。仅负责人可在[确认区](SIM_Architecture_Decision_Record_Batch_01.md#confirmation)具名注明实际批准范围、日期、所审提交与评审依据，并亲自写入七项各自的 resolution。LD-28 的 tasks 保持空数组，范围限既有业务任务的 T2 及指定登记，不能写 ALL。不得将设计稿、建议或空确认区当成审批。先评审登记差异，再核对合入后的可信记录，最后评审配套准入与权限修改。原始 handling 只统计分类，有效未决数须排除可信生效的批准，候选自报的结论不解锁任务。
+[第一批技术依据](SIM_Architecture_Decision_Record_Batch_01.md#index)按编号定位。仅负责人可在[确认区](SIM_Architecture_Decision_Record_Batch_01.md#confirmation)具名注明实际批准范围、日期、所审提交与评审依据，并亲自写入七项各自的 resolution。LD-28 的 tasks 保持空数组，范围限既有业务任务的 T2 及指定登记，不能写 ALL。不得将设计稿、建议或空确认区当成审批。先评审登记差异，再核对合入后的可信记录，最后评审配套准入与权限修改。原始 handling 只统计分类，有效等待范围须排除可信生效的批准和预授权，候选自报的结论不解锁任务。
 
 **可信基线。** 新增或修改的批准只有在可信基线中已经存在时才生效。可信基线是当前提交与 `origin/main` 的合并基点；CI 可以用环境变量 `SIM_GOVERNANCE_TRUSTED_BASE` 指定。`--base` 只能重复这个提交，不能指定候选提交自己，也不能选更旧的 main；`origin/main` 不可用且没有该环境变量时，检查返回 2（AUTH-07）。可信基线中已批准事项的批准原文被修改，按 AUTH-01 交人审。待审提交自己写入的 `APPROVED`、批准人或批准文件只是提案：`--check-changes` 返回 2，`admit` 把它列为“批准记录不在可信基线中，尚未生效”。关闭一个待裁决事项（写入 `REJECTED`、`WITHDRAWN` 等）同样需要评审，`admit` 在它进入可信基线前继续按待裁决处理。
 
@@ -58,7 +101,7 @@ AI 不得：批准自己的决策；把建议写成已批准；填写或虚构�
 
 **过渡期。** 正式批准索引和治理规则由本次治理工作首次写入。合入 main 之前，每个任务的 `admit` 都会把适用的 CD-01～CD-04 等列为“批准记录不在可信基线中”，`--check-changes` 报出全部新增条目。合入后它们进入可信基线，这些条目消失。
 
-**阶段规则。** 任务有未裁决事项且其 `blocked_stages` 含 T3 或 T4 时，该阶段不能记为完成。以 `AWAIT`、`NOT_STARTED`、`NOT_RUN`、`PARTIAL`、`READY_FOR`、`BLOCKED`、`SOURCE_AUDIT`、`BASELINE_CAPTURED`、`IN_PROGRESS`、`PLANNED`、`PENDING`、`DRAFT`、`TODO`、`WIP` 开头的值表示未完成；但值里同时出现 `DONE`、`PASS`、`VERIFIED`、`COMPLETE`、`IMPLEMENTED`、`ACCEPTED`、`FIXED` 时按已完成处理。确实只完成了其他分支的，在 `admission.decision_exclusions` 写明未做的分支，并经架构负责人评审。文字规则只能识别常见写法（英文状态词和“已实现”“全部通过”等），所以任务有阻塞 T3、T4 的待裁决事项时，其 T3、T4、`claim_notes` 和 `admission` 的任何修改都由 `--check-changes` 报 AUTH-04，交人阅读。
+**阶段规则。** 任务有未被预授权覆盖的未裁决事项且其 `blocked_stages` 含 T3 或 T4 时，该阶段不能记为完成。以 `AWAIT`、`NOT_STARTED`、`NOT_RUN`、`PARTIAL`、`READY_FOR`、`BLOCKED`、`SOURCE_AUDIT`、`BASELINE_CAPTURED`、`IN_PROGRESS`、`PLANNED`、`PENDING`、`DRAFT`、`TODO`、`WIP` 开头的值表示未完成；但值里同时出现 `DONE`、`PASS`、`VERIFIED`、`COMPLETE`、`IMPLEMENTED`、`ACCEPTED`、`FIXED` 时按已完成处理。确实只完成了其他分支的，在 `admission.decision_exclusions` 写明未做的分支，并经架构负责人评审。文字规则只能识别常见写法（英文状态词和“已实现”“全部通过”等），所以任务有阻塞 T3、T4 的待裁决事项时，其 T3、T4、`claim_notes` 和 `admission` 的任何修改都由 `--check-changes` 报 AUTH-04，交人阅读。
 
 <a id="commands"></a>
 
@@ -109,7 +152,7 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 | Target 输出与 Legacy 不同，Legacy 行为已有定义，没有任何裁决说要改 | 自己修 Target，把失败输入加成共享场景的固定行。这类差异不需要停下 |
 | 检查器报 `AI_FIXABLE` | 按步骤修正并复跑 |
 | 缺用例、缺 Legacy 观测 | 自己补证据，属于 T1、T2 |
-| Legacy 行为本身是缺陷（越界、未定义行为、崩溃），且只有一种合理的确定结果 | 不改 Legacy 生产代码；在 `decision_register` 登记为 `TARGET_CONTRACT` 并写明依据（如 AGENTS.md 禁止复制未定义行为）。新增 `TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 条目会被 `--check-changes` 报为 AUTH-03，由架构负责人确认归类 |
+| Legacy 行为本身是缺陷（越界、未定义行为、崩溃），且只有一种合理的确定结果 | 不改 Legacy 生产代码。先核对预授权，未覆盖时在 `decision_register` 登记为 `TARGET_CONTRACT` 并写明依据（如 AGENTS.md 禁止复制未定义行为）。已在预授权内时只追加风险记录。新增 `TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 条目会被 `--check-changes` 报为 AUTH-03，由架构负责人确认归类 |
 | Legacy 未定义，或两种外部行为都说得通，没有契约规定哪个对 | 停下该分支，起草 `DECISION_REQUIRED` 条目：现象、证据、方案、影响、建议、裁决人、阻塞范围 |
 | 需要改返回值、通知、持久化顺序、写入原子性或生命周期契约，改变 Legacy 已定义的语义 | 停下，提交人工裁决 |
 | 需要扩大可改文件或放宽验收标准 | 停下，交架构负责人 |
@@ -134,12 +177,12 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 
 ## 8. 示例二：CPHS 名称遇到 FF 填充（P2.4-T01）
 
-1. **领取。** `task_board.py --task P2.4-T01` 显示本次开放范围是 CPHS 七位解码（`admission.t3_open_scope`）。LD-34 暂停的是 Legacy 没有定义结果的编码输入，与 FF 填充无关。
+1. **领取。** `task_board.py --task P2.4-T01` 显示本次开放范围是 CPHS 七位解码（`admission.t3_open_scope`）。LD-34 只覆盖列出的四类未定义输入，不扩大本阶段范围。
 2. **Legacy 行为已定义。** CPHS 七位解码按两个十六进制字符步进，遇首个 FF 停止：输入 `4142FF43` 时返回 `AB`（共享场景行 `cphs-stops-at-ff`）。
 3. **AI 自主纠错。** 一份 Target 实现跳过 FF 继续解码，返回 `ABC`。双端运行报 `BEHAVIOR_MISMATCH`，`diagnosis.json` 给出首个差异的输入和两端结果。Legacy 行为有定义、没有裁决说要改，所以 AI 直接修 Target，不需要停下。
 4. **补回归。** 失败输入已经是共享场景的固定行；新发现的输入同样加进固定表，期望值取 Legacy 实测。
 5. **证明测试有用。** `test.py mutation --filter BV-CPHS-FF-SKIPPED` 确认“跳过 FF”这种错误改法会被抓到。
-6. **准入。** 登记证据后运行 `behavior_evidence.py admit --task P2.4-T01`。LD-34 裁决前整任务仍返回 2；只交付 CPHS 切片时，按示例一第 5 步写排除说明并交评审。
+6. **准入。** 登记证据后运行 `behavior_evidence.py admit --task P2.4-T01`。LD-34 在可信授权范围内由 AI 处理。整任务仍需补齐 T2、风险验证和双端报告。仅完成 CPHS 时保持局部进展。
 
 两个示例的区别：示例二的正确答案由 Legacy 已定义行为决定，AI 可以自己改；示例一的两种结果都说得通，且改变外部语义，必须停下等人。
 

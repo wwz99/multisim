@@ -1,5 +1,7 @@
 # SIM 多卡开发入口
 
+开发前先看[自主决策与风险记录](SIM_AI_Decision_and_Risk_Record.md)，按[授权分级和填写方法](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)处理选择和反例。
+
 | 读者 | 从这里开始 | 读完可以做什么 |
 | --- | --- | --- |
 | 软件架构师 | [迁移路线图](SIM_Migration_Overview.md#roadmap) · [交付进度](SIM_Migration_Overview.md#progress) · [架构依据与历史证据](reference_archive/README.md) | 查看阶段关系、跨模块阻塞和产品验证边界。 |

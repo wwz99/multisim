@@ -158,15 +158,14 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    开工前先报告任务号、选择的阶段、前置证据或缺口、拟改文件和共享维护角色。继续最早尚未闭合且当前允许的阶段：
    T1 定向只读取证，T2 刻画行为和建回归，T3 只在准入结论为“可以开始”或“部分可以开始”时
    实现已开放的范围，T4 交独立审查人。其他情况不改 Target 生产代码，记录其余阻塞。
-   open_items 是尚未证实的内容，不能当作已知行为。DECISION_REQUIRED 的建议不是结论，
-   停下它的 blocks 所写分支。不得自行扩大 permitted_scope、修改 depends_on 或填写裁决结论。
-   对任务卡“裁决与权限”中列出的每个编号运行 task_board.py --decision <编号>，按其中的
-   “裁决前允许/禁止”工作。涉及裁决的实现和验收，只能依据 formal_decisions，以及 outcome 为
-   APPROVED 且已在可信基线中的 resolution；historical_proposals 中的历史提案（如 CD-05～CD-23）
-   不是依据。AI 不能新增、修改或删除批准记录。Target 与 Legacy 已定义行为不一致时修 Target；
-   只有 Legacy 未定义、两种外部结果都说得通，或需要改变 Legacy 已定义语义时，才停下该分支，
-   按 decision_register 的格式起草 DECISION_REQUIRED 条目并说明证据，继续不受影响的部分。权限分级见
-   telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md。
+   open_items 是尚未证实的内容。逐项运行 task_board.py --decision <编号>，核对可信授权。
+   按 L0 常规实现、L1 保留已定义行为、L2 限定取舍、L3 升级分流。仅暂停未授权的争议部分。
+   SPLIT 先隔离和取证。未列出的内部选择用 LOCAL 或 BOUNDARY，不得改变对外语义。
+   对风险选择运行 task_board.py --task <任务编号> --risk-template <规则>，将依据、可能误判、
+   反例和回退追加到 ai_decisions。重新生成任务视图和风险记录，原记录不可改写。独立审查反查漏记。
+   禁止扩大 permitted_scope、修改 depends_on、改写批准或把历史提案和建议当成批准。
+   人工批准仅认可信基线中的 formal_decisions 和有效 APPROVED resolution。规则冲突时提交选项和证据。
+   具体操作见 telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md。
 3. 从 legacy_source 和 legacy_entry 核对真实旧调用链。确认输入及校验次序、返回和 out、
    数据写入与部分效果、通知顺序、重试、迟到回包和关闭条件。读 Target 对应设计、
    target_existing_files、target_reverse 和实际 GN，明确 Owner、端口、请求与写权。证据矛盾时记录两边
@@ -191,7 +190,7 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
    分别执行本阶段适用的构建、回归、架构/GN/静态检查、ASan/TSan 和产品验证。
    双端不一致时读 diagnosis.json，把失败输入加为固定用例，只改 Target。为关键断言登记错误改法，
    用 test.py mutation 确认能被抓到。未批准的差异不能登记为 PASS。遇到 DECISION_OPEN 或契约不明时，
-   停下相关实现并请求裁决。
+   先核对可信预授权，只停下未覆盖的争议部分。
 7. 逐项对照 acceptance_assertions。涉及 C++ 改动时，交付前必须对照实现执行注释一致性自检，
    记录结论及待确认问题。
    按阶段汇报 Diff、实际输入 SHA、后端、环境、精确命令、

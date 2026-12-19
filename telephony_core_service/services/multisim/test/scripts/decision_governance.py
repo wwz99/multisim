@@ -23,6 +23,7 @@ Exit codes of the commands built on it: 0 satisfied, 1 a rule is violated, 2 a p
 """
 import argparse
 import copy
+import datetime
 import fnmatch
 import json
 import os
@@ -77,6 +78,10 @@ TASK_PROTECTED = ('permitted_scope', 'forbidden', 'acceptance_assertions', 'beha
 # Stages an undecided item blocks when its entry does not say otherwise.
 DEFAULT_STAGES = ['T3', 'T4']
 RULES = {
+    'GOV-13': ('AI_FIXABLE', '自主决策记录或授权证据不完整', True, None,
+               ['按有效规则登记风险、反例及回退，补实际验证报告。未验证时保持阶段未完成。']),
+    'GOV-14': ('AI_FIXABLE', '共享测试追加不符合授权', True, None,
+               ['核对 T2 领取、文件和用例。仅可追加独立测试，其他变更交维护人评审。']),
     'GOV-01': ('AI_FIXABLE', '引用了不存在的裁决编号', True, None,
                ['核对编号拼写；正式裁决见 decision_register.formal_decisions，待裁决事项见 items。',
                 '没有对应登记的，删除该引用或先登记待裁决事项。']),
@@ -291,6 +296,150 @@ def pending_items(data, task_id=None):
             yield key, row
 
 
+def delegation(data):
+    """The versioned rules live inside governance, never in the author's risk log."""
+    policy = ((data or {}).get('decision_register', {}).get('governance') or {}).get('delegation')
+    return policy if isinstance(policy, dict) else {}
+
+
+def route(data, key):
+    """Manual decisions supersede delegation. Unknown or malformed scopes fail closed."""
+    policy = delegation(data)
+    routes = policy.get('routes')
+    rule = routes.get(key) if isinstance(routes, dict) else None
+    item = data['decision_register']['items'].get(key, {})
+    if (not isinstance(rule, dict) or not policy.get('version') or item.get('resolution') is not None
+            or item.get('handling') != 'DECISION_REQUIRED' or rule.get('tasks') != item.get('tasks')
+            or not rule.get('scope') or not rule.get('counterexample')):
+        return {}
+    return rule
+
+
+def delegated(data, key):
+    return route(data, key).get('mode') in ('L1', 'L2', 'ENGINEERING')
+
+
+def same_authority(data, trusted, key):
+    """A new policy, broader task list or changed disposition cannot authorise this candidate."""
+    if not trusted or differs(delegation(data), delegation(trusted)):
+        return False
+    old = trusted['decision_register']['items'].get(key, {})
+    new = data['decision_register']['items'].get(key, {})
+    return bool(route(trusted, key)) and all(not differs(old.get(k), new.get(k))
+                                            for k in (set(old) | set(new)) - FREE_ITEM_FIELDS)
+
+
+# Each event is immutable once merged. A successor names the previous event for that task and rule.
+EVENT_FIELDS = ('id', 'previous', 'task', 'rule', 'version', 'state', 'actor', 'date', 'context', 'choice',
+                'alternative', 'basis', 'risk', 'counterexample', 'rollback', 'evidence', 'commit')
+CLAIM_FIELDS_T2 = ('task', 'stage', 'actor', 'source', 'path', 'case')
+
+
+def valid_text(value):
+    return isinstance(value, str) and value.strip().upper() not in ('', '-', '?', 'TODO', 'TBD', 'N/A', '待填')
+
+
+def risk_log(data, sources=False):
+    """Check structure and evidence references. Only a reviewed test can establish real business semantics."""
+    policy = delegation(data)
+    version = policy.get('version')
+    tasks = data['tasks']
+    found, latest, ids = [], {}, set()
+
+    def issue(message, task=None, key=None):
+        found.append(finding('GOV-13', message, task=task, decision=key, field='ai_decisions'))
+
+    if policy:
+        routes = policy.get('routes')
+        if (not isinstance(routes, dict) or not valid_text(version)
+                or not isinstance(policy.get('local_rules'), dict)
+                or not isinstance(policy.get('retired_versions', []), list)):
+            issue('delegation 需要版本和规则表')
+            return found, latest
+        for key, spec in routes.items():
+            if (not isinstance(spec, dict) or spec.get('mode') not in ('L1', 'L2', 'SPLIT', 'L3', 'ENGINEERING')
+                    or not all(valid_text(spec.get(k)) for k in ('scope', 'counterexample'))
+                    or not isinstance(spec.get('tasks'), list)):
+                issue(f'{key} 授权规则缺少层级、任务、范围或反例')
+    events = data.get('ai_decisions', [])
+    if not isinstance(events, list):
+        issue('ai_decisions 必须是按时间追加的列表')
+        return found, latest
+    for index, event in enumerate(events):
+        if (not isinstance(event, dict) or set(event) != set(EVENT_FIELDS)
+                or not all(valid_text(event[k]) for k in EVENT_FIELDS if k not in ('previous', 'commit'))):
+            issue(f'ai_decisions[{index}] 需填写完整风险记录，禁止附加审批字段')
+            continue
+        key, task, state = event['rule'], event['task'], event['state']
+        pair = (task, key)
+        prev = latest.get(pair, {}).get('id')
+        if (not re.fullmatch(r'[A-Za-z0-9._-]+', event['id']) or event['id'] in ids
+                or event['previous'] != prev):
+            issue(f"{event['id']} 重号或未接续上一条 {prev}", task, key)
+            continue
+        ids.add(event['id'])
+        latest[pair] = event
+        if task not in tasks or state not in ('PLANNED', 'VERIFIED', 'REOPENED'):
+            issue(f'{task} 任务或决策状态无效', task, key)
+        try:
+            datetime.date.fromisoformat(event['date'])
+        except ValueError:
+            issue('决策日期须为实际日期 YYYY-MM-DD', task, key)
+        if claims_decision(event['choice']) or claims_decision(event['basis']):
+            issue('风险台账不接受批准声明，使用规则版本及事实依据', task, key)
+        if event['version'] == version:
+            spec = policy['routes'].get(key) or {}
+            if key not in policy['local_rules'] and (not isinstance(spec, dict)
+                    or spec.get('mode') not in ('L1', 'L2', 'SPLIT')
+                    or not isinstance(spec.get('tasks'), list) or task not in spec['tasks']):
+                issue(f'{task} 不能自行决定 {key}', task, key)
+        elif event['version'] not in policy.get('retired_versions', []):
+            issue(f'{key} 授权版本不存在', task, key)
+        if state != 'VERIFIED':
+            if event['commit'] is not None:
+                issue('未验证的记录不填验证提交', task, key)
+            continue
+        commit, path = event['commit'], event['evidence']
+        if (not isinstance(commit, str) or not re.fullmatch('[0-9a-f]{40}', commit)
+                or not path.startswith(('services/multisim/test/', 'docs/')) or '..' in Path(path).parts
+                or not path.endswith(('.md', '.json', '.xml', '.log'))):
+            issue(f'{key} 需要完整提交号及仓内验证报告路径', task, key)
+        elif sources:
+            name = 'telephony_core_service/' + path
+            report = git('show', f'{commit}:{name}')
+            if (not is_ancestor(commit, 'HEAD') or report.returncode or not (CORE / path).is_file()
+                    or not all(token in report.stdout for token in (event['id'], task, key, event['version']))
+                    or git('diff', '--quiet', commit, '--', name).returncode):
+                issue(f'{key} 需可追溯的原始报告，包含记录号、任务号、规则及版本', task, key)
+    return found, latest
+
+
+def risk_gaps(data, task, latest):
+    """Never use a generic record to close a specific delegation or a human decision."""
+    version = delegation(data).get('version')
+    required = {key for key, item in pending_items(data, task)
+                if route(data, key).get('mode') in ('L1', 'L2')}
+    required.update(key for owner, key in latest if owner == task)
+    for key in sorted(required):
+        event = latest.get((task, key), {})
+        if event.get('state') != 'VERIFIED' or event.get('version') != version:
+            yield key
+
+
+def log_changes(base, data):
+    found = []
+    for name in ('ai_decisions', 'legacy_test_claims'):
+        before, after = base.get(name, []), data.get(name, [])
+        if not isinstance(after, list) or after[:len(before)] != before:
+            found.append(finding('GOV-13', f'{name} 只能追加，不能覆盖或删除历史', field=name))
+    if data.get('ai_decisions', []) != base.get('ai_decisions', []) and differs(delegation(base), delegation(data)):
+        found.append(finding('GOV-13', '候选新增或修改授权不得同时使用该授权登记决策'))
+    if differs(delegation(base), delegation(data)) and delegation(base) and (
+            delegation(base).get('version') == delegation(data).get('version')):
+        found.append(finding('GOV-13', '授权规则变更必须更换版本，明确重验范围'))
+    return found
+
+
 def task_references(data):
     """Yields (task, field path, decision number) for every decision cited by tasks and behavior facts."""
     for key, task in data['tasks'].items():
@@ -404,6 +553,14 @@ def shape_problems(data):
 def consistency(data, sources=True):
     """Returns every contradiction between decisions, approvals and task states of one ledger."""
     data, found = sanitized(data)
+    problems, latest = risk_log(data, sources)
+    found += problems
+    for task, entry in data['tasks'].items():
+        stages = entry.get('stage_status') or {}
+        if (any(completed(stages.get(stage)) for stage in ('T3', 'T4'))
+                or entry.get('status') in ('ACCEPTED', 'REUSE_HOST_SAMPLE_PRODUCT_OPEN')):
+            for key in risk_gaps(data, task, latest):
+                found.append(finding('GOV-13', f'{task} 缺少 {key} 当前版本的验证记录', task=task, decision=key))
     known = catalogue(data)
     register, tasks = data['decision_register'], data['tasks']
     for task, field, ident in task_references(data):
@@ -427,7 +584,7 @@ def consistency(data, sources=True):
             excluded = ((task.get('admission') or {}).get('decision_exclusions') or {})
             for stage in row.get('blocked_stages', DEFAULT_STAGES):
                 value = stages.get(stage)
-                if stage in ('T3', 'T4') and completed(value) and key not in excluded:
+                if stage in ('T3', 'T4') and completed(value) and key not in excluded and not delegated(data, key):
                     found.append(finding(
                         'GOV-04', f'{task_id} 的 {stage} 记为 {value}，而 {key} 尚未裁决',
                         task=task_id, decision=key, field=f'tasks.{task_id}.stage_status.{stage}', current=value,
@@ -695,6 +852,8 @@ def task_changes(base_data, data):
     base_data, data = sanitized(base_data)[0], sanitized(data)[0]
     waiting = {}
     for decision, row in pending_items(base_data):
+        if delegated(base_data, decision) and same_authority(data, base_data, decision):
+            continue
         if set(row.get('blocked_stages', DEFAULT_STAGES)) & {'T3', 'T4'}:
             for task_id in row['tasks']:
                 waiting.setdefault(task_id, []).append((decision, row['decider_role']))
@@ -808,7 +967,83 @@ def changes(base_data, data, files, policy_trusted=True):
         return found
     # Malformed entries are compared as absent: removing or breaking one is reported like a deletion.
     base_clean, clean = sanitized(base_data)[0], sanitized(data)[0]
-    return found + register_changes(base_clean, clean) + task_changes(base_clean, clean)
+    if differs(base_data.get('development_guide', {}).get('admission_rules'),
+               data.get('development_guide', {}).get('admission_rules')):
+        found.append(finding('AUTH-06', '任务准入规则变更', severity='review', field='development_guide.admission_rules'))
+    return found + log_changes(base_clean, clean) + register_changes(base_clean, clean) + task_changes(base_clean, clean)
+
+
+def added_cases(before, after):
+    """Allow a contiguous test-only insertion just before the final namespace close of these four files."""
+    end = re.search(rb'(?m)^}[ \t]*(?://[^\r\n]*)?\r?\n?\Z', before)
+    if (not end or not after.startswith(before[:end.start()]) or not after.endswith(end.group())
+            or len(after) <= len(before)):
+        return []
+    block = after[end.start():-len(end.group())].decode('utf-8')
+    if not block.endswith('\n') or re.search(r'#|\\\r?\n|R"', block):
+        return []
+    token = r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
+    code = re.sub(token, ' ', block)
+    if re.search(r"""["']|/\*|\*/|\b(?:static|extern|thread_local|GTEST_SKIP|DISABLED_\w*)\b""", code):
+        return []
+    start = re.compile(r'\s*TEST(?:_F)?\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*\{')
+    cases = []
+    while code.strip():
+        match = start.match(code)
+        if not match:
+            return []
+        depth = 1
+        for pos in range(match.end(), len(code)):
+            depth += (code[pos] == '{') - (code[pos] == '}')
+            if depth == 0:
+                break
+        if depth or not code[match.end():pos].strip():
+            return []
+        cases.append('.'.join(match.groups()))
+        code = code[pos+1:]
+    return cases
+
+
+def legacy_append_check(base, original, current, files):
+    """The base, not the applicant, selects eligible tasks and files. Identity is independently reviewed."""
+    policy = delegation(original)
+    paths = policy.get('legacy_paths', [])
+    if not paths:
+        return []
+    before, after = original.get('legacy_test_claims', []), current.get('legacy_test_claims', [])
+    if not isinstance(after, list):
+        return [finding('GOV-14', 'legacy_test_claims 必须为列表')]
+    claims = after[len(before):]
+    changed = {path for path in paths if 'telephony_core_service/' + path in files}
+    if not changed and not claims:
+        return []
+    if changed and not claims:
+        return [finding('AUTH-05', '未登记 LD-28 追加授权，须按普通共享文件变更事前取得许可并复核',
+                        severity='review', human_role='测试工程维护人', category='MAINTAINER_REVIEW')]
+    if not same_authority(current, original, 'LD-28') or route(original, 'LD-28').get('mode') != 'ENGINEERING':
+        return [finding('GOV-14', 'LD-28 未在可信基线生效')]
+    requested, actual = [], []
+    for claim in claims:
+        if (not isinstance(claim, dict) or set(claim) != set(CLAIM_FIELDS_T2)
+                or not all(valid_text(v) for v in claim.values()) or claim['stage'] != 'T2'
+                or claim['path'] not in paths or claim['source'] == claim['task']
+                or original['tasks'].get(claim['task'], {}).get('task_kind') != 'BUSINESS_MIGRATION'):
+            return [finding('GOV-14', '需核对任务、T2、领取人及来源、授权路径和用例名')]
+        requested.append((claim['path'], claim['case']))
+    for path in sorted(changed):
+        name = 'telephony_core_service/' + path
+        old = subprocess.run(['git', 'show', f'{base}:{name}'], cwd=REPO, capture_output=True)
+        target = REPO / name
+        cases = (added_cases(old.stdout, target.read_bytes()) if old.returncode == 0
+                 and target.is_file() and not target.is_symlink() else [])
+        existing = set(re.findall(rb'\bTEST(?:_F)?\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)', old.stdout))
+        if not cases or any(tuple(name.encode().split(b'.')) in existing for name in cases):
+            return [finding('GOV-14', f'{path} 只允许在末尾命名空间关闭前追加独立测试', file=name)]
+        actual.extend((path, case) for case in cases)
+    if sorted(requested) != sorted(actual) or len(set(actual)) != len(actual):
+        return [finding('GOV-14', '新增用例与本次领取记录不一一对应')]
+    return [finding('AUTH-05', 'LD-28 已追加独立用例，请复核身份、隔离、发现及单跑和合跑证据',
+                    severity='review', human_role='测试工程维护人和业务 Owner', category='MAINTAINER_REVIEW')]
 
 
 def base_checker(base):
@@ -846,7 +1081,10 @@ def check_changes(requested=None, own_rules=False):
     current = json.loads(TASKS.read_text(encoding='utf-8'))
     base_data = load_at(base)
     trusted_policy = bool(base_data and base_data['decision_register'].get('governance'))
-    found = changes(base_data, current, changed_files(base), policy_trusted=trusted_policy)
+    files = changed_files(base)
+    found = changes(base_data, current, files, policy_trusted=trusted_policy)
+    if base_data:
+        found += legacy_append_check(base, base_data, current, files)
     if not own_rules and not base_checker_available(base):
         found.insert(0, finding('AUTH-06', '可信基线中没有检查器，本次由候选版本检查', severity='review'))
     found += [row for row in consistency(current) if row['severity'] == 'violation']
@@ -866,8 +1104,14 @@ def admission(task_id, data, trusted=None):
         return violations, [f'{task_id} 不是可读的任务']
     open_items = []
     excluded = ((data['tasks'][task_id].get('admission') or {}).get('decision_exclusions') or {})
+    violations += log_changes(trusted, data) if trusted else []
+    _, latest = risk_log(data)
+    open_items += [f'AI_EVIDENCE {task_id} {key} 需补当前版本风险记录和验证报告'
+                   for key in risk_gaps(data, task_id, latest)]
     waiting = dict(pending_items(data, task_id))
     for key, row in waiting.items():
+        if delegated(data, key) and same_authority(data, trusted, key):
+            continue
         if set(row.get('blocked_stages', DEFAULT_STAGES)) & {'T3', 'T4'}:
             note = '（已排除该分支，排除说明须经评审）' if key in excluded else ''
             open_items.append(f"{key} {row['title']}：{decision_state(row)}，阻塞 {row['blocks']}，"
@@ -950,6 +1194,13 @@ def decision_card(ident, data, trusted=None):
                   for item in row.get('behaviors', [])]
         lines.append('不能作为任何实现或兼容声明的依据。')
         return '\n'.join(lines)
+    policy = route(data, ident)
+    if policy:
+        active = same_authority(data, trusted, ident)
+        lines += [f"分流 {policy['mode']} · " + ('可信基线已包含' if active else '未核实授权，不能按候选放行'),
+                  f"适用范围：{policy['scope']}", f"反例或保留事项：{policy['counterexample']}"]
+        if active and delegated(data, ident):
+            lines += ['仅上述范围免逐项裁决。业务交付仍须登记风险并验证，以下是原问题和未批准建议。']
     stages = row.get('blocked_stages', DEFAULT_STAGES)
     lines += [f"任务：{'、'.join(row.get('tasks') or []) or '无'}", f"问题：{row.get('finding')}",
               f"待决：{row.get('question')}", f"阻塞：{row.get('blocks')}（阶段 {'、'.join(stages) or '无'}）",
@@ -961,7 +1212,7 @@ def decision_card(ident, data, trusted=None):
             lines += [f'{title}：'] + ([f'  - {text}' for text in value] if isinstance(value, list) else [f'  {value}'])
     if row.get('options'):
         lines += ['可选方案：'] + [f'  {key}. {text}' for key, text in row['options'].items()]
-    if state in ('AWAITING_DECISION', 'EVIDENCE_NEEDED') and stages:
+    if state in ('AWAITING_DECISION', 'EVIDENCE_NEEDED') and stages and not (delegated(data, ident) and same_authority(data, trusted, ident)):
         lines += ['裁决前允许：'] + [f'  - {text}' for text in governance.get('allowed_while_pending', [])]
         lines += ['裁决前禁止：'] + [f'  - {text}' for text in governance.get('forbidden_while_pending', [])]
     related = [key for key, item in data['decision_register'].get('historical_proposals', {}).items()

@@ -21,10 +21,10 @@ python3 -B services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt
 | --- | --- | --- | --- |
 | T1 Legacy 分析 | 任务编号和 legacy_source 明确。不要求前置完成。 | 只读源码，更新本任务相关事实的 confirmed_behavior 和 open_items。 | 相关事实不再是 INFERRED，未证实内容都写成 open_items。 |
 | T2 测试设计和证据准备 | 相关事实已有源码依据，验收断言和测试文件明确。前置未满足时只做 Legacy 刻画。 | 在允许范围内增加测试。不改生产代码。 | 本任务负责的 test 类 open_items 已有用例，用例登记到 existing_tests 后删除该项。 |
-| T3 Target 生产实现 | 硬前置及其上游均在 Host 完成；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时已约定评审。 | 只实现已开放的范围。DECISION_REQUIRED 所列分支等裁决后再做。 | 正式调用链、用例和门禁通过。 |
+| T3 Target 生产实现 | 硬前置及其上游均在 Host 完成，指定直接开发前置可按 LD-27 复用组件；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时已约定评审。 | 仅实现开放范围。先查可信授权和风险记录，剩余待裁决分支暂停。 | 正式调用链、用例和门禁通过。 |
 | T4 独立审查 | 实现、测试、门禁结果和证据都已提交，审查人不是实现人。 | 复核契约、Diff 和证据，分别给出组件、整卡和产品结论。 | 审查记录写明候选 SHA、范围和遗留项。 |
 
-Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位置，这些文件不在任务的 permitted_scope 内。动手前先取得测试工程维护人同意。只做 Target 用例时不需要。
+LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。
 
 新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边由构建维护人提交，并经架构负责人批准。
 
@@ -33,26 +33,28 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 - Host 已实现不表示任务完成交付。
 - 架构里程碑不表示业务迁移完成。
 - 登记建议不表示已经裁决。
-- 前置“已满足”指前置任务和它的全部上游都是 `REUSE_HOST_SAMPLE_PRODUCT_OPEN` 或 `ACCEPTED`，且没有 `host_remaining`。
+- 前置“已满足”指前置任务和它的全部上游都是 `REUSE_HOST_SAMPLE_PRODUCT_OPEN` 或 `ACCEPTED`，且没有 `host_remaining`。LD-27 仅对指定直接下游复用 Card 组件，保留其他前置和整卡责任。
 
 多卡演进契约（`MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`）：[目标架构 §12.3.1](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity) · [槽合法性](reference_archive/architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md#slot-legality)。P3.1-T01、P3.1-T02、P3.3-T01、P3.3-T02、P3.5-T01、P3.5-T02、P5.2-T01、P5.2-T02 须遵守任务卡 `multi_card_contract` 中的容量准入、Port 路由和角色候选约束。
 
 <a id="group-ready"></a>
 
-## 可以领取，没有未满足的前置（10）
+## 可以领取，没有未满足的前置（12）
 
 可以领取 T1 和 T2。能否修改 Target 生产代码看 T3 一列，具体缺项见表后清单。
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [P1.1-T01](SIM_Development_Guide.md#p11-t01) | GetSlotId/GetSimId/GetTargetSimId 与历史查询 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项；分支裁决 LD-29、LD-33 | — |
+| [P1.1-T01](SIM_Development_Guide.md#p11-t01) | GetSlotId/GetSimId/GetTargetSimId 与历史查询 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项；分支裁决 LD-33 | — |
 | [P1.1-T02](SIM_Development_Guide.md#p11-t02) | 单字段 Store CRUD | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项；分支裁决 LD-01、LD-32、LD-33 | — |
-| [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | 分支裁决 LD-03、LD-27 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
+| [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | 分支裁决 LD-03 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项；分支裁决 LD-04 | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P2.2-T01](SIM_Development_Guide.md#p22-t01) | 硬件资源键与组申请 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人 |
 | [P2.2-T02](SIM_Development_Guide.md#p22-t02) | 结束、隔离及资源复用 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人 |
-| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项；分支裁决 LD-34 | — |
+| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | — |
 | [P2.4-T02](SIM_Development_Guide.md#p24-t02) | PLMN/TLV/ASN.1 纯解析 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
+| [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
+| [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P6.4-T01](SIM_Development_Guide.md#p64-t01) | 通知与回调死亡 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | 架构与业务负责人、公共框架维护人 |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 公共框架维护人 |
 
@@ -62,7 +64,6 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 - SIM-022 精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。（本任务补齐）
 - SIM-021 失败读、成功空图像与 GET_ALL 裁剪的返回没有精确入口用例。（本任务补齐）
-- LD-29 发现账户时的默认标签由谁计算：P1.1-T01 的默认标签分支，等架构负责人裁决
 - LD-33 Current 占位行的 simId 未初始化：P1.1-T01、P1.1-T02、P3.1-T01、P3.1-T02 中卡在位但身份未读的分支，等架构负责人与业务负责人裁决
 
 **[P1.1-T02](SIM_Development_Guide.md#p11-t02) 单字段 Store CRUD**：先完成本卡 T2
@@ -76,7 +77,6 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 - Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。
 - LD-03 个性化锁原始值超出日志映射：个性化锁 4 到 11 的接纳与锁因分支，等架构负责人与业务负责人裁决
-- LD-27 P2.1-T01 能否作为已满足的前置：只影响后续卡的 T3 解锁，不阻塞任何可领取任务，等架构负责人裁决
 
 **[P2.1-T02](SIM_Development_Guide.md#p21-t02) 可信拔卡与映射代次**：先完成本卡 T2
 
@@ -97,11 +97,18 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 - CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。
 - SIM-014 号码编码 NumberConvertToBCD 没有 Legacy 用例。（本任务补齐）
-- LD-34 卡内编码字段的 Legacy 未定义输入：P2.4-T01、P2.6-T04 中上述输入的解码分支，等架构负责人裁决
 
 **[P2.4-T02](SIM_Development_Guide.md#p24-t02) PLMN/TLV/ASN.1 纯解析**：先完成本卡 T2
 
 - SIM-014 ASN.1 坏节点和部分可读数据没有 Legacy 用例。（本任务补齐）
+
+**[P4.3-T01](SIM_Development_Guide.md#p43-t01) Envelope、Terminal Response、Call Setup**：先完成本卡 T2
+
+- SIM-039 三条命令的错误应答、超时和用户确认前缀没有 Legacy 用例。（本任务补齐）
+
+**[P4.3-T02](SIM_Development_Guide.md#p43-t02) 主动事件和 SessionEnd**：先完成本卡 T2
+
+- SIM-040 发布失败、重试耗尽、应用就绪重启和会话结束没有 Legacy 用例。（本任务补齐）
 
 **[P6.4-T01](SIM_Development_Guide.md#p64-t01) 通知与回调死亡**：先完成本卡 T2
 
@@ -114,40 +121,38 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 <a id="group-blocked"></a>
 
-## 前置未满足（41）
+## 前置未满足（39）
 
 现在可以做 T1 和 Legacy 刻画。Target 侧测试和生产代码要等列出的前置。
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P1.1-T03](SIM_Development_Guide.md#p11-t03) | 身份未知的原票恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T02；本卡刻画 1 项；分支裁决 LD-02 | 装配与 SO 接口维护人（只读）、Role Assignment 维护人（只读） |
-| [P1.2-T01](SIM_Development_Guide.md#p12-t01) | 探测与缺卡投影 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T01、P2.1-T02；本卡刻画 3 项；分支裁决 LD-13 | — |
+| [P1.2-T01](SIM_Development_Guide.md#p12-t01) | 探测与缺卡投影 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T01、P2.1-T02；本卡刻画 3 项 | — |
 | [P1.2-T02](SIM_Development_Guide.md#p12-t02) | 当前/历史 Reload 原子接纳 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T01、P2.1-T02、P1.2-T01；本卡刻画 1 项 | — |
 | [P1.4-T01](SIM_Development_Guide.md#p14-t01) | 初始化号码与顺序回退 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
 | [P1.4-T02](SIM_Development_Guide.md#p14-t02) | 后台号码回写 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
-| [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T01、P2.2-T01；本卡刻画 2 项 | Card 运行时维护人（只读） |
-| [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T01、P2.2-T01；本卡刻画 3 项；分支裁决 LD-03 | Card 运行时维护人（只读） |
-| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T01、P2.2-T01；本卡刻画 2 项；分支裁决 LD-11、LD-17 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
-| [P2.5-T02](SIM_Development_Guide.md#p25-t02) | 线性 EF 读写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T01、P2.2-T01、P2.5-T01；本卡刻画 1 项 | — |
+| [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 2 项 | Card 运行时维护人（只读） |
+| [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 3 项；分支裁决 LD-03 | Card 运行时维护人（只读） |
+| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 2 项；分支裁决 LD-11 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
+| [P2.5-T02](SIM_Development_Guide.md#p25-t02) | 线性 EF 读写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01、P2.5-T01；本卡刻画 1 项 | — |
 | [P2.6-T01](SIM_Development_Guide.md#p26-t01) | READY、锁定加载和 Refresh | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T02](SIM_Development_Guide.md#p26-t02) | RIL IMSI 重取与记录输出 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T03](SIM_Development_Guide.md#p26-t03) | 卡侧语音邮箱、计数和呼转 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.5-T02；本卡刻画 2 项；分支裁决 LD-08、LD-09 | Card Records 维护人 |
-| [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.4-T01；本卡刻画 1 项；分支裁决 LD-34 | Card Records 维护人 |
+| [P2.6-T04](SIM_Development_Guide.md#p26-t04) | CPHS/SPN/EONS 视图 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.4-T01；本卡刻画 1 项 | Card Records 维护人 |
 | [P2.7-T01](SIM_Development_Guide.md#p27-t01) | 逐消费者移除废弃接缝 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.4-T01、P1.4-T02、P2.3-T01、P2.3-T02、P2.6-T01、P2.6-T02、P2.6-T03、P2.6-T04、P5.1-T01、P5.1-T02、P5.2-T01、P5.2-T02；本卡刻画 1 项 | Card 运行时维护人 |
 | [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；分支裁决 LD-32、LD-33 | Device 资源维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P3.4-T01；本卡刻画 1 项；外部输入 1 项；分支裁决 LD-23、LD-32、LD-33 | Device 资源维护人（只读） |
 | [P3.2-T02](SIM_Development_Guide.md#p32-t02) | Core/eSIM 同偏好冲突 | Role Assignment | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T02、P1.2-T02；本卡刻画 1 项 | Role Assignment 维护人 |
 | [P3.3-T02](SIM_Development_Guide.md#p33-t02) | DSDS/M0/M2 与厂商换槽 | Role Assignment | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T02、P3.2-T01、P3.2-T02、P3.4-T01、P3.4-T02；本卡刻画 2 项 | Role Assignment 维护人（只读） |
 | [P3.4-T01](SIM_Development_Guide.md#p34-t01) | 原生成员和路由冻结 | Device | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 1 项 | Device 资源维护人（只读） |
-| [P4.1-T01](SIM_Development_Guide.md#p41-t01) | ADN/FDN 读取与写入 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.3-T01、P2.5-T02、P2.6-T01；本卡刻画 1 项；分支裁决 LD-21 | — |
-| [P4.1-T02](SIM_Development_Guide.md#p41-t02) | PBR/ANR/IAP 多 EF 部分写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.3-T01、P2.5-T02、P2.6-T01；本卡刻画 1 项；分支裁决 LD-21 | — |
+| [P4.1-T01](SIM_Development_Guide.md#p41-t01) | ADN/FDN 读取与写入 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.3-T01、P2.5-T02、P2.6-T01；本卡刻画 1 项 | — |
+| [P4.1-T02](SIM_Development_Guide.md#p41-t02) | PBR/ANR/IAP 多 EF 部分写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.3-T01、P2.5-T02、P2.6-T01；本卡刻画 1 项 | — |
 | [P4.2-T01](SIM_Development_Guide.md#p42-t01) | 短信读取与容量 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T02、P2.6-T01；本卡刻画 1 项 | — |
 | [P4.2-T02](SIM_Development_Guide.md#p42-t02) | 短信增删改与满卡 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T02、P2.6-T01；本卡刻画 1 项 | — |
-| [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T01；本卡刻画 1 项 | — |
-| [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T01；本卡刻画 1 项；分支裁决 LD-12 | — |
 | [P4.4-T01](SIM_Development_Guide.md#p44-t01) | 配置加载、APN 重试与重连 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T01；本卡刻画 2 项 | — |
 | [P4.4-T02](SIM_Development_Guide.md#p44-t02) | IMS 芯片能力观察 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T01；本卡刻画 2 项 | — |
-| [P4.5-T01](SIM_Development_Guide.md#p45-t01) | 规则解析与 OpKey 匹配 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P2.6-T04；本卡刻画 1 项；分支裁决 LD-10 | — |
+| [P4.5-T01](SIM_Development_Guide.md#p45-t01) | 规则解析与 OpKey 匹配 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P2.6-T04；本卡刻画 1 项 | — |
 | [P4.5-T02](SIM_Development_Guide.md#p45-t02) | 卡参数与账户观察 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P2.6-T04；本卡刻画 1 项 | — |
 | [P4.6-T01](SIM_Development_Guide.md#p46-t01) | ARA-M 规则与证书匹配 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T02；本卡刻画 1 项 | — |
 | [P4.6-T02](SIM_Development_Guide.md#p46-t02) | ARA-M 通道与退订 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T02；本卡刻画 1 项 | — |
@@ -157,9 +162,9 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P5.2-T02](SIM_Development_Guide.md#p52-t02) | Profile 变更及恢复键 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.1-T01、P5.1-T02；本卡刻画 2 项 | — |
 | [P5.3-T01](SIM_Development_Guide.md#p53-t01) | 认证与 Prepare | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T01、P5.1-T02；本卡刻画 1 项；分支裁决 LD-15 | — |
 | [P5.3-T02](SIM_Development_Guide.md#p53-t02) | BPP 解析及分片安装 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T01、P5.1-T02；本卡刻画 1 项 | — |
-| [P5.4-T01](SIM_Development_Guide.md#p54-t01) | 本地双返回及 Profile 事件 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02；本卡刻画 1 项；分支裁决 LD-07、LD-18 | 架构与业务负责人（只读） |
+| [P5.4-T01](SIM_Development_Guide.md#p54-t01) | 本地双返回及 Profile 事件 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02；本卡刻画 1 项 | 架构与业务负责人（只读） |
 | [P5.4-T02](SIM_Development_Guide.md#p54-t02) | 外仓协作 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02；外部输入 1 项 | — |
-| [P6.4-T02](SIM_Development_Guide.md#p64-t02) | 用户切换、重连和诊断 | Infrastructure | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.2-T02；本卡刻画 3 项；分支裁决 LD-14 | 架构与业务负责人、公共框架维护人 |
+| [P6.4-T02](SIM_Development_Guide.md#p64-t02) | 用户切换、重连和诊断 | Infrastructure | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.2-T02；本卡刻画 3 项 | 架构与业务负责人、公共框架维护人 |
 | [P6.6-T01](SIM_Development_Guide.md#p66-t01) | 纯身份类型及 ABI 消费者 | Infrastructure | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.1-T01；本卡刻画 1 项 | 装配与 SO 接口维护人、架构与业务负责人、公共框架维护人 |
 
 <a id="group-host"></a>
@@ -190,7 +195,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P6.1-T01](SIM_Development_Guide.md#p61-t01) | 启动发布、部分就绪与额外槽 | Infrastructure | 只准备证据 | 只准备证据 | 仅限产品验证 | 本卡刻画 2 项 | 装配与 SO 接口维护人 |
 | [P6.1-T02](SIM_Development_Guide.md#p61-t02) | 生产 Stop/Drain/重建 | Infrastructure | 只准备证据 | 只准备证据 | 仅限产品验证 | — | 装配与 SO 接口维护人 |
 | [P6.2-T01](SIM_Development_Guide.md#p62-t01) | 条件源和库导出 | Infrastructure | 只准备证据 | 只准备证据 | 仅限产品验证 | — | 装配与 SO 接口维护人 |
-| [P6.3-T02](SIM_Development_Guide.md#p63-t02) | 真实 SA/IPC/ANI/EXT 兼容桥 | Infrastructure | 只准备证据 | 只准备证据 | 仅限产品验证 | 本卡刻画 1 项；分支裁决 LD-06、LD-07 | 架构与业务负责人 |
+| [P6.3-T02](SIM_Development_Guide.md#p63-t02) | 真实 SA/IPC/ANI/EXT 兼容桥 | Infrastructure | 只准备证据 | 只准备证据 | 仅限产品验证 | 本卡刻画 1 项 | 架构与业务负责人 |
 | [P7.1](SIM_Development_Guide.md#p71) | 核对全配置能力和未装配源 | Infrastructure | 只准备证据 | 只准备证据 | 仅限产品验证 | — | — |
 | [P7.2](SIM_Development_Guide.md#p72) | 分 WU 验收、写权切换与旧入口退出 | 跨 Owner | 只准备证据 | 只准备证据 | 仅限产品验证 | — | — |
 | [P7.3](SIM_Development_Guide.md#p73) | 真实产品组合回归 | 跨 Owner | 只准备证据 | 只准备证据 | 仅限产品验证 | — | — |
@@ -200,7 +205,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 ## 待裁决事项
 
-建议不等于结论。未裁决前只停下“影响范围”所写的分支。证据和源码位置见任务 JSON 的 `decision_register`。
+下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。
 
 | 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |
 | --- | --- | --- | --- | --- | --- |
@@ -209,26 +214,13 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | LD-03 | 个性化锁原始值超出日志映射 | 产品会不会上报这些值？Target 收到时按哪种锁因对外呈现？ | 先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。 | 架构负责人与业务负责人 | 个性化锁 4 到 11 的接纳与锁因分支 |
 | LD-04 | 映射合成缺卡之后旧回包再变就绪 | Target 是否对外保留这次短暂的 READY？ | 不复现。Target 以会话代次拒绝旧回包，按批准差异登记，并说明通知次数变化。 | 架构负责人与业务负责人 | P2.1-T02 的映射后晚回分支 |
 | LD-05 | 空槽 Data 不发订阅广播的外部影响（CD-ROLE-02） | 外部 CellularData 的行为是否可以接受？ | 维持 Host 实现，在产品联验中取证后再定。 | 架构负责人与业务负责人 | 产品接入与写权切换，不影响 Host 开发 |
-| LD-06 | IsSimActive 对不支持的槽返回真 | 公开入口是否继续保留该返回？ | 保持外部返回不变直到确认调用方，修正须作为公开行为变更评审。 | 架构负责人与业务负责人 | P6.3-T02 的 IsSimActive 非法槽分支 |
-| LD-07 | eSIM Feature 关闭时 IsSupported 返回真 | Target 是否改为返回 false？ | 改为 false，并核对 multi_sim_helper 中的调用条件。 | 架构负责人与业务负责人 | Feature 关闭配置下的 IsSupported 返回 |
 | LD-08 | 留言计数和呼转标志写卡内容未更新 | Target 写入更新后的内容，还是保持卡内容不变？ | 写入更新后的内容，按批准差异登记，并由业务确认对其他终端读卡的影响。 | 架构负责人与业务负责人 | P2.6-T03 的写卡分支 |
 | LD-09 | CPHS 邮箱镜像时名称与号码互换 | Target 是否修正？ | 修正为名称对名称、号码对号码，按批准差异登记。 | 架构负责人与业务负责人 | P2.6-T03 的 CPHS 镜像分支 |
-| LD-10 | 海外运营商查询的空指针判断写反 | 调用方是否依赖空结果？Target 返回真实匹配还是空串？ | 先查调用方；默认保留空串，并避免空指针访问。 | 架构负责人与业务负责人 | P4.5-T01 的海外运营商查询分支 |
 | LD-11 | ISIM IMPI 写入错误的成员 | Target 是否返回真实 IMPI？ | 保留空串直到业务确认 IMS 侧是否使用；返回真实值须登记差异并评估隐私。 | 架构负责人与业务负责人 | P2.5-T01 的 ISIM 视图分支 |
-| LD-12 | STK 重试队列不能再次启动 | Target 是否在失败入队时重新允许重启？ | 允许重启，按批准差异登记。 | 架构负责人与业务负责人 | P4.3-T02 的重试耗尽分支 |
-| LD-13 | 卡文件探测后缓存刷新不执行 | Target 写库后是否刷新账户投影？ | 由 Account 接纳写入并刷新，按批准差异登记。 | 架构负责人与业务负责人 | P1.2-T01 的探测写入后投影分支 |
-| LD-14 | 公共事件服务移除后不再恢复监听 | Target 是否保证服务恢复后重新订阅？ | 保证恢复，由产品确认服务重启是否可达。 | 架构负责人与业务负责人 | P6.4-T02 的服务重启分支 |
 | LD-15 | eSIM 认证固定使用槽 1 的 IMEI | 多 eSIM 端点时应取哪个 IMEI？ | 由产品给出 eUICC 与 IMEI 的对应关系；Target 经端口取得，不写死槽号。 | 架构负责人与业务负责人 | P5.3-T01 的设备能力字段 |
-| LD-17 | GetSimIst 对任意卡文件做类型转换 | 非 ISIM 卡返回什么？ | GetSimIst 只返回本代有效 ISIM 应用已加载的真实 IST，其余缺失、不适用或失效情形返回空串。 | 架构负责人 | P2.5-T01 的 IST 视图 |
-| LD-18 | CA 动态库重复关闭 | 无业务取舍，只需确认 Target 的加载与关闭归属。 | 电子卡校验库由单一所有者按需复用，约 25 秒仅作空闲检查，跨槽保护已接纳任务至真实结束，停止封口并幂等释放。 | 架构负责人 | P5.4-T01 的 CA 库生命周期 |
-| LD-21 | ADN 写入后电话簿缓存过期 | Target 写后查询返回旧列表还是最新内容？ | 写后使对应缓存失效，按批准差异登记。 | 架构负责人与业务负责人 | P4.1 的写后读一致性分支 |
 | LD-23 | 卫星激活越界时进行中标志不清除 | Target 是否在该返回上清除标志？ | 清除标志，返回值按 LD-01 的结论处理。 | 架构负责人与业务负责人 | P3.1-T02 的越界分支 |
-| LD-27 | P2.1-T01 能否作为已满足的前置 | 组件交付是否足以满足后续卡的 T3 前置？ | 仅将 P2.1-T01 已经独立复审的 Host 组件能力计作开发前置，保留全部依赖、个性化锁、公开兼容和产品责任。 | 架构负责人 | 只影响后续卡的 T3 解锁，不阻塞任何可领取任务 |
-| LD-28 | Legacy 用例文件是否统一放开给业务任务 | 是否统一允许业务任务在这些文件中追加自己的 Legacy 用例？ | 已合法领取的业务任务可在登记的四个 Legacy 公共文件追加本任务独立 TEST/TEST_F，无须逐次事前许可，保留评审和验证。 | 架构负责人 | 各任务 T2 中的 Legacy 用例。裁决前逐次取得维护角色同意即可继续 |
-| LD-29 | 发现账户时的默认标签由谁计算 | 标签策略放在 Account，产品参数和 eSIM 类型由 Device 或宿主端口提供，是否需要新增共享端口？ | 默认标签策略归 Account，按场景写指定值、写无效值或省略标签列，允许补齐事实输入，新增窄接口须另行评审。 | 架构负责人 | P1.1-T01 的默认标签分支 |
 | LD-32 | 号码与激活写入同样因 Historical 越界报错 | simId 超出 Legacy Historical 行数时，号码写入和激活写入是否按 LD-01 的结论处理？卡和 Modem 已经生效的副作用如何对外报告？卫星激活的进行中标志见 LD-23。 | 号码写入随 LD-01 的结论；激活写入在 P3.1 实现前单独取证（含进行中标记和激活广播），再按同一原则裁决。 | 架构负责人与业务负责人 | P1.1-T02 的号码写后返回与通知分支；P3.1-T01、P3.1-T02 的稀疏账户激活分支 |
 | LD-33 | Current 占位行的 simId 未初始化 | Target 对“卡在位、Current 中没有该槽账户”的各写入入口返回什么？ | 采用 A：视同 Current 缓存中没有该槽账户，各入口取 Legacy 在缓存为空时已定义的结果：SetShowName 返回 TELEPHONY_ERR_ARGUMENT_INVALID、不写任何视图、不通知；GetTargetSimId 返回 ARGUMENT_INVALID、simId 输出 0；SetActiveSim 和 SetActiveSimSatellite 返回 ARGUMENT_INVALID；SetShowNumber 先写卡 MSISDN，SetShowNumberToDB 以 0 返回，Manager 按成功通知，Provider 与缓存不写。 | 架构负责人与业务负责人 | P1.1-T01、P1.1-T02、P3.1-T01、P3.1-T02 中卡在位但身份未读的分支 |
-| LD-34 | 卡内编码字段的 Legacy 未定义输入 | Target 对这些输入返回什么？ | 仅四类未定义输入采用方案 A，短 0x80、非法 UTF-16、非零偏移且剩余不足的 0x82 名称返回空串，0x91 后单个星号或井号原样保留。 | 架构负责人 | P2.4-T01、P2.6-T04 中上述输入的解码分支 |
 
 <a id="shared-files"></a>
 
@@ -255,7 +247,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | `services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json`<br>`services/multisim/test/docs/Legacy_Behavior_Baseline.json`<br>`services/sim/`<br>`services/core/`<br>`utils/`<br>`interfaces/`<br>`frameworks/` | Legacy 生产 | 仅经用户授权的缺陷修复或上游同步 | 架构负责人 | 业务负责人 | 修改须用户授权和架构评审。Upstream_Sync_Test_Adaptation.json 是受保护的同步记录，新的修复或上游同步按新记录登记；同时更新 Legacy_Behavior_Baseline.json 的分类，并重跑 Legacy 全量与 Both/Oracle | Legacy 全量、Both/Oracle、check_upstream_sync.py（测试工程维护人） | 以上游同步记录为准，单独提交 | 待指定 |
 | `services/multisim/infrastructure/request/`<br>`services/multisim/infrastructure/compatibility/events/completion_cell.h` | Infrastructure | P6.5-T01；其他任务只复用，不修改 | 公共框架维护人 | 架构负责人 | 语义或接口变更须架构负责人批准 | TargetRadioReceipt、TargetPrimaryB 用例、ThreadSanitizer（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
 | `docs/SIM_Migration_Tasks.json`<br>`docs/SIM_Claimable_Tasks.md`<br>`services/multisim/test/scripts/task_board.py` | 架构 | 各任务领取人改自己的条目 | 架构负责人 | 任务所属业务 Owner | 结构内容须架构负责人批准。AI 不得自行扩大 permitted_scope 或改依赖 | task_board.py --check（测试工程维护人） | JSON 按任务条目合并；SIM_Claimable_Tasks.md 不手工合并，先解决输入文件的冲突，再重新生成。 | 待指定 |
-| `services/multisim/test/cases/internal/primary_initialization_test.cpp`<br>`services/multisim/test/cases/response_test.cpp`<br>`services/multisim/test/cases/sim_card_test.cpp`<br>`services/multisim/test/cases/internal/shutdown_test.cpp` | 测试工程 | 已取得同意的任务追加自己的 Legacy 用例 | 测试工程维护人 | 任务所属业务 Owner | 这些文件不在业务任务的 permitted_scope 内。领取 T2 时取得维护角色同意，并在领取记录中写明文件和用例名 | test.py run --backend legacy、test.py integrity（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
+| `services/multisim/test/cases/internal/primary_initialization_test.cpp`<br>`services/multisim/test/cases/response_test.cpp`<br>`services/multisim/test/cases/sim_card_test.cpp`<br>`services/multisim/test/cases/internal/shutdown_test.cpp` | 测试工程 | 有可核对领取记录的业务任务开发者 | 测试工程维护人 | 任务所属业务 Owner | LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。 | test.py run --backend legacy、test.py integrity（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
 | `services/multisim/test/framework/`<br>`services/multisim/test/config/test_backend.json`<br>`services/multisim/test/config/approved_compatibility_contracts.json`<br>`services/multisim/test/docs/Test_Flow_Traceability.md`<br>`services/multisim/test/docs/test_flow_catalog.json` | 测试工程 | 新增业务用例的任务重新生成流程目录；框架只由测试工程维护人提交 | 测试工程维护人 | 架构负责人 | 公共 Fixture 语义、批准差异清单的变更须评审；流程目录只重新生成 | test.py technical、test.py integrity（测试工程维护人） | 流程目录不手工合并，先解决输入文件的冲突，再重新生成。 | 待指定 |
 
 <a id="statistics"></a>
@@ -268,8 +260,8 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | 分组 | 任务数 |
 | --- | ---: |
-| 可以领取，没有未满足的前置 | 10 |
-| 前置未满足 | 41 |
+| 可以领取，没有未满足的前置 | 12 |
+| 前置未满足 | 39 |
 | Host 已实现，等待验收 | 8 |
 | 受产品门禁约束 | 8 |
 | 整卡已验收 | 0 |
@@ -279,8 +271,8 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | T3 状态 | 任务数 |
 | --- | ---: |
 | 部分可以开始 | 1 |
-| 先完成本卡 T2 | 8 |
-| 不能开始 | 41 |
+| 先完成本卡 T2 | 10 |
+| 不能开始 | 39 |
 | Host 已实现 | 7 |
 | Host 部分实现 | 1 |
 | 组件已实现 | 1 |
@@ -334,7 +326,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 2 | 1 | 1 | 0 | 0 | 4 |
 | [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 0 | 4 | 2 | 0 | 0 | 5 |
 | [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 0 | 0 | 2 |
-| [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 0 | 6 | 0 | 0 | 0 | 2 |
+| [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 2 | 4 | 0 | 0 | 0 | 2 |
 | [运营商配置、IMS 能力与权限](SIM_Development_Guide.md#carrier-tasks) | 6 | 0 | 6 | 0 | 0 | 0 | 0 |
 | [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
 | [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 2 | 2 | 1 | 4 | 0 | 3 |

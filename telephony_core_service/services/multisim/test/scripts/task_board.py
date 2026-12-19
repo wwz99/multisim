@@ -13,6 +13,7 @@ import decision_governance as governance
 COMPONENT = Path(__file__).resolve().parents[4]
 TASKS = COMPONENT / 'docs' / 'SIM_Migration_Tasks.json'
 VIEW = COMPONENT / 'docs' / 'SIM_Claimable_Tasks.md'
+RISKS = COMPONENT / 'docs' / 'SIM_AI_Decision_and_Risk_Record.md'
 OVERVIEW = COMPONENT / 'docs' / 'SIM_Migration_Overview.md'
 HOST_DONE = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
 STAGES = ('T1', 'T2', 'T3', 'T4')
@@ -63,12 +64,34 @@ def satisfied(task_id, tasks, seen=()):
         satisfied(dep, tasks, seen + (task_id,)) for dep in task['depends_on'] if dep not in seen)
 
 
-def classify(task, tasks):
+def uses_card_review(task_id, data):
+    """A direct development edge only. Never promote the component to whole-task acceptance."""
+    policy = governance.delegation(data)
+    if (task_id not in policy.get('component_consumers', [])
+            or governance.route(data, 'LD-27').get('mode') != 'ENGINEERING'):
+        return False
+    card = data['tasks'].get('P2.1-T01', {})
+    admission = card.get('admission') or {}
+    stages = card.get('stage_status') or {}
+    review = COMPONENT / policy['component_review']
+    return (card.get('status') == 'T1_T2_READY' and not card.get('depends_on')
+            and not admission.get('host_remaining') and bool(admission.get('t3_done_scope'))
+            and bool(admission.get('decision_exclusions', {}).get('LD-03'))
+            and stages.get('T3') == 'CARD_OWNER_FIX_VERIFIED'
+            and stages.get('T4') == 'CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN'
+            and review.is_file() and 'Card 组件 T4 PASS' in review.read_text(encoding='utf-8')
+            and review.with_name('t4-rereview-evidence.tar.gz').is_file())
+
+
+def classify(task_id, data):
     """Returns the view group and blocking predecessors of one task."""
+    tasks = data['tasks']
+    task = tasks[task_id]
     fixed = {'PRODUCT_GATED': 'product', HOST_DONE: 'host', 'ACCEPTED': 'accepted'}.get(task['status'])
     if fixed:
         return fixed, []
-    blockers = [dep for dep in task['depends_on'] if not satisfied(dep, tasks)]
+    blockers = [dep for dep in task['depends_on'] if not satisfied(dep, tasks)
+                and not (dep == 'P2.1-T01' and uses_card_review(task_id, data))]
     return ('blocked' if blockers else 'ready'), blockers
 
 
@@ -88,7 +111,7 @@ def admission(task_id, data):
     """Derives the state and the reasons of every stage of one task."""
     tasks = data['tasks']
     task = tasks[task_id]
-    group, waiting = classify(task, tasks)
+    group, waiting = classify(task_id, data)
     items = task_items(task_id, data)
     later = [f"{key} {entry['item']}（{entry['follow_up']}）" for key, entry in items if entry['blocks'] == 'T4']
     record = (task.get('stage_status') or {}).get('T4', 'NOT_RUN')
@@ -115,7 +138,8 @@ def admission(task_id, data):
                if entry['blocks'] == 'T3' and entry['kind'] == 'external']
     before = [f'前置 {dep} 或它的上游未在 Host 完成' for dep in waiting]
     branches = [f"{key} {entry['title']}：{entry['blocks']}，等{entry['decider_role']}裁决"
-                for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED']
+                for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED'
+                 and not entry.get('resolution') and not governance.delegated(data, key)]
     extra = task.get('admission') or {}
     if before or unknown or outside:
         third = 'BLOCKED'
@@ -179,7 +203,7 @@ def task_problems(data):
             found.append(f'{key}: ACCEPTED needs T1 to T4 records and no open item')
         extra = task.get('admission') or {}
         if extra.get('t3_open_scope'):
-            if classify(task, data['tasks'])[0] != 'ready':
+            if classify(key, data)[0] != 'ready':
                 found.append(f'{key}: t3_open_scope needs satisfied predecessors')
             known = {test['case'] for fact in task.get('sim_ids', []) if fact in facts
                      for test in facts[fact].get('existing_tests', [])}
@@ -256,7 +280,7 @@ def statistics(data):
     tasks = data['tasks']
     states = {key: admission(key, data) for key in tasks}
     return {
-        'groups': {key: sum(classify(task, tasks)[0] == key for task in tasks.values()) for key, _, _ in GROUPS},
+        'groups': {key: sum(classify(name, data)[0] == key for name in tasks) for key, _, _ in GROUPS},
         't3': Counter(state['T3'][0] for state in states.values()),
         'stages': {stage: Counter((task.get('stage_status') or {}).get(stage, '') for task in tasks.values())
                    for stage in STAGES},
@@ -275,12 +299,13 @@ def link(task_id):
 
 def missing_summary(task_id, data):
     """Summarizes in one cell what still separates the task from T3."""
-    group, waiting = classify(data['tasks'][task_id], data['tasks'])
+    group, waiting = classify(task_id, data)
     if group == 'host':
         return '；'.join(admission(task_id, data)['T3'][1]) or '—'
     items = [entry for _, entry in task_items(task_id, data) if entry['blocks'] == 'T3']
     own = sum(entry['kind'] != 'external' for entry in items)
-    decisions = [key for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED']
+    decisions = [key for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED'
+                 and not entry.get('resolution') and not governance.delegated(data, key)]
     parts = [f"前置 {'、'.join(waiting)}"] if waiting else []
     parts += [f'本卡刻画 {own} 项'] if own else []
     parts += [f'外部输入 {len(items) - own} 项'] if len(items) > own else []
@@ -336,9 +361,9 @@ def render_domains(data):
              '| 领域 | 任务数 | 可以领取 | 前置未满足 | Host 已实现 | 产品门禁 | 已验收 | 有阶段记录 |',
              '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
     for anchor, domain in data['development_guide']['domains'].items():
-        rows = [task for task in tasks.values() if task['package'] in domain['packages']]
-        groups = Counter(classify(task, tasks)[0] for task in rows)
-        numbers = [len(rows)] + [groups[key] for key, _, _ in GROUPS] + [sum(bool(t.get('stage_status')) for t in rows)]
+        rows = [name for name, task in tasks.items() if task['package'] in domain['packages']]
+        groups = Counter(classify(name, data)[0] for name in rows)
+        numbers = [len(rows)] + [groups[key] for key, _, _ in GROUPS] + [sum(bool(tasks[t].get('stage_status')) for t in rows)]
         lines.append(f"| [{domain['name']}](SIM_Development_Guide.md#{anchor}) | "
                      f"{' | '.join(str(number) for number in numbers)} |")
     return lines + ['']
@@ -349,7 +374,7 @@ def render_groups(data):
     tasks, ownership = data['tasks'], data['shared_file_ownership']
     lines = []
     for key, title, meaning in GROUPS:
-        members = [name for name, task in tasks.items() if classify(task, tasks)[0] == key]
+        members = [name for name, task in tasks.items() if classify(name, data)[0] == key]
         if not members:
             continue
         lines += [f'<a id="group-{key}"></a>', '', f'## {title}（{len(members)}）', '', meaning, '',
@@ -373,11 +398,12 @@ def render_groups(data):
 def render_decisions(data):
     """Renders the register entries a person has to decide."""
     lines = ['<a id="decisions"></a>', '', '## 待裁决事项', '',
-             '建议不等于结论。未裁决前只停下“影响范围”所写的分支。证据和源码位置见任务 JSON 的 `decision_register`。', '',
+             '下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。', '',
              '| 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |', '| --- | --- | --- | --- | --- | --- |']
     lines += [f"| {key} | {entry['title']} | {entry['question']} | {entry['recommendation']} | "
               f"{entry['decider_role']} | {entry['blocks']} |"
-              for key, entry in data['decision_register']['items'].items() if entry['handling'] == 'DECISION_REQUIRED']
+              for key, entry in data['decision_register']['items'].items() if entry['handling'] == 'DECISION_REQUIRED'
+                 and not entry.get('resolution') and not governance.delegated(data, key)]
     return lines + ['']
 
 
@@ -416,7 +442,7 @@ def render(data):
               for stage, rule in rules['stages'].items()]
     lines += ['', rules['legacy_tests'], '', rules['registration'], '']
     lines += [f'- {text}。' for text in rules['not_equivalent']]
-    lines += [f'- 前置“已满足”指前置任务和它的全部上游都是 `{HOST_DONE}` 或 `ACCEPTED`，且没有 `host_remaining`。', '']
+    lines += [f'- 前置“已满足”指前置任务和它的全部上游都是 `{HOST_DONE}` 或 `ACCEPTED`，且没有 `host_remaining`。LD-27 仅对指定直接下游复用 Card 组件，保留其他前置和整卡责任。', '']
     contract = data.get('activation_evolution_contract')
     if contract:
         bound = '、'.join(name for name, task in data['tasks'].items() if task.get('multi_card_contract'))
@@ -489,6 +515,7 @@ def authority_lines(task_id, data):
     rules = data['decision_register'].get('governance')
     if not rules:
         return []
+    task = data['tasks'][task_id]
     levels = rules['authority_levels']
     lines = ['', '裁决与权限（说明见 docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md）',
              f"  可以自主：{levels['AI_TASK_BOUND']['scope']}条件：{levels['AI_TASK_BOUND']['condition']}",
@@ -499,7 +526,18 @@ def authority_lines(task_id, data):
                                                       'ALL' in row.get('scope_tasks', []))]
     lines += ['  适用的正式批准：' + ('；'.join(formal) if formal else '无')]
     excluded = (data['tasks'][task_id].get('admission') or {}).get('decision_exclusions') or {}
+    lines += ['  L0 常规实现。L1 兼容选择有风险时留痕。L2 授权内取舍必须记录。L3 仅暂停争议分支。',
+              '  在 ai_decisions 追加选择、风险、反例与撤销办法，运行 task_board.py 生成独立记录。']
+    if uses_card_review(task_id, data):
+        lines.append('  LD-27 仅复用已复审 Card 组件，不含个性化锁、公开查询、真实通知或产品。')
+    if task.get('task_kind') == 'BUSINESS_MIGRATION' and governance.delegated(data, 'LD-28'):
+        lines.append('  LD-28 T2 可凭 legacy_test_claims 追加独立测试，仍须维护人和业务复核。')
+    for key, _ in governance.pending_items(data, task_id):
+        rule = governance.route(data, key)
+        if rule:
+            lines += [f"  {rule['mode']} {key} 可做：{rule['scope']}。反例或保留项：{rule['counterexample']}"]
     waiting = [(key, entry) for key, entry in governance.pending_items(data, task_id)
+               if not governance.delegated(data, key)
                if entry.get('blocked_stages', governance.DEFAULT_STAGES)]
     for key, entry in waiting:
         lines += [f"  暂停的分支：{key} {entry['title']}，阻塞 {entry['blocks']}，由{entry['decider_role']}裁决",
@@ -536,6 +574,37 @@ def compatibility_lines(task_id, data):
     return lines + [f"  完成条件：{plan['completion_rule']}"]
 
 
+def render_risks(data):
+    """Render an auditable history without treating proposed choices as approvals."""
+    policy = governance.delegation(data)
+    items = data['decision_register']['items']
+    routes = policy.get('routes', {})
+    lines = ['# MultiSIM AI 自主决策与风险记录', '',
+             '由任务台账生成。先核对可信基线，再按适用范围工作。授权不证明已经实现、验证或获得人工批准。', '',
+             '[填写规则与命令](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation) · '
+             '[任务准入](SIM_Claimable_Tasks.md) · [原始台账](SIM_Migration_Tasks.json)', '',
+             '## 当前分流与容易误判的边界', '', f"规则版本 `{policy.get('version')}`。L1 保留已定义行为，L2 仅限列出的取舍。"
+             'ENGINEERING 是工程权限。SPLIT 仅允许表中准备工作，L3 不授权选择争议行为。', '',
+             '| 业务问题 | 处理 | 可以做什么 | 如何验证或何时升级 | 追溯 |', '| --- | --- | --- | --- | --- |']
+    for key, spec in routes.items():
+        row = items.get(key, {})
+        mode = spec['mode'] if governance.route(data, key) else governance.decision_state(row)
+        lines.append(f"| {row.get('title')} | {mode} | {spec['scope']} | {spec['counterexample']} | "
+                     f"{key} · {'、'.join(spec['tasks']) or '业务任务 T2'} |")
+    lines += ['', '## 实际决策和修订历史', '']
+    if not data.get('ai_decisions'):
+        lines += ['目前没有登记业务选择。上表只定义决策边界。', '']
+    for row in data.get('ai_decisions', []):
+        lines += [f"### {row['context']} · {row['state']}", '',
+                  f"选择了{row['choice']}。另一个选项是{row['alternative']}。", '',
+                  f"- 依据为{row['basis']}", f"- 可能的误判为{row['risk']}",
+                  f"- 反例与检验方法为{row['counterexample']}", f"- 撤销或纠正办法为{row['rollback']}",
+                  f"- 验证依据为 `{row['evidence']}`，提交 `{row['commit'] or '未验证'}`",
+                  f"- {row['task']} · {row['rule']} · 版本 {row['version']} · {row['date']} · {row['actor']} · "
+                  f"记录 {row['id']} · 前一条 {row['previous'] or '无'}", '']
+    return '\n'.join(lines)
+
+
 def prompt(task_id):
     """Returns the authoritative prompt of the overview with the task number filled in."""
     section = OVERVIEW.read_text(encoding='utf-8').split('<a id="ai-task-prompt"></a>', 1)[1]
@@ -548,6 +617,7 @@ def main():
     parser.add_argument('--check', action='store_true', help='fail when the ledger is inconsistent or the view is stale')
     parser.add_argument('--task', help='print admission, evidence and scope of one task')
     parser.add_argument('--prompt', action='store_true', help='with --task, print the AI prompt instead')
+    parser.add_argument('--risk-template', metavar='RULE', help='with --task: start or revise an AI decision record')
     parser.add_argument('--decision', help='print the state, blocked scope and options of one decision')
     parser.add_argument('--check-decisions', action='store_true',
                         help='check decisions, approvals and task states; exit 1 on a contradiction')
@@ -565,6 +635,8 @@ def main():
         parser.error('--base needs --check-changes')
     if args.json and not (args.check_decisions or args.check_changes):
         parser.error('--json needs --check-decisions or --check-changes')
+    if args.risk_template and (not args.task or args.prompt):
+        parser.error('--risk-template requires --task without --prompt')
     if args.prompt and not args.task:
         parser.error('--prompt needs --task')
     data = json.loads(TASKS.read_text(encoding='utf-8'))
@@ -583,6 +655,26 @@ def main():
         if args.task not in data['tasks']:
             print(f'unknown task {args.task}', file=sys.stderr)
             return 1
+        base, _ = governance.trusted_base()
+        trusted = governance.load_at(base) if base else None
+        policy = governance.delegation(data)
+        if policy and (not trusted or governance.differs(policy, governance.delegation(trusted)) or any(not governance.same_authority(data, trusted, key)
+                                         for key in policy['routes'] if governance.route(data, key))):
+            print('授权未核实或有改动，任务卡不采用候选授权，先核对 --check-changes。', file=sys.stderr)
+            policy.clear()
+        if args.risk_template:
+            key = args.risk_template.upper()
+            spec = governance.route(data, key)
+            if key not in policy.get('local_rules', {}) and (spec.get('mode') not in ('L1', 'L2', 'SPLIT')
+                                                            or args.task not in spec['tasks']):
+                print('没有匹配的可信授权。不得自行决定外部结果。', file=sys.stderr)
+                return 2
+            _, log = governance.risk_log(data)
+            entry = dict.fromkeys(governance.EVENT_FIELDS, '')
+            entry.update(task=args.task, rule=key, version=policy['version'], state='PLANNED', commit=None,
+                         previous=log.get((args.task, key), {}).get('id'))
+            print(json.dumps(entry, ensure_ascii=False, indent=2))
+            return 0
         print(prompt(args.task) if args.prompt else task_card(args.task, data))
         return 0
     found = problems(data)
@@ -590,12 +682,17 @@ def main():
         print('\n'.join(found), file=sys.stderr)
         return 1
     text = render(data)
+    risks = render_risks(data)
     if args.check:
+        if not RISKS.is_file() or RISKS.read_text(encoding='utf-8') != risks:
+            print('SIM_AI_Decision_and_Risk_Record.md is stale: run task_board.py', file=sys.stderr)
+            return 1
         if not VIEW.is_file() or VIEW.read_text(encoding='utf-8') != text:
             print('SIM_Claimable_Tasks.md is stale: run task_board.py', file=sys.stderr)
             return 1
         print('claimable task view: PASS')
         return 0
+    RISKS.write_text(risks, encoding='utf-8')
     VIEW.write_text(text, encoding='utf-8')
     print(f'wrote {VIEW.relative_to(COMPONENT)}')
     return 0

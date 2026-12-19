@@ -31439,7 +31439,7 @@
     },
     {
       "files": "Legacy 刻画用例的公共文件",
-      "rule": "只追加本任务的 TEST，不改已有断言、样本和公共 Fixture。",
+      "rule": "只追加本任务的独立 TEST 或 TEST_F，不改已有断言、样本和公共 Fixture。",
       "integration_task": null,
       "paths": [
         "services/multisim/test/cases/internal/primary_initialization_test.cpp",
@@ -31449,10 +31449,10 @@
       ],
       "maintainer_role": "测试工程维护人",
       "reviewer_role": "任务所属业务 Owner",
-      "approval": "这些文件不在业务任务的 permitted_scope 内。领取 T2 时取得维护角色同意，并在领取记录中写明文件和用例名",
+      "approval": "LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。",
       "assignee": null,
       "business_owner": "测试工程",
-      "editors": "已取得同意的任务追加自己的 Legacy 用例",
+      "editors": "有可核对领取记录的业务任务开发者",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "test.py run --backend legacy、test.py integrity",
       "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
@@ -31650,8 +31650,8 @@
         },
         "T3": {
           "name": "Target 生产实现",
-          "enter": "硬前置及其上游均在 Host 完成；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时已约定评审。",
-          "allows": "只实现已开放的范围。DECISION_REQUIRED 所列分支等裁决后再做。",
+          "enter": "硬前置及其上游均在 Host 完成，指定直接开发前置可按 LD-27 复用组件；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时已约定评审。",
+          "allows": "仅实现开放范围。先查可信授权和风险记录，剩余待裁决分支暂停。",
           "exit": "正式调用链、用例和门禁通过。"
         },
         "T4": {
@@ -31661,7 +31661,7 @@
           "exit": "审查记录写明候选 SHA、范围和遗留项。"
         }
       },
-      "legacy_tests": "Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位置，这些文件不在任务的 permitted_scope 内。动手前先取得测试工程维护人同意。只做 Target 用例时不需要。",
+      "legacy_tests": "LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。",
       "registration": "新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边由构建维护人提交，并经架构负责人批准。",
       "not_equivalent": [
         "T1_T2_READY 不表示可以修改 Target 生产代码",
@@ -33747,7 +33747,7 @@
         "approver_role"
       ],
       "approval_rule": "新增或修改的批准只有在可信基线中已经存在时才生效。待审提交中新增的 APPROVED、批准人或批准文件都只是提案，check-changes 返回 2 并要求具名人员评审。",
-      "stage_rule": "任务有未裁决事项且其 blocked_stages 含 T3 或 T4 时，该阶段不能记为完成；确实只完成了其他分支的，在 admission.decision_exclusions 写明未做的分支，并经架构负责人评审。",
+      "stage_rule": "先匹配可信 delegation。L1/L2 限列明范围，完成须有验证和风险记录。未授权分支按 blocked_stages 暂停，decision_exclusions 仍须评审。",
       "allowed_while_pending": [
         "补充源码取证和 Legacy 用例",
         "登记待裁决行（DECISION_PENDING）",
@@ -33828,7 +33828,9 @@
           "paths": [
             "AGENTS.md",
             "telephony_core_service/AGENTS.md",
-            "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md"
+            "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+            "telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md",
+            "telephony_core_service/docs/SIM_Migration_Overview.md"
           ],
           "kind": "开发规则",
           "authority": "HUMAN_DECISION",
@@ -33866,6 +33868,237 @@
         "tasks.*.compatibility_testing": "HUMAN_DECISION",
         "behavior_facts.*.open_items": "HUMAN_DECISION",
         "legacy_evidence_review.compatibility_evidence_migration": "HUMAN_DECISION"
+      },
+      "delegation": {
+        "version": "2026-12-19.1",
+        "routes": {
+          "LD-01": {
+            "mode": "L3",
+            "tasks": [
+              "P1.1-T02"
+            ],
+            "scope": "分开验证真实缺行与稀疏身份",
+            "counterexample": "改名返回与通知"
+          },
+          "LD-02": {
+            "mode": "SPLIT",
+            "tasks": [
+              "P1.1-T03"
+            ],
+            "scope": "保留原请求和冲突证据，不重写、不发布",
+            "counterexample": "最终关闭、预留释放及对外报告需裁决"
+          },
+          "LD-03": {
+            "mode": "L3",
+            "tasks": [
+              "P2.1-T01",
+              "P2.3-T02"
+            ],
+            "scope": "隔离日志越界，核实产品枚举",
+            "counterexample": "个性化锁对外锁因"
+          },
+          "LD-04": {
+            "mode": "SPLIT",
+            "tasks": [
+              "P2.1-T02"
+            ],
+            "scope": "隔离旧代，复现并记录事件顺序",
+            "counterexample": "合成缺卡是否推进代次、短暂 READY 与广播需裁决"
+          },
+          "LD-05": {
+            "mode": "SPLIT",
+            "tasks": [
+              "P3.5-T02"
+            ],
+            "scope": "按 CD-ROLE-02 继续 Host 工作",
+            "counterexample": "产品切换须联验 CellularData 数据许可和 APN"
+          },
+          "LD-06": {
+            "mode": "L1",
+            "tasks": [
+              "P6.3-T02"
+            ],
+            "scope": "不支持的槽保留布尔真值和不回调，不照抄隐式转换",
+            "counterexample": "逐槽检查返回、回调次数及下游误激活"
+          },
+          "LD-07": {
+            "mode": "L1",
+            "tasks": [
+              "P5.4-T01",
+              "P6.3-T02"
+            ],
+            "scope": "关闭 eSIM 特性时保留 IsSupported 原值，不授权真实操作",
+            "counterexample": "特性开关两侧检查能力边界"
+          },
+          "LD-08": {
+            "mode": "L3",
+            "tasks": [
+              "P2.6-T03"
+            ],
+            "scope": "模拟卡对照载荷、内存和结果",
+            "counterexample": "真实留言和呼转写卡变化"
+          },
+          "LD-09": {
+            "mode": "L3",
+            "tasks": [
+              "P2.6-T03"
+            ],
+            "scope": "模拟名称与号码交叉回读",
+            "counterexample": "邮箱镜像写入与存量数据"
+          },
+          "LD-10": {
+            "mode": "L1",
+            "tasks": [
+              "P4.5-T01"
+            ],
+            "scope": "正常查询保留空串，不解引用空对象，缺失语义不明时单独升级",
+            "counterexample": "区分管理器存在、缺失与真实匹配"
+          },
+          "LD-11": {
+            "mode": "L3",
+            "tasks": [
+              "P2.5-T01"
+            ],
+            "scope": "分离观察两个身份，不输出真实标识",
+            "counterexample": "IMPI 暴露与 IMS 消费者兼容"
+          },
+          "LD-12": {
+            "mode": "L1",
+            "tasks": [
+              "P4.3-T02"
+            ],
+            "scope": "仅保留 STK 重试耗尽后的可观察排队和重启条件",
+            "counterexample": "队列重入、再次就绪和 Drain，不复制资源泄漏"
+          },
+          "LD-13": {
+            "mode": "L1",
+            "tasks": [
+              "P1.2-T01"
+            ],
+            "scope": "按旧端写库后的可见刷新时点处理，不复制失效弱引用",
+            "counterexample": "即时读、重载、通知及换卡不串账户"
+          },
+          "LD-14": {
+            "mode": "L1",
+            "tasks": [
+              "P6.4-T02"
+            ],
+            "scope": "保留服务重启后已定义的订阅效果，不自行新增通知",
+            "counterexample": "移除、恢复、重复订阅及已有恢复契约"
+          },
+          "LD-15": {
+            "mode": "L3",
+            "tasks": [
+              "P5.3-T01"
+            ],
+            "scope": "合成标识验证端口映射",
+            "counterexample": "eUICC 与 IMEI 产品关系"
+          },
+          "LD-17": {
+            "mode": "L2",
+            "tasks": [
+              "P2.5-T01"
+            ],
+            "scope": "IST 只返回本代已加载的有效 ISIM 数据，不适用、缺失或失效返回空串",
+            "counterexample": "合法 ISIM、非 ISIM、换代、数据未加载"
+          },
+          "LD-18": {
+            "mode": "L2",
+            "tasks": [
+              "P5.4-T01"
+            ],
+            "scope": "仅在既有单一所有者内复用校验库，保护在途任务，停止封口，幂等释放",
+            "counterexample": "跨槽在途、重复关闭、超时后仍未结束，不改生命周期契约"
+          },
+          "LD-21": {
+            "mode": "L1",
+            "tasks": [
+              "P4.1-T01",
+              "P4.1-T02"
+            ],
+            "scope": "仅保留已定义的写后读缓存时点，不改实际写入文件",
+            "counterexample": "区分 PBR、EF_ADN 和错写风险"
+          },
+          "LD-23": {
+            "mode": "L3",
+            "tasks": [
+              "P3.1-T02"
+            ],
+            "scope": "记录标志、搜网及后续恢复",
+            "counterexample": "卫星激活清标记对 Radio 的影响"
+          },
+          "LD-27": {
+            "mode": "ENGINEERING",
+            "tasks": [
+              "P2.1-T01"
+            ],
+            "scope": "P2.1-T01 已复审的 Host 卡态、PIN/PUK、卡型、代次和输出意图仅作指定直接下游开发前置",
+            "counterexample": "复审回退即撤销，不含个性化锁、公开接口、真实发布和产品"
+          },
+          "LD-28": {
+            "mode": "ENGINEERING",
+            "tasks": [],
+            "scope": "T2 已领取业务任务凭领取来源在四个指定文件追加独立 TEST/TEST_F，保留维护人和业务复核",
+            "counterexample": "旧断言、夹具、全局状态、宏、领取不明均无此权限"
+          },
+          "LD-29": {
+            "mode": "L2",
+            "tasks": [
+              "P1.1-T01"
+            ],
+            "scope": "Account 决定默认标签，设备仅提供事实，按旧端区分省略列、无效值和写值",
+            "counterexample": "新建与重插、并发改标、列掩码及重载，新增共享端口另审"
+          },
+          "LD-32": {
+            "mode": "L3",
+            "tasks": [
+              "P1.1-T02",
+              "P3.1-T01",
+              "P3.1-T02"
+            ],
+            "scope": "按入口记录卡、Modem、Provider 和视图写序",
+            "counterexample": "号码及激活的部分成功与通知"
+          },
+          "LD-33": {
+            "mode": "SPLIT",
+            "tasks": [
+              "P1.1-T01",
+              "P1.1-T02",
+              "P3.1-T01",
+              "P3.1-T02"
+            ],
+            "scope": "拒绝未初始化身份和跨账户写入，测试身份恢复",
+            "counterexample": "各入口返回、已写卡副作用和通知需裁决"
+          },
+          "LD-34": {
+            "mode": "L2",
+            "tasks": [
+              "P2.4-T01",
+              "P2.6-T04"
+            ],
+            "scope": "仅短 0x80、非法 UTF-16、非零偏移剩余不足四字节的 0x82 名称返回空串，0x91 后仅 * 或 # 保留原字符",
+            "counterexample": "合法代理对、已有名称不被清空、同记录其他字段，危险输入只测 Target"
+          }
+        },
+        "component_consumers": [
+          "P2.3-T01",
+          "P2.3-T02",
+          "P2.5-T01",
+          "P2.5-T02",
+          "P4.3-T01",
+          "P4.3-T02"
+        ],
+        "component_review": "services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md",
+        "local_rules": {
+          "LOCAL": "L1 仅限既有职责和契约内的可逆实现，不改变外部结果",
+          "BOUNDARY": "L2 仅限已有契约唯一限定结果的防御性处理，不新增兼容差异"
+        },
+        "legacy_paths": [
+          "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+          "services/multisim/test/cases/response_test.cpp",
+          "services/multisim/test/cases/sim_card_test.cpp",
+          "services/multisim/test/cases/internal/shutdown_test.cpp"
+        ]
       }
     }
   },
@@ -33907,5 +34140,7 @@
     "batch_1_audit": "2026-12-02 首批取证记录。其中 prior_inferred 等数字是当时快照，当前数字见 SIM_Claimable_Tasks.md",
     "run_status": "PARTIAL_EVIDENCE 表示 Host 证据只覆盖部分任务，产品证据没有执行",
     "target_reverse": "以 ee114e5eef4fd00e8f02b0abf1e8363e65871665 的五组源码为准。收录全部 cpp、含函数体的头文件及任务直接引用的声明头文件，line 指函数名或 BUILD.gn 的 sources 行。linked_tasks 反查 target_existing_files，linked_SIM 反查 target_source。路径仅供阅读，不能推断编译接入、业务完成或编辑权限。"
-  }
+  },
+  "ai_decisions": [],
+  "legacy_test_claims": []
 }
