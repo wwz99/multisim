@@ -1195,16 +1195,22 @@ def decision_card(ident, data, trusted=None):
         lines.append('不能作为任何实现或兼容声明的依据。')
         return '\n'.join(lines)
     policy = route(data, ident)
+    active = same_authority(data, trusted, ident)
+    autonomous = active and delegated(data, ident)
+    if autonomous:
+        lines[1] = f"当前执行：{policy['mode']} · 限定范围内可自主处理，无须逐项裁决"
     if policy:
-        active = same_authority(data, trusted, ident)
         lines += [f"分流 {policy['mode']} · " + ('可信基线已包含' if active else '未核实授权，不能按候选放行'),
                   f"适用范围：{policy['scope']}", f"反例或保留事项：{policy['counterexample']}"]
-        if active and delegated(data, ident):
-            lines += ['仅上述范围免逐项裁决。业务交付仍须登记风险并验证，以下是原问题和未批准建议。']
+        if autonomous:
+            lines += ['保留工程评审。' if policy['mode'] == 'ENGINEERING' else '业务交付须登记风险并验证。',
+                      f'以下仅供追溯，原始登记状态为 {state}，不能据此扩大授权。']
     stages = row.get('blocked_stages', DEFAULT_STAGES)
-    lines += [f"任务：{'、'.join(row.get('tasks') or []) or '无'}", f"问题：{row.get('finding')}",
-              f"待决：{row.get('question')}", f"阻塞：{row.get('blocks')}（阶段 {'、'.join(stages) or '无'}）",
-              f"裁决人：{row.get('decider_role')}",
+    question, scope, owner = ('原问题', '原登记范围', '超出范围时联系') if autonomous else ('待决', '阻塞', '裁决人')
+    tasks = '、'.join(row.get('tasks') or []) or ('已领取的业务任务 T2' if autonomous and ident == 'LD-28' else '无')
+    lines += [f"任务：{tasks}", f"问题：{row.get('finding')}",
+              f"{question}：{row.get('question')}", f"{scope}：{row.get('blocks')}（阶段 {'、'.join(stages) or '无'}）",
+              f"{owner}：{row.get('decider_role')}",
               ('建议（未批准）：' if row.get('handling') in PENDING else '处理：') + str(row.get('recommendation'))]
     for name, title in (('evidence', '证据'), ('target_status', 'Target 现状')):
         value = row.get(name)
@@ -1212,7 +1218,7 @@ def decision_card(ident, data, trusted=None):
             lines += [f'{title}：'] + ([f'  - {text}' for text in value] if isinstance(value, list) else [f'  {value}'])
     if row.get('options'):
         lines += ['可选方案：'] + [f'  {key}. {text}' for key, text in row['options'].items()]
-    if state in ('AWAITING_DECISION', 'EVIDENCE_NEEDED') and stages and not (delegated(data, ident) and same_authority(data, trusted, ident)):
+    if state in ('AWAITING_DECISION', 'EVIDENCE_NEEDED') and stages and not autonomous:
         lines += ['裁决前允许：'] + [f'  - {text}' for text in governance.get('allowed_while_pending', [])]
         lines += ['裁决前禁止：'] + [f'  - {text}' for text in governance.get('forbidden_while_pending', [])]
     related = [key for key, item in data['decision_register'].get('historical_proposals', {}).items()

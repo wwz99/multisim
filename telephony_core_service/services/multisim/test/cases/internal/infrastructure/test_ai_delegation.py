@@ -40,6 +40,15 @@ class DelegationTest(unittest.TestCase):
         self.assertFalse(gov.delegated(self.data, 'LD-01'))
         self.assertNotIn('LD-34', gov.effective_approvals(self.data, self.base))
 
+    def test_card_distinguishes_authority_from_archived_question(self):
+        card = gov.decision_card('LD-34', self.data, self.base)
+        self.assertIn('当前执行：L2', card)
+        self.assertNotIn('阻塞：', card)
+        self.assertNotIn('LD-34 卡内编码字段的 Legacy 未定义输入（DECISION_REQUIRED）',
+                         board.task_card('P2.4-T01', self.data))
+        self.assertNotIn('当前执行：L2', gov.decision_card('LD-34', self.data))
+        self.assertIn('阻塞：', gov.decision_card('LD-01', self.data, self.base))
+
     def test_risk_is_not_human_wait(self):
         failures, waits = gov.admission('P2.4-T01', self.data, self.base)
         self.assertFalse(any(row['task'] == 'P2.4-T01' for row in failures))

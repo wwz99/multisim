@@ -493,7 +493,7 @@ def task_card(task_id, data):
     notes = [f"  {key} {entry['title']}（{entry['handling']}）："
              + ('建议（未批准）：' if entry['handling'] in governance.PENDING else '处理：') + entry['recommendation']
              if entry.get('resolution') is None else f"  {key} {entry['title']}（{entry['resolution'].get('outcome')}）"
-             for key, entry in task_decisions(task_id, data)]
+             for key, entry in task_decisions(task_id, data) if not governance.delegated(data, key)]
     if notes:
         lines += ['', '旧行为登记与裁决'] + notes
     lines += authority_lines(task_id, data)
@@ -540,7 +540,9 @@ def authority_lines(task_id, data):
                if not governance.delegated(data, key)
                if entry.get('blocked_stages', governance.DEFAULT_STAGES)]
     for key, entry in waiting:
-        lines += [f"  暂停的分支：{key} {entry['title']}，阻塞 {entry['blocks']}，由{entry['decider_role']}裁决",
+        spec = governance.route(data, key)
+        remaining = spec['counterexample'] if spec.get('mode') == 'SPLIT' else entry['blocks']
+        lines += [f"  暂停的分支：{key} {entry['title']}，阻塞 {remaining}，由{entry['decider_role']}裁决",
                   f'    查看：task_board.py --decision {key}']
         if key in excluded:
             lines.append(f'    已登记的排除：{excluded[key]}')
