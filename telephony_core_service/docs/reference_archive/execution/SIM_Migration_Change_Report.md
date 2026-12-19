@@ -1,6 +1,6 @@
 # 2026-12-19 单任务开发与文档一致性复核
 
-本轮比较 [6e1bc4936](https://github.com/zjuluowu/multisim/tree/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service) 和本页所在提交。[上一轮记录](https://github.com/zjuluowu/multisim/blob/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)可按原提交追溯。当前任务从[单任务入口](../../README.md)查询，以下数字仅描述复核时的快照。
+本轮比较 [6e1bc4936](https://github.com/zjuluowu/multisim/tree/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service) 和[文档与工具提交 c71b2d6f4](https://github.com/zjuluowu/multisim/commit/c71b2d6f4abb0b3f4d2a67bf80cdbe31eeb59cfd)。[上一轮记录](https://github.com/zjuluowu/multisim/blob/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)可按原提交追溯。当前任务从[单任务入口](../../README.md)查询，以下数字仅描述复核时的快照。
 
 ## 修订和证据
 
@@ -59,5 +59,11 @@ python3 -B "$S/task_board.py" --check
 python3 -B "$S/task_board.py" --check-decisions
 python3 -B "$S/test.py" integrity
 python3 -B services/multisim/tools/check_sim_refactor_recovery.py
-python3 -B "$S/task_board.py" --check-changes --base 6e1bc4936c08f2f7a35d70cdd03e300218673b48
+```
+
+交付后 origin/main 已移动。仅在历史复核时，确认检出上述文档与工具提交，核对其父提交与原始基线一致，再对本次命令固定当时的可信版本。预期返回 2 和七条评审提示。日常检查使用实时可信基线。
+
+```bash
+BASE=6e1bc4936c08f2f7a35d70cdd03e300218673b48
+SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B services/multisim/test/scripts/task_board.py --check-changes --base "$BASE"
 ```
