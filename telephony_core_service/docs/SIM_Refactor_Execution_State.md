@@ -18,7 +18,7 @@
 
 ## 开发与决策
 
-- 按[领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim)查当前任务。LD-27 只复用已签收的 Card 组件，LD-28 只开放有领取依据的 T2 独立追加。其他共享路径按[责任表](SIM_Claimable_Tasks.md#shared-files)评审。
+- 按[领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim)查当前任务。LD-27 只复用已签收的 Card 组件，LD-28 只开放有领取依据的 T2 独立追加。P2.1-T01 的 T3、T4 仅有组件结果，原记录在 `admission.component_review`。LD-03 个性化锁未验收。其他共享路径按[责任表](SIM_Claimable_Tasks.md#shared-files)评审。
 - [风险与分流表](SIM_AI_Decision_and_Risk_Record.md)说明自主范围。以可信授权和正式裁决为准。原始待决数量包含已分流条目。规则变更和人工结论不能在同一候选中自我授权。
 - [历史保护](../services/multisim/test/cases/architecture/README.md)按原候选追溯。Legacy 对照以[上游适配记录](../services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json)和[行为基线](../services/multisim/test/docs/Legacy_Behavior_Baseline.json)为准。
 

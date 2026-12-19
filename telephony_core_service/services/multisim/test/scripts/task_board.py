@@ -71,14 +71,8 @@ def uses_card_review(task_id, data):
             or governance.route(data, 'LD-27').get('mode') != 'ENGINEERING'):
         return False
     card = data['tasks'].get('P2.1-T01', {})
-    admission = card.get('admission') or {}
-    stages = card.get('stage_status') or {}
     review = COMPONENT / policy['component_review']
-    return (card.get('status') == 'T1_T2_READY' and not card.get('depends_on')
-            and not admission.get('host_remaining') and bool(admission.get('t3_done_scope'))
-            and bool(admission.get('decision_exclusions', {}).get('LD-03'))
-            and stages.get('T3') == 'CARD_OWNER_FIX_VERIFIED'
-            and stages.get('T4') == 'CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN'
+    return (governance.reviewed_card_slice(card)
             and review.is_file() and 'Card 组件 T4 PASS' in review.read_text(encoding='utf-8')
             and review.with_name('t4-rereview-evidence.tar.gz').is_file())
 
@@ -309,6 +303,8 @@ def missing_summary(task_id, data):
     parts = [f"前置 {'、'.join(waiting)}"] if waiting else []
     parts += [f'本卡刻画 {own} 项'] if own else []
     parts += [f'外部输入 {len(items) - own} 项'] if len(items) > own else []
+    if task_id == 'P2.1-T01' and governance.reviewed_card_slice(data['tasks'][task_id]):
+        parts.append('LD-03 个性化锁不在旧组件验收内，需单独取证')
     parts += [f"分支裁决 {'、'.join(decisions)}"] if decisions else []
     return '；'.join(parts) or '—'
 
@@ -399,7 +395,9 @@ def render_decisions(data):
     """Renders the register entries a person has to decide."""
     counts = Counter(governance.route(data, key).get('mode', '未分流')
                      for key, row in governance.pending_items(data) if row['handling'] == 'DECISION_REQUIRED')
+    remaining = sum(count for mode, count in counts.items() if mode not in ('L1', 'L2', 'ENGINEERING'))
     lines = ['<a id="decisions"></a>', '', '## 待裁决事项', '',
+             f'**仍需人工判断 {remaining} 项**，包括仅产品阶段需要联验的事项。', '',
              '按当前台账分流，' + '，'.join(f'{mode} {count} 项' for mode, count in sorted(counts.items())) + '。'
              '修改权限仍需用 --task 核实可信基线。', '',
              '下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。', '',
@@ -533,6 +531,8 @@ def focus(task_id, data, topic, fact_id=None):
         if t['status'] != 'PRODUCT_GATED':
             view['registration'] = data['development_guide']['admission_rules']['registration']
         view['rules'] = [key for key, _ in task_decisions(task_id, data)]
+        view['report_checks'] = {k: governance.evidence_tags(data, k) for k in view['rules']
+                                 if governance.evidence_tags(data, k)}
     if topic == 'source':
         view['facts'] = {key: data['behavior_facts'][key]['label'] for key in t['sim_ids']}
     if topic == 'deps':
@@ -643,12 +643,14 @@ def authority_lines(task_id, data):
         lines.append('  LD-27 仅复用已复审 Card 组件，不含个性化锁、公开查询、真实通知或产品。')
     if task.get('task_kind') == 'BUSINESS_MIGRATION' and governance.delegated(data, 'LD-28'):
         lines.append('  LD-28 T2 可凭 legacy_test_claims 追加独立测试，仍须维护人和业务复核。')
-    for key, _ in governance.pending_items(data, task_id):
+    for key, item in governance.pending_items(data, task_id):
+        if item['handling'] == 'NEEDS_TEST':
+            lines.append(f"  {key} 先补 T2 取证  {item['title']}，不得提前声明兼容。")
         rule = governance.route(data, key)
         if rule:
             lines += [f"  {rule['mode']} {key} 可做：{rule['scope']}。反例或保留项：{rule['counterexample']}"]
     waiting = [(key, entry) for key, entry in governance.pending_items(data, task_id)
-               if not governance.delegated(data, key)
+               if entry['handling'] == 'DECISION_REQUIRED' and not governance.delegated(data, key)
                if entry.get('blocked_stages', governance.DEFAULT_STAGES)]
     for key, entry in waiting:
         spec = governance.route(data, key)
@@ -704,7 +706,10 @@ def render_risks(data):
         mode = spec['mode'] if governance.route(data, key) else governance.decision_state(row)
         lines.append(f"| {row.get('title')} | {mode} | {spec['scope']} | {spec['counterexample']} | "
                      f"{key} · {'、'.join(spec['tasks']) or '业务任务 T2'} |")
-    lines += ['', '## 实际决策和修订历史', '']
+    lines += ['', '## 逐项验证', '',
+              '用 `--decision LD-xx` 或单任务 `--focus contract` 查看报告标记。'
+              '每个标记后写本任务的实测、用例与证据位置。检查器核对覆盖和报告来源，独立评审核对实际语义。', '',
+              '## 实际决策和修订历史', '']
     if not data.get('ai_decisions'):
         lines += ['目前没有登记业务选择。上表只定义决策边界。', '']
     for row in data.get('ai_decisions', []):
@@ -808,6 +813,9 @@ def main():
             entry = dict.fromkeys(governance.EVENT_FIELDS, '')
             entry.update(task=args.task, rule=key, version=policy['version'], state='PLANNED', commit=None,
                          previous=log.get((args.task, key), {}).get('id'))
+            tags = governance.evidence_tags(data, key)
+            if tags:
+                print('验证报告逐项填写实测结果与用例  ' + ' '.join(tags), file=sys.stderr)
             print(json.dumps(entry, ensure_ascii=False, indent=2))
             return 0
         print(prompt(args.task) if args.prompt else task_card(args.task, data))
@@ -850,7 +858,11 @@ def governance_command(args, data):
                 return 2
             # The rules and the decision catalogue are the current ones; tasks and items come from the replayed file.
             for key in ('formal_decisions', 'historical_proposals', 'governance'):
-                replayed['decision_register'].setdefault(key, data['decision_register'].get(key, {}))
+                default = data['decision_register'].get(key, {})
+                if key == 'governance':
+                    # Older deliveries cannot retrospectively use a later grant.
+                    default = {k: v for k, v in default.items() if k != 'delegation'}
+                replayed['decision_register'].setdefault(key, default)
             # Older ledgers lack the blocked stages; the current register states them for the same items.
             for key, item in replayed['decision_register']['items'].items():
                 current = data['decision_register']['items'].get(key, {})

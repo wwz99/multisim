@@ -475,7 +475,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 先查[七项依据与场景](SIM_Architecture_Decision_Record_Batch_01.md#index)及各项可信状态。T2 领取记录应能核对本人、业务任务、阶段、来源、拟改文件及用例名。LD-28 可信生效且[共享登记](SIM_Claimable_Tasks.md#shared-files)启用例外后，合法领取者才可免逐次事前许可，在登记的四个文件中仅追加独立 TEST 或 TEST_F。启用前先取得维护角色同意。保留旧内容和夹具，只在新增用例内使用局部数据与辅助逻辑。登记生产入口、目的、调用链及断言，变基后复核完整差异，重跑 Legacy、integrity 和适用双端场景。维护人和业务 Owner 复核身份、隔离、发现结果与断言有效性。
 
 - 账户发现同时观测原票、预留、写次数、列位与通知。旧值回写和不写列各设负控，单独验证明确无效标签。注入缺证、矛盾和已确认部分效果，验证调查后的终态与 Drain。
-- 文件查询按应用和代次换卡。动态库用可控任务与时钟交错双槽接纳、超时、失败、停止及释放。卡态组件样板只复用已审范围，保留同 raw 公开查询、真实通知及 LD-03。
+- 文件查询按应用和代次换卡。动态库用可控任务与时钟交错双槽接纳、超时、失败、停止及释放。卡态组件样板只复用已审范围，同 raw 公开查询、真实通知及 LD-03 个性化锁另验。
 - LD-34 四类危险输入只在 Target 做安全测试，保留合法代理对、其他字段和旧有效数据。双端继续覆盖 FF 有效前缀、U+0000 截断、GSM7、CPHS、PLMN 和合法 TLV。P2.4-T01 仍须补 NumberConvertToBCD 刻画。
 
 <a id="behavior-steps"></a>
@@ -585,7 +585,7 @@ SIM_BEHAVIOR_SEED=12345 SIM_BEHAVIOR_SAMPLES=2000 python3 -B "$TEST/scripts/test
 | `ENTRY_INVALID` | 登记的入口或用例在源码中不存在 | 改登记 |
 | `ENVIRONMENT_MISSING` | 缺依赖或工具 | 按 `reason` 准备环境 |
 | `TARGET_NOT_IMPLEMENTED` | Target 还没实现 | 实现后接入同一场景 |
-| `DECISION_OPEN` | 没有契约说明哪端正确 | 找裁决人，不声明兼容 |
+| `DECISION_OPEN` | 该报告尚未完成双端判定 | 查可信分流。已授权的补实现和证据，剩余争议联系责任人，均不得直接声明兼容 |
 | `TEST_ENGINEERING_ERROR` | 构建失败、崩溃或两端输入不同 | 先修测试工程 |
 
 退出码统一为：0 通过，1 行为不一致或检查失败，2 缺实现、缺证据、缺环境或待裁决。

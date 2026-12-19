@@ -27,7 +27,7 @@ python3 -B "$S/task_board.py" --task "$ID" --prompt
 | 谁能写，不能改什么 | `--focus contract` 查看验收断言、行为契约、禁止事项和共享评审。跨 Owner 或职责不清时查[架构快速指南](SIM_Architecture_Quick_Guide.md) |
 | 原有行为和当前实现在哪里 | `--focus source` 取符号和行号，再沿当前调用链核对。用 `--focus facts` 取本卡行为证据摘要。多于八项时先显示索引，加 `--fact SIM-014` 等本卡编号展开 |
 | 运行什么测试 | `--focus tests` 取已登记命令。提议用例在实现、注册和发现前不能运行或计入通过 |
-| 能否自主决策 | `--decision LD-34` 等按题核实。按[权限规则](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)用 `--task "$ID" --risk-template LD-34` 生成风险记录模板 |
+| 能否自主决策 | `--decision LD-34` 等按题核实。按[权限规则](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)用 `--task "$ID" --risk-template LD-34` 生成风险记录模板。按 `--focus contract` 的 `report_checks` 逐项留证 |
 | 怎么查某项规范 | `python3 -B "$S/task_board.py" --section 'MultiSIM_CPP_Coding_Standard.md#functions'`。每次读取一个显式锚点到下一锚点，函数头还须查 `#function-comments` |
 
 只需一张完整任务卡时去掉 `--brief`。不要把任务 JSON、全部流程索引、所有历史报告、全量构建日志同时放入会话。遇到长日志先读首个失败、输入和相关堆栈，保留原文件。若窗口已不足以容纳下一步源码、测试和审查，在阶段边界按下文恢复。

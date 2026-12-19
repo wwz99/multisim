@@ -201,7 +201,7 @@ Session，再执行窄适配。
 | CD-01 | 未知 ICCID 设置标签返回参数错误，不对 Provider 做无意义成功写入 |
 | CD-02 | 无当前 Binding 时 IMS Preference 读写拒绝，不访问 Provider |
 | CD-03 | 号码设置与独立回写在执行时固定原账户/Binding/Session；迟到结果不写后继账户 |
-| CD-04 | Current/Historical 允许稀疏 simId；合法 Historical 不因行号丢失。写后返回和通知仍看 LD-01、LD-32 |
+| CD-04 | Current/Historical 允许稀疏 simId；合法 Historical 不因行号丢失。稀疏存在、真缺行和身份未读的写后效果按 LD-01、LD-32、LD-33 分开验证 |
 | CD-ROLE-01～03 | 合法空槽允许设 Data，占位行不发订阅广播，Voice 与 SMS 默认值分开。产品外部影响另查 LD-05 |
 | AE-01～04 | Device 计数池负责原子准入，槽值按目录成员判定，查询容量不预留资源 |
 

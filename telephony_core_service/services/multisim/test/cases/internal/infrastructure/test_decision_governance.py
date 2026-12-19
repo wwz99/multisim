@@ -64,6 +64,12 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.base = copy.deepcopy(LIVE)
         self.data = copy.deepcopy(LIVE)
 
+    def use_pending_decisions(self):
+        """Exercise the original ungranted branches independently of later live preauthorisations."""
+        for ledger in (self.base, self.data):
+            for key in ('LD-01', 'LD-03', 'LD-32', 'LD-33'):
+                governance.delegation(ledger)['routes'].pop(key, None)
+
     def found(self, sources=False):
         return governance.consistency(self.data, sources=sources)
 
@@ -72,7 +78,7 @@ class DecisionGovernanceTest(unittest.TestCase):
 
     def assertRecovers(self):
         """Undoing the counterexample restores a clean ledger and an empty change set."""
-        self.data = copy.deepcopy(LIVE)
+        self.data = copy.deepcopy(self.base)
         self.assertEqual(self.found(), [])
         self.assertEqual(self.changed(), [])
 
@@ -120,6 +126,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertRecovers()
 
     def test_g04_undecided_ld01_blocks_a_t4_completion(self):
+        self.use_pending_decisions()
         self.data['tasks']['P1.1-T02']['stage_status']['T4'] = 'CARD_COMPONENT_PASS'
         found = [row for row in self.found() if row['rule'] == 'GOV-04']
         self.assertEqual([(row['task'], row['decision']) for row in found],
@@ -128,6 +135,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertRecovers()
 
     def test_g04_a_not_done_prefix_cannot_hide_a_done_claim(self):
+        self.use_pending_decisions()
         for value, done in (('READY_FOR_T4_DONE', True), ('PARTIAL_PASS', True), ('IN_PROGRESS', False),
                             ('PLANNED', False), ('AWAIT_DECISION', False), ('HOST_IMPLEMENTED', True), ('', False)):
             self.assertEqual(governance.completed(value), done, value)
@@ -144,6 +152,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertTrue(any(text.startswith('LD-01 ') for text in blocked))
 
     def test_g05_claims_on_a_waiting_task_go_to_a_person(self):
+        self.use_pending_decisions()
         """Wording that no pattern knows is still read by a person, because the task waits for a ruling."""
         task = self.data['tasks']['P1.1-T02']
         task['stage_status']['T3'] = 'AWAIT_MERGE：名称写入分支已实现，双端用例全部通过'
@@ -383,6 +392,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertRecovers()
 
     def test_g18_an_approval_already_in_the_trusted_base_takes_effect(self):
+        self.use_pending_decisions()
         approve(self.base, 'LD-01')
         approve(self.data, 'LD-01')
         self.data['tasks']['P1.1-T02']['stage_status']['T3'] = 'HOST_IMPLEMENTED'
@@ -403,6 +413,7 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertIn('GOV-09', rules(self.found()))
 
     def test_g20_a_finding_says_who_decides_what_to_do_and_how_to_rerun(self):
+        self.use_pending_decisions()
         self.data['tasks']['P1.1-T02']['stage_status']['T4'] = 'CARD_COMPONENT_PASS'
         found = self.found()
         for row in found:
@@ -480,14 +491,18 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertEqual(missing['category'], 'MAINTAINER_REVIEW')
 
     def test_exclusions_need_a_real_open_decision_and_review(self):
+        self.use_pending_decisions()
+        for ledger in (self.base, self.data):
+            card = ledger['tasks']['P2.1-T01']
+            card['stage_status'].update(card['admission']['component_review'])
         exclusions = self.data['tasks']['P2.1-T01']['admission']['decision_exclusions']
         exclusions['LD-01'] = 'not my decision'
         self.assertIn('GOV-11', rules(self.found()))
         del exclusions['LD-01']
         del exclusions['LD-03']
         self.assertIn('GOV-04', rules(self.found()))
+        self.data = copy.deepcopy(self.base)
         self.base['tasks']['P2.1-T01']['admission'].pop('decision_exclusions')
-        self.data = copy.deepcopy(LIVE)
         changed = self.changed()
         self.assertEqual([(row['rule'], row['decision'], row['human_role']) for row in changed],
                          [('AUTH-04', 'LD-03', '架构负责人')])

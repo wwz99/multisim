@@ -1,69 +1,33 @@
-# 2026-12-19 单任务开发与文档一致性复核
+# 2026-12-20　自主决策与交付验证
 
-本轮比较 [6e1bc4936](https://github.com/zjuluowu/multisim/tree/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service) 和[文档与工具提交 c71b2d6f4](https://github.com/zjuluowu/multisim/commit/c71b2d6f4abb0b3f4d2a67bf80cdbe31eeb59cfd)。[上一轮记录](https://github.com/zjuluowu/multisim/blob/6e1bc4936c08f2f7a35d70cdd03e300218673b48/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)可按原提交追溯。当前任务从[单任务入口](../../README.md)查询，以下数字仅描述复核时的快照。
+比较基线 [6617af3b5](https://github.com/zjuluowu/multisim/tree/6617af3b5aed68f70c57d43125e0cb40c662c92b/telephony_core_service)。[上次上下文测量与复核](https://github.com/zjuluowu/multisim/blob/6617af3b5aed68f70c57d43125e0cb40c662c92b/telephony_core_service/docs/reference_archive/execution/SIM_Migration_Change_Report.md)按原版本留存。开发时使用[任务板](../../SIM_Claimable_Tasks.md#decisions)和[自主决策与风险记录](../../SIM_AI_Decision_and_Risk_Record.md)。
 
-## 修订和证据
+## 本次范围
 
-- 移除 67 张卡中 268 段重复的阶段提示词，保留原键并指向统一提示词。任务板生成准入和统计，架构快速指南解释职责，执行状态只说明里程碑、生产写权和证据边界。更早的时间线和长篇教学示例在原文位置保留固定版本入口。
-- 对比台账 JSON，排除日期、任务 prompts、统一提示词说明和 DECISION_REQUIRED 分类说明后结构和值相同。原始 25 项按可信规则分为 L1 七项、L2 四项、工程权限两项、可分步取证四项、L3 八项。没有新批准。12 张可领取卡中仅 P2.4-T01 有部分 T3 开放，领取前仍须核对具体范围。整卡验收为零，九个写权单元仍由 Legacy 承担。
-- 按文件、行号与短符号核对去重后的任务 Legacy 定位 276 处、行为定义 302 处、Target 反向映射 906 处。另核 47 个裁决定位，8 个指向函数体内相关分支。核实 148 个登记测试名可在测试声明或流程索引中找到。182 条去重后的 test.py 命令经参数解析器检查。静态定位和参数检查不能证明断言正确、用例可在指定产品执行或业务兼容。
-- 共享工具只增加查询、参数校验和展示，新增回归检查，未改生产代码、Oracle、断言、正式批准、任务权限和准入算法。变更检查相对上述基线返回 2，涉及分类说明、开发指南、共享工具和门禁自测，须由架构与测试维护角色复核。此记录不代替评审。
+授权版本 2026-12-20.1 将九项分流到 L2，保留三项人工判断。LD-05 只保留 CellularData 产品联验，LD-11 涉及 IMS 身份信息，LD-15 涉及 eUICC 与设备标识关系。LD-16 先补写本机号码的回调测试。历史状态、正式批准、生产写权、业务断言及 Oracle 均不变。
 
-## 150K 窗口实测
+| 规则 | 依据和可能的误判 | 验证重点 |
+| --- | --- | --- |
+| LD-01、32、33 | MultiSimController 的名称、号码、激活写入顺序不同。把稀疏 ID 误当缺行，或把占位行误当有效账户，可能引起误写和重复通知 | 分入口验证身份、部分效果、拒写、重试与通知。实际差异保留原报告和独立审查 |
+| LD-02、23 | TopologyService 的逐列归因与卫星激活的进行中标志都涉及未结责任。提前释放会放行并发操作 | 原票、真实终止、晚回、预留和 Drain |
+| LD-03、04 | SimStateHandle 的日志映射、状态投影与状态查询序号承担不同职责。缺卡后旧回包可能重新发布就绪 | 核实枚举、代次和广播次数，旧组件复审不证明个性化锁已经通过 |
+| LD-08、09 | SimFileVoiceMail 修改临时字节却提交旧字符串，SimFile::ProcessSetMbdn 的镜像字段对调。仅看内存结果可能漏报 | 比对实际写卡载荷、回读、旧记录和失败路径，不授权存量修复或产品切换 |
 
-用 gpt-tokenizer 的 o200k_base 编码估算，按 UTF-8 原文计数。不同模型会有差异。每张卡只拼接一次提示词，各段用一个换行连接。
+实际选择在相应任务的 ai_decisions 追加。未实施上述业务修正。规则若被反例推翻，按[追溯流程](../../SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)追加 REOPENED、撤回完成声明并核查同版本使用方。已写卡或已发布的效果需逐项对账，不能仅靠回退代码撤销。
 
-| 读取范围 | 67 张卡中位数 | 最大值 |
-| --- | ---: | ---: |
-| 原统一提示词与完整卡 | 3,910 | 6,780 |
-| 新统一提示词与完整卡 | 2,579 | 5,449 |
-| 新统一提示词与简卡 | 859 | 1,108 |
-| 简卡启动后加 contract、deps | 2,321 | 4,382 |
-| 简卡启动后加 contract、deps、source、facts、tests | 4,742 | 11,904 |
+## 实测边界
 
-两级 AGENTS 另计 4,316。五个主题全取时加上这两份约束，最大约占 150K 的 10.8%。超过八项事实时仍只列索引。没有计入后续按需展开的规则与事实、源码、工具封装、对话、日志和输出。上下文缩减不证明模型误判率下降，仍需跟踪真实交付的遗漏、返工和人工介入。
-
-领取指南从 6,095 降到 1,609，执行状态从 6,760 降到 1,858。全台账从 802,330 降到 399,054，仍超出窗口。流程索引约 101,500，改用 test_flow_catalog.py --case 查询单个 Target 声明。
-
-## 复核方法
-
-分别在两个版本的 telephony_core_service 目录执行下列代码。计数依赖只用于离线复测，不进入工程依赖。可用相同编码的 tiktoken 交叉核验。
-
-```python
-import json, statistics, sys, tiktoken
-sys.path.insert(0, 'services/multisim/test/scripts')
-import task_board as b
-data = json.loads(b.TASKS.read_text(encoding='utf-8'))
-enc = tiktoken.get_encoding('o200k_base')
-def measure(card, topics=()):
-    totals = []
-    for key in data['tasks']:
-        parts = [b.prompt(key), card(key, data)]
-        parts.extend(b.focus(key, data, field) for field in topics)
-        totals.append(len(enc.encode('\n'.join(parts))))
-    print(statistics.median(totals), max(totals))
-measure(b.task_card)
-if hasattr(b, 'brief'):
-    measure(b.brief)
-    measure(b.brief, ['contract', 'deps'])
-    measure(b.brief, ['contract', 'deps', 'source', 'facts', 'tests'])
-```
-
-本次任务板、流程元数据、决策治理、行为护栏、AI 授权、后端选择和文档引用共 187 项自测通过。完整性、任务板、裁决一致性与 G2a 历史检查点核验通过。未重跑 C++ 业务、原生产品或实机测试。恢复检查需要本地存在对应的历史远端跟踪引用。
+- 对照两版任务板，67 张卡的阶段准入、依赖、允许路径及组件复用范围相同。12 张可领取卡均无上述三项人工争议。P2.1-T01 原组件 T3、T4 保存到 admission.component_review，整卡状态仅为部分完成。迁移检查还原原记录与冻结台账逐字段核对，伪造进度仍会失败。
+- 七组工程自测 193 项通过。完整性、文档引用和裁决一致性通过。历史分支 3fab21408 回放仍检出 10 条 GOV-02、6 条 GOV-04。未引入新批准，候选授权在基线更新前不能生成本次风险模板。
+- 九项规则有 22 个验证标记。门禁验证当前版本、报告来源和标记覆盖，无法判定文字陈述是否属实。原行为证据仍为 1 条 BOTH_PASS、1 条 DECISION_OPEN、8 条 TARGET_NOT_IMPLEMENTED。仅核验工程规则，未重跑 C++ 业务、真机和产品测试。
+- 相对原基线的变更检查返回 2，涉及任务准入描述、共享测试工具、配置和自主权限。需架构、业务及测试维护角色复核。本记录没有代签。复核本提交时在部件目录运行以下命令，日常检查勿固定历史基线。
 
 ```bash
 S=services/multisim/test/scripts
 T=services/multisim/test/cases/internal/infrastructure
 python3 -B -m unittest "$T"/test_{task_board,flow_metadata,decision_governance,behavior_guardrail,ai_delegation,backend_selector,document_references}.py
-python3 -B "$S/task_board.py" --check
 python3 -B "$S/task_board.py" --check-decisions
 python3 -B "$S/test.py" integrity
-python3 -B services/multisim/tools/check_sim_refactor_recovery.py
-```
-
-交付后 origin/main 已移动。仅在历史复核时，确认检出上述文档与工具提交，核对其父提交与原始基线一致，再对本次命令固定当时的可信版本。预期返回 2 和七条评审提示。日常检查使用实时可信基线。
-
-```bash
-BASE=6e1bc4936c08f2f7a35d70cdd03e300218673b48
-SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B services/multisim/test/scripts/task_board.py --check-changes --base "$BASE"
+BASE=6617af3b5aed68f70c57d43125e0cb40c662c92b
+SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-changes --base "$BASE"
 ```

@@ -353,8 +353,14 @@ def migration_problems(data, rows):
             continue
         if key not in pending:
             found.append(f'{key}: task has neither evidence rows nor a migration entry')
-        elif key in before and any(task.get(name) != before[key].get(name) for name in ('status', 'stage_status')):
-            found.append(f'{key}: progress since the baseline needs evidence rows')
+        elif key in before:
+            stages = task.get('stage_status')
+            # Compare like for like after separating component history from the unfinished whole card.
+            # T1/T2, every original T3/T4 value and the overall status must still match the frozen ledger.
+            if key == 'P2.1-T01' and governance.reviewed_card_slice(task):
+                stages = {**stages, **task['admission']['component_review']}
+            if task.get('status') != before[key].get('status') or stages != before[key].get('stage_status'):
+                found.append(f'{key}: progress since the baseline needs evidence rows')
     return found
 
 
@@ -538,11 +544,11 @@ def admit(task_id, paths, data, base=None):
     return {'format': 'behavior_admission/1', 'task': task_id, 'head': git('rev-parse', 'HEAD').stdout.strip(),
             'status': 'FAIL' if failed else 'BLOCKED' if open_items else 'PASS',
             'violations': failed, 'open_items': open_items,
-            'trusted_base': commit, 'waiting_for': waiting_for(open_items, facts, data, rows),
+            'trusted_base': commit, 'waiting_for': waiting_for(open_items, facts, data, rows, trusted),
             'human_review': MANUAL_SCOPE}
 
 
-def waiting_for(open_items, facts, data, rows):
+def waiting_for(open_items, facts, data, rows, trusted=None):
     """Says who can close each open item: the AI with more evidence, a named role, or a product device run."""
     external = {f"{fact}: {entry['item']}" for fact, entry in facts if entry.get('kind') == 'external'}
     roles = {key: row['decider_role'] for key, row in data['decision_register']['items'].items()}
@@ -560,7 +566,15 @@ def waiting_for(open_items, facts, data, rows):
             found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False,
                           'role': '架构负责人与业务负责人'})
         elif text.endswith('the ledger says DECISION_OPEN') or text.startswith('missing evidence: ') and named:
-            decision = undecided.get(key) or (named[0] if named else None)
+            # Old observations stay DECISION_OPEN until a new dual run. Never mistake missing
+            # implementation evidence for a human decision, or a candidate grant for a trusted one.
+            required = {undecided[key]} if key in undecided else set(named)
+            unresolved = sorted(k for k in required if not (governance.delegated(data, k)
+                                                            and governance.same_authority(data, trusted, k)))
+            if required and not unresolved:
+                found.append({'item': text, 'category': 'EVIDENCE_NEEDED', 'ai_may_fix': True, 'role': None})
+                continue
+            decision = unresolved[0] if unresolved else None
             found.append({'item': text, 'category': 'HUMAN_DECISION', 'ai_may_fix': False,
                           'role': roles.get(decision, '见该行为引用的 decision_register 条目')})
         elif text in external:

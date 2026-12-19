@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-19",
+  "date": "2026-12-20",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -4328,8 +4328,8 @@
           "historical_defects": [
             "HD-METADATA-SIDE-EFFECT"
           ],
-          "coverage_boundary": "只记录两端事实。LD-01 裁决前，任何一端的结果都不能当作正确答案。",
-          "human_review": "由架构负责人与业务负责人裁决 LD-01，再把各行改为已定义行为。"
+          "coverage_boundary": "旧报告仅有 Legacy 事实。按 LD-01 分别补稀疏存在与真缺行的 Target 入口、双端对照和通知次数。",
+          "human_review": "核查两类身份、写入顺序和实际通知，不能以预授权替代 Oracle 或双端证据。"
         }
       ]
     },
@@ -10382,7 +10382,7 @@
         "初始建行通常按 ICCID 匹配后插入或更新。RdbHelper InsertData 的 int64_t& 未赋值，底层返回原样传递，真实身份以读回为准。ForgetAllData 更新槽/标签/条件 active；ClearData 只查到测试消费者。",
         "Target Account 用原票、效果知识和匹配的 Binding/身份接纳字段；两视图均存在则按 ID 接纳，Historical 缺失仍有专门错误。写后旧返回和通知不在 CD-04 的读修正范围。"
       ],
-      "acceptance_assertions": "分别观察 Provider 调用与实际提交、Current/Historical、业务回调和通知；验证前置零写、原始 -1/0/1、101@1 且 Historical 长度 2 的写后错误及重试、读/建行的 identity 和 Close/Release、不覆盖角色列；兼容差异等裁决",
+      "acceptance_assertions": "分别观察 Provider 调用与实际提交、Current/Historical、业务回调和通知；验证前置零写、原始 -1/0/1、101@1 且 Historical 长度 2 的写后错误及重试、读/建行的 identity 和 Close/Release、不覆盖角色列；按 LD-01、LD-32、LD-33 分支取证，差异不得自行豁免",
       "target_directory": "services/multisim/account",
       "target_existing_files": [
         "services/multisim/account/account_store_adapter.cpp",
@@ -10427,7 +10427,7 @@
       "suggested_target_case": "MigrationP11T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
       "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_LEGACY_PASS_TARGET_DECISION_OPEN; PROPOSALS_NOT_RUN",
-      "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知 DECISION_REQUIRED",
+      "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知逐入口联验",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",
@@ -10507,7 +10507,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "READY_FOR_HOST_CHARACTERIZATION",
-        "T3": "AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION",
+        "T3": "AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_EVIDENCE",
         "T4": "NOT_RUN"
       },
       "claim_notes": "先按批次 2B 报告刻画确定性 Legacy 写边界；稀疏组合作为待实现 Host 提案。产品 Provider、raw 状态/提交因果和写后错误期望须单独取证。建行 Unknown 转 P1.1-T03，号码设备和原目标交 P1.4。",
@@ -10543,7 +10543,7 @@
           "result": "Controller/Manager 为 ARRAY_OUT_OF_BOUNDS，零 Manager 通知；CoreSim 已受理为 0，回调正常才由 native 见同一值；JS 源码映射 8300999",
           "target": "若 101 两视图均存在则可成功/通知；缺 Historical 时 Current 可接纳后返回 HistoricalMissing",
           "source": "Controller:742/768/795/826；Rdb:465/492；primary_initialization_test.cpp:514/619；Controller:1854–1869；CoreSim:652；Client:765；Target topology_metadata.cpp:247",
-          "status": "SOURCE_CONFIRMED 分支；INFERRED 组合，NOT_RUN；DECISION_REQUIRED 写后错误/通知"
+          "status": "SOURCE_CONFIRMED 分支；INFERRED 组合，NOT_RUN；LD-01 写后错误/通知待验证"
         },
         {
           "id": "M4",
@@ -10864,7 +10864,7 @@
           "source_proposal": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
           "fixture": "复用 AF2AccountMetadata 的 PrimaryFixture/MetadataProvider 与 ReloadImage 机制，通过 SimModule 的真实写名入口，对同一个 101 的持久 ID 配置有/无 Historical 两图像。fixture 可复用时交测试维护人登记。",
           "sequence": "给槽1接纳 101，给另一槽接纳 7，Provider 端留两条行及不同名称；先固定原 Binding 与两个读视图。分别送断言充分的 ConfirmedApplied、原始 0 且 ConfirmedNotApplied、-1/Rejected、无归因 Unknown，另让原槽在回执前被 7 或后继卡占用。",
-          "assertions": "只写 sim_id=101 的 show_name 一次，投影必须受原票和身份限制，不能动角色/邻卡。独立对齐有/无 Historical 的当前 Target 观察、写后状态和通知，产品兼容期望等裁决。Unknown 维持 pending 且同字段再入零重发；错 attempt 不结清，明确证据结算时无补写/补通知。",
+          "assertions": "只写 sim_id=101 的 show_name 一次，投影必须受原票和身份限制，不能动角色/邻卡。独立对齐有/无 Historical 的当前 Target 观察、写后状态和通知，按 LD-01 取证，产品另验。Unknown 维持 pending 且同字段再入零重发；错 attempt 不结清，明确证据结算时无补写/补通知。",
           "breakpoints": [
             "OHOS::Telephony::MultiSim::SimTopologyService::UpdateMetadata",
             "OHOS::Telephony::MultiSim::SimAccountStoreAdapter::WriteDisplayName",
@@ -10883,7 +10883,7 @@
           "SIM-023.NAME-WRITE-HISTORICAL-MISSING"
         ],
         "counterexamples": [
-          "HD-METADATA-SIDE-EFFECT：Provider 已确认写入新名称，Current 仍是旧名称，也没有待处理记录。预期行为等 LD-01。"
+          "HD-METADATA-SIDE-EFFECT：Provider 已确认写入新名称，Current 仍是旧名称，也没有待处理记录。按 LD-01 区分稀疏与缺行。"
         ],
         "commands": {
           "both": [
@@ -10895,7 +10895,7 @@
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T02 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
-          "LD-01 裁决，以及裁决后名称写入返回值和通知的双端用例",
+          "LD-01 稀疏账户与历史真缺行的写后结果和通知双端证据",
           "号码、标签字段的同类副作用对照",
           "零行更新、重复关闭游标和合法稀疏导入的用例"
         ],
@@ -11034,7 +11034,7 @@
         "Legacy 按同 ICCID 复用或入库后重载，保留原持久 ID、卡账户可见与加载通知，原建行/查询返回不等于产品写效果归因。已有单字段写后返回待决项继续按 P1.1-T02。",
         "Target 的 T 原票由 epoch/admission、原 Session/观察序列/ICCID/绑定 revision、计划与 A token 关联。Unknown 及执行未回的责任可查，重复原观察不重发。原 Store 的 legacyResult、同值回读和 Reload 行均不能代替原 call 逐列证据。",
         "完整且同票的成功证据需要 callFinished、全部 applied 和有效 assigned；T 和 A 分别复核资格，仍有效才发布 Current 与 Binding。失效只记录 Historical 效果，原 A 收据确认后结清；Reconcile=true 只表示原票结束。Stop 拒新并保留原责任，原有效观察仍可续结。",
-        "仅 Target 证据能证明原票与关闭协议。直接 verified 的同 ICCID 新代次和 Rdb 适配完整归因的缺口留本任务；矛盾或完整混合证明的受控处置待裁决。"
+        "仅 Target 证据能证明原票与关闭协议。直接 verified 的同 ICCID 新代次和 Rdb 适配完整归因的缺口留本任务；矛盾或完整混合证明按 LD-02 受控处置并验证。"
       ],
       "acceptance_assertions": "验证 Unknown 重复观察写数 1 且可查原票、正确证明后仍有效的原 Session 恰好发布一次 Binding、失效只结原票不覆盖新身份、读/汇合不伪造归因，以及 A 预留、CloseReceipt 和实际 Drain 状态",
       "target_directory": "services/multisim/account",
@@ -11323,7 +11323,7 @@
           "scenario": "回读不足、在飞、Reload 或 Stop",
           "assertions": "同值/错 call/缺列或身份保留票；冲突为 ambiguous，混合完整也挂账；ReadCloseReceipt 定位。帧在飞为 CallbacksStillInFlight、返回仍未结为 BusinessEffectsUnresolved，原责任结清后才 Drained",
           "source": "Topology:233/351/429/579，Registry:486/503/579，Module:620/665/706",
-          "status": "TEST_CONFIRMED 部分/错 epoch/角色丢收据与 Stop，发现写 pending+Reload 联验及持久冲突处置 NOT_RUN / DECISION_REQUIRED"
+          "status": "TEST_CONFIRMED 部分/错 epoch/角色丢收据与 Stop，发现写 pending+Reload 联验及持久冲突处置 NOT_RUN / LD-02 待验证"
         }
       ],
       "audit_gaps": [
@@ -11341,7 +11341,7 @@
           "exit": "桥绑定实际回执原 call、返回和计划列；匹配/无匹配/重复回读只作观察。测试正式对象图的 FindBinding 和 Drain。"
         },
         {
-          "status": "DECISION_REQUIRED",
+          "status": "LD-02 EVIDENCE_NEEDED",
           "owner_task": "P1.1-T03",
           "finding": "矛盾掩码/身份进入 ambiguous，普通核对不再受理；互斥但混合的全列证据不满足任何最终分支。",
           "exit": "定义能够追溯原责任的调查和处置，未完成时保留 T 原票、A 预留并在 Drain 报告。不能默认发布或重发。"
@@ -13764,8 +13764,8 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "CARD_OWNER_FIX_VERIFIED",
-        "T4": "CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        "T3": "PARTIAL_CARD_COMPONENT_ONLY",
+        "T4": "PARTIAL_CARD_COMPONENT_ONLY"
       },
       "test_observations": {
         "SimTest.LIFE_001": {
@@ -14084,9 +14084,9 @@
         },
         {
           "owner": "P2.1-T01 / P2.3-T02",
-          "status": "SOURCE_CONFIRMED; DECISION_REQUIRED",
+          "status": "SOURCE_CONFIRMED; LD-03 EVIDENCE_NEEDED",
           "evidence": "Handle:414 在原始状态写后读日志映射，enum_convert.h:350 未列 4–11，也无未知值守卫。",
-          "close": "确认产品枚举、日志运行配置、可安全接纳与锁因裁决；不以枚举名断言现有实现总能到分支。"
+          "close": "确认产品枚举、日志运行配置、可安全接纳与锁因投影；不以枚举名断言现有实现总能到分支。"
         },
         {
           "owner": "P2.1-T01",
@@ -14437,7 +14437,11 @@
       "admission": {
         "t3_done_scope": "Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。",
         "decision_exclusions": {
-          "LD-03": "T3/T4 记录只覆盖 PIN、PUK 和就绪等已定义状态。个性化锁 4～11 未实现：Target 当前不接纳该观察，LD-03 裁决后按结论实现并补测试。"
+          "LD-03": "T3/T4 记录只覆盖 PIN、PUK 和就绪等已定义状态。个性化锁 4～11 未实现：Target 当前不接纳该观察，按 LD-03 单独实现并补测试，旧验收不覆盖。"
+        },
+        "component_review": {
+          "T3": "CARD_OWNER_FIX_VERIFIED",
+          "T4": "CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         }
       }
     },
@@ -33870,40 +33874,58 @@
         "legacy_evidence_review.compatibility_evidence_migration": "HUMAN_DECISION"
       },
       "delegation": {
-        "version": "2026-12-19.1",
+        "version": "2026-12-20.1",
         "routes": {
           "LD-01": {
-            "mode": "L3",
+            "mode": "L2",
             "tasks": [
               "P1.1-T02"
             ],
-            "scope": "分开验证真实缺行与稀疏身份",
-            "counterexample": "改名返回与通知"
+            "scope": "按身份更新。明确写入且两视图同账户时稀疏 ID 也成功并按原入口通知。历史真缺失保留已写效果、越界错误和不通知，不造行。未知结果按原请求对账",
+            "counterexample": "区分稀疏存在和真缺行，测写入拒绝、邻槽、重试次数与通知",
+            "checks": [
+              "sparse",
+              "missing",
+              "rejected"
+            ]
           },
           "LD-02": {
-            "mode": "SPLIT",
+            "mode": "L2",
             "tasks": [
               "P1.1-T03"
             ],
-            "scope": "保留原请求和冲突证据，不重写、不发布",
-            "counterexample": "最终关闭、预留释放及对外报告需裁决"
+            "scope": "Account 按原票、代次和计划列对账。缺证等补证，矛盾隔离，混合只认已证实效果。未结保留预留并向 Drain 报告。归属与处置确认后结清一次，仅全成且本代有效才发布",
+            "counterexample": "异账户、同值异票、部分写入和 Stop，不盲重发或提前释放",
+            "checks": [
+              "conflict",
+              "partial",
+              "drain"
+            ]
           },
           "LD-03": {
-            "mode": "L3",
+            "mode": "L2",
             "tasks": [
               "P2.1-T01",
               "P2.3-T02"
             ],
-            "scope": "隔离日志越界，核实产品枚举",
-            "counterexample": "个性化锁对外锁因"
+            "scope": "个性化锁 4～11 按已定义的状态映射投影锁因，日志缺项安全降级。无定义值走既有未知路径，不猜锁因或发布就绪",
+            "counterexample": "逐枚举核对锁因、非法值与邻槽，产品上报范围另取证",
+            "checks": [
+              "mapped",
+              "unknown"
+            ]
           },
           "LD-04": {
-            "mode": "SPLIT",
+            "mode": "L2",
             "tasks": [
               "P2.1-T02"
             ],
-            "scope": "隔离旧代，复现并记录事件顺序",
-            "counterexample": "合成缺卡是否推进代次、短暂 READY 与广播需裁决"
+            "scope": "有效映射合成缺卡形成代次边界。旧查询只结清原责任，不恢复 READY 或多发广播。仅新代有效观察可恢复就绪",
+            "counterexample": "交错旧回包、新卡、重复缺卡，核对代次和广播序列",
+            "checks": [
+              "late",
+              "fresh"
+            ]
           },
           "LD-05": {
             "mode": "SPLIT",
@@ -33931,20 +33953,29 @@
             "counterexample": "特性开关两侧检查能力边界"
           },
           "LD-08": {
-            "mode": "L3",
+            "mode": "L2",
             "tasks": [
               "P2.6-T03"
             ],
-            "scope": "模拟卡对照载荷、内存和结果",
-            "counterexample": "真实留言和呼转写卡变化"
+            "scope": "仅修正留言计数与呼转标志的待写字节，将修改后的缓冲区编码写回原 EF，保留其他位、长度、回执和通知契约。不批改存量卡",
+            "counterexample": "比对 MWIS、CFIS 及 CPHS 的实际载荷和回读，覆盖失败、换卡与邻位",
+            "checks": [
+              "payload",
+              "failure"
+            ]
           },
           "LD-09": {
-            "mode": "L3",
+            "mode": "L2",
             "tasks": [
               "P2.6-T03"
             ],
-            "scope": "模拟名称与号码交叉回读",
-            "counterexample": "邮箱镜像写入与存量数据"
+            "scope": "CPHS 镜像请求按名称写名称、号码写号码，维持原有触发、回执与顺序。不得推测、交换或批量改写存量字段",
+            "counterexample": "名称号码互异、空字段、旧记录、主写和镜像失败及晚回",
+            "checks": [
+              "mapping",
+              "existing",
+              "failure"
+            ]
           },
           "LD-10": {
             "mode": "L1",
@@ -34020,12 +34051,16 @@
             "counterexample": "区分 PBR、EF_ADN 和错写风险"
           },
           "LD-23": {
-            "mode": "L3",
+            "mode": "L2",
             "tasks": [
               "P3.1-T02"
             ],
-            "scope": "记录标志、搜网及后续恢复",
-            "counterexample": "卫星激活清标记对 Radio 的影响"
+            "scope": "卫星激活异常按原请求结清进行中标志，确认底层真实结束后才释放，未知时保持隔离并对账，返回及已写效果沿用 LD-32",
+            "counterexample": "覆盖越界、超时、迟到回执、新请求，核对 Radio 操作次数",
+            "checks": [
+              "terminal",
+              "inflight"
+            ]
           },
           "LD-27": {
             "mode": "ENGINEERING",
@@ -34050,25 +34085,34 @@
             "counterexample": "新建与重插、并发改标、列掩码及重载，新增共享端口另审"
           },
           "LD-32": {
-            "mode": "L3",
+            "mode": "L2",
             "tasks": [
               "P1.1-T02",
               "P3.1-T01",
               "P3.1-T02"
             ],
-            "scope": "按入口记录卡、Modem、Provider 和视图写序",
-            "counterexample": "号码及激活的部分成功与通知"
+            "scope": "号码和激活分入口沿用 LD-01 的身份与缺行原则。逐步保留已写卡、Modem、库和缓存效果。真缺行按旧端错误及通知顺序停止，未知不补写，激活标志另查 LD-23",
+            "counterexample": "按本卡入口核对稀疏、真缺行、部分成功和重入时的回调与广播",
+            "checks": [
+              "sparse",
+              "partial",
+              "retry"
+            ]
           },
           "LD-33": {
-            "mode": "SPLIT",
+            "mode": "L2",
             "tasks": [
               "P1.1-T01",
               "P1.1-T02",
               "P3.1-T01",
               "P3.1-T02"
             ],
-            "scope": "拒绝未初始化身份和跨账户写入，测试身份恢复",
-            "counterexample": "各入口返回、已写卡副作用和通知需裁决"
+            "scope": "有卡但身份未读按缺账户处理，禁止以占位 ID 写入。查询输出 0，查目标、改名、激活返回参数无效。改号保留先写卡，成功后无账户时库层返回 0，按原 Manager 通知，不写库与缓存",
+            "counterexample": "区分无卡、身份缺失与恢复，逐入口检查已写副作用、通知和邻账户",
+            "checks": [
+              "absent-id",
+              "recovery"
+            ]
           },
           "LD-34": {
             "mode": "L2",
@@ -34098,6 +34142,9 @@
           "services/multisim/test/cases/response_test.cpp",
           "services/multisim/test/cases/sim_card_test.cpp",
           "services/multisim/test/cases/internal/shutdown_test.cpp"
+        ],
+        "retired_versions": [
+          "2026-12-19.1"
         ]
       }
     }

@@ -356,6 +356,23 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.assertIn('SIM-OUTPUT-ACCOUNT-CALLBACK: scenario records behavior rows but no task claims them',
                       self.found())
 
+    def test_component_history_is_lossless_and_cannot_mask_progress(self):
+        card = self.data['tasks']['P2.1-T01']
+        component = card['admission']['component_review']
+        self.assertEqual(evidence.migration_problems(self.data, evidence.rows_of(self.data)), [])
+        for mapping, key, value in [(component, 'T3', 'OTHER'), (component, 'T1', 'fake'),
+                                    (card['stage_status'], 'T2', 'NEW'), (card['stage_status'], 'T4', 'PASS'),
+                                    (card, 'status', 'ACCEPTED'), (card['admission'], 'decision_exclusions', {})]:
+            with self.subTest(key=key, value=value):
+                original = mapping.get(key)
+                mapping[key] = value
+                self.assertIn('P2.1-T01: progress since the baseline needs evidence rows',
+                              evidence.migration_problems(self.data, evidence.rows_of(self.data)))
+                if original is None:
+                    del mapping[key]
+                else:
+                    mapping[key] = original
+
     def test_migration_list_only_shrinks(self):
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
         plan['pending_tasks'].append('P1.1-T01')
@@ -438,7 +455,8 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.assertEqual(admit(comparison, proof), 'BLOCKED')
             self.data['behavior_facts']['SIM-023']['open_items'] = []
             self.assertEqual(admit(comparison, proof), 'PASS')
-            # LD-01 is undecided, so the same complete evidence cannot deliver the task.
+            # Simulate a task without LD-01 authority even when the live base delegates it.
+            evidence.governance.delegation(self.data)['routes'].pop('LD-01', None)
             decisions.side_effect = real_decisions
             self.assertEqual(admit(comparison, proof), 'BLOCKED')
             waiting = evidence.admit('P1.1-T02', [], self.data)['waiting_for']

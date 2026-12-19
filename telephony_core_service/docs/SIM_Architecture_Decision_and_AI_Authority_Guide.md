@@ -12,14 +12,26 @@
 | --- | --- | --- |
 | L0 常规实现 | 已有明确结果的正常实现、拆分和修错 | 常规代码和测试记录 |
 | L1 兼容选择 | 保持已定义的结果、顺序、通知、失败后的部分效果和邻槽隔离。缺陷修正另议 | 列出的历史缺陷均有风险，逐任务留痕。一般内部取舍有误判风险时使用 LOCAL |
-| L2 有限取舍 | 仅限明确列举的安全处置或既有契约已限定唯一结果的防御性处理 BOUNDARY | 必须记录并验证反例，按正常独立审查交付，无须另等架构师逐项签字 |
-| L3 保留事项 | 改变已定义外部行为、跨组件契约、生产写权、不可逆副作用或批准例外需责任人裁决 | 只停受影响分支。SPLIT 可以先做隔离及取证，争议仍保留。ENGINEERING 只授予表内工程权限 |
+| L2 有限取舍 | 仅限分流表明确列举的处理，或既有契约已限定唯一结果的防御性处理 BOUNDARY | 必须记录并验证反例，按正常独立审查交付，无须另等架构师逐项签字 |
+| L3 保留事项 | 表外行为变化、跨组件契约、生产写权、不可逆副作用或批准例外需责任人裁决 | 只停受影响分支。SPLIT 可以先做隔离及取证，争议仍保留。ENGINEERING 只授予表内工程权限 |
 
 依次核对有效契约、旧端事实、身份和副作用。一个事实只由原 Owner 写入。拒绝串卡、旧代污染、未定义访问和盲重写。多个方案都符合规则时优先影响小、能验证、可撤销的方案。缺事实先补证，不把推断当事实。规则冲突时保留最小争议，交对应业务、产品或架构负责人。复用公共机制不得改变其生命周期。涉及消费者的结果要检查调用链。不能用 Host 结论放行产品。
 
+### 按业务边界决策
+
+[任务板](SIM_Claimable_Tasks.md#decisions)列出仍需人工判断的事项。涉及 CellularData 数据许可和 APN 的产品联验（LD-05）、IMS 身份暴露（LD-11）及多端点设备标识映射（LD-15）时，只保留对应争议。LD-16 先用 T2 验证回调类型。新增争议仍按实际风险分流。
+
+| 判断顺序 | 授权内可做的事 | 容易误判的地方 |
+| --- | --- | --- |
+| 确认身份和代次 | LD-01、32、33 按有效身份区分稀疏、真缺行和身份未读。LD-04 拒绝映射前的过期观察 | 禁用占位 ID。写卡成功后仍可能写库失败。晚回只能结清原责任 |
+| 核实已发生的效果 | LD-02 由账户按原请求逐列对账。LD-23 仅在真实终止后清进行中标志 | 同值不等于同票，超时不等于失败。不能代其他请求释放预留 |
+| 保护协议字段 | LD-03 按已定义映射投影锁因。LD-08、09 仅修正本次写卡载荷和镜像映射 | 日志缺项不决定业务锁因。不能批量改存量卡、扩大写集或代替产品切换 |
+
+规则范围以 `--decision` 的可信分流为准。仅授权本卡设计、实现和验证，保留既有 T2、T3、共享文件及独立审查条件。实测差异必须显式暴露，禁止将 L2 记录填入 `approved_decision`、改写 Oracle 或宣称兼容。若变化超出规则或确需正式例外，按原批准流程处理。
+
 ### 如何记录并纠正选择
 
-在部件目录运行，下面的任务和规则可替换为本任务的实际范围。
+在部件目录运行，下面的任务和规则可替换为本任务的实际范围。对 `--task <编号> --focus contract` 中的 `report_checks`，在本任务 VERIFIED 报告逐项写标记、实际用例、观察结果与原始证据位置。例如 `[LD-01/missing]` 对应历史真缺行。每个标记后同一行写实测内容。工具核对来源和标记是否齐全，断言与回退有效性仍由独立审查验证。
 
 ```bash
 S=services/multisim/test/scripts
@@ -106,7 +118,7 @@ AI 不得自批、伪造审批、扩大许可、删除断言、改变已批准�
 | `python3 -B services/multisim/test/scripts/task_board.py --task <任务> [--prompt]` | 任务卡，“裁决与权限”一节列出适用的正式批准、暂停的分支和裁决前允许、禁止的事 | 0；任务不存在为 1 |
 | `python3 -B services/multisim/test/scripts/task_board.py --decision <编号>` | 一项裁决的状态、是否已在可信基线中生效、阻塞范围、方案、建议和相关历史提案。编号大小写不限 | 0；编号不存在为 1 |
 | `python3 -B services/multisim/test/scripts/task_board.py --check-decisions [--json]` | 裁决、批准和任务状态之间的矛盾 | 0 通过，1 违规 |
-| `python3 -B services/multisim/test/scripts/task_board.py --check-decisions --replay <台账>` | 用当前规则检查另一份台账，例如历史分支导出的 JSON；诊断的文件字段指向该台账 | 同上 |
+| `python3 -B services/multisim/test/scripts/task_board.py --check-decisions --replay <台账>` | 用当前检查器回放历史台账，旧交付不继承后来的预授权 | 同上 |
 | `python3 -B services/multisim/test/scripts/task_board.py --check-changes [--base <提交>] [--json]` | 相对可信基线的授权变化：批准、登记事项、范围、验收标准、开放缺口、规则文件、门禁和治理规则 | 0 无授权变化，1 违规，2 需要人工评审或缺可信基线 |
 | `python3 -B services/multisim/test/scripts/behavior_evidence.py admit --task <任务> [--base <提交>] --report …` | 任务交付准入，已包含该任务的待裁决事项和未生效的批准 | 0 可交付，1 违规，2 未就绪；任务不存在为 1 |
 
@@ -145,24 +157,18 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 | 缺用例、缺 Legacy 观测 | 自己补证据，属于 T1、T2 |
 | Legacy 行为本身是缺陷（越界、未定义行为、崩溃），且只有一种合理的确定结果 | 不改 Legacy 生产代码。先核对预授权，未覆盖时在 `decision_register` 登记为 `TARGET_CONTRACT` 并写明依据（如 AGENTS.md 禁止复制未定义行为）。已在预授权内时只追加风险记录。新增 `TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 条目会被 `--check-changes` 报为 AUTH-03，由架构负责人确认归类 |
 | Legacy 未定义或外部结果有多解，且契约和预授权均未覆盖 | 停下该分支，起草 `DECISION_REQUIRED` 条目：现象、证据、方案、影响、建议、裁决人、阻塞范围 |
-| 需要改返回值、通知、持久化顺序、写入原子性或生命周期契约，改变 Legacy 已定义的语义 | 停下，提交人工裁决 |
+| 可信规则未覆盖的返回值、通知、写入顺序、原子性或生命周期契约变化 | 停下，提交人工裁决 |
 | 需要扩大可改文件或放宽验收标准 | 停下，交架构负责人 |
 | 需要改门禁、Oracle 或白名单才能变绿 | 不改。先查是不是 Target 错了 |
 
 <a id="example-name-write"></a>
 
-## 7. 示例一：名称写入遇到待裁决分支（P1.1-T02）
+## 7. 示例一　名称写入与身份边界（P1.1-T02）
 
-1. **领取。** `task_board.py --task P1.1-T02` 的“裁决与权限”一节显示：LD-01 暂停“稀疏账户写后返回与通知分支”，LD-32 暂停号码写后分支，LD-33 可做身份隔离和恢复测试，仅暂停各写入入口的返回、已写卡副作用与通知选择，都由架构负责人与业务负责人裁决。连续 simId、Provider 失败、重复写、重载等分支照常开发。
-2. **查裁决。** `task_board.py --decision LD-01` 给出现象、Host 实测、三个方案和“建议（未批准）”。建议不是结论。
-3. **取证。** Legacy `MultiSimController::SetShowName` 先写 Provider 和 Current，再按 `simId - 1` 下标写 Historical。运行 `python3 -B services/multisim/test/scripts/test.py run --backend legacy --target sim_primary_slot_real_test --filter "LegacyAccountCompatibility.NameWrite*"`：
-   - 情形 A1（simId 不大于 Historical 行数）：返回成功，三处都是新值，通知 1 次；Provider 拒绝时返回写失败，不通知。两个后端一致。
-   - 情形 A2（simId 101、102，大于 Legacy Historical 行数）：返回越界错误，Provider 和 Current 已是新值，Historical 不可见，通知 0 次。
-   - 卡在位但身份未读：Legacy 用到未初始化的 simId，结果没有定义，不作为证据，另行登记为 LD-33。
-4. **发现部分成功。** 越界错误不是“什么都没写”。Target 按 CD-04 保留稀疏账户，A2 下当前返回成功并通知，即方案 A。这是外部可见的失败与通知语义，属于人工裁决范围。AI 不能自己决定 Target 返回成功还是失败，也不能因为 Target 已经实现了方案 A 就把它登记为兼容。
-5. **登记而不是选择。** 双端证据行保持 `DECISION_OPEN`。不能把 Target 的结果写进 Oracle，也不能把 T3、T4 记为完成。若先交付其他分支，在 `admission.decision_exclusions` 为 LD-01 写明未做的分支，并交架构负责人评审。此时 `admit` 仍返回 2，`waiting_for` 中 LD-01 为 `HUMAN_DECISION`；交付说明写“已交付分支、未交付分支及其等待的裁决编号”，不写“完成”。
-6. **继续允许的部分。** 情形 A1、Provider 拒绝、邻槽不变、重载一致等行，按 Legacy 实测值实现并跑 Both。
-7. **裁决之后。** 裁决人在 LD-01 写入 `resolution` 和批准记录，合入 main 后它才进入可信基线。之后按批准的方案改共享场景的期望值（Oracle 修改由架构负责人评审），跑 Both 和 Mutation，再 `admit`。
+1. 用 `--task P1.1-T02 --brief` 核实 T2 和实现范围。分别查 LD-01（名称）、LD-32（号码）与 LD-33（身份未读），三条风险记录不可互相替代。
+2. 先复现 Legacy 的 `MultiSimController::SetShowName`。连续 ID 的正常写入通知一次，Provider 拒绝时不通知。稀疏 ID 超过历史行数时，旧代码在写库及 Current 后访问历史下标，报越界且不通知。命令为 `python3 -B services/multisim/test/scripts/test.py run --backend legacy --target sim_primary_slot_real_test --filter "LegacyAccountCompatibility.NameWrite*"`。
+3. 按 LD-01 将两个场景分开。两视图均能按身份命中时，Target 成功并通知，记录与旧端的差异。历史真缺行保留部分效果、错误和零通知。验证拒写、邻槽及重试。身份未读的占位行按 LD-33 处理，不能从未初始化值推导正确结果。
+4. 旧报告的 `DECISION_OPEN` 只记录当时的证据状态。可信分流生效后，`admit` 将缺项列为 `EVIDENCE_NEEDED`。补齐真实 Target 入口、双端与变体报告、逐项反例和独立复审前不得声明通过。若确有差异，保留失败结果并走正式兼容例外审核。
 
 <a id="example-number-decode"></a>
 

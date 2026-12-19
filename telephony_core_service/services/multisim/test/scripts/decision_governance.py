@@ -302,13 +302,27 @@ def delegation(data):
     return policy if isinstance(policy, dict) else {}
 
 
+def valid_checks(rule):
+    if 'checks' not in rule:
+        return True
+    checks = rule['checks']
+    return (rule.get('mode') == 'L2' and isinstance(checks, list) and bool(checks)
+            and all(isinstance(c, str) and re.fullmatch('[a-z][a-z0-9-]*', c) for c in checks)
+            and len(set(checks)) == len(checks))
+
+
+def evidence_tags(data, key):
+    """Names the observations required in the per-task verification report, not in a generic decision."""
+    return [f'[{key}/{case}]' for case in route(data, key).get('checks', [])]
+
+
 def route(data, key):
     """Manual decisions supersede delegation. Unknown or malformed scopes fail closed."""
     policy = delegation(data)
     routes = policy.get('routes')
     rule = routes.get(key) if isinstance(routes, dict) else None
     item = data['decision_register']['items'].get(key, {})
-    if (not isinstance(rule, dict) or not policy.get('version') or item.get('resolution') is not None
+    if (not isinstance(rule, dict) or not valid_checks(rule) or not policy.get('version') or item.get('resolution') is not None
             or item.get('handling') != 'DECISION_REQUIRED' or rule.get('tasks') != item.get('tasks')
             or not rule.get('scope') or not rule.get('counterexample')):
         return {}
@@ -359,8 +373,8 @@ def risk_log(data, sources=False):
         for key, spec in routes.items():
             if (not isinstance(spec, dict) or spec.get('mode') not in ('L1', 'L2', 'SPLIT', 'L3', 'ENGINEERING')
                     or not all(valid_text(spec.get(k)) for k in ('scope', 'counterexample'))
-                    or not isinstance(spec.get('tasks'), list)):
-                issue(f'{key} 授权规则缺少层级、任务、范围或反例')
+                    or not isinstance(spec.get('tasks'), list) or not valid_checks(spec)):
+                issue(f'{key} 授权规则缺少有效层级、任务、范围、反例或验证项')
     events = data.get('ai_decisions', [])
     if not isinstance(events, list):
         issue('ai_decisions 必须是按时间追加的列表')
@@ -411,7 +425,25 @@ def risk_log(data, sources=False):
                     or not all(token in report.stdout for token in (event['id'], task, key, event['version']))
                     or git('diff', '--quiet', commit, '--', name).returncode):
                 issue(f'{key} 需可追溯的原始报告，包含记录号、任务号、规则及版本', task, key)
+            elif event['version'] == version:
+                for tag in evidence_tags(data, key):
+                    if not any(valid_text(line.partition(tag)[2]) for line in report.stdout.splitlines() if tag in line):
+                        issue(f'{task} 验证报告缺少 {tag} 的实测说明', task, key)
     return found, latest
+
+
+def reviewed_card_slice(card):
+    """Recognise the original component review, never a completed task or a review of new lock states."""
+    admission = card.get('admission') or {}
+    stages = card.get('stage_status') or {}
+    component = admission.get('component_review') or {}
+    return (card.get('status') == 'T1_T2_READY' and not card.get('depends_on')
+            and not admission.get('host_remaining') and bool(admission.get('t3_done_scope'))
+            and bool(admission.get('decision_exclusions', {}).get('LD-03'))
+            and stages.get('T3') == stages.get('T4') == 'PARTIAL_CARD_COMPONENT_ONLY'
+            and isinstance(component, dict) and set(component) == {'T3', 'T4'}
+            and component.get('T3') == 'CARD_OWNER_FIX_VERIFIED'
+            and component.get('T4') == 'CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN')
 
 
 def risk_gaps(data, task, latest):
@@ -1113,6 +1145,10 @@ def admission(task_id, data, trusted=None):
         if delegated(data, key) and same_authority(data, trusted, key):
             continue
         if set(row.get('blocked_stages', DEFAULT_STAGES)) & {'T3', 'T4'}:
+            if row['handling'] == 'NEEDS_TEST' and trusted and (
+                    trusted['decision_register']['items'].get(key, {}).get('handling') == 'NEEDS_TEST'):
+                open_items.append(f"AI_EVIDENCE {task_id} {key} 先补 T2 取证  {row['title']}")
+                continue
             note = '（已排除该分支，排除说明须经评审）' if key in excluded else ''
             open_items.append(f"{key} {row['title']}：{decision_state(row)}，阻塞 {row['blocks']}，"
                               f"等{row['decider_role']}{note}")
@@ -1202,6 +1238,8 @@ def decision_card(ident, data, trusted=None):
     if policy:
         lines += [f"分流 {policy['mode']} · " + ('可信基线已包含' if active else '未核实授权，不能按候选放行'),
                   f"适用范围：{policy['scope']}", f"反例或保留事项：{policy['counterexample']}"]
+        if evidence_tags(data, ident):
+            lines.append('报告逐项记录实测结果与用例  ' + ' '.join(evidence_tags(data, ident)))
         if autonomous:
             lines += ['保留工程评审。' if policy['mode'] == 'ENGINEERING' else '业务交付须登记风险并验证。',
                       f'以下仅供追溯，原始登记状态为 {state}，不能据此扩大授权。']
