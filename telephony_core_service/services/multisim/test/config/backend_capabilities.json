@@ -294,13 +294,12 @@
         "reason": "Original managers driven by card state events over a stateful Provider table."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "MigrationP11T01.RemovalReplacementAndReload",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Account topology, ForgetAllData, default physical labels, and Card runtime over a stateful table."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-ACCOUNT-CARD-PRESENCE",
@@ -313,13 +312,12 @@
         "reason": "Original presence and lookup queries over physical card states."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "MigrationP11T01.PresenceFollowsThePhysicalCard",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Card observation runtime and SimLegacyAccountQuery over physical card states."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-ACCOUNT-METADATA-EFFECTS",

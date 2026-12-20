@@ -3735,6 +3735,91 @@
       "binary_target": "sim_test_replacement_target_host"
     },
     {
+      "test_id": "MigrationP11T01.PresenceFollowsThePhysicalCard",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 641,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::IsValidData"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetSimAccountInfo"
+        }
+      ],
+      "business": "物理卡在位与槽位装配分离的 Legacy/Target 行为等价验证（SIM-ACCOUNT-CARD-PRESENCE）",
+      "preconditions": "两物理槽已装配且邻槽已加载账户；观测槽在无卡、无身份有卡、拔出、有账户有卡、再拔出五态间切换",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimLegacyAccountQuery::IsValidData",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimLegacyAccountQuery::IsValidData → SimCardObservationRuntime::ReadPhysicalState → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口",
+      "assertions": "与 LegacyAccountCompatibility.PresenceFollowsThePhysicalCard 共享 15 行 BehaviorTrace，证明 IsValidData 仅由 Card 物理态决定而非槽位装配，并区分 no-card 与 not-loaded",
+      "coverage_boundary": "覆盖 Card 物理观察与 Account 查询协作；真实 RIL 卡态上报链路归后续任务",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 458,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetSlotId"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetTargetSimId"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::ForgetAllData"
+        }
+      ],
+      "business": "P1.1-T01 稀疏身份 7/101 的活动槽查询、首命中、历史无绑定保留（CD-04）、原槽被占与独立 Reload 视图",
+      "preconditions": "两物理槽装配完成，先验稀疏行 7 与 101 含名称/号码；Card 与 Account 实对象协同运行于受控内存表之上",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimLegacyAccountQuery::GetSlotId",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口",
+      "assertions": "验证空态/未加载/越界槽错误分支、denied 隐私脱敏、inactive 排除 GetSlotId 但允许 GetSimId/GetTargetSimId、拔卡后 7 保留 Historical 无绑定（CD-04）、101 占原槽 0、Current/Historical 独立 Reload 及失败 Reload 不污染缓存、读路径零写表",
+      "coverage_boundary": "覆盖 Account/Card 协同查询、解绑与独立重载契约；真实 DataShare Provider 桥接与 IPC 归后续任务",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T01.RemovalReplacementAndReload",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 620,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::ForgetAllData"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetSlotId"
+        }
+      ],
+      "business": "拔卡解绑、同槽换卡、旧卡回归与视图重载的 Legacy/Target 行为等价验证（SIM-ACCOUNT-REMOVAL-REPLACEMENT）",
+      "preconditions": "两物理槽装配完成且表为空；依次通过 Card 观察、Account 发现与 ForgetAllData 执行共享生命周期脚本",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "ForgetAllData",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "ForgetAllData → SimAccountStore::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts → SimLegacyAccountQuery::GetSlotId → SimLegacyAccountQuery::GetSimAccountInfo",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口",
+      "assertions": "与 LegacyAccountCompatibility.RemovalReplacementAndReload 共享 77 行 BehaviorTrace，逐项核对槽号/身份映射、活动列表、邻槽不变性与落盘 slot/active/label",
+      "coverage_boundary": "覆盖内存持久化端口上的完整拔卡/换卡/回归/重载状态机；真实 DataShare Provider 事务归后续任务",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PhysicalCardStateProjection",
       "macro": "TEST",
       "test_source": "cases/target/card/runtime/physical_card_state_test.cpp",

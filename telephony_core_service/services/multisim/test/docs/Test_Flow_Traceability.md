@@ -7,7 +7,7 @@
 | `component_integration` | 52 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 10 |
-| `service_integration` | 147 |
+| `service_integration` | 150 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1715,6 +1715,39 @@
 - 断言　Closed and revoked return values remain distinct; old control block expires; new generation is queryable; shared external port survives
 - 边界　eSIM-off same-process one implementation rebuild for Legacy and Target
 - 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp)
+
+### `MigrationP11T01.PresenceFollowsThePhysicalCard`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L641) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　物理卡在位与槽位装配分离的 Legacy/Target 行为等价验证（SIM-ACCOUNT-CARD-PRESENCE）。两物理槽已装配且邻槽已加载账户；观测槽在无卡、无身份有卡、拔出、有账户有卡、再拔出五态间切换
+- 生产路径　SimLegacyAccountQuery::IsValidData → SimCardObservationRuntime::ReadPhysicalState → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo
+- 替身　FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　与 LegacyAccountCompatibility.PresenceFollowsThePhysicalCard 共享 15 行 BehaviorTrace，证明 IsValidData 仅由 Card 物理态决定而非槽位装配，并区分 no-card 与 not-loaded
+- 边界　覆盖 Card 物理观察与 Account 查询协作；真实 RIL 卡态上报链路归后续任务
+- 断点　[`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetSimAccountInfo`](../../account/topology_service.cpp)
+
+### `MigrationP11T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L458) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.1-T01 稀疏身份 7/101 的活动槽查询、首命中、历史无绑定保留（CD-04）、原槽被占与独立 Reload 视图。两物理槽装配完成，先验稀疏行 7 与 101 含名称/号码；Card 与 Account 实对象协同运行于受控内存表之上
+- 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData
+- 替身　FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　验证空态/未加载/越界槽错误分支、denied 隐私脱敏、inactive 排除 GetSlotId 但允许 GetSimId/GetTargetSimId、拔卡后 7 保留 Historical 无绑定（CD-04）、101 占原槽 0、Current/Historical 独立 Reload 及失败 Reload 不污染缓存、读路径零写表
+- 边界　覆盖 Account/Card 协同查询、解绑与独立重载契约；真实 DataShare Provider 桥接与 IPC 归后续任务
+- 断点　[`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetTargetSimId`](../../account/topology_service.cpp) → [`ForgetAllData`](../../account/topology_service.cpp)
+
+### `MigrationP11T01.RemovalReplacementAndReload`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L620) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　拔卡解绑、同槽换卡、旧卡回归与视图重载的 Legacy/Target 行为等价验证（SIM-ACCOUNT-REMOVAL-REPLACEMENT）。两物理槽装配完成且表为空；依次通过 Card 观察、Account 发现与 ForgetAllData 执行共享生命周期脚本
+- 生产路径　ForgetAllData → SimAccountStore::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts → SimLegacyAccountQuery::GetSlotId → SimLegacyAccountQuery::GetSimAccountInfo
+- 替身　FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　与 LegacyAccountCompatibility.RemovalReplacementAndReload 共享 77 行 BehaviorTrace，逐项核对槽号/身份映射、活动列表、邻槽不变性与落盘 slot/active/label
+- 边界　覆盖内存持久化端口上的完整拔卡/换卡/回归/重载状态机；真实 DataShare Provider 事务归后续任务
+- 断点　[`ForgetAllData`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp)
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 

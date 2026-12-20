@@ -267,6 +267,35 @@
       "guards": [
         "shared physical domain exclusive acquisition"
       ]
+    },
+    {
+      "id": "BV-TARGET-REMOVAL-SKIPS-STORE",
+      "risk": "Target ForgetAllData clears runtime state without persisting slot=-1 and label=-1 to the account store.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "    const auto written = store.WriteRemoval(patch);\n",
+      "variant": "    (void)store;\n    (void)patch;\n    const SimAccountStoreWriteResult written {0, true, true};\n",
+      "case": "MigrationP11T01.RemovalReplacementAndReload",
+      "expected_failure": "BEHAVIOR_MISMATCH row=first-removed/stored-rows ",
+      "guards": [
+        "HD-ACCOUNT-REMOVAL",
+        "HD-ACCOUNT-REPLACEMENT"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PRESENCE-FROM-CATALOG",
+      "risk": "Target IsValidData answers from catalog slot assembly instead of Card-owned physical presence.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "    return simCatalog_.Find(slot) != nullptr && simHasPhysicalCard_ && simHasPhysicalCard_(slot);\n",
+      "variant": "    return simCatalog_.Find(slot) != nullptr;\n",
+      "case": "MigrationP11T01.PresenceFollowsThePhysicalCard",
+      "expected_failure": "BEHAVIOR_MISMATCH row=assembled-without-card/has-card ",
+      "guards": [
+        "HD-CARD-PRESENCE"
+      ]
     }
   ]
 }
