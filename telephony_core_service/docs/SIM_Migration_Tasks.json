@@ -5309,7 +5309,7 @@
       "label": "RadioProtocol/Modem 观察、三阶段切换",
       "legacy_entry_inventory": "RadioProtocolController::Get/SetRadioProtocol/Process*Communication",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "协议切换已在进行时直接返回 false，不新增下发 RIL 命令且不破坏原进行中会话（RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive 已实证）。依次执行 CHECK、UPDATE、NOTIFY、COMPLETE 四段，回包按 sessionId 匹配；但 ProcessResponseInfoOfEvent 对 RadioResponseInfo::error != NONE 直接置失败且未核对 sessionId。任一段出错即标记失败，并以旧协议发 COMPLETE。目标技术和 modemId 按槽数对称互换，槽 2 跳过。ProcessSetRadioProtocolTimeout 先调用 CleanUpCommunication 清空协议向量再调 ExecuteCompleteCommunication，导致 SendRadioProtocolEvent 因空向量早退而未实际向 RIL 发 COMPLETE，总等待超时返回 false 并递增 sessionId。激活命令默认按失败处理，所有槽共用一个应答量。",
+      "confirmed_behavior": "协议切换已在进行时直接返回 false，不新增下发 RIL 命令且不破坏原进行中会话（RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive 已实证）。依次执行 CHECK、UPDATE、NOTIFY、COMPLETE 四段，回包按 sessionId 匹配；但 ProcessResponseInfoOfEvent 对 RadioResponseInfo::error != NONE 直接置失败且未核对 sessionId。任一段出错即标记失败，并以旧协议发 COMPLETE。目标技术和 modemId 按槽数对称互换，槽 2 跳过。ProcessSetRadioProtocolTimeout 对非当前 sessionId 直接忽略；对当前 sessionId 先调用 CleanUpCommunication 清空协议向量再调 ExecuteCompleteCommunication，导致 SendRadioProtocolEvent 因空向量早退而未实际向 RIL 发 COMPLETE，总等待超时返回 false 并递增 sessionId，随后到达的旧 session CHECK/NOTIFY 迟到及重复回包均被过滤（RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies 已实证）。激活命令默认按失败处理，所有槽共用一个应答量。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/radio_protocol_controller.cpp",
@@ -5424,6 +5424,39 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 1163
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP22T02.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_2_t02_test.cpp",
+              "line": 517
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_2_t02_test.cpp",
+              "line": 692
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -5456,16 +5489,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "lifecycle",
-          "item": "未登记租约的设备回包如何收口（D2D-07）没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.2-T02"
-          ],
-          "follow_up": "P2.2-T02"
-        },
         {
           "kind": "test",
           "aspect": "retry_timeout",
@@ -5509,7 +5532,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
+          "evidence_commit": "e81318269dbd69cb8d76965d0ac8fd4ec059c772",
           "mutations": [
             "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
             "BV-RESOURCE-BARRIER-MUTEX-TARGET"
@@ -5517,6 +5540,30 @@
           "historical_defects": [],
           "coverage_boundary": "覆盖受控双槽共享物理域三阶段互斥、零额外发令与释放后重入；多键原子组、四端点双栈稀疏路由、无证据拒绝伪造独占与隔离 Drain 由 p2_2_t01_test.cpp 专项验证；真实 RIL/HDI 共享物理域、路由与硬件结束信号归 P7.3。",
           "human_review": "确认真实产品 RIL/HDI 的物理共享域划分与端口路由在 P7.3 联验前继续由宿主保守声明，不凭槽号推断独占。"
+        },
+        {
+          "behavior_id": "SIM-029.RADIO-PROTOCOL-TIMEOUT-ISOLATION",
+          "task_id": "P2.2-T02",
+          "scenario_id": "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ProcessSetRadioProtocolTimeout",
+          "target_entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult",
+          "observable_effects": [
+            "非当前 sessionId 的超时事件与 CHECK 回包被忽略，不破坏在途协议会话且不额外下发命令",
+            "CHECK 阶段真实超时按失败收口且无多余 COMPLETE 下发、Modem 映射不变，超时后旧 session 迟到与重复回包被隔离",
+            "完成隔离恢复后第二轮以递增 sessionId 抵御旧轮迟到回包并完成全部 6 次协议交互（累计 8 次）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "e81318269dbd69cb8d76965d0ac8fd4ec059c772",
+          "mutations": [
+            "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
+            "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "覆盖双槽三阶段协议超时无多余发令、错 session 与超时后迟到/重复回包隔离及恢复后重入；未登记租约回包收口（D2D-07）、未发令取消 vs 半发令隔离、计数容量未结束拒绝复用、全生命周期重复/冲突回包与 Stop 区分 Device/Owner Drain 由 p2_2_t02_test.cpp 专项及 TSan 验证；真实 RIL/HDI 共享域、硬件结束凭据及 FFRT/Binder 关闭先后归 P7.3。",
+          "human_review": "确认 Target 在真实硬件结束并核验当前状态前拒绝提前复用物理域与计数容量；确认 T3 仅修复 AcceptRecoveredResult 多成员 CHECK 自动恢复时重复交付前序迟到证据的边界缺陷，不改变资源键与排空语义。"
         }
       ]
     },
@@ -15981,14 +16028,21 @@
         "TargetPrimaryB.ResourceSubmitDuplicatesDeduplicateAndConflictsQuarantine",
         "TargetPrimaryB.ResourceBarrierBTimeoutQuarantinesUntilRealRecovery",
         "TargetPrimaryB.ResourceBarrierStopSeparatesOwnerAndDeviceDrain",
-        "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply"
+        "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
+        "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+        "MigrationP22T02.PreservesCharacterizedBehavior",
+        "MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly",
+        "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
+        "MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle",
+        "MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain"
       ],
       "existing_both": [
-        "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0"
+        "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+        "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION"
       ],
       "suggested_target_case": "MigrationP22T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t02_test.cpp",
-      "test_status": "HOST_LEGACY_1_PASS; HOST_TARGET_4_PASS; PRIMARY_TIMEOUT_BOTH_ORACLE_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_2_PASS; HOST_TARGET_11_PASS; TIMEOUT_ISOLATION_BOTH_PASS; PRIMARY_TIMEOUT_BOTH_ORACLE_PASS; MUTATION_2_DETECTED; TSAN_11_PASS; PRODUCT_BLOCKED",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -16164,10 +16218,30 @@
         ]
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_COMPLETED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED"
       },
-      "claim_notes": "可与 P2.2-T01 并行取证，最终设备复用引用 T01 已核实物理域及 P6.5-T01 等待与设备结束凭据。继续核 D2D-07 未登记租约的错误收口。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)"
+      "claim_notes": "已完成 T1 源码审计、T2 D2D-07/超时隔离/重复回包/Stop-Drain 专项与双端 BehaviorTrace 场景及变异验证，并定点修复 AcceptRecoveredResult 多成员 CHECK 自动恢复重复交付缺陷（提交 e81318269dbd）。整卡保持 T1_T2_READY 待独立审查人完成 T4 审查；真实 RIL/HDI 硬件结束凭据及 FFRT/Binder 归 P7.3。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-029.RADIO-PROTOCOL-TIMEOUT-ISOLATION"
+        ],
+        "counterexamples": [
+          "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY：RadioProtocolController 在核验协议回包时忽略 sessionId 校验，错误放行错会话/过期回包。",
+          "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET：SimResourceRadioRuntime 在隔离恢复路径跳过当前状态核验与资源可复用校验，过早接纳未证实迟到回包。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY:BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.2-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.3-T01": {
       "title": "PIN2/PUK2 与改 PIN/锁状态",
@@ -32011,7 +32085,6 @@
         "P1.4-T02",
         "P2.1-T01",
         "P2.1-T02",
-        "P2.2-T02",
         "P2.3-T01",
         "P2.3-T02",
         "P2.5-T01",
