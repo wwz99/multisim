@@ -7,6 +7,7 @@
 #include "../shared/show_number_scenario.h"
 #include "../shared/account_reload_scenario.h"
 #include "../shared/imsi_records_scenario.h"
+#include "../shared/radio_protocol_mutex_compatibility_scenario.h"
 #include "sim_file.h"
 #include "sim_utils.h"
 #include "sim_manager.h"
@@ -923,5 +924,228 @@ TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)
         {"cachedNumber", OHOS::Str16ToStr8(observed.simNumber_)}, {"readResult", std::to_string(observed.simReadResult_)},
         {"failed", observed.simWriteResult_ == TELEPHONY_ERR_FAIL ? "true" : "false"}, {"commands", std::to_string(observed.simCommands_)}
     }));
+}
+
+/**
+ * @brief Captures one Legacy RIL SetRadioProtocol request for staged deterministic replay.
+ */
+struct RadioProtocolCapturedTestRecord {
+    /** RIL callback destination captured at submission time. */
+    Sim028Host::PrimaryEnvironment::Pending simTransport_;
+    /** Radio protocol payload emitted by RadioProtocolController. */
+    RadioProtocol simProtocol_;
+};
+
+/**
+ * @brief Waits for one dual-slot protocol stage and replies on its original RIL transport.
+ *
+ * For UPDATE requests this helper replies on the original event and also posts the matching
+ * RADIO_SIM_RADIO_PROTOCOL_NOTIFY completion observed by RadioProtocolController.
+ *
+ * @param[in,out] environment Active Legacy dual-slot Host environment owning the mutex and RIL notify table.
+ * @param[in] capturedRequests Shared log of captured SetRadioProtocol requests protected by environment.simMutex_.
+ * @param[in] startIndex First request index of the two-slot stage within capturedRequests.
+ * @param[in] expectedSession Session identifier expected for both slots in this stage.
+ * @param[in] expectedPhase Protocol phase expected for both slots in this stage.
+ * @param[in] swappedAfterCheck True when modemId is expected to be swapped relative to the round's starting map.
+ * @param[in] initialModemForSlotZero Starting modemId of slot 0 before this round began.
+ */
+void ReplyDualSlotProtocolStage(Sim028Host::PrimaryEnvironment &environment,
+    const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests, size_t startIndex, int32_t expectedSession,
+    RadioProtocolPhase expectedPhase, bool swappedAfterCheck, int32_t initialModemForSlotZero)
+{
+    std::vector<RadioProtocolCapturedTestRecord> stagePair;
+    {
+        std::unique_lock<std::mutex> lock(environment.simMutex_);
+        ASSERT_TRUE(environment.simChanged_.wait_for(lock, 3s,
+            [&] { return capturedRequests.size() >= startIndex + 2; }));
+        stagePair.assign(capturedRequests.begin() + static_cast<std::ptrdiff_t>(startIndex),
+            capturedRequests.begin() + static_cast<std::ptrdiff_t>(startIndex + 2));
+    }
+    for (const auto &entry : stagePair) {
+        const int32_t slot = entry.simTransport_.simSlot_;
+        const int32_t startModem = slot == 0 ? initialModemForSlotZero : 1 - initialModemForSlotZero;
+        const int32_t expectedModem = swappedAfterCheck ? 1 - startModem : startModem;
+        EXPECT_EQ(entry.simProtocol_.sessionId, expectedSession);
+        EXPECT_EQ(entry.simProtocol_.phase, expectedPhase);
+        EXPECT_EQ(entry.simProtocol_.modemId, expectedModem);
+        auto reply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+        Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, reply);
+        if (expectedPhase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE) {
+            auto notify = std::make_shared<RadioProtocol>(*reply);
+            notify->phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
+            notify->status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
+            std::weak_ptr<OHOS::AppExecFwk::EventHandler> notifyOwner;
+            {
+                std::lock_guard<std::mutex> lock(environment.simMutex_);
+                notifyOwner = environment.simNotifications_.at({slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+            }
+            Sim028Host::PrimaryEnvironment::Reply({slot, notifyOwner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, notify);
+        }
+    }
+}
+
+/**
+ * @brief Characterizes Legacy dual-slot mutual exclusion in RadioProtocolController::SetRadioProtocol.
+ *
+ * Drives the shared BehaviorTrace scenario through real SimManager/MultiSimController/
+ * RadioProtocolController objects: verifies that while one dual-slot three-phase protocol switch
+ * is in flight (held at CHECK and at COMPLETE), concurrent switches for either slot are rejected
+ * immediately with zero extra RIL SetRadioProtocol commands and without corrupting the active
+ * session. Once the first round completes and releases exclusivity, a subsequent switch advances
+ * sessionId and succeeds cleanly.
+ */
+TEST_F(RealSimPrimary, ConcurrentDualSlotRadioProtocolIsMutuallyExclusive)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+
+    std::vector<RadioProtocolCapturedTestRecord> capturedRequests;
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(2))
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            EXPECT_EQ(protocol.slotId, slot);
+            EXPECT_TRUE(std::dynamic_pointer_cast<RadioProtocolController>(event->GetOwner()));
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            capturedRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy PrimaryEnvironment objects to the shared dual-slot mutex scenario.
+     */
+    class LegacyDualSlotProtocolMutexTestDriver final : public SimGuard::RadioProtocolMutexScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the active Legacy Host environment and captured RIL request log.
+         * @param[in,out] environment Active Legacy dual-slot environment outliving this driver.
+         * @param[in] capturedRequests Shared captured RIL requests protected by environment.simMutex_.
+         */
+        LegacyDualSlotProtocolMutexTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests)
+            : simEnvironment_(environment), simCapturedRequests_(capturedRequests)
+        {}
+
+        /** @brief Starts Round 1 toward slot 1 and waits for both CHECK commands. */
+        SimGuard::RadioProtocolStageObservation StartFirstRoundCheck() override
+        {
+            simFirstRound_ = std::async(std::launch::async,
+                [this] { return simEnvironment_.simManager_->SetPrimarySlotId(1, false); });
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [this] { return simCapturedRequests_.size() >= 2u; })) {
+                simFirstSession_ = simCapturedRequests_.front().simProtocol_.sessionId;
+            }
+            return {simCapturedRequests_.size(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Attempts a concurrent competing switch for slot 1 while CHECK is held. */
+        SimGuard::RadioProtocolContentionObservation AttemptCompetingDuringCheck() override
+        {
+            const int32_t result = simEnvironment_.simManager_->SetPrimarySlotId(1, false);
+            return {result == TELEPHONY_ERR_LOCAL_PTR_NULL, CapturedCount(),
+                simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Replies to CHECK and UPDATE(+NOTIFY) so both COMPLETE commands arrive. */
+        SimGuard::RadioProtocolStageObservation AdvanceFirstRoundToComplete() override
+        {
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 0u, simFirstSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK, false, 0);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 2u, simFirstSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, true, 0);
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            (void)simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [this] { return simCapturedRequests_.size() >= 6u; });
+            return {simCapturedRequests_.size(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Attempts a concurrent competing switch for opposite slot 0 while COMPLETE is held. */
+        SimGuard::RadioProtocolContentionObservation AttemptCompetingDuringComplete() override
+        {
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(1), 0);
+            const int32_t result = simEnvironment_.simManager_->SetPrimarySlotId(0, false);
+            if (result == TELEPHONY_ERR_LOCAL_PTR_NULL) {
+                std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                EXPECT_EQ(simEnvironment_.simParametersDb_["persist.telephony.MainSlotId"], "1");
+            }
+            return {result == TELEPHONY_ERR_LOCAL_PTR_NULL, CapturedCount(),
+                simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Replies to COMPLETE and verifies Round 1 finishes and updates observed modems. */
+        SimGuard::RadioProtocolFinishObservation FinishFirstRound() override
+        {
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 4u, simFirstSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE, true, 0);
+            const bool ready = simFirstRound_.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && simFirstRound_.get() == TELEPHONY_ERR_SUCCESS;
+            int32_t primarySlot = -1;
+            EXPECT_EQ(simEnvironment_.simManager_->GetPrimarySlotId(primarySlot), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(primarySlot, 1);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(0), 1);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(1), 0);
+            return {succeeded, CapturedCount()};
+        }
+
+        /** @brief Runs Round 2 back to slot 0 after Round 1 released exclusivity. */
+        SimGuard::RadioProtocolReentryObservation RunSecondRoundAfterRelease() override
+        {
+            auto secondRound = std::async(std::launch::async,
+                [this] { return simEnvironment_.simManager_->SetPrimarySlotId(0, false); });
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [this] { return simCapturedRequests_.size() >= 8u; })) {
+                    simSecondSession_ = simCapturedRequests_[6u].simProtocol_.sessionId;
+                }
+            }
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 6u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK, false, 1);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 8u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, true, 1);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 10u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE, true, 1);
+            const bool ready = secondRound.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && secondRound.get() == TELEPHONY_ERR_SUCCESS;
+            int32_t primarySlot = -1;
+            EXPECT_EQ(simEnvironment_.simManager_->GetPrimarySlotId(primarySlot), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(primarySlot, 0);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+            return {succeeded, simSecondSession_ == simFirstSession_ + 1, CapturedCount()};
+        }
+
+        /** @brief Returns the thread-safe total count of captured RIL protocol requests. */
+        size_t CapturedCount() const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            return simCapturedRequests_.size();
+        }
+
+        /** @return Protocol session assigned to Round 1. */
+        int32_t FirstSession() const { return simFirstSession_; }
+        /** @return Protocol session assigned to Round 2. */
+        int32_t SecondSession() const { return simSecondSession_; }
+
+    private:
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        const std::vector<RadioProtocolCapturedTestRecord> &simCapturedRequests_;
+        std::future<int32_t> simFirstRound_;
+        int32_t simFirstSession_ {-1};
+        int32_t simSecondSession_ {-1};
+    };
+
+    LegacyDualSlotProtocolMutexTestDriver driver(rig, capturedRequests);
+    SimGuard::ExerciseDualSlotRadioProtocolMutexCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+
+    RecordProperty("legacy_dual_slot_protocol_mutex", "PASS");
+    RecordProperty("first_round_session", std::to_string(driver.FirstSession()));
+    RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
+    RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
 }
 }
