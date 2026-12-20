@@ -15,9 +15,11 @@
 
 /** @file Implements Account discovery, binding publication, reload, and Primary fact exposure. */
 
+#include "account/legacy_entry.h"
 #include "account/topology_service.h"
 #include <algorithm>
 #include <set>
+#include <utility>
 
 namespace OHOS::Telephony::MultiSim {
 SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch)
@@ -824,5 +826,165 @@ std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const Sim
     RevokeReloadRoles();
     simBindingIndex_.PublishBinding(*binding, observation.simSession_);
     return binding;
+}
+
+namespace {
+SimLegacyAccountInfo MakeLegacyAccountInfo(const SimAccountView &account, SimSlotId slot, bool denied)
+{
+    SimLegacyAccountInfo info;
+    info.simSimId_ = account.simSubscription_.simLegacySimId_;
+    info.simSlotIndex_ = slot.simLegacySlotId_;
+    info.simActive_ = account.simActiveProjection_;
+    info.simDisplayName_ = account.simDisplayName_;
+    info.simDisplayNumber_ = denied ? std::u16string {} : account.simDisplayNumber_;
+    info.simLegacyLabel_ = account.simLegacyLabel_;
+    return info;
+}
+} // namespace
+
+SimLegacyAccountQuery::SimLegacyAccountQuery(const SimTopologyService &topology, const SimSlotCatalog &catalog,
+    SimPhysicalCardPresenceQuery hasPhysicalCard)
+    : simTopology_(topology), simCatalog_(catalog), simHasPhysicalCard_(std::move(hasPhysicalCard))
+{}
+
+bool SimLegacyAccountQuery::IsValidData(SimSlotId slot) const
+{
+    return simCatalog_.Find(slot) != nullptr && simHasPhysicalCard_ && simHasPhysicalCard_(slot);
+}
+
+int32_t SimLegacyAccountQuery::GetSlotId(int32_t simId) const
+{
+    for (const auto &descriptor : simCatalog_.Slots()) {
+        const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
+        if (!binding || binding->simSubscription_.simLegacySimId_ != simId) {
+            continue;
+        }
+        const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+        if (account && account->simActiveProjection_) {
+            return descriptor.simSlot_.simLegacySlotId_;
+        }
+    }
+    return -1;
+}
+
+int32_t SimLegacyAccountQuery::GetSimId(SimSlotId slot, bool denied) const
+{
+    const auto result = GetSimAccountInfo(slot, denied);
+    if (result.simLookup_ != SimLegacyAccountLookup::SUCCESS || !result.simAccount_) {
+        return -1;
+    }
+    return result.simAccount_->simSimId_;
+}
+
+SimLegacyTargetSimIdResult SimLegacyAccountQuery::GetTargetSimId(SimSlotId slot) const
+{
+    SimLegacyTargetSimIdResult result {false, 0};
+    if (simCatalog_.Find(slot) == nullptr) {
+        return result;
+    }
+    const auto binding = simTopology_.FindBinding(slot);
+    if (!binding) {
+        return result;
+    }
+    const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+    if (!account) {
+        return result;
+    }
+    result.simValid_ = true;
+    result.simSimId_ = account->simSubscription_.simLegacySimId_;
+    return result;
+}
+
+SimLegacyAccountLookupResult SimLegacyAccountQuery::GetSimAccountInfo(SimSlotId slot, bool denied) const
+{
+    if (simCatalog_.Find(slot) == nullptr) {
+        return {SimLegacyAccountLookup::SLOT_INVALID, std::nullopt};
+    }
+    if (!simHasPhysicalCard_ || !simHasPhysicalCard_(slot)) {
+        return {SimLegacyAccountLookup::NO_CARD, std::nullopt};
+    }
+    const auto binding = simTopology_.FindBinding(slot);
+    if (!binding) {
+        return {SimLegacyAccountLookup::NOT_LOADED, std::nullopt};
+    }
+    const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+    if (!account) {
+        return {SimLegacyAccountLookup::NOT_LOADED, std::nullopt};
+    }
+    return {SimLegacyAccountLookup::SUCCESS, MakeLegacyAccountInfo(*account, slot, denied)};
+}
+
+std::vector<SimLegacyAccountInfo> SimLegacyAccountQuery::GetActiveSimAccountInfoList(bool denied) const
+{
+    std::vector<SimLegacyAccountInfo> activeAccounts;
+    for (const auto &descriptor : simCatalog_.Slots()) {
+        if (!IsValidData(descriptor.simSlot_)) {
+            continue;
+        }
+        const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
+        if (!binding) {
+            continue;
+        }
+        const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+        if (account && account->simActiveProjection_) {
+            activeAccounts.push_back(MakeLegacyAccountInfo(*account, descriptor.simSlot_, denied));
+        }
+    }
+    return activeAccounts;
+}
+
+std::optional<SimLegacyAccountInfo> SimLegacyAccountQuery::ReadHistoricalAccount(SimSubscriptionId subscription,
+    bool denied) const
+{
+    const auto account = simTopology_.ReadAccount(subscription, SimAccountReadView::Historical);
+    if (!account) {
+        return std::nullopt;
+    }
+    SimSlotId boundSlot {-1};
+    for (const auto &descriptor : simCatalog_.Slots()) {
+        const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
+        if (binding && binding->simSubscription_ == subscription) {
+            boundSlot = descriptor.simSlot_;
+            break;
+        }
+    }
+    return MakeLegacyAccountInfo(*account, boundSlot, denied);
+}
+
+std::optional<int32_t> DefaultLegacyPhysicalSlotLabel(const SimSlotCatalog &catalog, SimSlotId slot)
+{
+    int32_t ordinal = 0;
+    for (const auto &descriptor : catalog.Slots()) {
+        const bool physical = descriptor.simKind_ == SimEndpointKind::Physical ||
+            descriptor.simKind_ == SimEndpointKind::RestrictedPhysical;
+        if (!physical) {
+            continue;
+        }
+        ++ordinal;
+        if (descriptor.simSlot_ == slot) {
+            return ordinal;
+        }
+    }
+    return std::nullopt;
+}
+
+bool ForgetAllData(SimTopologyService &topology, SimAccountStore &store, SimSlotId slot,
+    const SimLegacyAccountRemovalOptions &options)
+{
+    const auto binding = topology.FindBinding(slot);
+    if (!binding) {
+        return true;
+    }
+    const SimAccountRemovalPatch patch {binding->simSubscription_,
+        options.simUpdateLabel_ ? std::optional<int32_t>(-1) : std::nullopt,
+        options.simUpdateActive_ ? std::optional<bool>(true) : std::nullopt};
+    const auto written = store.WriteRemoval(patch);
+    if (!written.simCallFinished_ || !written.simWriteConfirmed_ || written.simLegacyResult_ == -1) {
+        return false;
+    }
+    topology.AcceptCardRemoval(*binding);
+    const auto current = topology.ReloadAccounts(SimAccountReadView::Current);
+    const auto historical = topology.ReloadAccounts(SimAccountReadView::Historical);
+    return current.simLegacyReturn_ && historical.simLegacyReturn_;
 }
 } // namespace OHOS::Telephony::MultiSim

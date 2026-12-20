@@ -1356,4 +1356,428 @@ TEST_F(RealSimPrimary, TimeoutIsolatesLateAndStaleProtocolReplies)
     RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
     RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
 }
+
+TEST_F(RealSimPrimary, MigrationP11T01IdentitySlotQueries)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    // 1. Null manager boundary through CoreServiceSim (with host identity environment active).
+    {
+        Sim028Host::PrimaryEnvironment nullRig(true, nullptr, true);
+        EXPECT_CALL(nullRig.simIdentity_, TokenType(101))
+            .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::TOKEN_NATIVE));
+        EXPECT_CALL(nullRig.simIdentity_, Verify(101, OHOS::Telephony::Permission::GET_TELEPHONY_STATE))
+            .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::PERMISSION_GRANTED));
+        CoreServiceSim emptyCore;
+        IccAccountInfo nullInfo;
+        EXPECT_EQ(emptyCore.GetSlotId(7), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(emptyCore.GetSimId(0), TELEPHONY_ERROR);
+        EXPECT_EQ(emptyCore.GetSimAccountInfo(0, nullInfo), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    }
+
+    // 2. Real SimManager: absent slot, invalid slot, loaded sparse slot 101, and denied privacy stripping.
+    {
+        Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+        rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+        rig.simRow_.simCells_[SimData::SHOW_NAME] = std::string("Sparse101");
+        rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
+        ASSERT_TRUE(rig.StartLockedCard());
+
+        unsigned readWindowQueries = 0;
+        unsigned readWindowUpdates = 0;
+        unsigned readWindowNotifications = 0;
+        EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).Times(0);
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+        Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
+            if (name == "ACCOUNT_NOTIFY") {
+                ++readWindowNotifications;
+            }
+        });
+
+        auto &manager = *rig.simManager_;
+        IccAccountInfo info;
+        EXPECT_EQ(manager.GetSimAccountInfo(0, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(manager.GetSimId(0), TELEPHONY_ERROR);
+        EXPECT_EQ(manager.GetSimAccountInfo(-1, false, info), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(manager.GetSimId(-1), TELEPHONY_ERROR);
+        EXPECT_EQ(manager.GetSimId(99), TELEPHONY_ERROR);
+        EXPECT_EQ(manager.GetSlotId(101), 1);
+        EXPECT_EQ(manager.GetSlotId(42), INVALID_VALUE);
+        EXPECT_EQ(manager.GetSimId(1), 101);
+
+        IccAccountInfo allowed;
+        ASSERT_EQ(manager.GetSimAccountInfo(1, false, allowed), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(allowed.simId, 101);
+        EXPECT_EQ(allowed.slotIndex, 1);
+        EXPECT_TRUE(allowed.isActive);
+        EXPECT_EQ(allowed.showName, u"Sparse101");
+        EXPECT_EQ(allowed.showNumber, u"13800000101");
+        EXPECT_FALSE(allowed.iccId.empty());
+
+        IccAccountInfo denied;
+        ASSERT_EQ(manager.GetSimAccountInfo(1, true, denied), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(denied.simId, 101);
+        EXPECT_EQ(denied.slotIndex, 1);
+        EXPECT_TRUE(denied.isActive);
+        EXPECT_EQ(denied.showName, u"Sparse101");
+        EXPECT_TRUE(denied.showNumber.empty());
+        EXPECT_TRUE(denied.iccId.empty());
+
+        Sim028Host::ObserveCallingThreadDiagnostics({});
+        EXPECT_EQ(readWindowQueries, 0u);
+        EXPECT_EQ(readWindowUpdates, 0u);
+        EXPECT_EQ(readWindowNotifications, 0u);
+        EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    }
+
+    // 3. Real MultiSimController + SimStateManager: empty cache, card-present-not-loaded, and loaded inactive 101.
+    {
+        Sim028Host::PrimaryEnvironment rig(true, nullptr, true);
+        rig.simAutoStatus_ = true;
+        auto stateZero = std::make_shared<SimStateManager>(rig.simRil_);
+        auto stateOne = std::make_shared<SimStateManager>(rig.simRil_);
+        stateZero->Init(0);
+        stateOne->Init(1);
+        stateZero->RefreshSimState(0);
+        stateOne->RefreshSimState(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        ASSERT_TRUE(stateZero->HasSimCard());
+        ASSERT_TRUE(stateOne->HasSimCard());
+
+        ProviderRow rowSeven;
+        rowSeven.simCells_[SimData::SIM_ID] = int64_t(7);
+        rowSeven.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+        rowSeven.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+        rowSeven.simCells_[SimData::ICC_ID] = std::string("8900000000000000007");
+        rowSeven.simCells_[SimData::SHOW_NAME] = std::string("CardSeven");
+        rowSeven.simCells_[SimData::PHONE_NUMBER] = std::string("13800000007");
+
+        ProviderRow rowOneOhOne;
+        rowOneOhOne.simCells_[SimData::SIM_ID] = int64_t(101);
+        rowOneOhOne.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+        rowOneOhOne.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+        rowOneOhOne.simCells_[SimData::ICC_ID] = std::string("8900000000000000101");
+        rowOneOhOne.simCells_[SimData::SHOW_NAME] = std::string("Card101");
+        rowOneOhOne.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
+
+        bool includeSlotZero = false;
+        unsigned providerQueries = 0;
+        EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+        EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+        EXPECT_CALL(*rig.simProvider_,
+            Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+            .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *) {
+                ++providerQueries;
+                return includeSlotZero ? rowSeven.Query(predicate, &rowOneOhOne) : rowOneOhOne.Query(predicate);
+            });
+
+        auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+            std::vector<std::shared_ptr<SimStateManager>> {stateZero, stateOne},
+            std::vector<std::shared_ptr<SimFileManager>> {});
+        controller->Init();
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+        // Empty cache: valid physical slot returns SLOTID_INVALID; invalid slots fail IsValidData -> NO_SIM_CARD.
+        IccAccountInfo info;
+        EXPECT_EQ(controller->GetSlotId(7), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimAccountInfo(-1, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(controller->GetSimAccountInfo(2, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(controller->GetSimAccountInfo(0, false, info), TELEPHONY_ERR_SLOTID_INVALID);
+        EXPECT_EQ(controller->GetSimId(0), INVALID_VALUE);
+        EXPECT_EQ(providerQueries, 0u);
+
+        // Load only slot 1 (inactive 101); slot 0 has a physical card but empty ICCID -> LOAD_FAILED.
+        ASSERT_TRUE(controller->GetListFromDataBase(false));
+        const unsigned afterFirstLoad = providerQueries;
+        EXPECT_EQ(controller->GetSimAccountInfo(0, false, info), CORE_ERR_SIM_CARD_LOAD_FAILED);
+        EXPECT_EQ(controller->GetSimId(0), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSlotId(101), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimId(1), 101);
+
+        IccAccountInfo inactiveAllowed;
+        ASSERT_EQ(controller->GetSimAccountInfo(1, false, inactiveAllowed), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(inactiveAllowed.simId, 101);
+        EXPECT_FALSE(inactiveAllowed.isActive);
+        EXPECT_EQ(inactiveAllowed.iccId, u"8900000000000000101");
+        EXPECT_EQ(inactiveAllowed.showNumber, u"13800000101");
+
+        IccAccountInfo inactiveDenied;
+        ASSERT_EQ(controller->GetSimAccountInfo(1, true, inactiveDenied), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(inactiveDenied.simId, 101);
+        EXPECT_TRUE(inactiveDenied.iccId.empty());
+        EXPECT_TRUE(inactiveDenied.showNumber.empty());
+        EXPECT_EQ(providerQueries, afterFirstLoad);
+
+        // Load both 7@0 active and 101@1 inactive, then swap slots and active flags.
+        includeSlotZero = true;
+        ASSERT_TRUE(controller->GetListFromDataBase(false));
+        const unsigned afterDualLoad = providerQueries;
+        EXPECT_EQ(controller->GetSlotId(7), 0);
+        EXPECT_EQ(controller->GetSlotId(101), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSlotId(42), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimId(0), 7);
+        EXPECT_EQ(controller->GetSimId(1), 101);
+        EXPECT_EQ(providerQueries, afterDualLoad);
+
+        rowSeven.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+        rowSeven.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+        rowOneOhOne.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+        rowOneOhOne.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+        ASSERT_TRUE(controller->GetListFromDataBase(false));
+        const unsigned afterSwapLoad = providerQueries;
+        EXPECT_EQ(controller->GetSlotId(101), 0);
+        EXPECT_EQ(controller->GetSlotId(7), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimId(0), 101);
+        EXPECT_EQ(controller->GetSimId(1), 7);
+        EXPECT_EQ(providerQueries, afterSwapLoad);
+
+        EXPECT_TRUE(controller->Shutdown());
+        EXPECT_TRUE(stateZero->Shutdown());
+        EXPECT_TRUE(stateOne->Shutdown());
+        EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    }
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01InternalTargetResolution)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    Sim028Host::PrimaryEnvironment rig;
+    ProviderRow rowSeven;
+    rowSeven.simCells_[SimData::SIM_ID] = int64_t(7);
+    rowSeven.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    rowSeven.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    rowSeven.simCells_[SimData::ICC_ID] = std::string("8900000000000000007");
+    rowSeven.simCells_[SimData::SHOW_NAME] = std::string("OriginalSeven");
+
+    ProviderRow rowOneOhOne;
+    rowOneOhOne.simCells_[SimData::SIM_ID] = int64_t(101);
+    rowOneOhOne.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rowOneOhOne.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    rowOneOhOne.simCells_[SimData::ICC_ID] = std::string("8900000000000000101");
+    rowOneOhOne.simCells_[SimData::SHOW_NAME] = std::string("Original101");
+
+    std::vector<std::string> updatePredicates;
+    unsigned notifications = 0;
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *) {
+            return rowSeven.Query(predicate, &rowOneOhOne);
+        });
+    EXPECT_CALL(*rig.simProvider_,
+        Update(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, const auto &values) {
+            EXPECT_EQ(predicate.Requests().size(), 1u);
+            EXPECT_EQ(predicate.Requests().at(0).kind, "EqualTo");
+            EXPECT_EQ(predicate.Requests().at(0).field, SimData::SIM_ID);
+            EXPECT_EQ(values.valuesMap.size(), 1u);
+            EXPECT_EQ(values.valuesMap.count(SimData::SHOW_NAME), 1u);
+            updatePredicates.push_back(ProviderRow::Text(predicate.Requests().at(0).value.value));
+            return INVALID_VALUE;
+        });
+
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
+        if (name == "ACCOUNT_NOTIFY") {
+            ++notifications;
+        }
+    });
+
+    // Out-of-range slot and empty cache fail GetTargetSimId (out=0 -> ARGUMENT_INVALID) with zero Provider updates.
+    EXPECT_EQ(controller->SetShowName(-1, u"OutOfRange", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_EQ(controller->SetShowName(0, u"EmptyCache", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_TRUE(updatePredicates.empty());
+
+    // Load 7@0 active and 101@1 inactive; force entry resolves both IDs and sends exact SIM_ID predicates.
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(controller->SetShowName(-1, u"NegativeAfterLoad", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_EQ(controller->SetShowName(SIM_SLOT_COUNT_MD + 1, u"UpperAfterLoad", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_TRUE(updatePredicates.empty());
+
+    EXPECT_EQ(controller->SetShowName(0, u"UpdatedSeven", true), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    EXPECT_EQ(controller->SetShowName(1, u"Updated101", true), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    EXPECT_EQ(updatePredicates, (std::vector<std::string> {"7", "101"}));
+
+    // Rejected write leaves cache names untouched and triggers zero notifications.
+    std::vector<IccAccountInfo> activeAccounts;
+    ASSERT_EQ(controller->GetActiveSimAccountInfoList(false, activeAccounts), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(activeAccounts.size(), 1u);
+    EXPECT_EQ(activeAccounts[0].simId, 7);
+    EXPECT_EQ(activeAccounts[0].showName, u"OriginalSeven");
+    EXPECT_EQ(notifications, 0u);
+
+    Sim028Host::ObserveCallingThreadDiagnostics({});
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01HistoricalReload)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    Sim028Host::PrimaryEnvironment rig;
+    ProviderRow firstRow;
+    firstRow.simCells_[SimData::SIM_ID] = int64_t(7);
+    firstRow.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    firstRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    firstRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000007");
+    firstRow.simCells_[SimData::SHOW_NAME] = std::string("SevenInit");
+    firstRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000007");
+
+    ProviderRow secondRow;
+    secondRow.simCells_[SimData::SIM_ID] = int64_t(101);
+    secondRow.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    secondRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    secondRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000101");
+    secondRow.simCells_[SimData::SHOW_NAME] = std::string("OneOhOneInit");
+    secondRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
+
+    enum class QueryMode { Normal, Reversed, NullFailure, EmptySuccess };
+    QueryMode mode = QueryMode::Normal;
+    unsigned providerQueries = 0;
+
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+    EXPECT_CALL(*rig.simProvider_,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *)
+                            -> std::shared_ptr<OHOS::DataShare::DataShareResultSet> {
+            ++providerQueries;
+            if (mode == QueryMode::NullFailure) {
+                return nullptr;
+            }
+            if (mode == QueryMode::EmptySuccess) {
+                return std::make_shared<OHOS::DataShare::DataShareResultSet>(
+                    std::vector<std::string> {}, std::vector<OHOS::DataShare::DataShareResultSet::Row> {});
+            }
+            return mode == QueryMode::Reversed ? secondRow.Query(predicate, &firstRow) :
+                firstRow.Query(predicate, &secondRow);
+        });
+
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ExpectNoRilCallsDuringReload(rig.simRil_);
+
+    // 1. Sparse 7@0 and 101@1: move to 7@-1 and 101@0 reversed; verify independent Current vs Historical reload.
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    EXPECT_EQ(providerQueries, 2u);
+    EXPECT_EQ(controller->GetSlotId(7), 0);
+    EXPECT_EQ(controller->GetSlotId(101), 1);
+
+    firstRow.simCells_[SimData::SLOT_INDEX] = int64_t(-1);
+    firstRow.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    secondRow.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    secondRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    mode = QueryMode::Reversed;
+
+    // Before reload, old cached slots persist without querying Provider.
+    EXPECT_EQ(controller->GetSlotId(7), 0);
+    EXPECT_EQ(controller->GetSlotId(101), 1);
+    EXPECT_EQ(providerQueries, 2u);
+
+    // Current-only reload updates active slot mapping; Historical reloads separately (preserving CD-04 Legacy drop).
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 3u);
+    EXPECT_EQ(controller->GetSlotId(7), INVALID_VALUE);
+    EXPECT_EQ(controller->GetSlotId(101), 0);
+
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 4u);
+    std::vector<IccAccountInfo> sparseAll;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(false, sparseAll), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(sparseAll.size(), 2u);
+    for (const auto &entry : sparseAll) {
+        EXPECT_TRUE(entry.iccId.empty());
+    }
+
+    // 2. Dense 1/2 control: GET_ALL keeps inactive rows and strips privacy fields on denied=true.
+    firstRow.simCells_[SimData::SIM_ID] = int64_t(1);
+    firstRow.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    firstRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    firstRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000001");
+    firstRow.simCells_[SimData::SHOW_NAME] = std::string("DenseOne");
+    firstRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000001");
+
+    secondRow.simCells_[SimData::SIM_ID] = int64_t(2);
+    secondRow.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    secondRow.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    secondRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000002");
+    secondRow.simCells_[SimData::SHOW_NAME] = std::string("DenseTwo");
+    secondRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000002");
+    mode = QueryMode::Normal;
+
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 6u);
+
+    std::vector<IccAccountInfo> allAllowed;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(false, allAllowed), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(allAllowed.size(), 2u);
+    EXPECT_EQ(allAllowed[0].simId, 1);
+    EXPECT_EQ(allAllowed[0].iccId, u"8900000000000000001");
+    EXPECT_EQ(allAllowed[0].showNumber, u"13800000001");
+    EXPECT_EQ(allAllowed[1].simId, 2);
+    EXPECT_FALSE(allAllowed[1].isActive);
+    EXPECT_EQ(allAllowed[1].iccId, u"8900000000000000002");
+    EXPECT_EQ(allAllowed[1].showNumber, u"13800000002");
+
+    std::vector<IccAccountInfo> allDenied;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(true, allDenied), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(allDenied.size(), 2u);
+    EXPECT_EQ(allDenied[0].simId, 1);
+    EXPECT_EQ(allDenied[0].showName, u"DenseOne");
+    EXPECT_TRUE(allDenied[0].iccId.empty());
+    EXPECT_TRUE(allDenied[0].showNumber.empty());
+    EXPECT_EQ(allDenied[1].simId, 2);
+    EXPECT_EQ(allDenied[1].showName, u"DenseTwo");
+    EXPECT_TRUE(allDenied[1].iccId.empty());
+    EXPECT_TRUE(allDenied[1].showNumber.empty());
+
+    std::vector<IccAccountInfo> activeAllowed;
+    ASSERT_EQ(controller->GetActiveSimAccountInfoList(false, activeAllowed), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(activeAllowed.size(), 1u);
+    EXPECT_EQ(activeAllowed[0].simId, 1);
+    EXPECT_EQ(providerQueries, 6u);
+
+    // 3. Failed reload (null ResultSet) returns false and preserves both prior caches.
+    mode = QueryMode::NullFailure;
+    EXPECT_FALSE(controller->GetListFromDataBase(false));
+    EXPECT_FALSE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 8u);
+    EXPECT_EQ(controller->GetSlotId(1), 0);
+    std::vector<IccAccountInfo> preservedAll;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(false, preservedAll), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(preservedAll.size(), 2u);
+
+    // 4. Successful empty image returns true, clears caches, and subsequent list queries return NO_SIM_CARD.
+    mode = QueryMode::EmptySuccess;
+    EXPECT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 10u);
+    EXPECT_EQ(controller->GetSlotId(1), INVALID_VALUE);
+    std::vector<IccAccountInfo> emptyActive;
+    EXPECT_EQ(controller->GetActiveSimAccountInfoList(false, emptyActive), TELEPHONY_ERR_NO_SIM_CARD);
+    std::vector<IccAccountInfo> emptyAll;
+    EXPECT_EQ(controller->GetAllSimAccountInfoList(false, emptyAll), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(providerQueries, 10u);
+
+    EXPECT_TRUE(VerifyNoRilCallsDuringReload(rig.simRil_));
+    ExpectRilReloadTeardown(rig.simRil_);
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+}
 }
