@@ -16020,7 +16020,7 @@
       ],
       "mechanism": "`device/resource/`：SimResourceBarrier、SimResourceRadioRuntime 现有机制",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
         "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
@@ -16220,9 +16220,10 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_IMPLEMENTED_AND_VERIFIED"
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN"
       },
-      "claim_notes": "已完成 T1 源码审计、T2 D2D-07/超时隔离/重复回包/Stop-Drain 专项与双端 BehaviorTrace 场景及变异验证，并定点修复 AcceptRecoveredResult 多成员 CHECK 自动恢复重复交付缺陷（提交 e81318269dbd）。整卡保持 T1_T2_READY 待独立审查人完成 T4 审查；真实 RIL/HDI 硬件结束凭据及 FFRT/Binder 归 P7.3。",
+      "claim_notes": "已完成 T1 源码审计、T2 D2D-07/超时隔离/重复回包/Stop-Drain 专项与双端 BehaviorTrace 场景及变异验证，并定点修复 AcceptRecoveredResult 多成员 CHECK 自动恢复重复交付缺陷（提交 e81318269dbd）。已通过独立 T4 审查签收（无阻塞项），stage_status.T4 推进为 DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN，status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN；合入 main_261218 前按 shared_file_ownership 由 Device 资源维护人 / 测试工程维护人 / 架构负责人确认共享文件；真实 RIL/HDI 硬件结束凭据及 FFRT/Binder 关闭先后继续保持 PRODUCT_BLOCKED，归 RIL/HDI 提供方与 P7.3。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.RADIO-PROTOCOL-TIMEOUT-ISOLATION"
