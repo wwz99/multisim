@@ -339,6 +339,8 @@ private:
         std::vector<SimRadioSwitchResult> simAccepted_ {};
         /** Late recovery results accepted after quarantine. */
         std::vector<SimRadioSwitchResult> simRecovered_ {};
+        /** Number of leading entries in simRecovered_ already queued for late Owner delivery. */
+        size_t simDeliveredRecovered_ {0};
         /** Routes of the members admitted to the current phase. */
         std::set<SimSlotId> simAdmittedMembers_ {};
         /** Routes of the members whose normal completion was accepted in the current phase. */

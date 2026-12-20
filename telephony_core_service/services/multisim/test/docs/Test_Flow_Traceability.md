@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 52 |
+| `component_integration` | 57 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 10 |
 | `service_integration` | 147 |
@@ -1825,6 +1825,61 @@
 - 断言　验证缺少有效初始恢复证据拒绝开放、矛盾路由清空 simRouting_、不匹配路由/成员集拒绝发令、子集键/错 fence/未结束/未复用/已发令取消等伪造释放全部返回 false
 - 边界　受控 Host 负控边界验证；真实 RIL/HDI 硬件终止凭据来源归 P7.3
 - 断点　[`SimResourceBarrier::AcceptInitialRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::Complete`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L1033) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 全生命周期重复回包与冲突回包（早回、完成后、UPDATE NOTIFY/Error ACK、恢复后与计数容量旧 fence）。构造提交内重入早回、正常完成、三阶段 UPDATE 与计数容量占用场景
+- 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::CompletePhase → SimResourceBarrier::ReleaseCapacityOccupancy
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　早回同值去重、早回冲突升级隔离；完成后与恢复后重复回包拒收；UPDATE 重复 NOTIFY/重复 error ACK 拒收且首条迟到 error ACK 传至 COMPLETE；计数容量重复/旧 fence/未证实释放全拒收
+- 边界　受控 Host 全路径重复与冲突回包验证；真实 RIL 传输层重复回调归 P7.3
+- 断点　[`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::BufferEarlyResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceBarrier::ReleaseCapacityOccupancy`](../../device/resource/resource_barrier.cpp)
+
+### `MigrationP22T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L517) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 双槽三阶段协议超时隔离、错会话与迟到/重复回包拒收及真实恢复后重入（与 Legacy 共享 BehaviorTrace）。双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　与 Legacy 共享 13 行 BehaviorTrace（错 session 超时/回包忽略、真实超时无多余发令、超时后迟到/重复回包拒收、恢复后第二轮带干扰完成 8 条命令），并核对 Target 隔离期拒接复用与最终 Drain
+- 边界　仅覆盖受控双槽物理域的 Host 组件超时隔离与恢复；真实 RIL/HDI 共享域与硬件结束凭据归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::EndLegacySenseSwitch`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L1184) · [`SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 Stop 封口严格区分 Device Drain 与 Owner Drain（挂起回调、QueueStateUnknown 重放、已结束协议回执、审计不可用与并发竞态）。使用可控 Owner 派发端口分别模拟挂起任务、QueueStateUnknown、未确认 simDeviceEnded_ 回执与审计不可用
+- 生产路径　SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::DeviceResourcesDrained → SimResourceRadioRuntime::OwnerCallbacksDrained → SimResourceRadioRuntime::FlushOwnerDeliveries → SimResourceRadioRuntime::ReadCloseReceipt
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　设备结束而 Owner 回调/回执未结清时 DeviceResourcesDrained 为 true 而 OwnerCallbacksDrained 与 CloseGate 为 false；审计不可用返回 nullopt；并发 Stop/回包/Flush 无竞态且单次精确交付
+- 边界　受控 Host 调度器关闭排空与 TSan 并发验证；真实 FFRT/Binder 与设备结束先后归 P7.3
+- 断点　[`SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::DeviceResourcesDrained`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::FlushOwnerDeliveries`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L692) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 关闭 SIM-029 阻塞项 D2D-07（未登记租约的设备回包拒收、未发令租约回收与 Stop 结清）。注册物理域并构造未登记 token、未发令失败（qualify/PermitSend/ConfirmedNotSent/多成员交错）与仅在 Barrier 持有的外部租约
+- 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::CancelConfirmedNotSent → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　未登记/已取消/外部仅在 Barrier 持有的租约回包均拒收且零污染；各类未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；Stop 在真正结清后返回 true
+- 边界　受控 Host 进程内 Barrier 与 Runtime 租约收口验证；真实 RIL/HDI 共享资源归 P7.3
+- 断点　[`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::SettleHandoff`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L860) · [`SimResourceBarrier::AcceptRecoveryEvidence`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 等待超时隔离、设备迟到结束凭据恢复与实际结束前拒绝物理域及计数容量复用。分别构造普通命令超时、三阶段 CHECK 全未生效 vs 部分生效超时，以及单配额激活容量池
+- 生产路径　SimResourceBarrier::AcceptRecoveryEvidence → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceBarrier::SettleCapacity
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　超时后在真实结束前拒接新会话复用与缺凭据恢复；普通命令与全未生效 CHECK 可按真实迟到结束凭据恢复，部分生效三阶段须整轮恢复；计数容量在 Unknown 与未结束时拒绝释出
+- 边界　受控 Host 物理域与计数容量恢复验证；真实硬件结束事件源归 P7.3
+- 断点　[`SimResourceBarrier::AcceptRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::AcceptRecoveredResult`](../../device/resource/resource_radio_runtime.cpp)
 
 ### `MigrationP24T01.EncodesNumbersToBcdConsistently`
 

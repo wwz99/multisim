@@ -267,6 +267,34 @@
       "guards": [
         "shared physical domain exclusive acquisition"
       ]
+    },
+    {
+      "id": "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
+      "risk": "RadioProtocolController accepts stale-session protocol replies during an active or timed-out round instead of isolating them by sessionId.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/radio_protocol_controller.cpp",
+      "original": "    std::shared_ptr<RadioProtocol> radioProtocol = event->GetSharedObject<RadioProtocol>();\n    return radioProtocol != nullptr && radioProtocol->sessionId == sessionId_;\n",
+      "variant": "    std::shared_ptr<RadioProtocol> radioProtocol = event->GetSharedObject<RadioProtocol>();\n    return radioProtocol != nullptr;\n",
+      "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-check-while-active/commands-issued ",
+      "guards": [
+        "radio protocol stale and late session isolation"
+      ]
+    },
+    {
+      "id": "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET",
+      "risk": "SimResourceRadioRuntime accepts a quarantined late reply without verifying current state and real resource reuse.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "    if (!group.simSubmittedTransmissions_.count(token) || group.simRecoveredTransmissions_.count(token) ||\n        !deviceResult.simCommandEnded_ || !deviceResult.simResourceReusable_ ||\n        !deviceResult.simCurrentStateVerified_ || result.simEffect_ == SimEffectKnowledge::Unknown) {\n        return RejectStaleResult();\n    }\n",
+      "variant": "    if (!group.simSubmittedTransmissions_.count(token) || group.simRecoveredTransmissions_.count(token) ||\n        !deviceResult.simCommandEnded_ || result.simEffect_ == SimEffectKnowledge::Unknown) {\n        return RejectStaleResult();\n    }\n",
+      "case": "MigrationP22T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=late-round1-replies-isolated/status ",
+      "guards": [
+        "quarantined late reply requires verified state and reuse"
+      ]
     }
   ]
 }
