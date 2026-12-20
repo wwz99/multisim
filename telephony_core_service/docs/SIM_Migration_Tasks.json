@@ -5366,15 +5366,7 @@
             }
           ],
           "status": "SOURCE_PRESENT",
-          "historical_results": [
-            {
-              "status": "TEST_CONFIRMED",
-              "sha": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
-              "group": "p2.2-t01-both",
-              "report": ".host-out/results/sim-ri6vm3u7/result.json",
-              "backend": "legacy"
-            }
-          ]
+          "historical_results": []
         },
         {
           "case": "MigrationP22T01.PreservesCharacterizedBehavior",
@@ -5385,15 +5377,7 @@
             }
           ],
           "status": "SOURCE_PRESENT",
-          "historical_results": [
-            {
-              "status": "TEST_CONFIRMED",
-              "sha": "2d17c3c03f8bc9c1e466bd2e43bb454cce2eff1f",
-              "group": "p2.2-t01-both",
-              "report": ".host-out/results/sim-ri6vm3u7/result.json",
-              "backend": "target"
-            }
-          ]
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -15651,7 +15635,7 @@
       ],
       "mechanism": "`device/resource/`：SimResourceBarrier、SimResourceRadioRuntime 现有机制",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
         "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
@@ -15823,9 +15807,10 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_IMPLEMENTED_AND_VERIFIED"
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN"
       },
-      "claim_notes": "干净提交 2d17c3c03f8b 已完成 P2.2-T01 Host T1/T2/T3 证据闭环：补齐 Legacy 双卡互斥与 Target p2_2_t01_test.cpp（双卡互斥、多键原子组、四端点双栈稀疏路由、拒绝伪造独占、隔离与 Stop/Drain），SIM-RADIO-PROTOCOL-SHARED-MUTEX Both 12/12 行零差异通过，2 项变异均 DETECTED 且恢复通过，TSan 8/8 通过；整卡状态保持 T1_T2_READY 待独立 T4 审查，真实物理共享域与硬件结束信号由 RIL/HDI 与 P7.3 提供。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)",
+      "claim_notes": "干净提交 2d17c3c03f8b 已完成 P2.2-T01 Host T1/T2/T3 证据闭环：补齐 Legacy 双卡互斥与 Target p2_2_t01_test.cpp（双卡互斥、多键原子组、四端点双栈稀疏路由、拒绝伪造独占、隔离与 Stop/Drain），SIM-RADIO-PROTOCOL-SHARED-MUTEX Both 12/12 行零差异通过，2 项变异均 DETECTED 且恢复通过，并在干净提交 3a9eff84674b（代码与 2d17c3c03f8b 一致）补跑 Target TSan 8/8 零数据竞争通过。已通过独立 T4 审查签收（无阻塞项，已清理 P22-F1 与 P22-F2）：stage_status.T4 推进为 DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN，status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。合入 main_261218 前由测试工程维护人与架构负责人按 shared_file_ownership 确认共享测试/配置条目；真实产品 RIL/HDI 共享物理域、端口路由与硬件结束信号继续保留为 PRODUCT_BLOCKED，由 RIL/HDI 提供方与 P7.3 联验闭环。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.DUAL-SLOT-RADIO-PROTOCOL-MUTEX"
