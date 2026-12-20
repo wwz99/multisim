@@ -414,6 +414,24 @@
         "reason": "Real SimResourceRadioRuntime and SimResourceBarrier sharing a verified dual-slot physical domain."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original RadioProtocolController three-phase timeout, stale/late reply isolation, and post-isolation re-entry."
+      },
+      "target": {
+        "test": "MigrationP22T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimResourceRadioRuntime and SimResourceBarrier timeout quarantine, late/duplicate reply isolation, and verified recovery re-entry."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

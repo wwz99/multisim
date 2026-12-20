@@ -724,6 +724,7 @@ bool SimResourceRadioRuntime::AcceptRecoveredResult(Group &group, const SimRadio
         // Settling a command cannot certify the end of a three-phase session.
         // Member results stay as late evidence until the whole round is reconciled.
         deliveries.push_back({result, true});
+        group.simDeliveredRecovered_ = group.simRecovered_.size();
         return true;
     }
     if (group.simRecoveredTransmissions_.size() < group.simSubmittedTransmissions_.size()) {
@@ -737,8 +738,8 @@ bool SimResourceRadioRuntime::AcceptRecoveredResult(Group &group, const SimRadio
     for (const auto &member : group.simAccepted_) {
         deliveries.push_back({member, true});
     }
-    for (const auto &member : group.simRecovered_) {
-        deliveries.push_back({member, true});
+    for (size_t idx = group.simDeliveredRecovered_; idx < group.simRecovered_.size(); ++idx) {
+        deliveries.push_back({group.simRecovered_[idx], true});
     }
     const auto fence = group.simLease_.simFence_;
     simGroups_.erase(fence);

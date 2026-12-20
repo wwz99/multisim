@@ -3989,6 +3989,157 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t02_test.cpp",
+      "test_line": 1033,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::BufferEarlyResult"
+        },
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::ReleaseCapacityOccupancy"
+        }
+      ],
+      "business": "P2.2-T02 全生命周期重复回包与冲突回包（早回、完成后、UPDATE NOTIFY/Error ACK、恢复后与计数容量旧 fence）",
+      "preconditions": "构造提交内重入早回、正常完成、三阶段 UPDATE 与计数容量占用场景",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::AcceptDeviceResult",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::CompletePhase → SimResourceBarrier::ReleaseCapacityOccupancy",
+      "test_doubles": "FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "早回同值去重、早回冲突升级隔离；完成后与恢复后重复回包拒收；UPDATE 重复 NOTIFY/重复 error ACK 拒收且首条迟到 error ACK 传至 COMPLETE；计数容量重复/旧 fence/未证实释放全拒收",
+      "coverage_boundary": "受控 Host 全路径重复与冲突回包验证；真实 RIL 传输层重复回调归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t02_test.cpp",
+      "test_line": 517,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::EndLegacySenseSwitch"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::RecoverProtocolRound"
+        }
+      ],
+      "business": "P2.2-T02 双槽三阶段协议超时隔离、错会话与迟到/重复回包拒收及真实恢复后重入（与 Legacy 共享 BehaviorTrace）",
+      "preconditions": "双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound",
+      "test_doubles": "FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "与 Legacy 共享 13 行 BehaviorTrace（错 session 超时/回包忽略、真实超时无多余发令、超时后迟到/重复回包拒收、恢复后第二轮带干扰完成 8 条命令），并核对 Target 隔离期拒接复用与最终 Drain",
+      "coverage_boundary": "仅覆盖受控双槽物理域的 Host 组件超时隔离与恢复；真实 RIL/HDI 共享域与硬件结束凭据归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t02_test.cpp",
+      "test_line": 1184,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::DeviceResourcesDrained"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::FlushOwnerDeliveries"
+        }
+      ],
+      "business": "P2.2-T02 Stop 封口严格区分 Device Drain 与 Owner Drain（挂起回调、QueueStateUnknown 重放、已结束协议回执、审计不可用与并发竞态）",
+      "preconditions": "使用可控 Owner 派发端口分别模拟挂起任务、QueueStateUnknown、未确认 simDeviceEnded_ 回执与审计不可用",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::DeviceResourcesDrained → SimResourceRadioRuntime::OwnerCallbacksDrained → SimResourceRadioRuntime::FlushOwnerDeliveries → SimResourceRadioRuntime::ReadCloseReceipt",
+      "test_doubles": "FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "设备结束而 Owner 回调/回执未结清时 DeviceResourcesDrained 为 true 而 OwnerCallbacksDrained 与 CloseGate 为 false；审计不可用返回 nullopt；并发 Stop/回包/Flush 无竞态且单次精确交付",
+      "coverage_boundary": "受控 Host 调度器关闭排空与 TSan 并发验证；真实 FFRT/Binder 与设备结束先后归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t02_test.cpp",
+      "test_line": 692,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SettleHandoff"
+        }
+      ],
+      "business": "P2.2-T02 关闭 SIM-029 阻塞项 D2D-07（未登记租约的设备回包拒收、未发令租约回收与 Stop 结清）",
+      "preconditions": "注册物理域并构造未登记 token、未发令失败（qualify/PermitSend/ConfirmedNotSent/多成员交错）与仅在 Barrier 持有的外部租约",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::AcceptDeviceResult",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::CancelConfirmedNotSent → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate",
+      "test_doubles": "FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "未登记/已取消/外部仅在 Barrier 持有的租约回包均拒收且零污染；各类未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；Stop 在真正结清后返回 true",
+      "coverage_boundary": "受控 Host 进程内 Barrier 与 Runtime 租约收口验证；真实 RIL/HDI 共享资源归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t02_test.cpp",
+      "test_line": 860,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::AcceptRecoveryEvidence"
+        },
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::SettleCapacity"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptRecoveredResult"
+        }
+      ],
+      "business": "P2.2-T02 等待超时隔离、设备迟到结束凭据恢复与实际结束前拒绝物理域及计数容量复用",
+      "preconditions": "分别构造普通命令超时、三阶段 CHECK 全未生效 vs 部分生效超时，以及单配额激活容量池",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceBarrier::AcceptRecoveryEvidence",
+      "production_source": "device/resource/resource_barrier.cpp",
+      "call_chain": "SimResourceBarrier::AcceptRecoveryEvidence → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceBarrier::SettleCapacity",
+      "test_doubles": "FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "超时后在真实结束前拒接新会话复用与缺凭据恢复；普通命令与全未生效 CHECK 可按真实迟到结束凭据恢复，部分生效三阶段须整轮恢复；计数容量在 Unknown 与未结束时拒绝释出",
+      "coverage_boundary": "受控 Host 物理域与计数容量恢复验证；真实硬件结束事件源归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",

@@ -8,6 +8,7 @@
 #include "../shared/account_reload_scenario.h"
 #include "../shared/imsi_records_scenario.h"
 #include "../shared/radio_protocol_mutex_compatibility_scenario.h"
+#include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
 #include "sim_file.h"
 #include "sim_utils.h"
 #include "sim_manager.h"
@@ -1144,6 +1145,213 @@ TEST_F(RealSimPrimary, ConcurrentDualSlotRadioProtocolIsMutuallyExclusive)
     SimGuard::ExerciseDualSlotRadioProtocolMutexCompatibility(SimGuard::BehaviorSide::Legacy, driver);
 
     RecordProperty("legacy_dual_slot_protocol_mutex", "PASS");
+    RecordProperty("first_round_session", std::to_string(driver.FirstSession()));
+    RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
+    RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
+}
+
+/**
+ * @brief Characterizes Legacy timeout, stale/late reply isolation, and post-isolation re-entry.
+ *
+ * Drives the shared BehaviorTrace scenario through the real RadioProtocolController
+ * owned by SimManager: verifies that wrong-session timeouts and wrong-session CHECK
+ * replies do not disturb an active round, real timeout fails the round without emitting
+ * spurious COMPLETE commands or altering modem mapping, late and duplicate old-session
+ * replies after timeout are rejected, and a subsequent round advances sessionId and
+ * completes cleanly even when a late Round 1 reply arrives during Round 2 CHECK.
+ */
+TEST_F(RealSimPrimary, TimeoutIsolatesLateAndStaleProtocolReplies)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+
+    std::shared_ptr<RadioProtocolController> controller;
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        const auto notifyIt = rig.simNotifications_.find({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+        ASSERT_NE(notifyIt, rig.simNotifications_.end());
+        controller = std::dynamic_pointer_cast<RadioProtocolController>(notifyIt->second.lock());
+    }
+    ASSERT_NE(controller, nullptr);
+
+    std::vector<RadioProtocolCapturedTestRecord> capturedRequests;
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(2))
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            EXPECT_EQ(protocol.slotId, slot);
+            EXPECT_EQ(event->GetOwner(), controller);
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            capturedRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy RadioProtocolController to the shared timeout isolation scenario.
+     */
+    class LegacyRadioProtocolTimeoutTestDriver final : public SimGuard::RadioProtocolTimeoutIsolationScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the Legacy environment, real RadioProtocolController, and captured RIL log.
+         * @param[in,out] environment Active Legacy dual-slot environment outliving this driver.
+         * @param[in] controller Real RadioProtocolController owned by SimManager.
+         * @param[in] capturedRequests Shared captured RIL requests protected by environment.simMutex_.
+         */
+        LegacyRadioProtocolTimeoutTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            std::shared_ptr<RadioProtocolController> controller,
+            const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests)
+            : simEnvironment_(environment),
+              simController_(std::move(controller)),
+              simCapturedRequests_(capturedRequests)
+        {}
+
+        /** @brief Starts Round 1 via SetRadioProtocol(1) and waits for both CHECK commands. */
+        SimGuard::RadioProtocolTimeoutStageObservation StartFirstRoundCheck() override
+        {
+            simFirstRound_ = std::async(std::launch::async, [this] { return simController_->SetRadioProtocol(1); });
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [this] { return simCapturedRequests_.size() >= 2u; })) {
+                simFirstSession_ = simCapturedRequests_.front().simProtocol_.sessionId;
+            }
+            return {simCapturedRequests_.size(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Posts a timeout event for an unrelated session while Round 1 is active. */
+        SimGuard::RadioProtocolTimeoutStageObservation DeliverStaleSessionTimeout() override
+        {
+            EXPECT_TRUE(simController_->SendEvent(
+                RADIO_SIM_SET_RADIO_PROTOCOL_TIMEOUT, static_cast<int64_t>(simFirstSession_ + 99), 0));
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            return {CapturedCount(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Delivers wrong-session CHECK replies for both slots while Round 1 is active. */
+        SimGuard::RadioProtocolTimeoutStageObservation DeliverStaleCheckRepliesWhileActive() override
+        {
+            std::vector<RadioProtocolCapturedTestRecord> firstStage = SnapshotRange(0u, 2u);
+            for (const auto &entry : firstStage) {
+                auto staleReply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+                staleReply->sessionId = simFirstSession_ + 99;
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, staleReply);
+            }
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            return {CapturedCount(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Posts the real session timeout event and verifies clean failure without extra commands. */
+        SimGuard::RadioProtocolTimeoutOutcomeObservation TriggerFirstRoundTimeout() override
+        {
+            EXPECT_TRUE(simController_->SendEvent(
+                RADIO_SIM_SET_RADIO_PROTOCOL_TIMEOUT, static_cast<int64_t>(simFirstSession_), 0));
+            const bool ready = simFirstRound_.wait_for(3s) == std::future_status::ready;
+            const bool failed = ready && !simFirstRound_.get();
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
+                simController_->GetRadioProtocolModemId(1) == 1;
+            return {failed, CapturedCount(), mapUnchanged};
+        }
+
+        /** @brief Delivers late and duplicate Round 1 CHECK/NOTIFY replies after timeout. */
+        SimGuard::RadioProtocolLateReplyObservation DeliverLateRepliesAfterTimeout() override
+        {
+            std::vector<RadioProtocolCapturedTestRecord> firstStage = SnapshotRange(0u, 2u);
+            for (const auto &entry : firstStage) {
+                auto lateReply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, lateReply);
+            }
+            if (!firstStage.empty()) {
+                auto duplicateReply = std::make_shared<RadioProtocol>(firstStage.front().simProtocol_);
+                Sim028Host::PrimaryEnvironment::Reply(firstStage.front().simTransport_, duplicateReply);
+
+                auto lateNotify = std::make_shared<RadioProtocol>(firstStage.front().simProtocol_);
+                lateNotify->phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
+                lateNotify->modemId = 1;
+                lateNotify->status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
+                std::weak_ptr<OHOS::AppExecFwk::EventHandler> notifyOwner;
+                {
+                    std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                    notifyOwner = simEnvironment_.simNotifications_.at({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+                }
+                Sim028Host::PrimaryEnvironment::Reply({0, notifyOwner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, lateNotify);
+            }
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const size_t total = CapturedCount();
+            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
+                simController_->GetRadioProtocolModemId(1) == 1;
+            return {total == 2u && mapUnchanged, total};
+        }
+
+        /** @brief Runs Round 2 with an injected late Round 1 CHECK reply during Round 2 CHECK. */
+        SimGuard::RadioProtocolPostIsolationReentryObservation RunSecondRoundAfterIsolation() override
+        {
+            auto secondRound = std::async(std::launch::async, [this] { return simController_->SetRadioProtocol(1); });
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [this] { return simCapturedRequests_.size() >= 4u; })) {
+                    simSecondSession_ = simCapturedRequests_[2u].simProtocol_.sessionId;
+                }
+            }
+            // Inject one more late Round 1 CHECK reply while Round 2 CHECK is pending.
+            std::vector<RadioProtocolCapturedTestRecord> firstStage = SnapshotRange(0u, 1u);
+            if (!firstStage.empty()) {
+                auto lateRoundOne = std::make_shared<RadioProtocol>(firstStage.front().simProtocol_);
+                Sim028Host::PrimaryEnvironment::Reply(firstStage.front().simTransport_, lateRoundOne);
+                EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+                EXPECT_EQ(CapturedCount(), 4u);
+            }
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 2u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK, false, 0);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 4u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, true, 0);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 6u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE, true, 0);
+            const bool ready = secondRound.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && secondRound.get();
+            EXPECT_EQ(simController_->GetRadioProtocolModemId(0), 1);
+            EXPECT_EQ(simController_->GetRadioProtocolModemId(1), 0);
+            return {succeeded, simSecondSession_ > simFirstSession_, CapturedCount()};
+        }
+
+        /** @brief Returns the thread-safe total count of captured RIL protocol requests. */
+        size_t CapturedCount() const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            return simCapturedRequests_.size();
+        }
+
+        /** @return Protocol session assigned to Round 1. */
+        int32_t FirstSession() const { return simFirstSession_; }
+        /** @return Protocol session assigned to Round 2. */
+        int32_t SecondSession() const { return simSecondSession_; }
+
+    private:
+        std::vector<RadioProtocolCapturedTestRecord> SnapshotRange(size_t beginIndex, size_t count) const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simCapturedRequests_.size() < beginIndex + count) {
+                return {};
+            }
+            return {simCapturedRequests_.begin() + static_cast<std::ptrdiff_t>(beginIndex),
+                simCapturedRequests_.begin() + static_cast<std::ptrdiff_t>(beginIndex + count)};
+        }
+
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        std::shared_ptr<RadioProtocolController> simController_;
+        const std::vector<RadioProtocolCapturedTestRecord> &simCapturedRequests_;
+        std::future<bool> simFirstRound_;
+        int32_t simFirstSession_ {-1};
+        int32_t simSecondSession_ {-1};
+    };
+
+    LegacyRadioProtocolTimeoutTestDriver driver(rig, controller, capturedRequests);
+    SimGuard::ExerciseRadioProtocolTimeoutIsolationCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+
+    RecordProperty("legacy_radio_protocol_timeout_isolation", "PASS");
     RecordProperty("first_round_session", std::to_string(driver.FirstSession()));
     RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
     RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
