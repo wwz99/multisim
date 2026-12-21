@@ -5368,7 +5368,7 @@
       "label": "RadioProtocol/Modem 观察、三阶段切换",
       "legacy_entry_inventory": "RadioProtocolController::Get/SetRadioProtocol/Process*Communication",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "协议切换已在进行时直接返回 false，不新增下发 RIL 命令且不破坏原进行中会话（RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive 已实证）。依次执行 CHECK、UPDATE、NOTIFY、COMPLETE 四段，回包按 sessionId 匹配；但 ProcessResponseInfoOfEvent 对 RadioResponseInfo::error != NONE 直接置失败且未核对 sessionId。任一段出错即标记失败，并以旧协议发 COMPLETE。目标技术和 modemId 按槽数对称互换，槽 2 跳过。ProcessSetRadioProtocolTimeout 对非当前 sessionId 直接忽略；对当前 sessionId 先调用 CleanUpCommunication 清空协议向量再调 ExecuteCompleteCommunication，导致 SendRadioProtocolEvent 因空向量早退而未实际向 RIL 发 COMPLETE，总等待超时返回 false 并递增 sessionId，随后到达的旧 session CHECK/NOTIFY 迟到及重复回包均被过滤（RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies 已实证）。激活命令默认按失败处理，所有槽共用一个应答量。",
+      "confirmed_behavior": "协议切换已在进行时直接返回 false，不新增下发 RIL 命令且不破坏原进行中会话（RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive 已实证）。依次执行 CHECK、UPDATE、NOTIFY、COMPLETE 四段，逐成员按槽下发并按协议成员数（slotCount_）计数，任一阶段半数成员回包不提前推进或结束，全员匹配后切换 modem 映射并隔离迟到重复回包（RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases 已实证）；回包按 sessionId 匹配，但 ProcessResponseInfoOfEvent 对 RadioResponseInfo::error != NONE 直接置失败且未核对 sessionId。任一段出错即标记失败，并以旧协议发 COMPLETE。目标技术和 modemId 按槽数对称互换，槽 2 跳过。ProcessSetRadioProtocolTimeout 对非当前 sessionId 直接忽略；对当前 sessionId 先调用 CleanUpCommunication 清空协议向量再调 ExecuteCompleteCommunication，导致 SendRadioProtocolEvent 因空向量早退而未实际向 RIL 发 COMPLETE，总等待超时返回 false 并递增 sessionId，随后到达的旧 session CHECK/NOTIFY 迟到及重复回包均被过滤（RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies 已实证）。激活命令默认按失败处理，所有槽共用一个应答量且无请求标识，激活超时后晚到的 RIL 应答（NONE 或 ERR_GENERIC_FAILURE）会直接唤醒并污染下一次激活结果（RealSimPrimary.LateActivationReplyPollutesNextActivation 已实证，Target 侧按 LD-20 隔离）。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/radio_protocol_controller.cpp",
@@ -5516,6 +5516,83 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 1794
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "RealSimPrimary.LateActivationReplyPollutesNextActivation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 2011
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
+              "line": 373
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
+              "line": 565
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
+              "line": 648
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
+              "line": 812
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
+              "line": 919
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -5548,16 +5625,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "晚到的激活应答影响下一次激活的场景没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P3.4-T01"
-          ],
-          "follow_up": "P3.4-T01"
-        },
         {
           "kind": "external",
           "aspect": "config",
@@ -5623,6 +5690,31 @@
           "historical_defects": [],
           "coverage_boundary": "覆盖双槽三阶段协议超时无多余发令、错 session 与超时后迟到/重复回包隔离及恢复后重入；未登记租约回包收口（D2D-07）、未发令取消 vs 半发令隔离、计数容量未结束拒绝复用、全生命周期重复/冲突回包与 Stop 区分 Device/Owner Drain 由 p2_2_t02_test.cpp 专项及 TSan 验证；真实 RIL/HDI 共享域、硬件结束凭据及 FFRT/Binder 关闭先后归 P7.3。",
           "human_review": "确认 Target 在真实硬件结束并核验当前状态前拒绝提前复用物理域与计数容量；确认 T3 仅修复 AcceptRecoveredResult 多成员 CHECK 自动恢复时重复交付前序迟到证据的边界缺陷，不改变资源键与排空语义。"
+        },
+        {
+          "behavior_id": "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE",
+          "task_id": "P3.4-T01",
+          "scenario_id": "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol",
+          "target_entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio",
+          "observable_effects": [
+            "CHECK、UPDATE、COMPLETE 三阶段逐成员记录槽路由与同一冻结协议会话（session）",
+            "任一阶段仅收到部分成员（1/2）回包时保持当前阶段且不提前下发下一阶段或结束轮次",
+            "全员回包匹配协议成员数后收口切换路由映射，并隔离迟到重复 COMPLETE 回包且不产生额外命令"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "9a22f097484dc894b7b3ef15709de00d3d733fa4",
+          "mutations": [
+            "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
+            "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",
+            "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "覆盖受控双槽三阶段逐成员路由/会话记录、协议成员数匹配、冻结成员篡改拒收与迟到重复回包隔离；矛盾路由拒收（零代次/负槽号/重复路由/冲突能力/缺失目标）、稀疏五成员协议冻结与不完整整轮恢复拒收、逐成员 token/serial/binding 隔离及 LD-20 晚到激活与命令应答不污染后继操作（含多线程 TSan）由 p3_4_t01_test.cpp 专项验证，Legacy 侧晚到激活应答污染由 RealSimPrimary.LateActivationReplyPollutesNextActivation 刻画；白名单外架构门禁 check_structure.py 中 directory_targets(\"device/radio/...\") 返回空集，本轮未新增 device/radio/ 生产文件，厂商函数指针私有端口（SIM-OC-003/004/012～016）及真实 RIL/HDI 路由/硬件结束凭据留待架构门禁放开与 P7.1/P7.3。",
+          "human_review": "确认沿用 P2.2-T01 模式只读复用 SimResourceRadioRuntime 完成原生成员/路由冻结与 LD-20 Host 证据闭环，不修改 check_structure.py 架构门禁；确认厂商私有端口保持 VENDOR_PORT_NOT_STARTED 待架构门禁放开及 P7.1/P7.3 承接。"
         }
       ]
     },
@@ -19836,15 +19928,24 @@
       ],
       "mechanism": "`device/radio/`，复用 `device/resource/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "T1_T2_READY",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
-        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult"
+        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+        "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+        "RealSimPrimary.LateActivationReplyPollutesNextActivation",
+        "MigrationP34T01.PreservesCharacterizedBehavior",
+        "MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers",
+        "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
+        "MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies",
+        "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
+      ],
       "suggested_target_case": "MigrationP34T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
-      "test_status": "HOST_TARGET_SELECTED_PASS_20261213; PRODUCT_NOT_RUN; TASK_SCOPE_OPEN",
+      "test_status": "HOST_LEGACY_2_PASS; HOST_TARGET_5_PASS; MEMBER_ROUTE_FREEZE_BOTH_PASS; MUTATION_3_DETECTED; TSAN_5_PASS; PRODUCT_NOT_RUN",
       "product_gate": "RIL/HDI 真实路由和复用",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19912,9 +20013,31 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP34T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED"
+        "T1": "SOURCE_AUDIT_COMPLETED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_MEMBER_ROUTE_VERIFIED; VENDOR_PORT_NOT_STARTED"
       },
-      "claim_notes": "已实现：SimResourceRadioRuntime 按成员记录请求、路由与会话，协议成员数与回执匹配。剩余：厂商函数指针私有端口（SIM-OC-003/004/012～016）、原生成员 ABI 与产品验证。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已完成 T1 源码审计、T2 Legacy 晚到激活应答污染刻画（关闭 SIM-029 阻塞项）、SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE 双端 BehaviorTrace（13/13 行零差异 BOTH_PASS）、3 项双端变异守卫（3/3 DETECTED 且 recovered）与 5 组 MigrationP34T01.* Target 专项及 TSan 验证（提交 9a22f097484d）。因白名单外架构门禁 check_structure.py 的 directory_targets(\"device/radio/...\") 返回空集，本轮经确认不改动架构门禁、不在 device/radio/ 新增生产文件，只读复用 SimResourceRadioRuntime；整卡保持 T1_T2_READY 待独立审查人完成 T4 审查，厂商函数指针私有端口（SIM-OC-003/004/012～016）、原生成员 ABI 与真实 RIL/HDI 路由验证归架构门禁放开及 P7.1/P7.3。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
+        ],
+        "counterexamples": [
+          "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY：RadioProtocolController::ProcessCheckRadioProtocol 未等待全部协议成员回包即提前推进 UPDATE。",
+          "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET：SimResourceRadioRuntime::AcceptCommandResult 未等待全部期望成员回包即提前调用 CompletePhase。",
+          "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET：SimResourceRadioRuntime::CanSubmit 未校核续段 simRoundMembers_ 与 CHECK 冻结成员集一致。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY:BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET:BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.4-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P3.4-T02": {
       "title": "Radio 交接与真设备结束",
@@ -32165,7 +32288,6 @@
         "P3.2-T02",
         "P3.3-T01",
         "P3.3-T02",
-        "P3.4-T01",
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
