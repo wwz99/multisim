@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 57 |
+| `component_integration` | 62 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 10 |
 | `service_integration` | 150 |
@@ -1968,6 +1968,61 @@
 - 断言　核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值
 - 边界　仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务
 - 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L648) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 稀疏五成员三阶段协议强制成员数匹配、全阶段冻结原生成员与路由、拒收异常成员与不完整整轮恢复。五个稀疏槽与非连续原生 ID 共享物理协议域，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::RecoverProtocolRound
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　成员数不匹配、空成员、目标路由不一致、重复原生 ID/槽路由均拒发；五成员 CHECK/UPDATE/COMPLETE 中途篡改成员集/顺序/代次均被拒；隔离后不完整或篡改路由的整轮恢复被拒，完整五成员恢复释放资源
+- 边界　仅覆盖 Host 稀疏多成员协议冻结与整轮恢复不变量；真实多 Modem RIL 路由归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L919) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 LD-20 晚到激活与无线命令应答只结清原请求，绝不唤醒、释放或污染下一次激活与后继命令（含多线程竞态验证）。五端点（2pSIM+3eSIM）稀疏槽位容量准入、SimActivationProgress 与 SimResourceRadioRuntime 初始化完成
+- 生产路径　SimActivationCapacityAdmission::Admit → SimResourceBarrier::SettleCapacity → SimActivationProgress::Accept → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcceptDeviceResult
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　激活 1 超时后其晚到回执无法结清激活 2 的容量租约与进度，也无法污染后续激活 3；命令 1 晚到或错 serial 回包并发注入时绝不污染命令 2 且最终完全排空
+- 边界　仅覆盖 Host 侧 Device 容量准入、进度与 Radio 运行时晚回隔离及 TSan 竞态；真实 RIL SetActiveSim 通道归 P7.3
+- 断点　[`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L812) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 逐成员传输记录独立关联 token/serial/binding/route/session，拒收跨成员路由、错序号、错绑定与错阶段回包。三成员稀疏协议轮次已提交 CHECK，每个成员持有不同 BindingRef 与 transport serial
+- 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::ReadTransportSerial → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　ReadTransportSerial 按成员返回对应序号并在收口后清理；跨成员槽路由、错 serial、错 binding、错 session、错 phase 及非法 NOTIFY 回包全部被拒并递增 RejectedStaleResults
+- 边界　仅覆盖 Host 逐成员回包关联与隔离；真实 RIL serial 映射归 P7.3
+- 断点　[`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::ReadTransportSerial`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L373) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 逐成员记录请求/路由/协议会话、协议成员数匹配及三阶段成员路由冻结（与 Legacy 共享 BehaviorTrace）。双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　与 Legacy 共享 13 行 BehaviorTrace（CHECK/UPDATE/COMPLETE 逐成员记录路由与同一 session、半数成员回包不推进阶段、完整回包收口并隔离迟到重复回包），同时核验冻结成员集篡改拒收与最终 Drain
+- 边界　仅覆盖受控双槽物理域的 Host 组件原生成员/路由冻结与计数匹配；真实 RIL/HDI 路由及厂商私有端口归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L565) · [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 ReadPrimaryRadioObservation 拒绝矛盾原生成员/路由、零代次、负槽号及缺失目标成员，并支持稀疏五端点与完全重复成员去重。受控平台观察注入各类合法与矛盾路由快照
+- 生产路径　SimResourceRadioRuntime::ReadPrimaryRadioObservation
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　零 routeRevision、负槽号、两原生 ID 共用槽路由、同原生 ID 路由/代次/能力冲突及缺失目标成员均清除 simRouting_；完全重复条目去重；稀疏五端点原样保留
+- 边界　仅覆盖 Host 观察校验与去重边界；真实 RIL/HDI 路由提供者归 P7.3
+- 断点　[`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 

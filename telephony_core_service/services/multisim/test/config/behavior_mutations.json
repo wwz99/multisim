@@ -324,6 +324,48 @@
       "guards": [
         "HD-CARD-PRESENCE"
       ]
+    },
+    {
+      "id": "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
+      "risk": "RadioProtocolController advances from CHECK to UPDATE after a single partial member reply instead of matching the full protocol member count.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/radio_protocol_controller.cpp",
+      "original": "    if (--communicatingSlotCount_ != 0) {\n        TELEPHONY_LOGI(\"wait for all sim to complete check\");\n        return;\n    }\n",
+      "variant": "    if (--communicatingSlotCount_ < 0) {\n        TELEPHONY_LOGI(\"wait for all sim to complete check\");\n        return;\n    }\n",
+      "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+      "expected_failure": "BEHAVIOR_MISMATCH row=check-partial-member/phase-held ",
+      "guards": [
+        "three-phase protocol member count matching"
+      ]
+    },
+    {
+      "id": "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",
+      "risk": "SimResourceRadioRuntime completes a protocol phase after a partial member reply instead of waiting for all expected protocol members.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "    return group.simAcceptedMembers_.size() < group.simExpected_ || CompletePhase(group, request, deliveries);\n",
+      "variant": "    return CompletePhase(group, request, deliveries);\n",
+      "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=check-partial-member/phase-held ",
+      "guards": [
+        "three-phase protocol member count matching"
+      ]
+    },
+    {
+      "id": "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET",
+      "risk": "SimResourceRadioRuntime admits a subsequent phase whose native member/route set mutated after CHECK froze the round members.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "    return !request.UsesThreePhaseProtocol() || (HasValidProtocolMemberSet(request) &&\n        (!group || request.simRoundMembers_ == group->simFirst_.simRoundMembers_));\n",
+      "variant": "    return !request.UsesThreePhaseProtocol() || HasValidProtocolMemberSet(request);\n",
+      "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+      "expected_failure": "FROZEN_MEMBER_MUTATION_ADMITTED",
+      "guards": [
+        "native member and route freezing across protocol phases"
+      ]
     }
   ]
 }
