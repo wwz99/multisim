@@ -21,7 +21,7 @@ class DelegationTest(unittest.TestCase):
         cls.base['ai_decisions'] = []
         cls.base['legacy_test_claims'] = []
         # Exercise the protocol even when the real migration task has subsequently finished.
-        for key in ('LD-34', 'LD-01', 'LD-27', 'LD-28', 'LD-33'):
+        for key in ('LD-34', 'LD-01', 'LD-27', 'LD-28', 'LD-33', 'LD-05', 'LD-11', 'LD-15'):
             cls.base['decision_register']['items'][key].update(handling='DECISION_REQUIRED', resolution=None)
         cls.base['tasks']['P2.4-T01'].update(stage_status={}, status='T1_T2_READY')
         cls.base['tasks']['P2.1-T01'].update(

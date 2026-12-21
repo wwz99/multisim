@@ -1230,6 +1230,14 @@ def decision_card(ident, data, trusted=None):
                   for item in row.get('behaviors', [])]
         lines.append('不能作为任何实现或兼容声明的依据。')
         return '\n'.join(lines)
+    if state == 'APPROVED':
+        resolution = resolution_of(row)
+        if trusted is None:
+            lines.append('生效：未核实可信基线，不可据此放行')
+        lines += [f"任务：{'、'.join(row['tasks'])}", f"登记结论：{resolution.get('decision')}",
+                  f"依据：{(resolution.get('approval') or {}).get('record')}",
+                  '仍须核实任务准入、兼容性和产品证据。']
+        return '\n'.join(lines)
     policy = route(data, ident)
     active = same_authority(data, trusted, ident)
     autonomous = active and delegated(data, ident)

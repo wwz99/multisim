@@ -544,8 +544,20 @@ class DecisionGovernanceTest(unittest.TestCase):
             ('HUMAN_DECISION', roles['LD-01']['decider_role']), ('MAINTAINER_REVIEW', '测试工程维护人'),
             ('PRODUCT_DEVICE', '产品与真机验证')])
 
+    def test_approved_card_distinguishes_candidate_and_trusted_ruling(self):
+        approve(self.data, 'LD-01')
+        candidate = governance.decision_card('LD-01', self.data, self.base)
+        self.assertIn('不能作为依据', candidate)
+        self.assertIn('未核实可信基线', governance.decision_card('LD-01', self.data))
+        card = governance.decision_card('LD-01', self.data, self.data)
+        self.assertIn('已在可信基线中', card)
+        self.assertIn('登记结论：option A', card)
+        self.assertNotIn('待决：', card)
+        self.assertNotIn('建议（未批准）', card)
+
     def test_cli_returns_the_documented_exit_codes(self):
-        code, out, _ = run_main(task_board, '--decision', 'ld-01')
+        with patch.object(governance, 'trusted_base', return_value=(None, None)):
+            code, out, _ = run_main(task_board, '--decision', 'ld-01')
         self.assertEqual(code, 0)
         self.assertIn('裁决前禁止', out)
         self.assertIn('建议（未批准）：采用 A：', out)
@@ -578,9 +590,8 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.root = Path(self.directory.name)
         core = self.root / 'telephony_core_service'
-        formal = LIVE['decision_register']['formal_decisions'].values()
         needed = {governance.TASKS_PATH, governance.CHECKER_PATH, f'telephony_core_service/{governance.CONTRACTS}'}
-        needed |= {'telephony_core_service/' + row['source'].split('#')[0] for row in formal}
+        needed.update(path for path in governance.approval_records(LIVE) if path.startswith('telephony_core_service/'))
         needed.add('telephony_core_service/' + RECORD)
         for path in needed:
             target = self.root / path

@@ -397,15 +397,23 @@ def render_decisions(data):
                      for key, row in governance.pending_items(data) if row['handling'] == 'DECISION_REQUIRED')
     remaining = sum(count for mode, count in counts.items() if mode not in ('L1', 'L2', 'ENGINEERING'))
     lines = ['<a id="decisions"></a>', '', '## 待裁决事项', '',
-             f'**仍需人工判断 {remaining} 项**，包括仅产品阶段需要联验的事项。', '',
+             f'**仍需人工判断 {remaining} 项**。产品联验与任务验收另行取证。', '',
              '按当前台账分流，' + '，'.join(f'{mode} {count} 项' for mode, count in sorted(counts.items())) + '。'
-             '修改权限仍需用 --task 核实可信基线。', '',
-             '下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。', '',
+             '修改权限仍需用 --task 核实可信基线。', '']
+    if remaining:
+        lines += ['下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。', '',
              '| 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |', '| --- | --- | --- | --- | --- | --- |']
-    lines += [f"| {key} | {entry['title']} | {entry['question']} | {entry['recommendation']} | "
+        lines += [f"| {key} | {entry['title']} | {entry['question']} | {entry['recommendation']} | "
               f"{entry['decider_role']} | {entry['blocks']} |"
               for key, entry in data['decision_register']['items'].items() if entry['handling'] == 'DECISION_REQUIRED'
                  and not entry.get('resolution') and not governance.delegated(data, key)]
+    if any(governance.decision_state(row) == 'APPROVED' for row in data['decision_register']['items'].values()):
+        lines += ['### 已登记的人工裁决', '', '使用前以 `--decision` 核实可信基线。', '']
+    for key, row in data['decision_register']['items'].items():
+        resolution = governance.resolution_of(row) or {}
+        if resolution.get('outcome') == 'APPROVED':
+            record = resolution['approval']['record'].removeprefix('docs/')
+            lines.append(f"- [{key}]({record}) {'、'.join(row['tasks'])} · {resolution['decision']}。")
     return lines + ['']
 
 
@@ -604,6 +612,7 @@ def task_card(task_id, data):
     notes = [f"  {key} {entry['title']}（{entry['handling']}）："
              + ('建议（未批准）：' if entry['handling'] in governance.PENDING else '处理：') + entry['recommendation']
              if entry.get('resolution') is None else f"  {key} {entry['title']}（{entry['resolution'].get('outcome')}）"
+             + f" {entry['resolution'].get('decision', '')}，用 --decision {key} 核实生效范围。"
              for key, entry in task_decisions(task_id, data) if not governance.delegated(data, key)]
     if notes:
         lines += ['', '旧行为登记与裁决'] + notes
@@ -704,7 +713,8 @@ def render_risks(data):
     for key, spec in routes.items():
         row = items.get(key, {})
         mode = spec['mode'] if governance.route(data, key) else governance.decision_state(row)
-        lines.append(f"| {row.get('title')} | {mode} | {spec['scope']} | {spec['counterexample']} | "
+        scope = (governance.resolution_of(row) or {}).get('decision') or spec['scope']
+        lines.append(f"| {row.get('title')} | {mode} | {scope} | {spec['counterexample']} | "
                      f"{key} · {'、'.join(spec['tasks']) or '业务任务 T2'} |")
     lines += ['', '## 逐项验证', '',
               '用 `--decision LD-xx` 或单任务 `--focus contract` 查看报告标记。'

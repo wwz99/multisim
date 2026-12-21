@@ -17041,7 +17041,7 @@
       "suggested_target_case": "MigrationP25T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_5_t01_test.cpp",
       "test_status": "HOST_TARGET_SELECTED_PASS_20261213; PRODUCT_NOT_RUN; TASK_SCOPE_OPEN",
-      "product_gate": "EF/AID/状态字/设备回包",
+      "product_gate": "EF/AID/状态字/设备回包；验证 IMS 消费者、双向回包顺序与换卡隔离，外部差异另审",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",
@@ -20051,7 +20051,7 @@
       "suggested_target_case": "MigrationP35T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_5_t02_test.cpp",
       "test_status": "HOST_TARGET_SELECTED_PASS_20261213; PRODUCT_NOT_RUN",
-      "product_gate": "Provider/系统参数/Registry",
+      "product_gate": "Provider/系统参数/Registry；CellularData 数据许可与 APN 重评联验通过前禁止切写权",
       "linux_cmi_replacement": "CD-ROLE-01 保持合法空槽的 Data 参数尝试及内存槽更新。CD-ROLE-02 修正无确定账户身份时的历史广播，Oracle 保留准确的 Legacy 原始事件外层。 参见 reference_archive/architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md#cmi-default-role-contract。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -22425,7 +22425,7 @@
       "suggested_target_case": "MigrationP53T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_3_t01_test.cpp",
       "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
-      "product_gate": "66250 唯一主编排和原生安装证据",
+      "product_gate": "66250 唯一主编排和原生安装证据；核实产品映射与失败语义，缺失或歧义时认证命令零发送",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",
@@ -31871,7 +31871,7 @@
     }
   },
   "decision_register": {
-    "updated": "2026-12-18",
+    "updated": "2026-12-20",
     "policy": "登记旧行为的缺陷和待裁决的取舍。登记不等于批准。建议只供裁决参考，结论由 decider_role 写入 resolution 后生效。",
     "handling_definitions": {
       "DECISION_REQUIRED": "原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。",
@@ -32022,7 +32022,23 @@
         "recommendation": "维持 Host 实现，在产品联验中取证后再定。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "产品接入与写权切换，不影响 Host 开发",
-        "resolution": null,
+        "resolution": {
+          "outcome": "APPROVED",
+          "decision": "Host 空槽不发订阅广播，产品联验通过前禁止切写权",
+          "tasks": [
+            "P3.5-T02"
+          ],
+          "behavior_scope": [
+            "DATA.EMPTY_SLOT.PRODUCT"
+          ],
+          "supersedes": [],
+          "approval": {
+            "record": "docs/SIM_Identity_and_Data_Decisions.md",
+            "approved_on": "2026-12-20",
+            "baseline": "b0b6234ecaf255868c283bcf68595dd230e5f525",
+            "approver_role": "项目负责人"
+          }
+        },
         "reference": "services/multisim/test/docs/Default_Role_Compatibility_Decision.md",
         "blocked_stages": [
           "PRODUCT"
@@ -32197,7 +32213,23 @@
         "recommendation": "保留空串直到业务确认 IMS 侧是否使用；返回真实值须登记差异并评估隐私。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P2.5-T01 的 ISIM 视图分支",
-        "resolution": null,
+        "resolution": {
+          "outcome": "APPROVED",
+          "decision": "对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审",
+          "tasks": [
+            "P2.5-T01"
+          ],
+          "behavior_scope": [
+            "ISIM.IMPI.VIEW"
+          ],
+          "supersedes": [],
+          "approval": {
+            "record": "docs/SIM_Identity_and_Data_Decisions.md",
+            "approved_on": "2026-12-20",
+            "baseline": "b0b6234ecaf255868c283bcf68595dd230e5f525",
+            "approver_role": "项目负责人"
+          }
+        },
         "blocked_stages": [
           "T3",
           "T4"
@@ -32310,7 +32342,23 @@
         "recommendation": "由产品给出 eUICC 与 IMEI 的对应关系；Target 经端口取得，不写死槽号。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P5.3-T01 的设备能力字段",
-        "resolution": null,
+        "resolution": {
+          "outcome": "APPROVED",
+          "decision": "产品显式映射 eUICC 与 IMEI，缺失或歧义时禁止猜槽发起认证",
+          "tasks": [
+            "P5.3-T01"
+          ],
+          "behavior_scope": [
+            "ESIM.AUTH.IMEI"
+          ],
+          "supersedes": [],
+          "approval": {
+            "record": "docs/SIM_Identity_and_Data_Decisions.md",
+            "approved_on": "2026-12-20",
+            "baseline": "b0b6234ecaf255868c283bcf68595dd230e5f525",
+            "approver_role": "项目负责人"
+          }
+        },
         "blocked_stages": [
           "T3",
           "T4"

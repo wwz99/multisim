@@ -60,7 +60,7 @@
 | <a id="p23-t02"></a>**P2.3-T02**<br>card/security | 处理网络个性化锁、卡认证及卡输入输出 | 已有个性化锁、认证和 SIM IO 旧调用链。 | 固定 raw 枚举、AID、请求关联与包装。<br>验收时，状态字、载荷和返回独立且与原协议相符。 |
 | <a id="p24-t01"></a>**P2.4-T01**<br>card/records/codec | 把卡上的名称和电话号码字节还原成文字或号码 | Legacy 的 CPHS、GSM7、UCS 和号码解码已有基线，含 FF 填充和坏码。 | 补号码编码用例和 Target 解码实现，并接入同一[兼容场景](SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)。<br>验收时，对已定义输入逐字节比较，四类危险输入仅在 Target 做安全测试。保留填充、转义和半字节行为。 [LD-34 验收场景](SIM_Architecture_Decision_Record_Batch_01.md#ld-34) |
 | <a id="p24-t02"></a>**P2.4-T02**<br>card/records/codec | 解析卡内的网络标识和带长度的结构化数据 | Legacy 的 PLMN 和 TLV 解析已有基线，含截断和未知标签。 | 补 ASN.1 坏节点和部分可读数据用例，以及 Target 解析实现。<br>验收时，解析输出和部分结果符合旧行为，共用解析库保持原归属。 |
-| <a id="p25-t01"></a>**P2.5-T01**<br>card/records/files | 按卡类型和应用选择文件，读取透明卡文件 | ICCID、GID1、IMSI 透明 EF 读取已实现；卡型/AID 选择未实现。 可用固定卡型/AID 准备路径和状态字用例。 [核对](#implementation-audit-20261213) | 接入文件路径、读取长度和响应。<br>验收时，同一文件编号在不同卡应用中定位正确，状态字及顺序一致。 [LD-17 验收场景](SIM_Architecture_Decision_Record_Batch_01.md#ld-17) |
+| <a id="p25-t01"></a>**P2.5-T01**<br>card/records/files | 按卡类型和应用选择文件，读取透明卡文件 | ICCID、GID1、IMSI 透明 EF 读取已实现；卡型/AID 选择未实现。 可用固定卡型/AID 准备路径和状态字用例。 [核对](#implementation-audit-20261213) | 接入文件路径、读取长度和响应。<br>验收时，同一文件编号在不同卡应用中定位正确，状态字及顺序一致。 [LD-17 验收场景](SIM_Architecture_Decision_Record_Batch_01.md#ld-17) <br>[LD-11](SIM_Identity_and_Data_Decisions.md) 对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审。 |
 | <a id="p25-t02"></a>**P2.5-T02**<br>card/records/files | 按记录号读写卡上的定长记录 | 无线性 EF 实现，是 ADN 链路（P2.5-T02 → P2.6-T01 → P4.1）的起点。 可准备记录边界、阶段失败及原请求负控。 [核对](#implementation-audit-20261213) | 接入逐阶段读写和结果交付。<br>验收时，首尾记录、越界和中途停止均只影响原操作。 |
 | <a id="p26-t01"></a>**P2.6-T01**<br>card/records | 在卡就绪、锁定或刷新时重新加载卡资料 | 加载轮次与单字段 Refresh 隔离已实现；READY/锁定整轮加载未实现。 [核对](#implementation-audit-20261213) | 区分整卡和局部加载，按请求序号筛选晚回包。<br>验收时，序号边界、回绕及邻卡并发时，只更新本轮对应字段。 |
 | <a id="p26-t02"></a>**P2.6-T02**<br>card/records | 从无线设备读取用户身份码 IMSI | EF IMSI 读取与刷新隔离已实现；RIL 重取未实现。 [核对](#implementation-audit-20261213) | 接入空结果的延迟重取和成功后的发布。<br>验收时，收到有效身份后才按原顺序更新和通知。 |
@@ -111,7 +111,7 @@
 | 任务与目标模块 | 业务功能 | 已有证据 | 剩余工作／验收结果 |
 | --- | --- | --- | --- |
 | <a id="p35-t01"></a>**P3.5-T01**<br>role_assignment | 清除默认语音卡、短信卡并按条件回退 | 清除、回退和 Provider 前置拒绝已实现，CMI 默认角色 Oracle 仅保留 CD-ROLE-02。 [核对](#implementation-audit-20261213) | 联验产品无选卡及 Provider 写失败分支。<br>验收时，清除后读回的角色、旧返回和可见效果一致。 |
-| <a id="p35-t02"></a>**P3.5-T02**<br>role_assignment | 在启动或恢复时还原默认移动数据卡 | Data 参数初始化、Primary 联动和回切广播已实现。 [核对](#implementation-audit-20261213) | 衔接系统参数、有效账户和角色通知。<br>验收时，按原顺序恢复，最终数据角色与广播相符。 |
+| <a id="p35-t02"></a>**P3.5-T02**<br>role_assignment | 在启动或恢复时还原默认移动数据卡 | Data 参数初始化、Primary 联动和回切广播已实现。 [核对](#implementation-audit-20261213) | 衔接系统参数、有效账户和角色通知。<br>验收时，按原顺序恢复，最终数据角色与广播相符。 <br>[LD-05](SIM_Identity_and_Data_Decisions.md) Host 空槽不发订阅广播，产品联验通过前禁止切写权。 |
 
 <a id="card-app-tasks"></a>
 
@@ -161,7 +161,7 @@
 | <a id="p51-t02"></a>**P5.1-T02**<br>card/esim/channel | 通过 eSIM 通道分片发送命令并关闭通道 | 未登记。 | 接入分片、共享资源和迟到关闭。<br>验收时，失败、重复停止和晚关闭都只结清原通道。 |
 | <a id="p52-t01"></a>**P5.2-T01**<br>card/esim/profile | 读取 eSIM 卡号、配置清单、端口及通知 | 未登记。 | 接入普通和低优先级查询。<br>验收时，空清单或切换端口时，查询与实际读回相符。 |
 | <a id="p52-t02"></a>**P5.2-T02**<br>card/esim/profile | 切换、停用、删除或重命名 eSIM 配置 | 未登记。 | 接入配置变更、取消、地址和重置后的恢复。<br>验收时，两槽恢复键、外层返回及卡侧结果各自正确。 |
-| <a id="p53-t01"></a>**P5.3-T01**<br>card/esim/provisioning | 让 eSIM 完成服务端认证及下载前的卡侧准备 | 未登记。 | 接入卡侧请求和错误映射。<br>验收时，结果归原下载请求，敏感载荷不进入诊断。 |
+| <a id="p53-t01"></a>**P5.3-T01**<br>card/esim/provisioning | 让 eSIM 完成服务端认证及下载前的卡侧准备 | 未登记。 | 接入卡侧请求和错误映射。<br>验收时，结果归原下载请求，敏感载荷不进入诊断。 <br>[LD-15](SIM_Identity_and_Data_Decisions.md) 产品显式映射 eUICC 与 IMEI，缺失或歧义时禁止猜槽发起认证。 |
 | <a id="p53-t02"></a>**P5.3-T02**<br>card/esim/provisioning | 把已绑定的配置包分片送入卡内安装 | 未登记。 | 接入包解析和安装步骤。<br>验收时，中断、过期结果和完成回执可追踪，高层任务由原服务驱动。 |
 | <a id="p54-t01"></a>**P5.4-T01**<br>card/esim | 向上层报告 eSIM 卡操作结果及配置变更 | 未登记。 | 接入本地双返回和配置事件。<br>验收时，上层返回与实际卡侧效果各自可查，关闭后迟到通知按约定处理。 [LD-18 验收场景](SIM_Architecture_Decision_Record_Batch_01.md#ld-18) |
 | <a id="p54-t02"></a>**P5.4-T02**<br>card/esim | 让本地卡操作与外部 eSIM、虚拟卡及厂商服务配合 | 未登记。 | 联验外部触发、通信共享和回包。<br>验收时，真实服务仍负责原任务，外部返回得到对应处理。 |

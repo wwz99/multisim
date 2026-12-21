@@ -128,7 +128,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P1.4-T02](SIM_Development_Guide.md#p14-t02) | 后台号码回写 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 3 项 | Card 运行时维护人（只读） |
-| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 2 项；分支裁决 LD-11 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
+| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01；本卡刻画 2 项 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
 | [P2.5-T02](SIM_Development_Guide.md#p25-t02) | 线性 EF 读写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.2-T01、P2.5-T01；本卡刻画 1 项 | — |
 | [P2.6-T01](SIM_Development_Guide.md#p26-t01) | READY、锁定加载和 Refresh | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T02](SIM_Development_Guide.md#p26-t02) | RIL IMSI 重取与记录输出 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
@@ -154,7 +154,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P5.1-T02](SIM_Development_Guide.md#p51-t02) | APDU 与关闭 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.1-T02、P2.2-T02、P5.1-T01；本卡刻画 1 项 | — |
 | [P5.2-T01](SIM_Development_Guide.md#p52-t01) | EID、库存、Port 及通知 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.1-T01、P5.1-T02；本卡刻画 2 项 | — |
 | [P5.2-T02](SIM_Development_Guide.md#p52-t02) | Profile 变更及恢复键 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.1-T01、P5.1-T02；本卡刻画 2 项 | — |
-| [P5.3-T01](SIM_Development_Guide.md#p53-t01) | 认证与 Prepare | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T01、P5.1-T02；本卡刻画 1 项；分支裁决 LD-15 | — |
+| [P5.3-T01](SIM_Development_Guide.md#p53-t01) | 认证与 Prepare | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T01、P5.1-T02；本卡刻画 1 项 | — |
 | [P5.3-T02](SIM_Development_Guide.md#p53-t02) | BPP 解析及分片安装 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.4-T02、P5.1-T01、P5.1-T02；本卡刻画 1 项 | — |
 | [P5.4-T01](SIM_Development_Guide.md#p54-t01) | 本地双返回及 Profile 事件 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02；本卡刻画 1 项 | 架构与业务负责人（只读） |
 | [P5.4-T02](SIM_Development_Guide.md#p54-t02) | 外仓协作 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P5.2-T01、P5.2-T02、P5.3-T01、P5.3-T02；外部输入 1 项 | — |
@@ -199,17 +199,17 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ## 待裁决事项
 
-**仍需人工判断 3 项**，包括仅产品阶段需要联验的事项。
+**仍需人工判断 0 项**。产品联验与任务验收另行取证。
 
-按当前台账分流，ENGINEERING 2 项，L1 7 项，L2 13 项，L3 2 项，SPLIT 1 项。修改权限仍需用 --task 核实可信基线。
+按当前台账分流，ENGINEERING 2 项，L1 7 项，L2 13 项。修改权限仍需用 --task 核实可信基线。
 
-下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。
+### 已登记的人工裁决
 
-| 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |
-| --- | --- | --- | --- | --- | --- |
-| LD-05 | 空槽 Data 不发订阅广播的外部影响（CD-ROLE-02） | 外部 CellularData 的行为是否可以接受？ | 维持 Host 实现，在产品联验中取证后再定。 | 架构负责人与业务负责人 | 产品接入与写权切换，不影响 Host 开发 |
-| LD-11 | ISIM IMPI 写入错误的成员 | Target 是否返回真实 IMPI？ | 保留空串直到业务确认 IMS 侧是否使用；返回真实值须登记差异并评估隐私。 | 架构负责人与业务负责人 | P2.5-T01 的 ISIM 视图分支 |
-| LD-15 | eSIM 认证固定使用槽 1 的 IMEI | 多 eSIM 端点时应取哪个 IMEI？ | 由产品给出 eUICC 与 IMEI 的对应关系；Target 经端口取得，不写死槽号。 | 架构负责人与业务负责人 | P5.3-T01 的设备能力字段 |
+使用前以 `--decision` 核实可信基线。
+
+- [LD-05](SIM_Identity_and_Data_Decisions.md) P3.5-T02 · Host 空槽不发订阅广播，产品联验通过前禁止切写权。
+- [LD-11](SIM_Identity_and_Data_Decisions.md) P2.5-T01 · 对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审。
+- [LD-15](SIM_Identity_and_Data_Decisions.md) P5.3-T01 · 产品显式映射 eUICC 与 IMEI，缺失或歧义时禁止猜槽发起认证。
 
 <a id="shared-files"></a>
 

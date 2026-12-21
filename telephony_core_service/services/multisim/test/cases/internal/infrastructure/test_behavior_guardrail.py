@@ -457,7 +457,8 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.assertEqual(admit(comparison, proof), 'PASS')
             # Simulate a task without LD-01 authority even when the live base delegates it.
             evidence.governance.delegation(self.data)['routes'].pop('LD-01', None)
-            decisions.side_effect = real_decisions
+            prior = copy.deepcopy(self.data)
+            decisions.side_effect = lambda task_id, data, trusted: real_decisions(task_id, data, prior)
             self.assertEqual(admit(comparison, proof), 'BLOCKED')
             waiting = evidence.admit('P1.1-T02', [], self.data)['waiting_for']
             ld01 = next(row for row in waiting if row['item'].startswith('LD-01 '))
