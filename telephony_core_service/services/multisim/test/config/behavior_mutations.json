@@ -324,6 +324,76 @@
       "guards": [
         "HD-CARD-PRESENCE"
       ]
+    },
+    {
+      "id": "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
+      "risk": "SimStateHandle::GetUnlockResult accepts a stale cardEpoch PIN reply instead of rejecting it with UNLOCK_OTHER_ERR.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "    if (event->GetParam() > 0 && event->GetParam() != cardEpoch_.load()) {\n        unlockRespon_.result = UNLOCK_OTHER_ERR;\n        return;\n    }\n",
+      "variant": "    if (false) {\n        unlockRespon_.result = UNLOCK_OTHER_ERR;\n        return;\n    }\n",
+      "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "PIN1 cardEpoch stale reply rejection"
+      ]
+    },
+    {
+      "id": "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+      "risk": "SimStateManager::UnlockPin2 reports TELEPHONY_SUCCESS when its WAIT_TIME_SECOND wait expires without a response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_manager.cpp",
+      "original": "    if (!responseReady_) {\n        TELEPHONY_LOGE(\"unlock pin2 sim update failed\");\n        return CORE_ERR_SIM_CARD_UPDATE_FAILED;\n    }\n",
+      "variant": "    if (!responseReady_) {\n        TELEPHONY_LOGE(\"unlock pin2 sim update failed\");\n        return TELEPHONY_SUCCESS;\n    }\n",
+      "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wait-timeout/outcome ",
+      "guards": [
+        "synchronous wait timeout error contract"
+      ]
+    },
+    {
+      "id": "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET",
+      "risk": "SimRuntimeOperationStore::IssuedHere ignores runtime epoch and accepts replies from a previous epoch.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/request/runtime_operation_store.h",
+      "original": "        return request.simEpoch_ == simRuntimeEpoch_ && request.simOwner_ == simRuntimeOwner_;\n",
+      "variant": "        return request.simOwner_ == simRuntimeOwner_;\n",
+      "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "runtime operation cross-epoch isolation"
+      ]
+    },
+    {
+      "id": "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET",
+      "risk": "SimRuntimeOperationStore::AcceptResult accepts a duplicate reply on the same step instead of returning Duplicate.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/request/runtime_operation_store.cpp",
+      "original": "    if (record->simStepResultConsumed_) {\n        return ResultAdmission::Duplicate;\n    }\n",
+      "variant": "    if (false) {\n        return ResultAdmission::Duplicate;\n    }\n",
+      "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/duplicate-rejected ",
+      "guards": [
+        "duplicate step result rejection"
+      ]
+    },
+    {
+      "id": "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET",
+      "risk": "SimRuntimeOperationStore::AcceptLateEvidence accepts Unknown late evidence, allowing premature retirement.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/request/runtime_operation_store.cpp",
+      "original": "    if (!record || evidence == SimEffectKnowledge::Unknown || record->simLateEffect_ ||\n        record->simOperation_.simTerminal_ != SimTerminalState::NeedsReconciliation) {\n",
+      "variant": "    if (!record || record->simLateEffect_ ||\n        record->simOperation_.simTerminal_ != SimTerminalState::NeedsReconciliation) {\n",
+      "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/late-isolated ",
+      "guards": [
+        "late reconciliation requires conclusive evidence"
+      ]
     }
   ]
 }

@@ -430,6 +430,24 @@
         "reason": "Real SimResourceRadioRuntime and SimResourceBarrier timeout quarantine, late/duplicate reply isolation, and verified recovery re-entry."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original SimManager/SimStateManager/SimStateHandle/RadioProtocolController synchronous delivery, cardEpoch stale rejection, real seconds wait timeout, duplicate/late isolation, and post-Stop admission seal."
+      },
+      "target": {
+        "test": "MigrationP65T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimRuntimeOperationStore, SimCompletionCell, SimLegacyCompletion, and SimResourceRadioRuntime early delivery, stale-epoch rejection, seconds-budget timeout separation, duplicate/late isolation, and post-Stop admission seal."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
