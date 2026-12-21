@@ -19928,7 +19928,7 @@
       ],
       "mechanism": "`device/radio/`，复用 `device/resource/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
         "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
@@ -20015,9 +20015,10 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_MEMBER_ROUTE_VERIFIED; VENDOR_PORT_NOT_STARTED"
+        "T3": "HOST_MEMBER_ROUTE_VERIFIED; VENDOR_PORT_NOT_STARTED",
+        "T4": "DEVICE_RADIO_HOST_PASS; VENDOR_PORT_NOT_STARTED; PRODUCT_NOT_RUN"
       },
-      "claim_notes": "已完成 T1 源码审计、T2 Legacy 晚到激活应答污染刻画（关闭 SIM-029 阻塞项）、SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE 双端 BehaviorTrace（13/13 行零差异 BOTH_PASS）、3 项双端变异守卫（3/3 DETECTED 且 recovered）与 5 组 MigrationP34T01.* Target 专项及 TSan 验证（提交 9a22f097484d）。因白名单外架构门禁 check_structure.py 的 directory_targets(\"device/radio/...\") 返回空集，本轮经确认不改动架构门禁、不在 device/radio/ 新增生产文件，只读复用 SimResourceRadioRuntime；整卡保持 T1_T2_READY 待独立审查人完成 T4 审查，厂商函数指针私有端口（SIM-OC-003/004/012～016）、原生成员 ABI 与真实 RIL/HDI 路由验证归架构门禁放开及 P7.1/P7.3。",
+      "claim_notes": "已完成 T1 源码审计、T2 Legacy 晚到激活应答污染刻画（关闭 SIM-029 阻塞项）、SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE 双端 BehaviorTrace（13/13 行零差异 BOTH_PASS）、3 项双端变异守卫（3/3 DETECTED 且 recovered）与 5 组 MigrationP34T01.* Target 专项及 TSan 验证（提交 9a22f097484d），并已通过独立 T4 审查签收（Host PASS，无阻塞项，推进至 REUSE_HOST_SAMPLE_PRODUCT_OPEN）。因白名单外架构门禁 check_structure.py 的 directory_targets(\"device/radio/...\") 返回空集，本轮经确认不改动架构门禁、不在 device/radio/ 新增生产文件，只读复用 SimResourceRadioRuntime；厂商函数指针私有端口（SIM-OC-003/004/012～016）保持 VENDOR_PORT_NOT_STARTED，原生成员 ABI 与产品门禁（RIL/HDI 真实路由和复用）保持 PRODUCT_NOT_RUN，归架构门禁放开及 P7.1/P7.3 承接。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
