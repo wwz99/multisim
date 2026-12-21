@@ -9,6 +9,7 @@
 #include "../shared/imsi_records_scenario.h"
 #include "../shared/radio_protocol_mutex_compatibility_scenario.h"
 #include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
+#include "../shared/request_wait_receipt_compatibility_scenario.h"
 #include "sim_file.h"
 #include "sim_utils.h"
 #include "sim_manager.h"
@@ -1779,5 +1780,324 @@ TEST_F(RealSimPrimary, MigrationP11T01HistoricalReload)
     ExpectRilReloadTeardown(rig.simRil_);
     EXPECT_TRUE(controller->Shutdown());
     EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+}
+
+/**
+ * @brief Characterizes Legacy synchronous wait, cardEpoch stale rejection, timeout unit,
+ *        duplicate/late protocol isolation, and post-Stop admission sealing (SIM-058 / P6.5-T01).
+ *
+ * Drives the shared BehaviorTrace scenario through real SimManager, SimStateManager,
+ * SimStateHandle, and RadioProtocolController entries.
+ */
+TEST_F(RealSimPrimary, RequestWaitAndReceiptIsolation)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+
+    std::shared_ptr<RadioProtocolController> controller;
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        const auto notifyIt = rig.simNotifications_.find({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+        ASSERT_NE(notifyIt, rig.simNotifications_.end());
+        controller = std::dynamic_pointer_cast<RadioProtocolController>(notifyIt->second.lock());
+    }
+    ASSERT_NE(controller, nullptr);
+
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> pinRequests;
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> pin2Requests;
+    std::vector<RadioProtocolCapturedTestRecord> protocolRequests;
+    std::atomic<bool> autoReplyPin {true};
+    std::atomic<bool> alternateIccid {false};
+
+    EXPECT_CALL(*rig.simRil_, UnlockPin(1, testing::_, testing::_))
+        .Times(2)
+        .WillRepeatedly([&](int slot, const std::string &, const auto &event) {
+            Sim028Host::PrimaryEnvironment::Pending pending {
+                slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()};
+            if (autoReplyPin.load()) {
+                auto resp = std::make_shared<OHOS::Telephony::LockStatusResp>();
+                resp->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+                resp->remain = 2;
+                Sim028Host::PrimaryEnvironment::Reply(pending, resp);
+            } else {
+                std::lock_guard<std::mutex> lock(rig.simMutex_);
+                pinRequests.push_back(pending);
+                rig.simChanged_.notify_all();
+            }
+            return 0;
+        });
+
+    EXPECT_CALL(*rig.simRil_, UnlockPin2(1, testing::_, testing::_))
+        .Times(1)
+        .WillOnce([&](int slot, const std::string &, const auto &event) {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            pin2Requests.push_back({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    EXPECT_CALL(*rig.simRil_, GetSimStatus(1, testing::_))
+        .WillRepeatedly([&](int slot, const auto &event) {
+            auto response = Sim028Host::PrimaryEnvironment::CardStatus(slot, true);
+            if (alternateIccid.load()) {
+                response->iccid = "8900000000000000099";
+            }
+            Sim028Host::PrimaryEnvironment::Reply(
+                {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, response);
+            return 0;
+        });
+
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(2)
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            protocolRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy SIM managers/controllers to the shared wait/receipt scenario.
+     */
+    class LegacyRequestWaitReceiptTestDriver final : public SimGuard::RequestWaitReceiptScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the active Legacy Host environment and captured RIL request logs.
+         */
+        LegacyRequestWaitReceiptTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            std::shared_ptr<RadioProtocolController> controller,
+            std::vector<Sim028Host::PrimaryEnvironment::Pending> &pinRequests,
+            std::vector<RadioProtocolCapturedTestRecord> &protocolRequests,
+            std::atomic<bool> &autoReplyPin,
+            std::atomic<bool> &alternateIccid)
+            : simEnvironment_(environment),
+              simController_(std::move(controller)),
+              simPinRequests_(pinRequests),
+              simProtocolRequests_(protocolRequests),
+              simAutoReplyPin_(autoReplyPin),
+              simAlternateIccid_(alternateIccid)
+        {}
+
+        /** @brief Runs synchronous UnlockPin with immediate RIL reply and checks exact payload. */
+        SimGuard::RequestSyncDeliveryObservation DeliverEarlyOrSyncReply() override
+        {
+            simAutoReplyPin_.store(true);
+            OHOS::Telephony::LockStatusResponse response {};
+            const int32_t ret = simEnvironment_.simManager_->UnlockPin(1, "1234", response);
+            const bool delivered = ret == TELEPHONY_ERR_SUCCESS;
+            const std::string label = response.result == OHOS::Telephony::UNLOCK_INCORRECT ? "incorrect" :
+                response.result == OHOS::Telephony::UNLOCK_OK ? "unlocked" : "failed";
+            return {delivered, label, response.remain};
+        }
+
+        /** @brief Captures a PIN1 request, increments cardEpoch via RefreshSimState, and delivers stale reply. */
+        SimGuard::RequestStaleEpochObservation DeliverStaleEpochReply() override
+        {
+            simAutoReplyPin_.store(false);
+            OHOS::Telephony::LockStatusResponse response {};
+            auto unlockFuture = std::async(std::launch::async, [&] {
+                return simEnvironment_.simManager_->UnlockPin(1, "1234", response);
+            });
+            Sim028Host::PrimaryEnvironment::Pending captured {};
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                EXPECT_TRUE(simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [&] { return !simPinRequests_.empty(); }));
+                if (!simPinRequests_.empty()) {
+                    captured = simPinRequests_.back();
+                }
+            }
+            // Advance cardEpoch_ in SimStateHandle::ProcessIccCardState while keeping the card locked.
+            simAlternateIccid_.store(true);
+            EXPECT_EQ(simEnvironment_.simManager_->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+            // Deliver stale-epoch reply carrying UNLOCK_SUCCESS; GetUnlockResult must reject it.
+            auto staleResp = std::make_shared<OHOS::Telephony::LockStatusResp>();
+            staleResp->result = OHOS::Telephony::UNLOCK_SUCCESS;
+            staleResp->remain = 3;
+            Sim028Host::PrimaryEnvironment::Reply(captured, staleResp);
+
+            const bool ready = unlockFuture.wait_for(3s) == std::future_status::ready;
+            const int32_t ret = ready ? unlockFuture.get() : TELEPHONY_ERR_SUCCESS;
+            SimState stateAfter = SimState::SIM_STATE_UNKNOWN;
+            EXPECT_EQ(simEnvironment_.simManager_->GetSimState(1, stateAfter), TELEPHONY_ERR_SUCCESS);
+            const bool rejected = ready && ret == OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL &&
+                response.result == OHOS::Telephony::UNLOCK_FAIL;
+            const bool intact = stateAfter == SimState::SIM_STATE_LOCKED;
+            return {rejected, intact};
+        }
+
+        /** @brief Runs UnlockPin2 with no reply and verifies seconds-scale WAIT_TIME_SECOND timeout. */
+        SimGuard::RequestWaitTimeoutObservation RunWaitTimeout() override
+        {
+            OHOS::Telephony::LockStatusResponse response {};
+            const auto start = std::chrono::steady_clock::now();
+            const int32_t ret = simEnvironment_.simManager_->UnlockPin2(1, "1234", response);
+            const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - start).count();
+            const bool timedOut = ret == OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED;
+            const bool secondsBudget = elapsedMs >= 2500 && elapsedMs < 8000;
+            return {timedOut, secondsBudget};
+        }
+
+        /** @brief Triggers a real RadioProtocolController timeout and verifies late/duplicate isolation. */
+        SimGuard::RequestDuplicateAndLateObservation DeliverDuplicateAndLateReplies() override
+        {
+            auto roundFuture = std::async(std::launch::async, [this] {
+                return simController_->SetRadioProtocol(1);
+            });
+            std::vector<RadioProtocolCapturedTestRecord> pair;
+            int32_t session = -1;
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                EXPECT_TRUE(simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [this] { return simProtocolRequests_.size() >= 2u; }));
+                if (simProtocolRequests_.size() >= 2u) {
+                    pair.assign(simProtocolRequests_.begin(), simProtocolRequests_.begin() + 2);
+                    session = pair.front().simProtocol_.sessionId;
+                }
+            }
+            EXPECT_TRUE(simController_->SendEvent(
+                RADIO_SIM_SET_RADIO_PROTOCOL_TIMEOUT, static_cast<int64_t>(session), 0));
+            EXPECT_EQ(roundFuture.wait_for(3s), std::future_status::ready);
+            EXPECT_FALSE(roundFuture.get());
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+            // Deliver late reply and a duplicate of the same reply after timeout.
+            for (const auto &entry : pair) {
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_,
+                    std::make_shared<RadioProtocol>(entry.simProtocol_));
+            }
+            if (!pair.empty()) {
+                Sim028Host::PrimaryEnvironment::Reply(pair.front().simTransport_,
+                    std::make_shared<RadioProtocol>(pair.front().simProtocol_));
+            }
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            size_t totalCommands = 0;
+            {
+                std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                totalCommands = simProtocolRequests_.size();
+            }
+            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
+                simController_->GetRadioProtocolModemId(1) == 1;
+            const bool isolated = totalCommands == 2u && mapUnchanged;
+            return {isolated, isolated};
+        }
+
+        /** @brief Stops SimManager and verifies subsequent UnlockPin is rejected immediately. */
+        SimGuard::RequestStopAdmissionObservation StopAndRejectNewAdmission() override
+        {
+            const bool stopped = simEnvironment_.simManager_->Stop();
+            OHOS::Telephony::LockStatusResponse response {};
+            const int32_t postStop = simEnvironment_.simManager_->UnlockPin(1, "1234", response);
+            return {stopped, postStop == TELEPHONY_ERR_LOCAL_PTR_NULL};
+        }
+
+    private:
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        std::shared_ptr<RadioProtocolController> simController_;
+        std::vector<Sim028Host::PrimaryEnvironment::Pending> &simPinRequests_;
+        std::vector<RadioProtocolCapturedTestRecord> &simProtocolRequests_;
+        std::atomic<bool> &simAutoReplyPin_;
+        std::atomic<bool> &simAlternateIccid_;
+    };
+
+    LegacyRequestWaitReceiptTestDriver driver(
+        rig, controller, pinRequests, protocolRequests, autoReplyPin, alternateIccid);
+    SimGuard::ExerciseRequestWaitReceiptCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+    RecordProperty("legacy_request_wait_receipt_isolation", "PASS");
+}
+
+/**
+ * @brief Characterizes Legacy SIM-058 / LD-20 facts: real seconds wait unit, late reply
+ *        waking a subsequent command on shared responseReady_/cv_, and duplicate reply
+ *        delivery waking another waiting command at SimStateHandle::ProcessEvent.
+ */
+TEST_F(RealSimPrimary, MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> pin2Requests;
+    EXPECT_CALL(*rig.simRil_, UnlockPin2(1, testing::_, testing::_))
+        .Times(3)
+        .WillRepeatedly([&](int slot, const std::string &, const auto &event) {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            pin2Requests.push_back({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    // 1. Native wait time unit: Command 1 times out after real WAIT_TIME_SECOND (3s), not ms/us.
+    OHOS::Telephony::LockStatusResponse firstResponse {};
+    const auto startFirst = std::chrono::steady_clock::now();
+    const int32_t firstResult = rig.simManager_->UnlockPin2(1, "1111", firstResponse);
+    const auto firstElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - startFirst).count();
+    EXPECT_EQ(firstResult, OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED);
+    EXPECT_GE(firstElapsedMs, 2500);
+    EXPECT_LT(firstElapsedMs, 8000);
+    Sim028Host::PrimaryEnvironment::Pending firstPending {};
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        ASSERT_EQ(pin2Requests.size(), 1u);
+        firstPending = pin2Requests.front();
+    }
+
+    // 2. LD-20 Legacy defect characterization: Command 1's late reply wakes waiting Command 2
+    //    (whose own RIL event #2 is never answered) and delivers Command 1's stale payload.
+    OHOS::Telephony::LockStatusResponse secondResponse {};
+    const auto startSecond = std::chrono::steady_clock::now();
+    auto secondCaller = std::async(std::launch::async, [&] {
+        return rig.simManager_->UnlockPin2(1, "2222", secondResponse);
+    });
+    {
+        std::unique_lock<std::mutex> lock(rig.simMutex_);
+        ASSERT_TRUE(rig.simChanged_.wait_for(lock, 3s, [&] { return pin2Requests.size() >= 2u; }));
+    }
+    auto lateReplyFromFirst = std::make_shared<OHOS::Telephony::LockStatusResp>();
+    lateReplyFromFirst->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+    lateReplyFromFirst->remain = 7;
+    Sim028Host::PrimaryEnvironment::Reply(firstPending, lateReplyFromFirst);
+
+    ASSERT_EQ(secondCaller.wait_for(2s), std::future_status::ready);
+    const auto secondElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - startSecond).count();
+    EXPECT_EQ(secondCaller.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_LT(secondElapsedMs, 2000);
+    EXPECT_EQ(secondResponse.result, OHOS::Telephony::UNLOCK_INCORRECT);
+    EXPECT_EQ(secondResponse.remain, 7);
+
+    // 3. Duplicate reply characterization: replaying Event #1 a second time into SimStateHandle::ProcessEvent
+    //    wakes waiting Command 3 (Event #3 unanswered) because SimStateHandle has no per-request deduplication.
+    OHOS::Telephony::LockStatusResponse thirdResponse {};
+    const auto startThird = std::chrono::steady_clock::now();
+    auto thirdCaller = std::async(std::launch::async, [&] {
+        return rig.simManager_->UnlockPin2(1, "3333", thirdResponse);
+    });
+    {
+        std::unique_lock<std::mutex> lock(rig.simMutex_);
+        ASSERT_TRUE(rig.simChanged_.wait_for(lock, 3s, [&] { return pin2Requests.size() >= 3u; }));
+    }
+    auto duplicateReplyFromFirst = std::make_shared<OHOS::Telephony::LockStatusResp>();
+    duplicateReplyFromFirst->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+    duplicateReplyFromFirst->remain = 5;
+    Sim028Host::PrimaryEnvironment::Reply(firstPending, duplicateReplyFromFirst);
+
+    ASSERT_EQ(thirdCaller.wait_for(2s), std::future_status::ready);
+    const auto thirdElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - startThird).count();
+    EXPECT_EQ(thirdCaller.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_LT(thirdElapsedMs, 2000);
+    EXPECT_EQ(thirdResponse.result, OHOS::Telephony::UNLOCK_INCORRECT);
+    EXPECT_EQ(thirdResponse.remain, 5);
+
+    EXPECT_TRUE(rig.simManager_->Stop());
+    RecordProperty("legacy_wait_unit_elapsed_ms", std::to_string(firstElapsedMs));
+    RecordProperty("legacy_late_wakeup_observed", "true");
+    RecordProperty("legacy_duplicate_wakeup_observed", "true");
 }
 }

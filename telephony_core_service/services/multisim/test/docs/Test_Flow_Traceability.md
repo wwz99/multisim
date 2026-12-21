@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 57 |
+| `component_integration` | 62 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 10 |
 | `service_integration` | 150 |
@@ -1979,6 +1979,61 @@
 - 断言　Failure stage, evidence reads, no device handoffs, graph release and seven count results
 - 边界　Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity
 - 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp)
+
+### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L697) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 早回保留结果与晚回仅结算原票不唤醒后一命令（LD-20 Target 契约）。使用两个独立 SimLegacyCompletion 等待槽与 SimRuntimeOperationStore 构造超时后继请求交错
+- 生产路径　SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::AdvanceReconciliationStep → SimRuntimeOperationStore::ReadLateEvidence → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult
+- 替身　FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　早回在 AwaitPrimaryResult 前交付仍可取回且不丢通知；命令 1 超时后的晚回仅结算原票与 AdvanceReconciliationStep，绝不唤醒阻塞中的命令 2
+- 边界　受控 Host WaitPort 多线程验证 LD-20 晚回隔离；真实 Binder 回调归 P7.3
+- 断点　[`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AdvanceReconciliationStep`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP65T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L582) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 原等待与效果收据双端兼容性对照（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）。使用受控 WaitPort、RadioPlatformPort 和共享 BehaviorTrace 场景驱动真实 Target 生产组件
+- 生产路径　SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::AwaitPrimaryResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
+- 替身　RequestWaitReceiptTargetTestFixture → RequestWaitReceiptScenarioDriver；FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeStopRadioPlatformPort → SimRadioPlatformPort
+- 断言　10 行 BehaviorTrace 与 Legacy 完全一致，覆盖早回交付、跨 epoch 拒绝、秒级等待预算、重复/晚回隔离与 Stop 封口
+- 边界　受控 Host WaitPort 与 Radio 平台边界；真实 FFRT/Binder 与硬件回调归 P7.3
+- 断点　[`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::AwaitPrimaryResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L820) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 拒绝重复、错步、错重试次数、跨 epoch 与跨 Owner 回包及非法状态跃迁。构造同代次不同 Owner 及跨代次的 SimRuntimeOperationStore 实例
+- 生产路径　SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AdvanceStep → SimRuntimeOperationStore::RecordSent → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::ClaimEarlyCompletion → SimRuntimeOperationStore::TryMarkTerminal
+- 替身　无
+- 断言　错步/错 attempt 返回 WrongStep；跨 epoch/跨 Owner 返回 UnknownRequest 且不影响本 Owner 记录；重复回包返回 Duplicate；终态后返回 AlreadyTerminal；ClaimEarlyCompletion 与 ClaimCompletion 全局仅允许一次认领
+- 边界　纯请求状态存储机制边界验证；不含具体业务 Owner 策略
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AdvanceStep`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp)
+
+### `MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L920) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 RetireAfterEvidenceRetention 保留策略、Stop 封口及多线程 TSan 并发交付安全。在受控互斥域与 SimLegacyCompletion 上并发执行等待、交付、晚回结算与退休
+- 生产路径　SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult
+- 替身　FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　Open 与未证实 Unknown 均保留记录；verifiedTransportEnd=true 或 AcceptLateEvidence 结清后退休；多线程并发交付与等待在 TSan 下无竞态且每个等待者仅收到自有结果
+- 边界　受控 Host 多线程 TSan 并发压力验证；真实 FFRT/Binder 与设备退出先后归 P7.3
+- 断点　[`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::RetainRoleWaiter`](../../infrastructure/compatibility/events/legacy_completion.cpp) → [`SimLegacyCompletion::TakeRoleResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L603) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 投递拒绝与等待超时 EndWait 和业务终态严格分离。初始化 SimRuntimeOperationStore、SimCompletionCell、SimLegacyCompletion 与 FakeRetrySchedulerPort
+- 生产路径　SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::TryMarkTerminal → SimCompletionCell::EndWait → SimLegacyCompletion::AwaitPrimaryResult
+- 替身　FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort；FakeRetrySchedulerPort → SimRetrySchedulerPort
+- 断言　投递拒绝后以 NotSent+Failed 单次完成并退休；EndWait(TimedOut/CancelledWait/CallerDied) 仅改等待态不改变 Open/NeedsReconciliation 业务终态；SimCompletionCell 拒绝非法原因与超时后交付
+- 边界　独立请求收据与完成槽组件验证；真实 FFRT/Binder 线程调度归 P7.3
+- 断点　[`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimCompletionCell::EndWait`](../../infrastructure/compatibility/events/completion_cell.h) → [`SimLegacyCompletion::AwaitPrimaryResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
 
 ### `MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles`
 

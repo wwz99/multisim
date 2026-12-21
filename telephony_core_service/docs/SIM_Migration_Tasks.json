@@ -9166,6 +9166,83 @@
               "environment_index": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_results.md"
             }
           ]
+        },
+        {
+          "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 1792
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 2018
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 582
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 603
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 697
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 820
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 920
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -9194,16 +9271,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.5-T01"
-          ],
-          "follow_up": "P6.5-T01"
-        },
-        {
           "kind": "external",
           "aspect": "lifecycle",
           "item": "真实 FFRT、Binder 与设备结束的先后。",
@@ -9227,6 +9294,37 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
+          "task_id": "P6.5-T01",
+          "scenario_id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "target_entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
+          "observable_effects": [
+            "同步/早回响应按原等待槽单次交付并保留载荷，不因提前到达丢失结果",
+            "跨 cardEpoch / RuntimeEpoch 的旧代次应答被拒绝，当前状态保持不变",
+            "无应答同步等待遵循真实秒级预算并返回超时，等待结束与业务终态分离",
+            "重复与迟到应答被拒绝或仅结清原票，不唤醒后继命令且不污染邻近等待者",
+            "Stop 排空完成后立即封口拒绝新请求入队"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+          "mutations": [
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+            "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET",
+            "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET",
+            "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "覆盖 Host 受控 RIL/WaitPort 边界下的早回/同步交付、cardEpoch/RuntimeEpoch 跨代次隔离、WAIT_TIME_SECOND 秒级超时与等待/终态分离、重复/错步/跨 Owner/晚回隔离及 Stop 封口；LD-20 Legacy 共享 responseReady_/cv_ 晚回与重复应答唤醒后一命令由独立刻画用例覆盖，Target 专项边界与并发安全由 p6_5_t01_test.cpp 及 TSan 验证；真实 FFRT、Binder 与硬件设备结束先后保持 PRODUCT_BLOCKED 归 P7.3。",
+          "human_review": "确认 Target 在无需改动 infrastructure/request/ 生产代码的前提下满足 SIM-058 与 LD-20（晚回仅结清原票、不唤醒后一命令），且真实 FFRT/Binder/硬件回调保持 PRODUCT_BLOCKED 交 P7.3 验收。"
+        }
       ]
     },
     "SIM-059": {
@@ -25157,14 +25255,23 @@
       ],
       "mechanism": "`infrastructure/request/`：SimRuntimeOperationStore、SimRequestContext/Ref",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
-        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult"
+        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+        "RealSimPrimary.RequestWaitAndReceiptIsolation",
+        "RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply",
+        "MigrationP65T01.PreservesCharacterizedBehavior",
+        "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
+        "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
+        "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
+        "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
+      ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_PASS_6; PRODUCT_BLOCKED",
+      "test_status": "HOST_BOTH_1_PASS; HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_8_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25337,8 +25444,33 @@
         "decision_required": "真实 Binder 的 timeoutMs/microseconds 单位对机会窗口、返回与迟到语义的影响"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_COMPLETED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "INFRASTRUCTURE_REQUEST_HOST_PASS; PRODUCT_NOT_RUN"
+      },
+      "claim_notes": "干净提交 b4d8008bf13f 已完成 P6.5-T01 Host T1/T2/T3 证据闭环：测试先行未发现 services/multisim/infrastructure/request/ 边界缺陷故未修改生产代码；追加 2 条 Legacy 刻画用例（RealSimPrimary.RequestWaitAndReceiptIsolation 与实测 WAIT_TIME_SECOND=3000ms、LD-20 晚回/重复应答唤醒后一命令的 RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply）与 5 条 Target 迁移用例（p6_5_t01_test.cpp），复跑任务卡既有 6 条 Legacy/Target 基线全部 PASS，SIM-REQUEST-WAIT-RECEIPT-ISOLATION（10 行）双端对照 BOTH_PASS，5 项双端变异守卫全部 DETECTED 且恢复通过，Target TSan 零竞态、run_architecture.py --with-gn 及 8 项静态检查全部 PASS。2026-12-21 独立 T4 审查复核候选 SHA b4d8008bf13f（含纯台账提交 0c694c2ed593，only_bookkeeping_since(b4d8008bf13f)=True）无阻塞项签收通过：核验零修改 infrastructure/request/ 生产代码、Legacy 生产源码与冻结 Golden 且 primary_initialization_test.cpp 严格零删除行（LD-28）；独立复跑 SIM-REQUEST-WAIT-RECEIPT-ISOLATION 双端 --compare-with-oracle（10 行 0 差异，outputs_sha256 一致）、Target 8/8（5 条 MigrationP65T01.* + 3 条既有基线）、Legacy 5/5（2 条新增刻画 + 3 条既有基线）、run_architecture.py --with-gn（122 文件结构/语言/语法与 43/43 GN 骨架对象）及 8 项静态检查全部 PASS；核验 /tmp/p65_t01_c1_mutation（5/5 DETECTED 且恢复 PASS）与 /tmp/p65_t01_c1_tsan（5/5 TSan 零竞态 PASS）原始报告指向干净提交 b4d8008bf13f；在内存中以 c6dfff7c52a3 为基线核验 behavior_evidence.py admit(\"P6.5-T01\") == PASS。已将 stage_status.T4 推进为 INFRASTRUCTURE_REQUEST_HOST_PASS; PRODUCT_NOT_RUN、status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。产品门禁与外部跟进项：真实 FFRT/Binder 与设备结束先后保持 PRODUCT_BLOCKED 并留给 P7.3；共享测试/配置条目（request_wait_receipt_compatibility_scenario.h、primary_initialization_test.cpp、backend_capabilities.json、behavior_mutations.json 等）待测试工程维护人确认。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"
+        ],
+        "counterexamples": [
+          "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY：SimStateHandle::GetUnlockResult 忽略 cardEpoch 校验错误放行旧代次 PIN 回包。",
+          "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPin2 等待超时后误返回 TELEPHONY_SUCCESS。",
+          "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET：SimRuntimeOperationStore::IssuedHere 忽略 runtime epoch 误接纳旧代次回包。",
+          "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptResult 未拒绝同步重复回包。",
+          "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptLateEvidence 误接纳 Unknown 迟到证据导致提前退休。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY:BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY:BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET:BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET:BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.5-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
     },
     "P6.6-T01": {
@@ -32195,7 +32327,6 @@
         "P6.3-T01",
         "P6.3-T02",
         "P6.4-T02",
-        "P6.5-T01",
         "P6.6-T01",
         "P7.1",
         "P7.2",
