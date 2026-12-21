@@ -50,7 +50,7 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项；分支裁决 LD-04 | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P3.4-T01](SIM_Development_Guide.md#p34-t01) | 原生成员和路由冻结 | Device | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人（只读） |
 | [P6.4-T01](SIM_Development_Guide.md#p64-t01) | 通知与回调死亡 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | 架构与业务负责人、公共框架维护人 |
-| [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 公共框架维护人 |
+| [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 可以开始 | — | 公共框架维护人 |
 | [P6.6-T01](SIM_Development_Guide.md#p66-t01) | 纯身份类型及 ABI 消费者 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 装配与 SO 接口维护人、架构与业务负责人、公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
@@ -82,9 +82,8 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 - SIM-032 订阅路由、首次补发、重复注册和非法槽登记没有完整 Legacy 用例。（本任务补齐）
 - SIM-033 登记失败和通知中注销没有 Legacy 用例。（本任务补齐）
 
-**[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：先完成本卡 T2
+**[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：可以开始
 
-- SIM-058 原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。（本任务补齐）
 
 **[P6.6-T01](SIM_Development_Guide.md#p66-t01) 纯身份类型及 ABI 消费者**：先完成本卡 T2
 
@@ -255,7 +254,8 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 先完成本卡 T2 | 6 |
+| 可以开始 | 1 |
+| 先完成本卡 T2 | 5 |
 | 不能开始 | 39 |
 | Host 已实现 | 12 |
 | Host 部分实现 | 1 |
@@ -266,10 +266,10 @@ Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 20 | `SOURCE_AUDIT_STARTED` 11、`BASELINE_CAPTURED_WITH_GAPS` 5、`SOURCE_AUDIT_COMPLETED` 3、`BASELINE_CAPTURED` 1 |
+| T1 | 20 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 5、`SOURCE_AUDIT_COMPLETED` 4、`BASELINE_CAPTURED` 1 |
 | T2 | 20 | `HOST_EVIDENCE_CAPTURED` 10、`HOST_EXECUTED_WITH_OPEN_GAPS` 6、`NOT_RUN` 2、`READY_FOR_HOST_CHARACTERIZATION` 2 |
-| T3 | 30 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`NOT_STARTED` 3、`AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION` 1、`AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE` 1、`AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE` 1、`CARD_OWNER_FIX_VERIFIED` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
-| T4 | 15 | `NOT_RUN` 9、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 2、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 2、`ACCOUNT_COMPONENT_HOST_PASS; PRODUCT_NOT_RUN` 1、`CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN` 1 |
+| T3 | 31 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_IMPLEMENTED_AND_VERIFIED` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`NOT_STARTED` 3、`AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_DECISION` 1、`AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE` 1、`AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE` 1、`CARD_OWNER_FIX_VERIFIED` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
+| T4 | 16 | `NOT_RUN` 10、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 2、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 2、`ACCOUNT_COMPONENT_HOST_PASS; PRODUCT_NOT_RUN` 1、`CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 
