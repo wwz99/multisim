@@ -15,6 +15,7 @@ sim_target_case_sources = [
   "$sim_case_root/target/migration/p2_2_t02_test.cpp",
   "$sim_case_root/target/migration/p2_4_t01_test.cpp",
   "$sim_case_root/target/migration/p2_4_t02_test.cpp",
+  "$sim_case_root/target/migration/p3_4_t01_test.cpp",
   "$sim_case_root/target/migration/p6_1_t01_test.cpp",
   "$sim_case_root/target/migration/p6_5_t01_test.cpp",
   "$sim_case_root/target/role_assignment/primary/b_async_primary_test.cpp",

@@ -448,6 +448,24 @@
         "reason": "Real SimRuntimeOperationStore, SimCompletionCell, SimLegacyCompletion, and SimResourceRadioRuntime early delivery, stale-epoch rejection, seconds-budget timeout separation, duplicate/late isolation, and post-Stop admission seal."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE",
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original RadioProtocolController per-member CHECK/UPDATE/COMPLETE routing, session binding, and member count matching."
+      },
+      "target": {
+        "test": "MigrationP34T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimResourceRadioRuntime and SimResourceBarrier native member/route freezing, member count matching, and late duplicate isolation."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
