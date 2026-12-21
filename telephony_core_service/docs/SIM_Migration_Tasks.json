@@ -25255,7 +25255,7 @@
       ],
       "mechanism": "`infrastructure/request/`：SimRuntimeOperationStore、SimRequestContext/Ref",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
         "RealSimPrimary.RequestWaitAndReceiptIsolation",
@@ -25271,7 +25271,7 @@
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_PASS_6; PRODUCT_BLOCKED",
+      "test_status": "HOST_BOTH_1_PASS; HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_8_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25447,9 +25447,9 @@
         "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "INFRASTRUCTURE_REQUEST_HOST_PASS; PRODUCT_NOT_RUN"
       },
-      "claim_notes": "干净提交 b4d8008bf13f 已完成 P6.5-T01 Host T1/T2/T3 证据闭环：测试先行未发现 services/multisim/infrastructure/request/ 边界缺陷故未修改生产代码；追加 2 条 Legacy 刻画用例（RealSimPrimary.RequestWaitAndReceiptIsolation 与实测 WAIT_TIME_SECOND=3000ms、LD-20 晚回/重复应答唤醒后一命令的 RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply）与 5 条 Target 迁移用例（p6_5_t01_test.cpp），复跑任务卡既有 6 条 Legacy/Target 基线全部 PASS，SIM-REQUEST-WAIT-RECEIPT-ISOLATION（10 行）双端对照 BOTH_PASS，5 项双端变异守卫全部 DETECTED 且恢复通过，Target TSan 零竞态、run_architecture.py --with-gn 及 8 项静态检查全部 PASS；整卡 status 保持 PLANNED 待独立 T4 审查，真实 FFRT/Binder 与设备结束先后保持 PRODUCT_BLOCKED 归 P7.3。",
+      "claim_notes": "干净提交 b4d8008bf13f 已完成 P6.5-T01 Host T1/T2/T3 证据闭环：测试先行未发现 services/multisim/infrastructure/request/ 边界缺陷故未修改生产代码；追加 2 条 Legacy 刻画用例（RealSimPrimary.RequestWaitAndReceiptIsolation 与实测 WAIT_TIME_SECOND=3000ms、LD-20 晚回/重复应答唤醒后一命令的 RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply）与 5 条 Target 迁移用例（p6_5_t01_test.cpp），复跑任务卡既有 6 条 Legacy/Target 基线全部 PASS，SIM-REQUEST-WAIT-RECEIPT-ISOLATION（10 行）双端对照 BOTH_PASS，5 项双端变异守卫全部 DETECTED 且恢复通过，Target TSan 零竞态、run_architecture.py --with-gn 及 8 项静态检查全部 PASS。2026-12-21 独立 T4 审查复核候选 SHA b4d8008bf13f（含纯台账提交 0c694c2ed593，only_bookkeeping_since(b4d8008bf13f)=True）无阻塞项签收通过：核验零修改 infrastructure/request/ 生产代码、Legacy 生产源码与冻结 Golden 且 primary_initialization_test.cpp 严格零删除行（LD-28）；独立复跑 SIM-REQUEST-WAIT-RECEIPT-ISOLATION 双端 --compare-with-oracle（10 行 0 差异，outputs_sha256 一致）、Target 8/8（5 条 MigrationP65T01.* + 3 条既有基线）、Legacy 5/5（2 条新增刻画 + 3 条既有基线）、run_architecture.py --with-gn（122 文件结构/语言/语法与 43/43 GN 骨架对象）及 8 项静态检查全部 PASS；核验 /tmp/p65_t01_c1_mutation（5/5 DETECTED 且恢复 PASS）与 /tmp/p65_t01_c1_tsan（5/5 TSan 零竞态 PASS）原始报告指向干净提交 b4d8008bf13f；在内存中以 c6dfff7c52a3 为基线核验 behavior_evidence.py admit(\"P6.5-T01\") == PASS。已将 stage_status.T4 推进为 INFRASTRUCTURE_REQUEST_HOST_PASS; PRODUCT_NOT_RUN、status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。产品门禁与外部跟进项：真实 FFRT/Binder 与设备结束先后保持 PRODUCT_BLOCKED 并留给 P7.3；共享测试/配置条目（request_wait_receipt_compatibility_scenario.h、primary_initialization_test.cpp、backend_capabilities.json、behavior_mutations.json 等）待测试工程维护人确认。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"
