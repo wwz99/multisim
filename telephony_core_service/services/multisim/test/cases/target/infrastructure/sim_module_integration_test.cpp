@@ -2489,6 +2489,57 @@ TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRou
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2Primary.FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery
+// business: 主卡切换在 UPDATE 完成、COMPLETE 未发令时停止，原整轮恢复后才能排空
+// preconditions: 双槽已绑定，两条 UPDATE 已收到设备回包但 Assignment 尚未消费
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::StartPrimarySwitch
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRadioOwnerDispatchPort
+// assertions: Stop 隔离原资源且不发 COMPLETE；部分原生成员的恢复凭据被拒，全部成员恢复后只结清原请求
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch | infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptRadioProtocolRoundRecovery | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::RecoverProtocolRound
+// coverage_boundary: Host 真实 Assignment 与 Device 链路，整轮设备结束凭据由平台替身提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Primary, FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery)
+{
+    DedicatedPrimaryTestFixture fixture(true);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
+
+    input.simDispatch_->simDefer_ = true;
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3)));
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
+    auto incomplete = fixture.VerifyAbortedRound();
+    ASSERT_EQ(incomplete.simMembers_.size(), 2u);
+    incomplete.simMembers_.pop_back();
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(incomplete));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);
+
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(fixture.VerifyAbortedRound()));
+    input.simDispatch_->RunOwnerTasks();
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck
 // business: Primary 兼容入口与原请求完成 / Formal C1 Stop Before First Update Permit Recovers The Original Check
 // preconditions: 双槽绑定和可控 Radio/参数/调用者条件

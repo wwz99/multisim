@@ -621,6 +621,8 @@ TEST(MigrationP34T01, PreservesCharacterizedBehavior)
     fixture.simRuntime_.BindResultSink(radioResults);
     DualSlotAssignmentTestFixture driver(fixture, *assignment, completion, *target, dualMembers);
     SimGuard::ExerciseRadioProtocolMemberRouteFreezeCompatibility(SimGuard::BehaviorSide::Target, driver);
+    RecordProperty("behavior_observation_sources",
+        R"({"round1-finished/result-and-map":"SimAssignmentService::BuildProtocolRequests COMPLETE payload"})");
     EXPECT_TRUE(fixture.simRuntime_.StopAcceptingAndObserveDrained());
     ASSERT_NO_FATAL_FAILURE(ExpectChangedMembersRejected(dualDomain, dualMembers));
 }

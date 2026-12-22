@@ -682,6 +682,8 @@ TEST(MigrationP22T02, PreservesCharacterizedBehavior)
     DualSlotTimeoutIsolationTestFixture driver(fixture, dualDomain, dualMembers);
     SimGuard::ExerciseRadioProtocolTimeoutIsolationCompatibility(SimGuard::BehaviorSide::Target, driver);
 
+    RecordProperty("behavior_observation_sources",
+        R"({"round1-timeout/modem-map":"SimResourceRadioRuntime::ReadCloseReceipt"})");
     EXPECT_EQ(fixture.simRuntime_.StopAcceptingAndObserveCloseGate(), std::optional<bool> {true});
     EXPECT_EQ(fixture.simSink_->NormalCount(), 6u);
     EXPECT_EQ(fixture.simSink_->RoundRecoveryCount(), 1u);

@@ -436,6 +436,132 @@
       "guards": [
         "native member and route freezing across protocol phases"
       ]
+    },
+    {
+      "id": "BV-TARGET-LABEL-USES-SPARSE-SLOT-ID",
+      "risk": "A physical card label uses its sparse slot ID instead of the catalog order.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "return ordinal;",
+      "variant": "return descriptor.simSlot_.simLegacySlotId_ + 1;",
+      "case": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
+      "expected_failure": "DefaultLegacyPhysicalSlotLabel(catalog",
+      "guards": [
+        "MUT-A05"
+      ]
+    },
+    {
+      "id": "BV-TARGET-REMOVAL-OMITS-ACTIVE-RESET",
+      "risk": "A removal omits the requested reset of the stored active column.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "options.simUpdateActive_ ? std::optional<bool>(true) : std::nullopt};",
+      "variant": "std::nullopt};",
+      "case": "MigrationP11T01.PreservesCharacterizedBehavior",
+      "expected_failure": "removedOneOhOne->simActive_",
+      "guards": [
+        "MUT-A08"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ACTIVE-LIST-FILTERS-PHYSICAL-PRESENCE",
+      "risk": "The active account view drops a cached account before the owner has reloaded it.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "std::vector<SimLegacyAccountInfo> activeAccounts;\n    for (const auto &descriptor : simCatalog_.Slots()) {",
+      "variant": "std::vector<SimLegacyAccountInfo> activeAccounts;\n    for (const auto &descriptor : simCatalog_.Slots()) {\n        if (!IsValidData(descriptor.simSlot_)) {\n            continue;\n        }",
+      "case": "MigrationP11T01.PreservesCharacterizedBehavior",
+      "expected_failure": "absentBeforeReload.GetActiveSimAccountInfoList(true).size()",
+      "guards": [
+        "MUT-A12"
+      ]
+    },
+    {
+      "id": "BV-RADIO-TARGET-RECOVERY-DELIVERS-MEMBER-TWICE",
+      "risk": "Finishing quarantined recovery delivers a member result that was already delivered.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "for (size_t idx = group.simDeliveredRecovered_; idx < group.simRecovered_.size(); ++idx)",
+      "variant": "for (size_t idx = 0; idx < group.simRecovered_.size(); ++idx)",
+      "case": "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
+      "expected_failure": "fixture.simSink_->LateCount()",
+      "guards": [
+        "B-03: recovered member is delivered once"
+      ]
+    },
+    {
+      "id": "BV-RADIO-TARGET-FROZEN-CAPABILITY-IGNORED",
+      "risk": "The later phase checks the frozen routes without checking each member capability.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "request.simRoundMembers_ == group->simFirst_.simRoundMembers_",
+      "variant": "std::equal(request.simRoundMembers_.begin(), request.simRoundMembers_.end(),\n            group->simFirst_.simRoundMembers_.begin(), group->simFirst_.simRoundMembers_.end(),\n            [](const auto &left, const auto &right) { return left.MatchesRoute(right); })",
+      "case": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
+      "expected_failure": "alteredCapability",
+      "guards": [
+        "D-04: frozen capability across protocol phases"
+      ]
+    },
+    {
+      "id": "BV-TARGET-BCD-SINGLE-SERVICE-SYMBOL-PLUS",
+      "risk": "A single international service symbol receives a plus prefix.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/number_bcd_codec.cpp",
+      "original": "    if (number.size() < 2) {\n        return;\n    }",
+      "variant": "    if (number.size() < 2) {\n        number.insert(number.begin(), '+');\n        return;\n    }",
+      "case": "MigrationP24T01.EncodesNumbersToBcdConsistently",
+      "expected_failure": "singleStar",
+      "guards": [
+        "C-05: single international service symbol"
+      ]
+    },
+    {
+      "id": "BV-TARGET-TRUNCATED-UCS82-FALLS-BACK",
+      "risk": "A truncated UCS82 field reaches CPHS instead of returning an unknown name.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+      "original": "    if ((prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) ||\n        (prefix == UCS2_BASE_82_PREFIX && startOffset != 0U && remaining < UCS2_82_HEADER_BYTES)) {",
+      "variant": "    if (prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) {",
+      "case": "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds",
+      "expected_failure": "truncated82ThreeBytes",
+      "guards": [
+        "C-05: truncated compressed name does not produce a CPHS value"
+      ]
+    },
+    {
+      "id": "BV-TARGET-TLV-END-TAG-ACCEPTED",
+      "risk": "The Target TLV cursor reads the FF end tag as a field.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/plmn_tlv_codec.cpp",
+      "original": "if (tagByte == TLV_END_TAG_ZERO || tagByte == TLV_END_TAG_FF) {",
+      "variant": "if (tagByte == TLV_END_TAG_ZERO && tagByte != TLV_END_TAG_FF) {",
+      "case": "TargetCodecCompatibility.PlmnTlvDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=tlv-ff-tag-before-legal-length ",
+      "guards": [
+        "C-05: TLV end tag"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PIN-OLD-INCORRECT-RESULT-RETURNED",
+      "risk": "A rejected old PIN command returns the old card-specific failure instead of a generic failure.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "return stillValid ? *reply : failed;",
+      "variant": "return stillValid ? *reply : SimPinReply {SimPinReplyStatus::Incorrect, 0};",
+      "case": "AF2UnlockPin.ReplacedApplicationDoesNotReceiveOldIncorrectPinResult",
+      "expected_failure": "simUnlockResult_",
+      "guards": [
+        "E-02: old failure has no card-specific result"
+      ]
     }
   ]
 }

@@ -102,6 +102,26 @@ class BehaviorComparisonTest(unittest.TestCase):
         outcome = compare_reports(*(result['backend_reports'][side] for side in ('legacy', 'target')), [SCENARIO])
         self.assertEqual((outcome['overall'], outcome['differences'][0]['missing']), ('BLOCKED', 'target'))
 
+    def test_equal_radio_outputs_require_the_reviewed_observation_sources(self):
+        scenario = 'SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION'
+        observation = 'round1-timeout/modem-map'
+        trace = rows('unchanged')
+        trace[0]['id'] = observation
+        evidence = report(scenario, trace, trace)
+        legacy, target = (evidence['backend_reports'][side] for side in ('legacy', 'target'))
+        for backend, source in ((legacy, 'RadioProtocolController::GetRadioProtocolModemId'),
+                                (target, 'SimResourceRadioRuntime::ReadCloseReceipt')):
+            backend['cases'][0]['details']['properties']['behavior_observation_sources'] = json.dumps(
+                {observation: source})
+        self.assertEqual(compare_reports(legacy, target, [scenario])['overall'], 'PASS')
+        properties = target['cases'][0]['details']['properties']
+        for incorrect in ('', '{bad json', json.dumps({observation: 'derived from resource release'})):
+            properties['behavior_observation_sources'] = incorrect
+            result = compare_reports(legacy, target, [scenario])
+            self.assertEqual(result['overall'], 'FAIL')
+            self.assertEqual([(row['row'], row['backend'], row['reason']) for row in result['differences']],
+                             [(observation, 'target', 'OBSERVATION_SOURCE_MISMATCH')])
+
 
 class EvidenceRegisterTest(unittest.TestCase):
     def setUp(self):

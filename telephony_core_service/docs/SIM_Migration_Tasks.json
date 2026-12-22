@@ -16041,7 +16041,7 @@
       ],
       "behavior_contracts": [
         "拆分期望分配与设备观察；保留已有 session 检查，绝不由角色设置推断驻网或数据成功。",
-        "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。",
+        "根据设备提供的物理域建立资源键。同一物理域的协议轮次互斥，涉及多域时整组原子接纳，任一域不可用则不发令。开通道与同 AID 复用由 P5.1 任务负责。",
         "合并业务完成门控，保留 RIL serial 与协议 session；不以全局 revision 拒绝合法新会话。"
       ],
       "acceptance_assertions": "四端点双栈、共物理资源和不同路由；无证据拒绝伪造独占",
@@ -16331,7 +16331,7 @@
       ],
       "behavior_contracts": [
         "拆分期望分配与设备观察；保留已有 session 检查，绝不由角色设置推断驻网或数据成功。",
-        "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。",
+        "区分等待方退出、设备真实结束和资源可复用。超时或 Stop 后保留原会话责任，重复或不匹配的回包不能解除隔离。开通道与同 AID 复用由 P5.1 任务负责。",
         "合并业务完成门控，保留 RIL serial 与协议 session；不以全局 revision 拒绝合法新会话。"
       ],
       "acceptance_assertions": "等待超时、设备迟到结束、重复回包、Stop；在实际结束前拒绝复用",
@@ -17302,7 +17302,7 @@
         "SimFileParse、SimCharDecode、SimNumberDecode、SIMUtils、TagService、ASN.1"
       ],
       "behavior_contracts": [
-        "CPHS 七位解码遇首个 FF 停止，现有用例覆盖首字节填充、转义和未配对半字节。Card Records 消费同一算法。共享 ASN.1 的本次差异为错误分支诊断值，不能从日志值派生业务返回。"
+        "PLMN 和 TLV 纯解析遵守截断、填充、长度边界与未知标签的契约。公共 ASN.1 实现保留原链接归属，坏节点和部分可读数据按 Legacy 刻画验证，不能从诊断值派生业务返回。CPHS 七位解码由 P2.4-T01 负责。"
       ],
       "acceptance_assertions": "截断、填充、长度边界与未知 tag；公共 utils 维持原链接归属",
       "target_directory": "services/multisim/card/records/codec",
@@ -32130,11 +32130,13 @@
       "assignment_state": "ROLE_ONLY"
     },
     {
-      "files": "测试公共框架和流程目录",
+      "files": "测试公共框架、共享场景和流程目录",
       "rule": "复用现有 Fixture 和工具。流程目录由脚本生成。",
       "integration_task": null,
       "paths": [
         "services/multisim/test/framework/",
+        "services/multisim/test/cases/shared/",
+        "services/multisim/test/cases/internal/codec_compatibility_test.cpp",
         "services/multisim/test/config/test_backend.json",
         "services/multisim/test/config/approved_compatibility_contracts.json",
         "services/multisim/test/docs/Test_Flow_Traceability.md",
@@ -32145,7 +32147,7 @@
       "approval": "公共 Fixture 语义、批准差异清单的变更须评审；流程目录只重新生成",
       "assignee": null,
       "business_owner": "测试工程",
-      "editors": "新增业务用例的任务重新生成流程目录；框架只由测试工程维护人提交",
+      "editors": "新增业务用例的任务重新生成流程目录；共享场景由业务任务向测试工程维护人提交；框架只由测试工程维护人提交",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "test.py technical、test.py integrity",
       "conflict": "流程目录不手工合并，先解决输入文件的冲突，再重新生成。",

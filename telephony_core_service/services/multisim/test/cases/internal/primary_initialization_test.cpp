@@ -1353,6 +1353,8 @@ TEST_F(RealSimPrimary, TimeoutIsolatesLateAndStaleProtocolReplies)
     LegacyRadioProtocolTimeoutTestDriver driver(rig, controller, capturedRequests);
     SimGuard::ExerciseRadioProtocolTimeoutIsolationCompatibility(SimGuard::BehaviorSide::Legacy, driver);
 
+    RecordProperty("behavior_observation_sources",
+        R"({"round1-timeout/modem-map":"RadioProtocolController::GetRadioProtocolModemId"})");
     RecordProperty("legacy_radio_protocol_timeout_isolation", "PASS");
     RecordProperty("first_round_session", std::to_string(driver.FirstSession()));
     RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
@@ -1943,7 +1945,10 @@ TEST_F(RealSimPrimary, RequestWaitAndReceiptIsolation)
             return {timedOut, secondsBudget};
         }
 
-        /** @brief Triggers a real RadioProtocolController timeout and verifies late/duplicate isolation. */
+        /**
+         * @brief Observes late replies and a subsequent duplicate after a real radio round times out.
+         * @return Whether the duplicate kept the settled state and the late replies left the timed-out round unchanged.
+         */
         SimGuard::RequestDuplicateAndLateObservation DeliverDuplicateAndLateReplies() override
         {
             auto roundFuture = std::async(std::launch::async, [this] {
@@ -1966,25 +1971,36 @@ TEST_F(RealSimPrimary, RequestWaitAndReceiptIsolation)
             EXPECT_FALSE(roundFuture.get());
             EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
 
-            // Deliver late reply and a duplicate of the same reply after timeout.
+            EXPECT_FALSE(pair.empty());
+            if (pair.empty()) {
+                return {false, false};
+            }
             for (const auto &entry : pair) {
                 Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_,
                     std::make_shared<RadioProtocol>(entry.simProtocol_));
             }
-            if (!pair.empty()) {
-                Sim028Host::PrimaryEnvironment::Reply(pair.front().simTransport_,
-                    std::make_shared<RadioProtocol>(pair.front().simProtocol_));
-            }
             EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
-            size_t totalCommands = 0;
+            const int32_t modemZeroAfterLate = simController_->GetRadioProtocolModemId(0);
+            const int32_t modemOneAfterLate = simController_->GetRadioProtocolModemId(1);
+            size_t commandsAfterLate = 0;
             {
                 std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
-                totalCommands = simProtocolRequests_.size();
+                commandsAfterLate = simProtocolRequests_.size();
             }
-            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
-                simController_->GetRadioProtocolModemId(1) == 1;
-            const bool isolated = totalCommands == 2u && mapUnchanged;
-            return {isolated, isolated};
+            const bool lateIsolated = commandsAfterLate == 2u && modemZeroAfterLate == 0 && modemOneAfterLate == 1;
+
+            Sim028Host::PrimaryEnvironment::Reply(pair.front().simTransport_,
+                std::make_shared<RadioProtocol>(pair.front().simProtocol_));
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            size_t commandsAfterDuplicate = 0;
+            {
+                std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                commandsAfterDuplicate = simProtocolRequests_.size();
+            }
+            const bool duplicateIsolated = commandsAfterDuplicate == commandsAfterLate &&
+                simController_->GetRadioProtocolModemId(0) == modemZeroAfterLate &&
+                simController_->GetRadioProtocolModemId(1) == modemOneAfterLate;
+            return {duplicateIsolated, lateIsolated};
         }
 
         /** @brief Stops SimManager and verifies subsequent UnlockPin is rejected immediately. */
@@ -2305,6 +2321,8 @@ TEST_F(RealSimPrimary, MemberRoutesAndCountFreezeAcrossThreePhases)
     LegacyMemberRouteFreezeTestDriver driver(rig, controller, capturedRequests);
     SimGuard::ExerciseRadioProtocolMemberRouteFreezeCompatibility(SimGuard::BehaviorSide::Legacy, driver);
 
+    RecordProperty("behavior_observation_sources",
+        R"({"round1-finished/result-and-map":"RadioProtocolController::GetRadioProtocolModemId"})");
     RecordProperty("legacy_radio_protocol_member_route_freeze", "PASS");
     RecordProperty("round_session", std::to_string(driver.SessionId()));
     RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));

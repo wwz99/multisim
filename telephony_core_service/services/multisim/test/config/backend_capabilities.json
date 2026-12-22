@@ -429,7 +429,15 @@
         "device": "BLOCKED",
         "reason": "Real SimResourceRadioRuntime and SimResourceBarrier timeout quarantine, late/duplicate reply isolation, and verified recovery re-entry."
       },
-      "differential": "SUPPORTED"
+      "differential": "SUPPORTED",
+      "observation_sources": {
+        "legacy": {
+          "round1-timeout/modem-map": "RadioProtocolController::GetRadioProtocolModemId"
+        },
+        "target": {
+          "round1-timeout/modem-map": "SimResourceRadioRuntime::ReadCloseReceipt"
+        }
+      }
     },
     {
       "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
@@ -465,7 +473,15 @@
         "device": "BLOCKED",
         "reason": "Real SimResourceRadioRuntime and SimResourceBarrier native member/route freezing, member count matching, and late duplicate isolation."
       },
-      "differential": "SUPPORTED"
+      "differential": "SUPPORTED",
+      "observation_sources": {
+        "legacy": {
+          "round1-finished/result-and-map": "RadioProtocolController::GetRadioProtocolModemId"
+        },
+        "target": {
+          "round1-finished/result-and-map": "SimAssignmentService::BuildProtocolRequests COMPLETE payload"
+        }
+      }
     }
   ]
 }

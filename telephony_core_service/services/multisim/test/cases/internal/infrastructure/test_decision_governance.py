@@ -66,9 +66,11 @@ class DecisionGovernanceTest(unittest.TestCase):
 
     def use_pending_decisions(self):
         """Exercise the original ungranted branches independently of later live preauthorisations."""
+        pending = {'LD-01', 'LD-03', 'LD-32', 'LD-33'}
         for ledger in (self.base, self.data):
-            for key in ('LD-01', 'LD-03', 'LD-32', 'LD-33'):
+            for key in pending:
                 governance.delegation(ledger)['routes'].pop(key, None)
+            ledger['ai_decisions'] = [row for row in ledger['ai_decisions'] if row['rule'] not in pending]
 
     def found(self, sources=False):
         return governance.consistency(self.data, sources=sources)
@@ -374,6 +376,25 @@ class DecisionGovernanceTest(unittest.TestCase):
                                 'approved_compatibility_contracts.json').read_text())['contracts']
         contracts['CD-11'] = {'status': 'APPROVED_TARGET_BEHAVIOR'}
         self.assertIn('GOV-08', rules(governance.formal_problems(self.data, contracts)))
+
+    def test_shared_path_review_uses_trusted_owners(self):
+        self.data['shared_file_ownership'] = []
+        framework = ('telephony_core_service/services/multisim/test/framework/internal/host/'
+                     'stubs/include/linux_platform_types.h')
+        radio = 'telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp'
+        local = 'telephony_core_service/services/multisim/test/cases/target/migration/p2_2_t01_test.cpp'
+        findings = [row for row in self.changed((framework, radio, local)) if row['basis'] == 'shared_file_ownership']
+        self.assertEqual([(row['file'], row['human_role']) for row in findings],
+                         [(framework, '测试工程维护人'), (radio, 'Device 资源维护人')])
+        self.assertRecovers()
+
+    def test_admission_keeps_own_and_global_violations(self):
+        own = governance.finding('GOV-13', 'own verification gap', task=FREE_TASK)
+        other = governance.finding('GOV-13', 'another task has a gap', task='P1.1-T01')
+        global_error = governance.finding('GOV-13', 'invalid shared log')
+        with patch.object(governance, 'consistency', return_value=[own, other, global_error]):
+            found, _ = governance.admission(FREE_TASK, self.data, trusted=self.base)
+        self.assertEqual(found, [own, global_error])
 
     def test_g14_governance_text_and_policies_are_protected(self):
         governance_rules = self.data['decision_register']['governance']

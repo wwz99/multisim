@@ -425,26 +425,32 @@ TEST(MigrationP22T01, PreservesCharacterizedBehavior)
                 simFixture_.simBarrier_.ReadState(simDomain_) == SimResourceState::InFlight};
         }
 
-        /** @brief Verifies stale rejection, completes CHECK/UPDATE, and submits COMPLETE. */
+        /**
+         * @brief Observes stale-reply rejection before advancing through CHECK and UPDATE to COMPLETE.
+         * @return The platform command count and whether the original round is still in flight.
+         */
         SimGuard::RadioProtocolStageObservation AdvanceFirstRoundToComplete() override
         {
-            if (simRoundOneCheckStart_ < simFixture_.simPlatform_.SubmissionCount()) {
-                auto wrongSerial = MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(simRoundOneCheckStart_),
-                    SimEffectKnowledge::ConfirmedApplied, true, true, true, 999);
-                EXPECT_FALSE(simFixture_.simRuntime_.AcceptDeviceResult(wrongSerial));
-                auto wrongSession = MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(simRoundOneCheckStart_),
-                    SimEffectKnowledge::ConfirmedApplied);
-                wrongSession.simResult_.simProtocolSession_ = 99u;
-                EXPECT_FALSE(simFixture_.simRuntime_.AcceptDeviceResult(wrongSession));
-                EXPECT_EQ(simFixture_.simRuntime_.RejectedStaleResults(), 2u);
+            const size_t commandCount = simFixture_.simPlatform_.SubmissionCount();
+            EXPECT_LT(simRoundOneCheckStart_, commandCount);
+            if (simRoundOneCheckStart_ >= commandCount) {
+                return {commandCount, false};
             }
-            (void)CompleteSubmissions(simFixture_.simRuntime_, simFixture_.simPlatform_, simRoundOneCheckStart_, 2u);
+            const auto check = simFixture_.simPlatform_.SubmissionAt(simRoundOneCheckStart_);
+            const auto wrongSerial = MakeDeviceResult(check, SimEffectKnowledge::ConfirmedApplied, true, true, true, 999);
+            EXPECT_FALSE(simFixture_.simRuntime_.AcceptDeviceResult(wrongSerial));
+            auto wrongSession = MakeDeviceResult(check, SimEffectKnowledge::ConfirmedApplied);
+            wrongSession.simResult_.simProtocolSession_ = 99u;
+            EXPECT_FALSE(simFixture_.simRuntime_.AcceptDeviceResult(wrongSession));
+            EXPECT_EQ(simFixture_.simRuntime_.RejectedStaleResults(), 2u);
+            EXPECT_TRUE(CompleteSubmissions(simFixture_.simRuntime_, simFixture_.simPlatform_, simRoundOneCheckStart_,
+                2u));
             EXPECT_EQ(simFixture_.simBarrier_.ReadState(simDomain_), SimResourceState::InFlight);
 
             const size_t updateStart = simFixture_.simPlatform_.SubmissionCount();
             SubmitThreePhaseStage(simFixture_.simRuntime_, MakeStep(1, 2), simFirstSession_, PROTOCOL_PHASE_UPDATE,
                 simMembers_);
-            (void)CompleteSubmissions(simFixture_.simRuntime_, simFixture_.simPlatform_, updateStart, 2u);
+            EXPECT_TRUE(CompleteSubmissions(simFixture_.simRuntime_, simFixture_.simPlatform_, updateStart, 2u));
             EXPECT_EQ(simFixture_.simBarrier_.ReadState(simDomain_), SimResourceState::InFlight);
 
             simRoundOneCompleteStart_ = simFixture_.simPlatform_.SubmissionCount();
@@ -473,9 +479,8 @@ TEST(MigrationP22T01, PreservesCharacterizedBehavior)
                 simRoundOneCompleteStart_, 2u);
             const bool available = simFixture_.simBarrier_.ReadState(simDomain_) == SimResourceState::Available;
             EXPECT_TRUE(available);
-            if (simFixture_.simRuntime_.HasCompletedProtocolReceipts()) {
-                simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(simRoundOneCheck_, simFirstSession_);
-            }
+            EXPECT_TRUE(simFixture_.simRuntime_.HasCompletedProtocolReceipts());
+            simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(simRoundOneCheck_, simFirstSession_);
             const bool drained = simFixture_.simRuntime_.DeviceResourcesDrained();
             EXPECT_TRUE(drained);
             return {completed && available && drained, simFixture_.simPlatform_.SubmissionCount()};
@@ -498,9 +503,8 @@ TEST(MigrationP22T01, PreservesCharacterizedBehavior)
                 simMembers_);
             const bool okComplete = CompleteSubmissions(simFixture_.simRuntime_, simFixture_.simPlatform_,
                 completeStart, 2u);
-            if (simFixture_.simRuntime_.HasCompletedProtocolReceipts()) {
-                simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(MakeStep(3, 1), simSecondSession_);
-            }
+            EXPECT_TRUE(simFixture_.simRuntime_.HasCompletedProtocolReceipts());
+            simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(MakeStep(3, 1), simSecondSession_);
             const bool drained = simFixture_.simRuntime_.DeviceResourcesDrained();
             EXPECT_TRUE(drained);
             return {okCheck && okUpdate && okComplete && drained, simSecondSession_ == simFirstSession_ + 1u,
@@ -525,11 +529,10 @@ TEST(MigrationP22T01, PreservesCharacterizedBehavior)
     SimGuard::ExerciseDualSlotRadioProtocolMutexCompatibility(SimGuard::BehaviorSide::Target, driver);
 
     EXPECT_EQ(fixture.simRuntime_.SubmittedCommands(), 12u);
-    EXPECT_EQ(fixture.simSink_->simNormalResults_.size(), 12u);
-    if (fixture.simSink_->simNormalResults_.size() > 5u) {
-        ASSERT_TRUE(fixture.simSink_->simNormalResults_[5].simCompletedProtocolCheck_.has_value());
-        EXPECT_EQ(*fixture.simSink_->simNormalResults_[5].simCompletedProtocolCheck_, driver.RoundOneCheckStep());
-    }
+    ASSERT_EQ(fixture.simSink_->simNormalResults_.size(), 12u);
+    constexpr size_t firstRoundCompletionIndex = 5u;
+    const auto &receipt = fixture.simSink_->simNormalResults_[firstRoundCompletionIndex].simCompletedProtocolCheck_;
+    EXPECT_EQ(receipt, std::optional<SimStepRef> {driver.RoundOneCheckStep()});
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -679,11 +682,11 @@ TEST(MigrationP22T01, FourEndpointDualStackSharedAndIndependentRoutes)
     SubmitThreePhaseStage(runtime, MakeStep(30, 1), 1u, PROTOCOL_PHASE_CHECK, sparseDualMembers);
     EXPECT_EQ(barrier.ReadState(stackZero), SimResourceState::InFlight);
     EXPECT_EQ(barrier.ReadState(stackOne), SimResourceState::InFlight);
-    CompleteSubmissions(runtime, platform, 0u, 2u);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 0u, 2u));
     SubmitThreePhaseStage(runtime, MakeStep(30, 2), 1u, PROTOCOL_PHASE_UPDATE, sparseDualMembers);
-    CompleteSubmissions(runtime, platform, 2u, 2u);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 2u, 2u));
     SubmitThreePhaseStage(runtime, MakeStep(30, 3), 1u, PROTOCOL_PHASE_COMPLETE, sparseDualMembers);
-    CompleteSubmissions(runtime, platform, 4u, 2u);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 4u, 2u));
     runtime.AcknowledgeCompletedProtocolRound(MakeStep(30, 1), 1u);
     EXPECT_EQ(platform.SubmissionCount(), 6u);
     EXPECT_EQ(barrier.ReadState(stackZero), SimResourceState::Available);

@@ -980,6 +980,8 @@ def changes(base_data, data, files, policy_trusted=True):
     if not policy_trusted:
         found.append(finding('AUTH-06', '可信基线没有治理规则，本次使用了候选版本的规则', severity='review'))
     records = approval_records(base_data) if base_data else {}
+    shared = (base_data or {}).get('shared_file_ownership', [])
+    component_prefix = f'{CORE.relative_to(REPO).as_posix()}/'
     for path in files:
         if path in records:
             found.append(finding('AUTH-01', f'{path} 是可信基线中 {"、".join(records[path])} 的批准原文，被修改',
@@ -995,6 +997,13 @@ def changes(base_data, data, files, policy_trusted=True):
                                      file=path, human_role=rule['role'], category=category,
                                      basis=f"protected_paths：{rule['authority']}"))
                 break
+        else:
+            for entry in shared:
+                if any(fnmatch.fnmatchcase(path, component_prefix + pattern + ('*' if pattern.endswith('/') else ''))
+                       for pattern in entry.get('paths', [])):
+                    found.append(finding('AUTH-05', f"{path}：{entry['files']}", severity='review', file=path,
+                                         human_role=entry['maintainer_role'], basis='shared_file_ownership'))
+                    break
     if base_data is None:
         return found
     # Malformed entries are compared as absent: removing or breaking one is reported like a deletion.
@@ -1129,7 +1138,8 @@ def base_checker_available(base):
 
 def admission(task_id, data, trusted=None):
     """Returns (violations, open items) that the decision register adds to the delivery check of one task."""
-    violations = [row for row in consistency(data) if row['severity'] == 'violation']
+    violations = [row for row in consistency(data)
+                  if row['severity'] == 'violation' and row['task'] in (None, task_id)]
     data = sanitized(data)[0]
     trusted = sanitized(trusted)[0] if trusted is not None else None
     if task_id not in data['tasks']:

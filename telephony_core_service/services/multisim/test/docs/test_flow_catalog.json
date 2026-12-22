@@ -5,7 +5,7 @@
       "test_id": "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5653,
+      "test_line": 5704,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -28,7 +28,7 @@
       "test_id": "AF2AccountMetadata.LegacyFieldContract",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5524,
+      "test_line": 5575,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -51,7 +51,7 @@
       "test_id": "AF2AccountMetadata.LiveDualSimMetadataAndFourRoles",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5437,
+      "test_line": 5488,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -74,7 +74,7 @@
       "test_id": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5597,
+      "test_line": 5648,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -97,7 +97,7 @@
       "test_id": "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5755,
+      "test_line": 5806,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -120,7 +120,7 @@
       "test_id": "AF2AccountMetadata.UnknownRequiresExactOriginalEvidenceAfterStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5707,
+      "test_line": 5758,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -143,7 +143,7 @@
       "test_id": "AF2CardComposition.MixedGraphDrainsOriginalOwnersBeforeConflictingRebuild",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7394,
+      "test_line": 7445,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -166,7 +166,7 @@
       "test_id": "AF2CardComposition.OriginalPinCompletionDuringCloseInvalidatesFirstReceipt",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3807,
+      "test_line": 3858,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -189,7 +189,7 @@
       "test_id": "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3710,
+      "test_line": 3761,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -212,7 +212,7 @@
       "test_id": "AF2CardComposition.RebuildRequiresPredecessorProofAndRejectsItsOldEfEvidence",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3864,
+      "test_line": 3915,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -235,7 +235,7 @@
       "test_id": "AF2CardComposition.StopSeparatesPinDeviceAndIccidStoreEffects",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3762,
+      "test_line": 3813,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -258,7 +258,7 @@
       "test_id": "AF2Data.AuthorizationPrecedesMissingCardAndMissingBinding",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4790,
+      "test_line": 4841,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -281,7 +281,7 @@
       "test_id": "AF2Data.CompletedParameterFailurePreservesLegacyResultAndKnownDisposition",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4889,
+      "test_line": 4940,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -304,7 +304,7 @@
       "test_id": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4667,
+      "test_line": 4718,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -327,7 +327,7 @@
       "test_id": "AF2Data.ManagerRoleKeepsOriginalUnsettledParameterAcrossStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7602,
+      "test_line": 7653,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -354,7 +354,7 @@
       "test_id": "AF2Data.PrimaryAndDataRejectCompetingSharedWriteInBothOrders",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4834,
+      "test_line": 4885,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -377,7 +377,7 @@
       "test_id": "AF2Data.RepeatedSelectionAndMoveBackEachPublish",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4756,
+      "test_line": 4807,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -400,7 +400,7 @@
       "test_id": "AF2Data.ReplacementDuringOriginalWritePreventsProjectionToNewBinding",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4980,
+      "test_line": 5031,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -423,7 +423,7 @@
       "test_id": "AF2Data.StopWaitsForParameterAndAccountNotification",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5024,
+      "test_line": 5075,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -446,7 +446,7 @@
       "test_id": "AF2Data.UnknownRetainsSharedWriteUntilOriginalEvidenceAfterStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4923,
+      "test_line": 4974,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1130,7 +1130,7 @@
       "test_id": "AF2ImsPreference.ConfirmedWriteAfterReplacementKeepsRawReturnWithoutAdvancingVersions",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6129,
+      "test_line": 6180,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1153,7 +1153,7 @@
       "test_id": "AF2ImsPreference.FieldIsolationAndStopDuringOriginalWrite",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5965,
+      "test_line": 6016,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1176,7 +1176,7 @@
       "test_id": "AF2ImsPreference.LegacyProviderContract",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5865,
+      "test_line": 5916,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1199,7 +1199,7 @@
       "test_id": "AF2ImsPreference.LiveDualSimSavesAndQueriesProviderPreference",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5796,
+      "test_line": 5847,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1222,7 +1222,7 @@
       "test_id": "AF2ImsPreference.MissingBindingDoesNotAddressEmptyIccid",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5928,
+      "test_line": 5979,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1245,7 +1245,7 @@
       "test_id": "AF2ImsPreference.ReplacementDuringQueryKeepsOriginalIccidAndOpenCall",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6021,
+      "test_line": 6072,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1268,7 +1268,7 @@
       "test_id": "AF2ImsPreference.UnknownKeepsTheExactOriginalWriteUntilEvidenceAfterStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6079,
+      "test_line": 6130,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1675,7 +1675,7 @@
       "test_id": "AF2Primary.CompletedLegacyParameterErrorsReturnSuccessAndRetainOnlyIndeterminateEffects",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4526,
+      "test_line": 4577,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1698,7 +1698,7 @@
       "test_id": "AF2Primary.DedicatedSwitchAwaitsOriginalCompletionThroughFormalModule",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3116,
+      "test_line": 3167,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1737,7 +1737,7 @@
       "test_id": "AF2Primary.EntryPreservesPermissionSlotAndMissingBindingOrder",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4342,
+      "test_line": 4393,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1760,7 +1760,7 @@
       "test_id": "AF2Primary.FormalC1BackgroundSuccessNotifiesOnceAfterOriginalCallerFails",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2959,
+      "test_line": 3010,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1783,7 +1783,7 @@
       "test_id": "AF2Primary.FormalC1CompleteReceiptedBeforeTimeoutStillAcceptsOriginalWholeRoundProof",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2783,
+      "test_line": 2834,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1806,7 +1806,7 @@
       "test_id": "AF2Primary.FormalC1LateFailedCompleteDoesNotConsumeWholeRoundRecovery",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2729,
+      "test_line": 2780,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1829,7 +1829,7 @@
       "test_id": "AF2Primary.FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOriginalReceipt",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2557,
+      "test_line": 2608,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1852,7 +1852,7 @@
       "test_id": "AF2Primary.FormalC1ProtocolDeadlineCannotConsumeTheOriginalStoreRestore",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3048,
+      "test_line": 3099,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1875,7 +1875,7 @@
       "test_id": "AF2Primary.FormalC1RecoveryProtectsOriginalStoreReceiptUntilCompletion",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2667,
+      "test_line": 2718,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1898,7 +1898,7 @@
       "test_id": "AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3013,
+      "test_line": 3064,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1941,6 +1941,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "AF2Primary.FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery",
+      "macro": "TEST",
+      "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
+      "test_line": 2506,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StartPrimarySwitch"
+        },
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::AcceptRadioProtocolRoundRecovery"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::RecoverProtocolRound"
+        }
+      ],
+      "business": "主卡切换在 UPDATE 完成、COMPLETE 未发令时停止，原整轮恢复后才能排空",
+      "preconditions": "双槽已绑定，两条 UPDATE 已收到设备回包但 Assignment 尚未消费",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::StartPrimarySwitch",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery",
+      "test_doubles": "FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRadioOwnerDispatchPort",
+      "assertions": "Stop 隔离原资源且不发 COMPLETE；部分原生成员的恢复凭据被拒，全部成员恢复后只结清原请求",
+      "coverage_boundary": "Host 真实 Assignment 与 Device 链路，整轮设备结束凭据由平台替身提供",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "AF2Primary.FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRoundEvidence",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
@@ -1967,7 +1998,7 @@
       "test_id": "AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2506,
+      "test_line": 2557,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -1990,7 +2021,7 @@
       "test_id": "AF2Primary.FormalC1SynchronousFirstCheckTimeoutRetainsFrozenUnsentMembers",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2618,
+      "test_line": 2669,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2013,7 +2044,7 @@
       "test_id": "AF2Primary.FormalC1WaitFallbackKeepsOriginalCheckGroupUntilRecoveryAfterStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2906,
+      "test_line": 2957,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2036,7 +2067,7 @@
       "test_id": "AF2Primary.FormalDedicatedSwitchHandlesReplyBeforeSubmitReturns",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3216,
+      "test_line": 3267,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2059,7 +2090,7 @@
       "test_id": "AF2Primary.FormalDedicatedSwitchRetainsStoreReceiptDiscoveredAfterStartReturns",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3165,
+      "test_line": 3216,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2082,7 +2113,7 @@
       "test_id": "AF2Primary.FormalDedicatedTimeoutClosesOnlyAfterOriginalDeviceRecovery",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3248,
+      "test_line": 3299,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2105,7 +2136,7 @@
       "test_id": "AF2Primary.FormalThreePhaseDeadlineAndLegacyWaitDenyAPausedOriginalSend",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 2845,
+      "test_line": 2896,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2167,7 +2198,7 @@
       "test_id": "AF2Primary.IndependentRepeatedSelectionPreservesLegacyMainAnnouncementDeduplication",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4630,
+      "test_line": 4681,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2190,7 +2221,7 @@
       "test_id": "AF2Primary.InterruptedIccidWriteRetainsPrefixAndOnlyAcceptsOriginalEvidenceAfterStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4424,
+      "test_line": 4475,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2213,7 +2244,7 @@
       "test_id": "AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4298,
+      "test_line": 4349,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2252,7 +2283,7 @@
       "test_id": "AF2Primary.OriginalRadioDeliverySurvivesUnacknowledgedOwnerPost",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3289,
+      "test_line": 3340,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2275,7 +2306,7 @@
       "test_id": "AF2Primary.OriginalStoreReceiptCanBeReconciledDuringCloseObservation",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4484,
+      "test_line": 4535,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2298,7 +2329,7 @@
       "test_id": "AF2Primary.ReplacementDuringPrimarySlotWriteRevokesRemainingKeys",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4382,
+      "test_line": 4433,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2321,7 +2352,7 @@
       "test_id": "AF2Primary.StopInFlightAndDuringOriginalNotificationRetainsCallUntilReturn",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4585,
+      "test_line": 4636,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2344,7 +2375,7 @@
       "test_id": "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7203,
+      "test_line": 7254,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2367,7 +2398,7 @@
       "test_id": "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6911,
+      "test_line": 6962,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2390,7 +2421,7 @@
       "test_id": "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7149,
+      "test_line": 7200,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2413,7 +2444,7 @@
       "test_id": "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7253,
+      "test_line": 7304,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2436,7 +2467,7 @@
       "test_id": "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7031,
+      "test_line": 7082,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2459,7 +2490,7 @@
       "test_id": "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7341,
+      "test_line": 7392,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2482,7 +2513,7 @@
       "test_id": "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7306,
+      "test_line": 7357,
       "breakpoints": [
         {
           "source": "role_assignment/account_role_protocol.h",
@@ -2505,7 +2536,7 @@
       "test_id": "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6931,
+      "test_line": 6982,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2528,7 +2559,7 @@
       "test_id": "AF2Reload.SparseAccountsRebindToTheObservedApplications",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6951,
+      "test_line": 7002,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2574,7 +2605,7 @@
       "test_id": "AF2ShowNumber.BackwriteRejectsStaleNumberRevisionOnSameBinding",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6791,
+      "test_line": 6842,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2597,7 +2628,7 @@
       "test_id": "AF2ShowNumber.CardFailureAndReplacementDoNotPersist",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6575,
+      "test_line": 6626,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2620,7 +2651,7 @@
       "test_id": "AF2ShowNumber.EarlyReplyAndStoreFailurePreserveSeparateEffects",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6487,
+      "test_line": 6538,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2643,7 +2674,7 @@
       "test_id": "AF2ShowNumber.LiveCardNumberWriteUpdatesAccountAndCompletes",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6358,
+      "test_line": 6409,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2666,7 +2697,7 @@
       "test_id": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6738,
+      "test_line": 6789,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2689,7 +2720,7 @@
       "test_id": "AF2ShowNumber.QueryUsesRealSourcesAndBackwritePinsOriginalAccount",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6426,
+      "test_line": 6477,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2712,7 +2743,7 @@
       "test_id": "AF2ShowNumber.QueueAdmissionAndExecutionPointUseLegacyOrder",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6662,
+      "test_line": 6713,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2735,7 +2766,7 @@
       "test_id": "AF2ShowNumber.ReplacementBeforeCardSendPermissionDoesNotIssueOriginalCommand",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6305,
+      "test_line": 6356,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2758,7 +2789,7 @@
       "test_id": "AF2ShowNumber.RunningTaskKeepsItsCallWhenTheHostDropsTheClosure",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6704,
+      "test_line": 6755,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2785,7 +2816,7 @@
       "test_id": "AF2ShowNumber.TimeoutQuarantinesOriginalResourcesUntilCorrelatedProofAfterStop",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6528,
+      "test_line": 6579,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2808,7 +2839,7 @@
       "test_id": "AF2ShowNumber.UnresolvedStoreRetainsNumberFieldAndUsesOriginalEvidence",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 6614,
+      "test_line": 6665,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2831,7 +2862,7 @@
       "test_id": "AF2UnlockPin.DuplicateReplyDoesNotCompleteNextRequestOnSameCard",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4133,
+      "test_line": 4184,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2858,7 +2889,7 @@
       "test_id": "AF2UnlockPin.PermissionsAndQueueRejectionPrecedeTransport",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4256,
+      "test_line": 4307,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2881,7 +2912,7 @@
       "test_id": "AF2UnlockPin.PreIdentityApplicationCompletesInlineAndMovesOnlyToNotReady",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3933,
+      "test_line": 3984,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2904,7 +2935,7 @@
       "test_id": "AF2UnlockPin.ReplacedApplicationDoesNotReceiveOldIncorrectPinResult",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4099,
+      "test_line": 4150,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2927,7 +2958,7 @@
       "test_id": "AF2UnlockPin.ReplacedApplicationKeepsItsOwnLockedState",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4065,
+      "test_line": 4116,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2950,7 +2981,7 @@
       "test_id": "AF2UnlockPin.TransportFailureAndWaitExpirationUseDistinctOriginalErrors",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4020,
+      "test_line": 4071,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2973,7 +3004,7 @@
       "test_id": "AF2UnlockPin.WrongPasswordPreservesSuccessfulApiAndRemainingAttemptsAcrossTwoCards",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3979,
+      "test_line": 4030,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -2996,7 +3027,7 @@
       "test_id": "AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3484,
+      "test_line": 3535,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3019,7 +3050,7 @@
       "test_id": "AF2UnlockPuk.CharacterizesUnobservedRemovedAndUnavailableDevice",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3656,
+      "test_line": 3707,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3042,7 +3073,7 @@
       "test_id": "AF2UnlockPuk.ConfirmsOnlyOriginalCommandAndRetainsSharedResourceUntilDeviceEnd",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3589,
+      "test_line": 3640,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3065,7 +3096,7 @@
       "test_id": "AF2UnlockPuk.WrongThenSuccessfulUsesOriginalApiContract",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 3526,
+      "test_line": 3577,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3088,7 +3119,7 @@
       "test_id": "AF2VoiceSms.CurrentRoleVersionRejectsPreMutationReload",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5401,
+      "test_line": 5452,
       "breakpoints": [
         {
           "source": "role_assignment/account_role_protocol.h",
@@ -3111,7 +3142,7 @@
       "test_id": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5194,
+      "test_line": 5245,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3134,7 +3165,7 @@
       "test_id": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5174,
+      "test_line": 5225,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3157,7 +3188,7 @@
       "test_id": "AF2VoiceSms.InFlightVoiceOrdersOnlyIntersectingWriters",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5214,
+      "test_line": 5265,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3180,7 +3211,7 @@
       "test_id": "AF2VoiceSms.KnownPartialAndStaleAppliedNeverCommitCurrentRoles",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5323,
+      "test_line": 5374,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3203,7 +3234,7 @@
       "test_id": "AF2VoiceSms.LiveDualSimSelectsFourRolesThroughLegacyEntries",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5071,
+      "test_line": 5122,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3226,7 +3257,7 @@
       "test_id": "AF2VoiceSms.ManagerReloadUsesCurrentProviderRoleColumns",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 7664,
+      "test_line": 7715,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3253,7 +3284,7 @@
       "test_id": "AF2VoiceSms.PermissionsAndBindingRejectBeforeProvider",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5363,
+      "test_line": 5414,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -3276,7 +3307,7 @@
       "test_id": "AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 5268,
+      "test_line": 5319,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4050,7 +4081,7 @@
       "test_id": "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 4179,
+      "test_line": 4230,
       "breakpoints": [
         {
           "source": "card/security/pin_unlock_runtime.cpp",
@@ -4119,7 +4150,7 @@
       "test_id": "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 550,
+      "test_line": 553,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",
@@ -4142,7 +4173,7 @@
       "test_id": "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 631,
+      "test_line": 634,
       "breakpoints": [
         {
           "source": "device/resource/activation_capacity_admission.cpp",
@@ -4196,7 +4227,7 @@
       "test_id": "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 868,
+      "test_line": 871,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4227,7 +4258,7 @@
       "test_id": "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 748,
+      "test_line": 751,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",
@@ -4258,7 +4289,7 @@
       "test_id": "MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 1041,
+      "test_line": 1043,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4320,7 +4351,7 @@
       "test_id": "MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 1192,
+      "test_line": 1194,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4351,7 +4382,7 @@
       "test_id": "MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 705,
+      "test_line": 707,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4378,7 +4409,7 @@
       "test_id": "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 868,
+      "test_line": 870,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",
@@ -4536,7 +4567,7 @@
       "test_id": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 726,
+      "test_line": 728,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4563,7 +4594,7 @@
       "test_id": "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 1004,
+      "test_line": 1006,
       "breakpoints": [
         {
           "source": "device/resource/activation_capacity_admission.cpp",
@@ -4594,7 +4625,7 @@
       "test_id": "MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 897,
+      "test_line": 899,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4652,7 +4683,7 @@
       "test_id": "MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 643,
+      "test_line": 645,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4853,7 +4884,7 @@
       "test_id": "MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8240,
+      "test_line": 8291,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4880,7 +4911,7 @@
       "test_id": "MultiCardEvolution.ConfiguredInactiveAccountsStayQueryableButTakeNoRoles",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8311,
+      "test_line": 8362,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4911,7 +4942,7 @@
       "test_id": "MultiCardEvolution.EuiccCapableEndpointsBeyondTwoAreRetainedAndPlaceable",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8183,
+      "test_line": 8234,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4942,7 +4973,7 @@
       "test_id": "MultiCardEvolution.FourEndpointsCarryFourConcurrentActiveAccountsAndRoles",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8007,
+      "test_line": 8058,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4973,7 +5004,7 @@
       "test_id": "MultiCardEvolution.HostActivationCapabilityIsAssembledFailClosed",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8401,
+      "test_line": 8452,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -5004,7 +5035,7 @@
       "test_id": "MultiCardEvolution.ReplacingOneOfFourCardsKeepsOthersAndRejectsStaleSession",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8268,
+      "test_line": 8319,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -5031,7 +5062,7 @@
       "test_id": "MultiCardEvolution.SparseSlotsAreLegalByCatalogMembershipNotConfiguredCount",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8058,
+      "test_line": 8109,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -5062,7 +5093,7 @@
       "test_id": "MultiCardEvolution.ThreePhaseRoundSizeFollowsModemMembersNotCards",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
-      "test_line": 8132,
+      "test_line": 8183,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",

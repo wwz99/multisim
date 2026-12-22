@@ -539,11 +539,12 @@ def admit(task_id, paths, data, base=None):
     if trusted is None:
         open_items.append(f'no trusted base ({source}): approvals of this change cannot be verified')
     decided, waiting = governance.admission(task_id, data, trusted)
-    failed += [f"{row['rule']} {row['message']}" for row in decided]
+    failed += [f"{row['rule']} {row['message']}" for row in decided if row['task'] == task_id]
+    global_violations = [f"{row['rule']} {row['message']}" for row in decided if row['task'] is None]
     open_items += waiting
     return {'format': 'behavior_admission/1', 'task': task_id, 'head': git('rev-parse', 'HEAD').stdout.strip(),
-            'status': 'FAIL' if failed else 'BLOCKED' if open_items else 'PASS',
-            'violations': failed, 'open_items': open_items,
+            'status': 'FAIL' if failed or global_violations else 'BLOCKED' if open_items else 'PASS',
+            'violations': failed, 'global_violations': global_violations, 'open_items': open_items,
             'trusted_base': commit, 'waiting_for': waiting_for(open_items, facts, data, rows, trusted),
             'human_review': MANUAL_SCOPE}
 
