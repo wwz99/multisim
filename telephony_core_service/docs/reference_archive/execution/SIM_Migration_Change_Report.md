@@ -1,5 +1,12 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-22，`feat/p6-6-t01` 在代码提交 `ca65f3192f5f` 完成 P6.6-T01（Infrastructure，SIM-004 / SIM-022）的 Host T2/T3 验证。工作分支开工基线为 `1f0f577114c2`。证据复查使用当时主干 `e5d398edf3f2` 的台账，两者的任务台账内容一致。Linux Host 复用了现有查询和纯身份类型，生产源码及 SO 导出无改动。T2 提交 `db1594307313` 在公共 Legacy 文件增加一个包含和两条独立用例，原有内容逐字节保留。
+
+- `SIM-IDENTITY-SPARSE-SLOT-QUERIES` 双端对照 24 行，`SIM-IDENTITY-CONFIGURED-SLOTS` 双端对照 7 行。Oracle 对照均为零差异，双端输出 SHA-256 已登记。既有 `SIM-GET-REAL-COUNT-CALLER-VISIBILITY` 的两个后端、七个可见槽数结果及 Oracle 对照均通过。[兼容证据记录](../../../services/multisim/test/docs/evidence/behavior_compatibility/record.json)
+- Legacy 6/6、Target 8/8，架构门禁检查 122 个源码单元并构建 43 个 GN 骨架对象，八项静态检查通过。新增共享头通过公共接口规则的定向验证。全量公共接口扫描仍命中 P6.5 已有场景注释中的 `SimManager` 字样，此处作为测试工程维护项记录。[共享场景](../../../services/multisim/test/cases/shared/identity_slot_compatibility_scenario.h)
+- `BV-IDENTITY-GETSLOT-INCLUDES-INACTIVE` 和 `BV-IDENTITY-CATALOG-USES-COUNT-AS-BOUND` 均命中预期断言，`DETECTED`，恢复后均为 `recovered=true`。Target TSan 4/4 通过，运行日志无竞态报告。新增 C++ 注释已逐项对照参数、返回行为和相关状态的存活约束。
+- 项目负责人 `wwz99` 裁决，物理卡已移除且无 Binding 时，数据库残留的非负 `slot_index` 属业务异常。Target 查询返回无效，Legacy 可能从残留缓存返回 `simId`。双端场景覆盖合法插卡、停用、拔卡后的稳定结果和跨槽重绑。原生 ABI/IPC、EXT、各产品配置和占位可达性由 P6.3-T02、P7.1 和 P7.3 验收。T4 保持 `NOT_RUN`。[任务台账](../../SIM_Migration_Tasks.json)
+
 2026-12-22（分支 `main_261222`，基线 `7802141919f6`），登记第一批试跑（`P6.6-T01` + `P1.1-T02`）开工前由项目负责人（`wwz99`）拍板的前置治理结论，未修改任何生产源码、测试源码或冻结 Golden：
 
 - `LD-28`（方案 A，已生效为 `TARGET_CONTRACT`）：统一允许业务任务在 T2 向登记的四个公共 Legacy 测试文件末尾仅追加本任务独立 `TEST`/`TEST_F`（允许必要 `#include`），禁止修改或删除已有断言、Fixture 和其他用例，由独立 T4 审查核验零删除行。
