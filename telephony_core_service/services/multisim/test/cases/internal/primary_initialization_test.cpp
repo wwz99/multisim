@@ -6,6 +6,7 @@
 #include "../shared/cellular_selection_scenario.h"
 #include "../shared/show_number_scenario.h"
 #include "../shared/account_reload_scenario.h"
+#include "../shared/identity_slot_compatibility_scenario.h"
 #include "../shared/imsi_records_scenario.h"
 #include "../shared/radio_protocol_mutex_compatibility_scenario.h"
 #include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
@@ -2472,3 +2473,81 @@ TEST_F(RealSimPrimary, LateActivationReplyPollutesNextActivation)
     RecordProperty("captured_active_sim_requests", std::to_string(capturedActiveRequests.size()));
 }
 }
+
+namespace {
+/** @brief Captures exact signed query results as real RIL observations and Current rows move between slots. */
+TEST_F(RealSimPrimary, MigrationP66T01QueriesSparseIdentity)
+{
+    using namespace SimGuard;
+    using testing::_;
+    std::array<std::atomic<int32_t>, 2> identities {};
+    Sim028Host::PrimaryEnvironment rig(true, nullptr, true);
+    // Status requests run on the Host scheduler. The slot snapshot outlives the RIL mock.
+    EXPECT_CALL(*rig.simRil_, GetSimStatus(_, _)).WillRepeatedly([&](int32_t slot, const auto &event) {
+        const auto identity = identities[slot].load();
+        auto status = Sim028Host::PrimaryEnvironment::CardStatus(slot, true);
+        status->simState = identity == 0 ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
+        status->iccid = identity == FIRST_SPARSE_ID ? FIRST_SPARSE_ICCID :
+            (identity == SECOND_SPARSE_ID ? SECOND_SPARSE_ICCID : "");
+        Sim028Host::PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0,
+            event->GetParam()}, status);
+        return 0;
+    });
+    auto first = std::make_shared<SimStateManager>(rig.simRil_);
+    auto second = std::make_shared<SimStateManager>(rig.simRil_);
+    first->Init(0);
+    second->Init(1);
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {first, second},
+        std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    const auto place = [&](const IdentitySlotTestScenario &placement) {
+        // The Provider snapshot reflects the completed placement before Current is reloaded.
+        {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(FIRST_SPARSE_ID);
+            rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(placement.simSlotForSeven_);
+            rig.simRow_.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+            rig.simRow_.simCells_[SimData::ICC_ID] = std::string(FIRST_SPARSE_ICCID);
+            rig.simCompanionRow_->simCells_[SimData::SIM_ID] = int64_t(SECOND_SPARSE_ID);
+            rig.simCompanionRow_->simCells_[SimData::SLOT_INDEX] = int64_t(placement.simSlotForOneOhOne_);
+            rig.simCompanionRow_->simCells_[SimData::IS_ACTIVE] = int64_t(0);
+            rig.simCompanionRow_->simCells_[SimData::ICC_ID] = std::string(SECOND_SPARSE_ICCID);
+        }
+        for (int32_t slot : {0, 1}) {
+            identities[slot] = placement.simSlotForSeven_ == slot ? FIRST_SPARSE_ID :
+                (placement.simSlotForOneOhOne_ == slot ? SECOND_SPARSE_ID : 0);
+        }
+        return first->RefreshSimState(0) == TELEPHONY_ERR_SUCCESS &&
+            second->RefreshSimState(1) == TELEPHONY_ERR_SUCCESS && SimHost::AwaitSchedulerReadyIdle(3s) &&
+            controller->GetListFromDataBase(false);
+    };
+    ExerciseIdentitySlotCompatibility(BehaviorSide::Legacy, place,
+        [&](int32_t identity) { return controller->GetSlotId(identity); },
+        [&](int32_t slot) { return controller->GetSimId(slot); }, [&] { return rig.simCore_.GetRealSimCount(); });
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(first->Shutdown());
+    EXPECT_TRUE(second->Shutdown());
+}
+
+/** @brief Observes real Manager slot validation independently of count and card presence. */
+TEST_F(RealSimPrimary, MigrationP66T01ConfiguredSlots)
+{
+    using namespace SimGuard;
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(SECOND_SPARSE_ID);
+    ASSERT_TRUE(rig.StartLockedCard());
+    ExerciseConfiguredSlotCompatibility(BehaviorSide::Legacy,
+        [&] { return rig.simManager_->GetMaxSimCount(); }, [&](int32_t slot) {
+            bool present = false;
+            // Manager returns success for an accepted slot even when the card is absent.
+            return rig.simManager_->HasSimCard(slot, present) == TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_EQ(rig.simCore_.GetSlotId(SECOND_SPARSE_ID), 1);
+    EXPECT_EQ(rig.simCore_.GetSlotId(42), INVALID_VALUE);
+    EXPECT_EQ(rig.simCore_.GetSimId(1), SECOND_SPARSE_ID);
+    EXPECT_EQ(rig.simCore_.GetSimId(-1), TELEPHONY_ERROR);
+    EXPECT_EQ(rig.simCore_.GetSimId(99), TELEPHONY_ERROR);
+}
+} // namespace
