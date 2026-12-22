@@ -618,6 +618,12 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(governance.REPO / path, target)
+        # The synthetic repository has no history of the live risk reports. Other tests cover
+        # those records; this fixture checks trust selection and candidate changes in its own history.
+        ledger = core / 'docs/SIM_Migration_Tasks.json'
+        fixture = json.loads(ledger.read_text())
+        fixture['ai_decisions'] = []
+        ledger.write_text(json.dumps(fixture, ensure_ascii=False, indent=2) + '\n')
         self.git('init', '-q', '-b', 'main')
         self.commit('trusted base')
         self.base = self.git('rev-parse', 'HEAD').strip()

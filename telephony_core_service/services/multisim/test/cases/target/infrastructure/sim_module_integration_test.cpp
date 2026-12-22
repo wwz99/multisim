@@ -2518,19 +2518,23 @@ TEST(AF2Primary, FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery
     ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
 
     input.simDispatch_->simDefer_ = true;
-    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2)));
-    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2, true)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3, true)));
     ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
     EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
-    auto incomplete = fixture.VerifyAbortedRound();
+    const auto aborted = fixture.VerifyAbortedRound();
+    auto applied = aborted;
+    applied.simEffect_ = SimEffectKnowledge::ConfirmedApplied;
+    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(applied));
+    auto incomplete = aborted;
     ASSERT_EQ(incomplete.simMembers_.size(), 2u);
     incomplete.simMembers_.pop_back();
     EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(incomplete));
     EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
     EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);
 
-    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(fixture.VerifyAbortedRound()));
+    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(aborted));
     input.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);

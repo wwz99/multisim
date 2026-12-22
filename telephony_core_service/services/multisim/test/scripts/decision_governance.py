@@ -44,6 +44,12 @@ else:
 FORMAT = 'decision_governance/1'
 TASKS = CORE / 'docs/SIM_Migration_Tasks.json'
 TASKS_PATH = TASKS.relative_to(REPO).as_posix()
+# Structural ledger changes are checked by task_changes; generated views are checked against their inputs.
+GENERATED_OR_FIELD_CHECKED = {
+    TASKS_PATH, 'telephony_core_service/docs/SIM_Claimable_Tasks.md',
+    'telephony_core_service/services/multisim/test/docs/Test_Flow_Traceability.md',
+    'telephony_core_service/services/multisim/test/docs/test_flow_catalog.json',
+}
 CHECKER_PATH = 'telephony_core_service/services/multisim/test/scripts/decision_governance.py'
 CONTRACTS = 'services/multisim/test/config/approved_compatibility_contracts.json'
 PRODUCTION = CORE / 'services/multisim'
@@ -998,6 +1004,8 @@ def changes(base_data, data, files, policy_trusted=True):
                                      basis=f"protected_paths：{rule['authority']}"))
                 break
         else:
+            if path in GENERATED_OR_FIELD_CHECKED:
+                continue
             for entry in shared:
                 if any(fnmatch.fnmatchcase(path, component_prefix + pattern + ('*' if pattern.endswith('/') else ''))
                        for pattern in entry.get('paths', [])):

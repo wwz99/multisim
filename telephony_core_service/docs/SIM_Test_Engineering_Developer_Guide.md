@@ -555,6 +555,8 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 
 ### 5.8.4 证明测试真的能抓住错误
 
+对需要审查观测来源的 Both 行，在 `backend_capabilities.json` 的 `observation_sources` 中按后端登记行号和生产来源，两个驱动在实际采集结果的位置随报告写入 `behavior_observation_sources`。门禁检查报告中的行和来源是否与登记一致。来源标识用于定位实际读回或请求载荷，业务断言与定点变体负责验证该来源确实影响结果。
+
 测试通过只说明当前代码没问题，不说明测试有用。`config/behavior_mutations.json` 登记了小段错误改法，例如“拔卡后不刷新缓存”。下面的命令在隔离副本中逐个套用，要求指定用例在指定断言失败，恢复后再次通过：
 
 ```bash

@@ -277,6 +277,11 @@ class Live(unittest.TestCase):
     def test_missing_legacy_case_points_to_the_shared_legacy_files(self):
         data = task_board.json.loads(task_board.TASKS.read_text(encoding='utf-8'))
         rule = data['development_guide']['admission_rules']['legacy_tests']
+        items = data['behavior_facts']['SIM-014'].setdefault('open_items', [])
+        items[:] = [row for row in items if 'P2.4-T01' not in row['tasks'] or row['kind'] != 'test']
+        self.assertNotIn(rule, task_board.admission('P2.4-T01', data)['T2'][1])
+        items.append({'kind': 'test', 'aspect': 'tests', 'item': 'Legacy fixture lacks an encoding case',
+                      'blocks': 'T3', 'tasks': ['P2.4-T01'], 'follow_up': 'P2.4-T01'})
         self.assertIn(rule, task_board.admission('P2.4-T01', data)['T2'][1])
         self.assertNotIn(rule, task_board.admission('P1.3-T01', data)['T2'][1])
 

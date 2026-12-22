@@ -20,7 +20,8 @@ from compare_backends import compare_reports  # noqa: E402
 
 SCENARIO = 'SIM-ACCOUNT-METADATA-EFFECTS'
 OPEN_SCENARIO = 'SIM-ACCOUNT-METADATA-HISTORICAL-MISSING'
-MISSING_SCENARIO = 'SIM-CODEC-NUMBER-BCD-DECODE'
+NUMBER_SCENARIO = 'SIM-CODEC-NUMBER-BCD-DECODE'
+MISSING_SCENARIO = 'SIM-OUTPUT-STATE-PUBLICATION'
 
 
 def scenario(name):
@@ -121,6 +122,9 @@ class BehaviorComparisonTest(unittest.TestCase):
             self.assertEqual(result['overall'], 'FAIL')
             self.assertEqual([(row['row'], row['backend'], row['reason']) for row in result['differences']],
                              [(observation, 'target', 'OBSERVATION_SOURCE_MISMATCH')])
+            evidence['differential'] = result
+            findings = diagnosis.diagnose(evidence, test_filter=scenario)['findings']
+            self.assertEqual([row['type'] for row in findings], ['TEST_ENGINEERING_ERROR'])
 
 
 class EvidenceRegisterTest(unittest.TestCase):
@@ -223,7 +227,7 @@ class EvidenceRegisterTest(unittest.TestCase):
             for status in ('TARGET_NOT_IMPLEMENTED', 'NOT_RUN'):
                 self.setUp()
                 self.data['tasks']['P2.4-T01'].update(change)
-                self.row(MISSING_SCENARIO)['evidence_status'] = status
+                self.row(NUMBER_SCENARIO)['evidence_status'] = status
                 self.assertIn(f'P2.4-T01: the task reports progress, but SIM-014.NUMBER-BCD-DECODE is {status}',
                               self.found())
         self.setUp()
@@ -233,7 +237,7 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_delivered_behavior_cannot_disappear(self):
         self.data['behavior_facts']['SIM-014']['compatibility_evidence'].pop(0)
         self.data['tasks']['P2.4-T01']['compatibility_testing']['required_behaviors'].pop(0)
-        self.scenarios = [row for row in self.scenarios if row['id'] != MISSING_SCENARIO]
+        self.scenarios = [row for row in self.scenarios if row['id'] != NUMBER_SCENARIO]
         self.assertIn('SIM-014.NUMBER-BCD-DECODE: a registered behavior was removed', self.found())
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
         for reason in ('approved by the architecture review', 'CD-05'):
@@ -247,18 +251,22 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_delivered_claim_cannot_become_weaker(self):
         for change, text in (({'verification_mode': 'DECISION_PENDING'}, 'verification_mode changed'),
                              ({'scenario_id': SCENARIO}, 'scenario_id changed'),
-                             ({'target_trigger': ['services/multisim/absent/*']}, 'target_trigger ['),
                              ({'mutations': []}, 'the registered BV-NUMBER-FF-EMPTY was dropped')):
             self.setUp()
-            self.row(MISSING_SCENARIO).update(change)
+            self.row(NUMBER_SCENARIO).update(change)
             self.assertIn('SIM-014.NUMBER-BCD-DECODE: ' + text, self.found())
         self.setUp()
-        removed = self.row(MISSING_SCENARIO)['target_trigger'].pop()
+        removed = 'services/multisim/absent/*number*'
+        test_row = self.row(MISSING_SCENARIO)
+        behavior = test_row['behavior_id']
+        test_row['target_trigger'].append(removed)
+        self.reference = copy.deepcopy(self.data)
+        test_row['target_trigger'].remove(removed)
         self.assertIn('was removed before both backends passed', self.found())
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
-        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: '   '}}
+        plan['trigger_changes'] = {behavior: {removed: '   '}}
         self.assertIn('was removed before both backends passed', self.found())
-        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
+        plan['trigger_changes'] = {behavior: {removed: 'another row covers this source'}}
         self.assertEqual(self.found(), '')
         self.setUp()
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
@@ -268,14 +276,19 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.assertIn('needs a target_trigger', self.found())
         self.setUp()
         self.data['tasks']['P2.4-T01']['stage_status'] = {'T3': 'PARTIAL_ALL_IMPLEMENTED'}
+        for row in self.data['behavior_facts']['SIM-014']['compatibility_evidence']:
+            row.update(evidence_status='NOT_RUN', evidence_commit=None)
         self.assertIn('T3 reports a partial implementation, but no registered behavior passed', self.found())
 
     def test_an_explanation_cannot_remove_a_trigger_that_finds_a_source(self):
         """Removing the trigger that matches a new Target file would hide it; no explanation allows that."""
-        row = self.row(MISSING_SCENARIO)
-        row['target_trigger'].remove('services/multisim/card/records/codec/*number*')
+        row = self.row(NUMBER_SCENARIO)
+        trigger = 'services/multisim/card/records/codec/*number*'
+        row.update(evidence_status='NOT_RUN', evidence_commit=None, target_trigger=[trigger])
+        self.reference = copy.deepcopy(self.data)
+        row['target_trigger'].clear()
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
-            'SIM-014.NUMBER-BCD-DECODE': {'services/multisim/card/records/codec/*number*': 'not needed any more'}}
+            'SIM-014.NUMBER-BCD-DECODE': {trigger: 'not needed any more'}}
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
                 patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
             path = Path(directory) / 'services/multisim/card/records/codec/cphs_number.cpp'
@@ -290,7 +303,7 @@ class EvidenceRegisterTest(unittest.TestCase):
                       '*number* still finds a Target source', found)
 
     def test_decision_must_concern_the_task(self):
-        row = self.row(MISSING_SCENARIO)
+        row = self.row(NUMBER_SCENARIO)
         row.update(verification_mode='DECISION_PENDING', evidence_status='NOT_RUN', evidence_commit=None,
                    open_decision='LD-01')
         self.assertIn('open_decision LD-01 does not concern P2.4-T01', self.found())
@@ -306,15 +319,23 @@ class EvidenceRegisterTest(unittest.TestCase):
             path.write_text('std::string DecodeCphsName(const std::string &hex)\n{\n    return hex;\n}\n')
             evidence.target_sources.cache_clear()
             try:
-                found = {row['behavior_id'] for row in evidence.rows_of(self.data)
-                         if evidence.triggered(row, self.data)}
+                candidates = {
+                    'SIM-014.CPHS-NAME-DECODE': 'services/multisim/card/records/codec/*cphs*',
+                    'SIM-014.NUMBER-BCD-DECODE': 'services/multisim/card/records/codec/*number*',
+                }
+                rows_under_test = [row for row in evidence.rows_of(self.data) if row['behavior_id'] in candidates]
+                for row in rows_under_test:
+                    row['target_trigger'] = [candidates[row['behavior_id']]]
+                data = {'behavior_facts': {'SIM-014': {'compatibility_evidence': rows_under_test}},
+                        'tasks': {'P2.4-T01': {}}}
+                found = {row['behavior_id'] for row in rows_under_test if evidence.triggered(row, data)}
             finally:
                 evidence.target_sources.cache_clear()
         self.assertEqual(found, {'SIM-014.CPHS-NAME-DECODE'})
 
     def test_variant_must_belong_to_the_scenario_and_be_detected(self):
-        self.row(MISSING_SCENARIO)['mutations'] = ['BV-NAME-STORED-ONLY']
-        self.assertIn('which is not a case of ' + MISSING_SCENARIO, self.found())
+        self.row(NUMBER_SCENARIO)['mutations'] = ['BV-NAME-STORED-ONLY']
+        self.assertIn('which is not a case of ' + NUMBER_SCENARIO, self.found())
         for change, text in (({'status': 'NOT_DETECTED'}, 'does not prove'), ({'proves': 'other'}, 'does not prove'),
                              ({'commit': 'f' * 40}, 'no execution of BV-NUMBER-FF-EMPTY')):
             self.setUp()
@@ -395,17 +416,19 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_migration_list_only_shrinks(self):
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
+        pending = next(key for key in plan['pending_tasks']
+                       if self.data['tasks'][key].get('sim_ids') and self.data['tasks'][key]['status'] != 'REUSE_HOST_SAMPLE_PRODUCT_OPEN')
         plan['pending_tasks'].append('P1.1-T01')
         self.assertIn('must leave pending_tasks', self.found())
         self.setUp()
-        self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
-        self.assertIn('P2.2-T01: task has neither evidence rows nor a migration entry', self.found())
+        self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove(pending)
+        self.assertIn(f'{pending}: task has neither evidence rows nor a migration entry', self.found())
         self.setUp()
-        self.data['tasks']['P2.2-T01']['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
-        self.assertIn('P2.2-T01: progress since the baseline needs evidence rows', self.found())
+        self.data['tasks'][pending]['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
+        self.assertIn(f'{pending}: progress since the baseline needs evidence rows', self.found())
         self.setUp()
-        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
-        self.assertIn('P2.2-T01: a migrated task cannot return', self.found())
+        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove(pending)
+        self.assertIn(f'{pending}: a migrated task cannot return', self.found())
         self.setUp()
         self.data['tasks']['P9.9-T01'] = dict(self.data['tasks']['P2.2-T01'])
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].append('P9.9-T01')
