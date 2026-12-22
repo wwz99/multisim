@@ -31,6 +31,7 @@
 
 #include "../../shared/account_compatibility_scenario.h"
 #include "../account/discovery/topology_test_ports.h"
+#include "account/account_store_adapter.h"
 #include "account/legacy_entry.h"
 #include "account/topology_service.h"
 #include "card/runtime/card_observation_runtime.h"
@@ -42,6 +43,27 @@ namespace OHOS::Telephony::MultiSim::Test {
 namespace {
 constexpr SimRuntimeEpoch P11_T01_RUNTIME_EPOCH {5, 9};
 constexpr const char *PHYSICAL_APP_KEY = "app-1";
+
+/** @brief Rejects metadata operations so removal must use the supplied row store. */
+class StubRejectingRemovalMetadataPort final : public SimAccountMetadataProviderPort {
+public:
+    /** @brief Reports that metadata updates are unavailable in removal scenarios. */
+    bool HasIndependentMetadataFields() const override { return false; }
+
+    /** @brief Rejects metadata writes without attempting a Provider update. */
+    SimAccountMetadataOutcome UpdateAccountField(const SimAccountMetadataOperation &, std::string_view,
+        std::string_view, const std::string &, std::string_view, const SimAccountMetadataValue &) override
+    {
+        ADD_FAILURE() << "Removal must use the row store";
+        return {-1, true, SimEffectKnowledge::NotSent};
+    }
+
+    /** @brief Returns no evidence because the port executes no metadata operations. */
+    std::optional<SimAccountMetadataEvidence> ReadMetadataEvidence(const SimAccountMetadataOperation &) override
+    {
+        return std::nullopt;
+    }
+};
 
 /**
  * @brief Stateful in-memory account table backing discovery, removal, and Current/Historical reloads.
@@ -59,6 +81,9 @@ public:
 
     /** @brief Controls whether the next LoadAccounts call reports a provider read failure. */
     void FailLoads(bool fail) { simFailLoads_ = fail; }
+
+    /** @brief Makes the Provider reject removal writes while this flag is set. */
+    void FailRemovals(bool fail) { simFailRemovals_ = fail; }
 
     /** @brief Seeds a stored row before discovery (such as an existing sparse account with display fields). */
     void SeedRow(const SimAccountStorageRow &row) { simRows_.insert_or_assign(row.simIccid_, row); }
@@ -116,6 +141,9 @@ public:
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override
     {
         ++simWriteCount_;
+        if (simFailRemovals_) {
+            return {-1, false, true};
+        }
         for (auto &[iccid, row] : simRows_) {
             if (row.simSubscription_ == patch.simSubscription_) {
                 row.simLegacyPosition_ = std::nullopt;
@@ -155,6 +183,7 @@ public:
 private:
     int32_t simNextIdentity_;
     bool simFailLoads_ {false};
+    bool simFailRemovals_ {false};
     uint32_t simWriteCount_ {0};
     uint32_t simLoadCount_ {0};
     std::map<std::string, SimAccountStorageRow> simRows_;
@@ -235,7 +264,7 @@ public:
               {SimSlotId {1}, SimEndpointKind::Physical, 0, SimRadioDomainId {"modem-0"},
                   SimVisibilityClass::Ordinary, false}},
               {2, 2, 2, 2, 2}),
-          simTopology_(simCatalog_, simTable_, P11_T01_RUNTIME_EPOCH),
+          simTopology_(simCatalog_, simStore_, P11_T01_RUNTIME_EPOCH),
           simObservationSink_(simCatalog_, simTopology_),
           simSessions_(P11_T01_RUNTIME_EPOCH),
           simCardRuntime_(simCatalog_, simSessions_, simObservationSink_, P11_T01_RUNTIME_EPOCH),
@@ -302,7 +331,7 @@ public:
     /** @brief Removes any card at @p slot via ForgetAllData and Card physical Absent observation. */
     bool RemoveCard(int slot)
     {
-        if (!ForgetAllData(simTopology_, simTable_, SimSlotId {slot})) {
+        if (!ForgetAllData(simTopology_, simStore_, SimSlotId {slot})) {
             return false;
         }
         const auto statusDelivery = simCardRuntime_.PrepareStatusRead(SimSlotId {slot});
@@ -424,6 +453,8 @@ private:
     }
 
     FakeP11T01AccountTable simTable_;
+    StubRejectingRemovalMetadataPort simMetadata_;
+    SimAccountStoreAdapter simStore_ {simTable_, simMetadata_};
     SimSlotCatalog simCatalog_;
     SimTopologyService simTopology_;
     FakeP11T01ObservationSink simObservationSink_;
@@ -450,7 +481,7 @@ private:
 // production_source: account/topology_service.cpp
 // call_chain: SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData
 // test_doubles: FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
-// assertions: 验证空态/未加载/越界槽错误分支、denied 隐私脱敏、inactive 排除 GetSlotId 但允许 GetSimId/GetTargetSimId、拔卡后 7 保留 Historical 无绑定（CD-04）、101 占原槽 0、Current/Historical 独立 Reload 及失败 Reload 不污染缓存、读路径零写表
+// assertions: 验证无卡优先于账户槽非法，已加载账户列表按缓存判定，denied 脱敏，inactive 拔卡清除槽位并按约定重置存储 active，Historical 保留稀疏账户，读路径零写表
 // breakpoints: account/topology_service.cpp#SimLegacyAccountQuery::GetSlotId | account/topology_service.cpp#SimLegacyAccountQuery::GetTargetSimId | account/topology_service.cpp#ForgetAllData
 // coverage_boundary: 覆盖 Account/Card 协同查询、解绑与独立重载契约；真实 DataShare Provider 桥接与 IPC 归后续任务
 // binary_target: sim_test_target_host
@@ -475,7 +506,14 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     EXPECT_EQ(query.GetSlotId(101), -1);
     EXPECT_EQ(query.GetSimId(SimSlotId {0}), -1);
     EXPECT_EQ(query.GetSimAccountInfo(SimSlotId {0}, false).simLookup_, SimLegacyAccountLookup::NO_CARD);
-    EXPECT_EQ(query.GetSimAccountInfo(SimSlotId {-1}, false).simLookup_, SimLegacyAccountLookup::SLOT_INVALID);
+    EXPECT_EQ(query.GetSimAccountInfo(SimSlotId {-1}, false).simLookup_, SimLegacyAccountLookup::NO_CARD);
+    EXPECT_EQ(query.GetSimAccountInfo(SimSlotId {9}, false).simLookup_, SimLegacyAccountLookup::NO_CARD);
+    const SimLegacyAccountQuery cardWithoutAccountSlot(driver.Topology(), driver.Catalog(), [](SimSlotId slot) {
+        return slot == SimSlotId {9};
+    });
+    const auto unavailable = cardWithoutAccountSlot.GetSimAccountInfo(SimSlotId {9}, false);
+    EXPECT_EQ(unavailable.simLookup_, SimLegacyAccountLookup::SLOT_INVALID);
+    EXPECT_FALSE(unavailable.simAccount_.has_value());
     EXPECT_TRUE(query.GetActiveSimAccountInfoList(false).empty());
     const auto emptyTarget = query.GetTargetSimId(SimSlotId {0});
     EXPECT_FALSE(emptyTarget.simValid_);
@@ -533,6 +571,10 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     EXPECT_EQ(activeList[1].simSimId_, 101);
     EXPECT_EQ(activeList[1].simSlotIndex_, 1);
     EXPECT_TRUE(activeList[1].simDisplayNumber_.empty());
+    const SimLegacyAccountQuery absentBeforeReload(driver.Topology(), driver.Catalog(),
+        [](SimSlotId) { return false; });
+    EXPECT_EQ(absentBeforeReload.GetSimAccountInfo(SimSlotId {0}, false).simLookup_, SimLegacyAccountLookup::NO_CARD);
+    EXPECT_EQ(absentBeforeReload.GetActiveSimAccountInfoList(true).size(), activeList.size());
     EXPECT_EQ(driver.Table().WriteCount(), writesBeforeReads);
 
     // Deactivating 101 excludes it from GetSlotId and active list, while GetSimId and GetTargetSimId still resolve it.
@@ -567,7 +609,17 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     EXPECT_TRUE(histSevenDenied->simDisplayNumber_.empty());
 
     // Move card 101 into slot 0 (occupying 7's original slot): 101 is active at slot 0; 7 remains Historical unbound.
+    const auto *storedOneOhOne = driver.Table().Find(iccidOneOhOne);
+    ASSERT_NE(storedOneOhOne, nullptr);
+    auto inactiveRow = *storedOneOhOne;
+    inactiveRow.simActive_ = false;
+    driver.Table().SeedRow(inactiveRow);
     ASSERT_TRUE(driver.RemoveCard(1));
+    const auto *removedOneOhOne = driver.Table().Find(iccidOneOhOne);
+    ASSERT_NE(removedOneOhOne, nullptr);
+    EXPECT_FALSE(removedOneOhOne->simLegacyPosition_.has_value());
+    EXPECT_TRUE(removedOneOhOne->simActive_);
+    EXPECT_EQ(removedOneOhOne->simLegacyLabel_, std::optional<int32_t>(-1));
     ASSERT_TRUE(driver.InsertCard(0, iccidOneOhOne));
     EXPECT_EQ(query.GetSlotId(101), 0);
     EXPECT_EQ(query.GetSimId(SimSlotId {0}), 101);
@@ -600,6 +652,49 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     EXPECT_FALSE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
     EXPECT_EQ(query.GetSimAccountInfo(SimSlotId {0}, false).simAccount_->simDisplayName_, u"ReloadedOneOhOne");
     EXPECT_EQ(query.ReadHistoricalAccount(SimSubscriptionId {101}, false)->simDisplayName_, u"ReloadedOneOhOne");
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds
+// business: Provider 拒绝解绑写入后继续保留原绑定，重试成功后才刷新账户
+// preconditions: 已发现当前物理卡，底层账户库首次拒绝写入，随后恢复写入
+// level: service_integration
+// entry_type: direct_service
+// production_entry: ForgetAllData
+// production_source: account/topology_service.cpp
+// call_chain: ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
+// test_doubles: FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+// assertions: 首次写入实际到达账户库；拒绝后绑定、账户数据和重载次数保持；重试成功清除当前绑定并保留历史账户
+// breakpoints: account/topology_service.cpp#ForgetAllData | account/account_store_adapter.cpp#SimAccountStoreAdapter::WriteRemoval
+// coverage_boundary: 覆盖注入账户库的装配路径；真实 Provider 按槽谓词及产品接入需单独验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, ProviderRejectionPreservesBindingUntilRetrySucceeds)
+{
+    constexpr int32_t subscription = 7;
+    const std::string iccid = "89860000000000000007";
+    P11T01AccountTestDriver driver(subscription);
+    ASSERT_TRUE(driver.InsertCard(0, iccid));
+    const auto writes = driver.Table().WriteCount();
+    const auto loads = driver.Table().LoadCount();
+
+    driver.Table().FailRemovals(true);
+    EXPECT_FALSE(driver.RemoveCard(0));
+    EXPECT_EQ(driver.Table().WriteCount(), writes + 1);
+    EXPECT_EQ(driver.Table().LoadCount(), loads);
+    EXPECT_EQ(driver.Query().GetSimId(SimSlotId {0}), subscription);
+    const auto *stored = driver.Table().Find(iccid);
+    ASSERT_NE(stored, nullptr);
+    EXPECT_EQ(stored->simLegacyPosition_, std::optional<SimSlotId>(SimSlotId {0}));
+
+    driver.Table().FailRemovals(false);
+    ASSERT_TRUE(driver.RemoveCard(0));
+    EXPECT_EQ(driver.Table().WriteCount(), writes + 2);
+    EXPECT_EQ(driver.Table().LoadCount(), loads + 2);
+    EXPECT_FALSE(driver.Topology().FindBinding(SimSlotId {0}).has_value());
+    const auto history = driver.Query().ReadHistoricalAccount(SimSubscriptionId {subscription}, false);
+    ASSERT_TRUE(history.has_value());
+    EXPECT_EQ(history->simSlotIndex_, -1);
 }
 
 // SIM_TEST_FLOW_BEGIN

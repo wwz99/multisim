@@ -10391,7 +10391,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "保留现有 Target 实现和 Host 双端样本。生产默认标签接线、解绑存储写入和账户查询错误码优先级仍待验证与修正。LD-29、LD-33 补齐真实证据并经独立复核后再推进。",
+      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。装配了宿主账户库时，Store 适配器透传解绑整行写入及原结果。现有解绑补丁按订阅身份表示目标，真实 Provider 按槽谓词处理陈旧行仍需确定原绑定信息如何传递，以及与换卡的并发约束。生产默认标签接线和 LD-29、LD-33 正式验收证据待补。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"

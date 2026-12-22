@@ -35,7 +35,7 @@ class SimTopologyService;
 enum class SimLegacyAccountLookup {
     /** Account projection is present and bound to the queried slot. */
     SUCCESS,
-    /** No physically present card exists at the slot, or the slot is outside the catalog. */
+    /** Card reports no physical card for the requested slot. */
     NO_CARD,
     /** Slot index is not addressable by the active cache. */
     SLOT_INVALID,
@@ -88,7 +88,11 @@ struct SimLegacyAccountRemovalOptions {
     bool simUpdateActive_ {true};
 };
 
-/** @brief Card-owned physical presence predicate supplied by the caller; never slot assembly. */
+/**
+ * @brief Card-owned physical presence predicate for a legacy slot query.
+ *
+ * The predicate accepts any queried slot and returns false when Card does not recognize it.
+ */
 using SimPhysicalCardPresenceQuery = std::function<bool(SimSlotId)>;
 
 /**
@@ -141,12 +145,15 @@ public:
      * @brief Reads the current bound account snapshot for @p slot with legacy error precedence.
      * @param[in] slot Sparse logical slot identity to query.
      * @param[in] denied When true, clears privacy-restricted fields such as display number.
-     * @return Lookup disposition distinguishing NO_CARD, NOT_LOADED, and SUCCESS.
+     * @return NO_CARD if Card reports no presence, SLOT_INVALID if Account cannot address a present slot,
+     * NOT_LOADED if the current account is unavailable, or SUCCESS with the account snapshot.
      */
     SimLegacyAccountLookupResult GetSimAccountInfo(SimSlotId slot, bool denied) const;
 
     /**
-     * @brief Lists all bound current accounts whose active projection is true, in catalog order.
+     * @brief Lists bound accounts with an active Current projection, in catalog order.
+     *
+     * The list reflects the Account cache. Card presence is queried separately by the per-slot lookup.
      * @param[in] denied When true, clears privacy-restricted fields from every returned snapshot.
      * @return Ordered list of active bound account snapshots; empty when no active account is bound.
      */

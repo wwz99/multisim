@@ -4202,7 +4202,7 @@ TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 // test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
-// assertions: EXPECT_TRUE(fixture.simIo_->simCommands_.empty()) | EXPECT_TRUE(fixture.simHost_->simResults_.empty())
+// assertions: 权限错误、投递拒绝和 Stop 后的新 PIN 请求均不进入设备；只有被拒绝的投递需要释放已保留的回调
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -4225,7 +4225,13 @@ TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
     EXPECT_EQ(fixture.simHost_->simReleased_, 1u);
     EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
     EXPECT_TRUE(fixture.simHost_->simResults_.empty());
-    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    ASSERT_TRUE(fixture.ObserveLocked({1}));
+    fixture.simHost_->simAcceptTasks_ = true;
+    ASSERT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(module->UnlockPin(1, u"1234", {7}, {32}), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(fixture.simHost_->simReleased_, 1u);
+    EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
+    EXPECT_TRUE(fixture.simHost_->simResults_.empty());
 }
 
 // SIM_TEST_FLOW_BEGIN

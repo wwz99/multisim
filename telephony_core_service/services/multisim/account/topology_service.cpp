@@ -897,11 +897,12 @@ SimLegacyTargetSimIdResult SimLegacyAccountQuery::GetTargetSimId(SimSlotId slot)
 
 SimLegacyAccountLookupResult SimLegacyAccountQuery::GetSimAccountInfo(SimSlotId slot, bool denied) const
 {
+    // The legacy controller checks Card presence before consulting the Account cache.
+    if (slot.simLegacySlotId_ < 0 || !simHasPhysicalCard_ || !simHasPhysicalCard_(slot)) {
+        return {SimLegacyAccountLookup::NO_CARD, std::nullopt};
+    }
     if (simCatalog_.Find(slot) == nullptr) {
         return {SimLegacyAccountLookup::SLOT_INVALID, std::nullopt};
-    }
-    if (!simHasPhysicalCard_ || !simHasPhysicalCard_(slot)) {
-        return {SimLegacyAccountLookup::NO_CARD, std::nullopt};
     }
     const auto binding = simTopology_.FindBinding(slot);
     if (!binding) {
@@ -918,9 +919,6 @@ std::vector<SimLegacyAccountInfo> SimLegacyAccountQuery::GetActiveSimAccountInfo
 {
     std::vector<SimLegacyAccountInfo> activeAccounts;
     for (const auto &descriptor : simCatalog_.Slots()) {
-        if (!IsValidData(descriptor.simSlot_)) {
-            continue;
-        }
         const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
         if (!binding) {
             continue;

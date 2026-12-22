@@ -234,60 +234,6 @@ private:
 };
 
 /**
- * @brief Minimal retry scheduler port verifying admission rejection after Stop.
- */
-class FakeRetrySchedulerPort final : public SimRetrySchedulerPort {
-public:
-    /** @brief Schedules a retry event while accepting; returns nullopt after Stop. */
-    std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &, uint64_t,
-        const std::weak_ptr<SimScheduledRetrySink> &) override
-    {
-        if (!simAudit_.simAccepting_) {
-            ++simAudit_.simRejected_;
-            return std::nullopt;
-        }
-        ++simAudit_.simScheduled_;
-        ++simAudit_.simPending_;
-        return simNextTaskId_++;
-    }
-
-    /** @brief Cancels one task if any is pending. */
-    bool CancelRetry(uint64_t) override
-    {
-        if (simAudit_.simPending_ == 0) {
-            return false;
-        }
-        --simAudit_.simPending_;
-        ++simAudit_.simCancelled_;
-        return true;
-    }
-
-    /** @brief Cancels all pending tasks for an Owner. */
-    bool CancelAllForOwner(SimRuntimeEpoch, SimRequestOwner) override
-    {
-        simAudit_.simCancelled_ += simAudit_.simPending_;
-        simAudit_.simPending_ = 0;
-        return true;
-    }
-
-    /** @brief Seals new admissions and cancels pending tasks. */
-    bool StopAcceptingAndCancel() override
-    {
-        simAudit_.simAccepting_ = false;
-        simAudit_.simCancelled_ += simAudit_.simPending_;
-        simAudit_.simPending_ = 0;
-        return true;
-    }
-
-    /** @return Current scheduler audit counters. */
-    SimRetrySchedulerAudit Audit() const override { return simAudit_; }
-
-private:
-    SimRetrySchedulerAudit simAudit_ {};
-    uint64_t simNextTaskId_ {1};
-};
-
-/**
  * @brief Captures radio platform submissions for Stop admission tests.
  */
 class FakeStopRadioPlatformPort final : public SimRadioPlatformPort {
@@ -588,16 +534,16 @@ TEST(MigrationP65T01, PreservesCharacterizedBehavior)
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState
 // business: P6.5-T01 投递拒绝与等待超时 EndWait 和业务终态严格分离
-// preconditions: 初始化 SimRuntimeOperationStore、SimCompletionCell、SimLegacyCompletion 与 FakeRetrySchedulerPort
+// preconditions: 初始化 SimRuntimeOperationStore、SimCompletionCell和 SimLegacyCompletion
 // level: component_integration
 // entry_type: direct_component
 // production_entry: SimRuntimeOperationStore::EndWait
 // production_source: infrastructure/request/runtime_operation_store.cpp
 // call_chain: SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::TryMarkTerminal → SimCompletionCell::EndWait → SimLegacyCompletion::AwaitPrimaryResult
-// test_doubles: FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort；FakeRetrySchedulerPort → SimRetrySchedulerPort
+// test_doubles: FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort
 // assertions: 投递拒绝后以 NotSent+Failed 单次完成并退休；EndWait(TimedOut/CancelledWait/CallerDied) 仅改等待态不改变 Open/NeedsReconciliation 业务终态；SimCompletionCell 拒绝非法原因与超时后交付
 // breakpoints: infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::EndWait | infrastructure/compatibility/events/completion_cell.h#SimCompletionCell::EndWait | infrastructure/compatibility/events/legacy_completion.cpp#SimLegacyCompletion::AwaitPrimaryResult
-// coverage_boundary: 独立请求收据与完成槽组件验证；真实 FFRT/Binder 线程调度归 P7.3
+// coverage_boundary: 独立请求收据与完成槽组件验证；调度拒绝由 AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained 经生产入口覆盖；真实 FFRT/Binder 归 P7.3
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP65T01, SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState)
@@ -614,13 +560,6 @@ TEST(MigrationP65T01, SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState
     EXPECT_FALSE(store.ClaimCompletion(rejectedRequest));
     store.RetireAfterEvidenceRetention(rejectedRequest, false);
     EXPECT_FALSE(store.Read(rejectedRequest).has_value());
-
-    // Sealed retry scheduler rejects new scheduling with std::nullopt.
-    FakeRetrySchedulerPort scheduler;
-    EXPECT_TRUE(scheduler.StopAcceptingAndCancel());
-    const SimScheduledRetryEvent retryEvent {rejectedRequest, 1, 1, SimScheduledRetryEvent::Purpose::Retry};
-    EXPECT_FALSE(scheduler.ScheduleRetry(retryEvent, WAIT_BUDGET_THREE_SECONDS_MS, {}).has_value());
-    EXPECT_EQ(scheduler.Audit().simRejected_, 1u);
 
     // 2. EndWait separates wait lifecycle (TimedOut / CancelledWait / CallerDied) from business terminal state.
     for (const SimWaitState reason : {SimWaitState::TimedOut, SimWaitState::CancelledWait, SimWaitState::CallerDied}) {
@@ -910,15 +849,20 @@ TEST(MigrationP65T01, RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies)
 // entry_type: direct_component
 // production_entry: SimRuntimeOperationStore::RetireAfterEvidenceRetention
 // production_source: infrastructure/request/runtime_operation_store.cpp
-// call_chain: SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult
-// test_doubles: FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort
-// assertions: Open 与未证实 Unknown 均保留记录；verifiedTransportEnd=true 或 AcceptLateEvidence 结清后退休；多线程并发交付与等待在 TSan 下无竞态且每个等待者仅收到自有结果
+// call_chain: SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult；SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
+// test_doubles: FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort；FakeStopRadioPlatformPort → SimRadioPlatformPort
+// assertions: Radio Stop 拒绝新命令且原命令结束后排空；Open 与未证实 Unknown 保留记录；已验证结束或晚回结清后退休；并发交付只唤醒原等待者
 // breakpoints: infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::RetireAfterEvidenceRetention | infrastructure/compatibility/events/legacy_completion.cpp#SimLegacyCompletion::RetainRoleWaiter | infrastructure/compatibility/events/legacy_completion.cpp#SimLegacyCompletion::TakeRoleResult
 // coverage_boundary: 受控 Host 多线程 TSan 并发压力验证；真实 FFRT/Binder 与设备退出先后归 P7.3
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP65T01, StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree)
 {
+    RequestWaitReceiptTargetTestFixture stopDriver;
+    const auto stop = stopDriver.StopAndRejectNewAdmission();
+    EXPECT_TRUE(stop.simStoppedDrained_);
+    EXPECT_TRUE(stop.simPostStopRejected_);
+
     // 1. RetireAfterEvidenceRetention matrix across Open, Unknown(unverified), verifiedTransportEnd, and LateSettled.
     SimRuntimeOperationStore store(DEFAULT_RUNTIME_EPOCH, SimRequestOwner::ShowNumber);
     const SimCompletionPlan plan {SimCallbackCompletionRoute {{9}}, false};

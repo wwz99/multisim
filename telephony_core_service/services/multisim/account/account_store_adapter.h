@@ -130,7 +130,11 @@ public:
     { return simDiscovery_ ? simDiscovery_->ReadDiscoveryEvidence(call) : std::nullopt; }
     /** @brief Executes the prepared discovery plan through the configured source. */
     SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override;
-    /** @brief Rejects the not-yet-implemented removal route. */
+    /**
+     * @brief Delegates the complete removal patch to the configured row store.
+     * @param[in] patch Original account identity and optional columns to update.
+     * @return Unmodified row-store outcome, or an unconfirmed result in the Legacy helper-only configuration.
+     */
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override;
     /** @brief Queries IMS preference by ICCID through the metadata provider. */
     SimImsPreferenceRead QueryImsPreferenceByIccid(const std::string &iccid) override;
