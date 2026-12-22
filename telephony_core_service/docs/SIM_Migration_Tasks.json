@@ -2481,9 +2481,10 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
+          "evidence_commit": "3656ff1ad1e14f6ab6429e194e5dceab76a715c4",
           "mutations": [
-            "BV-TLV-END-TAG-ACCEPTED"
+            "BV-TLV-END-TAG-ACCEPTED",
+            "BV-TARGET-TLV-END-TAG-ACCEPTED"
           ],
           "historical_defects": [
             "HD-TLV-INVALID-HEX"
@@ -5709,7 +5710,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
+          "evidence_commit": "3656ff1ad1e14f6ab6429e194e5dceab76a715c4",
           "mutations": [
             "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
             "BV-RESOURCE-BARRIER-MUTEX-TARGET"
@@ -5733,7 +5734,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
+          "evidence_commit": "3656ff1ad1e14f6ab6429e194e5dceab76a715c4",
           "mutations": [
             "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
             "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET"
@@ -5757,7 +5758,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
+          "evidence_commit": "3656ff1ad1e14f6ab6429e194e5dceab76a715c4",
           "mutations": [
             "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
             "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",

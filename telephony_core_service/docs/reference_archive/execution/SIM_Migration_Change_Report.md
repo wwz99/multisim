@@ -58,6 +58,17 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - 被测提交 `e6bd36ca59` 的全量 Target Host 394 项通过，报告标识 `sim-vvg00rj3`。账户有卡查询和拔卡换卡两项双端场景零差异，Oracle 通过。
 - 复跑无历史条目写名称、Registry 更新失败重试和账户回调三条 Legacy 用例，报告标识 `sim-3cywharh`。SIM-023 保留待决状态，SIM-032 与 SIM-033 保留 Target 尚未实现状态。
 
+## 2026-12-22 检视意见第二轮修改
+
+- B-09 将目标 Radio 协议的缺回执、漏回包和完成收据检查改为必检。B-02 新增 UPDATE 完成、COMPLETE 尚未发出的 Stop 回归，验证仍隔离原资源，拒绝已应用或缺成员的凭据，设备确认原整轮撤销后只结清原请求。已应用但未确认回退的资源仍须保持隔离。
+- E-04 在 Legacy 驱动中分别采集迟到与重复回包后的命令数量和状态。E-01 继续采用原报告允许的收窄声明，历史组合场景用于各端刻画。
+- MUT-ACC、B-03、C-05、D-04 和 E-02 共登记九项 Target 变体，隔离执行全部命中对应断言并恢复通过，变体基线 `7ddb51430b`。编解码变体保留长度保护，用错误回退模拟错误行为。 本地报告为 `.host-out/results/review-round2-mutations-7ddb51430/result.json`。
+- G-ENG-02/04 让检查器读取可信共享文件归属，补登共享测试场景。G-ENG-03 将其他任务的违规移出当前任务准入，并单列全局违规。G-ENG-05 对本次指出的两条 Radio 观测登记来源并核对报告。G-DOC-01 修正开通道和 CPHS 合约归属。
+- 提交 `ca391d1295` 的全量 Target Host 395 项通过，报告 `sim-1qd6nys0`。`3656ff1ad1` 上三个 Radio 场景及 TLV 解析双端和 Oracle 零差异，Legacy 回执专项和账户查询通过。
+- A-12 删除没有观测来源的计数，业务约束由真实 Provider 调用次数和账户通知检查，诊断观察器作用域退出时释放。
+- 工程技术门禁通过。完整性检查仍报 GN 格式差异，可信基线和候选版本都只改写两个相同的 libxml2 依赖标签。
+- A-01/A-03 沿用原检视允许的台账修正方案，保留真实生产输入和按槽写入缺项。B-02 的已应用状态恢复规则继续等待真实回退契约。与历史阶段签收相关的结构规则保持待办。
+
 ## 开发分支的历史执行记录
 
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。
