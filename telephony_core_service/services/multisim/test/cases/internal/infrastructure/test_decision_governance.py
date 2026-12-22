@@ -654,6 +654,82 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
         change(data)
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
+    def stage_delivery(self, early_source=False):
+        """Commits a T2 ledger snapshot and a T3 production candidate for one scoped task."""
+        key = 'P2.4-T01'
+        source = self.core / 'services/multisim/card/records/codec/review_probe.cpp'
+        source.parent.mkdir(parents=True)
+        if early_source:
+            source.write_text('int DecodeBeforeT2() { return 1; }\n')
+        self.ledger(lambda data: data['tasks'][key]['stage_status'].update(T2='HOST_EVIDENCE_CAPTURED'))
+        (self.core / 'docs/t2-probe.md').write_text(f'{key} T2 Legacy characterization recorded\n')
+        self.commit('record T2')
+        t2 = self.git('rev-parse', 'HEAD').strip()
+        source.write_text('int DecodeAfterT2() { return 2; }\n')
+        self.commit('implement T3')
+        t3 = self.git('rev-parse', 'HEAD').strip()
+        self.ledger(lambda data: data['tasks'][key]['stage_status'].update(T3='HOST_IMPLEMENTED'))
+        return key, source, t2, t3
+
+    def stage_findings(self):
+        """Reads stage findings through the same trusted checker used for change checks."""
+        return [row for row in governance.check_changes()[2] if row['rule'] == 'GOV-15']
+
+    def test_t3_delivery_requires_a_separate_t2_snapshot_without_implementation(self):
+        key, _, t2, t3 = self.stage_delivery(early_source=True)
+        self.assertIn('独立 T2 提交', self.stage_findings()[0]['message'])
+        self.ledger(lambda data: data['tasks'][key].setdefault('admission', {}).update(
+            stage_evidence={'t2_commit': t3, 't3_commit': t3}))
+        self.assertIn('独立 T2 提交', self.stage_findings()[0]['message'])
+        self.ledger(lambda data: data['tasks'][key]['admission']['stage_evidence'].update(t2_commit=t2))
+        self.assertIn('T2 提交包含', self.stage_findings()[0]['message'])
+
+    def test_t4_delivery_requires_a_committed_independent_review_of_current_source(self):
+        key, source, t2, t3 = self.stage_delivery()
+        proof = {'t2_commit': t2, 't3_commit': t3}
+        self.ledger(lambda data: data['tasks'][key].setdefault('admission', {}).update(stage_evidence=proof))
+        self.assertEqual(self.stage_findings(), [])
+        self.ledger(lambda data: data['tasks'][key]['stage_status'].update(T4='HOST_PASS'))
+        self.assertIn('独立提交', self.stage_findings()[0]['message'])
+        path = 'docs/review-probe.md'
+        report = self.core / path
+        report.write_text(f'Task: {key}\nReviewed commit: {t3}\nReviewer: governance-test@example.invalid\nResult: PASS\n')
+        self.commit('self-review')
+        review = self.git('rev-parse', 'HEAD').strip()
+        proof.update(t4_report=path, t4_review_commit=review)
+        self.ledger(lambda data: data['tasks'][key]['admission'].update(stage_evidence=proof))
+        self.assertIn('独立于被测版本', self.stage_findings()[0]['message'])
+
+        reviewer = 'reviewer@example.invalid'
+        report.write_text(f'Task: {key}\nReviewed commit: {t3}\nReviewer: {reviewer}\nResult: PASS\n')
+        self.git('add', 'telephony_core_service/' + path)
+        self.git('-c', 'user.name=Reviewer', '-c', f'user.email={reviewer}', 'commit', '-qm', 'independent review')
+        proof['t4_review_commit'] = self.git('rev-parse', 'HEAD').strip()
+        self.ledger(lambda data: data['tasks'][key]['admission'].update(stage_evidence=proof))
+        self.assertEqual(self.stage_findings(), [])
+        report.write_text(report.read_text() + 'working-tree edit\n')
+        self.assertIn('复审人提交并保留', self.stage_findings()[0]['message'])
+        self.git('checkout', '--', 'telephony_core_service/' + path)
+        source.write_text('int ChangedAfterReview() { return 3; }\n')
+        self.assertIn('没有包含当前候选', self.stage_findings()[0]['message'])
+
+    def test_reviewing_a_trusted_t3_does_not_require_rewriting_historical_t2(self):
+        key, _, _, _ = self.stage_delivery()
+        self.commit('record historical T3')
+        trusted_t3 = self.git('rev-parse', 'HEAD').strip()
+        self.git('update-ref', 'refs/remotes/origin/main', trusted_t3)
+        path = 'docs/historical-t3-review.md'
+        reviewer = 'reviewer@example.invalid'
+        (self.core / path).write_text(
+            f'Task: {key}\nReviewed commit: {trusted_t3}\nReviewer: {reviewer}\nResult: PASS\n')
+        self.git('add', 'telephony_core_service/' + path)
+        self.git('-c', 'user.name=Reviewer', '-c', f'user.email={reviewer}', 'commit', '-qm', 'review trusted T3')
+        review = self.git('rev-parse', 'HEAD').strip()
+        self.ledger(lambda data: data['tasks'][key]['stage_status'].update(T4='HOST_PASS'))
+        self.ledger(lambda data: data['tasks'][key].setdefault('admission', {}).update(
+            stage_evidence={'t3_commit': trusted_t3, 't4_review_commit': review, 't4_report': path}))
+        self.assertEqual(self.stage_findings(), [])
+
     def test_a_clean_candidate_passes(self):
         code, base, found, source = governance.check_changes()
         self.assertEqual((code, base, found), (0, self.base, []))

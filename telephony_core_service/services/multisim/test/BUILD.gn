@@ -4,6 +4,9 @@ import("//build/test.gni")
 import("cases/sources.gni")
 import("framework/component_sources.gni")
 
+# OHOS external_deps needs both the component and module name.
+libxml2_external_dep = "libxml2:libxml2"
+
 config("component_headers") {
   include_dirs = [
     "framework",
@@ -66,7 +69,7 @@ ohos_unittest("sim_test_device_component") {
   configs += [ ":component_headers" ]
   external_deps = [
     "googletest:gmock_main",
-    "libxml2:libxml2",
+    libxml2_external_dep,
   ]
   libs = [ "dl" ]
   ldflags = [
@@ -140,8 +143,8 @@ template("sim_native_component") {
       "cJSON:cjson",
       "c_utils:utils",
       "googletest:gmock_main",
-      "libxml2:libxml2",
       "openssl:libcrypto_shared",
+      libxml2_external_dep,
     ]
     libs = [ "dl" ]
     ldflags = [

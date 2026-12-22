@@ -161,6 +161,21 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 | 需要扩大可改文件或放宽验收标准 | 停下，交架构负责人 |
 | 需要改门禁、Oracle 或白名单才能变绿 | 不改。先查是不是 Target 错了 |
 
+### T2、T3 和 T4 的提交证据
+
+业务迁移任务首次声明 T3 完成时，在 `admission.stage_evidence` 登记完整的 `t2_commit` 和 `t3_commit`。T2 提交应先记录本任务的刻画结果，T3 被测提交应在其后。可信基线上已有的 T2 证据可以复用。变更检查按可信任务范围核对 T2 中的生产改动，以及当前候选与 T3 版本的源码和测试差异。
+
+首次声明 T4 完成时，再登记 `t4_review_commit` 和部件内 `docs/` 下的 `t4_report`。报告由独立复审人在 T3 被测提交之后提交，其中需有四行可核对内容。
+
+```text
+Task: <task ID>
+Reviewed commit: <full T3 SHA>
+Reviewer: <review commit author email, in lowercase>
+Result: PASS
+```
+
+`--check-changes` 从可信基线加载规则，核对阶段顺序、报告提交及各提交的 Git 作者。已在可信基线完成 T3 的任务继续复审时，只需登记实际被测的 T3 提交和新的 T4 报告，无需重写历史 T2 提交。人员身份和正式批准仍按原评审流程核实。
+
 <a id="example-name-write"></a>
 
 ## 7. 示例一　名称写入与身份边界（P1.1-T02）
