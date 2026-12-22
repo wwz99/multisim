@@ -1,5 +1,11 @@
 # SIM 多卡迁移本轮变化报告
 
+2026-12-22（分支 `main_261222`，基线 `7802141919f6`），登记第一批试跑（`P6.6-T01` + `P1.1-T02`）开工前由项目负责人（`wwz99`）拍板的前置治理结论，未修改任何生产源码、测试源码或冻结 Golden：
+
+- `LD-28`（方案 A，已生效为 `TARGET_CONTRACT`）：统一允许业务任务在 T2 向登记的四个公共 Legacy 测试文件末尾仅追加本任务独立 `TEST`/`TEST_F`（允许必要 `#include`），禁止修改或删除已有断言、Fixture 和其他用例，由独立 T4 审查核验零删除行。
+- `LD-01`（方案 A，已写入正式 `resolution`，延续 `CD-04` 稀疏身份契约）：稀疏 `simId` 在 Current 与 Historical 两视图均存在时更新两视图、返回成功并按原入口通知；Historical 确实缺失该身份时保留 Legacy 部分成功（返回 `HistoricalMissing`/原越界错误码、不通知）。在 `P1.1-T02` 补齐对应双端场景与变异守卫前暂维持 `handling = DECISION_REQUIRED` 以保持现有 `behavior_evidence` 契约一致，随 `P1.1-T02` 交付一并切为 `TARGET_CONTRACT`。
+- `H07`（方案 B）：维持 `PENDING_PERSON_ASSIGNMENT` 不指派人员（预留给后续加入成员），项目负责人临时授权第一批 `P6.6-T01` 与 `P1.1-T02` 修改各自许可范围内的共享路径并由独立 T4 审查把关。
+
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。
 
 - 架构门禁范围外缺口登记：核实 `services/multisim/test/cases/architecture/check_structure.py` 中 `directory_targets("device/radio/...")` 返回空集（因 `SOURCE_GROUPS` 仅登记了 `device/resource/`），经用户确认本轮不改动白名单外架构门禁、不在 `device/radio/` 新增生产文件，沿用 P2.2-T01 模式只读复用既有 `SimResourceRadioRuntime` 完成原生成员/路由冻结 Host 证据闭环；厂商函数指针私有端口（`SIM-OC-003/004/012～016`）保持 `VENDOR_PORT_NOT_STARTED` 待架构门禁放开及 `P7.1`/`P7.3` 承接。

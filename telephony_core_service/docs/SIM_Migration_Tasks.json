@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-17",
+  "date": "2026-12-22",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -10833,7 +10833,7 @@
         "名称先过公开权限、Manager Business lease、Controller 卡态与槽解析。按 simId 单列 Update，仅原始 -1 失败；0 仍进入缓存阶段，不证明持久行已改。",
         "Update 返回后先查 Current 边界，再改 Current 名称，后查 simId-1 的 Historical 边界。Current 越界返回 ARGUMENT_INVALID；Historical 越界返回 ARRAY_OUT_OF_BOUNDS；无补偿、去重或重试。Manager 只在整体成功时通知；成功受理的 reply 和最终业务回调分开。",
         "初始建行通常按 ICCID 匹配后插入或更新。RdbHelper InsertData 的 int64_t& 未赋值，底层返回原样传递，真实身份以读回为准。ForgetAllData 更新槽/标签/条件 active；ClearData 只查到测试消费者。",
-        "Target Account 用原票、效果知识和匹配的 Binding/身份接纳字段；两视图均存在则按 ID 接纳，Historical 缺失仍有专门错误。写后旧返回和通知不在 CD-04 的读修正范围。"
+        "Target Account 用原票、效果知识和匹配的 Binding/身份接纳字段；2026-12-22 项目负责人（wwz99）已批准 LD-01 方案 A（延续 CD-04 稀疏身份契约）：稀疏 simId 在 Current 与 Historical 两视图均存在时更新两视图、返回成功并按原入口通知；Historical 确实缺失该身份时保留 Legacy 部分成功（返回 HistoricalMissing / 原越界错误码，不通知）。"
       ],
       "acceptance_assertions": "分别观察 Provider 调用与实际提交、Current/Historical、业务回调和通知；验证前置零写、原始 -1/0/1、101@1 且 Historical 长度 2 的写后错误及重试、读/建行的 identity 和 Close/Release、不覆盖角色列；兼容差异等裁决",
       "target_directory": "services/multisim/account",
@@ -32257,7 +32257,7 @@
           "exit": "审查记录写明候选 SHA、范围和遗留项。"
         }
       },
-      "legacy_tests": "Legacy 用例写在共享登记“Legacy 刻画用例的公共文件”所列位置，这些文件不在任务的 permitted_scope 内。动手前先取得测试工程维护人同意。只做 Target 用例时不需要。",
+      "legacy_tests": "已批准 LD-28（2026-12-22，wwz99）：业务任务在 T2 阶段可在共享登记“Legacy 刻画用例的公共文件”所列四个文件末尾仅追加本任务独立 TEST/TEST_F（允许必要 #include），禁止修改或删除已有断言、Fixture 和其他用例，由独立 T4 审查核验零删除行，无须逐卡事前审批。",
       "registration": "新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边由构建维护人提交，并经架构负责人批准。",
       "not_equivalent": [
         "T1_T2_READY 不表示可以修改 Target 生产代码",
@@ -32459,7 +32459,7 @@
     }
   },
   "decision_register": {
-    "updated": "2026-12-15",
+    "updated": "2026-12-22",
     "policy": "登记旧行为的缺陷和待裁决的取舍。登记不等于批准。建议只供裁决参考，结论由 decider_role 写入 resolution 后生效。",
     "handling_definitions": {
       "DECISION_REQUIRED": "未裁决前不实现 blocks 所列分支，同一任务的其他分支不受影响",
@@ -32490,7 +32490,7 @@
         "recommendation": "身份在两个视图都存在时返回成功并通知，按新批准差异登记；Historical 缺该身份时保留旧错误。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P1.1-T02 的稀疏账户写后返回与通知分支",
-        "resolution": null
+        "resolution": "2026-12-22 项目负责人（wwz99）批准方案 A（延续 CD-04 稀疏身份契约）：（1）稀疏 simId 在 Current 与 Historical 两视图均存在时，Target 按持久身份更新两视图、返回成功并按原入口通知（登记为 CD-04 稀疏写路径批准差异）；（2）Historical 视图确实缺失该身份时，保留 Legacy 部分成功（Provider 与 Current 更新、返回原越界错误码 / HistoricalMissing、不通知）。待 P1.1-T02 落地对应 Target 用例与变异守卫后随证据一并将 handling 切为 TARGET_CONTRACT。"
       },
       "LD-02": {
         "title": "发现写入的证据互相矛盾",
@@ -33139,7 +33139,7 @@
       },
       "LD-28": {
         "title": "Legacy 用例文件是否统一放开给业务任务",
-        "handling": "DECISION_REQUIRED",
+        "handling": "TARGET_CONTRACT",
         "tasks": [],
         "facts": [],
         "legacy_anchors": [],
@@ -33148,7 +33148,7 @@
         "recommendation": "统一允许，只追加本任务用例，不改已有断言和 Fixture。裁决后删去逐次征求同意的要求。",
         "decider_role": "架构负责人",
         "blocks": "各任务 T2 中的 Legacy 用例。裁决前逐次取得维护角色同意即可继续",
-        "resolution": null
+        "resolution": "2026-12-22 项目负责人（wwz99）批准方案 A：统一允许业务任务在 T2 向登记的四个公共 Legacy 测试文件末尾仅追加本任务独立 TEST/TEST_F（允许必要 #include），禁止修改或删除已有断言、Fixture 和其他用例，由独立 T4 审查核验零删除行。"
       }
     }
   },
