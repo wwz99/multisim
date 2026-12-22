@@ -2390,7 +2390,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
           "mutations": [
             "BV-NUMBER-FF-EMPTY"
           ],
@@ -2419,7 +2419,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
           "mutations": [
             "BV-CPHS-FF-SKIPPED"
           ],
@@ -2448,7 +2448,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
           "mutations": [
             "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
@@ -2481,7 +2481,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "a09b4ceb72166302f018bc4393b26da3b56c9a48",
+          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
           "mutations": [
             "BV-TLV-END-TAG-ACCEPTED"
           ],
@@ -10391,7 +10391,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "干净提交 42126cf35b5a 已完成 P1.1-T01 Host T1/T2/T3 证据闭环：在允许的 account/ 生产文件（legacy_entry.h、topology_service.cpp）补齐 SimLegacyAccountQuery、DefaultLegacyPhysicalSlotLabel（按 SimSlotCatalog::Slots() 1-based 物理序位）与 ForgetAllData；追加 3 条 Legacy 刻画用例与 3 条 Target 迁移/兼容用例（p1_1_t01_test.cpp），SIM-ACCOUNT-REMOVAL-REPLACEMENT（77 行）与 SIM-ACCOUNT-CARD-PRESENCE（15 行）双端对照均 PASS，5 项 Legacy/Target 变异守卫均 DETECTED 且恢复通过；保留 CD-04 批准差异。2026-12-20 独立 T4 审查复跑候选 SHA 42126cf35b5a（含纯台账提交 ce95cbcf1cce，only_bookkeeping_since(42126cf35)=True）无阻塞项签收通过：双端 Oracle 对照（77 行/15 行 0 差异）、5 项变异（5/5 DETECTED 且恢复 PASS）、Legacy 12/12、Target Account 24/24、Target 全量 335/335、run_architecture.py --with-gn（43/43 GN 骨架对象）、全部静态检查及以 109960b3a 为基线的内存 behavior_evidence.py admit(\"P1.1-T01\") 均 PASS；已将 stage_status.T4 推进为 ACCOUNT_COMPONENT_HOST_PASS; PRODUCT_NOT_RUN、status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。外部跟进项：产品原生编译、真实 DataShare Provider 读写归因、SA/IPC、调用者权限与 EXT 保持 PRODUCT_BLOCKED 并留给 P6.3-T02 与 P7.3；经用户授权的共享 Host 桩最小修复（services/multisim/test/framework/internal/host/stubs/include/linux_platform_types.h:183-197 GetInt 支持 bool->0/1）及共享测试配置条目待测试工程维护人确认。",
+      "claim_notes": "保留现有 Target 实现和 Host 双端样本。生产默认标签接线、解绑存储写入和账户查询错误码优先级仍待验证与修正。LD-29、LD-33 补齐真实证据并经独立复核后再推进。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -16230,7 +16230,7 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "干净提交 2d17c3c03f8b 已完成 P2.2-T01 Host T1/T2/T3 证据闭环：补齐 Legacy 双卡互斥与 Target p2_2_t01_test.cpp（双卡互斥、多键原子组、四端点双栈稀疏路由、拒绝伪造独占、隔离与 Stop/Drain），SIM-RADIO-PROTOCOL-SHARED-MUTEX Both 12/12 行零差异通过，2 项变异均 DETECTED 且恢复通过，并在干净提交 3a9eff84674b（代码与 2d17c3c03f8b 一致）补跑 Target TSan 8/8 零数据竞争通过。已通过独立 T4 审查签收（无阻塞项，已清理 P22-F1 与 P22-F2）：stage_status.T4 推进为 DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN，status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。合入 main_261218 前由测试工程维护人与架构负责人按 shared_file_ownership 确认共享测试/配置条目；真实产品 RIL/HDI 共享物理域、端口路由与硬件结束信号继续保留为 PRODUCT_BLOCKED，由 RIL/HDI 提供方与 P7.3 联验闭环。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#dependencies)",
+      "claim_notes": "保留 Host 资源键、多键原子组、隔离与 Stop/Drain 证据。真实物理资源域及 RIL/HDI 路由仍待产品联验，下游是否可开始由架构负责人确认。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.DUAL-SLOT-RADIO-PROTOCOL-MUTEX"
@@ -17150,7 +17150,7 @@
         "T3": "P2.4-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。",
         "T4": "P2.4-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "本切片限 GSM/CPHS/号码纯解码与号码 BCD 编码。已在初版提交 7f7fa52a3a37 实现 cphs_codec、number_bcd_codec 与 gsm_ucs_name_codec，在 T4 修复提交 df536d9d1df9 消除 F1/F2 并补齐 F4 边界单测，于提交 575025d73896 修正 F5 元数据并登记全部 3 项 Both 零差异比对与 4 项变异抓错证据至 record.json。已通过独立 T4 复审签收（无剩余阻塞项）：stage_status.T4 推进为 CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN，status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。产品原生编译/链接与平台差异继续留给 P7.3，测试工程维护人后续确认 codec_compatibility_test.cpp 共享改动并按计划补齐 Target 侧变异项（F3）。SimFile 两处 CPHS 调用是消费者入口，Records 联验交 P2.6-T04。关联 SIM-014 的 eSIM/ASN.1 线索不扩大修改范围。",
+      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。已定义的解码输入已通过双端及 Oracle 比对。名称消费者接入后仍需验证保留已有名称和同记录其他字段，补齐 LD-34 验证记录及独立评审后再推进。",
       "task_kind": "BUSINESS_MIGRATION",
       "proposal_commands": {
         "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
@@ -20193,7 +20193,7 @@
       "stage_status": {
         "T3": "HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED"
       },
-      "claim_notes": "已完成 T1 源码审计、T2 Legacy 晚到激活应答污染刻画（关闭 SIM-029 阻塞项）、SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE 双端 BehaviorTrace（13/13 行零差异 BOTH_PASS）、3 项双端变异守卫（3/3 DETECTED 且 recovered）与 5 组 MigrationP34T01.* Target 专项及 TSan 验证（提交 9a22f097484d），并已通过独立 T4 审查签收（Host PASS，无阻塞项，推进至 REUSE_HOST_SAMPLE_PRODUCT_OPEN）。因白名单外架构门禁 check_structure.py 的 directory_targets(\"device/radio/...\") 返回空集，本轮经确认不改动架构门禁、不在 device/radio/ 新增生产文件，只读复用 SimResourceRadioRuntime；厂商函数指针私有端口（SIM-OC-003/004/012～016）保持 VENDOR_PORT_NOT_STARTED，原生成员 ABI 与产品门禁（RIL/HDI 真实路由和复用）保持 PRODUCT_NOT_RUN，归架构门禁放开及 P7.1/P7.3 承接。",
+      "claim_notes": "保留三阶段成员路由冻结专项证据，新增能力变化的 Target 回归。双端驱动有部分观察来自测试推导。厂商私有端口仍未接入，任务范围和下游前置条件待架构负责人确认。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"

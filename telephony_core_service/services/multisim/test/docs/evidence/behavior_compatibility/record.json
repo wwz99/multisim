@@ -175,23 +175,6 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "b4d8008bf13fbede347ca84f1085b0acaf7fdab7": {
-      "SIM-REQUEST-WAIT-RECEIPT-ISOLATION": {
-        "legacy": {
-          "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
-          "status": "PASS",
-          "rows": 10,
-          "outputs_sha256": "98c82fa748b3cef9422d965cfa53681ab8be0ae18509e912455a003b53fbd813"
-        },
-        "target": {
-          "case": "MigrationP65T01.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 10,
-          "outputs_sha256": "98c82fa748b3cef9422d965cfa53681ab8be0ae18509e912455a003b53fbd813"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
     "9a22f097484dc894b7b3ef15709de00d3d733fa4": {
       "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
         "legacy": {
@@ -208,6 +191,68 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd": {
+      "SIM-CODEC-CPHS-NAME-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.CphsNameDecode",
+          "status": "PASS",
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.CphsNameDecode",
+          "status": "PASS",
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-CODEC-NAME-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.NameDecode",
+          "status": "PASS",
+          "rows": 625,
+          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.NameDecode",
+          "status": "PASS",
+          "rows": 625,
+          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-CODEC-NUMBER-BCD-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.NumberDecode",
+          "status": "PASS",
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.NumberDecode",
+          "status": "PASS",
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-CODEC-PLMN-TLV-DECODE": {
+        "legacy": {
+          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
+          "status": "PASS",
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
+        },
+        "target": {
+          "case": "TargetCodecCompatibility.PlmnTlvDecode",
+          "status": "PASS",
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -217,17 +262,17 @@
       "proves": "f23b83a7021c2e16db9de6f10507726eebe87ec508b6a111dbaf194a13827c10"
     },
     "BV-CPHS-FF-SKIPPED": {
-      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+      "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
       "status": "DETECTED",
       "proves": "57b3cf19c4f59e697da2f954f81e7b8a4beedaa26ac401b6bf11e4f5fb99d2b5"
     },
     "BV-NAME-NUL-KEPT": {
-      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+      "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
       "status": "DETECTED",
       "proves": "33c108f021c4a1ef668e9abe1c8a678e6bf1133bc7f910373fe9d8d284816816"
     },
     "BV-NAME-OFFSET-IGNORED": {
-      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+      "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
       "status": "DETECTED",
       "proves": "8c81dc4673d1c3bf10364b93a8145ad773e92031ace99a57a17f6f8ee2d3e3fe"
     },
@@ -242,7 +287,7 @@
       "proves": "cd8d14b222b02d92785abec12e7113a2ab1d4ffde5e604ef1e1071defd2cc783"
     },
     "BV-NUMBER-FF-EMPTY": {
-      "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
+      "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
       "status": "DETECTED",
       "proves": "962cb38c0301748c7b679b6a16f6ccdc63e7317540dfacd8f97f487d371a7575"
     },
@@ -342,7 +387,7 @@
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
     "BV-TLV-END-TAG-ACCEPTED": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
       "status": "DETECTED",
       "proves": "d185d494fd57c7b36e3d4b2bd1baaa3d1933b0289ea3de7645f63591ee6eac39"
     },
