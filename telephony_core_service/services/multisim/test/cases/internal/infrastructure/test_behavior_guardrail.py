@@ -431,7 +431,12 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_admission_needs_every_kind_of_evidence_for_the_current_source(self):
         head = evidence.git('rev-parse', 'HEAD').stdout.strip()
         task, row = self.data['tasks']['P1.1-T02'], self.row(SCENARIO)
-        self.data['behavior_facts']['SIM-023']['compatibility_evidence'] = [row]
+        for fact in self.data['behavior_facts'].values():
+            if 'compatibility_evidence' in fact:
+                fact['compatibility_evidence'] = [
+                    item for item in fact['compatibility_evidence'] if item.get('task_id') != 'P1.1-T02'
+                ]
+        self.data['behavior_facts']['SIM-023']['compatibility_evidence'].append(row)
         task['compatibility_testing']['missing_evidence'] = []
         for fact in task['sim_ids']:
             self.data['behavior_facts'][fact]['open_items'] = []
