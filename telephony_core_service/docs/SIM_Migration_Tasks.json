@@ -20123,7 +20123,7 @@
       ],
       "suggested_target_case": "MigrationP34T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
-      "test_status": "HOST_LEGACY_2_PASS; HOST_TARGET_5_PASS; MEMBER_ROUTE_FREEZE_BOTH_PASS; MUTATION_3_DETECTED; TSAN_5_PASS; PRODUCT_NOT_RUN",
+      "test_status": "HOST_LEGACY_2_PASS; HOST_TARGET_5_PASS; MEMBER_ROUTE_FREEZE_BOTH_PASS; MUTATION_3_DETECTED; TSAN_5_PASS; PRODUCT_NOT_RUN; TASK_SCOPE_OPEN",
       "product_gate": "RIL/HDI 真实路由和复用",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25472,7 +25472,7 @@
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_BOTH_1_PASS; HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_8_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_8_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -34899,6 +34899,26 @@
     "run_status": "PARTIAL_EVIDENCE 表示 Host 证据只覆盖部分任务，产品证据没有执行",
     "target_reverse": "以 ee114e5eef4fd00e8f02b0abf1e8363e65871665 的五组源码为准。收录全部 cpp、含函数体的头文件及任务直接引用的声明头文件，line 指函数名或 BUILD.gn 的 sources 行。linked_tasks 反查 target_existing_files，linked_SIM 反查 target_source。路径仅供阅读，不能推断编译接入、业务完成或编辑权限。"
   },
-  "ai_decisions": [],
+  "ai_decisions": [
+    {
+      "id": "AI-P24T01-LD34-20261222",
+      "previous": null,
+      "task": "P2.4-T01",
+      "rule": "LD-34",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-22",
+      "context": "Card Records 名称纯解码。仅处理短 0x80 字段、非法 UTF-16 和非零偏移处截断的 0x82 头。P2.6-T04 的上层消费接线及产品行为另行验证。",
+      "choice": "名称为空表示未知。对指定的无定义输入返回空串，保留合法 UTF-16 和已定义的 CPHS 回退以及号码解码。",
+      "alternative": "为未配对代理项输出替换字符，或按 CPHS 重解截断的 UCS 字段。会把无效数据呈现为有效名称。",
+      "basis": "可信基线 323bce1ba618 的 LD-34 为上述三类名称输入限定了 L2 返回值。新增 Target 边界回归及合法输入双端回归。",
+      "risk": "误把合法代理对或已定义的回退识别成无效名称，或在上层把空值当成清除有效名称。",
+      "counterexample": "Target 需保留合法代理对及 BCD 特殊号码。Legacy 已定义输入用同场景和 Oracle 对比。消费层接线后检查已有名称与同记录其他字段不受影响。",
+      "rollback": "如果反例成立，追加 REOPENED 并撤回受影响声明，将纠正范围限定在 Card Records 或实际消费入口。纯解码无持久化副作用。",
+      "evidence": "运行 MigrationP24T01.* 和四条解码 Both 场景。上层名称保留和同记录字段验证待消费链路接入。",
+      "commit": null
+    }
+  ],
   "legacy_test_claims": []
 }
