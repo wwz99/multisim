@@ -16,7 +16,6 @@
 #include "card/records/codec/gsm_ucs_name_codec.h"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 
 #include "card/records/codec/cphs_codec.h"
@@ -27,7 +26,6 @@ constexpr size_t BITS_PER_BYTE = 8;
 constexpr size_t BITS_PER_GSM7_CHAR = 7;
 constexpr uint8_t SPARE_BITS_MASK = 0x0F;
 constexpr uint8_t SPARE_SEVEN_BITS = 7;
-constexpr size_t GSM7_ALPHABET_SIZE = 128;
 constexpr uint8_t UCS2_DIRECT_PREFIX = 0x80;
 constexpr uint8_t UCS2_BASE_81_PREFIX = 0x81;
 constexpr uint8_t UCS2_BASE_82_PREFIX = 0x82;
@@ -37,58 +35,11 @@ constexpr size_t UCS2_82_HEADER_BYTES = 4;
 constexpr uint8_t UCS2_HIGH_BIT_MASK = 0x80;
 constexpr uint8_t UCS2_LOW_SEVEN_BITS = 0x7F;
 constexpr char16_t UCS2_PADDING_CODE_UNIT = u'\uFFFF';
-constexpr uint32_t UTF8_ONE_BYTE_LIMIT = 0x0080U;
-constexpr uint32_t UTF8_TWO_BYTE_LIMIT = 0x0800U;
 constexpr char16_t UTF16_HIGH_SURROGATE_START = 0xD800;
 constexpr char16_t UTF16_HIGH_SURROGATE_END = 0xDBFF;
 constexpr char16_t UTF16_LOW_SURROGATE_START = 0xDC00;
 constexpr char16_t UTF16_LOW_SURROGATE_END = 0xDFFF;
 constexpr char HEX_DIGITS[] = "0123456789ABCDEF";
-
-// GSM 03.38 default 7-bit alphabet mapped to BMP Unicode code points.
-constexpr std::array<char16_t, GSM7_ALPHABET_SIZE> GSM7_DEFAULT_TABLE = {
-    u'@', u'\u00A3', u'$', u'\u00A5', u'\u00E8', u'\u00E9', u'\u00F9', u'\u00EC', u'\u00F2', u'\u00C7',
-    u'\n', u'\u00D8', u'\u00F8', u'\r', u'\u00C5', u'\u00E5', u'\u0394', u'_', u'\u03A6', u'\u0393',
-    u'\u039B', u'\u03A9', u'\u03A0', u'\u03A8', u'\u03A3', u'\u0398', u'\u039E', u'\uFFFF', u'\u00C6', u'\u00E6',
-    u'\u00DF', u'\u00C9', u' ', u'!', u'"', u'#', u'\u00A4', u'%', u'&', u'\'',
-    u'(', u')', u'*', u'+', u',', u'-', u'.', u'/', u'0', u'1',
-    u'2', u'3', u'4', u'5', u'6', u'7', u'8', u'9', u':', u';',
-    u'<', u'=', u'>', u'?', u'\u00A1', u'A', u'B', u'C', u'D', u'E',
-    u'F', u'G', u'H', u'I', u'J', u'K', u'L', u'M', u'N', u'O',
-    u'P', u'Q', u'R', u'S', u'T', u'U', u'V', u'W', u'X', u'Y',
-    u'Z', u'\u00C4', u'\u00D6', u'\u00D1', u'\u00DC', u'\u00A7', u'\u00BF', u'a', u'b', u'c',
-    u'd', u'e', u'f', u'g', u'h', u'i', u'j', u'k', u'l', u'm',
-    u'n', u'o', u'p', u'q', u'r', u's', u't', u'u', u'v', u'w',
-    u'x', u'y', u'z', u'\u00E4', u'\u00F6', u'\u00F1', u'\u00FC', u'\u00E0',
-};
-
-/**
- * @brief Appends one Unicode scalar value to a UTF-8 output buffer without throwing.
- * @param[in] codePoint Unicode scalar value in [0, 0x10FFFF] excluding surrogates.
- * @param[in,out] utf8Output Destination UTF-8 string appended in place.
- */
-void AppendCodePointAsUtf8(uint32_t codePoint, std::string &utf8Output)
-{
-    if (codePoint < UTF8_ONE_BYTE_LIMIT) {
-        utf8Output.push_back(static_cast<char>(codePoint));
-        return;
-    }
-    if (codePoint < UTF8_TWO_BYTE_LIMIT) {
-        utf8Output.push_back(static_cast<char>(0xC0U | (codePoint >> 6U)));
-        utf8Output.push_back(static_cast<char>(0x80U | (codePoint & 0x3FU)));
-        return;
-    }
-    if (codePoint <= 0xFFFFU) {
-        utf8Output.push_back(static_cast<char>(0xE0U | (codePoint >> 12U)));
-        utf8Output.push_back(static_cast<char>(0x80U | ((codePoint >> 6U) & 0x3FU)));
-        utf8Output.push_back(static_cast<char>(0x80U | (codePoint & 0x3FU)));
-        return;
-    }
-    utf8Output.push_back(static_cast<char>(0xF0U | (codePoint >> 18U)));
-    utf8Output.push_back(static_cast<char>(0x80U | ((codePoint >> 12U) & 0x3FU)));
-    utf8Output.push_back(static_cast<char>(0x80U | ((codePoint >> 6U) & 0x3FU)));
-    utf8Output.push_back(static_cast<char>(0x80U | (codePoint & 0x3FU)));
-}
 
 /**
  * @brief Converts a UTF-16 name into UTF-8.
@@ -116,14 +67,14 @@ std::string EncodeUtf16ToUtf8(const std::u16string &utf16Text)
             const uint32_t scalar = 0x10000U +
                 ((static_cast<uint32_t>(unit - UTF16_HIGH_SURROGATE_START) << 10U) |
                     static_cast<uint32_t>(low - UTF16_LOW_SURROGATE_START));
-            AppendCodePointAsUtf8(scalar, utf8Output);
+            CardNameText::AppendCodePointAsUtf8(scalar, utf8Output);
             ++index;
             continue;
         }
         if (unit >= UTF16_LOW_SURROGATE_START && unit <= UTF16_LOW_SURROGATE_END) {
             return "";
         }
-        AppendCodePointAsUtf8(static_cast<uint32_t>(unit), utf8Output);
+        CardNameText::AppendCodePointAsUtf8(static_cast<uint32_t>(unit), utf8Output);
     }
     return utf8Output;
 }
@@ -273,8 +224,8 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
             bitsLeft = BITS_PER_BYTE - (BITS_PER_GSM7_CHAR - bitsLeft);
             ++byteIndex;
         }
-        if (gsmValue < GSM7_ALPHABET_SIZE) {
-            decoded.push_back(GSM7_DEFAULT_TABLE[gsmValue]);
+        if (gsmValue < CardNameText::GSM7_DEFAULT_ALPHABET_SIZE) {
+            decoded.push_back(CardNameText::GSM7_DEFAULT_TABLE[gsmValue]);
         }
     }
     // TS 24.008 spare-bits count of 7 indicates the final septet is padding.

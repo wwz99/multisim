@@ -2101,7 +2101,7 @@
       "target_current_definitions": [
         {
           "path": "services/multisim/card/records/codec/cphs_codec.cpp",
-          "line": 156,
+          "line": 115,
           "symbol": "DecodeCphs7BitName"
         },
         {
@@ -2116,12 +2116,12 @@
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 247,
+          "line": 198,
           "symbol": "DecodeGsm7BitName"
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 287,
+          "line": 238,
           "symbol": "DecodeUcsOrCphsNameField"
         },
         {

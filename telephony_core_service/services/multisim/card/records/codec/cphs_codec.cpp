@@ -15,7 +15,6 @@
 
 #include "card/records/codec/cphs_codec.h"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -26,26 +25,6 @@ constexpr unsigned int HIGH_NIBBLE_SHIFT = 4;
 constexpr unsigned int HEX_LETTER_OFFSET = 10;
 constexpr unsigned int CPHS_ESCAPE_BYTE = 0x1B;
 constexpr unsigned int CPHS_PADDING_BYTE = 0xFF;
-constexpr size_t GSM7_DEFAULT_ALPHABET_SIZE = 128;
-constexpr char16_t UTF8_ONE_BYTE_LIMIT = 0x0080;
-constexpr char16_t UTF8_TWO_BYTE_LIMIT = 0x0800;
-
-// GSM 03.38 default 7-bit alphabet mapped to BMP Unicode code points.
-constexpr std::array<char16_t, GSM7_DEFAULT_ALPHABET_SIZE> GSM7_DEFAULT_TABLE = {
-    u'@', u'\u00A3', u'$', u'\u00A5', u'\u00E8', u'\u00E9', u'\u00F9', u'\u00EC', u'\u00F2', u'\u00C7',
-    u'\n', u'\u00D8', u'\u00F8', u'\r', u'\u00C5', u'\u00E5', u'\u0394', u'_', u'\u03A6', u'\u0393',
-    u'\u039B', u'\u03A9', u'\u03A0', u'\u03A8', u'\u03A3', u'\u0398', u'\u039E', u'\uFFFF', u'\u00C6', u'\u00E6',
-    u'\u00DF', u'\u00C9', u' ', u'!', u'"', u'#', u'\u00A4', u'%', u'&', u'\'',
-    u'(', u')', u'*', u'+', u',', u'-', u'.', u'/', u'0', u'1',
-    u'2', u'3', u'4', u'5', u'6', u'7', u'8', u'9', u':', u';',
-    u'<', u'=', u'>', u'?', u'\u00A1', u'A', u'B', u'C', u'D', u'E',
-    u'F', u'G', u'H', u'I', u'J', u'K', u'L', u'M', u'N', u'O',
-    u'P', u'Q', u'R', u'S', u'T', u'U', u'V', u'W', u'X', u'Y',
-    u'Z', u'\u00C4', u'\u00D6', u'\u00D1', u'\u00DC', u'\u00A7', u'\u00BF', u'a', u'b', u'c',
-    u'd', u'e', u'f', u'g', u'h', u'i', u'j', u'k', u'l', u'm',
-    u'n', u'o', u'p', u'q', u'r', u's', u't', u'u', u'v', u'w',
-    u'x', u'y', u'z', u'\u00E4', u'\u00F6', u'\u00F1', u'\u00FC', u'\u00E0',
-};
 
 /**
  * @brief Parses one hexadecimal character into its 4-bit nibble value.
@@ -120,7 +99,7 @@ char16_t DecodeCphs7BitCodePoint(unsigned int gsmValue, bool &isEscapeActive)
         isEscapeActive = false;
         return u' ';
     }
-    char16_t decoded = GSM7_DEFAULT_TABLE[gsmValue];
+    char16_t decoded = CardNameText::GSM7_DEFAULT_TABLE[gsmValue];
     if (isEscapeActive) {
         const char16_t extended = LookupGsm7ExtensionCodePoint(gsmValue);
         if (extended != u'\0') {
@@ -131,26 +110,6 @@ char16_t DecodeCphs7BitCodePoint(unsigned int gsmValue, bool &isEscapeActive)
     return decoded;
 }
 
-/**
- * @brief Appends one BMP Unicode code point to a UTF-8 output buffer.
- * @param[in] codePoint BMP code point produced by the GSM 03.38 tables.
- * @param[in,out] utf8Output Destination UTF-8 string appended in place.
- */
-void AppendBmpCodePointAsUtf8(char16_t codePoint, std::string &utf8Output)
-{
-    if (codePoint < UTF8_ONE_BYTE_LIMIT) {
-        utf8Output.push_back(static_cast<char>(codePoint));
-        return;
-    }
-    if (codePoint < UTF8_TWO_BYTE_LIMIT) {
-        utf8Output.push_back(static_cast<char>(0xC0U | (codePoint >> 6U)));
-        utf8Output.push_back(static_cast<char>(0x80U | (codePoint & 0x3FU)));
-        return;
-    }
-    utf8Output.push_back(static_cast<char>(0xE0U | (codePoint >> 12U)));
-    utf8Output.push_back(static_cast<char>(0x80U | ((codePoint >> 6U) & 0x3FU)));
-    utf8Output.push_back(static_cast<char>(0x80U | (codePoint & 0x3FU)));
-}
 } // namespace
 
 std::string DecodeCphs7BitName(const std::string &rawHex)
@@ -172,12 +131,12 @@ std::string DecodeCphs7BitName(const std::string &rawHex)
             break;
         }
         // Values in [0x80, 0xFE] are ignored without resetting escape state.
-        if (gsmValue >= GSM7_DEFAULT_ALPHABET_SIZE) {
+        if (gsmValue >= CardNameText::GSM7_DEFAULT_ALPHABET_SIZE) {
             continue;
         }
         const char16_t codePoint = DecodeCphs7BitCodePoint(gsmValue, isEscapeActive);
         if (codePoint != u'\0') {
-            AppendBmpCodePointAsUtf8(codePoint, decodedUtf8);
+            CardNameText::AppendCodePointAsUtf8(codePoint, decodedUtf8);
         }
     }
     return decodedUtf8;
