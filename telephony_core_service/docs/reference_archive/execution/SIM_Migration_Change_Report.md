@@ -32,6 +32,15 @@ BASE=6617af3b5aed68f70c57d43125e0cb40c662c92b
 SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-changes --base "$BASE"
 ```
 
+## 2026-12-22 合并检视整改
+
+- 账户查询按 Legacy 的卡在位、槽范围和身份加载顺序返回。活动列表使用 Account 的当前投影。解绑经宿主 Store 转发并验证拒写后保持绑定、重试后更新读视图。LD-33 的 Host 查询、拔出未识别卡和身份恢复已登记。 [LD-33 Host 报告](../../../services/multisim/test/docs/evidence/p1_1_t01_ld33_review.md)
+- Radio 超时对照使用 Device 的原会话收据。成员与路由对照通过生产 Assignment 和 Device 取得 COMPLETE 的双向交换载荷。三项登记变体在 `eb962d5c4` 上均检出并复原，纯台账提交 `1e616a39f` 的 P3.4-T01 Host 准入通过。D2D-07 外部租约检查分别验证错误身份和原持有者取消。真机回读、厂商端口和下游启用仍待产品与架构确认。
+- PIN 补测真实模块入口的旧代应答隔离及 Stop。早回包、超时、重复和迟到应答的跨后端比较仍须覆盖同一业务操作，现有 P6.5-T01 兼容声明保持收窄。
+- LD-34 安全边界和特殊 BCD 号码完成 Host 取证。GSM 和 CPHS 使用同一份默认字母表和 UTF-8 编码。补正源码清单和定义行号。空名称的消费端处理与 C-04 完整压缩头的差异仍列为待确认。 [LD-34 Host 报告](../../../services/multisim/test/docs/evidence/p2_4_t01_ld34_review.md)
+- 提交 `ea06062bea` 通过 391 项 Target Host 测试，报告 `.host-out/results/sim-sjprd9kl/result.json`。四个编解码、三个 Radio、三个账户场景的双端回归和 Oracle 通过，编解码报告 `.host-out/results/sim-wi37_9tj/result.json`。架构对 43 个 GN 骨架对象的编译通过，报告 `.host-out/results/sim-j7cn_eh2/result.json`。 [双端证据登记](../../../services/multisim/test/docs/evidence/behavior_compatibility/record.json)
+- 真实 DataShare 按槽写入、默认标签事实、真实 RIL/HDI、独立 T4 以及共享配置、门禁和任务范围需要相应维护人或架构负责人复核。当前 GN 格式检查在可信基线上也会改写两条产品依赖标签。上游一致性核验需要固定的 Git 对象 `26ab42bff524`。 [任务与待确认事项](../../SIM_Claimable_Tasks.md)
+
 ## 开发分支的历史执行记录
 
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。

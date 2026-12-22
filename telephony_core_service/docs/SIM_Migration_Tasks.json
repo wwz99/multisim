@@ -2400,7 +2400,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-NUMBER-FF-EMPTY"
           ],
@@ -2429,7 +2429,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-CPHS-FF-SKIPPED"
           ],
@@ -2458,7 +2458,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
@@ -2491,7 +2491,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-TLV-END-TAG-ACCEPTED"
           ],
@@ -4133,7 +4133,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4165,7 +4165,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-PRESENCE-FROM-ASSEMBLY",
             "BV-TARGET-PRESENCE-FROM-CATALOG"
@@ -4532,7 +4532,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-NAME-STORED-ONLY-LEGACY",
             "BV-NAME-STORED-ONLY",
@@ -5719,7 +5719,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
             "BV-RESOURCE-BARRIER-MUTEX-TARGET"
@@ -5743,7 +5743,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
             "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET"
@@ -5762,12 +5762,12 @@
           "observable_effects": [
             "CHECK、UPDATE、COMPLETE 三阶段逐成员记录槽路由与同一冻结协议会话（session）",
             "任一阶段仅收到部分成员（1/2）回包时保持当前阶段，Device 暂不交付阶段结果",
-            "双方完成协议后核对交换的 Modem 能力；Target 从实际 COMPLETE 下发载荷取值，并核对重复回执未新增发令或完成"
+            "双方完成协议后核对交换的 Modem 能力，Target 从实际 COMPLETE 下发载荷取值。重复回执未新增发令或完成。"
           ],
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
           "mutations": [
             "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
             "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",
@@ -34947,6 +34947,25 @@
       "rollback": "出现反例时追加 REOPENED，撤回这条 Host 声明；核对受影响的查询、绑定和账户历史行。",
       "evidence": "services/multisim/test/docs/evidence/p1_1_t01_ld33_review.md",
       "commit": "46747fd49ee5a6b30fb51f934d38315aeaeb4857"
+    },
+    {
+      "id": "AI-P24T01-LD34-HOST-20261222",
+      "previous": "AI-P24T01-LD34-20261222",
+      "task": "P2.4-T01",
+      "rule": "LD-34",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-22",
+      "context": "P2.4-T01 的 Card Records 纯解码和特殊 BCD 号码。消费端旧值保护、同记录交付和独立复审待确认。",
+      "choice": "指定的无定义名称输入返回空串。合法代理对正常解码。单个星号或井号保留原字符。",
+      "alternative": "把损坏名称解成替代字符或回退到 CPHS 会让残缺输入呈现为有效名称。",
+      "basis": "可信规则版本 2026-12-20.1 的 LD-34，以及 Target 安全边界、ASan / UBSan 和双端已定义输入报告。",
+      "risk": "消费者可能错误地将空名称用作覆盖已有效的名称。C-04 完整压缩头的既有行为差异需要单独确认。",
+      "counterexample": "短 0x80、非法代理序列、非零偏移截断 0x82 及单字符号码分别验证。以合法代理对和正常双端输出作为对照。",
+      "rollback": "若出现反例，在风险台账追加 REOPENED，撤回受影响的解码声明，跟踪生产消费端的历史名称和同记录字段。",
+      "evidence": "services/multisim/test/docs/evidence/p2_4_t01_ld34_review.md",
+      "commit": "2b5a84245684df7b4438db51bd1616baaa61f350"
     }
   ],
   "legacy_test_claims": []
