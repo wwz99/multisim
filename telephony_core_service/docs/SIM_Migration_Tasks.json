@@ -5727,7 +5727,7 @@
           "target_entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult",
           "observable_effects": [
             "非当前 sessionId 的超时事件与 CHECK 回包被忽略，不破坏在途协议会话且不额外下发命令",
-            "CHECK 阶段真实超时按失败收口且无多余 COMPLETE 下发、Modem 映射不变，超时后旧 session 迟到与重复回包被隔离",
+            "CHECK 阶段超时后无多余 COMPLETE 下发，旧会话迟到与重复回包被隔离。Legacy 查询已生效 Modem 映射，Target 通过超时前后的 Device 收据核对原会话保留的槽路由及 Modem 能力。",
             "完成隔离恢复后第二轮以递增 sessionId 抵御旧轮迟到回包并完成全部 6 次协议交互（累计 8 次）"
           ],
           "approved_decision": null,
@@ -5739,7 +5739,7 @@
             "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "覆盖双槽三阶段协议超时无多余发令、错 session 与超时后迟到/重复回包隔离及恢复后重入；未登记租约回包收口（D2D-07）、未发令取消 vs 半发令隔离、计数容量未结束拒绝复用、全生命周期重复/冲突回包与 Stop 区分 Device/Owner Drain 由 p2_2_t02_test.cpp 专项及 TSan 验证；真实 RIL/HDI 共享域、硬件结束凭据及 FFRT/Binder 关闭先后归 P7.3。",
+          "coverage_boundary": "覆盖双槽三阶段协议超时无多余发令、错 session 与超时后迟到/重复回包隔离及恢复后重入；未登记租约回包收口（D2D-07）、未发令取消 vs 半发令隔离、计数容量未结束拒绝复用、全生命周期重复/冲突回包与 Stop 区分 Device/Owner Drain 由 p2_2_t02_test.cpp 专项及 TSan 验证；真实 RIL/HDI 共享域、硬件结束凭据及 FFRT/Binder 关闭先后归 P7.3。 Target 收据证明冻结成员未变，实际 Modem 状态仍须从产品读回。",
           "human_review": "确认 Target 在真实硬件结束并核验当前状态前拒绝提前复用物理域与计数容量；确认 T3 仅修复 AcceptRecoveredResult 多成员 CHECK 自动恢复时重复交付前序迟到证据的边界缺陷，不改变资源键与排空语义。"
         },
         {
@@ -5756,15 +5756,15 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "BOTH_PASS",
-          "evidence_commit": "9a22f097484dc894b7b3ef15709de00d3d733fa4",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
             "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",
             "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "覆盖受控双槽三阶段逐成员路由/会话记录、协议成员数匹配、冻结成员篡改拒收与迟到重复回包隔离；矛盾路由拒收（零代次/负槽号/重复路由/冲突能力/缺失目标）、稀疏五成员协议冻结与不完整整轮恢复拒收、逐成员 token/serial/binding 隔离及 LD-20 晚到激活与命令应答不污染后继操作（含多线程 TSan）由 p3_4_t01_test.cpp 专项验证，Legacy 侧晚到激活应答污染由 RealSimPrimary.LateActivationReplyPollutesNextActivation 刻画；白名单外架构门禁 check_structure.py 中 directory_targets(\"device/radio/...\") 返回空集，本轮未新增 device/radio/ 生产文件，厂商函数指针私有端口（SIM-OC-003/004/012～016）及真实 RIL/HDI 路由/硬件结束凭据留待架构门禁放开与 P7.1/P7.3。",
+          "coverage_boundary": "保留 Target 逐成员路由冻结、部分回包与重复回包隔离专项。历史双端驱动以资源释放推导 Target 的 Modem 映射，暂不作为映射互换的兼容证据。TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount 单独核对 Assignment 真正发出的 CHECK、UPDATE、COMPLETE 载荷。真实 RIL/HDI 回读和厂商私有端口仍待联验。",
           "human_review": "确认沿用 P2.2-T01 模式只读复用 SimResourceRadioRuntime 完成原生成员/路由冻结与 LD-20 Host 证据闭环，不修改 check_structure.py 架构门禁；确认厂商私有端口保持 VENDOR_PORT_NOT_STARTED 待架构门禁放开及 P7.1/P7.3 承接。"
         }
       ]
@@ -20123,7 +20123,7 @@
       ],
       "suggested_target_case": "MigrationP34T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
-      "test_status": "HOST_LEGACY_2_PASS; HOST_TARGET_5_PASS; MEMBER_ROUTE_FREEZE_BOTH_PASS; MUTATION_3_DETECTED; TSAN_5_PASS; PRODUCT_NOT_RUN; TASK_SCOPE_OPEN",
+      "test_status": "HOST_LEGACY_2_PASS; HOST_TARGET_5_PASS; MUTATION_3_DETECTED; TSAN_5_PASS; PRODUCT_NOT_RUN; TASK_SCOPE_OPEN",
       "product_gate": "RIL/HDI 真实路由和复用",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -20191,9 +20191,9 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP34T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "HOST_MEMBER_ROUTE_IMPLEMENTED; VENDOR_PORT_NOT_STARTED"
+        "T3": "AWAIT_MODEM_MAP_COMPARISON; VENDOR_PORT_NOT_STARTED"
       },
-      "claim_notes": "保留三阶段成员路由冻结专项证据，新增能力变化的 Target 回归。双端驱动有部分观察来自测试推导。厂商私有端口仍未接入，任务范围和下游前置条件待架构负责人确认。",
+      "claim_notes": "保留三阶段成员路由冻结和能力变化的 Target 回归。共享场景尚未通过实际生产输出观测 Target 的映射交换。Assignment 的生产命令载荷由独立 Host 专项覆盖，厂商私有端口与实际映射回读仍待联验。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
@@ -25648,7 +25648,7 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"

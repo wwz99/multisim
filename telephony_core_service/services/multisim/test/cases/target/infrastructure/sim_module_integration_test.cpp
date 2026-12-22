@@ -4116,6 +4116,52 @@ TEST(AF2UnlockPin, ReplacedApplicationDoesNotReceiveOldIncorrectPinResult)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2UnlockPin.DuplicateReplyDoesNotCompleteNextRequestOnSameCard
+// business: 同一张卡上，已完成 PIN 请求的重复回执不会结清下一条 PIN 请求
+// preconditions: 第一条 PIN 请求已收到密码错误回执，同一卡会话已提交第二条请求
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimModule::AcceptPinIoEvidence → SimPinUnlockRuntime::AcceptReply
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort
+// assertions: 同会话不同请求的旧回执被拒，卡仍 Locked 且未交付新回调，第二次请求只由自身回执结清
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptPinIoEvidence
+// coverage_boundary: Target Host 真实入口及原请求关联，卡回执由测试端口提供；按 LD-20 验证隔离
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2UnlockPin, DuplicateReplyDoesNotCompleteNextRequestOnSameCard)
+{
+    PinIoTestFixture fixture;
+    auto &module = fixture.simLive_.simModule_;
+    const auto session = fixture.ObserveLocked({1});
+    ASSERT_TRUE(session);
+
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    const auto oldReply = fixture.simIo_->Reply(0, SimPinReplyStatus::Incorrect, 2);
+    ASSERT_TRUE(module->AcceptPinIoEvidence(oldReply));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simUnlockResult_, -1);
+
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {32}), 0);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 2u);
+    const auto newReply = fixture.simIo_->Reply(1, SimPinReplyStatus::Unlocked, 3);
+    EXPECT_EQ(oldReply.simTicket_.simSession_, newReply.simTicket_.simSession_);
+    EXPECT_FALSE(module->AcceptPinIoEvidence(oldReply));
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked);
+
+    ASSERT_TRUE(module->AcceptPinIoEvidence(newReply));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    EXPECT_EQ(fixture.simHost_->simResults_[1].simUnlockResult_, 0);
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential
 // business: 物理卡状态及会话投影 / Same Raw Replacement Publishes Only Its Own Pin Credential
 // preconditions: 独立装配 SimCardObservationRuntime、SimSessionRegistry 和 SimPinUnlockRuntime；USIM 同 raw PIN 状态换代

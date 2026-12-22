@@ -503,6 +503,9 @@ TEST(MigrationP34T01, PreservesCharacterizedBehavior)
             EXPECT_EQ(simFixture_.simRuntime_.RejectedStaleResults(), rejectsBefore + 1u);
             const bool isolated = !duplicateAccepted && simFixture_.simSink_->NormalCount() == 6u &&
                 simFixture_.simSink_->LateCount() == 0u;
+            // The shared scenario also carries a modem map row. This fixture drives Device phases
+            // directly and has no independent modem map observation. Do not use this row as evidence
+            // of a modem swap. The Assignment payload is covered by its production entry tests.
             return {succeeded, succeeded, isolated, simFixture_.simPlatform_.SubmissionCount()};
         }
 

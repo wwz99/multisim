@@ -509,9 +509,9 @@ public:
 // production_source: device/resource/resource_radio_runtime.cpp
 // call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
 // test_doubles: FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
-// assertions: 与 Legacy 共享 13 行 BehaviorTrace（错 session 超时/回包忽略、真实超时无多余发令、超时后迟到/重复回包拒收、恢复后第二轮带干扰完成 8 条命令），并核对 Target 隔离期拒接复用与最终 Drain
+// assertions: 与 Legacy 共享 13 行 BehaviorTrace，核对错会话和晚回隔离、超时无多余发令、Target 隔离前后实际收据中的冻结成员一致、恢复后重入与最终排空
 // breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::EndLegacySenseSwitch | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::RecoverProtocolRound
-// coverage_boundary: 仅覆盖受控双槽物理域的 Host 组件超时隔离与恢复；真实 RIL/HDI 共享域与硬件结束凭据归 P7.3
+// coverage_boundary: Target 的映射观测来自生产 Device 收据中的冻结成员与能力；真实 Modem 映射回读、RIL/HDI 和硬件结束凭据归 P7.3
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP22T02, PreservesCharacterizedBehavior)
@@ -574,11 +574,23 @@ TEST(MigrationP22T02, PreservesCharacterizedBehavior)
         /** @brief Triggers timeout via EndLegacySenseSwitch and verifies Quarantine with zero extra commands. */
         SimGuard::RadioProtocolTimeoutOutcomeObservation TriggerFirstRoundTimeout() override
         {
+            const auto beforeTimeout = simFixture_.simRuntime_.ReadCloseReceipt();
             simFixture_.simRuntime_.EndLegacySenseSwitch(simRoundOneCheck_, {"protocol-domain"});
             const bool quarantined = simFixture_.simBarrier_.ReadState(simDomain_) == SimResourceState::Quarantined;
+            const auto afterTimeout = simFixture_.simRuntime_.ReadCloseReceipt();
             EXPECT_TRUE(quarantined);
             EXPECT_EQ(simFixture_.simSink_->NormalCount(), 0u);
-            return {quarantined, simFixture_.simPlatform_.SubmissionCount(), quarantined};
+
+            // Observe the original runtime receipt on both sides of the timeout, including each member's
+            // route and modem capability. Physical modem readback belongs to the platform.
+            const bool retainedOriginalMembers =
+                beforeTimeout.simDevice_.size() == 1u && afterTimeout.simDevice_.size() == 1u &&
+                beforeTimeout.simDevice_.front().simProtocolSession_ == simFirstSession_ &&
+                afterTimeout.simDevice_.front().simProtocolSession_ == simFirstSession_ &&
+                beforeTimeout.simDevice_.front().simMembers_ == simMembers_ &&
+                afterTimeout.simDevice_.front().simMembers_ == beforeTimeout.simDevice_.front().simMembers_;
+            EXPECT_TRUE(retainedOriginalMembers);
+            return {quarantined, simFixture_.simPlatform_.SubmissionCount(), retainedOriginalMembers};
         }
 
         /** @brief Refuses premature reuse and rejects unverified/duplicate/NOTIFY late replies from Round 1. */
