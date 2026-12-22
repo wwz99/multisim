@@ -4082,6 +4082,40 @@ TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2UnlockPin.ReplacedApplicationDoesNotReceiveOldIncorrectPinResult
+// business: 换卡后，旧 PIN 错误回执只用通用失败结束原请求
+// preconditions: 发送解锁命令后替换同槽的 USIM 应用，再交付旧会话的密码错误回执
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimModule::AcceptPinIoEvidence → SimPinUnlockRuntime::AcceptReply
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort
+// assertions: 旧请求以通用失败结束且不返回密码错误专用结果；替换应用仍 Locked；宿主可排空
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
+// coverage_boundary: 仅覆盖 Host 真实 Card 与兼容回执路径，设备回执由测试端口提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2UnlockPin, ReplacedApplicationDoesNotReceiveOldIncorrectPinResult)
+{
+    using namespace OHOS::Telephony;
+    PinIoTestFixture fixture;
+    auto &module = fixture.simLive_.simModule_;
+    ASSERT_TRUE(fixture.ObserveLocked({1}));
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
+    fixture.simHost_->RunNext();
+    const auto replacement = fixture.ObserveLocked({1}, 2);
+    ASSERT_TRUE(replacement);
+
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Incorrect, 2)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_FALSE(fixture.simHost_->simResults_[0].simUnlockResult_);
+    EXPECT_EQ(module->ReadLockState(*replacement), SimCardLockState::Locked);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential
 // business: 物理卡状态及会话投影 / Same Raw Replacement Publishes Only Its Own Pin Credential
 // preconditions: 独立装配 SimCardObservationRuntime、SimSessionRegistry 和 SimPinUnlockRuntime；USIM 同 raw PIN 状态换代

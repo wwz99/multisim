@@ -204,42 +204,40 @@ TEST(MigrationP24T01, EncodesNumbersToBcdConsistently)
     EXPECT_EQ(DecodeBcdNumber(singleStar, sizeof(singleStar), 0, 2, SimNumberAlphabet::ADN), "*");
     const uint8_t singleSharp[] = {0x91, 0xFB};
     EXPECT_EQ(DecodeBcdNumber(singleSharp, sizeof(singleSharp), 0, 2, SimNumberAlphabet::ADN), "#");
+    const uint8_t internationalServiceCode[] = {0x91, 0x3B, 0xB1};
+    EXPECT_EQ(DecodeBcdNumber(internationalServiceCode, sizeof(internationalServiceCode), 0, 3,
+        SimNumberAlphabet::ADN), "#31#");
 }
 
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds
 // business: P2.4-T01 未配对 UTF-16 代理码元、极端有符号边界与嵌入式 NUL 专项验证
-// preconditions: 无外部状态；构造未配对高/低代理、合法代理对、INT_MAX/INT_MIN 偏移与长度、短 0x80 字段与嵌入式 NUL
+// preconditions: 无外部状态；构造未配对高/低代理、合法代理对、INT_MAX/INT_MIN 边界、截断名称字段与嵌入式 NUL
 // level: production_function_unit
 // entry_type: direct_function
 // production_entry: DecodeUcsOrCphsNameField
 // production_source: card/records/codec/gsm_ucs_name_codec.cpp
 // call_chain: DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber
 // test_doubles: 无；纯函数直测
-// assertions: 验证未配对高/低代理确定性替换为 U+FFFD、合法代理对输出 4 字节 UTF-8、极端 signed int 边界无溢出且安全返回空串、CPHS 遇嵌入式 NUL 截止
+// assertions: 未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止
 // breakpoints: card/records/codec/gsm_ucs_name_codec.cpp#DecodeUcsOrCphsNameField | card/records/codec/gsm_ucs_name_codec.cpp#DecodeGsm7BitName | card/records/codec/number_bcd_codec.cpp#DecodeBcdNumber
 // coverage_boundary: 仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP24T01, HandlesSurrogatesOverflowAndEdgeBounds)
 {
-    // F1: Unpaired UTF-16 high/low surrogates deterministically map to U+FFFD (EF BF BD),
-    // while valid surrogate pairs encode to 4-byte UTF-8.
+    // A malformed surrogate invalidates the entire name, including any valid prefix.
     const uint8_t unpairedHighBeforeAscii[] = {0x80, 0xD8, 0x00, 0x00, 0x41};
-    EXPECT_EQ(DecodeUcsOrCphsNameField(unpairedHighBeforeAscii, 0, sizeof(unpairedHighBeforeAscii)),
-        "\xEF\xBF\xBD" "A");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(unpairedHighBeforeAscii, 0, sizeof(unpairedHighBeforeAscii)), "");
     const uint8_t trailingUnpairedHigh[] = {0x80, 0x00, 0x41, 0xD8, 0x00};
-    EXPECT_EQ(DecodeUcsOrCphsNameField(trailingUnpairedHigh, 0, sizeof(trailingUnpairedHigh)),
-        "A\xEF\xBF\xBD");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(trailingUnpairedHigh, 0, sizeof(trailingUnpairedHigh)), "");
     const uint8_t unpairedLowBeforeAscii[] = {0x80, 0xDC, 0x00, 0x00, 0x42};
-    EXPECT_EQ(DecodeUcsOrCphsNameField(unpairedLowBeforeAscii, 0, sizeof(unpairedLowBeforeAscii)),
-        "\xEF\xBF\xBD" "B");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(unpairedLowBeforeAscii, 0, sizeof(unpairedLowBeforeAscii)), "");
     const uint8_t validSurrogatePair[] = {0x80, 0xD8, 0x3D, 0xDE, 0x00};
     EXPECT_EQ(DecodeUcsOrCphsNameField(validSurrogatePair, 0, sizeof(validSurrogatePair)),
         "\xF0\x9F\x98\x80");
     const uint8_t wideBaseUnpairedSurrogate[] = {0x82, 0x01, 0xD8, 0x00, 0x80};
-    EXPECT_EQ(DecodeUcsOrCphsNameField(wideBaseUnpairedSurrogate, 0, sizeof(wideBaseUnpairedSurrogate)),
-        "\xEF\xBF\xBD");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(wideBaseUnpairedSurrogate, 0, sizeof(wideBaseUnpairedSurrogate)), "");
 
     // F2: Extreme signed int bounds never trigger signed addition/multiplication overflow.
     const uint8_t sample81[] = {0x81, 0x01, 0x08, 0x90};
@@ -253,12 +251,19 @@ TEST(MigrationP24T01, HandlesSurrogatesOverflowAndEdgeBounds)
     EXPECT_EQ(DecodeGsm7BitName(sample81, 0, 0), "");
     EXPECT_EQ(DecodeGsm7BitName(sample81, INT_MIN, 0), "");
 
-    // F4: Short 0x80 payloads safely fall back to CPHS without dereferencing null;
-    // BCD rejects signed offset+length overflow and negative bounds; CPHS stops at embedded NUL.
+    // Truncated UCS headers must not turn the surrounding bytes into a CPHS name.
     const uint8_t short80OneByte[] = {0x80};
     EXPECT_EQ(DecodeUcsOrCphsNameField(short80OneByte, 0, sizeof(short80OneByte)), "");
     const uint8_t short80TwoBytes[] = {0x80, 0x41};
-    EXPECT_EQ(DecodeUcsOrCphsNameField(short80TwoBytes, 0, sizeof(short80TwoBytes)), "A");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(short80TwoBytes, 0, sizeof(short80TwoBytes)), "");
+    const uint8_t short80Nul[] = {0x80, 0x00};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(short80Nul, 0, sizeof(short80Nul)), "");
+    const uint8_t truncated82ThreeBytes[] = {0x41, 0x82, 0x01, 0x4E};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(truncated82ThreeBytes, 1, sizeof(truncated82ThreeBytes)), "");
+    const uint8_t truncated82TwoBytes[] = {0x41, 0x42, 0x82, 0x01};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(truncated82TwoBytes, 2, sizeof(truncated82TwoBytes)), "");
+    const uint8_t truncated82OneByte[] = {0x41, 0x42, 0x43, 0x82};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(truncated82OneByte, 3, sizeof(truncated82OneByte)), "");
 
     const uint8_t bcdBytes[] = {0x81, 0x21, 0x43};
     EXPECT_EQ(DecodeBcdNumber(nullptr, 3, 0, 3), "");

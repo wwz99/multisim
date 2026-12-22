@@ -351,7 +351,7 @@
         "test": null,
         "host": "NOT_APPLICABLE",
         "device": "NOT_APPLICABLE",
-        "reason": "LD-01 has not decided the Target return value and notification for this state."
+        "reason": "LD-01 requires separate Target traces for sparse identity and a missing Historical entry. No dual evidence yet."
       },
       "differential": "NOT_APPLICABLE",
       "implementation": "DECISION_OPEN",

@@ -11,6 +11,8 @@ Owner；将业务准入、卡协议、设备执行和对外兼容分开；同时
 错误顺序、存储格式、通知行为和已批准兼容契约。最终目标仍是
 `services/multisim/` 完整替代 `services/sim/`，不是长期维护两套生产实现。
 
+<a id="owners"></a>
+
 ## 2. 整体架构
 
 ```mermaid
@@ -55,6 +57,8 @@ flowchart LR
 前四组以业务责任命名；`infrastructure` 只承载真正跨业务的技术机制，
 不得把业务专属 Adapter、状态或重试搬进公共池。
 
+<a id="identity"></a>
+
 ## 3. 核心业务对象
 
 | 对象 | 含义 | 关键关系 |
@@ -82,6 +86,8 @@ flowchart LR
 
 Primary 的 Core/Manager 接线、偏好写权和三条 Radio 分支见
 [Linux Host Primary 替换](SIM_Linux_Primary_Replacement.md)。
+
+<a id="mechanisms"></a>
 
 ## 4. 必须理解的机制
 
@@ -136,6 +142,8 @@ Linux Host 装配开发固定复用 `CreateSimServiceModule` → `CreateCoreSimM
 CMI 发布令牌绑定 Manager 对象和控制块，旧实例不得撤销后继发布。Drain 失败
 或设备/Provider 效果未决时保活旧图及端口，不得重新发布。
 
+<a id="primary-flow"></a>
+
 ## 5. 代表性流程：发现账户并执行 Primary
 
 ```mermaid
@@ -161,6 +169,8 @@ sequenceDiagram
 Account/Role 状态。号码修改、EF、Records 和 eSIM 同样先确定原 Owner 和
 Session，再执行窄适配。
 
+<a id="cross-feature"></a>
+
 ## 6. 跨能力边界
 
 - 普通/低优先级 eSIM File、ARA-M 通道和 Radio 共享资源域时必须按真实域验证。
@@ -169,6 +179,8 @@ Session，再执行窄适配。
 - vSIM、通信共享和多端点使用相同分类关系，但相同对象模型不证明相同产品
   能力。端点可达、端点实例、Account Binding 和角色资格分别接纳。
 - SIM 不拥有通信共享、IMS、网络或数据服务的全局状态机。
+
+<a id="contracts"></a>
 
 ## 7. 开发者必须遵守的架构约束
 
@@ -182,14 +194,18 @@ Session，再执行窄适配。
 7. 未证明资源静止时不释放、重试或重建资源；停止与等待返回分开验证。
 8. 保持 Legacy/Target 独立构建和业务写权边界，Host PASS 不证明产品接入。
 
-已批准兼容行为：
+下表仅摘录已生效的行为边界。按任务运行 `task_board.py --decision <编号>` 核实范围。LD 分流另见[风险记录](SIM_AI_Decision_and_Risk_Record.md)。
 
 | 决策 | Target 合约 |
 | --- | --- |
 | CD-01 | 未知 ICCID 设置标签返回参数错误，不对 Provider 做无意义成功写入 |
 | CD-02 | 无当前 Binding 时 IMS Preference 读写拒绝，不访问 Provider |
 | CD-03 | 号码设置与独立回写在执行时固定原账户/Binding/Session；迟到结果不写后继账户 |
-| CD-04 | Current/Historical 允许稀疏 simId；合法 Historical 不因行号丢失 |
+| CD-04 | Current/Historical 允许稀疏 simId；合法 Historical 不因行号丢失。稀疏存在、真缺行和身份未读的写后效果按 LD-01、LD-32、LD-33 分开验证 |
+| CD-ROLE-01～03 | 合法空槽允许设 Data，占位行不发订阅广播，Voice 与 SMS 默认值分开。产品外部影响另查 LD-05 |
+| AE-01～04 | Device 计数池负责原子准入，槽值按目录成员判定，查询容量不预留资源 |
+
+<a id="host-boundary"></a>
 
 ## 8. 当前实现与目标设计
 
@@ -197,7 +213,7 @@ Session，再执行窄适配。
 | --- | --- |
 | AF-1 / AF-2 M1～M9 架构框架 | `AF2_M9_ARCHITECTURE_READY`，已有 Host 组件、样板和静态护栏证据 |
 | 多卡激活演进契约 | `MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY`，容量准入和槽合法性规则已有门禁。四卡激活业务未实现 |
-| 剩余 SIM 业务 | 2026-12-15 统计，62 条行为事实中有 37 条还没有经过核对的 Target 业务用例，按 P1～P6 任务补充。67 是任务卡数量，与行为事实口径不同，两个数不能相减或相除。[当前数字](SIM_Claimable_Tasks.md#statistics) |
+| 剩余 SIM 业务 | [任务和行为事实](SIM_Claimable_Tasks.md#statistics)按不同维度统计，不能相除推算完成率 |
 | 生产写权 | WU-01～WU-09 仍为 `LEGACY_ACTIVE` |
 | 产品装配 | Provider、RIL/HDI、Core/SA/IPC、OHOS 构建、SO/ABI/CFI、设备和卸载仍分别验收 |
 | 设计状态 | 经 AF-1 签收的核心约束直接适用；跨形态、外仓和产品缺口仍分别标注 |

@@ -1,6 +1,8 @@
 """Exercise traceability validation without changing registered SIM cases."""
 
+import json
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -10,6 +12,15 @@ from test_flow_catalog import load_flows, parse_block, registered_id, source_sym
 
 
 class TestFlowMetadata(unittest.TestCase):
+    def test_read_one_case_by_exact_source_id(self):
+        script = Path(__file__).resolve().parents[3] / 'scripts' / 'test_flow_catalog.py'
+        case = 'AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry'
+        cmd = [sys.executable, '-B', str(script), '--case']
+        result = subprocess.run(cmd + [case], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout), load_flows()[case])
+        for args in [['AF2Primary.*'], [case, '--check']]:
+            self.assertEqual(subprocess.run(cmd + args, capture_output=True).returncode, 2)
+
     def test_distinguishes_registered_parameterized_instances(self):
         rows = {'Suite.Values': {'macro': 'TEST_P'}, 'Suite.Plain': {'macro': 'TEST'}}
         self.assertEqual(registered_id('Inputs/Suite.Values/NamedInput', rows), 'Suite.Values')

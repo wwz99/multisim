@@ -193,8 +193,17 @@ def markdown(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='Compare sources with checked-in generated files')
+    parser.add_argument('--case', help='show one exact Target test ID without generating files')
     parser.add_argument('--binary', type=Path, action='append', default=[], help='Also check a Target ELF listing')
     args = parser.parse_args()
+    if args.case is not None:
+        if args.binary or args.check:
+            parser.error('--case is read-only and cannot run a check')
+        rows = load_flows()
+        if args.case not in rows:
+            parser.error('unknown Target test ID, use the exact source declaration')
+        print(json.dumps(rows[args.case], ensure_ascii=False, indent=2))
+        return 0
     try:
         rows = load_flows()
         if args.binary:

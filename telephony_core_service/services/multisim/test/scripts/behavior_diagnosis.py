@@ -20,7 +20,7 @@ NEXT_STEPS = {
                          'value, the Legacy code or the comparison.',
     'LEGACY_BASELINE_CHANGED': 'Legacy no longer returns its recorded value. Find the Legacy or test-input change '
                                'before judging the Target.',
-    'DECISION_OPEN': 'Both results are facts, but no contract selects one. Ask the named decider; do not claim '
+    'DECISION_OPEN': 'Check the trusted task rule. Gather missing evidence or escalate uncovered scope. Do not claim '
                      'compatibility and do not add an exemption.',
     'TARGET_NOT_IMPLEMENTED': 'Implement the Target, connect it to the existing scenario and register the Target '
                               'case. The Legacy rows are the required behavior.',

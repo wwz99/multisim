@@ -31,6 +31,7 @@ constexpr size_t GSM7_ALPHABET_SIZE = 128;
 constexpr uint8_t UCS2_DIRECT_PREFIX = 0x80;
 constexpr uint8_t UCS2_BASE_81_PREFIX = 0x81;
 constexpr uint8_t UCS2_BASE_82_PREFIX = 0x82;
+constexpr size_t UCS2_DIRECT_MIN_BYTES = 3;
 constexpr size_t UCS2_81_HEADER_BYTES = 3;
 constexpr size_t UCS2_82_HEADER_BYTES = 4;
 constexpr uint8_t UCS2_HIGH_BIT_MASK = 0x80;
@@ -38,7 +39,6 @@ constexpr uint8_t UCS2_LOW_SEVEN_BITS = 0x7F;
 constexpr char16_t UCS2_PADDING_CODE_UNIT = u'\uFFFF';
 constexpr uint32_t UTF8_ONE_BYTE_LIMIT = 0x0080U;
 constexpr uint32_t UTF8_TWO_BYTE_LIMIT = 0x0800U;
-constexpr uint32_t UNICODE_REPLACEMENT_CODE_POINT = 0xFFFDU;
 constexpr char16_t UTF16_HIGH_SURROGATE_START = 0xD800;
 constexpr char16_t UTF16_HIGH_SURROGATE_END = 0xDBFF;
 constexpr char16_t UTF16_LOW_SURROGATE_START = 0xDC00;
@@ -91,15 +91,13 @@ void AppendCodePointAsUtf8(uint32_t codePoint, std::string &utf8Output)
 }
 
 /**
- * @brief Converts a UTF-16 string into valid UTF-8 without throwing exceptions.
+ * @brief Converts a UTF-16 name into UTF-8.
  *
- * Valid high+low surrogate pairs decode into supplementary Unicode scalar
- * values. Any unpaired high surrogate (0xD800..0xDBFF not followed by a low
- * surrogate) or unpaired low surrogate (0xDC00..0xDFFF) is deterministically
- * replaced with U+FFFD so ill-formed surrogate UTF-8 is never emitted.
+ * A valid surrogate pair encodes a supplementary Unicode scalar value.
+ * An unpaired surrogate invalidates the complete name.
  *
  * @param[in] utf16Text Input UTF-16 code-unit sequence.
- * @return Valid UTF-8 string.
+ * @return The name in UTF-8, or an empty string if UTF-16 is ill-formed.
  */
 std::string EncodeUtf16ToUtf8(const std::u16string &utf16Text)
 {
@@ -108,24 +106,22 @@ std::string EncodeUtf16ToUtf8(const std::u16string &utf16Text)
     for (size_t index = 0; index < utf16Text.size(); ++index) {
         const char16_t unit = utf16Text[index];
         if (unit >= UTF16_HIGH_SURROGATE_START && unit <= UTF16_HIGH_SURROGATE_END) {
-            if (index + 1 < utf16Text.size() &&
-                utf16Text[index + 1] >= UTF16_LOW_SURROGATE_START &&
-                utf16Text[index + 1] <= UTF16_LOW_SURROGATE_END) {
-                const uint32_t scalar = 0x10000U +
-                    ((static_cast<uint32_t>(unit - UTF16_HIGH_SURROGATE_START) << 10U) |
-                        static_cast<uint32_t>(utf16Text[index + 1] - UTF16_LOW_SURROGATE_START));
-                AppendCodePointAsUtf8(scalar, utf8Output);
-                ++index;
-            } else {
-                // Replace unpaired high surrogate deterministically with U+FFFD.
-                AppendCodePointAsUtf8(UNICODE_REPLACEMENT_CODE_POINT, utf8Output);
+            if (index + 1 >= utf16Text.size()) {
+                return "";
             }
+            const char16_t low = utf16Text[index + 1];
+            if (low < UTF16_LOW_SURROGATE_START || low > UTF16_LOW_SURROGATE_END) {
+                return "";
+            }
+            const uint32_t scalar = 0x10000U +
+                ((static_cast<uint32_t>(unit - UTF16_HIGH_SURROGATE_START) << 10U) |
+                    static_cast<uint32_t>(low - UTF16_LOW_SURROGATE_START));
+            AppendCodePointAsUtf8(scalar, utf8Output);
+            ++index;
             continue;
         }
         if (unit >= UTF16_LOW_SURROGATE_START && unit <= UTF16_LOW_SURROGATE_END) {
-            // Replace unpaired low surrogate deterministically with U+FFFD.
-            AppendCodePointAsUtf8(UNICODE_REPLACEMENT_CODE_POINT, utf8Output);
-            continue;
+            return "";
         }
         AppendCodePointAsUtf8(static_cast<uint32_t>(unit), utf8Output);
     }
@@ -153,18 +149,15 @@ std::string FormatBytesAsUpperHex(const uint8_t *bytes, size_t totalLength)
  * @brief Decodes a 0x80 big-endian UCS2 field, stopping at the first U+0000 code unit.
  *
  * Matches Legacy SIMUtils by reading `(totalLength - 1) / 2` big-endian code
- * units from `bytes + 1` and returning an empty string safely when fewer than
- * two payload bytes follow.
+ * units from `bytes + 1`.
  *
  * @param[in] bytes Raw EF alpha-identifier bytes.
  * @param[in] totalLength Total accessible length of @p bytes.
+ * @pre @p bytes contains the prefix byte and at least one complete code unit.
  * @return UTF-16 prefix decoded before U+0000.
  */
 std::u16string DecodeDirectUcs2(const uint8_t *bytes, size_t totalLength)
 {
-    if (totalLength < 3U) {
-        return u"";
-    }
     const size_t codeUnitCount = (totalLength - 1U) / 2U;
     std::u16string result;
     result.reserve(codeUnitCount);
@@ -300,6 +293,11 @@ std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int lengt
     const size_t totalLength = static_cast<size_t>(length);
     std::u16string ucsText;
     const uint8_t prefix = bytes[startOffset];
+    // Reject truncated fields whose name is unknown before CPHS can reinterpret their bytes.
+    if ((prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) ||
+        (prefix == UCS2_BASE_82_PREFIX && startOffset != 0U && totalLength - startOffset < UCS2_82_HEADER_BYTES)) {
+        return "";
+    }
     if (prefix == UCS2_DIRECT_PREFIX) {
         ucsText = DecodeDirectUcs2(bytes, totalLength);
     } else if (totalLength >= UCS2_81_HEADER_BYTES && prefix == UCS2_BASE_81_PREFIX) {

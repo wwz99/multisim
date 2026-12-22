@@ -186,7 +186,7 @@ inline constexpr AccountMetadataStep g_simDenseMetadata[] = {
  * @brief Name writes whose account has no Historical entry that the writer can address.
  *
  * Legacy reaches this state with an account ID beyond the Historical array size.
- * LD-01 has not decided the Target return value and notification, so these rows
+ * LD-01 separates sparse identity from a missing Historical entry. These Legacy rows
  * record facts and cannot support a compatibility claim.
  */
 inline constexpr AccountMetadataStep g_simHistoricalMissingMetadata[] = {

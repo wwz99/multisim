@@ -1,6 +1,6 @@
 # SIM 重构备查资料
 
-日常开发从[迁移总览](../SIM_Migration_Overview.md)开始。当前任务和证据查[任务 JSON](../SIM_Migration_Tasks.json)，项目里程碑和产品状态查[执行状态](../SIM_Refactor_Execution_State.md#current-status)。
+日常开发从[单任务入口](../README.md)开始。准入与统计查[任务板](../SIM_Claimable_Tasks.md#statistics)，项目里程碑和产品状态查[执行状态](../SIM_Refactor_Execution_State.md#current-status)。
 
 <a id="current-references"></a>
 
@@ -8,6 +8,7 @@
 
 | 查找内容 | 入口 |
 | --- | --- |
+| 第一批设计取舍与测试边界 | [七项裁决依据](../SIM_Architecture_Decision_Record_Batch_01.md#index)，生效状态查任务台账与可信主线 |
 | 目标架构与批准范围 | [目标架构主设计](architecture/SIM_Target_Architecture_Design_v1.2.md#architecture-ready-decisions) |
 | Linux 双配置替换与交接门禁 | [生产宿主集成设计](architecture/SIM_Linux_Host_Integration_and_Replacement_Design.md) |
 | 五组目录、源码与 GN 装配 | [目录设计](architecture/SIM重构代码目录结构设计方案.md) · [源码详细设计](architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md) |
@@ -23,11 +24,13 @@
 
 ## 历史证据与目录导航
 
+[第一批七项架构裁决准备阶段验收](architecture/MultiSIM_Architecture_Decision_Batch_01_Acceptance_Report.md)记录真实主线和隔离演练的差异、回归证据及待人工登记事项。
+
 沿[迁移审计时间线](execution/SIM_Refactor_Execution_History_20261130.md#migration-audits-20261202)回查批次 1、2A～2F 和 2D 收口的固定报告。当前轮次增量见[变化报告](execution/SIM_Migration_Change_Report.md)。
 
 | 目录 | 内容 |
 | --- | --- |
-| [architecture/](architecture/) | 主设计、目录和源码详细设计、批准裁决、开闭源边界分析 |
+| [architecture/](architecture/) | 主设计、目录和源码详细设计、批准裁决、[裁决收口与权限治理验收](architecture/MultiSIM_Architecture_Decision_Governance_Acceptance_Report.md)、开闭源边界分析 |
 | [business/](business/) | 旧接口、业务流程和专项实现对照 |
 | [migration/](migration/) | 功能/WU 台账、开发指导 v2.3、目录迁移记录 |
 | [milestones/](milestones/) | AF-1 签收、AF-2 交付及 [M9 验收](milestones/AF2_M9_Developer_Handoff_Acceptance_Report.md) |
@@ -40,7 +43,7 @@ SetPrimarySlotId Legacy Proxy/Stub 辅助层的撤回依据见[历史审查报�
 
 ## 版本和归档规则
 
-- 每个逻辑主题只维护一个当前有效版本，并从权威入口链接。任务状态写入 JSON，迁移总览按 JSON 更新汇总，变化报告仅记录本轮增量。发布下一轮时，将仍需追溯的上一轮变化指向固定 Git 提交。
+- 每个逻辑主题只维护一个当前有效版本，并从权威入口链接。任务状态写入 JSON，由任务板生成汇总，变化报告仅记录本轮增量。发布下一轮时，将仍需追溯的上一轮变化指向固定 Git 提交。
 - 新版接替时，先将仍有效的决策、技术指导或验收事实归入对应文档，再删除旧文件。审查需要的旧输入用固定 Git 提交追溯。
 - 按独立事件保留有审查价值的评审、批准、验收和候选补丁。历史材料仅用于追溯其基线和结论，现行设计和实现查上方入口。
 - 原始测试证据保留在[测试证据目录](../../services/multisim/test/docs/evidence/)及测试工程对应的历史归档。

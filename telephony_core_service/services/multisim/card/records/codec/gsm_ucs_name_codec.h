@@ -50,16 +50,17 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
  *
  * UCS decoding terminates at the first embedded U+0000 code unit and strips
  * trailing U+FFFF padding from non-empty UCS results. Valid UTF-16 surrogate
- * pairs encode to 4-byte UTF-8, while any unpaired high or low surrogate code
- * unit is deterministically replaced with U+FFFD to guarantee valid UTF-8
- * output without throwing. When UCS yields an empty sequence (including a
- * leading U+0000 or an unprefixed field), falls back to `DecodeCphs7BitName`
- * over the entire `[0, length)` byte slice.
+ * pairs encode to 4-byte UTF-8. An unpaired surrogate, a `0x80` field shorter
+ * than three bytes, or a `0x82` prefix at a nonzero offset with fewer than
+ * four bytes remaining produces an empty name without CPHS fallback.
+ * For other inputs, an empty initial UCS result falls back to
+ * `DecodeCphs7BitName` over the entire `[0, length)` byte slice.
  *
  * @param[in] bytes Raw EF alpha-identifier bytes; may be null.
  * @param[in] offset Starting byte offset of the coding-prefix check within @p bytes.
  * @param[in] length Total accessible length of @p bytes.
- * @return Decoded UTF-8 name, or empty string when bounds are invalid or field is padding only.
+ * @return Decoded UTF-8 name, or an empty string for invalid bounds, the malformed UCS cases above,
+ * or a field that decodes to no name.
  * @note Pure stateless function; safe to call concurrently without shared state.
  * @see DecodeCphs7BitName
  */

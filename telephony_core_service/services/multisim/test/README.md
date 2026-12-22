@@ -4,7 +4,7 @@
 后端、Both/Oracle 和调试入口。完整使用方法见
 [测试工程开发指导](../../../docs/SIM_Test_Engineering_Developer_Guide.md)，
 CLI/GUI 与 LLDB 操作见 [Host 使用说明](docs/Host_Usage.md)。
-用 [Target 流程索引](docs/Test_Flow_Traceability.md)按 GoogleTest ID 查询生产入口、
+从仓库根用 `python3 -B telephony_core_service/services/multisim/test/scripts/test_flow_catalog.py --case AF2Primary.LiveDualSimSetPrimaryThroughLegacyEntry` 查询一条 Target 源码流程，替换为本卡 ID。该命令不运行用例。全量审计再用 [Target 流程索引](docs/Test_Flow_Traceability.md)按 GoogleTest ID 查询生产入口、
 替身和断点。查看[命名规范](docs/Test_Naming_Convention.md)和
 [测试工程审计](docs/Test_Engineering_Audit.md)了解各测试层级和覆盖边界。
 

@@ -1,13 +1,22 @@
 # SIM 多卡开发入口
 
-| 读者 | 从这里开始 | 读完可以做什么 |
-| --- | --- | --- |
-| 软件架构师 | [迁移路线图](SIM_Migration_Overview.md#roadmap) · [交付进度](SIM_Migration_Overview.md#progress) · [架构依据与历史证据](reference_archive/README.md) | 查看阶段关系、跨模块阻塞和产品验证边界。 |
-| 开发负责人 | [并行分工](SIM_Migration_Overview.md#current-work) · [任务准入与分类统计](SIM_Claimable_Tasks.md) · [执行状态](SIM_Refactor_Execution_State.md#current-status) | 选取可并行的取证或测试工作，协调硬前置和共享文件。 |
-| 开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md) · [现在可以领取哪些任务](SIM_Claimable_Tasks.md#group-ready) | 按业务选任务，确认可开展阶段，使用统一提示词并检查交付。 |
-| 测试开发人员 | [任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim) · [测试工程指导](SIM_Test_Engineering_Developer_Guide.md) | 确认测试范围，补用例、执行、调试并收集证据。 |
+**普通开发从一张任务卡开始。** 在[领取清单](SIM_Claimable_Tasks.md#group-ready)选定任务，从仓库根运行以下命令。第一条查询实际阶段，第二条生成可直接提交给 AI 的提示词。
 
-当前任务、源码位置、契约、依赖与测试证据统一记录在[任务 JSON](SIM_Migration_Tasks.json)。旧行为的源码证据、待裁决事项和共享文件责任也在其中，[任务准入视图](SIM_Claimable_Tasks.md)由它生成。最近一次调整见[变化报告](reference_archive/execution/SIM_Migration_Change_Report.md)。
+```bash
+S=telephony_core_service/services/multisim/test/scripts
+python3 -B "$S/task_board.py" --task P2.4-T01 --brief
+python3 -B "$S/task_board.py" --task P2.4-T01 --prompt
+```
+
+| 需要解决的问题 | 查这里 |
+| --- | --- |
+| 领取、恢复、交付 | [操作指南](SIM_Developer_Task_Onboarding_Guide.md#claim) · [分阶段查询](SIM_Developer_Task_Onboarding_Guide.md#stages) |
+| 当前进展和分工 | [状态边界](SIM_Refactor_Execution_State.md#current-status) · [动态统计](SIM_Claimable_Tasks.md#statistics) · [路线图](SIM_Migration_Overview.md#roadmap) |
+| 业务和源码 | [架构职责](SIM_Architecture_Quick_Guide.md#owners) · [业务卡](SIM_Development_Guide.md#business-tasks) · [反查入口](SIM_Development_Guide.md#target-reverse) |
+| AI 可以决定什么 | [可信权限](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation) · [风险追溯](SIM_AI_Decision_and_Risk_Record.md) |
+| 核实历史依据 | [架构和验收档案](reference_archive/README.md) · [第一批设计推导](SIM_Architecture_Decision_Record_Batch_01.md#index) |
+
+[任务 JSON](SIM_Migration_Tasks.json)供脚本查询，按任务读取所需字段。不要把生成视图、历史档案和完整台账一起放进会话。具体权限取决于当前可信基线和任务阶段。
 
 <a id="multisim-development"></a>
 

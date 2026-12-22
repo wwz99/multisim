@@ -235,8 +235,10 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         removed = self.row(MISSING_SCENARIO)['target_trigger'].pop()
         self.assertIn('was removed before both backends passed', self.found())
-        self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
-            'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
+        plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
+        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: '   '}}
+        self.assertIn('was removed before both backends passed', self.found())
+        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
         self.assertEqual(self.found(), '')
         self.setUp()
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
@@ -247,6 +249,25 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         self.data['tasks']['P2.4-T01']['stage_status'] = {'T3': 'PARTIAL_ALL_IMPLEMENTED'}
         self.assertIn('T3 reports a partial implementation, but no registered behavior passed', self.found())
+
+    def test_an_explanation_cannot_remove_a_trigger_that_finds_a_source(self):
+        """Removing the trigger that matches a new Target file would hide it; no explanation allows that."""
+        row = self.row(MISSING_SCENARIO)
+        row['target_trigger'].remove('services/multisim/card/records/codec/*number*')
+        self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
+            'SIM-014.NUMBER-BCD-DECODE': {'services/multisim/card/records/codec/*number*': 'not needed any more'}}
+        with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
+                patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
+            path = Path(directory) / 'services/multisim/card/records/codec/cphs_number.cpp'
+            path.parent.mkdir(parents=True)
+            path.write_text('std::string Decode(const std::string &hex)\n{\n    return hex;\n}\n')
+            evidence.target_sources.cache_clear()
+            try:
+                found = self.found()
+            finally:
+                evidence.target_sources.cache_clear()
+        self.assertIn('SIM-014.NUMBER-BCD-DECODE: the removed target_trigger services/multisim/card/records/codec/'
+                      '*number* still finds a Target source', found)
 
     def test_decision_must_concern_the_task(self):
         row = self.row(MISSING_SCENARIO)
@@ -335,6 +356,23 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.assertIn('SIM-OUTPUT-ACCOUNT-CALLBACK: scenario records behavior rows but no task claims them',
                       self.found())
 
+    def test_component_history_is_lossless_and_cannot_mask_progress(self):
+        card = self.data['tasks']['P2.1-T01']
+        component = card['admission']['component_review']
+        self.assertEqual(evidence.migration_problems(self.data, evidence.rows_of(self.data)), [])
+        for mapping, key, value in [(component, 'T3', 'OTHER'), (component, 'T1', 'fake'),
+                                    (card['stage_status'], 'T2', 'NEW'), (card['stage_status'], 'T4', 'PASS'),
+                                    (card, 'status', 'ACCEPTED'), (card['admission'], 'decision_exclusions', {})]:
+            with self.subTest(key=key, value=value):
+                original = mapping.get(key)
+                mapping[key] = value
+                self.assertIn('P2.1-T01: progress since the baseline needs evidence rows',
+                              evidence.migration_problems(self.data, evidence.rows_of(self.data)))
+                if original is None:
+                    del mapping[key]
+                else:
+                    mapping[key] = original
+
     def test_migration_list_only_shrinks(self):
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
         plan['pending_tasks'].append('P1.1-T01')
@@ -375,8 +413,11 @@ class EvidenceRegisterTest(unittest.TestCase):
         proof = {'format': evidence.PROOF_FORMAT, 'action': 'mutate', 'head': head, 'uncommitted_files': [],
                  'results': [{'id': name, 'status': 'DETECTED', 'recovered': True} for name in row['mutations']]}
         real = evidence.git
+        real_decisions = evidence.governance.admission
+        # Decision items are checked separately at the end; the evidence rules are isolated from them here.
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'problems', return_value=[]), \
-                patch.object(evidence, 'git') as git:
+                patch.object(evidence, 'git') as git, \
+                patch.object(evidence.governance, 'admission', return_value=([], [])) as decisions:
             changes = {'status': '', 'diff': ''}
             git.side_effect = lambda *args: type('Done', (), {'returncode': 0, 'stdout': changes[args[0]]}) \
                 if args[0] in changes else real(*args)
@@ -412,6 +453,19 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.data['behavior_facts']['SIM-023']['open_items'] = [
                 {'item': 'one open fact', 'blocks': 'T3', 'tasks': ['P1.1-T02']}]
             self.assertEqual(admit(comparison, proof), 'BLOCKED')
+            self.data['behavior_facts']['SIM-023']['open_items'] = []
+            self.assertEqual(admit(comparison, proof), 'PASS')
+            # Simulate a task without LD-01 authority even when the live base delegates it.
+            evidence.governance.delegation(self.data)['routes'].pop('LD-01', None)
+            prior = copy.deepcopy(self.data)
+            decisions.side_effect = lambda task_id, data, trusted: real_decisions(task_id, data, prior)
+            self.assertEqual(admit(comparison, proof), 'BLOCKED')
+            waiting = evidence.admit('P1.1-T02', [], self.data)['waiting_for']
+            ld01 = next(row for row in waiting if row['item'].startswith('LD-01 '))
+            self.assertEqual((ld01['category'], ld01['ai_may_fix'], ld01['role']),
+                             ('HUMAN_DECISION', False, '架构负责人与业务负责人'))
+            self.assertEqual({row['category'] for row in waiting if row['item'].startswith('SIM-023.')},
+                             {'EVIDENCE_NEEDED'})
 
 
 class BehaviorDiagnosisTest(unittest.TestCase):

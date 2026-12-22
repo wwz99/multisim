@@ -640,7 +640,7 @@ TEST(MigrationP34T01, RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers)
 // production_source: device/resource/resource_radio_runtime.cpp
 // call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::RecoverProtocolRound
 // test_doubles: FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
-// assertions: 成员数不匹配、空成员、目标路由不一致、重复原生 ID/槽路由均拒发；五成员 CHECK/UPDATE/COMPLETE 中途篡改成员集/顺序/代次均被拒；隔离后不完整或篡改路由的整轮恢复被拒，完整五成员恢复释放资源
+// assertions: 成员数不匹配、空成员、目标路由不一致、重复原生 ID/槽路由均拒发；五成员 CHECK/UPDATE/COMPLETE 中途篡改成员集、顺序、路由代次或能力均被拒；隔离后不完整或篡改路由的整轮恢复被拒，完整五成员恢复释放资源
 // breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::RecoverProtocolRound
 // coverage_boundary: 仅覆盖 Host 稀疏多成员协议冻结与整轮恢复不变量；真实多 Modem RIL 路由归 P7.3
 // binary_target: sim_test_target_host
@@ -742,6 +742,13 @@ TEST(MigrationP34T01, EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPh
     alteredRevision[2].simRouteRevision_ = 99u;
     EXPECT_EQ(fixture.simRuntime_.SwitchPrimaryRadio(
         MakeThreePhaseRequest(updateStep, session, PROTOCOL_PHASE_UPDATE, alteredRevision[0], alteredRevision),
+        ALLOW_RADIO_QUALIFICATION),
+        SimRadioSubmitDisposition::HandoffUnknown);
+
+    auto alteredCapability = fiveMembers;
+    alteredCapability[2].simCapability_ = SimRadioProtocolCapability {2, 0x40};
+    EXPECT_EQ(fixture.simRuntime_.SwitchPrimaryRadio(
+        MakeThreePhaseRequest(updateStep, session, PROTOCOL_PHASE_UPDATE, alteredCapability[0], alteredCapability),
         ALLOW_RADIO_QUALIFICATION),
         SimRadioSubmitDisposition::HandoffUnknown);
 
