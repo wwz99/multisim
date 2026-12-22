@@ -2116,12 +2116,12 @@
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 254,
+          "line": 247,
           "symbol": "DecodeGsm7BitName"
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 294,
+          "line": 287,
           "symbol": "DecodeUcsOrCphsNameField"
         },
         {
@@ -2142,7 +2142,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 222
+              "line": 225
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2282,7 +2282,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
-              "line": 224
+              "line": 227
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -2363,6 +2363,16 @@
             "P2.4-T02"
           ],
           "follow_up": "P7.3"
+        },
+        {
+          "kind": "source",
+          "aspect": "result",
+          "item": "C-04 的 Host 独立探针调用 Legacy SIMUtils::DiallingNumberStringFieldConvertToString 与 Target DecodeUcsOrCphsNameField，确认非零偏移仅剩完整 0x81/0x82 头且声明有负载时，Legacy 返回 U+FF00，Target 整字段回退到 CPHS。生产调用点目前使用零偏移。是否保留旧输出待架构负责人确认，暂不扩展 LD-34。",
+          "blocks": "T4",
+          "tasks": [
+            "P2.4-T01"
+          ],
+          "follow_up": "P2.4-T01"
         }
       ],
       "decisions": [

@@ -35,10 +35,13 @@
 #include <vector>
 
 #include "../../shared/radio_protocol_member_route_freeze_compatibility_scenario.h"
+#include "../account/discovery/topology_test_ports.h"
 #include "account/activation/activation_progress.h"
 #include "device/resource/activation_capacity_admission.h"
 #include "device/resource/resource_barrier.h"
 #include "device/resource/resource_radio_runtime.h"
+#include "role_assignment/assignment_service.h"
+#include "role_assignment/assignment_store_adapter.h"
 
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {
@@ -353,201 +356,273 @@ public:
     /** Target radio runtime under test. */
     SimResourceRadioRuntime simRuntime_;
 };
+/**
+ * @brief Verifies the runtime still rejects a changed member list between CHECK and UPDATE.
+ * @param[in] domain Physical domain shared by both members.
+ * @param[in] members Original member and capability snapshots.
+ */
+void ExpectChangedMembersRejected(const SimResourceKey &domain, const std::vector<SimRadioProtocolMember> &members)
+{
+    MemberRouteFreezeTestFixture probe({domain});
+    const auto check = MakeStep(1u, 1u);
+    constexpr uint32_t session = 1u;
+    for (const auto &member : members) {
+        ASSERT_EQ(probe.simRuntime_.SwitchPrimaryRadio(
+            MakeThreePhaseRequest(check, session, PROTOCOL_PHASE_CHECK, member, members), ALLOW_RADIO_QUALIFICATION),
+            SimRadioSubmitDisposition::HandoffAccepted);
+    }
+    ASSERT_EQ(probe.simPlatform_.SubmissionCount(), members.size());
+    for (size_t index = 0; index < members.size(); ++index) {
+        ASSERT_TRUE(probe.simRuntime_.AcceptDeviceResult(
+            MakeDeviceResult(probe.simPlatform_.SubmissionAt(index), SimEffectKnowledge::ConfirmedApplied)));
+    }
+
+    auto changed = members;
+    ++changed.back().simRouteRevision_;
+    EXPECT_EQ(probe.simRuntime_.SwitchPrimaryRadio(
+        MakeThreePhaseRequest(MakeStep(1u, 2u), session, PROTOCOL_PHASE_UPDATE, changed.front(), changed),
+        ALLOW_RADIO_QUALIFICATION),
+        SimRadioSubmitDisposition::HandoffUnknown) << "FROZEN_MEMBER_MUTATION_ADMITTED";
+    EXPECT_EQ(probe.simPlatform_.SubmissionCount(), members.size());
+
+    probe.simRuntime_.EndLegacySenseSwitch(check, {"protocol-domain"});
+    EXPECT_TRUE(probe.simRuntime_.RecoverProtocolRound(
+        {check, session, members, SimEffectKnowledge::ConfirmedNotApplied, true, true, true}));
+    EXPECT_TRUE(probe.simRuntime_.StopAcceptingAndObserveDrained());
+}
+
+/** @brief Observes Device deliveries and forwards them unchanged to the real Assignment owner. */
+class RecordingAssignmentRadioResultSink final : public SimRadioResultSink {
+public:
+    /** @brief Borrows the live recorder and Assignment owner for the duration of the switch. */
+    RecordingAssignmentRadioResultSink(RecordingRadioResultSink &recorded, SimAssignmentService &assignment)
+        : simRecorded_(recorded), simAssignment_(assignment) {}
+
+    /** @brief Records the Device delivery before handing it to Assignment. */
+    void AcceptRadioStep(const SimRadioSwitchResult &result) override
+    {
+        simRecorded_.AcceptRadioStep(result);
+        simAssignment_.AcceptRadioStep(result);
+    }
+
+    /** @brief Records and forwards a late Device result without changing its correlation. */
+    void AcceptLateRadioEvidence(const SimRadioSwitchResult &result) override
+    {
+        simRecorded_.AcceptLateRadioEvidence(result);
+        simAssignment_.AcceptLateRadioEvidence(result);
+    }
+
+    /** @brief Records and forwards the original whole-round recovery evidence. */
+    void ForwardRadioProtocolRoundRecovery(const SimRadioProtocolRoundRecovery &recovery) override
+    {
+        simRecorded_.ForwardRadioProtocolRoundRecovery(recovery);
+        simAssignment_.ForwardRadioProtocolRoundRecovery(recovery);
+    }
+
+private:
+    RecordingRadioResultSink &simRecorded_;
+    SimAssignmentService &simAssignment_;
+};
+
+/**
+ * @brief Drives a real Assignment switch and observes the commands emitted through Device.
+ *
+ * Delivers one platform reply per step. The Assignment owner advances phases and builds every payload.
+ */
+class DualSlotAssignmentTestFixture final : public SimGuard::RadioProtocolMemberRouteFreezeScenarioDriver {
+public:
+    /** @brief Borrows a live Host fixture, its Assignment owner, completion recorder, and original routing. */
+    DualSlotAssignmentTestFixture(MemberRouteFreezeTestFixture &fixture, SimAssignmentService &assignment,
+        const RecordingLegacyIntCompletionPort &completion, SimBindingRef target,
+        const std::vector<SimRadioProtocolMember> &members)
+        : simFixture_(fixture), simAssignment_(assignment), simCompletion_(completion),
+          simTarget_(target), simMembers_(members)
+    {}
+
+    /** @brief Starts the switch and takes the session from its actual CHECK submissions. */
+    SimGuard::RadioProtocolMemberPhaseObservation StartRoundCheck() override
+    {
+        simAssignment_.StartPrimarySwitch(Command(simTarget_));
+        const auto receipt = simFixture_.simRuntime_.ReadCloseReceipt();
+        EXPECT_EQ(receipt.simDevice_.size(), 1u);
+        if (receipt.simDevice_.size() == 1u) {
+            EXPECT_EQ(receipt.simDevice_.front().simMembers_, simMembers_);
+            EXPECT_EQ(receipt.simDevice_.front().simTransmissions_.size(), simMembers_.size());
+            simSession_ = receipt.simDevice_.front().simProtocolSession_;
+        }
+        return ObserveStage(0u, PROTOCOL_PHASE_CHECK);
+    }
+
+    /** @brief Delivers one CHECK reply and observes whether UPDATE was withheld. */
+    SimGuard::RadioProtocolPartialMemberObservation DeliverPartialCheckMemberReply() override
+    {
+        return DeliverPartial(0u, 2u);
+    }
+
+    /** @brief Delivers the remaining CHECK reply and observes the owner-issued UPDATE. */
+    SimGuard::RadioProtocolMemberPhaseObservation DeliverFinalCheckMemberReply() override
+    {
+        DeliverReply(1u);
+        return ObserveStage(2u, PROTOCOL_PHASE_UPDATE);
+    }
+
+    /** @brief Delivers one UPDATE notification and observes whether COMPLETE was withheld. */
+    SimGuard::RadioProtocolPartialMemberObservation DeliverPartialUpdateMemberNotify() override
+    {
+        return DeliverPartial(2u, 4u);
+    }
+
+    /** @brief Delivers the remaining UPDATE notification and observes the owner-issued COMPLETE. */
+    SimGuard::RadioProtocolMemberPhaseObservation DeliverFinalUpdateMemberNotify() override
+    {
+        DeliverReply(3u);
+        return ObserveStage(4u, PROTOCOL_PHASE_COMPLETE);
+    }
+
+    /** @brief Delivers one COMPLETE reply and checks that the original round remains in flight. */
+    SimGuard::RadioProtocolPartialMemberObservation DeliverPartialCompleteMemberReply() override
+    {
+        return DeliverPartial(4u, 6u);
+    }
+
+    /** @brief Reads the production COMPLETE payload and checks that a late duplicate adds no effects. */
+    SimGuard::RadioProtocolMemberFreezeFinishObservation DeliverFinalCompleteAndLateDuplicate() override
+    {
+        DeliverReply(5u);
+        const bool succeeded = simCompletion_.simResults_ == std::vector<int32_t> {0} &&
+            simFixture_.simBarrier_.ReadState(simFixture_.simDomains_.front()) == SimResourceState::Available &&
+            !simFixture_.simRuntime_.HasCompletedProtocolReceipts();
+        const bool swapRequested = CompletePayloadsSwapCapabilities();
+        const size_t rejectsBefore = simFixture_.simRuntime_.RejectedStaleResults();
+        if (simFixture_.simPlatform_.SubmissionCount() < 6u) {
+            return {succeeded, swapRequested, false, simFixture_.simPlatform_.SubmissionCount()};
+        }
+        const bool duplicateAccepted = simFixture_.simRuntime_.AcceptDeviceResult(
+            MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(4u), SimEffectKnowledge::ConfirmedApplied));
+        const bool isolated = !duplicateAccepted &&
+            simFixture_.simRuntime_.RejectedStaleResults() == rejectsBefore + 1u &&
+            simCompletion_.simResults_ == std::vector<int32_t> {0};
+        return {succeeded, swapRequested, isolated, simFixture_.simPlatform_.SubmissionCount()};
+    }
+
+private:
+    /** @brief Delivers the correlated device reply for one recorded command. */
+    void DeliverReply(size_t index)
+    {
+        ASSERT_LT(index, simFixture_.simPlatform_.SubmissionCount());
+        EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
+            MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(index), SimEffectKnowledge::ConfirmedApplied)));
+    }
+
+    /** @brief Delivers one reply and reports whether the phase and the original completion were held. */
+    SimGuard::RadioProtocolPartialMemberObservation DeliverPartial(size_t index, size_t expectedCount)
+    {
+        DeliverReply(index);
+        const size_t count = simFixture_.simPlatform_.SubmissionCount();
+        const bool held = count == expectedCount && simFixture_.simSink_->NormalCount() == index &&
+            simCompletion_.simResults_.empty() &&
+            simFixture_.simBarrier_.ReadState(simFixture_.simDomains_.front()) == SimResourceState::InFlight;
+        return {held, count};
+    }
+
+    /** @brief Reads the platform handoffs to verify both routes, phase, and original session. */
+    SimGuard::RadioProtocolMemberPhaseObservation ObserveStage(size_t beginIndex, uint32_t expectedPhase) const
+    {
+        const size_t count = simFixture_.simPlatform_.SubmissionCount();
+        if (count < beginIndex + simMembers_.size()) {
+            return {count, false, false};
+        }
+        const auto first = simFixture_.simPlatform_.SubmissionAt(beginIndex).simRequest_;
+        const auto second = simFixture_.simPlatform_.SubmissionAt(beginIndex + 1u).simRequest_;
+        const bool dualRoutes = first.simMember_ == simMembers_[0] && second.simMember_ == simMembers_[1] &&
+            first.simTarget_ == simMembers_[0].simRoute_ && second.simTarget_ == simMembers_[1].simRoute_ &&
+            first.simPhase_ == expectedPhase && second.simPhase_ == expectedPhase;
+        const bool sameSession = simSession_ != 0u && first.simProtocolSession_ == simSession_ &&
+            second.simProtocolSession_ == simSession_;
+        return {count, dualRoutes, sameSession};
+    }
+
+    /** @brief Confirms that the two successful COMPLETE commands carried one another's original capability. */
+    bool CompletePayloadsSwapCapabilities() const
+    {
+        constexpr size_t firstComplete = 4u;
+        if (simFixture_.simPlatform_.SubmissionCount() < firstComplete + simMembers_.size()) {
+            return false;
+        }
+        const auto first = simFixture_.simPlatform_.SubmissionAt(firstComplete).simRequest_;
+        const auto second = simFixture_.simPlatform_.SubmissionAt(firstComplete + 1u).simRequest_;
+        return first.simPayload_ && second.simPayload_ && simMembers_[0].simCapability_ &&
+            simMembers_[1].simCapability_ &&
+            first.simPayload_->simStatus_ == SimRadioProtocolStatus::Success &&
+            second.simPayload_->simStatus_ == SimRadioProtocolStatus::Success &&
+            first.simPayload_->simCapability_ == *simMembers_[1].simCapability_ &&
+            second.simPayload_->simCapability_ == *simMembers_[0].simCapability_;
+    }
+
+    MemberRouteFreezeTestFixture &simFixture_;
+    SimAssignmentService &simAssignment_;
+    const RecordingLegacyIntCompletionPort &simCompletion_;
+    const SimBindingRef simTarget_;
+    const std::vector<SimRadioProtocolMember> &simMembers_;
+    uint32_t simSession_ {0};
+};
 } // namespace
 
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP34T01.PreservesCharacterizedBehavior
-// business: P3.4-T01 逐成员记录请求/路由/协议会话、协议成员数匹配及三阶段成员路由冻结（与 Legacy 共享 BehaviorTrace）
-// preconditions: 双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控
-// level: component_integration
-// entry_type: direct_component
-// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
-// production_source: device/resource/resource_radio_runtime.cpp
-// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
-// test_doubles: FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
-// assertions: 与 Legacy 共享 13 行 BehaviorTrace（CHECK/UPDATE/COMPLETE 逐成员记录路由与同一 session、半数成员回包不推进阶段、完整回包收口并隔离迟到重复回包），同时核验冻结成员集篡改拒收与最终 Drain
-// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::ReadPrimaryRadioObservation
-// coverage_boundary: 仅覆盖受控双槽物理域的 Host 组件原生成员/路由冻结与计数匹配；真实 RIL/HDI 路由及厂商私有端口归 P7.3
+// business: P3.4-T01 通过 Assignment 和 Device 运行双槽三阶段协议，与 Legacy 对照成员、会话及映射交换
+// preconditions: 两个已绑定账户，所有协议成员共享同一物理域，平台与设备回执受控
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimAssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+// assertions: 各阶段由收到全员回执的生产链路推进，成功 COMPLETE 命令的两个载荷交换原生 Modem 能力，迟到重复回执不触发新命令或完成
+// breakpoints: role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::BuildProtocolRequests | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult
+// coverage_boundary: Target Host 从生产 COMPLETE 载荷可观察到交换意图；Legacy 从控制器读映射，真实硬件映射回读仍需产品联验
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP34T01, PreservesCharacterizedBehavior)
 {
     const SimResourceKey dualDomain {"dual-slot-member-freeze-domain"};
-    MemberRouteFreezeTestFixture fixture({dualDomain});
     const std::vector<SimRadioProtocolMember> dualMembers {
         {0u, {0}, 1u, SimRadioProtocolCapability {0, 0x11}},
         {1u, {1}, 1u, SimRadioProtocolCapability {1, 0x22}},
     };
+    MemberRouteFreezeTestFixture fixture({dualDomain});
     fixture.simPlatform_.SetObservation(
-        {{1}, 0, false, false, 1u, true, SimPrimaryProtocolRouting {1u, dualMembers}});
+        {{1}, 1, false, false, 1u, true, SimPrimaryProtocolRouting {1u, dualMembers}});
+    const SimSlotCatalog catalog({
+        {{0}, SimEndpointKind::Physical, 0, SimRadioDomainId {"modem-0"}, SimVisibilityClass::Ordinary, false},
+        {{1}, SimEndpointKind::Physical, 1, SimRadioDomainId {"modem-1"}, SimVisibilityClass::Ordinary, false}},
+        {2, 2, 2, 2, 2});
+    StubRejectingAccountStore accountStore;
+    SimTopologyService topology(catalog, accountStore, DEFAULT_RUNTIME_EPOCH);
+    ASSERT_TRUE(topology.AcceptSlotAssembly({0}, true));
+    ASSERT_TRUE(topology.AcceptSlotAssembly({1}, true));
+    const std::string firstIccid = "8900000000000000000";
+    const std::string secondIccid = "8900000000000000001";
+    ASSERT_TRUE(topology.AcceptStoredDiscovery(
+        {{DEFAULT_RUNTIME_EPOCH, {{0}, "USIM"}, 1u}, 1u, firstIccid},
+        Account({0}, firstIccid), Stored({0})));
+    const auto target = topology.AcceptStoredDiscovery(
+        {{DEFAULT_RUNTIME_EPOCH, {{1}, "USIM"}, 2u}, 2u, secondIccid},
+        Account({1}, secondIccid), Stored({1}));
+    ASSERT_TRUE(target);
 
-    /**
-     * @brief Adapts Target SimResourceRadioRuntime to the shared member/route freeze scenario.
-     */
-    class DualSlotMemberRouteFreezeTestFixture final : public SimGuard::RadioProtocolMemberRouteFreezeScenarioDriver {
-    public:
-        /**
-         * @brief Borrows the Target runtime fixture, shared domain key, and dual-slot protocol members.
-         * @param[in,out] fixture Active Target resource/runtime fixture outliving this driver.
-         * @param[in] domain Shared physical domain key owned by fixture.
-         * @param[in] members Two-slot native protocol member descriptors.
-         */
-        DualSlotMemberRouteFreezeTestFixture(MemberRouteFreezeTestFixture &fixture, const SimResourceKey &domain,
-            const std::vector<SimRadioProtocolMember> &members)
-            : simFixture_(fixture), simDomain_(domain), simMembers_(members)
-        {}
-
-        /** @brief Validates observed routing, submits Round 1 CHECK for both members, and verifies receipt. */
-        SimGuard::RadioProtocolMemberPhaseObservation StartRoundCheck() override
-        {
-            const auto observed = simFixture_.simRuntime_.ReadPrimaryRadioObservation({1});
-            EXPECT_TRUE(observed.simRouting_.has_value());
-            if (observed.simRouting_) {
-                EXPECT_EQ(observed.simRouting_->simMembers_, simMembers_);
-            }
-            for (const auto &member : simMembers_) {
-                EXPECT_EQ(simFixture_.simRuntime_.SwitchPrimaryRadio(
-                    MakeThreePhaseRequest(simCheckStep_, simSession_, PROTOCOL_PHASE_CHECK, member, simMembers_),
-                    ALLOW_RADIO_QUALIFICATION),
-                    SimRadioSubmitDisposition::HandoffAccepted);
-            }
-            const auto receipt = simFixture_.simRuntime_.ReadCloseReceipt();
-            EXPECT_EQ(receipt.simDevice_.size(), 1u);
-            if (receipt.simDevice_.size() == 1u) {
-                EXPECT_EQ(receipt.simDevice_[0].simMembers_, simMembers_);
-                EXPECT_EQ(receipt.simDevice_[0].simProtocolSession_, simSession_);
-                EXPECT_EQ(receipt.simDevice_[0].simTransmissions_.size(), 2u);
-            }
-            return ObserveStage(0u, PROTOCOL_PHASE_CHECK);
-        }
-
-        /** @brief Delivers CHECK reply for slot 0 only and confirms phase does not complete prematurely. */
-        SimGuard::RadioProtocolPartialMemberObservation DeliverPartialCheckMemberReply() override
-        {
-            EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(0u), SimEffectKnowledge::ConfirmedApplied)));
-            const bool held = simFixture_.simSink_->NormalCount() == 0u;
-            if (!held) {
-                // If production prematurely completed CHECK, mirror the premature UPDATE submission so the
-                // mutation guard exposes the phase-held mismatch immediately on BehaviorTrace.
-                SubmitStage(simUpdateStep_, PROTOCOL_PHASE_UPDATE);
-            }
-            return {held, simFixture_.simPlatform_.SubmissionCount()};
-        }
-
-        /** @brief Delivers slot 1 CHECK reply, probes frozen-member mutation rejection, and submits UPDATE. */
-        SimGuard::RadioProtocolMemberPhaseObservation DeliverFinalCheckMemberReply() override
-        {
-            EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(1u), SimEffectKnowledge::ConfirmedApplied)));
-            EXPECT_EQ(simFixture_.simSink_->NormalCount(), 2u);
-
-            // Probe frozen-member enforcement: altering route revision during UPDATE must be rejected.
-            auto mutatedMembers = simMembers_;
-            mutatedMembers[1].simRouteRevision_ = 2u;
-            EXPECT_EQ(simFixture_.simRuntime_.SwitchPrimaryRadio(
-                MakeThreePhaseRequest(simUpdateStep_, simSession_, PROTOCOL_PHASE_UPDATE, mutatedMembers[0],
-                    mutatedMembers),
-                ALLOW_RADIO_QUALIFICATION),
-                SimRadioSubmitDisposition::HandoffUnknown) << "FROZEN_MEMBER_MUTATION_ADMITTED";
-            EXPECT_EQ(simFixture_.simPlatform_.SubmissionCount(), 2u);
-
-            SubmitStage(simUpdateStep_, PROTOCOL_PHASE_UPDATE);
-            return ObserveStage(2u, PROTOCOL_PHASE_UPDATE);
-        }
-
-        /** @brief Delivers UPDATE NOTIFY for slot 0 only and confirms COMPLETE is held back. */
-        SimGuard::RadioProtocolPartialMemberObservation DeliverPartialUpdateMemberNotify() override
-        {
-            EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(2u), SimEffectKnowledge::ConfirmedApplied)));
-            const bool held = simFixture_.simSink_->NormalCount() == 2u;
-            return {held, simFixture_.simPlatform_.SubmissionCount()};
-        }
-
-        /** @brief Delivers UPDATE NOTIFY for slot 1 and submits frozen-member COMPLETE commands. */
-        SimGuard::RadioProtocolMemberPhaseObservation DeliverFinalUpdateMemberNotify() override
-        {
-            EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(3u), SimEffectKnowledge::ConfirmedApplied)));
-            EXPECT_EQ(simFixture_.simSink_->NormalCount(), 4u);
-            SubmitStage(simCompleteStep_, PROTOCOL_PHASE_COMPLETE);
-            return ObserveStage(4u, PROTOCOL_PHASE_COMPLETE);
-        }
-
-        /** @brief Delivers COMPLETE reply for slot 0 only and confirms physical lease remains InFlight. */
-        SimGuard::RadioProtocolPartialMemberObservation DeliverPartialCompleteMemberReply() override
-        {
-            EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(4u), SimEffectKnowledge::ConfirmedApplied)));
-            const bool held = simFixture_.simSink_->NormalCount() == 4u &&
-                simFixture_.simBarrier_.ReadState(simDomain_) == SimResourceState::InFlight;
-            return {held, simFixture_.simPlatform_.SubmissionCount()};
-        }
-
-        /** @brief Delivers slot 1 COMPLETE reply, acknowledges receipt, and isolates a late duplicate. */
-        SimGuard::RadioProtocolMemberFreezeFinishObservation DeliverFinalCompleteAndLateDuplicate() override
-        {
-            EXPECT_TRUE(simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(5u), SimEffectKnowledge::ConfirmedApplied)));
-            const bool succeeded = simFixture_.simSink_->NormalCount() == 6u &&
-                simFixture_.simBarrier_.ReadState(simDomain_) == SimResourceState::Available &&
-                simFixture_.simRuntime_.HasCompletedProtocolReceipts();
-            simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(simCheckStep_, simSession_);
-            EXPECT_FALSE(simFixture_.simRuntime_.HasCompletedProtocolReceipts());
-
-            const size_t rejectsBefore = simFixture_.simRuntime_.RejectedStaleResults();
-            const bool duplicateAccepted = simFixture_.simRuntime_.AcceptDeviceResult(
-                MakeDeviceResult(simFixture_.simPlatform_.SubmissionAt(4u), SimEffectKnowledge::ConfirmedApplied));
-            EXPECT_FALSE(duplicateAccepted);
-            EXPECT_EQ(simFixture_.simRuntime_.RejectedStaleResults(), rejectsBefore + 1u);
-            const bool isolated = !duplicateAccepted && simFixture_.simSink_->NormalCount() == 6u &&
-                simFixture_.simSink_->LateCount() == 0u;
-            // The shared scenario also carries a modem map row. This fixture drives Device phases
-            // directly and has no independent modem map observation. Do not use this row as evidence
-            // of a modem swap. The Assignment payload is covered by its production entry tests.
-            return {succeeded, succeeded, isolated, simFixture_.simPlatform_.SubmissionCount()};
-        }
-
-    private:
-        void SubmitStage(const SimStepRef &step, uint32_t phase)
-        {
-            for (const auto &member : simMembers_) {
-                EXPECT_EQ(simFixture_.simRuntime_.SwitchPrimaryRadio(
-                    MakeThreePhaseRequest(step, simSession_, phase, member, simMembers_),
-                    ALLOW_RADIO_QUALIFICATION),
-                    SimRadioSubmitDisposition::HandoffAccepted);
-            }
-        }
-
-        SimGuard::RadioProtocolMemberPhaseObservation ObserveStage(size_t beginIndex, uint32_t expectedPhase) const
-        {
-            const size_t total = simFixture_.simPlatform_.SubmissionCount();
-            if (total < beginIndex + 2u) {
-                return {total, false, false};
-            }
-            const auto first = simFixture_.simPlatform_.SubmissionAt(beginIndex).simRequest_;
-            const auto second = simFixture_.simPlatform_.SubmissionAt(beginIndex + 1u).simRequest_;
-            const bool dualRoutes = first.simTarget_.simLegacySlotId_ == 0 &&
-                second.simTarget_.simLegacySlotId_ == 1 && first.simPhase_ == expectedPhase &&
-                second.simPhase_ == expectedPhase;
-            const bool sameSession = first.simProtocolSession_ == simSession_ &&
-                second.simProtocolSession_ == simSession_;
-            return {total, dualRoutes, sameSession};
-        }
-
-        MemberRouteFreezeTestFixture &simFixture_;
-        SimResourceKey simDomain_;
-        std::vector<SimRadioProtocolMember> simMembers_;
-        SimStepRef simCheckStep_ {MakeStep(1u, 1u)};
-        SimStepRef simUpdateStep_ {MakeStep(1u, 2u)};
-        SimStepRef simCompleteStep_ {MakeStep(1u, 3u)};
-        uint32_t simSession_ {1u};
-    };
-
-    DualSlotMemberRouteFreezeTestFixture driver(fixture, dualDomain, dualMembers);
+    FakeAssignmentParameterPort parameters;
+    SimAssignmentStoreAdapter store(parameters);
+    RecordingAssignmentOutputPort output;
+    RecordingLegacyIntCompletionPort completion;
+    const auto assignment = std::make_shared<SimAssignmentService>(catalog, store, fixture.simRuntime_, output,
+        topology, completion, DEFAULT_RUNTIME_EPOCH, SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
+    const auto radioResults = std::make_shared<RecordingAssignmentRadioResultSink>(*fixture.simSink_, *assignment);
+    fixture.simRuntime_.BindResultSink(radioResults);
+    DualSlotAssignmentTestFixture driver(fixture, *assignment, completion, *target, dualMembers);
     SimGuard::ExerciseRadioProtocolMemberRouteFreezeCompatibility(SimGuard::BehaviorSide::Target, driver);
     EXPECT_TRUE(fixture.simRuntime_.StopAcceptingAndObserveDrained());
+    ASSERT_NO_FATAL_FAILURE(ExpectChangedMembersRejected(dualDomain, dualMembers));
 }
 
 // SIM_TEST_FLOW_BEGIN

@@ -829,6 +829,11 @@ std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const Sim
 }
 
 namespace {
+constexpr int32_t LEGACY_LOOKUP_UNAVAILABLE = -1;
+constexpr int32_t LEGACY_UNBOUND_SLOT = -1;
+constexpr int32_t LEGACY_NO_DEFAULT_LABEL = -1;
+constexpr int32_t LEGACY_REMOVAL_WRITE_FAILED = -1;
+
 SimLegacyAccountInfo MakeLegacyAccountInfo(const SimAccountView &account, SimSlotId slot, bool denied)
 {
     SimLegacyAccountInfo info;
@@ -864,14 +869,14 @@ int32_t SimLegacyAccountQuery::GetSlotId(int32_t simId) const
             return descriptor.simSlot_.simLegacySlotId_;
         }
     }
-    return -1;
+    return LEGACY_LOOKUP_UNAVAILABLE;
 }
 
-int32_t SimLegacyAccountQuery::GetSimId(SimSlotId slot, bool denied) const
+int32_t SimLegacyAccountQuery::GetSimId(SimSlotId slot, SimLegacyAccountPrivacy privacy) const
 {
-    const auto result = GetSimAccountInfo(slot, denied);
+    const auto result = GetSimAccountInfo(slot, privacy == SimLegacyAccountPrivacy::HIDE_PRIVATE_FIELDS);
     if (result.simLookup_ != SimLegacyAccountLookup::SUCCESS || !result.simAccount_) {
-        return -1;
+        return LEGACY_LOOKUP_UNAVAILABLE;
     }
     return result.simAccount_->simSimId_;
 }
@@ -938,7 +943,7 @@ std::optional<SimLegacyAccountInfo> SimLegacyAccountQuery::ReadHistoricalAccount
     if (!account) {
         return std::nullopt;
     }
-    SimSlotId boundSlot {-1};
+    SimSlotId boundSlot {LEGACY_UNBOUND_SLOT};
     for (const auto &descriptor : simCatalog_.Slots()) {
         const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
         if (binding && binding->simSubscription_ == subscription) {
@@ -974,10 +979,11 @@ bool ForgetAllData(SimTopologyService &topology, SimAccountStore &store, SimSlot
         return true;
     }
     const SimAccountRemovalPatch patch {binding->simSubscription_,
-        options.simUpdateLabel_ ? std::optional<int32_t>(-1) : std::nullopt,
+        options.simUpdateLabel_ ? std::optional<int32_t>(LEGACY_NO_DEFAULT_LABEL) : std::nullopt,
         options.simUpdateActive_ ? std::optional<bool>(true) : std::nullopt};
     const auto written = store.WriteRemoval(patch);
-    if (!written.simCallFinished_ || !written.simWriteConfirmed_ || written.simLegacyResult_ == -1) {
+    if (!written.simCallFinished_ || !written.simWriteConfirmed_ ||
+        written.simLegacyResult_ == LEGACY_REMOVAL_WRITE_FAILED) {
         return false;
     }
     topology.AcceptCardRemoval(*binding);

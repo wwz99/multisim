@@ -88,6 +88,9 @@ struct SimLegacyAccountRemovalOptions {
     bool simUpdateActive_ {true};
 };
 
+/** @brief Selects whether the legacy lookup includes private fields while resolving an account. */
+enum class SimLegacyAccountPrivacy { INCLUDE_PRIVATE_FIELDS, HIDE_PRIVATE_FIELDS };
+
 /**
  * @brief Card-owned physical presence predicate for a legacy slot query.
  *
@@ -129,10 +132,10 @@ public:
     /**
      * @brief Resolves the bound subscription identity of @p slot via GetSimAccountInfo.
      * @param[in] slot Sparse logical slot identity to query.
-     * @param[in] denied Whether caller read permission is denied (defaults to legacy controller true).
+     * @param[in] privacy Legacy lookup projection, defaulting to the controller's restricted view.
      * @return Subscription identity for loaded active or inactive accounts; otherwise -1.
      */
-    int32_t GetSimId(SimSlotId slot, bool denied = true) const;
+    int32_t GetSimId(SimSlotId slot, SimLegacyAccountPrivacy privacy = SimLegacyAccountPrivacy::HIDE_PRIVATE_FIELDS) const;
 
     /**
      * @brief Resolves the internal target subscription identity for @p slot with pre-zeroed output.

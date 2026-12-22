@@ -521,6 +521,8 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     const auto invalidTarget = query.GetTargetSimId(SimSlotId {-1});
     EXPECT_FALSE(invalidTarget.simValid_);
     EXPECT_EQ(invalidTarget.simSimId_, 0);
+    const auto writesWithoutIdentity = driver.Table().WriteCount();
+    const auto loadsWithoutIdentity = driver.Table().LoadCount();
 
     // Physical card present without identity must return NOT_LOADED and zeroed GetTargetSimId.
     ASSERT_TRUE(driver.InsertCardWithoutIdentity(0));
@@ -530,6 +532,12 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     const auto unloadedTarget = query.GetTargetSimId(SimSlotId {0});
     EXPECT_FALSE(unloadedTarget.simValid_);
     EXPECT_EQ(unloadedTarget.simSimId_, 0);
+    ASSERT_TRUE(driver.RemoveCard(0));
+    EXPECT_EQ(driver.Table().WriteCount(), writesWithoutIdentity);
+    EXPECT_EQ(driver.Table().LoadCount(), loadsWithoutIdentity);
+    const auto *unboundSeven = driver.Table().Find(iccidSeven);
+    ASSERT_NE(unboundSeven, nullptr);
+    EXPECT_FALSE(unboundSeven->simLegacyPosition_);
 
     // Insert sparse accounts 7@0 and 101@1; verify default physical labels, active slot lookup, and privacy stripping.
     ASSERT_TRUE(driver.InsertCard(0, iccidSeven));
@@ -543,6 +551,7 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     EXPECT_EQ(query.GetSlotId(101), 1);
     EXPECT_EQ(query.GetSlotId(42), -1);
     EXPECT_EQ(query.GetSimId(SimSlotId {0}), 7);
+    EXPECT_EQ(query.GetSimId(SimSlotId {0}, SimLegacyAccountPrivacy::INCLUDE_PRIVATE_FIELDS), 7);
     EXPECT_EQ(query.GetSimId(SimSlotId {1}), 101);
     EXPECT_EQ(query.GetTargetSimId(SimSlotId {0}).simSimId_, 7);
     EXPECT_TRUE(query.GetTargetSimId(SimSlotId {0}).simValid_);
@@ -652,6 +661,35 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     EXPECT_FALSE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
     EXPECT_EQ(query.GetSimAccountInfo(SimSlotId {0}, false).simAccount_->simDisplayName_, u"ReloadedOneOhOne");
     EXPECT_EQ(query.ReadHistoricalAccount(SimSubscriptionId {101}, false)->simDisplayName_, u"ReloadedOneOhOne");
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots
+// business: 默认物理标签的本地顺序计算使用配置顺序，跳过非物理端点
+// preconditions: 乱序稀疏槽号之间混有物理、受限物理及 eUICC 端点
+// level: production_function_unit
+// entry_type: direct_function
+// production_entry: DefaultLegacyPhysicalSlotLabel
+// production_source: account/topology_service.cpp
+// call_chain: DefaultLegacyPhysicalSlotLabel → SimSlotCatalog::Slots
+// test_doubles: 无
+// assertions: 物理槽号 9 和 2 分别得到 1 和 2，eUICC 和未登记槽不生成标签
+// breakpoints: account/topology_service.cpp#DefaultLegacyPhysicalSlotLabel
+// coverage_boundary: 仅验证现有物理顺序辅助函数，设备配置和真实默认标签策略待生产接线
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots)
+{
+    const SimSlotCatalog catalog({
+        {{9}, SimEndpointKind::Physical, 0, SimRadioDomainId {"modem-0"}, SimVisibilityClass::Ordinary, false},
+        {{17}, SimEndpointKind::EuiccCapable, 2, SimRadioDomainId {"modem-2"}, SimVisibilityClass::Ordinary, false},
+        {{2}, SimEndpointKind::RestrictedPhysical, 1, SimRadioDomainId {"modem-1"},
+            SimVisibilityClass::Ordinary, false}},
+        {3, 3, 3, 3, 3});
+    EXPECT_EQ(DefaultLegacyPhysicalSlotLabel(catalog, {9}), 1);
+    EXPECT_EQ(DefaultLegacyPhysicalSlotLabel(catalog, {2}), 2);
+    EXPECT_FALSE(DefaultLegacyPhysicalSlotLabel(catalog, {17}));
+    EXPECT_FALSE(DefaultLegacyPhysicalSlotLabel(catalog, {4}));
 }
 
 // SIM_TEST_FLOW_BEGIN

@@ -3785,10 +3785,33 @@
       "binary_target": "sim_test_replacement_target_host"
     },
     {
+      "test_id": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 681,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DefaultLegacyPhysicalSlotLabel"
+        }
+      ],
+      "business": "默认物理标签的本地顺序计算使用配置顺序，跳过非物理端点",
+      "preconditions": "乱序稀疏槽号之间混有物理、受限物理及 eUICC 端点",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DefaultLegacyPhysicalSlotLabel",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "DefaultLegacyPhysicalSlotLabel → SimSlotCatalog::Slots",
+      "test_doubles": "无",
+      "assertions": "物理槽号 9 和 2 分别得到 1 和 2，eUICC 和未登记槽不生成标签",
+      "coverage_boundary": "仅验证现有物理顺序辅助函数，设备配置和真实默认标签策略待生产接线",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.PresenceFollowsThePhysicalCard",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 736,
+      "test_line": 774,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3846,7 +3869,7 @@
       "test_id": "MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 672,
+      "test_line": 710,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3873,7 +3896,7 @@
       "test_id": "MigrationP11T01.RemovalReplacementAndReload",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 715,
+      "test_line": 753,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4154,7 +4177,7 @@
       "test_id": "MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 1045,
+      "test_line": 1046,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4216,7 +4239,7 @@
       "test_id": "MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 1196,
+      "test_line": 1197,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4247,7 +4270,7 @@
       "test_id": "MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 704,
+      "test_line": 705,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4274,7 +4297,7 @@
       "test_id": "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 872,
+      "test_line": 873,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",
@@ -4432,7 +4455,7 @@
       "test_id": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 651,
+      "test_line": 726,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4459,7 +4482,7 @@
       "test_id": "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 929,
+      "test_line": 1004,
       "breakpoints": [
         {
           "source": "device/resource/activation_capacity_admission.cpp",
@@ -4490,7 +4513,7 @@
       "test_id": "MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 822,
+      "test_line": 897,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4517,38 +4540,38 @@
       "test_id": "MigrationP34T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 373,
+      "test_line": 586,
       "breakpoints": [
         {
-          "source": "device/resource/resource_radio_runtime.cpp",
-          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio"
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch"
+        },
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::BuildProtocolRequests"
         },
         {
           "source": "device/resource/resource_radio_runtime.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
-        },
-        {
-          "source": "device/resource/resource_radio_runtime.cpp",
-          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::ReadPrimaryRadioObservation"
         }
       ],
-      "business": "P3.4-T01 逐成员记录请求/路由/协议会话、协议成员数匹配及三阶段成员路由冻结（与 Legacy 共享 BehaviorTrace）",
-      "preconditions": "双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控",
-      "level": "component_integration",
-      "entry_type": "direct_component",
-      "production_entry": "SimResourceRadioRuntime::SwitchPrimaryRadio",
-      "production_source": "device/resource/resource_radio_runtime.cpp",
-      "call_chain": "SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound",
-      "test_doubles": "FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
-      "assertions": "与 Legacy 共享 13 行 BehaviorTrace（CHECK/UPDATE/COMPLETE 逐成员记录路由与同一 session、半数成员回包不推进阶段、完整回包收口并隔离迟到重复回包），同时核验冻结成员集篡改拒收与最终 Drain",
-      "coverage_boundary": "仅覆盖受控双槽物理域的 Host 组件原生成员/路由冻结与计数匹配；真实 RIL/HDI 路由及厂商私有端口归 P7.3",
+      "business": "P3.4-T01 通过 Assignment 和 Device 运行双槽三阶段协议，与 Legacy 对照成员、会话及映射交换",
+      "preconditions": "两个已绑定账户，所有协议成员共享同一物理域，平台与设备回执受控",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimAssignmentService::StartPrimarySwitch",
+      "production_source": "role_assignment/assignment_service.cpp",
+      "call_chain": "SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep",
+      "test_doubles": "StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort",
+      "assertions": "各阶段由收到全员回执的生产链路推进，成功 COMPLETE 命令的两个载荷交换原生 Modem 能力，迟到重复回执不触发新命令或完成",
+      "coverage_boundary": "Target Host 从生产 COMPLETE 载荷可观察到交换意图；Legacy 从控制器读映射，真实硬件映射回读仍需产品联验",
       "binary_target": "sim_test_target_host"
     },
     {
       "test_id": "MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 568,
+      "test_line": 643,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",

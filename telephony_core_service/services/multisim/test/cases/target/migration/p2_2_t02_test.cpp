@@ -660,12 +660,13 @@ TEST(MigrationP22T02, PreservesCharacterizedBehavior)
             const bool okComplete = CompleteSubmissions(
                 simFixture_.simRuntime_, simFixture_.simPlatform_, completeStart, 2u);
 
-            if (simFixture_.simRuntime_.HasCompletedProtocolReceipts()) {
-                simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(MakeStep(3, 1), simSecondSession_);
-            }
+            const bool completedReceipt = simFixture_.simRuntime_.HasCompletedProtocolReceipts();
+            EXPECT_TRUE(completedReceipt);
+            simFixture_.simRuntime_.AcknowledgeCompletedProtocolRound(MakeStep(3, 1), simSecondSession_);
+            EXPECT_FALSE(simFixture_.simRuntime_.HasCompletedProtocolReceipts());
             const bool drained = simFixture_.simRuntime_.DeviceResourcesDrained();
             EXPECT_TRUE(drained);
-            return {recovered && okCheck && okUpdate && okComplete && drained,
+            return {recovered && okCheck && okUpdate && okComplete && completedReceipt && drained,
                 simSecondSession_ > simFirstSession_, simFixture_.simPlatform_.SubmissionCount()};
         }
 

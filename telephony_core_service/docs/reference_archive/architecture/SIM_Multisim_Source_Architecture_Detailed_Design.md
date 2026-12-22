@@ -87,6 +87,8 @@
 
 WP-05 集成候选核对当前 `services/multisim` 工作树（test/tools除外）为共111文件，其中109个 C++ 单元；扣除 M9.3 已授权的 5 个实现增量后为106个模块文件、104个 C++ 单元。2026-12-14 多卡演进架构契约在 `device/resource` 新增 `activation_capacity_admission.h/.cpp` 后，扣除同一组已授权增量为108个模块文件、106个 C++ 单元。该统计随实际生产源演进刷新，不作为新增生产接入或产品验收声明。
 
+按当前源码复核，排除 test 和 tools 后共126文件，其中122个 C++ 单元。新增的 8 个 Card Records 编解码文件位于 `card/records/codec/`，包括 CPHS、GSM/UCS 名称、号码 BCD 和 PLMN/TLV 各一组头文件和实现。这些文件登记在现有 `runtime_core` 源表。上面的数字保留为各历史提交的快照。
+
 ```text
 services/multisim/
 ├── BUILD.gn
