@@ -4123,7 +4123,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+          "evidence_commit": "6b32a7191712240a5253a16e5042e9782f4e4caf",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4155,7 +4155,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+          "evidence_commit": "6b32a7191712240a5253a16e5042e9782f4e4caf",
           "mutations": [
             "BV-PRESENCE-FROM-ASSEMBLY",
             "BV-TARGET-PRESENCE-FROM-CATALOG"

@@ -3,7 +3,7 @@
   "command": "behavior_evidence.py record",
   "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
   "commits": {
-    "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b": {
+    "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.NumberDecode",
@@ -48,9 +48,7 @@
           "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
         },
         "verdict": "BOTH_PASS"
-      }
-    },
-    "a09b4ceb72166302f018bc4393b26da3b56c9a48": {
+      },
       "SIM-CODEC-PLMN-TLV-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.PlmnTlvDecode",
@@ -192,64 +190,34 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd": {
-      "SIM-CODEC-CPHS-NAME-DECODE": {
+    "6b32a7191712240a5253a16e5042e9782f4e4caf": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.CphsNameDecode",
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
           "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
         },
         "target": {
-          "case": "TargetCodecCompatibility.CphsNameDecode",
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
           "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
         },
         "verdict": "BOTH_PASS"
       },
-      "SIM-CODEC-NAME-DECODE": {
+      "SIM-ACCOUNT-CARD-PRESENCE": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.NameDecode",
+          "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
           "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+          "rows": 15,
+          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
         },
         "target": {
-          "case": "TargetCodecCompatibility.NameDecode",
+          "case": "MigrationP11T01.PresenceFollowsThePhysicalCard",
           "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-NUMBER-BCD-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.NumberDecode",
-          "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.NumberDecode",
-          "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-PLMN-TLV-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
-          "status": "PASS",
-          "rows": 626,
-          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.PlmnTlvDecode",
-          "status": "PASS",
-          "rows": 626,
-          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
+          "rows": 15,
+          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
         },
         "verdict": "BOTH_PASS"
       }
