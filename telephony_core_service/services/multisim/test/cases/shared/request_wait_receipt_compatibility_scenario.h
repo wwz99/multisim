@@ -17,11 +17,10 @@
  * Shared step order and Legacy-recorded observations for synchronous/early wait
  * delivery, stale-epoch reply rejection, seconds-budget wait timeout, duplicate
  * and late reply isolation, and post-Stop admission sealing (SIM-058 / P6.5-T01).
- * Each backend supplies a driver around its real production entry (Legacy
- * SimManager / SimStateManager / SimStateHandle / RadioProtocolController or
- * Target SimRuntimeOperationStore / SimCompletionCell / SimLegacyCompletion /
- * SimResourceRadioRuntime). This header owns only the step sequence, row names,
- * reviewed corpus digest, and Legacy-observed expectations.
+ * Each backend supplies a driver for its wait, reply and radio flow. This
+ * header owns the step order, row names, reviewed corpus digest and recorded
+ * Legacy expectations. PIN parity requires a comparison of the same operation
+ * through both backend entry points.
  */
 #ifndef SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H
 #define SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H
