@@ -63,7 +63,9 @@
           "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
         },
         "verdict": "BOTH_PASS"
-      },
+      }
+    },
+    "e6bd36ca596b7a5f3e8f861e817a9e2855c9c650": {
       "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
           "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",

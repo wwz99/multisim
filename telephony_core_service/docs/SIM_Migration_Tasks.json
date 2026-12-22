@@ -4123,7 +4123,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
+          "evidence_commit": "e6bd36ca596b7a5f3e8f861e817a9e2855c9c650",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4155,7 +4155,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
+          "evidence_commit": "e6bd36ca596b7a5f3e8f861e817a9e2855c9c650",
           "mutations": [
             "BV-PRESENCE-FROM-ASSEMBLY",
             "BV-TARGET-PRESENCE-FROM-CATALOG"
@@ -10391,7 +10391,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与身份加载顺序判定，活动列表读取 Account 当前激活投影。无标签观察省略持久化标签列并保留账户的已知标签。生产发现场景尚需接入设备参数、卡类型与厂商标签结果。装配了宿主账户库时，Store 适配器透传解绑。生产继续采用 Legacy 按槽清理和标签、激活列规则，实际 Provider 接线待实现与联验。LD-33 已登记当前 Host 验证。",
+      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。未指定标签时写计划省略标签列，已有标签保留。重插时历史标签未知的 Current 视图使用已匹配的存储行标签。Host 按四种解绑列组合验证标签、激活和邻槽。旧端三条账户刻画已复跑。真实 Provider 按槽写入待接线和联验，生产默认标签仍需接入设备参数、卡类型和厂商标签结果。LD-33 已登记当前 Host 验证。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"

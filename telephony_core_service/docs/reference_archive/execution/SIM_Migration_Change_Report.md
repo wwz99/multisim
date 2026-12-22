@@ -48,6 +48,15 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - 三阶段改主卡的 UPDATE 向 RIL 下发各槽拟采用的 Modem 编号和制式能力。Legacy 在每个成功通知到达时更新对应槽的缓存，再在全部成员回齐后发 COMPLETE。当前产品按每张活动卡对应独立 Modem 理解。一次切换仍同时涉及两台 Modem，按整轮互斥处理。实际硬件何时应用和如何确认恢复由设备联验证实。
 - 干净提交 `0af7224f21` 的 Target Host 全量 392 项通过。四个编解码和两个账户场景双端零差异，Oracle 通过。更新双端证据并保留真实 Provider、设备和独立评审边界。
 
+## 2026-12-22 无需人工裁决的补充整改
+
+- 修复账户重插时历史缓存的未知标签覆盖 Provider 已有标签的问题。失败用例中 Current 读到空值，修复后读到 `5`，持久化计划继续省略标签列。Target 同时覆盖拔卡标签列及激活列的四种组合，并核对邻槽。
+- 复跑三条 Legacy 账户刻画，覆盖历史稀疏身份、查询失败、查询成功但返回空结果和列表隐私裁剪。Target 回归另外验证有足够覆盖证据的空账户快照可清除对应视图，过期快照应保留缓存。公开 IPC 与真实 Provider 仍待产品验收。
+- Legacy `SimAdvancedTest.PIN_001` 与 Target `AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract` 通过同一业务断言，分别使用各自的真实业务入口。Target 的旧卡错误回执和同卡重复回执专项也通过。完整等待语义的双端登记仍沿用原范围限制。
+- 在独立 ASan/UBSan 构建中，单字符国际号码、截断 UCS 头和 TLV 结束标记的原实现通过，三项行为负对照均命中预期失败。受保护的变体配置留待维护人复核。
+- 隔离缺陷注入检出了稀疏槽按槽号生成标签、拔卡漏重置激活、活动列表重新过滤有卡、Radio 恢复重复交付、跨阶段忽略能力变化五个反例。对照源码基于 `302f45402`，报告标识 `sim-gvfffaqb`。正式变体登记待维护人复核。
+- 被测提交 `e6bd36ca59` 的全量 Target Host 394 项通过，报告标识 `sim-vvg00rj3`。账户有卡查询和拔卡换卡两项双端场景零差异，Oracle 通过。
+
 ## 开发分支的历史执行记录
 
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。
