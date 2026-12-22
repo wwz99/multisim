@@ -1388,11 +1388,17 @@ TEST_F(RealSimPrimary, MigrationP11T01IdentitySlotQueries)
         rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
         ASSERT_TRUE(rig.StartLockedCard());
 
-        unsigned readWindowQueries = 0;
-        unsigned readWindowUpdates = 0;
         unsigned readWindowNotifications = 0;
         EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).Times(0);
         EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+        /** @brief Clears the calling thread's observer before the borrowed notification counter goes out of scope. */
+        struct CallingThreadDiagnosticsReset final {
+            /** @brief Unregisters the observer on normal exit and fatal assertions. */
+            ~CallingThreadDiagnosticsReset()
+            {
+                Sim028Host::ObserveCallingThreadDiagnostics({});
+            }
+        } diagnosticsReset;
         Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
             if (name == "ACCOUNT_NOTIFY") {
                 ++readWindowNotifications;
@@ -1428,9 +1434,6 @@ TEST_F(RealSimPrimary, MigrationP11T01IdentitySlotQueries)
         EXPECT_TRUE(denied.showNumber.empty());
         EXPECT_TRUE(denied.iccId.empty());
 
-        Sim028Host::ObserveCallingThreadDiagnostics({});
-        EXPECT_EQ(readWindowQueries, 0u);
-        EXPECT_EQ(readWindowUpdates, 0u);
         EXPECT_EQ(readWindowNotifications, 0u);
         EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
     }
