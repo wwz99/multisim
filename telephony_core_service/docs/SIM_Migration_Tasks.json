@@ -9476,9 +9476,8 @@
             "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "覆盖 Host 受控 RIL/WaitPort 边界下的早回/同步交付、cardEpoch/RuntimeEpoch 跨代次隔离、WAIT_TIME_SECOND 秒级超时与等待/终态分离、重复/错步/跨 Owner/晚回隔离及 Stop 封口；LD-20 Legacy 共享 responseReady_/cv_ 晚回与重复应答唤醒后一命令由独立刻画用例覆盖，Target 专项边界与并发安全由 p6_5_t01_test.cpp 及 TSan 验证；真实 FFRT、Binder 与硬件设备结束先后保持 PRODUCT_BLOCKED 归 P7.3。",
-          "human_review": "确认 Target 在无需改动 infrastructure/request/ 生产代码的前提下满足 SIM-058 与 LD-20（晚回仅结清原票、不唤醒后一命令），且真实 FFRT/Binder/硬件回调保持 PRODUCT_BLOCKED 交 P7.3 验收。",
-          "oracle": "NOT_RUN"
+          "coverage_boundary": "Legacy PIN 等待与 Target 请求存储各有 Host 专项证据。两侧当前场景各自驱动不同入口，同一业务的双端结果待验证。真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
+          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
         }
       ]
     },
