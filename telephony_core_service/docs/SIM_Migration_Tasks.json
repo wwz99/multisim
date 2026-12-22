@@ -5733,7 +5733,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "e81318269dbd69cb8d76965d0ac8fd4ec059c772",
+          "evidence_commit": "527ae19072efa61239dc061a6b1b51f2f2282c9b",
           "mutations": [
             "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
             "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET"
@@ -16550,7 +16550,7 @@
         "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
         "T4": "DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN"
       },
-      "claim_notes": "已完成 T1 源码审计、T2 D2D-07/超时隔离/重复回包/Stop-Drain 专项与双端 BehaviorTrace 场景及变异验证，并定点修复 AcceptRecoveredResult 多成员 CHECK 自动恢复重复交付缺陷（提交 e81318269dbd）。已通过独立 T4 审查签收（无阻塞项），stage_status.T4 推进为 DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN，status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN；合入 main_261218 前按 shared_file_ownership 由 Device 资源维护人 / 测试工程维护人 / 架构负责人确认共享文件；真实 RIL/HDI 硬件结束凭据及 FFRT/Binder 关闭先后继续保持 PRODUCT_BLOCKED，归 RIL/HDI 提供方与 P7.3。",
+      "claim_notes": "保留 D2D-07、超时隔离、重复回包和 Stop/Drain 的 Host 证据。本轮超时对照已重跑。Target 隔离前后的槽路由与 Modem 能力均从原会话 Device 收据取得。实际 Modem 映射回读、RIL/HDI 硬件结束和 FFRT/Binder 关闭顺序仍待产品联验，共享资源代码与测试配置仍需登记的维护人复核。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.RADIO-PROTOCOL-TIMEOUT-ISOLATION"

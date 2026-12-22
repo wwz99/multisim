@@ -65,7 +65,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "42126cf35b5ac9600059bfc4fa4f76c7c125e41e": {
+    "6b32a7191712240a5253a16e5042e9782f4e4caf": {
       "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
           "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
@@ -173,51 +173,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "9a22f097484dc894b7b3ef15709de00d3d733fa4": {
-      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+    "527ae19072efa61239dc061a6b1b51f2f2282c9b": {
+      "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION": {
         "legacy": {
-          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
           "status": "PASS",
           "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
         },
         "target": {
-          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP22T02.PreservesCharacterizedBehavior",
           "status": "PASS",
           "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "6b32a7191712240a5253a16e5042e9782f4e4caf": {
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-CARD-PRESENCE": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
-          "status": "PASS",
-          "rows": 15,
-          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
-        },
-        "target": {
-          "case": "MigrationP11T01.PresenceFollowsThePhysicalCard",
-          "status": "PASS",
-          "rows": 15,
-          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
+          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
         },
         "verdict": "BOTH_PASS"
       }
