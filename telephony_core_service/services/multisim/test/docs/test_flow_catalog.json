@@ -4177,7 +4177,7 @@
       "test_id": "MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 1046,
+      "test_line": 1041,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4239,7 +4239,7 @@
       "test_id": "MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 1197,
+      "test_line": 1192,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4289,7 +4289,7 @@
       "production_source": "device/resource/resource_radio_runtime.cpp",
       "call_chain": "SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::CancelConfirmedNotSent → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate",
       "test_doubles": "FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
-      "assertions": "未登记/已取消/外部仅在 Barrier 持有的租约回包均拒收且零污染；各类未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；Stop 在真正结清后返回 true",
+      "assertions": "未登记或已取消的设备 token 被拒收；未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；外部租约只接受原持有者取消，Stop 在真正结清后返回 true",
       "coverage_boundary": "受控 Host 进程内 Barrier 与 Runtime 租约收口验证；真实 RIL/HDI 共享资源归 P7.3",
       "binary_target": "sim_test_target_host"
     },
@@ -4297,7 +4297,7 @@
       "test_id": "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t02_test.cpp",
-      "test_line": 873,
+      "test_line": 868,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",

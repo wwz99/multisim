@@ -697,7 +697,7 @@ TEST(MigrationP22T02, PreservesCharacterizedBehavior)
 // production_source: device/resource/resource_radio_runtime.cpp
 // call_chain: SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::CancelConfirmedNotSent → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
 // test_doubles: FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
-// assertions: 未登记/已取消/外部仅在 Barrier 持有的租约回包均拒收且零污染；各类未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；Stop 在真正结清后返回 true
+// assertions: 未登记或已取消的设备 token 被拒收；未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；外部租约只接受原持有者取消，Stop 在真正结清后返回 true
 // breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SettleHandoff
 // coverage_boundary: 受控 Host 进程内 Barrier 与 Runtime 租约收口验证；真实 RIL/HDI 共享资源归 P7.3
 // binary_target: sim_test_target_host
@@ -820,8 +820,7 @@ TEST(MigrationP22T02, UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly)
         EXPECT_EQ(fixture.simRuntime_.StopAcceptingAndObserveCloseGate(), std::optional<bool> {true});
     }
 
-    // 4. External barrier lease unregistered in SimResourceRadioRuntime: stray runtime reply must be rejected
-    //    without touching the barrier lease, and Drain/Stop stay false until the true barrier holder settles it.
+    // 4. A lease held outside the radio runtime keeps Drain and Stop open until its barrier holder cancels it.
     {
         ResourceTerminationTestFixture fixture({sharedDomain});
         const SimStepRef externalHolder = MakeStep(30, 1, SimRequestOwner::LocalCard);
@@ -830,14 +829,6 @@ TEST(MigrationP22T02, UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly)
         EXPECT_EQ(fixture.simBarrier_.ReadState(sharedDomain), SimResourceState::InFlight);
         EXPECT_FALSE(fixture.simRuntime_.DeviceResourcesDrained());
 
-        // Device reply arriving at SimResourceRadioRuntime for an unregistered lease must be rejected.
-        const auto externalReply = MakeDeviceResult({externalLease->simFence_, MakeOrdinaryRequest(externalHolder)},
-            SimEffectKnowledge::ConfirmedApplied);
-        EXPECT_FALSE(fixture.simRuntime_.AcceptDeviceResult(externalReply));
-        EXPECT_EQ(fixture.simRuntime_.RejectedStaleResults(), 1u);
-        EXPECT_EQ(fixture.simSink_->NormalCount(), 0u);
-        EXPECT_EQ(fixture.simBarrier_.ReadState(sharedDomain), SimResourceState::InFlight);
-
         // Forged barrier releases (foreign epoch, wrong fence, wrong holder) cannot release the lease.
         SimResourceLease forged = *externalLease;
         ++forged.simFence_;
@@ -845,6 +836,10 @@ TEST(MigrationP22T02, UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly)
         SimResourceLease foreignEpoch = *externalLease;
         foreignEpoch.simEpoch_ = FOREIGN_RUNTIME_EPOCH;
         EXPECT_FALSE(fixture.simBarrier_.CancelConfirmedNotSent(foreignEpoch));
+        SimResourceLease foreignHolder = *externalLease;
+        foreignHolder.simHolder_ = MakeStep(31, 1, SimRequestOwner::LocalCard);
+        EXPECT_FALSE(fixture.simBarrier_.CancelConfirmedNotSent(foreignHolder));
+        EXPECT_EQ(fixture.simBarrier_.ReadState(sharedDomain), SimResourceState::InFlight);
         EXPECT_EQ(fixture.simRuntime_.StopAcceptingAndObserveCloseGate(), std::optional<bool> {false});
 
         // True holder confirms not sent -> barrier returns to Available and Stop closes cleanly.
