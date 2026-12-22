@@ -3788,7 +3788,7 @@
       "test_id": "MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 715,
+      "test_line": 720,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3812,10 +3812,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T01.DiscoveryReadsStoredLabelWhenHistoryHasNoLabel",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 759,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::PublishDiscoveredAccount"
+        }
+      ],
+      "business": "重插已有账户时，历史缓存未知的标签可从本次 Provider 匹配结果读取",
+      "preconditions": "历史先载入无标签行，随后存储端有明确标签，观察仍不要求写标签",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → SimTopologyService::PublishDiscoveredAccount ⇢ 后续输入/回执：SimTopologyService::ReloadAccounts",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort",
+      "assertions": "Target 发现写入不带标签列，重新生成的 Current 采用已匹配的存量标签，Historical 独立重载后取得同一标签",
+      "coverage_boundary": "Host 账户发现与重载，设备标签事实和真实 Provider 由产品联验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 686,
+      "test_line": 691,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3838,7 +3865,7 @@
       "test_id": "MigrationP11T01.PresenceFollowsThePhysicalCard",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 818,
+      "test_line": 923,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3865,7 +3892,7 @@
       "test_id": "MigrationP11T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 494,
+      "test_line": 499,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3896,7 +3923,7 @@
       "test_id": "MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 754,
+      "test_line": 859,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3920,10 +3947,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T01.RemovalHonorsIndependentLabelAndActiveOptions",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 803,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::ForgetAllData"
+        },
+        {
+          "source": "account/account_store_adapter.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountStoreAdapter::WriteRemoval"
+        }
+      ],
+      "business": "拔卡写计划独立控制标签列和激活列，同时释放原绑定",
+      "preconditions": "双槽各有一个账户，被拔卡的账户行已设为 inactive 且标签为 5",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "ForgetAllData",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort",
+      "assertions": "四种列组合分别保留或重置原值，均只清除原槽绑定并保留历史行，邻槽保持稳定",
+      "coverage_boundary": "Host 验证给定开关的列处理，产品开关计算和按槽谓词由实际 Provider 联验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.RemovalReplacementAndReload",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 797,
+      "test_line": 902,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",

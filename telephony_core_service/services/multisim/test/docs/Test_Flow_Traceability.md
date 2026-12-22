@@ -7,7 +7,7 @@
 | `component_integration` | 66 |
 | `object_graph_integration` | 149 |
 | `production_function_unit` | 11 |
-| `service_integration` | 153 |
+| `service_integration` | 155 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1740,7 +1740,7 @@
 
 ### `MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L715) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L720) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　账户重插未提供标签时保留已有标签并省略持久化标签列。账户库含当前 ICCID 的历史行和标签，观察不提供标签
 - 生产路径　SimTopologyService::DiscoverAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::PublishDiscoveredAccount
@@ -1749,9 +1749,20 @@
 - 边界　覆盖 Host 写计划和读视图，产品参数来源与实际 Provider 留待联验
 - 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::PublishDiscoveredAccount`](../../account/topology_service.cpp)
 
+### `MigrationP11T01.DiscoveryReadsStoredLabelWhenHistoryHasNoLabel`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L759) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　重插已有账户时，历史缓存未知的标签可从本次 Provider 匹配结果读取。历史先载入无标签行，随后存储端有明确标签，观察仍不要求写标签
+- 生产路径　SimTopologyService::DiscoverAccount → SimTopologyService::PublishDiscoveredAccount ⇢ 后续输入/回执：SimTopologyService::ReloadAccounts
+- 替身　FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+- 断言　Target 发现写入不带标签列，重新生成的 Current 采用已匹配的存量标签，Historical 独立重载后取得同一标签
+- 边界　Host 账户发现与重载，设备标签事实和真实 Provider 由产品联验
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::PublishDiscoveredAccount`](../../account/topology_service.cpp)
+
 ### `MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L686) · [`DefaultLegacyPhysicalSlotLabel`](../../account/topology_service.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L691) · [`DefaultLegacyPhysicalSlotLabel`](../../account/topology_service.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　默认物理标签的本地顺序计算使用配置顺序，跳过非物理端点。乱序稀疏槽号之间混有物理、受限物理及 eUICC 端点
 - 生产路径　DefaultLegacyPhysicalSlotLabel → SimSlotCatalog::Slots
@@ -1762,7 +1773,7 @@
 
 ### `MigrationP11T01.PresenceFollowsThePhysicalCard`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L818) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L923) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　物理卡在位与槽位装配分离的 Legacy/Target 行为等价验证（SIM-ACCOUNT-CARD-PRESENCE）。两物理槽已装配且邻槽已加载账户；观测槽在无卡、无身份有卡、拔出、有账户有卡、再拔出五态间切换
 - 生产路径　SimLegacyAccountQuery::IsValidData → SimCardObservationRuntime::ReadPhysicalState → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo
@@ -1773,7 +1784,7 @@
 
 ### `MigrationP11T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L494) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L499) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.1-T01 稀疏身份 7/101 的活动槽查询、首命中、历史无绑定保留（CD-04）、原槽被占与独立 Reload 视图。两物理槽装配完成，先验稀疏行 7 与 101 含名称/号码；Card 与 Account 实对象协同运行于受控内存表之上
 - 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData
@@ -1784,7 +1795,7 @@
 
 ### `MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L754) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L859) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Provider 拒绝解绑写入后继续保留原绑定，重试成功后才刷新账户。已发现当前物理卡，底层账户库首次拒绝写入，随后恢复写入
 - 生产路径　ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
@@ -1793,9 +1804,20 @@
 - 边界　覆盖注入账户库的装配路径；真实 Provider 按槽谓词及产品接入需单独验证
 - 断点　[`ForgetAllData`](../../account/topology_service.cpp) → [`SimAccountStoreAdapter::WriteRemoval`](../../account/account_store_adapter.cpp)
 
+### `MigrationP11T01.RemovalHonorsIndependentLabelAndActiveOptions`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L803) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　拔卡写计划独立控制标签列和激活列，同时释放原绑定。双槽各有一个账户，被拔卡的账户行已设为 inactive 且标签为 5
+- 生产路径　ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
+- 替身　FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+- 断言　四种列组合分别保留或重置原值，均只清除原槽绑定并保留历史行，邻槽保持稳定
+- 边界　Host 验证给定开关的列处理，产品开关计算和按槽谓词由实际 Provider 联验
+- 断点　[`ForgetAllData`](../../account/topology_service.cpp) → [`SimAccountStoreAdapter::WriteRemoval`](../../account/account_store_adapter.cpp)
+
 ### `MigrationP11T01.RemovalReplacementAndReload`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L797) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L902) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　拔卡解绑、同槽换卡、旧卡回归与视图重载的 Legacy/Target 行为等价验证（SIM-ACCOUNT-REMOVAL-REPLACEMENT）。两物理槽装配完成且表为空；依次通过 Card 观察、Account 发现与 ForgetAllData 执行共享生命周期脚本
 - 生产路径　ForgetAllData → SimAccountStore::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts → SimLegacyAccountQuery::GetSlotId → SimLegacyAccountQuery::GetSimAccountInfo

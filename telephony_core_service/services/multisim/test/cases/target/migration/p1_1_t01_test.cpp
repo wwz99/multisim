@@ -333,10 +333,15 @@ public:
         return true;
     }
 
-    /** @brief Removes any card at @p slot via ForgetAllData and Card physical Absent observation. */
-    bool RemoveCard(int slot)
+    /**
+     * @brief Removes the account binding before publishing physical absence.
+     * @param[in] slot Physical slot being removed.
+     * @param[in] options Account columns selected for the removal write.
+     * @return True when removal and the subsequent Card observation both succeed.
+     */
+    bool RemoveCard(int slot, const SimLegacyAccountRemovalOptions &options = {})
     {
-        if (!ForgetAllData(simTopology_, simStore_, SimSlotId {slot})) {
+        if (!ForgetAllData(simTopology_, simStore_, SimSlotId {slot}, options)) {
             return false;
         }
         const auto statusDelivery = simCardRuntime_.PrepareStatusRead(SimSlotId {slot});
@@ -733,6 +738,106 @@ TEST(MigrationP11T01, DiscoveryOmitsUnspecifiedLabelFromProviderWrite)
         const auto account = driver.Topology().ReadAccount(subscription, view);
         ASSERT_TRUE(account);
         EXPECT_EQ(account->simLegacyLabel_, 5);
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.DiscoveryReadsStoredLabelWhenHistoryHasNoLabel
+// business: 重插已有账户时，历史缓存未知的标签可从本次 Provider 匹配结果读取
+// preconditions: 历史先载入无标签行，随后存储端有明确标签，观察仍不要求写标签
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimTopologyService::DiscoverAccount
+// production_source: account/topology_service.cpp
+// call_chain: SimTopologyService::DiscoverAccount → SimTopologyService::PublishDiscoveredAccount ⇢ 后续输入/回执：SimTopologyService::ReloadAccounts
+// test_doubles: FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+// assertions: Target 发现写入不带标签列，重新生成的 Current 采用已匹配的存量标签，Historical 独立重载后取得同一标签
+// breakpoints: account/topology_service.cpp#SimTopologyService::DiscoverAccount | account/topology_service.cpp#SimTopologyService::PublishDiscoveredAccount
+// coverage_boundary: Host 账户发现与重载，设备标签事实和真实 Provider 由产品联验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, DiscoveryReadsStoredLabelWhenHistoryHasNoLabel)
+{
+    const SimSubscriptionId subscription {41};
+    const SimSlotId slot {1};
+    const std::string iccid = "89860000000000000041";
+    P11T01AccountTestDriver driver;
+    SimAccountStorageRow row {subscription, iccid, std::nullopt, u"Reinserted", u"", true,
+        std::nullopt, std::nullopt};
+    driver.Table().SeedRow(row);
+    ASSERT_TRUE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
+    const auto before = driver.Topology().ReadAccount(subscription, SimAccountReadView::Historical);
+    ASSERT_TRUE(before);
+    EXPECT_FALSE(before->simLegacyLabel_);
+
+    row.simLegacyLabel_ = 5;
+    driver.Table().SeedRow(row);
+    const SimSessionRef session {P11_T01_RUNTIME_EPOCH, {slot, PHYSICAL_APP_KEY}, 1};
+    ASSERT_TRUE(driver.Topology().DiscoverAccount({session, 1, iccid}).simBindingAccepted_);
+    EXPECT_EQ(driver.Table().LastDiscoveryColumns() & DiscoveryLabel, 0u);
+    const auto current = driver.Topology().ReadAccount(subscription, SimAccountReadView::Current);
+    ASSERT_TRUE(current);
+    EXPECT_EQ(current->simLegacyLabel_, 5);
+
+    ASSERT_TRUE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
+    const auto reloaded = driver.Topology().ReadAccount(subscription, SimAccountReadView::Historical);
+    ASSERT_TRUE(reloaded);
+    EXPECT_EQ(reloaded->simLegacyLabel_, 5);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.RemovalHonorsIndependentLabelAndActiveOptions
+// business: 拔卡写计划独立控制标签列和激活列，同时释放原绑定
+// preconditions: 双槽各有一个账户，被拔卡的账户行已设为 inactive 且标签为 5
+// level: service_integration
+// entry_type: direct_service
+// production_entry: ForgetAllData
+// production_source: account/topology_service.cpp
+// call_chain: ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
+// test_doubles: FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+// assertions: 四种列组合分别保留或重置原值，均只清除原槽绑定并保留历史行，邻槽保持稳定
+// breakpoints: account/topology_service.cpp#ForgetAllData | account/account_store_adapter.cpp#SimAccountStoreAdapter::WriteRemoval
+// coverage_boundary: Host 验证给定开关的列处理，产品开关计算和按槽谓词由实际 Provider 联验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, RemovalHonorsIndependentLabelAndActiveOptions)
+{
+    constexpr int32_t originalLabel = 5;
+    constexpr int32_t clearedLabel = -1;
+    const std::string removedIccid = "89860000000000000007";
+    const std::string neighborIccid = "89860000000000000008";
+    const SimLegacyAccountRemovalOptions combinations[] = {{false, false}, {true, false}, {false, true}, {true, true}};
+    for (const auto &options : combinations) {
+        SCOPED_TRACE(::testing::Message()
+            << "label=" << options.simUpdateLabel_ << " active=" << options.simUpdateActive_);
+        P11T01AccountTestDriver driver(7);
+        ASSERT_TRUE(driver.InsertCard(0, removedIccid));
+        ASSERT_TRUE(driver.InsertCard(1, neighborIccid));
+        const auto *original = driver.Table().Find(removedIccid);
+        const auto *neighbor = driver.Table().Find(neighborIccid);
+        ASSERT_NE(original, nullptr);
+        ASSERT_NE(neighbor, nullptr);
+        const auto neighborBefore = *neighbor;
+        auto inactive = *original;
+        inactive.simActive_ = false;
+        inactive.simLegacyLabel_ = originalLabel;
+        driver.Table().SeedRow(inactive);
+
+        ASSERT_TRUE(driver.RemoveCard(0, options));
+        const auto *stored = driver.Table().Find(removedIccid);
+        ASSERT_NE(stored, nullptr);
+        EXPECT_FALSE(stored->simLegacyPosition_);
+        EXPECT_EQ(stored->simLegacyLabel_, options.simUpdateLabel_ ? clearedLabel : originalLabel);
+        EXPECT_EQ(stored->simActive_, options.simUpdateActive_);
+        EXPECT_FALSE(driver.Topology().FindBinding({0}));
+        const auto history = driver.Query().ReadHistoricalAccount(inactive.simSubscription_, false);
+        ASSERT_TRUE(history);
+        EXPECT_EQ(history->simSlotIndex_, -1);
+        const auto *neighborAfter = driver.Table().Find(neighborIccid);
+        ASSERT_NE(neighborAfter, nullptr);
+        EXPECT_EQ(neighborAfter->simLegacyLabel_, neighborBefore.simLegacyLabel_);
+        EXPECT_EQ(neighborAfter->simActive_, neighborBefore.simActive_);
+        EXPECT_EQ(driver.Query().GetSimId({1}), neighborBefore.simSubscription_.simLegacySimId_);
     }
 }
 

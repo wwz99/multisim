@@ -413,9 +413,10 @@ bool SimTopologyService::PublishDiscoveredAccount(SimDiscoveryCallRef call, SimD
         projection.simDisplayNumber_ = pending.simMatched_->simNumber_;
         projection.simImsPreference_ = pending.simMatched_->simImsPreference_;
         if (!fields.simLegacyLabel_) {
-            // A recreated Current view can reuse a label already known by Account.
+            // A recreated Current view prefers a known cached label and can use the matched row when it is unknown.
             const auto cached = simAccounts_.ReadProjection(identity, SimAccountReadView::Historical);
-            projection.simLegacyLabel_ = cached ? cached->simLegacyLabel_ : pending.simMatched_->simLegacyLabel_;
+            projection.simLegacyLabel_ = cached && cached->simLegacyLabel_ ?
+                cached->simLegacyLabel_ : pending.simMatched_->simLegacyLabel_;
         }
     }
     const SimAccountRecord account {identity, fields.simIccid_, 1,
