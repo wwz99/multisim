@@ -4532,7 +4532,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
           "mutations": [
             "BV-NAME-STORED-ONLY-LEGACY",
             "BV-NAME-STORED-ONLY",
@@ -5719,7 +5719,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "e81318269dbd69cb8d76965d0ac8fd4ec059c772",
+          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
           "mutations": [
             "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
             "BV-RESOURCE-BARRIER-MUTEX-TARGET"
@@ -5758,23 +5758,23 @@
           "scenario_id": "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol",
-          "target_entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio",
+          "target_entry": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch",
           "observable_effects": [
             "CHECK、UPDATE、COMPLETE 三阶段逐成员记录槽路由与同一冻结协议会话（session）",
-            "任一阶段仅收到部分成员（1/2）回包时保持当前阶段且不提前下发下一阶段或结束轮次",
-            "全员回包匹配协议成员数后收口切换路由映射，并隔离迟到重复 COMPLETE 回包且不产生额外命令"
+            "任一阶段仅收到部分成员（1/2）回包时保持当前阶段，Device 暂不交付阶段结果",
+            "双方完成协议后核对交换的 Modem 能力；Target 从实际 COMPLETE 下发载荷取值，并核对重复回执未新增发令或完成"
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
           "mutations": [
             "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
             "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",
             "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "保留 Target 逐成员路由冻结、部分回包与重复回包隔离专项。历史双端驱动以资源释放推导 Target 的 Modem 映射，暂不作为映射互换的兼容证据。TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount 单独核对 Assignment 真正发出的 CHECK、UPDATE、COMPLETE 载荷。真实 RIL/HDI 回读和厂商私有端口仍待联验。",
+          "coverage_boundary": "双槽普通卡与 Host 回执。Legacy 从控制器读取映射，Target 在平台端口观察 Assignment 生产链路发出的成功 COMPLETE 请求中两个原生成员的能力交换。确认全员回执才推进和迟到重复回执隔离。真实硬件映射回读和厂商私有端口仍待产品联验。",
           "human_review": "确认沿用 P2.2-T01 模式只读复用 SimResourceRadioRuntime 完成原生成员/路由冻结与 LD-20 Host 证据闭环，不修改 check_structure.py 架构门禁；确认厂商私有端口保持 VENDOR_PORT_NOT_STARTED 待架构门禁放开及 P7.1/P7.3 承接。"
         }
       ]
@@ -20201,9 +20201,9 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP34T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "AWAIT_MODEM_MAP_COMPARISON; VENDOR_PORT_NOT_STARTED"
+        "T3": "AWAIT_VENDOR_PORT_AND_PRODUCT_READBACK; HOST_MEMBER_PAYLOAD_CAPTURED"
       },
-      "claim_notes": "保留三阶段成员路由冻结和能力变化的 Target 回归。共享场景尚未通过实际生产输出观测 Target 的映射交换。Assignment 的生产命令载荷由独立 Host 专项覆盖，厂商私有端口与实际映射回读仍待联验。",
+      "claim_notes": "双槽 Host 对照已观察 Assignment 生产请求的 COMPLETE 成员载荷与全员回执，三项登记变体均检出并复原。Target 保留路由、成员和能力冻结专项。厂商私有端口、真实映射回读和下游前置解除仍待联验与架构确认。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
