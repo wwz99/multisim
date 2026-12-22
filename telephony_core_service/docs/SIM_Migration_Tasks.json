@@ -4133,7 +4133,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "6b32a7191712240a5253a16e5042e9782f4e4caf",
+          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4165,7 +4165,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "6b32a7191712240a5253a16e5042e9782f4e4caf",
+          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
           "mutations": [
             "BV-PRESENCE-FROM-ASSEMBLY",
             "BV-TARGET-PRESENCE-FROM-CATALOG"
@@ -5743,7 +5743,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "527ae19072efa61239dc061a6b1b51f2f2282c9b",
+          "evidence_commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
           "mutations": [
             "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
             "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET"
@@ -34928,6 +34928,25 @@
       "rollback": "如果反例成立，追加 REOPENED 并撤回受影响声明，将纠正范围限定在 Card Records 或实际消费入口。纯解码无持久化副作用。",
       "evidence": "运行 MigrationP24T01.* 和四条解码 Both 场景。上层名称保留和同记录字段验证待消费链路接入。",
       "commit": null
+    },
+    {
+      "id": "AI-P11T01-LD33-HOST-20261222",
+      "previous": null,
+      "task": "P1.1-T01",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-22",
+      "context": "P1.1-T01 的 Host 单槽查询、私有目标 ID 输出和解绑处理；改名、改号、激活与产品 Provider 属于另外的验证范围。",
+      "choice": "有卡但身份未加载按缺账户处理，私有输出清零，使用已验证身份之前禁止写入占位账户。",
+      "alternative": "从槽位装配推断账户已加载，或使用占位 ID 写库。两个做法都可能让空槽及旧账户出现错误绑定。",
+      "basis": "可信规则版本 2026-12-20.1 的 LD-33，以及实际查询、拔卡、恢复、拒写重试的 Host 用例和两份双端报告。",
+      "risk": "有卡但身份未加载和无卡的返回值混淆；重载后错误地让旧行获得槽位；产品 Provider 仍需按槽联验。",
+      "counterexample": "无卡、在位未加载、稀疏实际身份恢复分别断言；拔出未识别的卡无写入或重载，已有账户未被改绑。",
+      "rollback": "出现反例时追加 REOPENED，撤回这条 Host 声明；核对受影响的查询、绑定和账户历史行。",
+      "evidence": "services/multisim/test/docs/evidence/p1_1_t01_ld33_review.md",
+      "commit": "46747fd49ee5a6b30fb51f934d38315aeaeb4857"
     }
   ],
   "legacy_test_claims": []
