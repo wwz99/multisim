@@ -56,6 +56,7 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - 在独立 ASan/UBSan 构建中，单字符国际号码、截断 UCS 头和 TLV 结束标记的原实现通过，三项行为负对照均命中预期失败。受保护的变体配置留待维护人复核。
 - 隔离缺陷注入检出了稀疏槽按槽号生成标签、拔卡漏重置激活、活动列表重新过滤有卡、Radio 恢复重复交付、跨阶段忽略能力变化五个反例。对照源码基于 `302f45402`，报告标识 `sim-gvfffaqb`。正式变体登记待维护人复核。
 - 被测提交 `e6bd36ca59` 的全量 Target Host 394 项通过，报告标识 `sim-vvg00rj3`。账户有卡查询和拔卡换卡两项双端场景零差异，Oracle 通过。
+- 复跑无历史条目写名称、Registry 更新失败重试和账户回调三条 Legacy 用例，报告标识 `sim-3cywharh`。SIM-023 保留待决状态，SIM-032 与 SIM-033 保留 Target 尚未实现状态。
 
 ## 开发分支的历史执行记录
 

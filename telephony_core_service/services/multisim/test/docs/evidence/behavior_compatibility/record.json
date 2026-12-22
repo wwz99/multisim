@@ -159,7 +159,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "3e2703c0097575dc7204c81508f56f60b10cb576": {
+    "9187686bf452bef573b14eff8c44970f6616b3f9": {
       "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING": {
         "legacy": {
           "case": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
