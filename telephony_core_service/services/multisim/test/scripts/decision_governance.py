@@ -1184,6 +1184,15 @@ def t2_delivery_problem(key, base, t2, t3, production):
     return None
 
 
+def scope_matches_commit(commit, paths):
+    """Includes new untracked sources when checking the revision named in a stage record."""
+    if not paths:
+        return True
+    diff = git('diff', '--quiet', commit, '--', *paths)
+    untracked = git('ls-files', '--others', '--exclude-standard', '--', *paths)
+    return diff.returncode == 0 and untracked.returncode == 0 and not untracked.stdout
+
+
 def stage_delivery_problems(base, trusted, candidate, files):
     """Checks new Host delivery claims without rewriting historical stage records."""
     found = []
@@ -1207,7 +1216,7 @@ def stage_delivery_problems(base, trusted, candidate, files):
         problem = t2_delivery_problem(key, base, t2, t3, production) if new_t3 else None
         if not problem and not recorded_stage_commit(t3):
             problem = '需登记可核对的 T3 被测提交'
-        if not problem and paths and git('diff', '--quiet', t3, '--', *paths).returncode:
+        if not problem and not scope_matches_commit(t3, paths):
             problem = 'T3 被测版本没有包含当前候选的全部任务源码和测试改动'
         if not problem and new_t4:
             history_start = t2 if new_t3 else base

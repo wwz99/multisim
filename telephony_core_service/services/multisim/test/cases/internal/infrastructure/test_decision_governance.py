@@ -710,6 +710,10 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
         report.write_text(report.read_text() + 'working-tree edit\n')
         self.assertIn('复审人提交并保留', self.stage_findings()[0]['message'])
         self.git('checkout', '--', 'telephony_core_service/' + path)
+        untracked = source.with_name('unreviewed.cpp')
+        untracked.write_text('int NotInReviewedTree() { return 4; }\n')
+        self.assertIn('没有包含当前候选', self.stage_findings()[0]['message'])
+        untracked.unlink()
         source.write_text('int ChangedAfterReview() { return 3; }\n')
         self.assertIn('没有包含当前候选', self.stage_findings()[0]['message'])
 
