@@ -3,7 +3,7 @@
   "command": "behavior_evidence.py record",
   "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
   "commits": {
-    "ea06062bea38186ab8f38f0690d14f4a55151b01": {
+    "0af7224f212132c20231947b71635ae4b99431de": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
           "case": "LegacyCodecCompatibility.NumberDecode",
@@ -93,7 +93,9 @@
           "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
         },
         "verdict": "BOTH_PASS"
-      },
+      }
+    },
+    "ea06062bea38186ab8f38f0690d14f4a55151b01": {
       "SIM-ACCOUNT-METADATA-EFFECTS": {
         "legacy": {
           "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",

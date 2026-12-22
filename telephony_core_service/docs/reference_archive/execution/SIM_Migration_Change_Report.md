@@ -46,6 +46,7 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - Account 发现未提供标签时保留已有标签，Provider 写掩码省略该列。设备参数、卡类型和厂商标签结果仍需接入 Target 产品装配。拔卡沿用按槽清理及原标签、激活列规则，实际 Provider 承接范围继续联验。
 - 两类压缩名称头在非零偏移处声明有负载而实际没有负载时，Target 恢复 Legacy 的 `U+FF00`。使用 Legacy 原解码及平台转码源码对照 108 组输入，目标输出逐字节一致，ASan 与 UBSan 通过。
 - 三阶段改主卡的 UPDATE 向 RIL 下发各槽拟采用的 Modem 编号和制式能力。Legacy 在每个成功通知到达时更新对应槽的缓存，再在全部成员回齐后发 COMPLETE。当前产品按每张活动卡对应独立 Modem 理解。一次切换仍同时涉及两台 Modem，按整轮互斥处理。实际硬件何时应用和如何确认恢复由设备联验证实。
+- 干净提交 `0af7224f21` 的 Target Host 全量 392 项通过。四个编解码和两个账户场景双端零差异，Oracle 通过。更新双端证据并保留真实 Provider、设备和独立评审边界。
 
 ## 开发分支的历史执行记录
 
