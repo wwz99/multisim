@@ -7,7 +7,7 @@
 | `component_integration` | 66 |
 | `object_graph_integration` | 149 |
 | `production_function_unit` | 11 |
-| `service_integration` | 152 |
+| `service_integration` | 153 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1738,9 +1738,20 @@
 - 边界　eSIM-off same-process one implementation rebuild for Legacy and Target
 - 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp)
 
+### `MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L715) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　账户重插未提供标签时保留已有标签并省略持久化标签列。账户库含当前 ICCID 的历史行和标签，观察不提供标签
+- 生产路径　SimTopologyService::DiscoverAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::PublishDiscoveredAccount
+- 替身　FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+- 断言　重插建立原订阅绑定，写入位置列并省略标签列，库和两个读视图保留已有标签
+- 边界　覆盖 Host 写计划和读视图，产品参数来源与实际 Provider 留待联验
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::PublishDiscoveredAccount`](../../account/topology_service.cpp)
+
 ### `MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L681) · [`DefaultLegacyPhysicalSlotLabel`](../../account/topology_service.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L686) · [`DefaultLegacyPhysicalSlotLabel`](../../account/topology_service.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　默认物理标签的本地顺序计算使用配置顺序，跳过非物理端点。乱序稀疏槽号之间混有物理、受限物理及 eUICC 端点
 - 生产路径　DefaultLegacyPhysicalSlotLabel → SimSlotCatalog::Slots
@@ -1751,7 +1762,7 @@
 
 ### `MigrationP11T01.PresenceFollowsThePhysicalCard`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L774) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L818) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　物理卡在位与槽位装配分离的 Legacy/Target 行为等价验证（SIM-ACCOUNT-CARD-PRESENCE）。两物理槽已装配且邻槽已加载账户；观测槽在无卡、无身份有卡、拔出、有账户有卡、再拔出五态间切换
 - 生产路径　SimLegacyAccountQuery::IsValidData → SimCardObservationRuntime::ReadPhysicalState → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo
@@ -1762,7 +1773,7 @@
 
 ### `MigrationP11T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L489) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L494) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.1-T01 稀疏身份 7/101 的活动槽查询、首命中、历史无绑定保留（CD-04）、原槽被占与独立 Reload 视图。两物理槽装配完成，先验稀疏行 7 与 101 含名称/号码；Card 与 Account 实对象协同运行于受控内存表之上
 - 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData
@@ -1773,7 +1784,7 @@
 
 ### `MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L710) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L754) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Provider 拒绝解绑写入后继续保留原绑定，重试成功后才刷新账户。已发现当前物理卡，底层账户库首次拒绝写入，随后恢复写入
 - 生产路径　ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
@@ -1784,7 +1795,7 @@
 
 ### `MigrationP11T01.RemovalReplacementAndReload`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L753) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L797) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　拔卡解绑、同槽换卡、旧卡回归与视图重载的 Legacy/Target 行为等价验证（SIM-ACCOUNT-REMOVAL-REPLACEMENT）。两物理槽装配完成且表为空；依次通过 Card 观察、Account 发现与 ForgetAllData 执行共享生命周期脚本
 - 生产路径　ForgetAllData → SimAccountStore::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts → SimLegacyAccountQuery::GetSlotId → SimLegacyAccountQuery::GetSimAccountInfo
@@ -1976,7 +1987,7 @@
 - 业务与输入　P2.4-T01 未配对 UTF-16 代理码元、极端有符号边界与嵌入式 NUL 专项验证。无外部状态；构造未配对高/低代理、合法代理对、INT_MAX/INT_MIN 边界、截断名称字段与嵌入式 NUL
 - 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber
 - 替身　无；纯函数直测
-- 断言　未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止
+- 断言　未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；完整压缩头缺负载时保留旧字节结果；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止
 - 边界　仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3
 - 断点　[`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeGsm7BitName`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
 

@@ -35,6 +35,7 @@ constexpr size_t UCS2_82_HEADER_BYTES = 4;
 constexpr uint8_t UCS2_HIGH_BIT_MASK = 0x80;
 constexpr uint8_t UCS2_LOW_SEVEN_BITS = 0x7F;
 constexpr char16_t UCS2_PADDING_CODE_UNIT = u'\uFFFF';
+constexpr char16_t LEGACY_EMPTY_COMPRESSED_UCS2_CODE_UNIT = u'\uFF00';
 constexpr char16_t UTF16_HIGH_SURROGATE_START = 0xD800;
 constexpr char16_t UTF16_HIGH_SURROGATE_END = 0xDBFF;
 constexpr char16_t UTF16_LOW_SURROGATE_START = 0xDC00;
@@ -242,13 +243,20 @@ std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int lengt
     }
     const size_t startOffset = static_cast<size_t>(offset);
     const size_t totalLength = static_cast<size_t>(length);
-    std::u16string ucsText;
     const uint8_t prefix = bytes[startOffset];
+    const size_t remaining = totalLength - startOffset;
     // Reject truncated fields whose name is unknown before CPHS can reinterpret their bytes.
     if ((prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) ||
-        (prefix == UCS2_BASE_82_PREFIX && startOffset != 0U && totalLength - startOffset < UCS2_82_HEADER_BYTES)) {
+        (prefix == UCS2_BASE_82_PREFIX && startOffset != 0U && remaining < UCS2_82_HEADER_BYTES)) {
         return "";
     }
+    // Legacy sized its conversion buffer from the whole slice, then read from the prefix offset.
+    // A complete header at a nonzero offset with no payload leaves its first code unit at U+FF00.
+    if (startOffset != 0U && ((prefix == UCS2_BASE_81_PREFIX && remaining == UCS2_81_HEADER_BYTES) ||
+        (prefix == UCS2_BASE_82_PREFIX && remaining == UCS2_82_HEADER_BYTES)) && bytes[startOffset + 1U] != 0) {
+        return EncodeUtf16ToUtf8(std::u16string(1U, LEGACY_EMPTY_COMPRESSED_UCS2_CODE_UNIT));
+    }
+    std::u16string ucsText;
     if (prefix == UCS2_DIRECT_PREFIX) {
         ucsText = DecodeDirectUcs2(bytes, totalLength);
     } else if (totalLength >= UCS2_81_HEADER_BYTES && prefix == UCS2_BASE_81_PREFIX) {

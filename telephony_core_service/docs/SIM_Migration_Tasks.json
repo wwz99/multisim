@@ -1982,7 +1982,7 @@
       "label": "字符/号码/PLMN/TLV/ASN.1 解码与校验",
       "legacy_entry_inventory": "SimFileParse、SimCharDecode、SimNumberDecode、SIMUtils、TagService、ASN.1",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "CPHS 七位解码按两个十六进制字符步进，未配对的末尾半字节忽略，遇首个 FF 停止，超出字符表的值跳过。ESC 后取扩展表，扩展表无对应时退回基本表，连续两个 ESC 得到空格。GSM 七位解码按长度乘 8 除 7 展开，余位为 7 时丢最后一个字符。拨号名称字段：首字节 80 按大端 UCS2 从第 2 字节读取，81 和 82 按基址压缩读取，尾部 U+FFFF 去除；UCS 结果为空时落到 CPHS，且 CPHS 总是解整个数组。号码 BCD：任意位置的加号转为国际标志并移除，奇数位补 F；反向遇非法半字节保留已解前缀；加号还原对 #、* 开头的号码有插入规则。PLMN 取 6 个字符，首字符为 F 或长度不足得空串。TagService TLV：奇数长度或空数据不产出，标签 00 或 FF 停止，长度只支持单字节和 81 加一字节，越界即结束。共享 ASN.1 解码支持长格式标签和最多 4 字节长度，长度越界返回空节点；子节点解析遇坏节点即停并保留已解析部分，结果仍为成功；Asn1AsInteger 失败返回 -1；构造节点超过 255 个子节点或子节点编码超过 10240 字节时构建返回空。ASN.1 的日志诊断值不能用来推断业务返回。",
+      "confirmed_behavior": "CPHS 七位解码按两个十六进制字符步进，未配对的末尾半字节忽略，遇首个 FF 停止，超出字符表的值跳过。ESC 后取扩展表，扩展表无对应时退回基本表，连续两个 ESC 得到空格。GSM 七位解码按长度乘 8 除 7 展开，余位为 7 时丢最后一个字符。拨号名称字段：首字节 80 按大端 UCS2 从第 2 字节读取，81 和 82 按基址压缩读取，尾部 U+FFFF 去除；UCS 结果为空时落到 CPHS，且 CPHS 总是解整个数组。号码 BCD：任意位置的加号转为国际标志并移除，奇数位补 F；反向遇非法半字节保留已解前缀；加号还原对 #、* 开头的号码有插入规则。PLMN 取 6 个字符，首字符为 F 或长度不足得空串。TagService TLV：奇数长度或空数据不产出，标签 00 或 FF 停止，长度只支持单字节和 81 加一字节，越界即结束。共享 ASN.1 解码支持长格式标签和最多 4 字节长度，长度越界返回空节点；子节点解析遇坏节点即停并保留已解析部分，结果仍为成功；Asn1AsInteger 失败返回 -1；构造节点超过 255 个子节点或子节点编码超过 10240 字节时构建返回空。ASN.1 的日志诊断值不能用来推断业务返回。 非零偏移处的 0x81/0x82 头完整、声明有负载且实际无负载时，Legacy 输出 U+FF00。Target 显式返回相同结果。Host 对照采用两种压缩头、偏移 1～6、声明计数 1～9，使用 Legacy 原实现及平台转换源码。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/sim_utils.cpp",
@@ -2116,12 +2116,12 @@
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 198,
+          "line": 199,
           "symbol": "DecodeGsm7BitName"
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 238,
+          "line": 239,
           "symbol": "DecodeUcsOrCphsNameField"
         },
         {
@@ -2363,16 +2363,6 @@
             "P2.4-T02"
           ],
           "follow_up": "P7.3"
-        },
-        {
-          "kind": "source",
-          "aspect": "result",
-          "item": "C-04 的 Host 独立探针调用 Legacy SIMUtils::DiallingNumberStringFieldConvertToString 与 Target DecodeUcsOrCphsNameField，确认非零偏移仅剩完整 0x81/0x82 头且声明有负载时，Legacy 返回 U+FF00，Target 整字段回退到 CPHS。生产调用点目前使用零偏移。是否保留旧输出待架构负责人确认，暂不扩展 LD-34。",
-          "blocks": "T4",
-          "tasks": [
-            "P2.4-T01"
-          ],
-          "follow_up": "P2.4-T01"
         }
       ],
       "decisions": [
@@ -10401,7 +10391,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。装配了宿主账户库时，Store 适配器透传解绑整行写入及原结果。现有解绑补丁按订阅身份表示目标，真实 Provider 按槽谓词处理陈旧行仍需确定原绑定信息如何传递，以及与换卡的并发约束。生产默认标签接线和 LD-29、LD-33 正式验收证据待补。",
+      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与身份加载顺序判定，活动列表读取 Account 当前激活投影。无标签观察省略持久化标签列并保留账户的已知标签。生产发现场景尚需接入设备参数、卡类型与厂商标签结果。装配了宿主账户库时，Store 适配器透传解绑。生产继续采用 Legacy 按槽清理和标签、激活列规则，实际 Provider 接线待实现与联验。LD-33 已登记当前 Host 验证。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -17160,7 +17150,7 @@
         "T3": "P2.4-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。",
         "T4": "P2.4-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。已定义的解码输入已通过双端及 Oracle 比对。名称消费者接入后仍需验证保留已有名称和同记录其他字段，补齐 LD-34 验证记录及独立评审后再推进。",
+      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。对 C-04 的完整压缩头缺负载输入保留 Legacy 的 U+FF00。LD-34 的纯解码 Host 验证已登记。名称消费者接入后仍需验证保留已有名称及同记录其他字段，整卡等待独立评审。",
       "task_kind": "BUSINESS_MIGRATION",
       "proposal_commands": {
         "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
@@ -34966,6 +34956,25 @@
       "rollback": "若出现反例，在风险台账追加 REOPENED，撤回受影响的解码声明，跟踪生产消费端的历史名称和同记录字段。",
       "evidence": "services/multisim/test/docs/evidence/p2_4_t01_ld34_review.md",
       "commit": "2b5a84245684df7b4438db51bd1616baaa61f350"
+    },
+    {
+      "id": "AI-P11T01-LD29-20261222",
+      "previous": null,
+      "task": "P1.1-T01",
+      "rule": "LD-29",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-22",
+      "context": "重插已有账户时，旧端依设备分支决定是否省略标签列。Target 生产观察尚未接到设备参数、现有卡类型判定及厂商标签查询。",
+      "choice": "复用 Legacy 的标签分支。Account 区分写指定值、写无效值和省略列。先完成已知省略标签列的处理。",
+      "alternative": "将匹配时读到的旧标签补入写计划会改变省略列行为，并可能覆盖之后已确认的标签。",
+      "basis": "可信规则版本 2026-12-20.1 的 LD-29，用户确认复用旧业务逻辑，以及旧端更新写桶和 Target 发现计划。",
+      "risk": "缺少参数时误用物理槽顺序，或者以旧投影回填写掩码。厂商失败和缺席需按原门控联验。",
+      "counterexample": "省略标签列时位置写入且既有标签保留。产品用例还须覆盖普通新建、MEP/TSTS、重插、显式无效标签和重载。",
+      "rollback": "若发现应写列的产品分支未接入，保留缺项并修正设备事实供给，同时核对 Provider 实际写入和 Account 读视图。",
+      "evidence": "MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite 覆盖 Host 省略列，产品标签供给与完整规则仍待实现验证。",
+      "commit": null
     }
   ],
   "legacy_test_claims": []

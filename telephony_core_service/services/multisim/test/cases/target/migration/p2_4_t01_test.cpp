@@ -219,7 +219,7 @@ TEST(MigrationP24T01, EncodesNumbersToBcdConsistently)
 // production_source: card/records/codec/gsm_ucs_name_codec.cpp
 // call_chain: DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber
 // test_doubles: 无；纯函数直测
-// assertions: 未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止
+// assertions: 未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；完整压缩头缺负载时保留旧字节结果；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止
 // breakpoints: card/records/codec/gsm_ucs_name_codec.cpp#DecodeUcsOrCphsNameField | card/records/codec/gsm_ucs_name_codec.cpp#DecodeGsm7BitName | card/records/codec/number_bcd_codec.cpp#DecodeBcdNumber
 // coverage_boundary: 仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3
 // binary_target: sim_test_target_host
@@ -264,6 +264,15 @@ TEST(MigrationP24T01, HandlesSurrogatesOverflowAndEdgeBounds)
     EXPECT_EQ(DecodeUcsOrCphsNameField(truncated82TwoBytes, 2, sizeof(truncated82TwoBytes)), "");
     const uint8_t truncated82OneByte[] = {0x41, 0x42, 0x43, 0x82};
     EXPECT_EQ(DecodeUcsOrCphsNameField(truncated82OneByte, 3, sizeof(truncated82OneByte)), "");
+
+    // A complete header and a positive count reproduce the old initialized bytes when no payload follows.
+    const uint8_t headerOnly81[] = {0x41, 0x81, 0x01, 0x04};
+    const uint8_t headerOnly82[] = {0x41, 0x82, 0x01, 0x04, 0x00};
+    const uint8_t headerOnly82WithTwoCodeUnits[] = {0x41, 0x42, 0x82, 0x02, 0x04, 0x00};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(headerOnly81, 1, sizeof(headerOnly81)), "\xEF\xBC\x80");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(headerOnly82, 1, sizeof(headerOnly82)), "\xEF\xBC\x80");
+    EXPECT_EQ(DecodeUcsOrCphsNameField(headerOnly82WithTwoCodeUnits, 2, sizeof(headerOnly82WithTwoCodeUnits)),
+        "\xEF\xBC\x80");
 
     const uint8_t bcdBytes[] = {0x81, 0x21, 0x43};
     EXPECT_EQ(DecodeBcdNumber(nullptr, 3, 0, 3), "");

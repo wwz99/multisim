@@ -110,6 +110,9 @@ public:
     /** @brief Returns total LoadAccounts calls executed against this store. */
     uint32_t LoadCount() const { return simLoadCount_; }
 
+    /** @brief Returns the latest discovery column mask sent to the provider. */
+    uint16_t LastDiscoveryColumns() const { return simLastDiscoveryColumns_; }
+
     SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override
     {
         const auto *row = Find(iccid);
@@ -119,6 +122,7 @@ public:
     SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override
     {
         ++simWriteCount_;
+        simLastDiscoveryColumns_ = plan.Columns();
         const auto &fields = plan.simAccountFields_;
         SimSubscriptionId identity {simNextIdentity_};
         if (plan.simExistingSubscription_) {
@@ -186,6 +190,7 @@ private:
     bool simFailRemovals_ {false};
     uint32_t simWriteCount_ {0};
     uint32_t simLoadCount_ {0};
+    uint16_t simLastDiscoveryColumns_ {0};
     std::map<std::string, SimAccountStorageRow> simRows_;
 };
 
@@ -690,6 +695,45 @@ TEST(MigrationP11T01, PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots)
     EXPECT_EQ(DefaultLegacyPhysicalSlotLabel(catalog, {2}), 2);
     EXPECT_FALSE(DefaultLegacyPhysicalSlotLabel(catalog, {17}));
     EXPECT_FALSE(DefaultLegacyPhysicalSlotLabel(catalog, {4}));
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite
+// business: 账户重插未提供标签时保留已有标签并省略持久化标签列
+// preconditions: 账户库含当前 ICCID 的历史行和标签，观察不提供标签
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimTopologyService::DiscoverAccount
+// production_source: account/topology_service.cpp
+// call_chain: SimTopologyService::DiscoverAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::PublishDiscoveredAccount
+// test_doubles: FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort
+// assertions: 重插建立原订阅绑定，写入位置列并省略标签列，库和两个读视图保留已有标签
+// breakpoints: account/topology_service.cpp#SimTopologyService::DiscoverAccount | account/topology_service.cpp#SimTopologyService::PublishDiscoveredAccount
+// coverage_boundary: 覆盖 Host 写计划和读视图，产品参数来源与实际 Provider 留待联验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, DiscoveryOmitsUnspecifiedLabelFromProviderWrite)
+{
+    const SimSubscriptionId subscription {41};
+    const SimSlotId slot {1};
+    const std::string iccid = "89860000000000000041";
+    P11T01AccountTestDriver driver;
+    driver.Table().SeedRow({subscription, iccid, std::nullopt, u"Reinserted", u"", true, 5, std::nullopt});
+
+    const SimSessionRef session {P11_T01_RUNTIME_EPOCH, {slot, PHYSICAL_APP_KEY}, 1};
+    const SimCardDiscoveryObservation observation {session, 1, iccid};
+    ASSERT_TRUE(driver.Topology().DiscoverAccount(observation).simBindingAccepted_);
+    EXPECT_NE(driver.Table().LastDiscoveryColumns() & DiscoveryPosition, 0u);
+    EXPECT_EQ(driver.Table().LastDiscoveryColumns() & DiscoveryLabel, 0u);
+    const auto *stored = driver.Table().Find(iccid);
+    ASSERT_NE(stored, nullptr);
+    EXPECT_EQ(stored->simLegacyPosition_, std::optional<SimSlotId>(slot));
+    EXPECT_EQ(stored->simLegacyLabel_, 5);
+    for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
+        const auto account = driver.Topology().ReadAccount(subscription, view);
+        ASSERT_TRUE(account);
+        EXPECT_EQ(account->simLegacyLabel_, 5);
+    }
 }
 
 // SIM_TEST_FLOW_BEGIN

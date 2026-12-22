@@ -247,10 +247,10 @@ SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscover
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         simPendingDiscoveries_.at(call.simAdmission_).simRolePlan_ = role;
     }
-    const auto label = observation.simLegacyLabel_ || !matched.simExisting_ ? observation.simLegacyLabel_ :
-        matched.simExisting_->simLegacyLabel_;
+    // A missing label leaves the provider column untouched even when the matched row has a label.
     const SimAccountDiscoveryWritePlan plan {observation, ticket->simBindingRevision_, existing,
-        {slot, observation.simIccid_, label, observation.simActive_, observation.simIsEsim_}, *role, call};
+        {slot, observation.simIccid_, observation.simLegacyLabel_, observation.simActive_, observation.simIsEsim_},
+        *role, call};
 
     // Write the row once. The last check and the permission to write happen under the same lock as SealDiscovery.
     if (!simAccountRolePlanningPort_->StillOwnsInitialRoleReservation(*role) ||
@@ -412,6 +412,11 @@ bool SimTopologyService::PublishDiscoveredAccount(SimDiscoveryCallRef call, SimD
         projection.simDisplayName_ = pending.simMatched_->simName_;
         projection.simDisplayNumber_ = pending.simMatched_->simNumber_;
         projection.simImsPreference_ = pending.simMatched_->simImsPreference_;
+        if (!fields.simLegacyLabel_) {
+            // A recreated Current view can reuse a label already known by Account.
+            const auto cached = simAccounts_.ReadProjection(identity, SimAccountReadView::Historical);
+            projection.simLegacyLabel_ = cached ? cached->simLegacyLabel_ : pending.simMatched_->simLegacyLabel_;
+        }
     }
     const SimAccountRecord account {identity, fields.simIccid_, 1,
         current ? std::make_optional(projection) : std::nullopt, projection};

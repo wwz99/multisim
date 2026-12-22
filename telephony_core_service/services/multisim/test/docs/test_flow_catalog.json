@@ -3785,10 +3785,37 @@
       "binary_target": "sim_test_replacement_target_host"
     },
     {
+      "test_id": "MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 715,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::PublishDiscoveredAccount"
+        }
+      ],
+      "business": "账户重插未提供标签时保留已有标签并省略持久化标签列",
+      "preconditions": "账户库含当前 ICCID 的历史行和标签，观察不提供标签",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::PublishDiscoveredAccount",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；StubRejectingRemovalMetadataPort → SimAccountMetadataProviderPort",
+      "assertions": "重插建立原订阅绑定，写入位置列并省略标签列，库和两个读视图保留已有标签",
+      "coverage_boundary": "覆盖 Host 写计划和读视图，产品参数来源与实际 Provider 留待联验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 681,
+      "test_line": 686,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3811,7 +3838,7 @@
       "test_id": "MigrationP11T01.PresenceFollowsThePhysicalCard",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 774,
+      "test_line": 818,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3838,7 +3865,7 @@
       "test_id": "MigrationP11T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 489,
+      "test_line": 494,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3869,7 +3896,7 @@
       "test_id": "MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 710,
+      "test_line": 754,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3896,7 +3923,7 @@
       "test_id": "MigrationP11T01.RemovalReplacementAndReload",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 753,
+      "test_line": 797,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4378,7 +4405,7 @@
       "production_source": "card/records/codec/gsm_ucs_name_codec.cpp",
       "call_chain": "DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber",
       "test_doubles": "无；纯函数直测",
-      "assertions": "未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止",
+      "assertions": "未配对代理、短 0x80 和非零偏移的截断 0x82 返回空串；完整压缩头缺负载时保留旧字节结果；合法代理对输出 4 字节 UTF-8；无效整数边界返回空串；CPHS 遇嵌入式 NUL 截止",
       "coverage_boundary": "仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3",
       "binary_target": "sim_test_target_host"
     },

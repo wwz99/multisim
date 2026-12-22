@@ -41,6 +41,12 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - 提交 `ea06062bea` 通过 391 项 Target Host 测试，报告 `.host-out/results/sim-sjprd9kl/result.json`。四个编解码、三个 Radio、三个账户场景的双端回归和 Oracle 通过，编解码报告 `.host-out/results/sim-wi37_9tj/result.json`。架构对 43 个 GN 骨架对象的编译通过，报告 `.host-out/results/sim-j7cn_eh2/result.json`。 [双端证据登记](../../../services/multisim/test/docs/evidence/behavior_compatibility/record.json)
 - 真实 DataShare 按槽写入、默认标签事实、真实 RIL/HDI、独立 T4 以及共享配置、门禁和任务范围需要相应维护人或架构负责人复核。当前 GN 格式检查在可信基线上也会改写两条产品依赖标签。上游一致性核验需要固定的 Git 对象 `26ab42bff524`。 [任务与待确认事项](../../SIM_Claimable_Tasks.md)
 
+## 2026-12-22 兼容行为确认后的跟进
+
+- Account 发现未提供标签时保留已有标签，Provider 写掩码省略该列。设备参数、卡类型和厂商标签结果仍需接入 Target 产品装配。拔卡沿用按槽清理及原标签、激活列规则，实际 Provider 承接范围继续联验。
+- 两类压缩名称头在非零偏移处声明有负载而实际没有负载时，Target 恢复 Legacy 的 `U+FF00`。使用 Legacy 原解码及平台转码源码对照 108 组输入，目标输出逐字节一致，ASan 与 UBSan 通过。
+- 三阶段改主卡的 UPDATE 向 RIL 下发各槽拟采用的 Modem 编号和制式能力。Legacy 在每个成功通知到达时更新对应槽的缓存，再在全部成员回齐后发 COMPLETE。当前产品按每张活动卡对应独立 Modem 理解。一次切换仍同时涉及两台 Modem，按整轮互斥处理。实际硬件何时应用和如何确认恢复由设备联验证实。
+
 ## 开发分支的历史执行记录
 
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。
