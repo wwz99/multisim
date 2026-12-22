@@ -3,6 +3,30 @@
   "purpose": "Single production changes that repeat a known risk. behavior_guardrail.py mutate applies each one in a private checkout; the named case must fail in the named business assertion and pass again afterwards.",
   "variants": [
     {
+      "id": "BV-IDENTITY-GETSLOT-INCLUDES-INACTIVE",
+      "risk": "A reverse identity lookup incorrectly exposes the slot of a loaded inactive account.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_controller.cpp",
+      "original": "        if (it->isActive == ACTIVE && it->simId == simId) { // pick Active item",
+      "variant": "        if (it->simId == simId) { // Include inactive accounts as well.",
+      "case": "RealSimPrimary.MigrationP66T01QueriesSparseIdentity",
+      "expected_failure": "BEHAVIOR_MISMATCH row=active-and-inactive/GetSlotId(101) input=",
+      "guards": ["Only active accounts participate in the subscription-to-slot query"]
+    },
+    {
+      "id": "BV-IDENTITY-CATALOG-USES-COUNT-AS-BOUND",
+      "risk": "Using configured capacity as an upper slot bound drops a legal slot.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/slot_catalog.cpp",
+      "original": "    for (const auto &entry : simSlots_) {\n",
+      "variant": "    if (slot.simLegacySlotId_ >= 0 && simCapacities_.simConfigured_ &&\n        static_cast<uint32_t>(slot.simLegacySlotId_) >= *simCapacities_.simConfigured_) {\n        return nullptr;\n    }\n    for (const auto &entry : simSlots_) {\n",
+      "case": "MigrationP66T01.ConfiguredSlots",
+      "expected_failure": "BEHAVIOR_MISMATCH row=accepts-slot=2 input=",
+      "guards": ["Legal slots are exact catalog membership independent of configured capacity"]
+    },
+    {
       "id": "BV-NUMBER-FF-EMPTY",
       "risk": "An FF padding byte clears the digits decoded before it.",
       "backend": "legacy",

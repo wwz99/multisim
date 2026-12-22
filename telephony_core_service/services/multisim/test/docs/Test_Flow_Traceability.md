@@ -4,10 +4,11 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 67 |
+| `component_integration` | 70 |
 | `object_graph_integration` | 147 |
 | `production_function_unit` | 10 |
 | `service_integration` | 150 |
+| `test_infrastructure` | 1 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2089,6 +2090,50 @@
 - 断言　投递拒绝后以 NotSent+Failed 单次完成并退休；EndWait(TimedOut/CancelledWait/CallerDied) 仅改等待态不改变 Open/NeedsReconciliation 业务终态；SimCompletionCell 拒绝非法原因与超时后交付
 - 边界　独立请求收据与完成槽组件验证；真实 FFRT/Binder 线程调度归 P7.3
 - 断点　[`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimCompletionCell::EndWait`](../../infrastructure/compatibility/events/completion_cell.h) → [`SimLegacyCompletion::AwaitPrimaryResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP66T01.ConfiguredSlots`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L201) · [`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Configured capacity versus exact slot membership。The Host advertises capacity two and three legal Manager slot values
+- 生产路径　SimSlotCatalog::Find
+- 替身　Host slot descriptors and capacity snapshot
+- 断言　Slot two remains legal at capacity two, while negative and unconfigured slots are rejected
+- 边界　The Host fixture has no distributed communication or vendor slot override
+- 断点　[`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp)
+
+### `MigrationP66T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L173) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Signed identity queries across activation, withdrawal, and cross-slot rebinding。Two real Card sessions and the Provider's existing sparse account identities
+- 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount
+- 替身　FakeDiscoveryAccountStore and configured Host count port
+- 断言　Fixed Legacy slot and identity results include inactive 101, invalid slots, and moving account 7
+- 边界　Host component with settled physical reports and no vendor EXT
+- 断点　[`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp)
+
+### `MigrationP66T01.PureIdentityPreservesKeysAndRevisions`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L267) · N/A · test_infrastructure · sim_test_target_host
+
+- 业务与输入　Signed legacy keys and independent request, session, and binding identities。Host declaration checks for the Manager, Core service, and account payload
+- 生产路径　N/A
+- 替身　None
+- 断言　Signed public declarations and independent identity revisions in pure values
+- 边界　Host source declarations and value semantics only
+- 断点　N/A
+
+### `MigrationP66T01.TargetResolutionRequiresCurrentBinding`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L230) · [`SimLegacyAccountQuery::GetTargetSimId`](../../account/topology_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Internal resolution is tied to the current Card binding。Physical withdrawal clears the binding while the loaded account projection can survive
+- 生产路径　SimLegacyAccountQuery::GetTargetSimId → SimTopologyService::FindBinding
+- 替身　FakeDiscoveryAccountStore
+- 断言　Inactive bound ID resolves, negative and unbound slots return an invalid result with zero output
+- 边界　The Target contract rejects residual Provider rows after a physical card is gone
+- 断点　[`SimLegacyAccountQuery::GetTargetSimId`](../../account/topology_service.cpp)
 
 ### `MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles`
 

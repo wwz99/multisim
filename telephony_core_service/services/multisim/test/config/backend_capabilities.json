@@ -2,6 +2,40 @@
   "schema_version": 2,
   "scenarios": [
     {
+      "id": "SIM-IDENTITY-SPARSE-SLOT-QUERIES",
+      "legacy": {
+        "test": "RealSimPrimary.MigrationP66T01QueriesSparseIdentity",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "The production Controller reads a Current snapshot and real Card state driven by controlled RIL reports."
+      },
+      "target": {
+        "test": "MigrationP66T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "The production compatibility queries read Account bindings and Card state with a controlled Provider."
+      },
+      "differential": "SUPPORTED",
+      "observation": "behavior_trace"
+    },
+    {
+      "id": "SIM-IDENTITY-CONFIGURED-SLOTS",
+      "legacy": {
+        "test": "RealSimPrimary.MigrationP66T01ConfiguredSlots",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "The initialized production Manager observes the configured capacity and validates each slot argument."
+      },
+      "target": {
+        "test": "MigrationP66T01.ConfiguredSlots",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "The production slot catalog exposes capacity and exact membership for the corresponding Host descriptor set."
+      },
+      "differential": "SUPPORTED",
+      "observation": "behavior_trace"
+    },
+    {
       "id": "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
       "legacy": {
         "test": "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",

@@ -4669,6 +4669,93 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP66T01.ConfiguredSlots",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_6_t01_test.cpp",
+      "test_line": 201,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/slot_catalog.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSlotCatalog::Find"
+        }
+      ],
+      "business": "Configured capacity versus exact slot membership",
+      "preconditions": "The Host advertises capacity two and three legal Manager slot values",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSlotCatalog::Find",
+      "production_source": "infrastructure/assembly/slot_catalog.cpp",
+      "call_chain": "SimSlotCatalog::Find",
+      "test_doubles": "Host slot descriptors and capacity snapshot",
+      "assertions": "Slot two remains legal at capacity two, while negative and unconfigured slots are rejected",
+      "coverage_boundary": "The Host fixture has no distributed communication or vendor slot override",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP66T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_6_t01_test.cpp",
+      "test_line": 173,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetSlotId"
+        }
+      ],
+      "business": "Signed identity queries across activation, withdrawal, and cross-slot rebinding",
+      "preconditions": "Two real Card sessions and the Provider's existing sparse account identities",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyAccountQuery::GetSlotId",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount",
+      "test_doubles": "FakeDiscoveryAccountStore and configured Host count port",
+      "assertions": "Fixed Legacy slot and identity results include inactive 101, invalid slots, and moving account 7",
+      "coverage_boundary": "Host component with settled physical reports and no vendor EXT",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP66T01.PureIdentityPreservesKeysAndRevisions",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_6_t01_test.cpp",
+      "test_line": 267,
+      "breakpoints": [],
+      "business": "Signed legacy keys and independent request, session, and binding identities",
+      "preconditions": "Host declaration checks for the Manager, Core service, and account payload",
+      "level": "test_infrastructure",
+      "entry_type": "not_applicable",
+      "production_entry": "N/A",
+      "production_source": "N/A",
+      "call_chain": "N/A",
+      "test_doubles": "None",
+      "assertions": "Signed public declarations and independent identity revisions in pure values",
+      "coverage_boundary": "Host source declarations and value semantics only",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP66T01.TargetResolutionRequiresCurrentBinding",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_6_t01_test.cpp",
+      "test_line": 230,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetTargetSimId"
+        }
+      ],
+      "business": "Internal resolution is tied to the current Card binding",
+      "preconditions": "Physical withdrawal clears the binding while the loaded account projection can survive",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyAccountQuery::GetTargetSimId",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimLegacyAccountQuery::GetTargetSimId → SimTopologyService::FindBinding",
+      "test_doubles": "FakeDiscoveryAccountStore",
+      "assertions": "Inactive bound ID resolves, negative and unbound slots return an invalid result with zero output",
+      "coverage_boundary": "The Target contract rejects residual Provider rows after a physical card is gone",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles",
       "macro": "TEST",
       "test_source": "cases/target/infrastructure/sim_module_integration_test.cpp",
