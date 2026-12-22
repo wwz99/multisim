@@ -9466,8 +9466,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
             "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
@@ -9477,7 +9477,8 @@
           ],
           "historical_defects": [],
           "coverage_boundary": "覆盖 Host 受控 RIL/WaitPort 边界下的早回/同步交付、cardEpoch/RuntimeEpoch 跨代次隔离、WAIT_TIME_SECOND 秒级超时与等待/终态分离、重复/错步/跨 Owner/晚回隔离及 Stop 封口；LD-20 Legacy 共享 responseReady_/cv_ 晚回与重复应答唤醒后一命令由独立刻画用例覆盖，Target 专项边界与并发安全由 p6_5_t01_test.cpp 及 TSan 验证；真实 FFRT、Binder 与硬件设备结束先后保持 PRODUCT_BLOCKED 归 P7.3。",
-          "human_review": "确认 Target 在无需改动 infrastructure/request/ 生产代码的前提下满足 SIM-058 与 LD-20（晚回仅结清原票、不唤醒后一命令），且真实 FFRT/Binder/硬件回调保持 PRODUCT_BLOCKED 交 P7.3 验收。"
+          "human_review": "确认 Target 在无需改动 infrastructure/request/ 生产代码的前提下满足 SIM-058 与 LD-20（晚回仅结清原票、不唤醒后一命令），且真实 FFRT/Binder/硬件回调保持 PRODUCT_BLOCKED 交 P7.3 验收。",
+          "oracle": "NOT_RUN"
         }
       ]
     },
@@ -25648,7 +25649,7 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "干净提交 b4d8008bf13f 已完成 P6.5-T01 Host T1/T2/T3 证据闭环：测试先行未发现 services/multisim/infrastructure/request/ 边界缺陷故未修改生产代码；追加 2 条 Legacy 刻画用例（RealSimPrimary.RequestWaitAndReceiptIsolation 与实测 WAIT_TIME_SECOND=3000ms、LD-20 晚回/重复应答唤醒后一命令的 RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply）与 5 条 Target 迁移用例（p6_5_t01_test.cpp），复跑任务卡既有 6 条 Legacy/Target 基线全部 PASS，SIM-REQUEST-WAIT-RECEIPT-ISOLATION（10 行）双端对照 BOTH_PASS，5 项双端变异守卫全部 DETECTED 且恢复通过，Target TSan 零竞态、run_architecture.py --with-gn 及 8 项静态检查全部 PASS。2026-12-21 独立 T4 审查复核候选 SHA b4d8008bf13f（含纯台账提交 0c694c2ed593，only_bookkeeping_since(b4d8008bf13f)=True）无阻塞项签收通过：核验零修改 infrastructure/request/ 生产代码、Legacy 生产源码与冻结 Golden 且 primary_initialization_test.cpp 严格零删除行（LD-28）；独立复跑 SIM-REQUEST-WAIT-RECEIPT-ISOLATION 双端 --compare-with-oracle（10 行 0 差异，outputs_sha256 一致）、Target 8/8（5 条 MigrationP65T01.* + 3 条既有基线）、Legacy 5/5（2 条新增刻画 + 3 条既有基线）、run_architecture.py --with-gn（122 文件结构/语言/语法与 43/43 GN 骨架对象）及 8 项静态检查全部 PASS；核验 /tmp/p65_t01_c1_mutation（5/5 DETECTED 且恢复 PASS）与 /tmp/p65_t01_c1_tsan（5/5 TSan 零竞态 PASS）原始报告指向干净提交 b4d8008bf13f；在内存中以 c6dfff7c52a3 为基线核验 behavior_evidence.py admit(\"P6.5-T01\") == PASS。已将 stage_status.T4 推进为 INFRASTRUCTURE_REQUEST_HOST_PASS; PRODUCT_NOT_RUN、status 推进为 REUSE_HOST_SAMPLE_PRODUCT_OPEN。产品门禁与外部跟进项：真实 FFRT/Binder 与设备结束先后保持 PRODUCT_BLOCKED 并留给 P7.3；共享测试/配置条目（request_wait_receipt_compatibility_scenario.h、primary_initialization_test.cpp、backend_capabilities.json、behavior_mutations.json 等）待测试工程维护人确认。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"
