@@ -21,12 +21,12 @@ python3 -B services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt
 | --- | --- | --- | --- |
 | T1 Legacy 分析 | 任务编号和 legacy_source 明确。不要求前置完成。 | 只读源码，更新本任务相关事实的 confirmed_behavior 和 open_items。 | 相关事实不再是 INFERRED，未证实内容都写成 open_items。 |
 | T2 测试设计和证据准备 | 相关事实已有源码依据，验收断言和测试文件明确。前置未满足时只做 Legacy 刻画。 | 在允许范围内增加测试。不改生产代码。 | 本任务负责的 test 类 open_items 已有用例，用例登记到 existing_tests 后删除该项。 |
-| T3 Target 生产实现 | 硬前置及其上游均在 Host 完成，指定直接开发前置可按 LD-27 复用组件；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时已约定评审。 | 仅实现开放范围。先查可信授权和风险记录，剩余待裁决分支暂停。 | 正式调用链、用例和门禁通过。 |
-| T4 独立审查 | 实现、测试、门禁结果和证据都已提交，审查人不是实现人。 | 复核契约、Diff 和证据，分别给出组件、整卡和产品结论。 | 审查记录写明候选 SHA、范围和遗留项。 |
+| T3 Target 生产实现 | 硬前置及其上游均在 Host 完成，指定直接开发前置可按 LD-27 复用组件；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时改动后自审。 | 仅实现开放范围。先查可信授权和风险记录，剩余待裁决分支暂停。 | 正式调用链、用例和门禁通过。 |
+| T4 自审 | 实现、测试、门禁结果和证据都已提交。任何 AI 会话都可以自审，包括实现方，不要求特定人员或账号。 | 对已提交的版本重新找反例，复核契约、Diff 和证据，分别给出组件、整卡和产品结论。 | 自审报告写明候选 SHA、可重跑的命令和结果、范围及遗留项。 |
 
-LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。
+LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，再按 ai_review 自审。其他修改仍须原授权。
 
-新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边由构建维护人提交，并经架构负责人批准。
+新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边单独提交并自审。
 
 - T1_T2_READY 不表示可以修改 Target 生产代码。
 - HOST_PASS 不表示产品验证通过。
@@ -165,7 +165,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ## Host 已实现，等待验收（8）
 
-不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、独立审查和产品证据。
+不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、T4 自审和产品证据。
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -215,29 +215,27 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ## 共享文件责任
 
-普通任务在 Owner 内部开发不需要维护角色批准。改到已登记的共享路径时，提交说明写明影响面，并经跨 Owner 评审角色评审。业务 Owner 身份不等于可以直接修改其他 Owner 的共享文件。新增共享接口前先确定维护角色。业务内部文件不因被一次复用就登记为共享。integration_task 只表示历史上集中接线的任务，不是维护人。
+改到已登记的共享路径时，提交说明写明影响面，运行登记的检查，并按权限指南的 AI 自审一节处理。角色名只表示检查角度，不指定人。业务 Owner 身份不等于可以直接修改其他 Owner 的共享文件。业务内部文件不因被一次复用就登记为共享。integration_task 只表示历史上集中接线的任务。
 
-人员状态：`PENDING_PERSON_ASSIGNMENT`。由项目负责人为每个角色指定人员，可一人兼任多个角色，写入 assignee 和 assignment_source（指派依据）。指定前 H07 保持未满足。不改共享路径的任务不受影响；改共享路径的 T3 由架构负责人临时兼任维护角色并逐次评审。
+不需要为角色指定人员。改共享路径的 T3 完成后自审，不因人员未指定而等待。
 
-待指定人员的角色：装配与 SO 接口维护人、架构负责人、测试工程维护人、Card 运行时维护人、Device 资源维护人、Role Assignment 维护人、Card Records 维护人、构建维护人、架构与业务负责人、软件教练、业务负责人、公共框架维护人。
-
-| 路径 | 业务 Owner | 谁可以改 | 维护角色 | 跨 Owner 评审 | 接口变更批准 | 测试与门禁 | 并发冲突 | 人员 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `services/multisim/infrastructure/assembly/sim_module.h`<br>`services/multisim/infrastructure/assembly/sim_module_factory.cpp`<br>`services/multisim/infrastructure/assembly/sim_service_module.cpp`<br>`services/multisim/infrastructure/assembly/exports/`<br>`services/multisim/infrastructure/assembly/host_ports.h`<br>`services/multisim/infrastructure/assembly/sim_core_module_ports.h`<br>`services/multisim/infrastructure/assembly/primary_host_lifecycle.*` | Infrastructure | P6.1-T01、P6.1-T02、P6.2-T01；其他任务只在新增 Owner、端口或 SO 私有方法时追加一处接线 | 装配与 SO 接口维护人 | 架构负责人 | 新增 SO 纯虚方法、导出符号/versionscript、Factory 链或准入顺序须架构负责人批准 | sim_module_integration_test、sim_service_shared_test、test.py architecture（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/card/runtime/card_command_transport.*` | Card | P2.3-T01、P2.3-T02；P2.5、P4、P5 只追加各自的命令种类 | Card 运行时维护人 | 架构负责人 | 新增命令种类须给出回执与结束条件 | AF2CardComposition、AF2UnlockPuk、AF2Imsi 用例（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/card/state/session_registry.*` | Card | P2.1-T01、P2.1-T02 | Card 运行时维护人 | 架构负责人 | 会话接口冻结，修改须架构负责人批准 | MigrationP21T01、AF2Discovery 用例（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/device/resource/resource_barrier.*`<br>`services/multisim/device/resource/resource_radio_runtime.*`<br>`services/multisim/device/resource/activation_capacity_admission.*` | Device | P2.2-T01、P2.2-T02；P3.1、P3.4、P5.1 只消费接口 | Device 资源维护人 | 架构负责人 | 资源键、隔离与排空语义变更须架构负责人批准 | TargetPrimaryB.Resource*、activation_capacity_test、ThreadSanitizer（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/role_assignment/assignment_service.*`<br>`services/multisim/role_assignment/account_role_protocol.h`<br>`services/multisim/role_assignment/legacy_entry.h` | Role Assignment | P3.2-T01、P3.2-T02；P3.3、P3.5 只追加各自的写集 | Role Assignment 维护人 | 架构负责人 | 跨 Owner 协议和写集变更须架构负责人批准 | AF2VoiceSms、AF2Data、DefaultRoleReplacement 用例和 SIM-CMI-* 对照（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/card/records/ef_records_runtime.*`<br>`services/multisim/card/records/load_session.*` | Card | P2.5-T01、P2.6-T01、P2.6-T02；P4 只消费类型化视图 | Card Records 维护人 | 架构负责人 | LoadSession 轮次语义变更须架构负责人批准 | AF2Iccid、AF2Imsi、AF2EfRecords 用例（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/test/config/backend_capabilities.json`<br>`services/multisim/test/cases/data/`<br>`services/multisim/test/scripts/compare_backends.py` | 测试工程 | 登记 Both 场景的任务各加自己的条目；冻结样本和比较规则不随业务任务修改 | 测试工程维护人 | 架构负责人 | 批准差异须引用对应 CD 裁决；冻结样本不得改写 | test.py run --backend both --compare-with-oracle、check_capabilities.py（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/BUILD.gn`<br>`sim_target_sources.gni`<br>`services/multisim/test/cases/sources.gni` | Infrastructure | 任何任务都可在已有 source_set 中追加自己的文件；新增 source_set 或依赖边只由构建维护人提交 | 构建维护人 | 架构负责人 | 新增 source_set 或依赖边须同步架构规则并经架构负责人批准；在已有 source_set 中追加文件为普通改动 | test.py architecture、update_case_sources.py --check（构建维护人） | sim_target_sources.gni 和 cases/sources.gni 不手工合并，先解决输入文件的冲突，再重新生成。 | 待指定 |
-| `services/multisim/infrastructure/compatibility/api/`<br>`services/multisim/infrastructure/compatibility/events/` | Infrastructure | P6.3-T01、P6.3-T02、P6.4-T01、P6.4-T02；其他 Owner 只追加本业务的错误映射或输出 | 架构与业务负责人 | 架构负责人 | 凭旧源码、现有证据和业务裁决提交变更请求 | Both/Oracle 全部场景、check_public_api.py（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/test/cases/architecture/check_structure.py`<br>`services/multisim/test/cases/architecture/handoff_baseline.json`<br>`services/multisim/test/cases/architecture/historical_baseline.py`<br>`services/multisim/test/cases/architecture/*_source_evolution.json`<br>`services/multisim/test/cases/architecture/test_structure.py` | 架构 | 仅架构评审通过的专项提交 | 架构负责人 | 软件教练 | SOURCE_GROUPS、allowed_edge、冻结证据、交接基线和负控的任何修改须架构评审 | test.py architecture、test_structure.py 负控（架构负责人） | 不与业务提交合并，单独排序 | 待指定 |
-| `services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json`<br>`services/multisim/test/docs/Legacy_Behavior_Baseline.json`<br>`services/sim/`<br>`services/core/`<br>`utils/`<br>`interfaces/`<br>`frameworks/` | Legacy 生产 | 仅经用户授权的缺陷修复或上游同步 | 架构负责人 | 业务负责人 | 修改须用户授权和架构评审。Upstream_Sync_Test_Adaptation.json 是受保护的同步记录，新的修复或上游同步按新记录登记；同时更新 Legacy_Behavior_Baseline.json 的分类，并重跑 Legacy 全量与 Both/Oracle | Legacy 全量、Both/Oracle、check_upstream_sync.py（测试工程维护人） | 以上游同步记录为准，单独提交 | 待指定 |
-| `services/multisim/infrastructure/request/`<br>`services/multisim/infrastructure/compatibility/events/completion_cell.h` | Infrastructure | P6.5-T01；其他任务只复用，不修改 | 公共框架维护人 | 架构负责人 | 语义或接口变更须架构负责人批准 | TargetRadioReceipt、TargetPrimaryB 用例、ThreadSanitizer（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `docs/SIM_Migration_Tasks.json`<br>`docs/SIM_Claimable_Tasks.md`<br>`services/multisim/test/scripts/task_board.py` | 架构 | 各任务领取人改自己的条目 | 架构负责人 | 任务所属业务 Owner | 结构内容须架构负责人批准。AI 不得自行扩大 permitted_scope 或改依赖 | task_board.py --check（测试工程维护人） | JSON 按任务条目合并；SIM_Claimable_Tasks.md 不手工合并，先解决输入文件的冲突，再重新生成。 | 待指定 |
-| `services/multisim/test/cases/internal/primary_initialization_test.cpp`<br>`services/multisim/test/cases/response_test.cpp`<br>`services/multisim/test/cases/sim_card_test.cpp`<br>`services/multisim/test/cases/internal/shutdown_test.cpp` | 测试工程 | 有可核对领取记录的业务任务开发者 | 测试工程维护人 | 任务所属业务 Owner | LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。 | test.py run --backend legacy、test.py integrity（测试工程维护人） | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 | 待指定 |
-| `services/multisim/test/framework/`<br>`services/multisim/test/config/test_backend.json`<br>`services/multisim/test/config/approved_compatibility_contracts.json`<br>`services/multisim/test/docs/Test_Flow_Traceability.md`<br>`services/multisim/test/docs/test_flow_catalog.json` | 测试工程 | 新增业务用例的任务重新生成流程目录；框架只由测试工程维护人提交 | 测试工程维护人 | 架构负责人 | 公共 Fixture 语义、批准差异清单的变更须评审；流程目录只重新生成 | test.py technical、test.py integrity（测试工程维护人） | 流程目录不手工合并，先解决输入文件的冲突，再重新生成。 | 待指定 |
+| 路径 | 业务 Owner | 谁可以改 | 检查角度 | 接口边界 | 测试与门禁 | 并发冲突 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `services/multisim/infrastructure/assembly/sim_module.h`<br>`services/multisim/infrastructure/assembly/sim_module_factory.cpp`<br>`services/multisim/infrastructure/assembly/sim_service_module.cpp`<br>`services/multisim/infrastructure/assembly/exports/`<br>`services/multisim/infrastructure/assembly/host_ports.h`<br>`services/multisim/infrastructure/assembly/sim_core_module_ports.h`<br>`services/multisim/infrastructure/assembly/primary_host_lifecycle.*` | Infrastructure | P6.1-T01、P6.1-T02、P6.2-T01；其他任务只在新增 Owner、端口或 SO 私有方法时追加一处接线 | 装配与 SO 接口维护人、架构负责人 | 新增 SO 纯虚方法、导出符号/versionscript、Factory 链或准入顺序须架构负责人批准 | sim_module_integration_test、sim_service_shared_test、test.py architecture | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/card/runtime/card_command_transport.*` | Card | P2.3-T01、P2.3-T02；P2.5、P4、P5 只追加各自的命令种类 | Card 运行时维护人、架构负责人 | 新增命令种类须给出回执与结束条件 | AF2CardComposition、AF2UnlockPuk、AF2Imsi 用例 | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/card/state/session_registry.*` | Card | P2.1-T01、P2.1-T02 | Card 运行时维护人、架构负责人 | 会话接口冻结，修改须架构负责人批准 | MigrationP21T01、AF2Discovery 用例 | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/device/resource/resource_barrier.*`<br>`services/multisim/device/resource/resource_radio_runtime.*`<br>`services/multisim/device/resource/activation_capacity_admission.*` | Device | P2.2-T01、P2.2-T02；P3.1、P3.4、P5.1 只消费接口 | Device 资源维护人、架构负责人 | 资源键、隔离与排空语义变更须架构负责人批准 | TargetPrimaryB.Resource*、activation_capacity_test、ThreadSanitizer | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/role_assignment/assignment_service.*`<br>`services/multisim/role_assignment/account_role_protocol.h`<br>`services/multisim/role_assignment/legacy_entry.h` | Role Assignment | P3.2-T01、P3.2-T02；P3.3、P3.5 只追加各自的写集 | Role Assignment 维护人、架构负责人 | 跨 Owner 协议和写集变更须架构负责人批准 | AF2VoiceSms、AF2Data、DefaultRoleReplacement 用例和 SIM-CMI-* 对照 | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/card/records/ef_records_runtime.*`<br>`services/multisim/card/records/load_session.*` | Card | P2.5-T01、P2.6-T01、P2.6-T02；P4 只消费类型化视图 | Card Records 维护人、架构负责人 | LoadSession 轮次语义变更须架构负责人批准 | AF2Iccid、AF2Imsi、AF2EfRecords 用例 | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/test/config/backend_capabilities.json`<br>`services/multisim/test/cases/data/`<br>`services/multisim/test/scripts/compare_backends.py` | 测试工程 | 登记 Both 场景的任务各加自己的条目；冻结样本和比较规则不随业务任务修改 | 测试工程维护人、架构负责人 | 批准差异须引用对应 CD 裁决；冻结样本不得改写 | test.py run --backend both --compare-with-oracle、check_capabilities.py | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/BUILD.gn`<br>`sim_target_sources.gni`<br>`services/multisim/test/cases/sources.gni` | Infrastructure | 任何任务都可在已有 source_set 中追加自己的文件；新增 source_set 或依赖边只由构建维护人提交 | 构建维护人、架构负责人 | 新增 source_set 或依赖边须同步架构规则并经架构负责人批准；在已有 source_set 中追加文件为普通改动 | test.py architecture、update_case_sources.py --check | sim_target_sources.gni 和 cases/sources.gni 不手工合并，先解决输入文件的冲突，再重新生成。 |
+| `services/multisim/infrastructure/compatibility/api/`<br>`services/multisim/infrastructure/compatibility/events/` | Infrastructure | P6.3-T01、P6.3-T02、P6.4-T01、P6.4-T02；其他 Owner 只追加本业务的错误映射或输出 | 架构与业务负责人、架构负责人 | 凭旧源码、现有证据和业务裁决提交变更请求 | Both/Oracle 全部场景、check_public_api.py | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/test/cases/architecture/check_structure.py`<br>`services/multisim/test/cases/architecture/handoff_baseline.json`<br>`services/multisim/test/cases/architecture/historical_baseline.py`<br>`services/multisim/test/cases/architecture/*_source_evolution.json`<br>`services/multisim/test/cases/architecture/test_structure.py` | 架构 | 仅架构评审通过的专项提交 | 架构负责人、软件教练 | SOURCE_GROUPS、allowed_edge、冻结证据、交接基线和负控的任何修改须架构评审 | test.py architecture、test_structure.py 负控 | 不与业务提交合并，单独排序 |
+| `services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json`<br>`services/multisim/test/docs/Legacy_Behavior_Baseline.json`<br>`services/sim/`<br>`services/core/`<br>`utils/`<br>`interfaces/`<br>`frameworks/` | Legacy 生产 | 仅经用户授权的缺陷修复或上游同步 | 架构负责人、业务负责人 | 修改须用户授权和架构评审。Upstream_Sync_Test_Adaptation.json 是受保护的同步记录，新的修复或上游同步按新记录登记；同时更新 Legacy_Behavior_Baseline.json 的分类，并重跑 Legacy 全量与 Both/Oracle | Legacy 全量、Both/Oracle、check_upstream_sync.py | 以上游同步记录为准，单独提交 |
+| `services/multisim/infrastructure/request/`<br>`services/multisim/infrastructure/compatibility/events/completion_cell.h` | Infrastructure | P6.5-T01；其他任务只复用，不修改 | 公共框架维护人、架构负责人 | 语义或接口变更须架构负责人批准 | TargetRadioReceipt、TargetPrimaryB 用例、ThreadSanitizer | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `docs/SIM_Migration_Tasks.json`<br>`docs/SIM_Claimable_Tasks.md`<br>`services/multisim/test/scripts/task_board.py` | 架构 | 各任务领取人改自己的条目 | 架构负责人、任务所属业务 Owner | 结构内容须架构负责人批准。AI 不得自行扩大 permitted_scope 或改依赖 | task_board.py --check | JSON 按任务条目合并；SIM_Claimable_Tasks.md 不手工合并，先解决输入文件的冲突，再重新生成。 |
+| `services/multisim/test/cases/internal/primary_initialization_test.cpp`<br>`services/multisim/test/cases/response_test.cpp`<br>`services/multisim/test/cases/sim_card_test.cpp`<br>`services/multisim/test/cases/internal/shutdown_test.cpp` | 测试工程 | 有可核对领取记录的业务任务开发者 | 测试工程维护人、任务所属业务 Owner | LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，保留维护人及业务评审。其他修改仍须原授权。 | test.py run --backend legacy、test.py integrity | 先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。 |
+| `services/multisim/test/framework/`<br>`services/multisim/test/config/test_backend.json`<br>`services/multisim/test/config/approved_compatibility_contracts.json`<br>`services/multisim/test/docs/Test_Flow_Traceability.md`<br>`services/multisim/test/docs/test_flow_catalog.json` | 测试工程 | 新增业务用例的任务重新生成流程目录；框架只由测试工程维护人提交 | 测试工程维护人、架构负责人 | 公共 Fixture 语义、批准差异清单的变更须评审；流程目录只重新生成 | test.py technical、test.py integrity | 流程目录不手工合并，先解决输入文件的冲突，再重新生成。 |
 
 <a id="statistics"></a>
 
@@ -303,7 +301,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | 状态 | 登记项 | 含义 |
 | --- | ---: | --- |
 | `PERSON_ASSIGNED` | 0 | 已有具体人员，assignee 和 assignment_source 都已填写 |
-| `ROLE_ONLY` | 15 | 责任角色明确，人员待项目负责人指定 |
+| `ROLE_ONLY` | 15 | 只登记检查角度，不需要指定人员 |
 | `OWNER_UNDETERMINED` | 0 | 业务归属尚未确定 |
 
 **业务领域。** 每张任务按领域计一次。

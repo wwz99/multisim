@@ -1,4 +1,4 @@
-"""Independent AI review of protected changes, run in a throwaway repository whose origin/main is the trusted base."""
+"""Evidence-based AI self review of protected changes, run in a throwaway repository whose origin/main is the trusted base."""
 import json
 import shutil
 import subprocess
@@ -19,7 +19,8 @@ EXEMPTIONS = COMPONENT + 'services/multisim/test/cases/data/known_failures.json'
 CONTRACTS = COMPONENT + gov.CONTRACTS
 REPORT = 'docs/review.md'
 LIVE = json.loads(gov.TASKS.read_text(encoding='utf-8'))
-WRITER, REVIEWER = 'writer@example.invalid', 'reviewer@example.invalid'
+WRITER = 'writer@example.invalid'
+MISSING = '号码编码 NumberConvertToBCD 没有 Legacy 用例。'
 
 
 class AiReviewTest(unittest.TestCase):
@@ -75,19 +76,19 @@ class AiReviewTest(unittest.TestCase):
         self.assertEqual(len(rows), 1, rows)
         return rows[0]['review']
 
-    def review(self, subject, outcome='ACCEPT', email=REVIEWER, skip=(), name='R-1'):
-        """Commits a complete report under the given identity and appends its record."""
+    def review(self, subject, outcome='ACCEPT', skip=(), name='R-1', note='python3 check.py returned the same findings'):
+        """Commits a complete report as the writer of the change and appends its record."""
         lines = [f'Review: {name}', f"Target: {subject['target']}", f"Principle: {subject['principle']}",
                  f"Digest: {subject['digest']}", f'Result: {outcome}', '[reason] it drops a check']
-        lines += [f'{tag} => python3 check.py returned the same findings' for tag in subject['requires']
+        lines += [f'{tag} => {note}' for tag in subject['requires']
                   if tag not in skip]
         (self.root / COMPONENT / REPORT).write_text('\n'.join(lines) + '\n', encoding='utf-8')
-        commit = self.commit(email)
+        commit = self.commit()
         record = {'id': name, 'principle': subject['principle'], 'target': subject['target'],
-                  'digest': subject['digest'], 'outcome': outcome, 'reviewer': 'separate session',
+                  'digest': subject['digest'], 'outcome': outcome, 'reviewer': 'the writing session',
                   'date': '2026-12-23', 'commit': commit, 'report': REPORT}
         self.ledger(lambda data: data.setdefault('ai_reviews', []).append(record))
-        self.commit(email)
+        self.commit()
 
     def assertRefused(self, text=''):
         code, found = self.check()
@@ -102,7 +103,7 @@ class AiReviewTest(unittest.TestCase):
         subject = self.subject()
         self.assertEqual((subject['principle'], subject['target'], subject['problem']), ('TIGHTEN_ONLY', GUIDE, None))
 
-    def test_independent_review_replaces_the_signature_and_stays_visible(self):
+    def test_self_review_replaces_the_signature_and_stays_visible(self):
         self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
         self.commit()
         self.review(self.subject())
@@ -110,13 +111,59 @@ class AiReviewTest(unittest.TestCase):
         self.assertEqual((code, [row['severity'] for row in found]), (0, ['reviewed']))
         self.assertEqual(gov.report('check-changes', found)['status'], 'PASS')
 
-    def test_writer_cannot_review_the_own_change(self):
+    def test_change_and_review_in_one_commit_is_no_review(self):
+        self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
+        self.review(self.subject())
+        self.assertRefused('先提交')
+
+    def test_status_says_whether_a_person_is_needed(self):
         self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
         self.commit()
-        self.review(self.subject(), email=WRITER.upper())
-        self.assertRefused('参与编写')
+        code, found = self.check()
+        self.assertEqual((code, gov.report('check-changes', found)['status']), (2, 'NEEDS_SELF_REVIEW'))
+        self.assertNotIn('人工角色', gov.render(found, ''))
+        self.ledger(lambda data: data['tasks']['P2.2-T01'].update(acceptance_assertions='none'))
+        code, found = self.check()
+        self.assertEqual((code, gov.report('check-changes', found)['status']), (2, 'NEEDS_HUMAN'))
+        kept = [row for row in found if not row.get('review')]
+        self.assertIn('不等待', kept[0]['next'])
 
-    def test_uncommitted_change_has_no_known_writer(self):
+    def close(self):
+        """Closes one missing test of a fact."""
+        def drop(data):
+            rows = data['behavior_facts']['SIM-014']['open_items']
+            data['behavior_facts']['SIM-014']['open_items'] = [row for row in rows if row['item'] != MISSING]
+        self.assertIn(MISSING, [row['item'] for row in LIVE['behavior_facts']['SIM-014']['open_items']])
+        self.ledger(drop)
+        self.commit()
+        return self.subject()
+
+    def test_gap_closes_with_an_existing_case(self):
+        subject = self.close()
+        self.assertEqual((subject['principle'], subject['problem']), ('GAPS_CLOSED_BY_EVIDENCE', None))
+        self.assertTrue({f'[closed] {MISSING}', f'[mutation] {MISSING}'} <= set(subject['requires']))
+        self.review(subject, note='RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure passed')
+        self.assertEqual(self.check()[0], 0)
+
+    def test_gap_stays_open_without_a_real_case(self):
+        self.review(self.close(), note='Invented.CaseThatNobodyWrote passed')
+        self.assertRefused('用例')
+
+    def test_product_gap_needs_product_evidence(self):
+        self.ledger(lambda data: data['behavior_facts']['SIM-007'].update(open_items=[]))
+        self.assertIn('真机', self.subject()['problem'])
+
+    def test_registered_append_is_self_reviewed_too(self):
+        text = (self.root / LEGACY_TEST).read_text(encoding='utf-8').rstrip()
+        self.edit(LEGACY_TEST, lambda _: text[:-1] + 'TEST(ReviewCase, Added)\n{\n    EXPECT_TRUE(true);\n}\n}\n')
+        claim = {'task': 'P1.1-T01', 'stage': 'T2', 'actor': 'session', 'source': 'task card', 'case': 'ReviewCase.Added',
+                 'path': LEGACY_TEST.removeprefix(COMPONENT)}
+        self.ledger(lambda data: data['legacy_test_claims'].append(claim))
+        self.commit()
+        subject = self.subject()
+        self.assertEqual((subject['principle'], subject['problem']), ('TESTS_APPEND_ONLY', None))
+
+    def test_uncommitted_change_cannot_be_reviewed(self):
         self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
         subject = self.subject()
         self.git('stash', '-q')

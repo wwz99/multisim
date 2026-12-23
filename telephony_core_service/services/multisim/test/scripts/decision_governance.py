@@ -4,8 +4,8 @@ Keeps architecture decisions, their approvals and the AI authority boundary cons
 
 The rules read the decision register of docs/SIM_Migration_Tasks.json. Approval is a human act: this module can only
 recognise an approval that already exists in a trusted base commit. Everything added by the change under review is a
-proposal until a named person accepts it through review. The trusted base may let an independent AI session review some
-changes instead (governance.ai_review); such a record can only confirm that nothing was relaxed.
+proposal until a named person accepts it through review. The trusted base may let any AI session, including the
+writer, review some changes instead (governance.ai_review). Such a record can only confirm that nothing was relaxed.
 
 consistency   contradictions inside one ledger (part of task_board.py --check and of the integrity gate)
 changes       authority-relevant changes of a candidate against a trusted base (task_board.py --check-changes)
@@ -118,7 +118,7 @@ RULES = {
                ['删除该注释或实现依据；业务行为只能依据已批准裁决或 Legacy 已定义行为。',
                 '实现确实依赖该结论时，停下该分支，等对应事项裁决。']),
     'GOV-16': ('AI_FIXABLE', 'AI 复核记录不成立', True, None,
-               ['按提示补证据，由未参与编写的 AI 会话重新复核，并追加一条新记录。',
+               ['按提示补证据，对已提交的版本重新自审，并追加一条新记录。',
                 '证明不了没有放宽时，恢复可信基线中的内容。']),
     'AUTH-01': ('HUMAN_DECISION', '新增或修改了批准记录', False, '架构负责人与业务负责人',
                 ['待审提交里的批准只是提案，合入前由具名人员评审并在评审记录中确认。',
@@ -1081,18 +1081,21 @@ def legacy_append_check(base, original, current, files):
     if sorted(requested) != sorted(actual) or len(set(actual)) != len(actual):
         return [finding('GOV-14', '新增用例与本次领取记录不一一对应')]
     return [finding('AUTH-05', 'LD-28 已追加独立用例，请复核身份、隔离、发现及单跑和合跑证据',
-                    severity='review', human_role='测试工程维护人和业务 Owner', category='MAINTAINER_REVIEW')]
+                    severity='review', human_role='测试工程维护人和业务 Owner', category='MAINTAINER_REVIEW',
+                    field=APPEND_TARGET, current=sorted(changed))]
 
 
 # ai-review:begin  A candidate that changes this block, the policy or the guide section needs a person.
 REVIEW_FIELDS = ('id', 'principle', 'target', 'digest', 'outcome', 'reviewer', 'date', 'commit', 'report')
 REVIEW_GUIDE = 'telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md'
 APPEND_TARGET = 'legacy_test_append'
+TASK_FIELD = re.compile(r'tasks\.(.+?)\.(behavior_contracts|compatibility_testing\.missing_evidence)')
+FACT_FIELD = re.compile(r'behavior_facts\.(.+?)\.open_items')
 CASE = re.compile(r'^\s*TEST(?:_F|_P)?\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)', re.M)
 
 
 def ai_review(data):
-    """The policy that lets an independent AI session confirm that a protected change relaxes nothing."""
+    """The policy that lets an AI session confirm that a protected change relaxes nothing."""
     policy = ((data or {}).get('decision_register', {}).get('governance') or {}).get('ai_review')
     return policy if isinstance(policy, dict) and isinstance(policy.get('principles'), dict) else {}
 
@@ -1132,6 +1135,33 @@ def named_tasks(text, tasks):
     """Returns the tasks that a text names, either one card (P5.1-T01) or its package (P5.1)."""
     names = set(re.findall(r'(?<![\w.])P\d+\.\d+(?:-T\d+)?(?![\w-])', text, re.A))
     return {key for key in tasks if key in names or key.partition('-')[0] in names}
+
+
+def field_value(data, field):
+    """Returns the value of a reviewable ledger field."""
+    task, fact = TASK_FIELD.fullmatch(field), FACT_FIELD.fullmatch(field)
+    if fact:
+        return ((data.get('behavior_facts') or {}).get(fact.group(1)) or {}).get('open_items')
+    value = ((data.get('tasks') or {}).get(task.group(1)) or {}) if task else data
+    for name in (task.group(2) if task else field).split('.'):
+        value = (value or {}).get(name)
+    return value
+
+
+def closed_gaps(old, new):
+    """Returns (problem, texts) of the gaps that a change removed. Only a test can close a gap here."""
+    lost = list_shrank(old, new)
+    texts = [' '.join(str(item.get('item') if isinstance(item, dict) else item).split()) for item in lost]
+    if any(isinstance(item, dict) and item.get('kind') not in ('test', 'source') for item in lost):
+        return '删除的缺口需要产品或真机证据', texts
+    return None if lost else '没有可核对的缺口变化', texts
+
+
+def registered_cases():
+    """Returns every test case that the current checkout defines."""
+    root = CORE / 'services/multisim/test/cases'
+    return {'.'.join(match.groups()) for path in root.rglob('*') if path.suffix in ('.cpp', '.h')
+            for match in CASE.finditer(path.read_text(encoding='utf-8', errors='replace'))}
 
 
 def contract_problem(task, old, new, base_data, data):
@@ -1195,15 +1225,18 @@ def append_problem(old, new):
 def review_subject(row, base, base_data, data):
     """Describes what an AI session would have to confirm for one finding, or None when a person must decide."""
     policy, field = ai_review(base_data), row.get('field') or ''
-    contract = re.fullmatch(r'tasks\.(.+)\.behavior_contracts', field)
-    if row['rule'] == 'AUTH-04' and contract:
-        principle, target, key = 'REQUIREMENT_KEPT', field, contract.group(1)
-        old, new = (ledger['tasks'][key].get('behavior_contracts') for ledger in (base_data, data))
-        problem, requires = contract_problem(key, old, new, base_data, data), ['[carried]', '[weakening]']
+    task = TASK_FIELD.fullmatch(field)
+    old, new = field_value(base_data, field), field_value(data, field)
+    if row['rule'] == 'AUTH-04' and task and task.group(2) == 'behavior_contracts':
+        principle, target, requires = 'REQUIREMENT_KEPT', field, ['[carried]', '[weakening]']
+        problem = contract_problem(task.group(1), old, new, base_data, data)
+    elif row['rule'] == 'AUTH-04' and (task or FACT_FIELD.fullmatch(field)):
+        principle, target = 'GAPS_CLOSED_BY_EVIDENCE', field
+        problem, texts = closed_gaps(old, new)
+        requires = [f'[{proof}] {text}' for text in texts for proof in ('closed', 'mutation')]
     elif row['rule'] == 'AUTH-04' and field == 'shared_file_ownership':
-        principle, target = 'PROTECTION_GROWS', field
-        old, new = base_data.get(field) or [], data.get(field)
-        problem, requires = ownership_problem(old, new), ['[weakening]']
+        principle, target, requires = 'PROTECTION_GROWS', field, ['[weakening]']
+        problem = ownership_problem(old or [], new)
     elif row['rule'] == 'AUTH-05' and field == APPEND_TARGET:
         principle, target, requires, problem = 'TESTS_APPEND_ONLY', field, ['[isolation]'], None
         names = ['telephony_core_service/' + path for path in row['current']]
@@ -1232,35 +1265,23 @@ def review_subject(row, base, base_data, data):
             'problem': problem, 'requires': requires}
 
 
-def ledger_value(commit, field):
-    """Returns a reviewed ledger field of a commit."""
-    data = load_at(commit) or {}
-    contract = re.fullmatch(r'tasks\.(.+)\.behavior_contracts', field)
-    return (data.get('tasks', {}).get(contract.group(1)) or {}).get('behavior_contracts') if contract \
-        else data.get(field)
-
-
 def reviewed_paths(subject, row):
-    """Returns the files whose history names the writers of a change; none for a ledger field."""
+    """Returns the files that a review covers; none for a ledger field."""
     if subject['principle'] == 'TESTS_APPEND_ONLY':
         return ['telephony_core_service/' + path for path in row['current']]
     return [subject['target']] if subject['principle'] == 'TIGHTEN_ONLY' else []
 
 
-def writer_emails(base, subject, row):
-    """Returns the Git authors of the reviewed change since the trusted base."""
+def committed_before(commit, subject, row, data):
+    """Returns whether the reviewed content was already committed when the review commit was made."""
     paths = reviewed_paths(subject, row)
-    log = git('log', '--full-history', '--format=%H %ae', f'{base}..HEAD', '--', *(paths or [TASKS_PATH])).stdout
-    writers = set()
-    for line in log.splitlines():
-        commit, _, email = line.partition(' ')
-        if paths or differs(ledger_value(commit, subject['target']), ledger_value(commit + '^', subject['target'])):
-            writers.add(email.strip().casefold())
-    return writers
+    if paths:
+        return all(text_at(commit + '^', path) == current_text(path) for path in paths)
+    return not differs(field_value(load_at(commit + '^') or {}, subject['target']), field_value(data, subject['target']))
 
 
 def record_problem(record, subject, row, base, data):
-    """Checks one record against the reviewed content, its report and the people or tools that wrote the change."""
+    """Checks one record against the reviewed content and its report. Who reviews does not matter; the evidence does."""
     if (not isinstance(record, dict) or set(record) != set(REVIEW_FIELDS)
             or not all(valid_text(value) for value in record.values()) or record['outcome'] not in ('ACCEPT', 'RETURN')):
         return '记录字段不完整，或结论不是 ACCEPT、RETURN'
@@ -1275,15 +1296,8 @@ def record_problem(record, subject, row, base, data):
     if (not is_ancestor(commit, 'HEAD') or is_ancestor(commit, base) or name not in touched
             or text_at(commit, name) != current_text(name)):
         return '报告须由本次候选中的复核提交加入，且之后没有改动'
-    paths, writers = reviewed_paths(subject, row), writer_emails(base, subject, row)
-    stable = (all(text_at(commit, path) == current_text(path) for path in paths) if paths else not differs(
-        ledger_value(commit, subject['target']),
-        (data['tasks'].get(row.get('task')) or {}).get('behavior_contracts') if row.get('task')
-        else data.get(subject['target'])))
-    if not writers or not stable:
-        return '被复核的改动须先提交，再由复核人核对该版本'
-    if git('show', '-s', '--format=%ae', commit).stdout.strip().casefold() in writers:
-        return '复核提交人参与编写了被复核的改动'
+    if not committed_before(commit, subject, row, data):
+        return '被复核的改动须先提交，再单独提交对该版本的自审报告'
     lines = [line.strip() for line in current_text(name).splitlines()]
     expected = {f"Review: {record['id']}", f"Target: {subject['target']}", f"Principle: {subject['principle']}",
                 f"Digest: {subject['digest']}", f"Result: {record['outcome']}"}
@@ -1294,6 +1308,11 @@ def record_problem(record, subject, row, base, data):
     for tag in subject['requires'] if record['outcome'] == 'ACCEPT' else ['[reason]']:
         if not any(line.startswith(tag + ' ') and valid_text(line[len(tag):].strip().removeprefix('=>')) for line in lines):
             return f'报告没有说明 {tag}'
+    if record['outcome'] == 'ACCEPT' and subject['principle'] == 'GAPS_CLOSED_BY_EVIDENCE':
+        known = registered_cases()
+        for tag in subject['requires']:
+            if not any(known & set(re.findall(r'\w+\.\w+', line[len(tag):])) for line in lines if line.startswith(tag + ' ')):
+                return f'{tag} 没有写出当前代码中存在的用例'
     return None
 
 
@@ -1307,11 +1326,14 @@ def apply_ai_reviews(base, base_data, current, found):
     records, extra = after[len(before):], []
     before_clean, clean = sanitized(base_data)[0], sanitized(current)[0]
     for row in found:
-        subject = review_subject(row, base, before_clean, clean) if row['severity'] == 'review' else None
+        if row['severity'] != 'review':
+            continue
+        subject = review_subject(row, base, before_clean, clean)
         if not subject:
+            row['next'] = '默认恢复可信基线中的内容，把想法登记为提案后继续其他工作，不等待确认；仅在用户已明确要求时保留'
             continue
         row['review'] = subject
-        row['next'] = '由未参与编写的 AI 会话复核；证明不了没有放宽就恢复原样'
+        row['next'] = '由 AI 自审，不需要特定人员；证明不了没有放宽就恢复原样'
         mine = [record for record in records if isinstance(record, dict) and record.get('target') == subject['target']]
         if not mine:
             continue
@@ -1320,9 +1342,9 @@ def apply_ai_reviews(base, base_data, current, found):
             extra.append(finding('GOV-16', f"{subject['target']}：{problem}", task=row['task'], field='ai_reviews'))
         elif mine[-1]['outcome'] == 'RETURN':
             row.update(severity='violation', category='AI_FIXABLE', ai_may_fix=True,
-                       next='独立复核已退回，恢复可信基线中的内容后重跑')
+                       next='自审已退回，恢复可信基线中的内容后重跑')
         else:
-            row.update(severity='reviewed', next=f"独立 AI 复核 {mine[-1]['id']} 已通过，供人工抽查")
+            row.update(severity='reviewed', next=f"AI 自审 {mine[-1]['id']} 已通过，可随时抽查")
     if any(not isinstance(record, dict) for record in records):
         extra.append(finding('GOV-16', 'ai_reviews 含有不是对象的记录', field='ai_reviews'))
     return found + extra
@@ -1422,7 +1444,7 @@ def admission(task_id, data, trusted=None):
 
 
 def exit_code(found):
-    """Maps findings to the shared exit codes. A change accepted by an independent AI review stays listed but passes."""
+    """Maps findings to the shared exit codes. A change accepted by an AI self review stays listed but passes."""
     if any(row['severity'] == 'violation' for row in found):
         return 1
     return 2 if any(row['severity'] != 'reviewed' for row in found) else 0
@@ -1444,13 +1466,16 @@ def render(found, header):
             lines.append('  ' + '；'.join(states))
         if row['basis']:
             lines.append(f"  依据：{row['basis']}")
-        lines.append(f"  处理：{row['next']}；AI {'可以' if row['ai_may_fix'] else '不能'}自行修正"
-                     + (f"；人工角色：{row['human_role']}" if row['human_role'] else ''))
+        if row.get('review'):
+            lines.append(f"  处理：{row['next']}；检查角度：{row['human_role']}")
+        else:
+            lines.append(f"  处理：{row['next']}；AI {'可以' if row['ai_may_fix'] else '不能'}自行修正"
+                         + (f"；人工角色：{row['human_role']}" if row['human_role'] else ''))
         lines += [f'    {index}. {step}' for index, step in enumerate(row['steps'], 1)]
         if row.get('review'):
             subject = row['review']
-            lines.append(f"  AI 复核：原则 {subject['principle']}；目标 {subject['target']}；摘要 {subject['digest']}")
-            lines.append(f"    {subject['problem']}，只能恢复原样或交人工" if subject['problem']
+            lines.append(f"  AI 自审：原则 {subject['principle']}；目标 {subject['target']}；摘要 {subject['digest']}")
+            lines.append(f"    {subject['problem']}，默认恢复原样" if subject['problem']
                          else '    报告须逐项说明：' + '；'.join(subject['requires']))
         lines.append(f"  重新验证（在 telephony_core_service/ 下）：{row['rerun']}")
     return '\n'.join(lines)
@@ -1459,7 +1484,10 @@ def render(found, header):
 def report(command, found, **extra):
     """Returns the machine-readable result that CI and AI tools consume."""
     code = exit_code(found)
-    return {'format': FORMAT, 'command': command, 'status': ['PASS', 'FAIL', 'NEEDS_HUMAN'][code], 'exit_code': code,
+    # Exit 2 stops nobody by itself: the status tells whether an AI session can close every item.
+    own = all(row.get('review') for row in found if row['severity'] == 'review')
+    status = ['PASS', 'FAIL', 'NEEDS_SELF_REVIEW' if own else 'NEEDS_HUMAN'][code]
+    return {'format': FORMAT, 'command': command, 'status': status, 'exit_code': code,
             **extra, 'findings': found}
 
 

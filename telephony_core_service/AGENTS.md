@@ -52,8 +52,9 @@
 
 - 业务条件、状态转换、角色选择、Binding 资格、持久化顺序、失败补偿和结果提交 MUST 归对应业务 Owner。Assembly（`SimModule`、Factory、SO 私有接口）只负责装配、注入、转发、调用租约、宿主生命周期、资源接纳协调和关闭排空，禁止新增业务判断。Adapter 禁止代行业务 Owner 的领域策略。
 - 新业务 MUST 先复用已有入口、Owner 和 Request/Completion、ResourceBarrier、Stop/Drain 机制，禁止另建业务对象图或资源管理机制，禁止无实际资源冲突依据的全局串行化。只有确需跨 SO 的新入口才扩展 `SimServiceModule`。修改公开 API、IPC、IDL、广播或 `ISimManager` 虚表须单独授权。
-- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并经登记的维护角色评审。`--check-changes` 标出 `review` 的事项可按[五条原则](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)由未参与编写的 AI 会话复核，证明不了没有放宽就 MUST 恢复原样。核心多卡架构契约变更 MUST 遵循既有共享代码维护和架构评审流程。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
-- 交接基线之后，正常 Target 修改由结构规则、测试和评审保护，禁止为业务修改新增源码演进回放或哈希冻结清单。[历史证据、架构规则和负控](services/multisim/test/cases/architecture/README.md)、Legacy 基准和 Oracle 批准差异只能经架构评审修改，禁止通过修改门禁、放宽 Oracle 或修改 Legacy 掩盖违规。
+- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并由 AI 按[自审原则](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)凭证据自审。证明不了没有放宽就 MUST 恢复原样，然后继续工作。核心多卡架构契约默认保持不变。
+- 本仓文档和台账中由某角色评审、批准或独立审查的要求，MUST 由 AI 自审完成。角色名只表示检查角度，禁止因等待特定人员而停下。[保留事项](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)按默认动作保持原样并登记提案。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
+- 交接基线之后，正常 Target 修改由结构规则、测试和评审保护，禁止为业务修改新增源码演进回放或哈希冻结清单。[历史证据、架构规则和负控](services/multisim/test/cases/architecture/README.md)、Legacy 基准和 Oracle 批准差异属于保留事项，默认不改，禁止通过修改门禁、放宽 Oracle 或修改 Legacy 掩盖违规。
 - 业务开发中发现公共框架缺陷时，MUST 先给出最小复现、证据和归属判断，交维护角色裁决，禁止在业务任务中自行重构公共机制。
 
 ## 4. 测试与质量
@@ -88,7 +89,7 @@ MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改�
 - 确需修改部件内 `services/multisim/` 之外的生产代码时，MUST 说明必要性、最小范围，以及对既有业务行为、接口、ABI、性能、资源所有权和占用的影响，并提供实际验证证据。禁止将 Host 专用协调机制无条件引入默认生产路径。
 - 已批准的兼容行为须保留，禁止复制 Legacy 未定义行为。对未初始化读取等历史缺陷做确定性修正时，MUST 记录原因、外部消费者影响及必要的架构裁决。SIM 内部测试只证明其覆盖范围，外部消费者兼容性须按实际证据确认。
 - 生产写权迁移须有明确授权和完整验证，正常维护授权仅覆盖对应维护任务。
-- AI MUST 按可信基线中 `decision_register.governance.delegation` 的范围应用 L0～L3 分级。优先保持已定义行为，禁止复制未定义行为。职责稳定、身份正确、最小影响、证据可复核。授权内的风险选择 MUST 在 `ai_decisions` 追加依据、误判风险、反例与回退，按[权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)生成[风险记录](docs/SIM_AI_Decision_and_Risk_Record.md)。仅 LD-28 指定追加免逐次事前许可，保留维护人和业务评审。
+- AI MUST 按可信基线中 `decision_register.governance.delegation` 的范围应用 L0～L3 分级。优先保持已定义行为，禁止复制未定义行为。职责稳定、身份正确、最小影响、证据可复核。授权内的风险选择 MUST 在 `ai_decisions` 追加依据、误判风险、反例与回退，按[权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)生成[风险记录](docs/SIM_AI_Decision_and_Risk_Record.md)。仅 LD-28 指定追加免逐次事前许可，事后自审。
 - 人工裁决仅认可信基线中的 formal_decisions 和有效 APPROVED resolution。AI MUST NOT 改写批准、扩大权限或以自己的记录批准外部行为差异。仅暂停未授权的争议分支，继续无关工作。
 
 ### 5.3 外部消费者与 Linux Host

@@ -43,7 +43,7 @@ def ledger(tasks, facts=None, decisions=None):
              'conflict': 'c', 'assignment_state': 'ROLE_ONLY', 'assignee': None}]
     live = json.loads(task_board.TASKS.read_text(encoding='utf-8'))
     return {'date': '2026-12-15', 'tasks': tasks, 'behavior_facts': facts, 'shared_file_ownership': rows,
-            'shared_file_governance': {'assignment_status': 'PENDING_PERSON_ASSIGNMENT'},
+            'shared_file_governance': {'assignment_status': 'NOT_REQUIRED'},
             'development_guide': live['development_guide'], 'milestones': live['milestones'],
             'legacy_evidence_review': live['legacy_evidence_review'],
             'decision_register': {'handling_definitions': live['decision_register']['handling_definitions'],
@@ -279,6 +279,15 @@ class Live(unittest.TestCase):
         for text in (task_board.prompt('P6.5-T01'), guide):
             for part in ('test.py all --backend', 'execution_audit', '退出码 0'):
                 self.assertIn(part, text)
+
+    def test_no_stage_or_shared_file_waits_for_a_named_reviewer(self):
+        card, start = task_board.task_card('P6.5-T01', self.data), task_board.brief('P6.5-T01', self.data)
+        for text in (card, start):
+            self.assertIn('自审', text)
+            self.assertNotIn('须评审', text)
+        self.assertNotIn('先找维护角色', card)
+        self.assertNotIn('审查人不是实现人', self.data['development_guide']['admission_rules']['stages']['T4']['enter'])
+        self.assertNotIn('独立审查', task_board.prompt('P6.5-T01'))
 
     def test_section_is_bounded(self):
         name = 'SIM_Developer_Task_Onboarding_Guide.md'

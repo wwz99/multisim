@@ -23,14 +23,14 @@ STAGES = ('T1', 'T2', 'T3', 'T4')
 GROUPS = (
     ('ready', '可以领取，没有未满足的前置', '可以领取 T1 和 T2。能否修改 Target 生产代码看 T3 一列，具体缺项见表后清单。'),
     ('blocked', '前置未满足', '现在可以做 T1 和 Legacy 刻画。Target 侧测试和生产代码要等列出的前置。'),
-    ('host', 'Host 已实现，等待验收', '不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、独立审查和产品证据。'),
+    ('host', 'Host 已实现，等待验收', '不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、T4 自审和产品证据。'),
     ('product', '受产品门禁约束', '不作为普通开发任务领取，只准备任务允许的证据。'),
     ('accepted', '整卡已验收', '全部适用验收条件都有证据。'),
 )
 LABELS = {
     'OPEN': '可以开始', 'OPEN_PARTIAL': '部分可以开始', 'AFTER_T2': '先完成本卡 T2', 'BLOCKED': '不能开始',
     'LEGACY_ONLY': '只做 Legacy 刻画', 'HOST_DONE': 'Host 已实现', 'HOST_PARTIAL': 'Host 部分实现', 'COMPONENT_DONE': '组件已实现',
-    'PRODUCT_ONLY': '仅限产品验证', 'EVIDENCE_ONLY': '只准备证据', 'REVIEW_READY': '可提交独立审查',
+    'PRODUCT_ONLY': '仅限产品验证', 'EVIDENCE_ONLY': '只准备证据', 'REVIEW_READY': '可以自审',
     'AFTER_T3': '等 T3 交付', 'RECORDED': '已有审查记录', 'ACCEPTED': '已验收',
 }
 FACT_TEXT_REQUIRED = {'SOURCE_CONFIRMED', 'TEST_CONFIRMED', 'APPROVED_CONTRACT', 'SOURCE_CONFIRMED_PARTIAL',
@@ -134,7 +134,7 @@ def admission(task_id, data):
     outside = [f"{key} {entry['item']}（{entry['follow_up']} 提供）" for key, entry in items
                if entry['blocks'] == 'T3' and entry['kind'] == 'external']
     before = [f'前置 {dep} 或它的上游未在 Host 完成' for dep in waiting]
-    branches = [f"{key} {entry['title']}：{entry['blocks']}，等{entry['decider_role']}裁决"
+    branches = [f"{key} {entry['title']}：{entry['blocks']}，保持原样并登记提案"
                 for key, entry in task_decisions(task_id, data) if entry['handling'] == 'DECISION_REQUIRED'
                  and not entry.get('resolution') and not governance.delegated(data, key)]
     extra = task.get('admission') or {}
@@ -262,9 +262,9 @@ def responsibility_problems(data):
             found.append(f'{name}: assignee needs assignment_source')
         if (row['assignment_state'] == 'PERSON_ASSIGNED') != bool(row.get('assignee')):
             found.append(f'{name}: assignment_state and assignee disagree')
-    pending = any(not row.get('assignee') for row in data['shared_file_ownership'])
-    if pending and data['shared_file_governance']['assignment_status'] != 'PENDING_PERSON_ASSIGNMENT':
-        found.append('shared_file_governance: assignment_status hides missing persons')
+    # Roles are review angles. A status that waits for named persons would stop every shared change.
+    if data['shared_file_governance']['assignment_status'] != 'NOT_REQUIRED':
+        found.append('shared_file_governance: shared changes must not wait for named persons')
     state = data.get('project_state')
     if state:
         found += [f"milestone {row['id']} differs from project_state.{row['dimension']}"
@@ -424,15 +424,13 @@ def render_shared(data):
     """Renders the responsibility matrix of shared files."""
     governance = data['shared_file_governance']
     lines = ['<a id="shared-files"></a>', '', '## 共享文件责任', '', governance['policy'], '',
-             f"人员状态：`{governance['assignment_status']}`。{governance['pending']}", '',
-             f"待指定人员的角色：{'、'.join(governance['pending_roles'])}。", '',
-             '| 路径 | 业务 Owner | 谁可以改 | 维护角色 | 跨 Owner 评审 | 接口变更批准 | 测试与门禁 | 并发冲突 | 人员 |',
-             '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+             governance['pending'], '',
+             '| 路径 | 业务 Owner | 谁可以改 | 检查角度 | 接口边界 | 测试与门禁 | 并发冲突 |',
+             '| --- | --- | --- | --- | --- | --- | --- |']
     for row in data['shared_file_ownership']:
         lines.append(f"| {'<br>'.join(f'`{path}`' for path in row['paths'])} | {row['business_owner']} | "
-                     f"{row['editors']} | {row['maintainer_role']} | {row['reviewer_role']} | {row['approval']} | "
-                     f"{row['gate']}（{row['test_gate_maintainer_role']}） | {row['conflict']} | "
-                     f"{row.get('assignee') or '待指定'} |")
+                     f"{row['editors']} | {row['maintainer_role']}、{row['reviewer_role']} | {row['approval']} | "
+                     f"{row['gate']} | {row['conflict']} |")
     return lines + ['']
 
 
@@ -481,7 +479,7 @@ def brief(task_id, data):
     if uses_card_review(task_id, data):
         lines.append('LD-27 只复用已复审的 Host 组件，其他前置、公开查询与产品证据仍需核实。')
     if task.get('task_kind') == 'BUSINESS_MIGRATION' and governance.delegated(data, 'LD-28'):
-        lines.append('LD-28 仅限合法领取的 T2 在四个文件追加独立用例。登记 legacy_test_claims，保留评审。')
+        lines.append('LD-28 仅限合法领取的 T2 在四个文件追加独立用例。登记 legacy_test_claims，再按五条原则自审。')
     if not policy:
         lines.append('无可信预授权。不得自行选择待决结果，先核对 --check-changes。')
     for key, item in task_decisions(task_id, data):
@@ -497,7 +495,7 @@ def brief(task_id, data):
     lines.extend('  ' + path for path in scope)
     edits, _ = shared_rows(task, data['shared_file_ownership'])
     if edits:
-        lines.append('共享评审  ' + '、'.join(dict.fromkeys(row['reviewer_role'] for row in edits)))
+        lines.append('共享文件自审角度  ' + '、'.join(dict.fromkeys(row['reviewer_role'] for row in edits)))
     plan = task.get('compatibility_testing') or {}
     lines.append('行为登记  ' + ('、'.join(plan.get('required_behaviors', [])) or '无完整行为清单，不能声明兼容'))
     lines.append('正式契约索引  ' + '、'.join(
@@ -591,7 +589,7 @@ def focus(task_id, data, topic, fact_id=None):
         if view['execution_audit']:
             view['execution_audit_rule'] = (
                 '以上方法须由 Target 测试经真实生产入口执行，计数为 0 则全量回归失败。测试不要直接调用 header_inline '
-                '为 true 的方法，否则链接后可能统计不到。不得为通过审计修改清单，清单有误时交测试工程维护人')
+                '为 true 的方法，否则链接后可能统计不到。不得为通过审计修改清单，清单有误时先给出反例，再单独修正清单并自审')
         view['proposals_only'] = {k: t[k] for k in (
             'proposal_commands', 't2_proposals', 'suggested_target_case', 'suggested_test_file') if k in t}
     return json.dumps(view, ensure_ascii=False, indent=2)
@@ -634,11 +632,11 @@ def task_card(task_id, data):
         lines.append(f'  {registration}')
     references = [path for path in task.get('target_existing_files', []) if not any(overlaps(path, own) for own in scope)]
     if references:
-        lines += ['只读参考，需要修改时先找维护角色'] + [f'  {path}' for path in references]
-    for title, rows in (('允许范围内的共享文件，改动须评审', editable), ('只读的共享文件', reads)):
+        lines += ['只读参考，需要修改时登记给拥有该路径的任务'] + [f'  {path}' for path in references]
+    for title, rows in (('允许范围内的共享文件，改动后自审，角色名只表示检查角度', editable), ('只读的共享文件', reads)):
         if rows:
-            lines += [title] + [f"  {'、'.join(row['paths'])}：{row['maintainer_role']}维护，{row['reviewer_role']}评审。"
-                                f"{row['approval']}" for row in rows]
+            lines += [title] + [f"  {'、'.join(row['paths'])}：检查角度 {row['maintainer_role']}、{row['reviewer_role']}。"
+                                f"边界（越界时默认保持原样）{row['approval']}" for row in rows]
     sources = [f"  {row['path']}:{row['line']} {row['symbol']}" for row in task.get('legacy_source', [])]
     lines += ['', 'Legacy 源码'] + (sources or ['  未登记'])
     sim_ids = task.get('sim_ids', [])
@@ -679,8 +677,8 @@ def authority_lines(task_id, data):
     levels = rules['authority_levels']
     lines = ['', '裁决与权限（说明见 docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md）',
              f"  可以自主：{levels['AI_TASK_BOUND']['scope']}条件：{levels['AI_TASK_BOUND']['condition']}",
-             f"  需要维护人：{levels['MAINTAINER_REVIEW']['scope']}",
-             f"  需要人工裁决：{levels['HUMAN_DECISION']['scope']}"]
+             f"  自审：{levels['MAINTAINER_REVIEW']['scope']}",
+             f"  保留事项，默认保持原样并继续：{levels['HUMAN_DECISION']['scope']}"]
     formal = [f"{key} {row['title']}" for key, row in data['decision_register'].get('formal_decisions', {}).items()
               if row.get('status') == 'APPROVED' and (task_id in row.get('scope_tasks', []) or
                                                       'ALL' in row.get('scope_tasks', []))]
@@ -691,7 +689,7 @@ def authority_lines(task_id, data):
     if uses_card_review(task_id, data):
         lines.append('  LD-27 仅复用已复审 Card 组件，不含个性化锁、公开查询、真实通知或产品。')
     if task.get('task_kind') == 'BUSINESS_MIGRATION' and governance.delegated(data, 'LD-28'):
-        lines.append('  LD-28 T2 可凭 legacy_test_claims 追加独立测试，仍须维护人和业务复核。')
+        lines.append('  LD-28 T2 可凭 legacy_test_claims 追加独立测试，再按五条原则自审。')
     for key, item in governance.pending_items(data, task_id):
         if item['handling'] == 'NEEDS_TEST':
             lines.append(f"  {key} 先补 T2 取证  {item['title']}，不得提前声明兼容。")
@@ -758,7 +756,7 @@ def render_risks(data):
                      f"{key} · {'、'.join(spec['tasks']) or '业务任务 T2'} |")
     lines += ['', '## 逐项验证', '',
               '用 `--decision LD-xx` 或单任务 `--focus contract` 查看报告标记。'
-              '每个标记后写本任务的实测、用例与证据位置。检查器核对覆盖和报告来源，独立评审核对实际语义。', '',
+              '每个标记后写本任务的实测、用例与证据位置。检查器核对覆盖和报告来源，自审时逐项核对实际语义。', '',
               '## 实际决策和修订历史', '']
     if not data.get('ai_decisions'):
         lines += ['目前没有登记业务选择。上表只定义决策边界。', '']

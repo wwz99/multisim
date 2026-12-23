@@ -549,7 +549,7 @@ def admit(task_id, paths, data, base=None):
 
 
 def waiting_for(open_items, facts, data, rows, trusted=None):
-    """Says who can close each open item: the AI with more evidence, a named role, or a product device run."""
+    """Says who can close each open item: the AI with more evidence, a reserved decision that keeps the base, or a product device run."""
     external = {f"{fact}: {entry['item']}" for fact, entry in facts if entry.get('kind') == 'external'}
     roles = {key: row['decider_role'] for key, row in data['decision_register']['items'].items()}
     undecided = {row['behavior_id']: governance.normalize(row['open_decision']) for row in rows
