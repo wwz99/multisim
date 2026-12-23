@@ -100,6 +100,9 @@ SimAccountLoadResult SimAccountStoreAdapter::LoadAccounts(const SimAccountLoadRe
 
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &patch)
 {
+    if (simPrepareRemoval_ && !simPrepareRemoval_(patch.simSlot_)) {
+        return {-1, false, true};
+    }
     return simDiscovery_ ? simDiscovery_->WriteRemoval(patch) : simLegacy_.simRemove_(*simLegacy_.simStore_, patch);
 }
 

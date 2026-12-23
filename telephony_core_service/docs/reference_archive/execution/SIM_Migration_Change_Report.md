@@ -83,6 +83,14 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - B-10 在发令许可的临界区直接检查原子 Stop 标志。B-11 说明队列状态未知时返回 false，并保留回执供排空后核对。
 - B-04、D-02/D-03 的原生 Radio 路由和厂商端口排除在本轮交付之外。Target 账户事实与卡文件操作经 Host 端口装配，产品运行范围以实际接线为准。
 
+## 2026-12-23 原生账户装配和 IPC 补测
+
+- A-01/A-02 在 Core 的 `CreateNativeSimServiceModule` 入口绑定真实控制器和数据库。控制器只读入口复用 `persist.ril.sim_switch`、MEP 和 TSTS 配置、`MultiSimHelper` 的卡类型及厂商标签读取，以及已有换槽状态。Account 继续负责标签和清理列的业务选择。
+- A-03/A-05/A-06 把原 Host Provider 桥移入 `services/core/src/sim_account_platform_adapter.cpp`，Core 生产 GN 和 Host 引用同一份实现。原生适配器在写库前消费原槽的换槽标记，保持旧清理顺序。数据库所有者与适配器一起存活，控制器释放后事实读取和清理准备拒绝继续使用。
+- 本次对 `services/sim/` 的修改仅增加原生装配所需的事实读取和清理准备入口。Legacy 的既有查询、写库和设备命令入口沿用原行为。Core GN 增加适配器所需的生产源和私有头路径，实际选择替换图时使用原生创建入口。
+- A-11 为真实 `CoreServiceProxy` 与 `CoreServiceStub` 增加四个原生循环传输测试，覆盖 7/101 稀疏账户、成功空列表、Stub 业务错误到 Proxy 连接错误的映射，以及传输失败时保留输出。测试已登记到 `tel_core_service_gtest`，原生执行证据需要 OpenHarmony 平台。
+- 私有 `GetTargetSimId` 经实际 `SetShowName` 调用链的 GDB 返回断点直接取证。四次无效输入的输出均为 0，两次已加载输入分别为 7 和未激活的 101。正常 Host 的六项账户专项和十项 Target 账户专项通过，全量 Target Host 361 项通过。架构和 GN 骨架通过。证据见 [原生账户与私有输出验证](../../../services/multisim/test/docs/evidence/p1_1_t01_native_account_review.md)。
+
 ## 开发分支的历史执行记录
 
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。

@@ -315,7 +315,7 @@ source_set("primary_real_support") {
 template("sim_primary_host_executable") {
   executable(target_name) {
     sources = invoker.case_sources + [
-                "$test_root/framework/internal/host/primary/legacy_account_store_provider.cpp",
+                "$production_root/services/core/src/sim_account_platform_adapter.cpp",
                 "$test_root/framework/internal/host/primary/primary_api.cpp",
                 "$test_root/framework/internal/host/primary/real_runtime.cpp",
                 "$test_root/framework/internal/host/primary/security_boundary.cpp",

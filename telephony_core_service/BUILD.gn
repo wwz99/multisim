@@ -83,6 +83,8 @@ ohos_shared_library("tel_core_service") {
     "services/core/src/core_service_dump_helper.cpp",
     "services/core/src/core_service_hisysevent.cpp",
     "services/core/src/core_service_sim.cpp",
+    "services/core/src/sim_account_platform_adapter.cpp",
+    "services/multisim/account/account_store_adapter.cpp",
     "services/core/src/core_service_stub.cpp",
     "services/core/src/raw_parcel_callback_proxy.cpp",
     "services/core/src/core_service_common_event_hub.cpp",
@@ -103,6 +105,7 @@ ohos_shared_library("tel_core_service") {
   }
 
   include_dirs = [
+    "services/multisim",
     "$TELEPHONY_SIM_ROOT/include",
     "$TELEPHONY_TEL_RIL_ROOT/include",
     "$TELEPHONY_NETWORK_SEARCH_ROOT/include",

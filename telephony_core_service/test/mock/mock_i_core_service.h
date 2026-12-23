@@ -23,7 +23,9 @@
 namespace OHOS {
 namespace Telephony {
 
-class MockICoreService : public ICoreService {
+/** @brief Reuses interface expectations with either the broker or the real IPC Stub implementation. */
+template<typename ServiceBase>
+class MockCoreServiceInterface : public ServiceBase {
 public:
     MOCK_METHOD(sptr<IRemoteObject>, AsObject, (), (override));
     MOCK_METHOD(int32_t, GetPsRadioTech, (int32_t slotId, int32_t &psRadioTech), (override));
@@ -180,6 +182,7 @@ public:
     MOCK_METHOD(int32_t, StopHiddenCameraDetection, (const sptr<IRawParcelCallback> &rawCallback), (override));
     MOCK_METHOD(int32_t, KeepHiddenCameraDetection, (const sptr<IRawParcelCallback> &rawCallback), (override));
 };
+using MockICoreService = MockCoreServiceInterface<ICoreService>;
 } // namespace Telephony
 } // namespace OHOS
 #endif // MOCK_CORE_SERVICE_H

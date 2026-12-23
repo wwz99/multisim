@@ -2,6 +2,7 @@
 #include "sim_test.h"
 #include "account/account_store_adapter.h"
 #include "sim_rdb_helper.h"
+#include "sim_account_platform_adapter.h"
 #include "../shared/account_metadata_scenario.h"
 #include "../shared/default_call_message_scenario.h"
 #include "../shared/ims_preference_scenario.h"
@@ -2555,4 +2556,71 @@ TEST_F(RealSimPrimary, MigrationP11T01AbsentAccountPreservesCallerOutput)
     expectUnchangedOutput();
     EXPECT_EQ(rig.simManager_->GetSimAccountInfo(-1, false, info), TELEPHONY_ERR_LOCAL_PTR_NULL);
     expectUnchangedOutput();
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01NativeAccountPortsReadActualParameters)
+{
+    using namespace MultiSim;
+    using Layout = SimLegacyAccountSlotFacts::Layout;
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    int32_t simSwitch = 2;
+    bool mapping = false;
+    EXPECT_CALL(rig.simParameters_, Read(testing::StrEq("persist.ril.sim_switch"), testing::_, testing::_, testing::_))
+        .WillRepeatedly([&](auto, auto, char *value, auto length) {
+            return SimHost::CopyParameterValue(std::to_string(simSwitch).c_str(), value, length);
+        });
+    EXPECT_CALL(rig.simParameters_, Read(testing::StrEq("const.ril.sim.esim_support_mep"),
+        testing::_, testing::_, testing::_)).WillRepeatedly([](auto, auto, char *value, auto length) {
+            return SimHost::CopyParameterValue("true", value, length);
+        });
+    EXPECT_CALL(rig.simParameters_, Read(testing::StrEq("persist.telephony.tsts_mode"),
+        testing::_, testing::_, testing::_)).WillRepeatedly([](auto, auto, char *value, auto length) {
+            return SimHost::CopyParameterValue("1", value, length);
+        });
+    EXPECT_CALL(rig.simParameters_, Read(testing::StrEq("persist.telephony.is_simslots_mapping"),
+        testing::_, testing::_, testing::_)).WillRepeatedly([&](auto, auto, char *value, auto length) {
+            return SimHost::CopyParameterValue(mapping ? "true" : "false", value, length);
+        });
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    SimCoreModulePorts ports;
+    auto database = std::make_shared<SimRdbHelper>();
+    ASSERT_TRUE(BindNativeSimAccountPorts(ports, {database, controller}));
+    EXPECT_FALSE(BindNativeSimAccountPorts(ports, {database, controller}));
+    const auto facts = ports.simReadLegacyAccountSlotFacts_({0});
+    ASSERT_TRUE(facts);
+    EXPECT_EQ(facts->simLayout_, Layout::SecondPhysicalAndEsim);
+    EXPECT_TRUE(facts->simSupportsMep_);
+    EXPECT_TRUE(facts->simTstsMode_);
+    EXPECT_EQ(facts->simVendorLabel_, 1);
+    EXPECT_FALSE(facts->simMappingInProgress_);
+    simSwitch = 1;
+    mapping = true;
+    const auto changed = ports.simReadLegacyAccountSlotFacts_({1});
+    ASSERT_TRUE(changed);
+    EXPECT_EQ(changed->simLayout_, Layout::FirstPhysicalAndEsim);
+    EXPECT_TRUE(changed->simMappingInProgress_);
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({-1}));
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({99}));
+    controller->isSimSlotsMapping_[0] = true;
+    ASSERT_TRUE(ports.simReadLegacyAccountSlotFacts_({0})->simSlotWasRemapped_);
+    EXPECT_CALL(*rig.simProvider_, Update(testing::_, testing::_, testing::_))
+        .WillOnce([](auto &, const auto &predicate, const auto &) {
+            EXPECT_EQ(predicate.Requests().size(), 1u);
+            if (!predicate.Requests().empty()) {
+                EXPECT_EQ(predicate.Requests().front().field, SimData::SLOT_INDEX);
+                EXPECT_EQ(Sim028Host::ProviderRow::Text(predicate.Requests().front().value.value), "0");
+            }
+            return 1;
+        });
+    const auto removed = ports.simAccountStore_->WriteRemoval({{0}, {-1}, {true}});
+    EXPECT_TRUE(removed.simCallFinished_);
+    EXPECT_TRUE(removed.simWriteConfirmed_);
+    EXPECT_FALSE(controller->isSimSlotsMapping_[0]);
+
+    EXPECT_TRUE(controller->Shutdown());
+    controller.reset();
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({0}));
 }

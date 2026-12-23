@@ -60,7 +60,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 **[P1.1-T01](SIM_Development_Guide.md#p11-t01) GetSlotId/GetSimId/GetTargetSimId 与历史查询**：先完成本卡 T2
 
-- SIM-022 精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。（本任务补齐）
+- SIM-022 精确 Legacy 分支和私有 out 已有 Host/GDB 证据。Proxy/Stub 原生用例已补，原生构建与运行证据待平台。（本任务补齐）
 - SIM-021 失败读、成功空图像与 GET_ALL 裁剪的返回没有精确入口用例。（本任务补齐）
 
 **[P1.1-T02](SIM_Development_Guide.md#p11-t02) 单字段 Store CRUD**：先完成本卡 T2

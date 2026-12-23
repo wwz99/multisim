@@ -17,6 +17,7 @@
 #define OHOS_MULTI_SIM_CONTROLLER_H
 
 #include <list>
+#include <optional>
 
 #include <ffrt.h>
 #include "if_system_ability_manager.h"
@@ -101,6 +102,26 @@ public:
     int32_t SetSimLabelIndex(int32_t simId, int32_t labelIndex);
     int32_t SetSimLabelIndexByIccId(const std::string &iccId, int32_t labelIndex);
     bool IsEsim(int32_t slotId);
+    /** @brief Read-only native facts used when assembling the replacement Account owner. */
+    struct AccountPlatformFacts {
+        int32_t simSwitch;
+        bool supportsMep;
+        bool isEsim;
+        bool tstsMode;
+        std::optional<int32_t> vendorLabel;
+        bool mappingInProgress;
+        bool slotWasRemapped;
+        bool esimUpdateInProgress;
+        bool preserveActiveForVsim;
+    };
+    /**
+     * @brief Reads the same parameters and card facts used by InsertData and ForgetAllData.
+     * @return No value for an uninitialized controller or a slot outside the native catalog.
+     * @note Called on the host's serialized SIM lifecycle domain. Performs no database or device write.
+     */
+    std::optional<AccountPlatformFacts> ReadAccountPlatformFacts(int32_t slotId);
+    /** @brief Consumes the native remapping marker immediately before an Account removal write. */
+    bool PrepareAccountRemoval(int32_t slotId);
     int32_t ClearSimLabel(SimType simType);
     int32_t UpdateSimPresent(int32_t slotId, bool isShowPresent);
     int32_t UpdateEsimOpName(const std::string &iccId, const std::string &operatorName);

@@ -4033,7 +4033,7 @@
         "WU-01"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "精确 Legacy 空/未加载/inactive 及私有 out、Target 对等兼容入口、EXT/Caller/IPC 和异常重复行/占位能否到达。",
+      "remaining": "Legacy 空、未加载、inactive 及私有 out 已有 Host 和 GDB 验证，Target 兼容入口已有 Host 回归。原生 Proxy/Stub 四项用例待平台运行，真实 EXT/Caller/IPC 与异常重复行/占位的产品可达性仍待联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -4067,7 +4067,7 @@
         {
           "kind": "test",
           "aspect": "sparse_slot",
-          "item": "精确 Legacy 入口的空、未加载、未激活分支和私有 out 值没有用例。",
+          "item": "精确 Legacy 分支和私有 out 已有 Host/GDB 证据。Proxy/Stub 原生用例已补，原生构建与运行证据待平台。",
           "blocks": "T3",
           "tasks": [
             "P1.1-T01"
@@ -10392,7 +10392,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。未指定标签时写计划省略标签列，已有标签保留。重插时历史标签未知的 Current 视图使用已匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。Legacy Provider 桥复用按槽更新，实际产品的 Device 事实和 Provider 装配仍待联验。LD-33 已登记当前 Host 验证。",
+      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。未指定标签时写计划省略标签列，已有标签保留。重插时历史标签未知的 Current 视图使用已匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。Core 原生工厂已绑定真实控制器事实与 Provider 适配器，并在生产构建和 Host 引用同一实现。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -10657,9 +10657,7 @@
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
-          "账户未激活分支、私有输出参数、读取失败和 GET_ALL 裁剪的 Legacy 用例",
-          "Target 的解绑写入、公开账户查询和有卡判断入口及双端运行",
-          "Target 发现账户时由谁提供默认标签：当前生产代码没有调用方提供 simLegacyLabel_，数据库标签列与 Legacy 不同"
+          "原生 Proxy/Stub 用例已登记到 tel_core_service_gtest，仍需 OpenHarmony 平台构建与运行证据。真实权限、GET_ALL 产品裁剪和设备联验继续由 P6.3/P7.3 验证。"
         ],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
@@ -11783,8 +11781,8 @@
           "symbol": "SimAssignmentService::FinalizeInitialRoleReservation"
         },
         {
-          "path": "services/multisim/test/framework/internal/host/primary/legacy_account_store_provider.cpp",
-          "line": 66,
+          "path": "services/core/src/sim_account_platform_adapter.cpp",
+          "line": 146,
           "symbol": "WriteLegacyDiscoveredAccount"
         }
       ],
