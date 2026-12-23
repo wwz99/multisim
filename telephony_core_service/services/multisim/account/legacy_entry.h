@@ -192,9 +192,9 @@ std::optional<int32_t> DefaultLegacyPhysicalSlotLabel(const SimSlotCatalog &cata
  *
  * @param[in,out] topology Account topology service owning bindings and read views.
  * @param[in,out] store Account persistence port executing WriteRemoval.
- * @param[in] slot Logical slot whose bound account is being removed.
+ * @param[in] slot Logical slot whose stored rows are being cleared, with or without a live binding.
  * @param[in] options Removal column flags (label and active state).
- * @return True when removal required no work or the store write and both reloads succeeded.
+ * @return True when the store accepted removal and both views reloaded successfully.
  */
 bool ForgetAllData(SimTopologyService &topology, SimAccountStore &store, SimSlotId slot,
     const SimLegacyAccountRemovalOptions &options = {});

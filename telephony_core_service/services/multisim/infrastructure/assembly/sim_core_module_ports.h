@@ -89,6 +89,8 @@ struct SimCoreModulePorts {
      * without it rather than assuming that no endpoint is active.
      */
     std::function<std::optional<SimActivationInitialEvidence>(SimRuntimeEpoch)> simActivationOccupancy_ {};
+    /** @brief Reads current SIM-switch, card capabilities, and removal facts from the host's Device backend. */
+    std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> simReadLegacyAccountSlotFacts_ {};
 };
 
 /** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */

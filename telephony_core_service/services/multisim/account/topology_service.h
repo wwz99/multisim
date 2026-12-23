@@ -18,6 +18,7 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_TOPOLOGY_SERVICE_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_TOPOLOGY_SERVICE_H
 
+#include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -80,8 +81,12 @@ public:
      * @param[in] catalog Slot topology borrowed for the service lifetime.
      * @param[in] store Account persistence port borrowed for the service lifetime.
      * @param[in] epoch Runtime generation used by requests and observations.
+     * @param[in] readLegacySlotFacts Optional Host source for device facts, called outside the Account commit lock.
      */
-    SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch);
+    SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch,
+        std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> readLegacySlotFacts = {});
+    /** @brief Clears Provider rows for the slot using the current Legacy-compatible device facts. */
+    bool ForgetSlotAccounts(SimSlotId slot);
     /**
      * @brief Binds the Role Assignment port before the graph is published.
      * @param[in] roles Borrowed Role Assignment implementation.
@@ -414,6 +419,7 @@ private:
     SimDiscoveryObservationLedger simDiscoveryObservationLedger_;
     /** @brief Borrowed persistence adapter used outside the commit lock. */
     SimAccountStore &simStorePort_;
+    const std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> simReadLegacySlotFacts_;
     /** @brief Borrowed Role Assignment port bound before publication; no ownership cycle. */
     SimAccountRolePlanningPort *simAccountRolePlanningPort_ {nullptr};
     /** @brief Legacy one-slot role-planning policy selected from catalog capacity. */

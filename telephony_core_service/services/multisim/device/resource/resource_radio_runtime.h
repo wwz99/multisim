@@ -173,10 +173,9 @@ public:
 
     /**
      * @brief Replays retained Owner deliveries after both the sink and dispatcher prove stable.
-     * @return True when the current deliveries were posted or could safely remain
-     *         retained without invalidating acceptance; false when bindings,
-     *         callback quiescence, or queue state remain uncertain.
-     * @note A queue state of Unknown is retained until Owner quiescence permits a safe replay.
+     * @return True when dispatch is confirmed or there is no work to post. This does not certify execution.
+     *         False when a delivery remains pending, including after an unknown queue outcome.
+     * @note After an unknown queue outcome the possibly queued delivery is retained until Owner quiescence.
      */
     bool FlushOwnerDeliveries();
 
@@ -353,6 +352,8 @@ private:
         bool simQuarantined_ {false};
         /** At least one group member crossed the submit boundary. */
         bool simSent_ {false};
+        /** An UPDATE permit was granted, so Stop must let the original round reach COMPLETE. */
+        bool simUpdatePermitted_ {false};
         /** Submit calls currently inside the runtime-to-platform handoff interval. */
         uint32_t simSubmitting_ {0};
         /** One member was conclusively not sent, preventing a safe mixed group completion. */
@@ -501,10 +502,10 @@ private:
     /**
      * @brief Decides at the last moment before the irreversible send whether the command may still leave.
      * @param[in] token Transmission that the platform is about to send.
-     * @param[in] stillAccepting Stop check of the Owner.
+     * @param[in] ownerStopping Atomic Stop state of the Owner, borrowed only during registration.
      * @return True at most once for each token.
      */
-    bool PermitSend(uint64_t token, const SimRadioSendPermit &stillAccepting);
+    bool PermitSend(uint64_t token, const std::atomic<bool> &ownerStopping);
     /**
      * @brief Classifies the return of the platform submit call and replays results that arrived before it.
      * @param[in] token Transmission of the call.

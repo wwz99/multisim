@@ -48,7 +48,8 @@ constexpr int32_t LEGACY_ERR_PROTOCOL_FAILED = -1;
 constexpr int32_t LEGACY_ERR_UPDATE_ACK = -7;
 
 const SimRadioSendQualification ALLOW_RADIO_QUALIFICATION = [](const SimRadioPermissionRegistration &permit) {
-    return permit([] { return true; });
+    const std::atomic<bool> ownerStopping {false};
+    return permit(ownerStopping);
 };
 
 /**
@@ -753,7 +754,8 @@ TEST(MigrationP22T02, UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly)
 
         // (b) permit's stillAccepting callback denies.
         const SimRadioSendQualification denyStillAccepting = [](const SimRadioPermissionRegistration &permit) {
-            return permit([] { return false; });
+            const std::atomic<bool> ownerStopping {true};
+            return permit(ownerStopping);
         };
         EXPECT_EQ(fixture.simRuntime_.SwitchPrimaryRadio(MakeOrdinaryRequest(MakeStep(21, 1)), denyStillAccepting),
             SimRadioSubmitDisposition::ConfirmedNotSent);

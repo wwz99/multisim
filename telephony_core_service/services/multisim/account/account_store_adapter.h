@@ -35,6 +35,9 @@ SimAccountIdentityMatch MatchLegacyAccountByIccid(OHOS::Telephony::SimRdbHelper 
 /** @brief Executes the prepared discovery plan through the legacy helper. */
 SimAccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(OHOS::Telephony::SimRdbHelper &store,
     const SimAccountDiscoveryWritePlan &plan);
+/** @brief Applies the prepared Account removal columns through the Legacy slot update. */
+SimAccountStoreWriteResult WriteLegacyAccountRemoval(OHOS::Telephony::SimRdbHelper &store,
+    const SimAccountRemovalPatch &patch);
 /** @brief Type-safe values accepted by the metadata provider boundary. */
 using SimAccountMetadataValue = std::variant<std::u16string, int32_t>;
 /**
@@ -85,7 +88,8 @@ class SimAccountStoreAdapter final : public SimAccountStore {
 public:
     /** @brief Builds an adapter around the legacy SimRdbHelper bridge. */
     explicit SimAccountStoreAdapter(SimRdbHelper &legacyStore)
-        : simLegacy_ {&legacyStore, LoadLegacyAccounts, MatchLegacyAccountByIccid, WriteLegacyDiscoveredAccount} {}
+        : simLegacy_ {&legacyStore, LoadLegacyAccounts, MatchLegacyAccountByIccid, WriteLegacyDiscoveredAccount,
+            WriteLegacyAccountRemoval} {}
     /** @brief Builds an adapter around independent discovery and metadata ports. */
     SimAccountStoreAdapter(SimAccountStore &discovery, SimAccountMetadataProviderPort &metadata)
         : simDiscovery_(&discovery), simMetadata_(&metadata) {}
@@ -132,8 +136,8 @@ public:
     SimAccountDiscoveryStoreResult WriteDiscoveredAccount(const SimAccountDiscoveryWritePlan &plan) override;
     /**
      * @brief Delegates the complete removal patch to the configured row store.
-     * @param[in] patch Original account identity and optional columns to update.
-     * @return Unmodified row-store outcome, or an unconfirmed result in the Legacy helper-only configuration.
+     * @param[in] patch Original slot and optional columns to update.
+     * @return The configured store's outcome for the slot update.
      */
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override;
     /** @brief Queries IMS preference by ICCID through the metadata provider. */
@@ -145,6 +149,7 @@ private:
         decltype(&LoadLegacyAccounts) simLoad_ {nullptr};
         decltype(&MatchLegacyAccountByIccid) simMatch_ {nullptr};
         decltype(&WriteLegacyDiscoveredAccount) simWrite_ {nullptr};
+        decltype(&WriteLegacyAccountRemoval) simRemove_ {nullptr};
     };
     /** @brief Mutually exclusive legacy bridge configuration. */
     LegacyDiscoveryBridge simLegacy_;

@@ -100,7 +100,7 @@ SimAccountLoadResult SimAccountStoreAdapter::LoadAccounts(const SimAccountLoadRe
 
 SimAccountStoreWriteResult SimAccountStoreAdapter::WriteRemoval(const SimAccountRemovalPatch &patch)
 {
-    return simDiscovery_ ? simDiscovery_->WriteRemoval(patch) : NotImplemented();
+    return simDiscovery_ ? simDiscovery_->WriteRemoval(patch) : simLegacy_.simRemove_(*simLegacy_.simStore_, patch);
 }
 
 SimImsPreferenceRead SimAccountStoreAdapter::QueryImsPreferenceByIccid(const std::string &iccid)

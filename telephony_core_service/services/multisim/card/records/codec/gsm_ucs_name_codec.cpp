@@ -238,8 +238,13 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
 
 std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int length)
 {
+    return TryDecodeUcsOrCphsNameField(bytes, offset, length).value_or("");
+}
+
+std::optional<std::string> TryDecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int length)
+{
     if (bytes == nullptr || offset < 0 || length <= 0 || offset >= length) {
-        return "";
+        return std::nullopt;
     }
     const size_t startOffset = static_cast<size_t>(offset);
     const size_t totalLength = static_cast<size_t>(length);
@@ -248,7 +253,7 @@ std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int lengt
     // Reject truncated fields whose name is unknown before CPHS can reinterpret their bytes.
     if ((prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) ||
         (prefix == UCS2_BASE_82_PREFIX && startOffset != 0U && remaining < UCS2_82_HEADER_BYTES)) {
-        return "";
+        return std::nullopt;
     }
     // Legacy sized its conversion buffer from the whole slice, then read from the prefix offset.
     // A complete header at a nonzero offset with no payload leaves its first code unit at U+FF00.
@@ -269,7 +274,11 @@ std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int lengt
         while (!ucsText.empty() && ucsText.back() == UCS2_PADDING_CODE_UNIT) {
             ucsText.pop_back();
         }
-        return EncodeUtf16ToUtf8(ucsText);
+        auto encoded = EncodeUtf16ToUtf8(ucsText);
+        if (!ucsText.empty() && encoded.empty()) {
+            return std::nullopt;
+        }
+        return encoded;
     }
     // Fall back to CPHS over the full byte array when UCS prefix is absent or yields empty text.
     return DecodeCphs7BitName(FormatBytesAsUpperHex(bytes, totalLength));

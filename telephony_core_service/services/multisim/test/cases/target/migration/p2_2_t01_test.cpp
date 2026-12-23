@@ -45,7 +45,8 @@ constexpr SimRuntimeEpoch DEFAULT_RUNTIME_EPOCH {12, 1};
 constexpr SimRuntimeEpoch FOREIGN_RUNTIME_EPOCH {11, 1};
 
 const SimRadioSendQualification ALLOW_RADIO_QUALIFICATION = [](const SimRadioPermissionRegistration &permit) {
-    return permit([] { return true; });
+    const std::atomic<bool> ownerStopping {false};
+    return permit(ownerStopping);
 };
 
 /**

@@ -27,7 +27,7 @@ namespace OHOS::Telephony::MultiSim {
  * effect-verified paths; EF-read kinds use read completion and decoding evidence.
  */
 enum class SimCardCommandKind {
-    WriteMsisdn, ReadIccid, UnlockPin, ReadGid1, UnlockPuk, ReadImsi
+    WriteMsisdn, ReadIccid, UnlockPin, ReadGid1, UnlockPuk, ReadImsi, ReadAdn
 };
 
 /**

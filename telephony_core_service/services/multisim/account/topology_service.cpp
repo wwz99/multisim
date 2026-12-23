@@ -22,10 +22,43 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch)
+namespace {
+constexpr int32_t LEGACY_NO_DEFAULT_LABEL = -1;
+
+/** @brief Maps current Device facts to the Legacy InsertData physical-label column. */
+int32_t ResolveLegacyDiscoveryLabel(const SimLegacyAccountSlotFacts &facts, const std::string &iccid)
+{
+    constexpr int32_t firstLabel = 1;
+    constexpr int32_t secondLabel = 2;
+    using Layout = SimLegacyAccountSlotFacts::Layout;
+    using Position = SimLegacyAccountSlotFacts::Position;
+    if (iccid.compare(0, sizeof("emptyiccid") - 1, "emptyiccid") == 0) {
+        return LEGACY_NO_DEFAULT_LABEL;
+    }
+    if (facts.simSupportsMep_) {
+        if (facts.simIsEsim_) {
+            return firstLabel;
+        }
+        if (facts.simTstsMode_) {
+            return facts.simVendorLabel_.value_or(firstLabel);
+        }
+        const bool firstPhysical = facts.simLayout_ == Layout::PhysicalPair ?
+            facts.simLegacyPosition_ == Position::First : facts.simLayout_ == Layout::FirstPhysicalAndEsim;
+        return firstPhysical ? firstLabel : secondLabel;
+    }
+    const bool secondPhysical = (facts.simLegacyPosition_ == Position::First &&
+        facts.simLayout_ == Layout::SecondPhysicalAndEsim) ||
+        (facts.simLegacyPosition_ == Position::Second && facts.simLayout_ == Layout::PhysicalPair);
+    return secondPhysical ? secondLabel : firstLabel;
+}
+} // namespace
+
+SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch,
+    std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> readLegacySlotFacts)
     : simBindingIndex_(catalog),
       simDiscoveryObservationLedger_(epoch),
       simStorePort_(store),
+      simReadLegacySlotFacts_(std::move(readLegacySlotFacts)),
       simUseLegacySingleSlotRoles_(catalog.IsLegacySingleSlotConfiguration()),
       simDiscoveryEpoch_(epoch),
       simSupportsMetadata_(store.SupportsMetadata()),
@@ -247,9 +280,15 @@ SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscover
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         simPendingDiscoveries_.at(call.simAdmission_).simRolePlan_ = role;
     }
-    // A missing label leaves the provider column untouched even when the matched row has a label.
+    // A fresh row takes its default from Device. An existing row keeps its stored label unless Card supplied one.
+    const auto slotFacts = simReadLegacySlotFacts_ ? simReadLegacySlotFacts_(slot) : std::nullopt;
+    auto label = observation.simLegacyLabel_;
+    if (!label && !existing && slotFacts) {
+        label = ResolveLegacyDiscoveryLabel(*slotFacts, observation.simIccid_);
+    }
     const SimAccountDiscoveryWritePlan plan {observation, ticket->simBindingRevision_, existing,
-        {slot, observation.simIccid_, observation.simLegacyLabel_, observation.simActive_, observation.simIsEsim_},
+        {slot, observation.simIccid_, label, observation.simActive_,
+            slotFacts ? slotFacts->simIsEsim_ : observation.simIsEsim_},
         *role, call};
 
     // Write the row once. The last check and the permission to write happen under the same lock as SealDiscovery.
@@ -837,7 +876,6 @@ std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const Sim
 namespace {
 constexpr int32_t LEGACY_LOOKUP_UNAVAILABLE = -1;
 constexpr int32_t LEGACY_UNBOUND_SLOT = -1;
-constexpr int32_t LEGACY_NO_DEFAULT_LABEL = -1;
 constexpr int32_t LEGACY_REMOVAL_WRITE_FAILED = -1;
 
 SimLegacyAccountInfo MakeLegacyAccountInfo(const SimAccountView &account, SimSlotId slot, bool denied)
@@ -980,11 +1018,12 @@ std::optional<int32_t> DefaultLegacyPhysicalSlotLabel(const SimSlotCatalog &cata
 bool ForgetAllData(SimTopologyService &topology, SimAccountStore &store, SimSlotId slot,
     const SimLegacyAccountRemovalOptions &options)
 {
-    const auto binding = topology.FindBinding(slot);
-    if (!binding) {
-        return true;
+    if (slot.simLegacySlotId_ < 0) {
+        return false;
     }
-    const SimAccountRemovalPatch patch {binding->simSubscription_,
+    const auto binding = topology.FindBinding(slot);
+    // The Provider can still hold rows for this slot after its live binding has disappeared.
+    const SimAccountRemovalPatch patch {slot,
         options.simUpdateLabel_ ? std::optional<int32_t>(LEGACY_NO_DEFAULT_LABEL) : std::nullopt,
         options.simUpdateActive_ ? std::optional<bool>(true) : std::nullopt};
     const auto written = store.WriteRemoval(patch);
@@ -992,9 +1031,27 @@ bool ForgetAllData(SimTopologyService &topology, SimAccountStore &store, SimSlot
         written.simLegacyResult_ == LEGACY_REMOVAL_WRITE_FAILED) {
         return false;
     }
-    topology.AcceptCardRemoval(*binding);
+    if (binding) {
+        topology.AcceptCardRemoval(*binding);
+    }
     const auto current = topology.ReloadAccounts(SimAccountReadView::Current);
     const auto historical = topology.ReloadAccounts(SimAccountReadView::Historical);
     return current.simLegacyReturn_ && historical.simLegacyReturn_;
+}
+
+bool SimTopologyService::ForgetSlotAccounts(SimSlotId slot)
+{
+    using Position = SimLegacyAccountSlotFacts::Position;
+    const auto facts = simReadLegacySlotFacts_ ? simReadLegacySlotFacts_(slot) : std::nullopt;
+    if (!facts) {
+        return false;
+    }
+    const bool preserveEsimLabel = facts->simSupportsMep_ ? facts->simEsimUpdateInProgress_ :
+        (facts->simIsEsim_ || (facts->simLegacyPosition_ == Position::Second &&
+            facts->simLayout_ != SimLegacyAccountSlotFacts::Layout::PhysicalPair));
+    const bool clearLabel = (facts->simTstsMode_ && facts->simLegacyPosition_ == Position::Third) ||
+        (!facts->simMappingInProgress_ && !preserveEsimLabel && !facts->simSlotWasRemapped_);
+    const bool updateActive = !facts->simMappingInProgress_ && !facts->simPreserveActiveForVsim_;
+    return ForgetAllData(*this, simStorePort_, slot, {clearLabel, updateActive});
 }
 } // namespace OHOS::Telephony::MultiSim

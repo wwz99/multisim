@@ -75,6 +75,14 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - C-08/C-09 / F-PROC-04 对新 T4 完成声明核对复审报告、被测 T3 提交和独立的复审提交人。已有可信 T3 记录的任务仍可补做 T4，历史阶段不重新登记。工程自测覆盖同一提交声称 T2/T3、提前修改生产文件、作者自审、复审之后改源码及补审历史 T3。
 - 更新测试 GN 文件中的依赖表达方式，保留 OHOS 所需的 `libxml2:libxml2` 原值，避免格式化器将其改成单段名称。
 
+## 2026-12-23 换槽收尾、电话簿和账户整改
+
+- B-02 在 UPDATE 放行后保留原协议会话、成员和资源租约。Stop 封住新请求，原轮继续发送剩余 UPDATE 和 COMPLETE。调用者等待超时只返回一次超时结果，原轮继续由实际设备回执收尾。确认未发、回执不完整或结果未知仍走原有隔离和对账路径。
+- LD-34 将名称和号码解码接入 Target 卡电话簿的定长 ADN 读取。在同一记录中先读名称，再解析 BCD 号码。首次坏名称返回空名称，重读时保留该会话下同一记录的已有有效名称，并接受本次有效号码。合法空名称保留原接口语义。C-11 的内部错误通道区分格式错误和合法空名称，原字符串入口继续沿用既有返回约定。
+- A-01/A-02 由 Account 根据 Host 提供的 SIM 布局、卡能力和厂商标签计算新账户默认标签。A-03/A-05/A-06 计算解绑列并要求 Provider 按槽更新，即使当前没有 Binding，也清理该槽的陈旧记录。Legacy Provider 桥复用 `SimRdbHelper::ForgetAllData`。A-11 在 Legacy Host 补充失败时的输出保留验证，正式 Target Stub/Proxy 的临界路径仍需实际产品装配。
+- B-10 在发令许可的临界区直接检查原子 Stop 标志。B-11 说明队列状态未知时返回 false，并保留回执供排空后核对。
+- B-04、D-02/D-03 的原生 Radio 路由和厂商端口排除在本轮交付之外。Target 账户事实与卡文件操作经 Host 端口装配，产品运行范围以实际接线为准。
+
 ## 开发分支的历史执行记录
 
 2026-12-21，完成 P3.4-T01（原生成员和路由冻结，Device，分支 `feat/p3-4-t01`）的 T2 Legacy 刻画（关闭 `SIM-029` 晚到激活应答阻塞项）、共享 Both 兼容场景与 5 组 `MigrationP34T01.*` Target 专项测试、3 项双端变异守卫、TSan 并发验证及干净提交证据登记（代码/测试提交 `9a22f097484d`）。未修改任何 `services/sim/`、`utils/codec/` Legacy 生产代码、冻结 Golden 或 `services/multisim/device/resource/` Target 生产代码。

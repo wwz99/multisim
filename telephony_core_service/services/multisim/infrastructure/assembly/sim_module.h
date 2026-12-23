@@ -117,6 +117,14 @@ public:
     std::optional<std::string> ReadImsiMnc(const SimSessionRef &session);
     /** @brief Accepts IMSI read evidence and publishes IMSI-loaded only when decoding completed. */
     bool AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence);
+    /** @brief Starts reading the selected one-based ADN record from the original card application. */
+    std::optional<SimRequestId> LoadAdn(const SimSessionRef &session, uint8_t recordNumber);
+    /** @brief Returns the accepted ADN fields for the current application and record. */
+    std::optional<SimAdnRecord> ReadAdn(const SimSessionRef &session, uint8_t recordNumber);
+    /** @brief Delivers ADN metadata or record evidence to its original card command. */
+    bool AcceptAdnIoEvidence(const SimCardCommandEvidence &evidence);
+    /** @brief Clears all stored account rows for the supplied slot using Device facts. */
+    bool ForgetSlotAccounts(SimSlotId slot);
     /** @brief Queues legacy PIN unlock and returns the original admission result. */
     int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller,
         SimLegacyCallbackRef callback);

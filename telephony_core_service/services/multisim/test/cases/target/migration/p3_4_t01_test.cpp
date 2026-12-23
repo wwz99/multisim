@@ -49,7 +49,8 @@ constexpr SimRuntimeEpoch DEFAULT_RUNTIME_EPOCH {16, 1};
 constexpr int32_t SERIAL_BASE_OFFSET = 100;
 
 const SimRadioSendQualification ALLOW_RADIO_QUALIFICATION = [](const SimRadioPermissionRegistration &permit) {
-    return permit([] { return true; });
+    const std::atomic<bool> ownerStopping {false};
+    return permit(ownerStopping);
 };
 
 /**

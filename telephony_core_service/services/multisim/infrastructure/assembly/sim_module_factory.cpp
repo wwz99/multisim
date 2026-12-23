@@ -90,7 +90,8 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
           simModulePorts_.simPrimaryWait_ ? SimResourceRadioRuntime::Mode::Execute :
                                             SimResourceRadioRuntime::Mode::ObserveOnly),
       simSessionRegistry_(simRuntimeEpoch_),
-      simTopologyService_(*simSlotCatalog_, *simModulePorts_.simAccountStore_, simRuntimeEpoch_),
+      simTopologyService_(*simSlotCatalog_, *simModulePorts_.simAccountStore_, simRuntimeEpoch_,
+          simModulePorts_.simReadLegacyAccountSlotFacts_),
       simCardObservationRuntime_(*simSlotCatalog_, simSessionRegistry_, simTopologyService_, simRuntimeEpoch_),
       simCardCommandTransport_(simCardObservationRuntime_, simResourceBarrier_, simRuntimeEpoch_),
       simCompletionPort_(*simModulePorts_.simCompletion_, simModulePorts_.simPrimaryHost_.get(),
@@ -419,6 +420,29 @@ std::optional<std::string> SimModule::ReadImsiMnc(const SimSessionRef &session)
 {
     const auto call = AdmitEfEntry();
     return call ? simEfRecordsRuntime_->ReadImsiMnc(session) : std::nullopt;
+}
+
+std::optional<SimRequestId> SimModule::LoadAdn(const SimSessionRef &session, uint8_t recordNumber)
+{
+    const auto call = AdmitEfEntry();
+    return call ? simEfRecordsRuntime_->Load(session, SimEfField::Adn, recordNumber) : std::nullopt;
+}
+
+std::optional<SimAdnRecord> SimModule::ReadAdn(const SimSessionRef &session, uint8_t recordNumber)
+{
+    const auto call = AdmitEfEntry();
+    return call ? simEfRecordsRuntime_->ReadAdn(session, recordNumber) : std::nullopt;
+}
+
+bool SimModule::AcceptAdnIoEvidence(const SimCardCommandEvidence &evidence)
+{
+    return AcceptEfEvidence(evidence, SimCardCommandKind::ReadAdn);
+}
+
+bool SimModule::ForgetSlotAccounts(SimSlotId slot)
+{
+    const auto call = AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST);
+    return call && simSlotCatalog_->Find(slot) && simTopologyService_.ForgetSlotAccounts(slot);
 }
 
 bool SimModule::AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence)

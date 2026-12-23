@@ -59,7 +59,8 @@ constexpr int32_t RESULT_SUCCESS = 0;
 constexpr int32_t RESULT_FAILURE = -1;
 
 const SimRadioSendQualification ALLOW_RADIO_QUALIFICATION = [](const SimRadioPermissionRegistration &permit) {
-    return permit([] { return true; });
+    const std::atomic<bool> ownerStopping {false};
+    return permit(ownerStopping);
 };
 
 /**

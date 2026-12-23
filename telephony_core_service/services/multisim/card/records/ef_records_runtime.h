@@ -20,10 +20,16 @@ namespace OHOS::Telephony::MultiSim {
 /**
  * @brief Card elementary-file fields currently supported by the records runtime.
  *
- * Values are protocol file IDs: ICCID, GID1, and IMSI are independently scoped
- * and decoded records.
+ * Values are protocol file IDs. ADN is indexed by its one-based record number.
  */
-enum class SimEfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e, Imsi = 0x6f07 };
+enum class SimEfField : uint16_t { Iccid = 0x2fe2, Gid1 = 0x6f3e, Imsi = 0x6f07, Adn = 0x6f3a };
+
+/** @brief Accepted SIM phonebook name, base number, and extension record reference. */
+struct SimAdnRecord {
+    std::string simName_;
+    std::string simNumber_;
+    uint8_t simExtensionRecord_;
+};
 
 /**
  * @brief Device resource and card route snapshot for one EF load.
@@ -36,14 +42,15 @@ struct SimEfIoRoute {
     std::string simPath_;
     uint64_t simRevision_;
 };
-/** @brief Platform command selecting a transparent-EF metadata or data read. */
+/** @brief Platform command selecting an EF metadata, binary, or absolute record read. */
 struct SimEfIoCommand {
     /** Protocol phase required before payload decoding can proceed. */
-    enum class Code { GetResponse, ReadBinary };
+    enum class Code { GetResponse, ReadBinary, ReadRecord };
     Code simCode_;
     uint16_t simFileId_;
     std::string simPath_;
     uint16_t simRequestedBytes_;
+    uint8_t simRecordNumber_ {0};
 };
 /**
  * @brief Platform bridge for resolving and submitting EF I/O.
@@ -78,7 +85,7 @@ public:
 };
 
 /**
- * @brief Loads and caches ICCID, GID1, and IMSI records for a current card session.
+ * @brief Loads and caches ICCID, GID1, IMSI, and ADN records for a current card session.
  *
  * Each application/field scope owns its generation and accepted cache value.
  * Two-stage EF I/O is correlated by the transport step and load token so old
@@ -97,17 +104,19 @@ public:
      * @brief Starts an EF load and returns its local request identity.
      * @param[in] session Exact current card session.
      * @param[in] field Supported EF identity to load.
+     * @param[in] recordNumber One-based ADN index, or zero for a transparent file.
      * @return The registered local request, or no value for rejection.
      * @warning Async callbacks borrow `this`; the enclosing owner must drain work before destruction.
      */
-    std::optional<SimRequestId> Load(const SimSessionRef &session, SimEfField field);
+    std::optional<SimRequestId> Load(const SimSessionRef &session, SimEfField field, uint8_t recordNumber = 0);
     /**
      * @brief Invalidates one field and revokes any pending ICCID identity observation.
      * @param[in] session Exact current card session.
      * @param[in] field Field scope to refresh.
+     * @param[in] recordNumber One-based ADN index, or zero for a transparent file.
      * @return Whether the scoped refresh commit succeeded.
      */
-    bool Refresh(const SimSessionRef &session, SimEfField field);
+    bool Refresh(const SimSessionRef &session, SimEfField field, uint8_t recordNumber = 0);
     /**
      * @brief Reads accepted ICCID records for the exact current session.
      * @param[in] session Exact session whose cache is requested.
@@ -138,9 +147,11 @@ public:
      * @return Two-digit compatibility MNC, or no value when IMSI is too short.
      */
     std::optional<std::string> ReadImsiMnc(const SimSessionRef &session);
+    /** @brief Reads the accepted ADN record for this application and one-based record number. */
+    std::optional<SimAdnRecord> ReadAdn(const SimSessionRef &session, uint8_t recordNumber);
 private:
     /** Accepted cache alternatives indexed by field. */
-    using Record = std::variant<SimIccidRecords, std::string>;
+    using Record = std::variant<SimIccidRecords, std::string, SimAdnRecord>;
     /** Mutable state for one application/field generation. */
     struct Scope {
         SimSessionRef simSession_;
@@ -155,10 +166,10 @@ private:
         /** Pending discovery sequence associated with accepted ICCID. */
         std::optional<uint64_t> simIdentityObservation_ {};
     };
-    /** Keyed by stable card target and EF field rather than array position. */
-    using Key = std::tuple<SimSlotId, std::string, SimEfField>;
+    /** Keyed by card application, EF field, and the record number within that EF. */
+    using Key = std::tuple<SimSlotId, std::string, SimEfField, uint8_t>;
     /** @brief Builds the stable scope key for a session and field. */
-    static Key ApplicationKey(const SimSessionRef &session, SimEfField field);
+    static Key ApplicationKey(const SimSessionRef &session, SimEfField field, uint8_t recordNumber);
     /** @brief Checks the token against the scope's current session, member, and generation. */
     bool IsCurrentLoad(const Scope &scope, const SimLoadToken &token) const;
     /** What stays the same for both commands of one EF read. */
@@ -167,6 +178,7 @@ private:
         SimEfField simField_;
         SimCardCommandKind simKind_;
         SimEfIoRoute simRoute_;
+        uint8_t simRecordNumber_;
     };
     /** @brief Submits one GET_RESPONSE or READ_BINARY phase and retains phase continuity. */
     void Submit(const SimStepRef &step, const EfRead &read, SimEfIoCommand::Code code, uint16_t requestedBytes);
@@ -177,9 +189,9 @@ private:
     bool ContinueRead(const SimStepRef &step, const EfRead &read, const SimEfIoCommand &command,
         const SimCardCommandEvidence &evidence, const SimCardCommandDelivery &delivery);
     /** @brief Decodes and conditionally accepts the terminal raw read for its original token. */
-    void AcceptRead(const SimLoadToken &token, SimEfField field, const std::optional<std::string> &raw);
+    void AcceptRead(const EfRead &read, const std::optional<std::string> &raw);
     /** @brief Reads one accepted record alternative under the current-application commit domain. */
-    std::optional<Record> Read(const SimSessionRef &session, SimEfField field);
+    std::optional<Record> Read(const SimSessionRef &session, SimEfField field, uint8_t recordNumber = 0);
     std::optional<std::string> ReadText(const SimSessionRef &session, SimEfField field);
 
     SimCardObservationRuntime &simCardObservationRuntime_;

@@ -41,6 +41,7 @@ public:
             return SimEfIoRoute {{{"same-card-gid1"}}, path, simRouteRevision_};
         }
         const char *domain = session.simApplication_.simSlot_ == SimSlotId {0} ? "other-card-ef" : "primary-shared";
+        if (field == SimEfField::Adn) { return SimEfIoRoute {{{domain}}, "3F007F10", simRouteRevision_}; }
         if (field == SimEfField::Imsi) {
             const char *path = session.simApplication_.simApplicationKey_ == "SIM" ? "3F007F20" : "3F007FFF";
             return SimEfIoRoute {{{domain}}, path, simRouteRevision_};

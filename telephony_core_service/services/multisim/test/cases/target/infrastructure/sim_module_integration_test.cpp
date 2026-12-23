@@ -2489,26 +2489,25 @@ TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRou
 }
 
 // SIM_TEST_FLOW_BEGIN
-// id: AF2Primary.FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery
-// business: 主卡切换在 UPDATE 完成、COMPLETE 未发令时停止，原整轮恢复后才能排空
+// id: AF2Primary.FormalC1StopAfterUpdateStillCompletesOriginalRound
+// business: 主卡切换在 UPDATE 完成后停止，原轮仍向全部 modem 发送 COMPLETE
 // preconditions: 双槽已绑定，两条 UPDATE 已收到设备回包但 Assignment 尚未消费
 // level: object_graph_integration
 // entry_type: module
 // production_entry: SimModule::StartPrimarySwitch
 // production_source: infrastructure/assembly/sim_module_factory.cpp
-// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioProtocolRoundRecovery
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
 // test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRadioOwnerDispatchPort
-// assertions: Stop 隔离原资源且不发 COMPLETE；部分原生成员的恢复凭据被拒，全部成员恢复后只结清原请求
-// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch | infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptRadioProtocolRoundRecovery | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::RecoverProtocolRound
+// assertions: Stop 后不接收新业务；保持原会话与成员完成 COMPLETE；最后一条回执后才归还资源
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::ConsumeProtocolPhaseResult | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::CompletePhase
 // coverage_boundary: Host 真实 Assignment 与 Device 链路，整轮设备结束凭据由平台替身提供
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
-TEST(AF2Primary, FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery)
+TEST(AF2Primary, FormalC1StopAfterUpdateStillCompletesOriginalRound)
 {
     DedicatedPrimaryTestFixture fixture(true);
     const auto &module = fixture.simModule_;
     const auto &input = fixture.simInput_;
-    const auto oldSlot = input.simParameters_->simValues_.at(kPrimary);
     const auto binding = module->FindBinding({1});
     ASSERT_TRUE(binding);
     ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
@@ -2522,24 +2521,81 @@ TEST(AF2Primary, FormalC1StopAfterUpdateBeforeCompleteRequiresWholeRoundRecovery
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3, true)));
     ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
-    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
-    const auto aborted = fixture.VerifyAbortedRound();
-    auto applied = aborted;
-    applied.simEffect_ = SimEffectKnowledge::ConfirmedApplied;
-    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(applied));
-    auto incomplete = aborted;
-    ASSERT_EQ(incomplete.simMembers_.size(), 2u);
-    incomplete.simMembers_.pop_back();
-    EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(incomplete));
-    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Quarantined);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)));
     EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);
 
-    ASSERT_TRUE(module->AcceptRadioProtocolRoundRecovery(aborted));
+    input.simDispatch_->RunOwnerTasks();
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 6u);
+    const auto original = input.simRadio_->simHistory_.front().first;
+    for (size_t index = 4; index < 6; ++index) {
+        const auto &sent = input.simRadio_->simHistory_[index].first;
+        EXPECT_EQ(sent.simPhase_, 4u);
+        EXPECT_EQ(sent.simProtocolSession_, original.simProtocolSession_);
+        EXPECT_EQ(sent.simStep_.simRequest_, original.simStep_.simRequest_);
+        EXPECT_EQ(sent.simRoundMembers_, original.simRoundMembers_);
+        ASSERT_TRUE(sent.simPayload_);
+        EXPECT_EQ(sent.simPayload_->simStatus_, SimRadioProtocolStatus::Success);
+    }
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(4)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    EXPECT_TRUE(input.simCompletion_->simResults_.empty());
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(5)));
     input.simDispatch_->RunOwnerTasks();
     EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
-    EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);
-    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), oldSlot);
-    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL});
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), "1");
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0});
+    EXPECT_FALSE(module->AcceptRadioDeviceResult(fixture.ReplyAt(5)));
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 6u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Primary.FormalC1TimeoutAfterUpdateStillCompletesOriginalRound
+// business: 主卡切换 UPDATE 已发后调用者等待超时，原 Radio 轮仍完整执行
+// preconditions: 双槽已绑定，已发两条 UPDATE，底层尚未返回 UPDATE NOTIFY
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::AcceptPrimarySwitchTimeout
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::AcceptPrimarySwitchTimeout → SimAssignmentService::ExpirePrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimAssignmentService::ConsumeProtocolPhaseResult → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort
+// assertions: 超时立即返回且只返回一次；原轮收到两个 UPDATE 回包后继续发同会话 COMPLETE，并等待最后设备回执
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptPrimarySwitchTimeout | role_assignment/assignment_service.cpp#SimAssignmentService::ExpirePrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::ConsumeProtocolPhaseResult
+// coverage_boundary: Host 使用真实 Assignment 和 Device 资源逻辑，设备回包由平台替身提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Primary, FormalC1TimeoutAfterUpdateStillCompletesOriginalRound)
+{
+    DedicatedPrimaryTestFixture fixture(true);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    const auto request = module->StartPrimarySwitch(Command(*binding));
+    ASSERT_TRUE(request);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
+    ASSERT_TRUE(module->AcceptPrimarySwitchTimeout(*request, 60000));
+    EXPECT_FALSE(module->AcceptPrimarySwitchTimeout(*request, 60000));
+    const std::vector<int32_t> timeoutResult {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL};
+    EXPECT_EQ(input.simCompletion_->simResults_, timeoutResult);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2, true)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3, true)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 6u);
+    EXPECT_EQ(input.simRadio_->simHistory_[4].first.simStep_.simRequest_, *request);
+    EXPECT_EQ(input.simRadio_->simHistory_[5].first.simStep_.simRequest_, *request);
+    EXPECT_EQ(input.simRadio_->simHistory_[5].first.simPhase_, 4u);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(4)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(5)));
+    EXPECT_EQ(input.simCompletion_->simResults_, timeoutResult);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), "1");
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2627,6 +2683,8 @@ TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOr
             paused = true;
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
             EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(evidence));
+            // An independent route loss can still prevent a member from reaching the modem.
+            input.simRadio_->simRouting_.reset();
         }
     };
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));

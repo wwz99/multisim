@@ -22,6 +22,7 @@
 #define OHOS_TELEPHONY_MULTISIM_CARD_RECORDS_CODEC_GSM_UCS_NAME_CODEC_H
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace OHOS::Telephony::MultiSim {
@@ -68,5 +69,11 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
  * @see DecodeCphs7BitName
  */
 std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int length);
+
+/**
+ * @brief Decodes an alpha identifier while distinguishing an invalid field from a valid empty name.
+ * @return The decoded name, or no value when the input range or UCS sequence is invalid.
+ */
+std::optional<std::string> TryDecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int length);
 } // namespace OHOS::Telephony::MultiSim
 #endif // OHOS_TELEPHONY_MULTISIM_CARD_RECORDS_CODEC_GSM_UCS_NAME_CODEC_H

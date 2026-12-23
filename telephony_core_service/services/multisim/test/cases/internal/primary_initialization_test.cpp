@@ -1,5 +1,7 @@
 #include <gmock/gmock.h>
 #include "sim_test.h"
+#include "account/account_store_adapter.h"
+#include "sim_rdb_helper.h"
 #include "../shared/account_metadata_scenario.h"
 #include "../shared/default_call_message_scenario.h"
 #include "../shared/ims_preference_scenario.h"
@@ -2492,4 +2494,65 @@ TEST_F(RealSimPrimary, LateActivationReplyPollutesNextActivation)
     RecordProperty("legacy_late_activation_reply_pollution", "PASS");
     RecordProperty("captured_active_sim_requests", std::to_string(capturedActiveRequests.size()));
 }
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01LegacyRemovalWritesOneSlotPredicate)
+{
+    using MultiSim::WriteLegacyAccountRemoval;
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    constexpr auto simInfoUri = "datashare:///com.ohos.simability/sim/sim_info";
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).Times(2).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).Times(0);
+    unsigned writes = 0;
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(2)
+        .WillRepeatedly([&](auto &uri, const auto &predicates, const auto &values) {
+            ++writes;
+            EXPECT_EQ(uri.ToString(), simInfoUri);
+            EXPECT_EQ(predicates.Requests().size(), 1u);
+            if (!predicates.Requests().empty()) {
+                const auto &predicate = predicates.Requests().front();
+                EXPECT_EQ(predicate.kind, "EqualTo");
+                EXPECT_EQ(predicate.field, SimData::SLOT_INDEX);
+                EXPECT_EQ(ProviderRow::Text(predicate.value.value), "1");
+            }
+            EXPECT_EQ(values.valuesMap.size(), writes == 1 ? 3u : 1u);
+            EXPECT_EQ(values.valuesMap.count(SimData::SLOT_INDEX), 1u);
+            EXPECT_EQ(values.valuesMap.count(SimData::SIM_LABEL_INDEX), writes == 1 ? 1u : 0u);
+            EXPECT_EQ(values.valuesMap.count(SimData::IS_ACTIVE), writes == 1 ? 1u : 0u);
+            return writes == 1 ? 2 : INVALID_VALUE;
+        });
+
+    SimRdbHelper store;
+    const auto removed = WriteLegacyAccountRemoval(store, {{1}, {-1}, {true}});
+    EXPECT_TRUE(removed.simCallFinished_);
+    EXPECT_TRUE(removed.simWriteConfirmed_);
+    EXPECT_EQ(removed.simLegacyResult_, 2);
+    const auto rejected = WriteLegacyAccountRemoval(store, {{1}, std::nullopt, std::nullopt});
+    EXPECT_TRUE(rejected.simCallFinished_);
+    EXPECT_FALSE(rejected.simWriteConfirmed_);
+    EXPECT_EQ(rejected.simLegacyResult_, INVALID_VALUE);
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01AbsentAccountPreservesCallerOutput)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    ASSERT_TRUE(rig.StartLockedCard());
+
+    IccAccountInfo info;
+    info.simId = 4242;
+    info.slotIndex = 21;
+    info.showName = u"Unchanged";
+    const auto expectUnchangedOutput = [&] {
+        EXPECT_EQ(info.simId, 4242);
+        EXPECT_EQ(info.slotIndex, 21);
+        EXPECT_EQ(info.showName, u"Unchanged");
+    };
+    EXPECT_EQ(rig.simManager_->GetSimAccountInfo(0, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+    expectUnchangedOutput();
+    EXPECT_EQ(rig.simManager_->GetSimAccountInfo(-1, false, info), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    expectUnchangedOutput();
 }

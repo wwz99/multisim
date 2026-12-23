@@ -320,7 +320,7 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
     // synchronous gate and cannot be retained as an asynchronous callback.
     const uint64_t token = *admission.simToken_;
     const auto handoff = simPlatformPort_.SubmitPrimaryRadio(request, token, [&] {
-        return qualify([&](const SimRadioSendPermit &stillAccepting) { return PermitSend(token, stillAccepting); });
+        return qualify([&](const std::atomic<bool> &ownerStopping) { return PermitSend(token, ownerStopping); });
     });
 
     std::vector<OwnerDelivery> deliveries;
@@ -342,7 +342,8 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
 bool SimResourceRadioRuntime::CanSubmit(const SimRadioSwitchRequest &request,
     const SimRadioSendQualification &qualify, const Group *group) const
 {
-    if (simRuntimeMode_ != Mode::Execute || simIsStopping_ || !qualify || simResultSink_.expired() ||
+    if (simRuntimeMode_ != Mode::Execute || (simIsStopping_ && (!group || !group->simUpdatePermitted_)) ||
+        !qualify || simResultSink_.expired() ||
         simRadioOwnerDispatchPort_.expired() ||
         simNextRadioTransportToken_ == std::numeric_limits<uint64_t>::max()) {
         return false;
@@ -399,20 +400,25 @@ SimResourceRadioRuntime::TransmissionAdmission SimResourceRadioRuntime::AdmitTra
     return {token};
 }
 
-bool SimResourceRadioRuntime::PermitSend(uint64_t token, const SimRadioSendPermit &stillAccepting)
+bool SimResourceRadioRuntime::PermitSend(uint64_t token, const std::atomic<bool> &ownerStopping)
 {
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
     const auto original = simTransmissions_.find(token);
-    if (simIsStopping_ || original == simTransmissions_.end() || original->second.simSendPermitted_ ||
+    if (original == simTransmissions_.end() || original->second.simSendPermitted_ ||
         !simSubmittingTransmissions_.count(token)) {
         return false;
     }
     const auto group = simGroups_.find(original->second.simFence_);
-    if (group == simGroups_.end() || group->second.simEndRequested_ || group->second.simQuarantined_ ||
-        group->second.simHasNotSentMember_ || !stillAccepting()) {
+    if (group == simGroups_.end() || (simIsStopping_ && !group->second.simUpdatePermitted_) ||
+        group->second.simEndRequested_ || group->second.simQuarantined_ ||
+        group->second.simHasNotSentMember_ ||
+        (!group->second.simUpdatePermitted_ && ownerStopping.load(std::memory_order_acquire))) {
         return false;
     }
     original->second.simSendPermitted_ = true;
+    if (original->second.simRequest_.simPhase_ == PROTOCOL_PHASE_UPDATE) {
+        group->second.simUpdatePermitted_ = true;
+    }
     return true;
 }
 
@@ -801,7 +807,7 @@ bool SimResourceRadioRuntime::CompletePhase(Group &group, const SimRadioSwitchRe
     auto results = group.simAccepted_;
     if (roundContinues) {
         group.simAwaitingProtocolPhase_ = true;
-        if (simIsStopping_) {
+        if (simIsStopping_ && !group.simUpdatePermitted_) {
             group.simEndRequested_ = true;
             Quarantine(group);
         }
@@ -1016,14 +1022,13 @@ bool SimResourceRadioRuntime::StopAcceptingAndObserveDrained()
 
 std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
 {
-    // Stop first seals new admission. It marks incomplete groups unavailable to
-    // later members while preserving admitted Submit calls and already-sent
-    // commands for their original completion or quarantine path.
+    // Stop seals new admission. A group that started UPDATE still owns its lease
+    // and must finish that UPDATE and COMPLETE on the original modem members.
     std::unique_lock<std::mutex> guard(simRuntimeMutex_);
     simIsStopping_ = true;
     for (auto &entry : simGroups_) {
         auto &group = entry.second;
-        if (!group.simDeviceEnded_ &&
+        if (!group.simDeviceEnded_ && !group.simUpdatePermitted_ &&
             (group.simAwaitingProtocolPhase_ || group.simAdmittedMembers_.size() < group.simExpected_)) {
             // No remaining member can cross the gate. Already admitted transmissions
             // keep their original responsibility, including calls still in Submit.

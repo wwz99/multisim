@@ -10392,7 +10392,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。未指定标签时写计划省略标签列，已有标签保留。重插时历史标签未知的 Current 视图使用已匹配的存储行标签。Host 按四种解绑列组合验证标签、激活和邻槽。旧端三条账户刻画已复跑。真实 Provider 按槽写入待接线和联验，生产默认标签仍需接入设备参数、卡类型和厂商标签结果。LD-33 已登记当前 Host 验证。",
+      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。未指定标签时写计划省略标签列，已有标签保留。重插时历史标签未知的 Current 视图使用已匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。Legacy Provider 桥复用按槽更新，实际产品的 Device 事实和 Provider 装配仍待联验。LD-33 已登记当前 Host 验证。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -17151,7 +17151,7 @@
         "T3": "P2.4-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。",
         "T4": "P2.4-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。对 C-04 的完整压缩头缺负载输入保留 Legacy 的 U+FF00。LD-34 的纯解码 Host 验证已登记。名称消费者接入后仍需验证保留已有名称及同记录其他字段，整卡等待独立评审。",
+      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。对 C-04 的完整压缩头缺负载输入保留 Legacy 的 U+FF00。LD-34 的纯解码及定长 ADN 消费端均已有 Target Host 验证。坏名称保留同一记录中的已有有效名称，继续接收有效号码并隔离其他记录和新卡会话。整卡等待独立评审。",
       "task_kind": "BUSINESS_MIGRATION",
       "proposal_commands": {
         "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",

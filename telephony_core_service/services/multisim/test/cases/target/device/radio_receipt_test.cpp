@@ -11,7 +11,8 @@ namespace {
 constexpr SimRuntimeEpoch epoch{6,2};
 const SimResourceKey key{"same-physical-modem"};
 const SimRadioSendQualification kOnlyRadioQualification = [](const SimRadioPermissionRegistration &permit) {
-    return permit([] { return true; });
+    const std::atomic<bool> ownerStopping {false};
+    return permit(ownerStopping);
 };
 /** @brief Records owner-delivered original radio receipts without duplicating policy. */
 struct RecordingRadioResultSink : SimRadioResultSink {

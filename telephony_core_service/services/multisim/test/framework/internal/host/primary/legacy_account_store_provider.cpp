@@ -63,6 +63,17 @@ SimAccountIdentityMatch MatchLegacyAccountByIccid(SimRdbHelper &store, const std
     return {result, true, row.iccId.empty() ? std::nullopt : std::make_optional(FromLegacy(row))};
 }
 
+SimAccountStoreWriteResult WriteLegacyAccountRemoval(SimRdbHelper &store, const SimAccountRemovalPatch &patch)
+{
+    if (patch.simSlot_.simLegacySlotId_ < 0 || (patch.simLegacyLabel_ && *patch.simLegacyLabel_ != kInvalid) ||
+        (patch.simActive_ && !*patch.simActive_)) {
+        return {kInvalid, false, true};
+    }
+    const int32_t result = store.ForgetAllData(patch.simSlot_.simLegacySlotId_, patch.simLegacyLabel_.has_value(),
+        patch.simActive_.has_value());
+    return {result, result != kInvalid, true};
+}
+
 SimAccountDiscoveryStoreResult WriteLegacyDiscoveredAccount(SimRdbHelper &store,
     const SimAccountDiscoveryWritePlan &plan)
 {

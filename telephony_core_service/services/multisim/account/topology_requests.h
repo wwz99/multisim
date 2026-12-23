@@ -164,6 +164,24 @@ struct SimCardDiscoveryObservation {
     bool simActive_ {true};
     bool simIsEsim_ {false};
 };
+
+/** @brief Device-observed inputs used by the Legacy-compatible Account label and removal rules. */
+struct SimLegacyAccountSlotFacts {
+    /** Logical layouts reported by the device's SIM switch setting. */
+    enum class Layout { PhysicalPair, FirstPhysicalAndEsim, SecondPhysicalAndEsim };
+    /** Position in the host's Legacy layout, independent of the Target slot catalog order. */
+    enum class Position { First, Second, Third, Other };
+    Layout simLayout_;
+    Position simLegacyPosition_;
+    bool simSupportsMep_;
+    bool simIsEsim_;
+    bool simTstsMode_;
+    std::optional<int32_t> simVendorLabel_;
+    bool simMappingInProgress_;
+    bool simSlotWasRemapped_;
+    bool simEsimUpdateInProgress_;
+    bool simPreserveActiveForVsim_;
+};
 /** @brief Invalidates an exact source session at an ordered observation sequence. */
 struct SimCardSessionInvalidation {
     SimSessionRef simInvalidatedSession_;
