@@ -4,6 +4,9 @@ import("//build/test.gni")
 import("cases/sources.gni")
 import("framework/component_sources.gni")
 
+# Preserve the OpenHarmony part:module spelling through Host GN formatting.
+sim_libxml2_module = "libxml2"
+
 config("component_headers") {
   include_dirs = [
     "framework",
@@ -66,7 +69,7 @@ ohos_unittest("sim_test_device_component") {
   configs += [ ":component_headers" ]
   external_deps = [
     "googletest:gmock_main",
-    "libxml2:libxml2",
+    "libxml2:$sim_libxml2_module",
   ]
   libs = [ "dl" ]
   ldflags = [
@@ -140,7 +143,7 @@ template("sim_native_component") {
       "cJSON:cjson",
       "c_utils:utils",
       "googletest:gmock_main",
-      "libxml2:libxml2",
+      "libxml2:$sim_libxml2_module",
       "openssl:libcrypto_shared",
     ]
     libs = [ "dl" ]

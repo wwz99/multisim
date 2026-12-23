@@ -17,11 +17,9 @@
  * Shared step order and Legacy-recorded observations for synchronous/early wait
  * delivery, stale-epoch reply rejection, seconds-budget wait timeout, duplicate
  * and late reply isolation, and post-Stop admission sealing (SIM-058 / P6.5-T01).
- * Each backend supplies a driver around its real production entry (Legacy
- * SimManager / SimStateManager / SimStateHandle / RadioProtocolController or
- * Target SimRuntimeOperationStore / SimCompletionCell / SimLegacyCompletion /
- * SimResourceRadioRuntime). This header owns only the step sequence, row names,
- * reviewed corpus digest, and Legacy-observed expectations.
+ * Each backend supplies a driver around its production entry point. This
+ * header defines the shared step sequence, row names, reviewed corpus digest,
+ * and Legacy-observed expectations.
  */
 #ifndef SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H
 #define SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H

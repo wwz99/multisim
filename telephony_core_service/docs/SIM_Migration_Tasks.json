@@ -717,7 +717,35 @@
           "follow_up": "P7.1、P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-004.CONFIGURED-SLOT-QUERIES",
+          "task_id": "P6.6-T01",
+          "scenario_id": "SIM-IDENTITY-CONFIGURED-SLOTS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::GetMaxSimCount",
+          "target_entry": "services/multisim/infrastructure/assembly/slot_catalog.cpp#SimSlotCatalog::Find",
+          "target_trigger": [
+            "services/multisim/infrastructure/assembly/slot_catalog.cpp#Find"
+          ],
+          "observable_effects": [
+            "配置容量 2",
+            "Manager 槽 0、1、2 合法，与物理有卡无关",
+            "槽 -1、3、99 拒绝"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "ca65f3192f5fec2363c9ab075a163a7645005584",
+          "mutations": [
+            "BV-IDENTITY-CATALOG-USES-COUNT-AS-BOUND"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 固定配置、真实 Manager 已装配。产品参数、分布式连接、厂商 EXT 与真实调用者由 P7.1、P7.3 验证。",
+          "human_review": "确认容量和合法性分别取值，原生产品配置与 ABI 验收留在产品门禁。"
+        }
+      ]
     },
     "SIM-005": {
       "label": "有卡、公开状态、卡类型、Modem 初始化查询",
@@ -4058,16 +4086,6 @@
             "P6.6-T01"
           ],
           "follow_up": "P6.3-T02、P7.3"
-        },
-        {
-          "kind": "test",
-          "aspect": "sparse_slot",
-          "item": "稀疏 simId 和负槽位经旧接口传入、传出的取值没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.6-T01"
-          ],
-          "follow_up": "P6.6-T01"
         }
       ],
       "decisions": [],
@@ -4138,6 +4156,34 @@
           ],
           "coverage_boundary": "两个槽位始终已装配，只改变卡和账户。Target 的 HasVerifiedCard 要求身份已验证，与 Legacy 的物理有卡不是同一判断。",
           "human_review": "确认 Target 账户查询使用哪个有卡事实。现有接口不足时先登记设计缺口，不用槽位装配状态代替。"
+        },
+        {
+          "behavior_id": "SIM-022.SPARSE-SLOT-QUERIES",
+          "task_id": "P6.6-T01",
+          "scenario_id": "SIM-IDENTITY-SPARSE-SLOT-QUERIES",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetSlotId",
+          "target_entry": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSlotId",
+          "target_trigger": [
+            "services/multisim/account/topology_service.cpp#GetSlotId",
+            "services/multisim/account/topology_service.cpp#GetSimId"
+          ],
+          "observable_effects": [
+            "稀疏 ID 7 和 101 的双向解析，包含已加载停用账户",
+            "负槽、越界槽和未知 ID 的有符号返回",
+            "拔卡、换槽后同一账户的身份和邻槽结果",
+            "三种卡放置下的真实槽数投影"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "ca65f3192f5fec2363c9ab075a163a7645005584",
+          "mutations": [
+            "BV-IDENTITY-GETSLOT-INCLUDES-INACTIVE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 在稳定的物理插卡、停用、拔卡和重绑后取证。项目负责人 wwz99 裁决：无卡、无 Binding 时，数据库残留 slot_index >= 0 属于异常，Legacy 可能返回缓存 ID，Target 返回无效。该差异作为边界留存，产品 EXT、占位和 SA/IPC 由 P6.3-T02、P7.3 验证。",
+          "human_review": "核对真实 Legacy 入口、停用身份与已绑定账户语义，并确认异常残留行未纳入兼容等价声明。"
         }
       ]
     },
@@ -25691,20 +25737,28 @@
       ],
       "mechanism": "`infrastructure/` 根部：sim_identity.h 等必要纯类型",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",
         "TargetRealSimCount.ThirdSlotVisibilityFollowsCaller",
         "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
         "AF2Reload.SparseAccountsRebindToTheObservedApplications",
-        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding"
+        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+        "RealSimPrimary.MigrationP66T01QueriesSparseIdentity",
+        "RealSimPrimary.MigrationP66T01ConfiguredSlots",
+        "MigrationP66T01.PreservesCharacterizedBehavior",
+        "MigrationP66T01.ConfiguredSlots",
+        "MigrationP66T01.TargetResolutionRequiresCurrentBinding",
+        "MigrationP66T01.PureIdentityPreservesKeysAndRevisions"
       ],
       "existing_both": [
-        "SIM-GET-REAL-COUNT-CALLER-VISIBILITY"
+        "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
+        "SIM-IDENTITY-SPARSE-SLOT-QUERIES",
+        "SIM-IDENTITY-CONFIGURED-SLOTS"
       ],
       "suggested_target_case": "MigrationP66T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_VERIFIED; PRODUCT_NOT_RUN",
       "product_gate": "兼容 ABI 与原调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25772,7 +25826,38 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-022.SPARSE-SLOT-QUERIES",
+          "SIM-004.CONFIGURED-SLOT-QUERIES"
+        ],
+        "counterexamples": [
+          "已加载停用账户错误地参与 ID 查槽",
+          "以配置槽数截断合法槽集合"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-IDENTITY-SPARSE-SLOT-QUERIES --compare-with-oracle --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-IDENTITY-CONFIGURED-SLOTS --compare-with-oracle --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-IDENTITY-GETSLOT-INCLUDES-INACTIVE:BV-IDENTITY-CATALOG-USES-COUNT-AS-BOUND",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.6-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "登记两条已实测的 Host 兼容行为和变异守卫，由独立审查者进行 T4 签收。"
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_COMPLETED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_REUSE_VERIFIED",
+        "T4": "HOST_PASS; PRODUCT_NOT_RUN"
+      },
+      "admission": {
+        "t3_done_scope": "身份和槽位查询、配置槽集合、真实槽数投影及 Host ABI 边界已通过独立 T4。"
+      },
+      "claim_notes": "干净代码提交 ca65f3192f5f 完成 T2/T3 Host 证据登记。LD-28 下追加两条 Legacy 刻画，增加四条 Target 专项与两条 Both 场景，复用现有 Account、Card、Slot Catalog 和真实槽数投影。源码 ABI 核验覆盖 ICoreService、ISimManager 与 IccAccountInfo 的有符号字段和声明。Host 在稳定的物理插卡、停用、拔卡和重绑后取证。项目负责人 wwz99 裁决：无卡、无 Binding 时，数据库残留 slot_index >= 0 属于异常，Legacy 可能返回缓存 ID，Target 返回无效。该差异作为边界留存，产品 EXT、占位和 SA/IPC 由 P6.3-T02、P7.3 验证。候选提交 10b9b524bcff802bb4c29f2a749a8e61f4fa8638 已通过独立 T4 Host 签收，完整性门禁与同 SHA 专项及 admit 均通过。共享场景和配置登记仍由测试工程维护人复核。[T4 签收记录](reference_archive/execution/SIM_Migration_Change_Report.md#p66-t01-t4-sign-off)"
     },
     "P7.1": {
       "title": "核对全配置能力和未装配源",
@@ -32450,7 +32535,6 @@
         "P6.3-T01",
         "P6.3-T02",
         "P6.4-T02",
-        "P6.6-T01",
         "P7.1",
         "P7.2",
         "P7.3",

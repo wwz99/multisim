@@ -175,6 +175,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "9a22f097484dc894b7b3ef15709de00d3d733fa4": {
+      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+        "legacy": {
+          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "target": {
+          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "b4d8008bf13fbede347ca84f1085b0acaf7fdab7": {
       "SIM-REQUEST-WAIT-RECEIPT-ISOLATION": {
         "legacy": {
@@ -192,19 +209,34 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "9a22f097484dc894b7b3ef15709de00d3d733fa4": {
-      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+    "ca65f3192f5fec2363c9ab075a163a7645005584": {
+      "SIM-IDENTITY-CONFIGURED-SLOTS": {
         "legacy": {
-          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "case": "RealSimPrimary.MigrationP66T01ConfiguredSlots",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "rows": 7,
+          "outputs_sha256": "e465d68cf785f797e668b9b9ad68fb80f0b264a774ba4511aaa9bc374f5c7476"
         },
         "target": {
-          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP66T01.ConfiguredSlots",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "rows": 7,
+          "outputs_sha256": "e465d68cf785f797e668b9b9ad68fb80f0b264a774ba4511aaa9bc374f5c7476"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-IDENTITY-SPARSE-SLOT-QUERIES": {
+        "legacy": {
+          "case": "RealSimPrimary.MigrationP66T01QueriesSparseIdentity",
+          "status": "PASS",
+          "rows": 24,
+          "outputs_sha256": "a717992c72143df60c9317350db452a20889c8bebb32ed34b462f8e51f7703c7"
+        },
+        "target": {
+          "case": "MigrationP66T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 24,
+          "outputs_sha256": "a717992c72143df60c9317350db452a20889c8bebb32ed34b462f8e51f7703c7"
         },
         "verdict": "BOTH_PASS"
       }
@@ -220,6 +252,16 @@
       "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
       "status": "DETECTED",
       "proves": "57b3cf19c4f59e697da2f954f81e7b8a4beedaa26ac401b6bf11e4f5fb99d2b5"
+    },
+    "BV-IDENTITY-CATALOG-USES-COUNT-AS-BOUND": {
+      "commit": "ca65f3192f5fec2363c9ab075a163a7645005584",
+      "status": "DETECTED",
+      "proves": "8cfa53dc335f49c5561b2d269acec42712e2f39ea77071708e171dba9489b59c"
+    },
+    "BV-IDENTITY-GETSLOT-INCLUDES-INACTIVE": {
+      "commit": "ca65f3192f5fec2363c9ab075a163a7645005584",
+      "status": "DETECTED",
+      "proves": "89b86658715e905c1046de79db270e1cb62c416e3f8b3eb3f4fabe8509c81491"
     },
     "BV-NAME-NUL-KEPT": {
       "commit": "df536d9d1df9ca35b7e0e77bf40ff8ed1a6fb78b",
