@@ -25737,7 +25737,7 @@
       ],
       "mechanism": "`infrastructure/` 根部：sim_identity.h 等必要纯类型",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",
         "TargetRealSimCount.ThirdSlotVisibilityFollowsCaller",
@@ -25852,12 +25852,12 @@
         "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_REUSE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "HOST_PASS; PRODUCT_NOT_RUN"
       },
       "admission": {
-        "t3_done_scope": "Host 证据已登记，等待独立 T4 复核。"
+        "t3_done_scope": "身份和槽位查询、配置槽集合、真实槽数投影及 Host ABI 边界已通过独立 T4。"
       },
-      "claim_notes": "干净代码提交 ca65f3192f5f 完成 T2/T3 Host 证据登记。LD-28 下追加两条 Legacy 刻画，增加四条 Target 专项与两条 Both 场景，复用现有 Account、Card、Slot Catalog 和真实槽数投影。源码 ABI 核验覆盖 ICoreService、ISimManager 与 IccAccountInfo 的有符号字段和声明。Host 在稳定的物理插卡、停用、拔卡和重绑后取证。项目负责人 wwz99 裁决：无卡、无 Binding 时，数据库残留 slot_index >= 0 属于异常，Legacy 可能返回缓存 ID，Target 返回无效。该差异作为边界留存，产品 EXT、占位和 SA/IPC 由 P6.3-T02、P7.3 验证。共享场景和配置登记待测试工程维护人复核。"
+      "claim_notes": "干净代码提交 ca65f3192f5f 完成 T2/T3 Host 证据登记。LD-28 下追加两条 Legacy 刻画，增加四条 Target 专项与两条 Both 场景，复用现有 Account、Card、Slot Catalog 和真实槽数投影。源码 ABI 核验覆盖 ICoreService、ISimManager 与 IccAccountInfo 的有符号字段和声明。Host 在稳定的物理插卡、停用、拔卡和重绑后取证。项目负责人 wwz99 裁决：无卡、无 Binding 时，数据库残留 slot_index >= 0 属于异常，Legacy 可能返回缓存 ID，Target 返回无效。该差异作为边界留存，产品 EXT、占位和 SA/IPC 由 P6.3-T02、P7.3 验证。候选提交 10b9b524bcff802bb4c29f2a749a8e61f4fa8638 已通过独立 T4 Host 签收，完整性门禁与同 SHA 专项及 admit 均通过。共享场景和配置登记仍由测试工程维护人复核。[T4 签收记录](reference_archive/execution/SIM_Migration_Change_Report.md#p66-t01-t4-sign-off)"
     },
     "P7.1": {
       "title": "核对全配置能力和未装配源",

@@ -1,5 +1,17 @@
 # SIM 多卡迁移本轮变化报告
 
+<a id="p66-t01-t4-sign-off"></a>
+
+## P6.6-T01 独立 T4 Host 签收
+
+2026-12-23，独立复审签收候选提交 `10b9b524bcff802bb4c29f2a749a8e61f4fa8638`，准入基线为 `1f0f577114c29f8175e53190d16980c073ac6876`。复核范围涵盖身份和槽位查询、配置槽集合、真实槽数投影及 Host ABI 边界。候选 Diff 覆盖测试、测试登记和证据，公共 Legacy 测试按 LD-28 在末尾追加两条独立用例及必要的包含，已有内容逐字节保留。
+
+- 固定上游 `26ab42bff524c23a080609d730ac750e97a47fae` 和根树 `5c79517cab4a77a12d7364ce4d62af92b4b3b848` 可读，`git fsck --full --strict` 与全树 `git archive` 均通过。以指定基线为隔离检出的 `origin/main`，执行原入口 `test.py integrity --jobs 4`，文档引用和完整性检查均通过，退出 `0`。上游同步核对 1031 个字节一致的文件和 43 项有指纹的本地修复。
+- 核验同一候选 SHA 的专项原始记录。三个 Both/Oracle 场景零差异，Legacy 6/6、Target 17/17、TSan 10/10；Legacy 与 Target 两项变异均检出，恢复后通过。架构与 GN、Host SO ABI、公共接口和 Device 静态检查通过。同 SHA、同基线的官方 `behavior_evidence.py admit --task P6.6-T01` 退出 `0`，无违规或开放项。原始日志、退出码及 JSON 保存在工作区 `.host-out/p6-6-t01/t4-host-sign-off` 和此前的 `t4-recheck`、`t4-final` 证据目录。
+- Host 签收结论为 `HOST_PASS; PRODUCT_NOT_RUN`，任务推进至 `REUSE_HOST_SAMPLE_PRODUCT_OPEN`。原生产品 ABI、EXT、实际调用者、SA/IPC 和产品配置继续由 P6.3-T02、P7.1、P7.3 按产品门禁取证。共享测试与配置登记由测试工程维护人复核。既有技术自测中的源码清单文档及 LD-28 夹具两项失败有准入基线复现记录。 [任务台账](../../SIM_Migration_Tasks.json)
+
+## P6.6-T01 Host T2/T3 证据
+
 2026-12-22，`feat/p6-6-t01` 在代码提交 `ca65f3192f5f` 完成 P6.6-T01（Infrastructure，SIM-004 / SIM-022）的 Host T2/T3 验证。工作分支开工基线为 `1f0f577114c2`。证据复查使用当时主干 `e5d398edf3f2` 的台账，两者的任务台账内容一致。Linux Host 复用了现有查询和纯身份类型，生产源码及 SO 导出无改动。T2 提交 `db1594307313` 在公共 Legacy 文件增加一个包含和两条独立用例，原有内容逐字节保留。
 
 - `SIM-IDENTITY-SPARSE-SLOT-QUERIES` 双端对照 24 行，`SIM-IDENTITY-CONFIGURED-SLOTS` 双端对照 7 行。Oracle 对照均为零差异，双端输出 SHA-256 已登记。既有 `SIM-GET-REAL-COUNT-CALLER-VISIBILITY` 的两个后端、七个可见槽数结果及 Oracle 对照均通过。[兼容证据记录](../../../services/multisim/test/docs/evidence/behavior_compatibility/record.json)
