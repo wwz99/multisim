@@ -65,6 +65,6 @@ python3 -B "$S/test.py" run --backend target --filter "$CASE"
 恢复时重新核对 HEAD、工作区和简卡。保留任务号、阶段、已确认的行为及出处、未完成项、已改文件、风险记录号、被测 SHA、失败输入、命令和报告路径。基线或实现变化时重新验证受影响项，旧 PASS 只属于原候选。
 
 - 对照实际 Diff 复核 Owner、许可范围、共享文件、注释与可见副作用。按[分级规则](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)追加风险记录，独立复审核查漏记。
-- 更新任务台账与变化记录。运行 `task_board.py` 重生成两份视图，再运行 `task_board.py --check-decisions`、`task_board.py --check-changes` 和 `test.py integrity`。变更检查返回 2 时核实所列人员或可信基线，不能按通过处理。
+- 更新任务台账与变化记录。运行 `task_board.py` 重生成两份视图，再运行 `task_board.py --check-decisions`、`task_board.py --check-changes` 和 `test.py integrity`。变更检查返回 2 时，带 `review` 的事项按[独立复核](SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)交另一个 AI 会话，其余核实所列人员或可信基线，不能按通过处理。
 - 改动生产代码、测试、构建或测试脚本后，对受影响后端运行 `test.py all --backend target` 或 `test.py all --backend legacy`，共用代码两端都跑。以退出码 0 为准。执行审计只在不带 Sanitizer 的全量回归里运行，它要求指定生产方法被真实执行，因此用例全部通过时命令仍可能失败。`--focus tests` 的 `execution_audit` 列出本卡范围内的受审计 Target 方法，设计用例前先查。审计失败时先看报告目录中对应的 `execution.json`，不得为通过而改审计清单。
 - 提交精确用例、被测 SHA、后端、构建与 ELF 身份、原始报告、架构/GN 和适用的 Sanitizer 结果。兼容声明须用 [admit 与双端、变体报告](SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)验证，返回 0 才成立。未跑和阻塞分别说明。提交、推送和生产切换依实际授权。

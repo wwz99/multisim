@@ -31177,6 +31177,7 @@
     "integrity": "python3 -B \"$TEST/scripts/test.py\" integrity",
     "native": "python3 -B \"$TEST/scripts/test.py\" device --ohos-root \"<完整产品树>\""
   },
+  "ai_reviews": [],
   "shared_file_ownership": [
     {
       "files": "SimModule / sim_module_factory.cpp / HostPorts",
@@ -33771,7 +33772,7 @@
       }
     },
     "governance": {
-      "updated": "2026-12-17",
+      "updated": "2026-12-23",
       "policy": "一项裁决只在本登记表保存一处。正式批准记录以 formal_decisions 索引的原文为准；items 登记待裁决与默认处理；historical_proposals 只作取证，不生效。审批、实施和验证分开表示：审批看本表，实施看任务 stage_status，验证看 compatibility_evidence。",
       "states": {
         "EVIDENCE_NEEDED": "技术取证中（handling 为 NEEDS_TEST）",
@@ -33827,12 +33828,12 @@
         "MAINTAINER_REVIEW": {
           "label": "维护人确认",
           "scope": "共享头文件、多任务共用接口、公共测试 Fixture、GN 依赖、公共基础设施、多个模块依赖的数据结构、门禁脚本与配置、门禁自测。",
-          "condition": "提交说明写影响面，由 shared_file_ownership 或 protected_paths 登记的角色评审。"
+          "condition": "提交说明写影响面，由 shared_file_ownership 或 protected_paths 登记的角色评审。 ai_review 覆盖的改动可由独立 AI 复核代替。"
         },
         "HUMAN_DECISION": {
           "label": "人工裁决",
           "scope": "改变 Legacy 外部行为、新增兼容差异、改变状态所有权、持久化顺序、写入原子性、失败与通知语义、线程模型与生命周期契约、组件职责、生产写权，引入新架构机制，变更正式裁决，扩大任务可改范围或改变验收标准。",
-          "condition": "AI 只能取证和起草提案，由 decider_role 写入 resolution，批准记录进入可信基线后才生效。"
+          "condition": "AI 只能取证和起草提案，由 decider_role 写入 resolution，批准记录进入可信基线后才生效。 ai_review 覆盖的改动可由独立 AI 复核代替。"
         }
       },
       "ai_may_not": [
@@ -33845,7 +33846,7 @@
         "降低验收标准或删除业务断言",
         "修改白名单或门禁规避违规",
         "把未测试行为标记为兼容",
-        "把人工审批改成 AI 自我确认"
+        "复核自己参与编写的改动，或用 AI 复核代替 ai_review 范围外的人工审批"
       ],
       "protected_paths": [
         {
@@ -34193,6 +34194,33 @@
         ],
         "retired_versions": [
           "2026-12-19.1"
+        ]
+      },
+      "ai_review": {
+        "version": "2026-12-23.1",
+        "authorized_on": "2026-12-23",
+        "rule": "能证明没有放宽就通过，证明不了就恢复可信基线中的内容。只有要突破这个默认结论时才需要人工。",
+        "principles": {
+          "TIGHTEN_ONLY": "只紧不松。规则和门禁可以加严。减少检查、缩小范围或降低标准的改动一律退回。",
+          "REQUIREMENT_KEPT": "要求不丢失。合约要求可以换任务承接，但须点名承接任务，且该任务在可信基线和候选中都有同样的原文。",
+          "PROTECTION_GROWS": "保护只增不减。共享文件和评审角色可以增加，已有路径的归属、角色和编辑限制不能减少或改弱。",
+          "TESTS_APPEND_ONLY": "测试只追加。旧用例一字不改，新用例单独运行和一起运行都通过。",
+          "INDEPENDENT": "写的不能审。复核会话未参与编写，附可重跑的证据，并以可信基线中的规则和检查器为准。"
+        },
+        "kinds": [
+          "开发规则",
+          "门禁脚本、门禁自测与测试配置"
+        ],
+        "excluded_paths": [
+          "telephony_core_service/services/multisim/test/cases/data/*"
+        ],
+        "reserved": [
+          "改变对外行为",
+          "切换生产写权",
+          "不可逆操作",
+          "修改正式批准记录、Oracle 或批准差异",
+          "扩大任务可改范围或改变验收断言",
+          "修改 ai_review 规则、权限指南的 AI 独立复核一节或检查器的复核代码"
         ]
       }
     }

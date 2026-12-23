@@ -52,7 +52,7 @@
 
 - 业务条件、状态转换、角色选择、Binding 资格、持久化顺序、失败补偿和结果提交 MUST 归对应业务 Owner。Assembly（`SimModule`、Factory、SO 私有接口）只负责装配、注入、转发、调用租约、宿主生命周期、资源接纳协调和关闭排空，禁止新增业务判断。Adapter 禁止代行业务 Owner 的领域策略。
 - 新业务 MUST 先复用已有入口、Owner 和 Request/Completion、ResourceBarrier、Stop/Drain 机制，禁止另建业务对象图或资源管理机制，禁止无实际资源冲突依据的全局串行化。只有确需跨 SO 的新入口才扩展 `SimServiceModule`。修改公开 API、IPC、IDL、广播或 `ISimManager` 虚表须单独授权。
-- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并经登记的维护角色评审。核心多卡架构契约变更 MUST 遵循既有共享代码维护和架构评审流程。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
+- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并经登记的维护角色评审。`--check-changes` 标出 `review` 的事项可按[五条原则](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)由未参与编写的 AI 会话复核，证明不了没有放宽就 MUST 恢复原样。核心多卡架构契约变更 MUST 遵循既有共享代码维护和架构评审流程。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
 - 交接基线之后，正常 Target 修改由结构规则、测试和评审保护，禁止为业务修改新增源码演进回放或哈希冻结清单。[历史证据、架构规则和负控](services/multisim/test/cases/architecture/README.md)、Legacy 基准和 Oracle 批准差异只能经架构评审修改，禁止通过修改门禁、放宽 Oracle 或修改 Legacy 掩盖违规。
 - 业务开发中发现公共框架缺陷时，MUST 先给出最小复现、证据和归属判断，交维护角色裁决，禁止在业务任务中自行重构公共机制。
 

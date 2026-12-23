@@ -57,6 +57,46 @@ python3 -B "$S/behavior_evidence.py" admit --task P2.4-T01
 `decision_register.governance.delegation` 定义授权版本、任务和上限。可信基线与候选必须一致。业务候选不得自行改规则、提高权限、扩展接口或用通用记录替代指定规则。GOV-13 指出风险记录与证据问题，GOV-14 指出越权追加。没有可信基线时拒绝模板授权。检查器的退出码 2 仍须按诊断处理。
 
 
+<a id="ai-review"></a>
+
+## AI 独立复核受保护的改动
+
+`--check-changes` 返回的部分事项可以由独立 AI 会话定结论，不必逐项等人。默认答案是：**能证明没有放宽就通过，证明不了就恢复可信基线中的内容。** 只有要突破这个默认答案时才找人。规则数据在 `decision_register.governance.ai_review`。
+
+| 原则 | 要求 | 适用的改动 |
+| --- | --- | --- |
+| `TIGHTEN_ONLY` 只紧不松 | 规则和门禁可以加严。减少检查、缩小范围或降低标准一律退回 | 开发规则文档、门禁脚本、门禁自测和测试配置 |
+| `REQUIREMENT_KEPT` 要求不丢失 | 合约要求可以换任务承接。改写处点名承接任务，该任务在可信基线和候选中都有同样的原文 | 任务的 `behavior_contracts` |
+| `PROTECTION_GROWS` 保护只增不减 | 可以增加受保护路径，已有路径的归属、评审角色和编辑限制不能减少或改弱 | `shared_file_ownership` |
+| `TESTS_APPEND_ONLY` 测试只追加 | 旧用例一字不改，只可新增 `#include` 和末尾的用例。新用例单独运行和一起运行都通过 | LD-28 所列共享测试文件中未登记的追加 |
+| `INDEPENDENT` 写的不能审 | 复核会话没有参与编写，附可重跑的证据，以可信基线的规则和检查器为准 | 以上全部 |
+
+**仍由人决定：** 改变对外行为，切换生产写权，不可逆操作，正式批准记录、Oracle、批准差异和失败豁免清单，扩大任务可改范围，改变验收断言，删减开放缺口或缺失证据，以及修改本节、`ai_review` 规则和检查器的复核代码。
+
+**步骤**
+
+1. 编写方提交改动，运行 `task_board.py --check-changes --json`。可复核的事项带有 `review`，列出原则、目标、内容摘要、已发现的问题和报告必须说明的标记。`problem` 不为空时不能接受，直接恢复原样或交人工。
+2. 另开一个没有参与编写的 AI 会话，在该版本上核对实际差异并运行验证。先找放宽的反例，再下结论。
+3. 复核方在 `docs/` 或 `services/multisim/test/docs/` 写 Markdown 报告，用自己的 Git 作者身份单独提交。报告含下面五行，并对 `requires` 的每个标记各写一行实测说明。结论为 `RETURN` 时改写一行 `[reason]`。
+
+   ```text
+   Review: <记录号>
+   Target: <目标>
+   Principle: <原则>
+   Digest: <内容摘要>
+   Result: ACCEPT
+   [weakening] => <查找放宽的方法和结果>
+   [replay] => <新旧规则对同一输入的运行命令和结果>
+   [removed] <被删除的原行> => <为什么没有减少检查>
+   [alone] <用例> => <单独运行的命令和结果>
+   [together] <用例> => <一起运行的命令和结果>
+   ```
+
+4. 在任务 JSON 顶层 `ai_reviews` 末尾追加一条，字段为 `id`、`principle`、`target`、`digest`、`outcome`（`ACCEPT` 或 `RETURN`）、`reviewer`、`date`、`commit`（报告所在提交）和 `report`（相对部件的路径）。已合入的记录不能修改。
+5. 重跑 `--check-changes`。接受的事项显示为 `reviewed`，不再阻塞。`RETURN` 返回 1，编写方恢复可信基线中的内容。被复核内容再有变化时摘要失效，须重新复核。记录不成立时报 GOV-16。
+
+检查器能核对原文、摘要、提交顺序和作者邮箱。它不能证明两个邮箱背后确实是独立会话，也不能判断报告的说明是否属实。负责人应定期抽查 `reviewed` 事项，并重跑其中的命令。发现误判时恢复改动，补上反例。
+
 <a id="sources"></a>
 
 ## 1. 四类依据
@@ -66,7 +106,7 @@ python3 -B "$S/behavior_evidence.py" admit --task P2.4-T01
 | 正式批准 | `decision_register.formal_decisions`：CD-01～CD-04、CD-ROLE-01～03、AE-01～AE-04。每条指向批准原文，`approval.origin` 为 `LEGACY_RECORD` 表示原文没有写具名批准人，这里不补造 | 能，范围以 `scope_tasks` 和 `behavior_scope` 为限 |
 | 登记事项 | `decision_register.items`（LD-xx）。`handling` 说明默认处理；`DECISION_REQUIRED` 仅暂停可信预授权之外的争议分支 | 只有 `resolution.outcome` 为 `APPROVED`、批准字段完整（批准文件须写到该编号）且已在可信基线中的，才能作为依据。`REJECTED`、`SUPERSEDED`、`WITHDRAWN` 不能引用 |
 | 历史提案 | `decision_register.historical_proposals`：CD-05～CD-23，来自 `new_branch_for_task` 的文档，从未批准 | 不能。每条给出处置分类、对应的 LD 事项，已有规则覆盖的写明 `basis` |
-| 规则与门禁 | `governance.protected_paths` 列出的规则文件、Oracle、批准清单、门禁脚本和门禁自测 | 是验收的尺子，改它要按对应权限评审 |
+| 规则与门禁 | `governance.protected_paths` 列出的规则文件、Oracle、批准清单、门禁脚本和门禁自测 | 是验收的尺子，改它要按对应权限评审，或按[独立复核](#ai-review)处理 |
 
 历史分支上的提案文档仍可查看，但其中“裁决人：架构/业务负责人”一类文字不是批准记录。不要把这些提案批量导入 `formal_decisions` 或 `approved_compatibility_contracts.json`，检查器会拒绝（GOV-08、AUTH-02）。删除历史提案再以正式批准登记，两步都会被报出。
 
@@ -78,7 +118,7 @@ python3 -B "$S/behavior_evidence.py" admit --task P2.4-T01
 
 AI 不得自批、伪造审批、扩大许可、删除断言、改变已批准行为或修改门禁规避问题。推断和未测试的结果不能作为兼容证据。
 
-检查器只能核对结构：编号是否存在、状态是否矛盾、批准是否来自可信基线、授权字段是否被改。它不能判断一项提案在业务上对不对，也不能判断行为列得是否完整、`TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 的归类是否成立。这些由具名评审人负责，`check-changes` 用退出码 2 把它们交出来，不会显示为通过。
+检查器只能核对结构：编号是否存在、状态是否矛盾、批准是否来自可信基线、授权字段是否被改。它不能判断一项提案在业务上对不对，也不能判断行为列得是否完整、`TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 的归类是否成立。这些由具名评审人负责，`check-changes` 用退出码 2 把它们交出来，不会显示为通过。[独立复核](#ai-review)覆盖的事项除外。
 
 <a id="states"></a>
 
@@ -119,14 +159,14 @@ AI 不得自批、伪造审批、扩大许可、删除断言、改变已批准�
 | `python3 -B services/multisim/test/scripts/task_board.py --decision <编号>` | 一项裁决的状态、是否已在可信基线中生效、阻塞范围、方案、建议和相关历史提案。编号大小写不限 | 0；编号不存在为 1 |
 | `python3 -B services/multisim/test/scripts/task_board.py --check-decisions [--json]` | 裁决、批准和任务状态之间的矛盾 | 0 通过，1 违规 |
 | `python3 -B services/multisim/test/scripts/task_board.py --check-decisions --replay <台账>` | 用当前检查器回放历史台账，旧交付不继承后来的预授权 | 同上 |
-| `python3 -B services/multisim/test/scripts/task_board.py --check-changes [--base <提交>] [--json]` | 相对可信基线的授权变化：批准、登记事项、范围、验收标准、开放缺口、规则文件、门禁和治理规则 | 0 无授权变化，1 违规，2 需要人工评审或缺可信基线 |
+| `python3 -B services/multisim/test/scripts/task_board.py --check-changes [--base <提交>] [--json]` | 相对可信基线的授权变化：批准、登记事项、范围、验收标准、开放缺口、规则文件、门禁和治理规则 | 0 无授权变化，或变化都已由独立 AI 复核接受，1 违规或已退回，2 需要复核、人工评审或缺可信基线 |
 | `python3 -B services/multisim/test/scripts/behavior_evidence.py admit --task <任务> [--base <提交>] --report …` | 任务交付准入，已包含该任务的待裁决事项和未生效的批准 | 0 可交付，1 违规，2 未就绪；任务不存在为 1 |
 
 `--replay` 只能与 `--check-decisions` 一起用，`--base` 只能与 `--check-changes` 一起用，`--json` 只用于这两个检查，`--prompt` 只能与 `--task` 一起用；组合错误时命令以 2 退出并说明原因。
 
 合法的待裁决事项不会让 `--check` 或 `--check-decisions` 失败，只会让受影响任务的 `admit` 返回 2。其他任务和同一任务的其他分支照常开发。
 
-正常交付也常让 `--check-changes` 返回 2：只要改了门禁配置（如 `behavior_mutations.json`）、门禁自测或任务的验收字段，就需要登记的角色评审。返回 2 不是失败，评审人确认后合入，这些变化随之进入可信基线。
+正常交付也常让 `--check-changes` 返回 2：只要改了门禁配置（如 `behavior_mutations.json`）、门禁自测或任务的验收字段，就需要登记的角色评审，或按[独立复核](#ai-review)处理。返回 2 不是失败，确认后合入，这些变化随之进入可信基线。
 
 `--json` 输出格式为 `decision_governance/1`，包含 `status`（PASS、FAIL、NEEDS_HUMAN）、`exit_code`、`findings`，`--check-changes` 另有 `base` 和 `base_source`（基线是怎么选出的）。`admit` 输出 `trusted_base`，`waiting_for` 给出每个未就绪项由谁处理：`EVIDENCE_NEEDED`（AI 补证据）、`CLEAN_CHECKOUT`（提交或撤销工作区改动）、`HUMAN_DECISION`（具名角色裁决）、`MAINTAINER_REVIEW`、`PRODUCT_DEVICE`（产品与真机）。
 
@@ -138,7 +178,7 @@ AI 不得自批、伪造审批、扩大许可、删除断言、改变已批准�
 
 | 分类 | 谁处理 | 规则 |
 | --- | --- | --- |
-| `AI_FIXABLE` | AI 直接修正后复跑 | GOV-01 编号不存在，GOV-02 引用历史提案，GOV-03 引用已否决的裁决，GOV-11 登记字段不一致或格式错误，GOV-12 生产代码引用未批准裁决 |
+| `AI_FIXABLE` | AI 直接修正后复跑 | GOV-01 编号不存在，GOV-02 引用历史提案，GOV-03 引用已否决的裁决，GOV-11 登记字段不一致或格式错误，GOV-12 生产代码引用未批准裁决，GOV-16 AI 复核记录不成立 |
 | `BUSINESS_DECISION` | 该裁决 `decider_role` 所写的角色 | GOV-04 待裁决分支被记为完成，GOV-05 待裁决事项被声明为已裁决（任务字段、建议或现状中） |
 | `ARCHITECT_DECISION` | 架构负责人 | GOV-06 批准记录不完整或不可信，GOV-07 同一行为有冲突的有效裁决，GOV-08 历史提案被标为批准，GOV-09 正式索引与原文不一致，GOV-10 批准范围不覆盖当前任务，AUTH-02 历史提案被改动，AUTH-03 登记事项被删除、改弱、改变阻塞范围或声明已有契约覆盖，AUTH-04 任务授权范围、验收标准或开放缺口被修改 |
 | `HUMAN_DECISION` | 架构负责人与业务负责人 | AUTH-01 新增、修改、删除批准，或关闭待裁决事项 |
@@ -158,6 +198,7 @@ GOV-02 和 GOV-12 允许 AI 删除错误引用或改引对应 LD；需要历史�
 | Legacy 行为本身是缺陷（越界、未定义行为、崩溃），且只有一种合理的确定结果 | 不改 Legacy 生产代码。先核对预授权，未覆盖时在 `decision_register` 登记为 `TARGET_CONTRACT` 并写明依据（如 AGENTS.md 禁止复制未定义行为）。已在预授权内时只追加风险记录。新增 `TARGET_CONTRACT` 或 `PRESERVE_LEGACY` 条目会被 `--check-changes` 报为 AUTH-03，由架构负责人确认归类 |
 | Legacy 未定义或外部结果有多解，且契约和预授权均未覆盖 | 停下该分支，起草 `DECISION_REQUIRED` 条目：现象、证据、方案、影响、建议、裁决人、阻塞范围 |
 | 可信规则未覆盖的返回值、通知、写入顺序、原子性或生命周期契约变化 | 停下，提交人工裁决 |
+| 需要改合约文字、共享归属、规则或门禁，且没有放宽要求 | 按[独立复核](#ai-review)处理，不必等人。证明不了就恢复原样 |
 | 需要扩大可改文件或放宽验收标准 | 停下，交架构负责人 |
 | 需要改门禁、Oracle 或白名单才能变绿 | 不改。先查是不是 Target 错了 |
 

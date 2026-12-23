@@ -4,7 +4,8 @@ Keeps architecture decisions, their approvals and the AI authority boundary cons
 
 The rules read the decision register of docs/SIM_Migration_Tasks.json. Approval is a human act: this module can only
 recognise an approval that already exists in a trusted base commit. Everything added by the change under review is a
-proposal until a named person accepts it through review.
+proposal until a named person accepts it through review. The trusted base may let an independent AI session review some
+changes instead (governance.ai_review); such a record can only confirm that nothing was relaxed.
 
 consistency   contradictions inside one ledger (part of task_board.py --check and of the integrity gate)
 changes       authority-relevant changes of a candidate against a trusted base (task_board.py --check-changes)
@@ -25,6 +26,7 @@ import argparse
 import copy
 import datetime
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -115,6 +117,9 @@ RULES = {
     'GOV-12': ('AI_FIXABLE', '生产代码引用了未批准的裁决', True, None,
                ['删除该注释或实现依据；业务行为只能依据已批准裁决或 Legacy 已定义行为。',
                 '实现确实依赖该结论时，停下该分支，等对应事项裁决。']),
+    'GOV-16': ('AI_FIXABLE', 'AI 复核记录不成立', True, None,
+               ['按提示补证据，由未参与编写的 AI 会话重新复核，并追加一条新记录。',
+                '证明不了没有放宽时，恢复可信基线中的内容。']),
     'AUTH-01': ('HUMAN_DECISION', '新增或修改了批准记录', False, '架构负责人与业务负责人',
                 ['待审提交里的批准只是提案，合入前由具名人员评审并在评审记录中确认。',
                  '实现代码不要和批准记录放在同一个提交里依赖它。']),
@@ -460,7 +465,7 @@ def risk_gaps(data, task, latest):
 
 def log_changes(base, data):
     found = []
-    for name in ('ai_decisions', 'legacy_test_claims'):
+    for name in ('ai_decisions', 'legacy_test_claims', 'ai_reviews'):
         before, after = base.get(name, []), data.get(name, [])
         if not isinstance(after, list) or after[:len(before)] != before:
             found.append(finding('GOV-13', f'{name} 只能追加，不能覆盖或删除历史', field=name))
@@ -1051,7 +1056,8 @@ def legacy_append_check(base, original, current, files):
         return []
     if changed and not claims:
         return [finding('AUTH-05', '未登记 LD-28 追加授权，须按普通共享文件变更事前取得许可并复核',
-                        severity='review', human_role='测试工程维护人', category='MAINTAINER_REVIEW')]
+                        severity='review', human_role='测试工程维护人', category='MAINTAINER_REVIEW',
+                        field=APPEND_TARGET, current=sorted(changed))]
     if not same_authority(current, original, 'LD-28') or route(original, 'LD-28').get('mode') != 'ENGINEERING':
         return [finding('GOV-14', 'LD-28 未在可信基线生效')]
     requested, actual = [], []
@@ -1076,6 +1082,253 @@ def legacy_append_check(base, original, current, files):
         return [finding('GOV-14', '新增用例与本次领取记录不一一对应')]
     return [finding('AUTH-05', 'LD-28 已追加独立用例，请复核身份、隔离、发现及单跑和合跑证据',
                     severity='review', human_role='测试工程维护人和业务 Owner', category='MAINTAINER_REVIEW')]
+
+
+# ai-review:begin  A candidate that changes this block, the policy or the guide section needs a person.
+REVIEW_FIELDS = ('id', 'principle', 'target', 'digest', 'outcome', 'reviewer', 'date', 'commit', 'report')
+REVIEW_GUIDE = 'telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md'
+APPEND_TARGET = 'legacy_test_append'
+CASE = re.compile(r'^\s*TEST(?:_F|_P)?\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)', re.M)
+
+
+def ai_review(data):
+    """The policy that lets an independent AI session confirm that a protected change relaxes nothing."""
+    policy = ((data or {}).get('decision_register', {}).get('governance') or {}).get('ai_review')
+    return policy if isinstance(policy, dict) and isinstance(policy.get('principles'), dict) else {}
+
+
+def text_at(commit, path):
+    """Returns a file of a commit, or None when the commit does not contain it."""
+    shown = subprocess.run(['git', '-C', str(REPO), 'show', f'{commit}:{path}'], capture_output=True)
+    return shown.stdout.decode('utf-8', 'replace') if shown.returncode == 0 else None
+
+
+def current_text(path):
+    """Returns a regular file of the checkout, or None."""
+    target = REPO / path
+    return target.read_bytes().decode('utf-8', 'replace') if target.is_file() and not target.is_symlink() else None
+
+
+def reserved_part(path, text):
+    """Returns the part of a file that defines this review and therefore stays with people."""
+    if path == REVIEW_GUIDE:
+        return (text or '').partition('<a id="ai-review"></a>')[2].partition('<a id="')[0]
+    if path == CHECKER_PATH:
+        return (text or '').partition('# ai-review:begin')[2].rpartition('# ai-review:end')[0]
+    return ''
+
+
+def removed_lines(base, path):
+    """Lists the distinct lines with content that a change removed or replaced."""
+    rows, inside = [], False
+    for line in git('diff', '--no-ext-diff', '--no-color', '--no-renames', '-U0', base, '--', path).stdout.splitlines():
+        inside = inside or line.startswith('@@')
+        if inside and line.startswith('-') and re.search(r'\w', line):
+            rows.append(line[1:].strip())
+    return list(dict.fromkeys(rows))
+
+
+def named_tasks(text, tasks):
+    """Returns the tasks that a text names, either one card (P5.1-T01) or its package (P5.1)."""
+    names = set(re.findall(r'(?<![\w.])P\d+\.\d+(?:-T\d+)?(?![\w-])', text, re.A))
+    return {key for key in tasks if key in names or key.partition('-')[0] in names}
+
+
+def contract_problem(task, old, new, base_data, data):
+    """A requirement may leave a task only for a named task that already states it word for word."""
+    if not isinstance(old, list) or not isinstance(new, list):
+        return '合约不是列表'
+    others = {key for key in set(base_data['tasks']) & set(data['tasks']) if key != task}
+    added = ' '.join(str(row) for row in new if row not in old)
+    for row in (row for row in old if row not in new):
+        if not any(row in (data['tasks'][key].get('behavior_contracts') or [])
+                   and row in (base_data['tasks'][key].get('behavior_contracts') or [])
+                   for key in named_tasks(added, others)):
+            return f'改写后的合约所点名的任务中没有原文保留“{short(row)}”'
+    return None
+
+
+def ownership_problem(old, new):
+    """Every registered path keeps its row, its reviewers and its editing limits."""
+    clauses = lambda row: {part for part in re.split('[；;]', str(row.get('editors') or '')) if part}
+    fixed = lambda row: {key: value for key, value in row.items() if key not in ('files', 'paths', 'editors')}
+    if not isinstance(new, list) or not all(isinstance(row, dict) for row in new):
+        return '共享文件归属不是列表'
+    for row in old:
+        for path in row.get('paths', []):
+            if not any(path in (other.get('paths') or []) and fixed(other) == fixed(row)
+                       and clauses(row) <= clauses(other) for other in new):
+                return f'{path} 的归属、评审角色或编辑限制被减少或修改'
+    return None
+
+
+def append_problem(old, new):
+    """Returns (problem, added cases): old text stays intact, includes may be added, new tests go to the end."""
+    end = re.search(r'(?m)^}[ \t]*(?://[^\r\n]*)?\r?\n?\Z', old or '')
+    if not end or not (new or '').endswith(end.group()):
+        return '文件被删除，或末尾的命名空间结束行被改动', []
+    body = old[:end.start()]
+    include = max((match.end() for match in re.finditer(r'(?m)^#include\b.*\n', body)), default=0)
+    head, rest = body[:include].splitlines(), body[include:]
+    place = new.find(rest)
+    if place < 0:
+        return '旧用例或已有代码被修改', []
+    kept = iter(head)
+    expected = next(kept, None)
+    for line in new[:place].splitlines():
+        if line == expected:
+            expected = next(kept, None)
+        elif line.strip() and not re.fullmatch(r'#include\s+(?:"[^"]+"|<[^>]+>)\s*', line):
+            return '文件头部除新增 #include 外还有改动', []
+    if expected is not None:
+        return '文件头部的已有内容被删除', []
+    block = new[place + len(rest):-len(end.group())]
+    cases = ['.'.join(match.groups()) for match in CASE.finditer(block)]
+    known = {'.'.join(match.groups()) for match in CASE.finditer(old)}
+    if re.search(r'(?m)^\s*#|\b(?:GTEST_SKIP|DISABLED_\w*)\b', block):
+        return '新增内容含预处理指令、跳过或禁用用例', cases
+    if not cases or len(set(cases)) != len(cases) or known & set(cases):
+        return '没有新增用例，或用例重名', cases
+    return None, cases
+
+
+def review_subject(row, base, base_data, data):
+    """Describes what an AI session would have to confirm for one finding, or None when a person must decide."""
+    policy, field = ai_review(base_data), row.get('field') or ''
+    contract = re.fullmatch(r'tasks\.(.+)\.behavior_contracts', field)
+    if row['rule'] == 'AUTH-04' and contract:
+        principle, target, key = 'REQUIREMENT_KEPT', field, contract.group(1)
+        old, new = (ledger['tasks'][key].get('behavior_contracts') for ledger in (base_data, data))
+        problem, requires = contract_problem(key, old, new, base_data, data), ['[carried]', '[weakening]']
+    elif row['rule'] == 'AUTH-04' and field == 'shared_file_ownership':
+        principle, target = 'PROTECTION_GROWS', field
+        old, new = base_data.get(field) or [], data.get(field)
+        problem, requires = ownership_problem(old, new), ['[weakening]']
+    elif row['rule'] == 'AUTH-05' and field == APPEND_TARGET:
+        principle, target, requires, problem = 'TESTS_APPEND_ONLY', field, ['[isolation]'], None
+        names = ['telephony_core_service/' + path for path in row['current']]
+        old, new = {name: text_at(base, name) for name in names}, {name: current_text(name) for name in names}
+        for name in names:
+            fault, cases = append_problem(old[name], new[name])
+            problem = problem or (f'{name}：{fault}' if fault else None)
+            requires += [f'[{run}] {case}' for case in cases for run in ('alone', 'together')]
+    elif row['rule'] in ('AUTH-05', 'AUTH-06') and str(row.get('basis')).startswith('protected_paths'):
+        principle, target = 'TIGHTEN_ONLY', row['file']
+        kind = next((rule['kind'] for rule in base_data['decision_register']['governance'].get('protected_paths', [])
+                     if any(fnmatch.fnmatch(target, pattern) for pattern in rule['paths'])), None)
+        old, new = text_at(base, target), current_text(target)
+        if (kind not in policy.get('kinds', [])
+                or any(fnmatch.fnmatch(target, pattern) for pattern in policy.get('excluded_paths', []))
+                or reserved_part(target, old) != reserved_part(target, new)):
+            return None
+        problem = '文件被删除或不是普通文件' if new is None else None
+        requires = ['[weakening]', '[replay]'] + [f'[removed] {line}' for line in removed_lines(base, target)]
+    else:
+        return None
+    if principle not in policy.get('principles', {}):
+        return None
+    content = json.dumps([principle, target, old, new], ensure_ascii=False, sort_keys=True)
+    return {'principle': principle, 'target': target, 'digest': hashlib.sha256(content.encode()).hexdigest(),
+            'problem': problem, 'requires': requires}
+
+
+def ledger_value(commit, field):
+    """Returns a reviewed ledger field of a commit."""
+    data = load_at(commit) or {}
+    contract = re.fullmatch(r'tasks\.(.+)\.behavior_contracts', field)
+    return (data.get('tasks', {}).get(contract.group(1)) or {}).get('behavior_contracts') if contract \
+        else data.get(field)
+
+
+def reviewed_paths(subject, row):
+    """Returns the files whose history names the writers of a change; none for a ledger field."""
+    if subject['principle'] == 'TESTS_APPEND_ONLY':
+        return ['telephony_core_service/' + path for path in row['current']]
+    return [subject['target']] if subject['principle'] == 'TIGHTEN_ONLY' else []
+
+
+def writer_emails(base, subject, row):
+    """Returns the Git authors of the reviewed change since the trusted base."""
+    paths = reviewed_paths(subject, row)
+    log = git('log', '--full-history', '--format=%H %ae', f'{base}..HEAD', '--', *(paths or [TASKS_PATH])).stdout
+    writers = set()
+    for line in log.splitlines():
+        commit, _, email = line.partition(' ')
+        if paths or differs(ledger_value(commit, subject['target']), ledger_value(commit + '^', subject['target'])):
+            writers.add(email.strip().casefold())
+    return writers
+
+
+def record_problem(record, subject, row, base, data):
+    """Checks one record against the reviewed content, its report and the people or tools that wrote the change."""
+    if (not isinstance(record, dict) or set(record) != set(REVIEW_FIELDS)
+            or not all(valid_text(value) for value in record.values()) or record['outcome'] not in ('ACCEPT', 'RETURN')):
+        return '记录字段不完整，或结论不是 ACCEPT、RETURN'
+    if record['principle'] != subject['principle'] or record['digest'] != subject['digest']:
+        return '原则或内容摘要不符，复核后内容又有变化'
+    commit, report = record['commit'], record['report']
+    if (not re.fullmatch('[0-9a-f]{40}', commit) or '..' in Path(report).parts or not report.endswith('.md')
+            or not report.startswith(('docs/', 'services/multisim/test/docs/'))):
+        return '需要完整提交号，以及 docs 或测试 docs 内的 Markdown 报告'
+    name = f'telephony_core_service/{report}'
+    touched = git('diff-tree', '--no-commit-id', '--name-only', '-r', '-z', commit).stdout.split('\0')
+    if (not is_ancestor(commit, 'HEAD') or is_ancestor(commit, base) or name not in touched
+            or text_at(commit, name) != current_text(name)):
+        return '报告须由本次候选中的复核提交加入，且之后没有改动'
+    paths, writers = reviewed_paths(subject, row), writer_emails(base, subject, row)
+    stable = (all(text_at(commit, path) == current_text(path) for path in paths) if paths else not differs(
+        ledger_value(commit, subject['target']),
+        (data['tasks'].get(row.get('task')) or {}).get('behavior_contracts') if row.get('task')
+        else data.get(subject['target'])))
+    if not writers or not stable:
+        return '被复核的改动须先提交，再由复核人核对该版本'
+    if git('show', '-s', '--format=%ae', commit).stdout.strip().casefold() in writers:
+        return '复核提交人参与编写了被复核的改动'
+    lines = [line.strip() for line in current_text(name).splitlines()]
+    expected = {f"Review: {record['id']}", f"Target: {subject['target']}", f"Principle: {subject['principle']}",
+                f"Digest: {subject['digest']}", f"Result: {record['outcome']}"}
+    if not expected <= set(lines):
+        return '报告缺少 Review、Target、Principle、Digest 或 Result 行'
+    if record['outcome'] == 'ACCEPT' and subject['problem']:
+        return f"不能接受：{subject['problem']}"
+    for tag in subject['requires'] if record['outcome'] == 'ACCEPT' else ['[reason]']:
+        if not any(line.startswith(tag + ' ') and valid_text(line[len(tag):].strip().removeprefix('=>')) for line in lines):
+            return f'报告没有说明 {tag}'
+    return None
+
+
+def apply_ai_reviews(base, base_data, current, found):
+    """Applies the review records of this candidate under the policy of the trusted base."""
+    if not ai_review(base_data):
+        return found
+    before, after = base_data.get('ai_reviews', []), current.get('ai_reviews', [])
+    if not isinstance(after, list):
+        return found + [finding('GOV-16', 'ai_reviews 必须是按时间追加的列表', field='ai_reviews')]
+    records, extra = after[len(before):], []
+    before_clean, clean = sanitized(base_data)[0], sanitized(current)[0]
+    for row in found:
+        subject = review_subject(row, base, before_clean, clean) if row['severity'] == 'review' else None
+        if not subject:
+            continue
+        row['review'] = subject
+        row['next'] = '由未参与编写的 AI 会话复核；证明不了没有放宽就恢复原样'
+        mine = [record for record in records if isinstance(record, dict) and record.get('target') == subject['target']]
+        if not mine:
+            continue
+        problem = record_problem(mine[-1], subject, row, base, clean)
+        if problem:
+            extra.append(finding('GOV-16', f"{subject['target']}：{problem}", task=row['task'], field='ai_reviews'))
+        elif mine[-1]['outcome'] == 'RETURN':
+            row.update(severity='violation', category='AI_FIXABLE', ai_may_fix=True,
+                       next='独立复核已退回，恢复可信基线中的内容后重跑')
+        else:
+            row.update(severity='reviewed', next=f"独立 AI 复核 {mine[-1]['id']} 已通过，供人工抽查")
+    if any(not isinstance(record, dict) for record in records):
+        extra.append(finding('GOV-16', 'ai_reviews 含有不是对象的记录', field='ai_reviews'))
+    return found + extra
+
+
+# ai-review:end
 
 
 def base_checker(base):
@@ -1119,6 +1372,8 @@ def check_changes(requested=None, own_rules=False):
         found += legacy_append_check(base, base_data, current, files)
     if not own_rules and not base_checker_available(base):
         found.insert(0, finding('AUTH-06', '可信基线中没有检查器，本次由候选版本检查', severity='review'))
+    if base_data:
+        found = apply_ai_reviews(base, base_data, current, found)
     found += [row for row in consistency(current) if row['severity'] == 'violation']
     return exit_code(found), base, found, source
 
@@ -1167,10 +1422,10 @@ def admission(task_id, data, trusted=None):
 
 
 def exit_code(found):
-    """Maps findings to the shared exit codes."""
+    """Maps findings to the shared exit codes. A change accepted by an independent AI review stays listed but passes."""
     if any(row['severity'] == 'violation' for row in found):
         return 1
-    return 2 if found else 0
+    return 2 if any(row['severity'] != 'reviewed' for row in found) else 0
 
 
 def render(found, header):
@@ -1192,6 +1447,11 @@ def render(found, header):
         lines.append(f"  处理：{row['next']}；AI {'可以' if row['ai_may_fix'] else '不能'}自行修正"
                      + (f"；人工角色：{row['human_role']}" if row['human_role'] else ''))
         lines += [f'    {index}. {step}' for index, step in enumerate(row['steps'], 1)]
+        if row.get('review'):
+            subject = row['review']
+            lines.append(f"  AI 复核：原则 {subject['principle']}；目标 {subject['target']}；摘要 {subject['digest']}")
+            lines.append(f"    {subject['problem']}，只能恢复原样或交人工" if subject['problem']
+                         else '    报告须逐项说明：' + '；'.join(subject['requires']))
         lines.append(f"  重新验证（在 telephony_core_service/ 下）：{row['rerun']}")
     return '\n'.join(lines)
 
