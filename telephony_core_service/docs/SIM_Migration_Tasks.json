@@ -11782,7 +11782,7 @@
           "symbol": "SimAssignmentService::FinalizeInitialRoleReservation"
         },
         {
-          "path": "services/core/src/sim_account_platform_adapter.cpp",
+          "path": "services/multisim/test/framework/internal/host/primary/legacy_account_store_provider.cpp",
           "line": 149,
           "symbol": "WriteLegacyDiscoveredAccount"
         }

@@ -4,7 +4,9 @@
 
 ## 当前装配边界
 
-已撤销 `162677c1c` 对旧控制器、默认 Core 构建、公共 Mock 和上游单测构建的五处修改。默认 Core 沿用原有实现。新增的 Core 适配器仅进入专用测试，产品未选用替换图。
+已撤销 `162677c1c` 对旧控制器、默认 Core 构建、公共 Mock 和上游单测构建的五处修改。默认 Core 沿用原有实现。账户适配器仅编入 MultiSIM 的 Host 和原生测试目标，产品未选用替换图。
+
+账户适配器的[声明](../../framework/internal/host/primary/sim_account_platform_adapter.h)与[实现](../../framework/internal/host/primary/legacy_account_store_provider.cpp)位于 MultiSIM 测试工程。Host 与原生测试复用同一份实现，默认 Core 构建无新增依赖。
 
 `BindNativeSimAccountStore` 在未注入设备读取器时安装原生实现。每次读取 `persist.ril.sim_switch`、`const.ril.sim.esim_support_mep`、`persist.telephony.tsts_mode` 和 `persist.telephony.is_simslots_mapping`，复用 `MultiSimHelper::IsEsim` 的 ATR 与 LSI 判定和厂商标签读取。显式设备端口仍优先。缺失数据库或重复绑定会失败。遇到不支持的布局或已经失效的外部读取器，Account 不生成默认写计划。
 
@@ -43,6 +45,6 @@ Target 私有服务入口复用现有 Manager 方法。Card 在原会话上发�
 
 ## 原生 IPC 用例
 
-`SimAccountIpcTest` 已登记到 MultiSIM 独立目标 `sim_test_device_account_ipc`，使用真实 `CoreServiceProxy`、真实 `CoreServiceStub` 和本进程传输。用例继承现有的 `MockCoreServiceStub`，只替换账户列表的服务返回。
+[SimAccountIpcTest](../../cases/internal/sim_account_ipc_test.cpp) 已登记到 MultiSIM 独立目标 `sim_test_device_account_ipc`，使用真实 `CoreServiceProxy`、真实 `CoreServiceStub` 和本进程传输。用例继承现有的 `MockCoreServiceStub`，只替换账户列表的服务返回。
 
 四项覆盖稀疏账户字段、成功空列表、Stub 业务失败的传输错误映射，以及传输拒绝时保留原输出。这四项尚未在 OpenHarmony 平台构建和执行，不登记原生运行通过。
