@@ -114,7 +114,7 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 ## 当前开发重点与并行分工
 
 - 以[可领取任务](SIM_Claimable_Tasks.md#group-ready)和本卡的 T3 结论分工。排期、已实现样板与当前准入分开。共享文件先查[责任表](SIM_Claimable_Tasks.md#shared-files)。
-- 卡态的直接业务下游按 LD-27 复用已签收组件，保留其他硬前置和自身 T2。P2.4-T01 只按开放切片进入实现。账户查询、写后副作用及缺失身份按各自行为分支取证。
+- 卡态的直接业务下游按 LD-27 复用已签收组件，保留其他硬前置和自身 T2。P2.4-T02 已通过 Host 复审，原生产品编译和平台差异由 P7.3 验证。P1.1-T01 和 P2.4-T01 保留原分支 Host 签收记录，按 LD-29、LD-33 和 LD-34 补充验证后再复审。账户查询、写后副作用及缺失身份按各自行为分支取证。
 - 只有可信授权范围内的选择可以自主执行。[风险记录](SIM_AI_Decision_and_Risk_Record.md)用于追溯。[历史核对](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md)不授予权限。
 
 <a id="ai-task-prompt"></a>

@@ -6,7 +6,12 @@
 #include "../shared/cellular_selection_scenario.h"
 #include "../shared/show_number_scenario.h"
 #include "../shared/account_reload_scenario.h"
+#include "../shared/identity_slot_compatibility_scenario.h"
 #include "../shared/imsi_records_scenario.h"
+#include "../shared/radio_protocol_mutex_compatibility_scenario.h"
+#include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
+#include "../shared/request_wait_receipt_compatibility_scenario.h"
+#include "../shared/radio_protocol_member_route_freeze_compatibility_scenario.h"
 #include "sim_file.h"
 #include "sim_utils.h"
 #include "sim_manager.h"
@@ -924,4 +929,1625 @@ TEST_F(RealSimPrimary, ShowNumberReadsAccountAfterMsisdnFailure)
         {"failed", observed.simWriteResult_ == TELEPHONY_ERR_FAIL ? "true" : "false"}, {"commands", std::to_string(observed.simCommands_)}
     }));
 }
+
+/**
+ * @brief Captures one Legacy RIL SetRadioProtocol request for staged deterministic replay.
+ */
+struct RadioProtocolCapturedTestRecord {
+    /** RIL callback destination captured at submission time. */
+    Sim028Host::PrimaryEnvironment::Pending simTransport_;
+    /** Radio protocol payload emitted by RadioProtocolController. */
+    RadioProtocol simProtocol_;
+};
+
+/**
+ * @brief Waits for one dual-slot protocol stage and replies on its original RIL transport.
+ *
+ * For UPDATE requests this helper replies on the original event and also posts the matching
+ * RADIO_SIM_RADIO_PROTOCOL_NOTIFY completion observed by RadioProtocolController.
+ *
+ * @param[in,out] environment Active Legacy dual-slot Host environment owning the mutex and RIL notify table.
+ * @param[in] capturedRequests Shared log of captured SetRadioProtocol requests protected by environment.simMutex_.
+ * @param[in] startIndex First request index of the two-slot stage within capturedRequests.
+ * @param[in] expectedSession Session identifier expected for both slots in this stage.
+ * @param[in] expectedPhase Protocol phase expected for both slots in this stage.
+ * @param[in] swappedAfterCheck True when modemId is expected to be swapped relative to the round's starting map.
+ * @param[in] initialModemForSlotZero Starting modemId of slot 0 before this round began.
+ */
+void ReplyDualSlotProtocolStage(Sim028Host::PrimaryEnvironment &environment,
+    const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests, size_t startIndex, int32_t expectedSession,
+    RadioProtocolPhase expectedPhase, bool swappedAfterCheck, int32_t initialModemForSlotZero)
+{
+    std::vector<RadioProtocolCapturedTestRecord> stagePair;
+    {
+        std::unique_lock<std::mutex> lock(environment.simMutex_);
+        ASSERT_TRUE(environment.simChanged_.wait_for(lock, 3s,
+            [&] { return capturedRequests.size() >= startIndex + 2; }));
+        stagePair.assign(capturedRequests.begin() + static_cast<std::ptrdiff_t>(startIndex),
+            capturedRequests.begin() + static_cast<std::ptrdiff_t>(startIndex + 2));
+    }
+    for (const auto &entry : stagePair) {
+        const int32_t slot = entry.simTransport_.simSlot_;
+        const int32_t startModem = slot == 0 ? initialModemForSlotZero : 1 - initialModemForSlotZero;
+        const int32_t expectedModem = swappedAfterCheck ? 1 - startModem : startModem;
+        EXPECT_EQ(entry.simProtocol_.sessionId, expectedSession);
+        EXPECT_EQ(entry.simProtocol_.phase, expectedPhase);
+        EXPECT_EQ(entry.simProtocol_.modemId, expectedModem);
+        auto reply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+        Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, reply);
+        if (expectedPhase == RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE) {
+            auto notify = std::make_shared<RadioProtocol>(*reply);
+            notify->phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
+            notify->status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
+            std::weak_ptr<OHOS::AppExecFwk::EventHandler> notifyOwner;
+            {
+                std::lock_guard<std::mutex> lock(environment.simMutex_);
+                notifyOwner = environment.simNotifications_.at({slot, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+            }
+            Sim028Host::PrimaryEnvironment::Reply({slot, notifyOwner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, notify);
+        }
+    }
 }
+
+/**
+ * @brief Characterizes Legacy dual-slot mutual exclusion in RadioProtocolController::SetRadioProtocol.
+ *
+ * Drives the shared BehaviorTrace scenario through real SimManager/MultiSimController/
+ * RadioProtocolController objects: verifies that while one dual-slot three-phase protocol switch
+ * is in flight (held at CHECK and at COMPLETE), concurrent switches for either slot are rejected
+ * immediately with zero extra RIL SetRadioProtocol commands and without corrupting the active
+ * session. Once the first round completes and releases exclusivity, a subsequent switch advances
+ * sessionId and succeeds cleanly.
+ */
+TEST_F(RealSimPrimary, ConcurrentDualSlotRadioProtocolIsMutuallyExclusive)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+
+    std::vector<RadioProtocolCapturedTestRecord> capturedRequests;
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(2))
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            EXPECT_EQ(protocol.slotId, slot);
+            EXPECT_TRUE(std::dynamic_pointer_cast<RadioProtocolController>(event->GetOwner()));
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            capturedRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy PrimaryEnvironment objects to the shared dual-slot mutex scenario.
+     */
+    class LegacyDualSlotProtocolMutexTestDriver final : public SimGuard::RadioProtocolMutexScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the active Legacy Host environment and captured RIL request log.
+         * @param[in,out] environment Active Legacy dual-slot environment outliving this driver.
+         * @param[in] capturedRequests Shared captured RIL requests protected by environment.simMutex_.
+         */
+        LegacyDualSlotProtocolMutexTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests)
+            : simEnvironment_(environment), simCapturedRequests_(capturedRequests)
+        {}
+
+        /** @brief Starts Round 1 toward slot 1 and waits for both CHECK commands. */
+        SimGuard::RadioProtocolStageObservation StartFirstRoundCheck() override
+        {
+            simFirstRound_ = std::async(std::launch::async,
+                [this] { return simEnvironment_.simManager_->SetPrimarySlotId(1, false); });
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [this] { return simCapturedRequests_.size() >= 2u; })) {
+                simFirstSession_ = simCapturedRequests_.front().simProtocol_.sessionId;
+            }
+            return {simCapturedRequests_.size(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Attempts a concurrent competing switch for slot 1 while CHECK is held. */
+        SimGuard::RadioProtocolContentionObservation AttemptCompetingDuringCheck() override
+        {
+            const int32_t result = simEnvironment_.simManager_->SetPrimarySlotId(1, false);
+            return {result == TELEPHONY_ERR_LOCAL_PTR_NULL, CapturedCount(),
+                simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Replies to CHECK and UPDATE(+NOTIFY) so both COMPLETE commands arrive. */
+        SimGuard::RadioProtocolStageObservation AdvanceFirstRoundToComplete() override
+        {
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 0u, simFirstSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK, false, 0);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 2u, simFirstSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, true, 0);
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            (void)simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [this] { return simCapturedRequests_.size() >= 6u; });
+            return {simCapturedRequests_.size(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Attempts a concurrent competing switch for opposite slot 0 while COMPLETE is held. */
+        SimGuard::RadioProtocolContentionObservation AttemptCompetingDuringComplete() override
+        {
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(1), 0);
+            const int32_t result = simEnvironment_.simManager_->SetPrimarySlotId(0, false);
+            if (result == TELEPHONY_ERR_LOCAL_PTR_NULL) {
+                std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                EXPECT_EQ(simEnvironment_.simParametersDb_["persist.telephony.MainSlotId"], "1");
+            }
+            return {result == TELEPHONY_ERR_LOCAL_PTR_NULL, CapturedCount(),
+                simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Replies to COMPLETE and verifies Round 1 finishes and updates observed modems. */
+        SimGuard::RadioProtocolFinishObservation FinishFirstRound() override
+        {
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 4u, simFirstSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE, true, 0);
+            const bool ready = simFirstRound_.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && simFirstRound_.get() == TELEPHONY_ERR_SUCCESS;
+            int32_t primarySlot = -1;
+            EXPECT_EQ(simEnvironment_.simManager_->GetPrimarySlotId(primarySlot), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(primarySlot, 1);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(0), 1);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(1), 0);
+            return {succeeded, CapturedCount()};
+        }
+
+        /** @brief Runs Round 2 back to slot 0 after Round 1 released exclusivity. */
+        SimGuard::RadioProtocolReentryObservation RunSecondRoundAfterRelease() override
+        {
+            auto secondRound = std::async(std::launch::async,
+                [this] { return simEnvironment_.simManager_->SetPrimarySlotId(0, false); });
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [this] { return simCapturedRequests_.size() >= 8u; })) {
+                    simSecondSession_ = simCapturedRequests_[6u].simProtocol_.sessionId;
+                }
+            }
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 6u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK, false, 1);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 8u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, true, 1);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 10u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE, true, 1);
+            const bool ready = secondRound.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && secondRound.get() == TELEPHONY_ERR_SUCCESS;
+            int32_t primarySlot = -1;
+            EXPECT_EQ(simEnvironment_.simManager_->GetPrimarySlotId(primarySlot), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(primarySlot, 0);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+            EXPECT_EQ(simEnvironment_.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+            return {succeeded, simSecondSession_ == simFirstSession_ + 1, CapturedCount()};
+        }
+
+        /** @brief Returns the thread-safe total count of captured RIL protocol requests. */
+        size_t CapturedCount() const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            return simCapturedRequests_.size();
+        }
+
+        /** @return Protocol session assigned to Round 1. */
+        int32_t FirstSession() const { return simFirstSession_; }
+        /** @return Protocol session assigned to Round 2. */
+        int32_t SecondSession() const { return simSecondSession_; }
+
+    private:
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        const std::vector<RadioProtocolCapturedTestRecord> &simCapturedRequests_;
+        std::future<int32_t> simFirstRound_;
+        int32_t simFirstSession_ {-1};
+        int32_t simSecondSession_ {-1};
+    };
+
+    LegacyDualSlotProtocolMutexTestDriver driver(rig, capturedRequests);
+    SimGuard::ExerciseDualSlotRadioProtocolMutexCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+
+    RecordProperty("legacy_dual_slot_protocol_mutex", "PASS");
+    RecordProperty("first_round_session", std::to_string(driver.FirstSession()));
+    RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
+    RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
+}
+
+/**
+ * @brief Characterizes Legacy timeout, stale/late reply isolation, and post-isolation re-entry.
+ *
+ * Drives the shared BehaviorTrace scenario through the real RadioProtocolController
+ * owned by SimManager: verifies that wrong-session timeouts and wrong-session CHECK
+ * replies do not disturb an active round, real timeout fails the round without emitting
+ * spurious COMPLETE commands or altering modem mapping, late and duplicate old-session
+ * replies after timeout are rejected, and a subsequent round advances sessionId and
+ * completes cleanly even when a late Round 1 reply arrives during Round 2 CHECK.
+ */
+TEST_F(RealSimPrimary, TimeoutIsolatesLateAndStaleProtocolReplies)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+
+    std::shared_ptr<RadioProtocolController> controller;
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        const auto notifyIt = rig.simNotifications_.find({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+        ASSERT_NE(notifyIt, rig.simNotifications_.end());
+        controller = std::dynamic_pointer_cast<RadioProtocolController>(notifyIt->second.lock());
+    }
+    ASSERT_NE(controller, nullptr);
+
+    std::vector<RadioProtocolCapturedTestRecord> capturedRequests;
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(2))
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            EXPECT_EQ(protocol.slotId, slot);
+            EXPECT_EQ(event->GetOwner(), controller);
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            capturedRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy RadioProtocolController to the shared timeout isolation scenario.
+     */
+    class LegacyRadioProtocolTimeoutTestDriver final : public SimGuard::RadioProtocolTimeoutIsolationScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the Legacy environment, real RadioProtocolController, and captured RIL log.
+         * @param[in,out] environment Active Legacy dual-slot environment outliving this driver.
+         * @param[in] controller Real RadioProtocolController owned by SimManager.
+         * @param[in] capturedRequests Shared captured RIL requests protected by environment.simMutex_.
+         */
+        LegacyRadioProtocolTimeoutTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            std::shared_ptr<RadioProtocolController> controller,
+            const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests)
+            : simEnvironment_(environment),
+              simController_(std::move(controller)),
+              simCapturedRequests_(capturedRequests)
+        {}
+
+        /** @brief Starts Round 1 via SetRadioProtocol(1) and waits for both CHECK commands. */
+        SimGuard::RadioProtocolTimeoutStageObservation StartFirstRoundCheck() override
+        {
+            simFirstRound_ = std::async(std::launch::async, [this] { return simController_->SetRadioProtocol(1); });
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [this] { return simCapturedRequests_.size() >= 2u; })) {
+                simFirstSession_ = simCapturedRequests_.front().simProtocol_.sessionId;
+            }
+            return {simCapturedRequests_.size(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Posts a timeout event for an unrelated session while Round 1 is active. */
+        SimGuard::RadioProtocolTimeoutStageObservation DeliverStaleSessionTimeout() override
+        {
+            EXPECT_TRUE(simController_->SendEvent(
+                RADIO_SIM_SET_RADIO_PROTOCOL_TIMEOUT, static_cast<int64_t>(simFirstSession_ + 99), 0));
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            return {CapturedCount(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Delivers wrong-session CHECK replies for both slots while Round 1 is active. */
+        SimGuard::RadioProtocolTimeoutStageObservation DeliverStaleCheckRepliesWhileActive() override
+        {
+            std::vector<RadioProtocolCapturedTestRecord> firstStage = SnapshotRange(0u, 2u);
+            for (const auto &entry : firstStage) {
+                auto staleReply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+                staleReply->sessionId = simFirstSession_ + 99;
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, staleReply);
+            }
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            return {CapturedCount(), simFirstRound_.wait_for(0s) == std::future_status::timeout};
+        }
+
+        /** @brief Posts the real session timeout event and verifies clean failure without extra commands. */
+        SimGuard::RadioProtocolTimeoutOutcomeObservation TriggerFirstRoundTimeout() override
+        {
+            EXPECT_TRUE(simController_->SendEvent(
+                RADIO_SIM_SET_RADIO_PROTOCOL_TIMEOUT, static_cast<int64_t>(simFirstSession_), 0));
+            const bool ready = simFirstRound_.wait_for(3s) == std::future_status::ready;
+            const bool failed = ready && !simFirstRound_.get();
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
+                simController_->GetRadioProtocolModemId(1) == 1;
+            return {failed, CapturedCount(), mapUnchanged};
+        }
+
+        /** @brief Delivers late and duplicate Round 1 CHECK/NOTIFY replies after timeout. */
+        SimGuard::RadioProtocolLateReplyObservation DeliverLateRepliesAfterTimeout() override
+        {
+            std::vector<RadioProtocolCapturedTestRecord> firstStage = SnapshotRange(0u, 2u);
+            for (const auto &entry : firstStage) {
+                auto lateReply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, lateReply);
+            }
+            if (!firstStage.empty()) {
+                auto duplicateReply = std::make_shared<RadioProtocol>(firstStage.front().simProtocol_);
+                Sim028Host::PrimaryEnvironment::Reply(firstStage.front().simTransport_, duplicateReply);
+
+                auto lateNotify = std::make_shared<RadioProtocol>(firstStage.front().simProtocol_);
+                lateNotify->phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
+                lateNotify->modemId = 1;
+                lateNotify->status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
+                std::weak_ptr<OHOS::AppExecFwk::EventHandler> notifyOwner;
+                {
+                    std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                    notifyOwner = simEnvironment_.simNotifications_.at({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+                }
+                Sim028Host::PrimaryEnvironment::Reply({0, notifyOwner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, lateNotify);
+            }
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const size_t total = CapturedCount();
+            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
+                simController_->GetRadioProtocolModemId(1) == 1;
+            return {total == 2u && mapUnchanged, total};
+        }
+
+        /** @brief Runs Round 2 with an injected late Round 1 CHECK reply during Round 2 CHECK. */
+        SimGuard::RadioProtocolPostIsolationReentryObservation RunSecondRoundAfterIsolation() override
+        {
+            auto secondRound = std::async(std::launch::async, [this] { return simController_->SetRadioProtocol(1); });
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                if (simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [this] { return simCapturedRequests_.size() >= 4u; })) {
+                    simSecondSession_ = simCapturedRequests_[2u].simProtocol_.sessionId;
+                }
+            }
+            // Inject one more late Round 1 CHECK reply while Round 2 CHECK is pending.
+            std::vector<RadioProtocolCapturedTestRecord> firstStage = SnapshotRange(0u, 1u);
+            if (!firstStage.empty()) {
+                auto lateRoundOne = std::make_shared<RadioProtocol>(firstStage.front().simProtocol_);
+                Sim028Host::PrimaryEnvironment::Reply(firstStage.front().simTransport_, lateRoundOne);
+                EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+                EXPECT_EQ(CapturedCount(), 4u);
+            }
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 2u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK, false, 0);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 4u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE, true, 0);
+            ReplyDualSlotProtocolStage(simEnvironment_, simCapturedRequests_, 6u, simSecondSession_,
+                RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE, true, 0);
+            const bool ready = secondRound.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && secondRound.get();
+            EXPECT_EQ(simController_->GetRadioProtocolModemId(0), 1);
+            EXPECT_EQ(simController_->GetRadioProtocolModemId(1), 0);
+            return {succeeded, simSecondSession_ > simFirstSession_, CapturedCount()};
+        }
+
+        /** @brief Returns the thread-safe total count of captured RIL protocol requests. */
+        size_t CapturedCount() const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            return simCapturedRequests_.size();
+        }
+
+        /** @return Protocol session assigned to Round 1. */
+        int32_t FirstSession() const { return simFirstSession_; }
+        /** @return Protocol session assigned to Round 2. */
+        int32_t SecondSession() const { return simSecondSession_; }
+
+    private:
+        std::vector<RadioProtocolCapturedTestRecord> SnapshotRange(size_t beginIndex, size_t count) const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simCapturedRequests_.size() < beginIndex + count) {
+                return {};
+            }
+            return {simCapturedRequests_.begin() + static_cast<std::ptrdiff_t>(beginIndex),
+                simCapturedRequests_.begin() + static_cast<std::ptrdiff_t>(beginIndex + count)};
+        }
+
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        std::shared_ptr<RadioProtocolController> simController_;
+        const std::vector<RadioProtocolCapturedTestRecord> &simCapturedRequests_;
+        std::future<bool> simFirstRound_;
+        int32_t simFirstSession_ {-1};
+        int32_t simSecondSession_ {-1};
+    };
+
+    LegacyRadioProtocolTimeoutTestDriver driver(rig, controller, capturedRequests);
+    SimGuard::ExerciseRadioProtocolTimeoutIsolationCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+
+    RecordProperty("legacy_radio_protocol_timeout_isolation", "PASS");
+    RecordProperty("first_round_session", std::to_string(driver.FirstSession()));
+    RecordProperty("second_round_session", std::to_string(driver.SecondSession()));
+    RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01IdentitySlotQueries)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    // 1. Null manager boundary through CoreServiceSim (with host identity environment active).
+    {
+        Sim028Host::PrimaryEnvironment nullRig(true, nullptr, true);
+        EXPECT_CALL(nullRig.simIdentity_, TokenType(101))
+            .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::TOKEN_NATIVE));
+        EXPECT_CALL(nullRig.simIdentity_, Verify(101, OHOS::Telephony::Permission::GET_TELEPHONY_STATE))
+            .WillRepeatedly(testing::Return(OHOS::Security::AccessToken::PERMISSION_GRANTED));
+        CoreServiceSim emptyCore;
+        IccAccountInfo nullInfo;
+        EXPECT_EQ(emptyCore.GetSlotId(7), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(emptyCore.GetSimId(0), TELEPHONY_ERROR);
+        EXPECT_EQ(emptyCore.GetSimAccountInfo(0, nullInfo), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    }
+
+    // 2. Real SimManager: absent slot, invalid slot, loaded sparse slot 101, and denied privacy stripping.
+    {
+        Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+        rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+        rig.simRow_.simCells_[SimData::SHOW_NAME] = std::string("Sparse101");
+        rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
+        ASSERT_TRUE(rig.StartLockedCard());
+
+        unsigned readWindowQueries = 0;
+        unsigned readWindowUpdates = 0;
+        unsigned readWindowNotifications = 0;
+        EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).Times(0);
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+        Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
+            if (name == "ACCOUNT_NOTIFY") {
+                ++readWindowNotifications;
+            }
+        });
+
+        auto &manager = *rig.simManager_;
+        IccAccountInfo info;
+        EXPECT_EQ(manager.GetSimAccountInfo(0, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(manager.GetSimId(0), TELEPHONY_ERROR);
+        EXPECT_EQ(manager.GetSimAccountInfo(-1, false, info), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(manager.GetSimId(-1), TELEPHONY_ERROR);
+        EXPECT_EQ(manager.GetSimId(99), TELEPHONY_ERROR);
+        EXPECT_EQ(manager.GetSlotId(101), 1);
+        EXPECT_EQ(manager.GetSlotId(42), INVALID_VALUE);
+        EXPECT_EQ(manager.GetSimId(1), 101);
+
+        IccAccountInfo allowed;
+        ASSERT_EQ(manager.GetSimAccountInfo(1, false, allowed), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(allowed.simId, 101);
+        EXPECT_EQ(allowed.slotIndex, 1);
+        EXPECT_TRUE(allowed.isActive);
+        EXPECT_EQ(allowed.showName, u"Sparse101");
+        EXPECT_EQ(allowed.showNumber, u"13800000101");
+        EXPECT_FALSE(allowed.iccId.empty());
+
+        IccAccountInfo denied;
+        ASSERT_EQ(manager.GetSimAccountInfo(1, true, denied), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(denied.simId, 101);
+        EXPECT_EQ(denied.slotIndex, 1);
+        EXPECT_TRUE(denied.isActive);
+        EXPECT_EQ(denied.showName, u"Sparse101");
+        EXPECT_TRUE(denied.showNumber.empty());
+        EXPECT_TRUE(denied.iccId.empty());
+
+        Sim028Host::ObserveCallingThreadDiagnostics({});
+        EXPECT_EQ(readWindowQueries, 0u);
+        EXPECT_EQ(readWindowUpdates, 0u);
+        EXPECT_EQ(readWindowNotifications, 0u);
+        EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    }
+
+    // 3. Real MultiSimController + SimStateManager: empty cache, card-present-not-loaded, and loaded inactive 101.
+    {
+        Sim028Host::PrimaryEnvironment rig(true, nullptr, true);
+        rig.simAutoStatus_ = true;
+        auto stateZero = std::make_shared<SimStateManager>(rig.simRil_);
+        auto stateOne = std::make_shared<SimStateManager>(rig.simRil_);
+        stateZero->Init(0);
+        stateOne->Init(1);
+        stateZero->RefreshSimState(0);
+        stateOne->RefreshSimState(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        ASSERT_TRUE(stateZero->HasSimCard());
+        ASSERT_TRUE(stateOne->HasSimCard());
+
+        ProviderRow rowSeven;
+        rowSeven.simCells_[SimData::SIM_ID] = int64_t(7);
+        rowSeven.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+        rowSeven.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+        rowSeven.simCells_[SimData::ICC_ID] = std::string("8900000000000000007");
+        rowSeven.simCells_[SimData::SHOW_NAME] = std::string("CardSeven");
+        rowSeven.simCells_[SimData::PHONE_NUMBER] = std::string("13800000007");
+
+        ProviderRow rowOneOhOne;
+        rowOneOhOne.simCells_[SimData::SIM_ID] = int64_t(101);
+        rowOneOhOne.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+        rowOneOhOne.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+        rowOneOhOne.simCells_[SimData::ICC_ID] = std::string("8900000000000000101");
+        rowOneOhOne.simCells_[SimData::SHOW_NAME] = std::string("Card101");
+        rowOneOhOne.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
+
+        bool includeSlotZero = false;
+        unsigned providerQueries = 0;
+        EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+        EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+        EXPECT_CALL(*rig.simProvider_,
+            Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+            .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *) {
+                ++providerQueries;
+                return includeSlotZero ? rowSeven.Query(predicate, &rowOneOhOne) : rowOneOhOne.Query(predicate);
+            });
+
+        auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+            std::vector<std::shared_ptr<SimStateManager>> {stateZero, stateOne},
+            std::vector<std::shared_ptr<SimFileManager>> {});
+        controller->Init();
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+        // Empty cache: valid physical slot returns SLOTID_INVALID; invalid slots fail IsValidData -> NO_SIM_CARD.
+        IccAccountInfo info;
+        EXPECT_EQ(controller->GetSlotId(7), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimAccountInfo(-1, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(controller->GetSimAccountInfo(2, false, info), TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(controller->GetSimAccountInfo(0, false, info), TELEPHONY_ERR_SLOTID_INVALID);
+        EXPECT_EQ(controller->GetSimId(0), INVALID_VALUE);
+        EXPECT_EQ(providerQueries, 0u);
+
+        // Load only slot 1 (inactive 101); slot 0 has a physical card but empty ICCID -> LOAD_FAILED.
+        ASSERT_TRUE(controller->GetListFromDataBase(false));
+        const unsigned afterFirstLoad = providerQueries;
+        EXPECT_EQ(controller->GetSimAccountInfo(0, false, info), CORE_ERR_SIM_CARD_LOAD_FAILED);
+        EXPECT_EQ(controller->GetSimId(0), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSlotId(101), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimId(1), 101);
+
+        IccAccountInfo inactiveAllowed;
+        ASSERT_EQ(controller->GetSimAccountInfo(1, false, inactiveAllowed), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(inactiveAllowed.simId, 101);
+        EXPECT_FALSE(inactiveAllowed.isActive);
+        EXPECT_EQ(inactiveAllowed.iccId, u"8900000000000000101");
+        EXPECT_EQ(inactiveAllowed.showNumber, u"13800000101");
+
+        IccAccountInfo inactiveDenied;
+        ASSERT_EQ(controller->GetSimAccountInfo(1, true, inactiveDenied), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(inactiveDenied.simId, 101);
+        EXPECT_TRUE(inactiveDenied.iccId.empty());
+        EXPECT_TRUE(inactiveDenied.showNumber.empty());
+        EXPECT_EQ(providerQueries, afterFirstLoad);
+
+        // Load both 7@0 active and 101@1 inactive, then swap slots and active flags.
+        includeSlotZero = true;
+        ASSERT_TRUE(controller->GetListFromDataBase(false));
+        const unsigned afterDualLoad = providerQueries;
+        EXPECT_EQ(controller->GetSlotId(7), 0);
+        EXPECT_EQ(controller->GetSlotId(101), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSlotId(42), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimId(0), 7);
+        EXPECT_EQ(controller->GetSimId(1), 101);
+        EXPECT_EQ(providerQueries, afterDualLoad);
+
+        rowSeven.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+        rowSeven.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+        rowOneOhOne.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+        rowOneOhOne.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+        ASSERT_TRUE(controller->GetListFromDataBase(false));
+        const unsigned afterSwapLoad = providerQueries;
+        EXPECT_EQ(controller->GetSlotId(101), 0);
+        EXPECT_EQ(controller->GetSlotId(7), INVALID_VALUE);
+        EXPECT_EQ(controller->GetSimId(0), 101);
+        EXPECT_EQ(controller->GetSimId(1), 7);
+        EXPECT_EQ(providerQueries, afterSwapLoad);
+
+        EXPECT_TRUE(controller->Shutdown());
+        EXPECT_TRUE(stateZero->Shutdown());
+        EXPECT_TRUE(stateOne->Shutdown());
+        EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    }
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01InternalTargetResolution)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    Sim028Host::PrimaryEnvironment rig;
+    ProviderRow rowSeven;
+    rowSeven.simCells_[SimData::SIM_ID] = int64_t(7);
+    rowSeven.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    rowSeven.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    rowSeven.simCells_[SimData::ICC_ID] = std::string("8900000000000000007");
+    rowSeven.simCells_[SimData::SHOW_NAME] = std::string("OriginalSeven");
+
+    ProviderRow rowOneOhOne;
+    rowOneOhOne.simCells_[SimData::SIM_ID] = int64_t(101);
+    rowOneOhOne.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rowOneOhOne.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    rowOneOhOne.simCells_[SimData::ICC_ID] = std::string("8900000000000000101");
+    rowOneOhOne.simCells_[SimData::SHOW_NAME] = std::string("Original101");
+
+    std::vector<std::string> updatePredicates;
+    unsigned notifications = 0;
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *) {
+            return rowSeven.Query(predicate, &rowOneOhOne);
+        });
+    EXPECT_CALL(*rig.simProvider_,
+        Update(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, const auto &values) {
+            EXPECT_EQ(predicate.Requests().size(), 1u);
+            EXPECT_EQ(predicate.Requests().at(0).kind, "EqualTo");
+            EXPECT_EQ(predicate.Requests().at(0).field, SimData::SIM_ID);
+            EXPECT_EQ(values.valuesMap.size(), 1u);
+            EXPECT_EQ(values.valuesMap.count(SimData::SHOW_NAME), 1u);
+            updatePredicates.push_back(ProviderRow::Text(predicate.Requests().at(0).value.value));
+            return INVALID_VALUE;
+        });
+
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    Sim028Host::ObserveCallingThreadDiagnostics([&](const auto &name) {
+        if (name == "ACCOUNT_NOTIFY") {
+            ++notifications;
+        }
+    });
+
+    // Out-of-range slot and empty cache fail GetTargetSimId (out=0 -> ARGUMENT_INVALID) with zero Provider updates.
+    EXPECT_EQ(controller->SetShowName(-1, u"OutOfRange", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_EQ(controller->SetShowName(0, u"EmptyCache", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_TRUE(updatePredicates.empty());
+
+    // Load 7@0 active and 101@1 inactive; force entry resolves both IDs and sends exact SIM_ID predicates.
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(controller->SetShowName(-1, u"NegativeAfterLoad", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_EQ(controller->SetShowName(SIM_SLOT_COUNT_MD + 1, u"UpperAfterLoad", true), TELEPHONY_ERR_ARGUMENT_INVALID);
+    EXPECT_TRUE(updatePredicates.empty());
+
+    EXPECT_EQ(controller->SetShowName(0, u"UpdatedSeven", true), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    EXPECT_EQ(controller->SetShowName(1, u"Updated101", true), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    EXPECT_EQ(updatePredicates, (std::vector<std::string> {"7", "101"}));
+
+    // Rejected write leaves cache names untouched and triggers zero notifications.
+    std::vector<IccAccountInfo> activeAccounts;
+    ASSERT_EQ(controller->GetActiveSimAccountInfoList(false, activeAccounts), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(activeAccounts.size(), 1u);
+    EXPECT_EQ(activeAccounts[0].simId, 7);
+    EXPECT_EQ(activeAccounts[0].showName, u"OriginalSeven");
+    EXPECT_EQ(notifications, 0u);
+
+    Sim028Host::ObserveCallingThreadDiagnostics({});
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+}
+
+TEST_F(RealSimPrimary, MigrationP11T01HistoricalReload)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    Sim028Host::PrimaryEnvironment rig;
+    ProviderRow firstRow;
+    firstRow.simCells_[SimData::SIM_ID] = int64_t(7);
+    firstRow.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    firstRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    firstRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000007");
+    firstRow.simCells_[SimData::SHOW_NAME] = std::string("SevenInit");
+    firstRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000007");
+
+    ProviderRow secondRow;
+    secondRow.simCells_[SimData::SIM_ID] = int64_t(101);
+    secondRow.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    secondRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    secondRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000101");
+    secondRow.simCells_[SimData::SHOW_NAME] = std::string("OneOhOneInit");
+    secondRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000101");
+
+    enum class QueryMode { Normal, Reversed, NullFailure, EmptySuccess };
+    QueryMode mode = QueryMode::Normal;
+    unsigned providerQueries = 0;
+
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+    EXPECT_CALL(*rig.simProvider_,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *)
+                            -> std::shared_ptr<OHOS::DataShare::DataShareResultSet> {
+            ++providerQueries;
+            if (mode == QueryMode::NullFailure) {
+                return nullptr;
+            }
+            if (mode == QueryMode::EmptySuccess) {
+                return std::make_shared<OHOS::DataShare::DataShareResultSet>(
+                    std::vector<std::string> {}, std::vector<OHOS::DataShare::DataShareResultSet::Row> {});
+            }
+            return mode == QueryMode::Reversed ? secondRow.Query(predicate, &firstRow) :
+                firstRow.Query(predicate, &secondRow);
+        });
+
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ExpectNoRilCallsDuringReload(rig.simRil_);
+
+    // 1. Sparse 7@0 and 101@1: move to 7@-1 and 101@0 reversed; verify independent Current vs Historical reload.
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    EXPECT_EQ(providerQueries, 2u);
+    EXPECT_EQ(controller->GetSlotId(7), 0);
+    EXPECT_EQ(controller->GetSlotId(101), 1);
+
+    firstRow.simCells_[SimData::SLOT_INDEX] = int64_t(-1);
+    firstRow.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    secondRow.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    secondRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    mode = QueryMode::Reversed;
+
+    // Before reload, old cached slots persist without querying Provider.
+    EXPECT_EQ(controller->GetSlotId(7), 0);
+    EXPECT_EQ(controller->GetSlotId(101), 1);
+    EXPECT_EQ(providerQueries, 2u);
+
+    // Current-only reload updates active slot mapping; Historical reloads separately (preserving CD-04 Legacy drop).
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 3u);
+    EXPECT_EQ(controller->GetSlotId(7), INVALID_VALUE);
+    EXPECT_EQ(controller->GetSlotId(101), 0);
+
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 4u);
+    std::vector<IccAccountInfo> sparseAll;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(false, sparseAll), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(sparseAll.size(), 2u);
+    for (const auto &entry : sparseAll) {
+        EXPECT_TRUE(entry.iccId.empty());
+    }
+
+    // 2. Dense 1/2 control: GET_ALL keeps inactive rows and strips privacy fields on denied=true.
+    firstRow.simCells_[SimData::SIM_ID] = int64_t(1);
+    firstRow.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    firstRow.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    firstRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000001");
+    firstRow.simCells_[SimData::SHOW_NAME] = std::string("DenseOne");
+    firstRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000001");
+
+    secondRow.simCells_[SimData::SIM_ID] = int64_t(2);
+    secondRow.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    secondRow.simCells_[SimData::IS_ACTIVE] = int64_t(0);
+    secondRow.simCells_[SimData::ICC_ID] = std::string("8900000000000000002");
+    secondRow.simCells_[SimData::SHOW_NAME] = std::string("DenseTwo");
+    secondRow.simCells_[SimData::PHONE_NUMBER] = std::string("13800000002");
+    mode = QueryMode::Normal;
+
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 6u);
+
+    std::vector<IccAccountInfo> allAllowed;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(false, allAllowed), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(allAllowed.size(), 2u);
+    EXPECT_EQ(allAllowed[0].simId, 1);
+    EXPECT_EQ(allAllowed[0].iccId, u"8900000000000000001");
+    EXPECT_EQ(allAllowed[0].showNumber, u"13800000001");
+    EXPECT_EQ(allAllowed[1].simId, 2);
+    EXPECT_FALSE(allAllowed[1].isActive);
+    EXPECT_EQ(allAllowed[1].iccId, u"8900000000000000002");
+    EXPECT_EQ(allAllowed[1].showNumber, u"13800000002");
+
+    std::vector<IccAccountInfo> allDenied;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(true, allDenied), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(allDenied.size(), 2u);
+    EXPECT_EQ(allDenied[0].simId, 1);
+    EXPECT_EQ(allDenied[0].showName, u"DenseOne");
+    EXPECT_TRUE(allDenied[0].iccId.empty());
+    EXPECT_TRUE(allDenied[0].showNumber.empty());
+    EXPECT_EQ(allDenied[1].simId, 2);
+    EXPECT_EQ(allDenied[1].showName, u"DenseTwo");
+    EXPECT_TRUE(allDenied[1].iccId.empty());
+    EXPECT_TRUE(allDenied[1].showNumber.empty());
+
+    std::vector<IccAccountInfo> activeAllowed;
+    ASSERT_EQ(controller->GetActiveSimAccountInfoList(false, activeAllowed), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(activeAllowed.size(), 1u);
+    EXPECT_EQ(activeAllowed[0].simId, 1);
+    EXPECT_EQ(providerQueries, 6u);
+
+    // 3. Failed reload (null ResultSet) returns false and preserves both prior caches.
+    mode = QueryMode::NullFailure;
+    EXPECT_FALSE(controller->GetListFromDataBase(false));
+    EXPECT_FALSE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 8u);
+    EXPECT_EQ(controller->GetSlotId(1), 0);
+    std::vector<IccAccountInfo> preservedAll;
+    ASSERT_EQ(controller->GetAllSimAccountInfoList(false, preservedAll), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(preservedAll.size(), 2u);
+
+    // 4. Successful empty image returns true, clears caches, and subsequent list queries return NO_SIM_CARD.
+    mode = QueryMode::EmptySuccess;
+    EXPECT_TRUE(controller->GetListFromDataBase(false));
+    EXPECT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_EQ(providerQueries, 10u);
+    EXPECT_EQ(controller->GetSlotId(1), INVALID_VALUE);
+    std::vector<IccAccountInfo> emptyActive;
+    EXPECT_EQ(controller->GetActiveSimAccountInfoList(false, emptyActive), TELEPHONY_ERR_NO_SIM_CARD);
+    std::vector<IccAccountInfo> emptyAll;
+    EXPECT_EQ(controller->GetAllSimAccountInfoList(false, emptyAll), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(providerQueries, 10u);
+
+    EXPECT_TRUE(VerifyNoRilCallsDuringReload(rig.simRil_));
+    ExpectRilReloadTeardown(rig.simRil_);
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+}
+
+/**
+ * @brief Characterizes Legacy synchronous wait, cardEpoch stale rejection, timeout unit,
+ *        duplicate/late protocol isolation, and post-Stop admission sealing (SIM-058 / P6.5-T01).
+ *
+ * Drives the shared BehaviorTrace scenario through real SimManager, SimStateManager,
+ * SimStateHandle, and RadioProtocolController entries.
+ */
+TEST_F(RealSimPrimary, RequestWaitAndReceiptIsolation)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+
+    std::shared_ptr<RadioProtocolController> controller;
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        const auto notifyIt = rig.simNotifications_.find({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+        ASSERT_NE(notifyIt, rig.simNotifications_.end());
+        controller = std::dynamic_pointer_cast<RadioProtocolController>(notifyIt->second.lock());
+    }
+    ASSERT_NE(controller, nullptr);
+
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> pinRequests;
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> pin2Requests;
+    std::vector<RadioProtocolCapturedTestRecord> protocolRequests;
+    std::atomic<bool> autoReplyPin {true};
+    std::atomic<bool> alternateIccid {false};
+
+    EXPECT_CALL(*rig.simRil_, UnlockPin(1, testing::_, testing::_))
+        .Times(2)
+        .WillRepeatedly([&](int slot, const std::string &, const auto &event) {
+            Sim028Host::PrimaryEnvironment::Pending pending {
+                slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()};
+            if (autoReplyPin.load()) {
+                auto resp = std::make_shared<OHOS::Telephony::LockStatusResp>();
+                resp->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+                resp->remain = 2;
+                Sim028Host::PrimaryEnvironment::Reply(pending, resp);
+            } else {
+                std::lock_guard<std::mutex> lock(rig.simMutex_);
+                pinRequests.push_back(pending);
+                rig.simChanged_.notify_all();
+            }
+            return 0;
+        });
+
+    EXPECT_CALL(*rig.simRil_, UnlockPin2(1, testing::_, testing::_))
+        .Times(1)
+        .WillOnce([&](int slot, const std::string &, const auto &event) {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            pin2Requests.push_back({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    EXPECT_CALL(*rig.simRil_, GetSimStatus(1, testing::_))
+        .WillRepeatedly([&](int slot, const auto &event) {
+            auto response = Sim028Host::PrimaryEnvironment::CardStatus(slot, true);
+            if (alternateIccid.load()) {
+                response->iccid = "8900000000000000099";
+            }
+            Sim028Host::PrimaryEnvironment::Reply(
+                {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, response);
+            return 0;
+        });
+
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(2)
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            protocolRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy SIM managers/controllers to the shared wait/receipt scenario.
+     */
+    class LegacyRequestWaitReceiptTestDriver final : public SimGuard::RequestWaitReceiptScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the active Legacy Host environment and captured RIL request logs.
+         */
+        LegacyRequestWaitReceiptTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            std::shared_ptr<RadioProtocolController> controller,
+            std::vector<Sim028Host::PrimaryEnvironment::Pending> &pinRequests,
+            std::vector<RadioProtocolCapturedTestRecord> &protocolRequests,
+            std::atomic<bool> &autoReplyPin,
+            std::atomic<bool> &alternateIccid)
+            : simEnvironment_(environment),
+              simController_(std::move(controller)),
+              simPinRequests_(pinRequests),
+              simProtocolRequests_(protocolRequests),
+              simAutoReplyPin_(autoReplyPin),
+              simAlternateIccid_(alternateIccid)
+        {}
+
+        /** @brief Runs synchronous UnlockPin with immediate RIL reply and checks exact payload. */
+        SimGuard::RequestSyncDeliveryObservation DeliverEarlyOrSyncReply() override
+        {
+            simAutoReplyPin_.store(true);
+            OHOS::Telephony::LockStatusResponse response {};
+            const int32_t ret = simEnvironment_.simManager_->UnlockPin(1, "1234", response);
+            const bool delivered = ret == TELEPHONY_ERR_SUCCESS;
+            const std::string label = response.result == OHOS::Telephony::UNLOCK_INCORRECT ? "incorrect" :
+                response.result == OHOS::Telephony::UNLOCK_OK ? "unlocked" : "failed";
+            return {delivered, label, response.remain};
+        }
+
+        /** @brief Captures a PIN1 request, increments cardEpoch via RefreshSimState, and delivers stale reply. */
+        SimGuard::RequestStaleEpochObservation DeliverStaleEpochReply() override
+        {
+            simAutoReplyPin_.store(false);
+            OHOS::Telephony::LockStatusResponse response {};
+            auto unlockFuture = std::async(std::launch::async, [&] {
+                return simEnvironment_.simManager_->UnlockPin(1, "1234", response);
+            });
+            Sim028Host::PrimaryEnvironment::Pending captured {};
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                EXPECT_TRUE(simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [&] { return !simPinRequests_.empty(); }));
+                if (!simPinRequests_.empty()) {
+                    captured = simPinRequests_.back();
+                }
+            }
+            // Advance cardEpoch_ in SimStateHandle::ProcessIccCardState while keeping the card locked.
+            simAlternateIccid_.store(true);
+            EXPECT_EQ(simEnvironment_.simManager_->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+            // Deliver stale-epoch reply carrying UNLOCK_SUCCESS; GetUnlockResult must reject it.
+            auto staleResp = std::make_shared<OHOS::Telephony::LockStatusResp>();
+            staleResp->result = OHOS::Telephony::UNLOCK_SUCCESS;
+            staleResp->remain = 3;
+            Sim028Host::PrimaryEnvironment::Reply(captured, staleResp);
+
+            const bool ready = unlockFuture.wait_for(3s) == std::future_status::ready;
+            const int32_t ret = ready ? unlockFuture.get() : TELEPHONY_ERR_SUCCESS;
+            SimState stateAfter = SimState::SIM_STATE_UNKNOWN;
+            EXPECT_EQ(simEnvironment_.simManager_->GetSimState(1, stateAfter), TELEPHONY_ERR_SUCCESS);
+            const bool rejected = ready && ret == OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL &&
+                response.result == OHOS::Telephony::UNLOCK_FAIL;
+            const bool intact = stateAfter == SimState::SIM_STATE_LOCKED;
+            return {rejected, intact};
+        }
+
+        /** @brief Runs UnlockPin2 with no reply and verifies seconds-scale WAIT_TIME_SECOND timeout. */
+        SimGuard::RequestWaitTimeoutObservation RunWaitTimeout() override
+        {
+            OHOS::Telephony::LockStatusResponse response {};
+            const auto start = std::chrono::steady_clock::now();
+            const int32_t ret = simEnvironment_.simManager_->UnlockPin2(1, "1234", response);
+            const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - start).count();
+            const bool timedOut = ret == OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED;
+            const bool secondsBudget = elapsedMs >= 2500 && elapsedMs < 8000;
+            return {timedOut, secondsBudget};
+        }
+
+        /** @brief Triggers a real RadioProtocolController timeout and verifies late/duplicate isolation. */
+        SimGuard::RequestDuplicateAndLateObservation DeliverDuplicateAndLateReplies() override
+        {
+            auto roundFuture = std::async(std::launch::async, [this] {
+                return simController_->SetRadioProtocol(1);
+            });
+            std::vector<RadioProtocolCapturedTestRecord> pair;
+            int32_t session = -1;
+            {
+                std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+                EXPECT_TRUE(simEnvironment_.simChanged_.wait_for(lock, 3s,
+                    [this] { return simProtocolRequests_.size() >= 2u; }));
+                if (simProtocolRequests_.size() >= 2u) {
+                    pair.assign(simProtocolRequests_.begin(), simProtocolRequests_.begin() + 2);
+                    session = pair.front().simProtocol_.sessionId;
+                }
+            }
+            EXPECT_TRUE(simController_->SendEvent(
+                RADIO_SIM_SET_RADIO_PROTOCOL_TIMEOUT, static_cast<int64_t>(session), 0));
+            EXPECT_EQ(roundFuture.wait_for(3s), std::future_status::ready);
+            EXPECT_FALSE(roundFuture.get());
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+            // Deliver late reply and a duplicate of the same reply after timeout.
+            for (const auto &entry : pair) {
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_,
+                    std::make_shared<RadioProtocol>(entry.simProtocol_));
+            }
+            if (!pair.empty()) {
+                Sim028Host::PrimaryEnvironment::Reply(pair.front().simTransport_,
+                    std::make_shared<RadioProtocol>(pair.front().simProtocol_));
+            }
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            size_t totalCommands = 0;
+            {
+                std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                totalCommands = simProtocolRequests_.size();
+            }
+            const bool mapUnchanged = simController_->GetRadioProtocolModemId(0) == 0 &&
+                simController_->GetRadioProtocolModemId(1) == 1;
+            const bool isolated = totalCommands == 2u && mapUnchanged;
+            return {isolated, isolated};
+        }
+
+        /** @brief Stops SimManager and verifies subsequent UnlockPin is rejected immediately. */
+        SimGuard::RequestStopAdmissionObservation StopAndRejectNewAdmission() override
+        {
+            const bool stopped = simEnvironment_.simManager_->Stop();
+            OHOS::Telephony::LockStatusResponse response {};
+            const int32_t postStop = simEnvironment_.simManager_->UnlockPin(1, "1234", response);
+            return {stopped, postStop == TELEPHONY_ERR_LOCAL_PTR_NULL};
+        }
+
+    private:
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        std::shared_ptr<RadioProtocolController> simController_;
+        std::vector<Sim028Host::PrimaryEnvironment::Pending> &simPinRequests_;
+        std::vector<RadioProtocolCapturedTestRecord> &simProtocolRequests_;
+        std::atomic<bool> &simAutoReplyPin_;
+        std::atomic<bool> &simAlternateIccid_;
+    };
+
+    LegacyRequestWaitReceiptTestDriver driver(
+        rig, controller, pinRequests, protocolRequests, autoReplyPin, alternateIccid);
+    SimGuard::ExerciseRequestWaitReceiptCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+    RecordProperty("legacy_request_wait_receipt_isolation", "PASS");
+}
+
+/**
+ * @brief Characterizes Legacy SIM-058 / LD-20 facts: real seconds wait unit, late reply
+ *        waking a subsequent command on shared responseReady_/cv_, and duplicate reply
+ *        delivery waking another waiting command at SimStateHandle::ProcessEvent.
+ */
+TEST_F(RealSimPrimary, MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> pin2Requests;
+    EXPECT_CALL(*rig.simRil_, UnlockPin2(1, testing::_, testing::_))
+        .Times(3)
+        .WillRepeatedly([&](int slot, const std::string &, const auto &event) {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            pin2Requests.push_back({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    // 1. Native wait time unit: Command 1 times out after real WAIT_TIME_SECOND (3s), not ms/us.
+    OHOS::Telephony::LockStatusResponse firstResponse {};
+    const auto startFirst = std::chrono::steady_clock::now();
+    const int32_t firstResult = rig.simManager_->UnlockPin2(1, "1111", firstResponse);
+    const auto firstElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - startFirst).count();
+    EXPECT_EQ(firstResult, OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED);
+    EXPECT_GE(firstElapsedMs, 2500);
+    EXPECT_LT(firstElapsedMs, 8000);
+    Sim028Host::PrimaryEnvironment::Pending firstPending {};
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        ASSERT_EQ(pin2Requests.size(), 1u);
+        firstPending = pin2Requests.front();
+    }
+
+    // 2. LD-20 Legacy defect characterization: Command 1's late reply wakes waiting Command 2
+    //    (whose own RIL event #2 is never answered) and delivers Command 1's stale payload.
+    OHOS::Telephony::LockStatusResponse secondResponse {};
+    const auto startSecond = std::chrono::steady_clock::now();
+    auto secondCaller = std::async(std::launch::async, [&] {
+        return rig.simManager_->UnlockPin2(1, "2222", secondResponse);
+    });
+    {
+        std::unique_lock<std::mutex> lock(rig.simMutex_);
+        ASSERT_TRUE(rig.simChanged_.wait_for(lock, 3s, [&] { return pin2Requests.size() >= 2u; }));
+    }
+    auto lateReplyFromFirst = std::make_shared<OHOS::Telephony::LockStatusResp>();
+    lateReplyFromFirst->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+    lateReplyFromFirst->remain = 7;
+    Sim028Host::PrimaryEnvironment::Reply(firstPending, lateReplyFromFirst);
+
+    ASSERT_EQ(secondCaller.wait_for(2s), std::future_status::ready);
+    const auto secondElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - startSecond).count();
+    EXPECT_EQ(secondCaller.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_LT(secondElapsedMs, 2000);
+    EXPECT_EQ(secondResponse.result, OHOS::Telephony::UNLOCK_INCORRECT);
+    EXPECT_EQ(secondResponse.remain, 7);
+
+    // 3. Duplicate reply characterization: replaying Event #1 a second time into SimStateHandle::ProcessEvent
+    //    wakes waiting Command 3 (Event #3 unanswered) because SimStateHandle has no per-request deduplication.
+    OHOS::Telephony::LockStatusResponse thirdResponse {};
+    const auto startThird = std::chrono::steady_clock::now();
+    auto thirdCaller = std::async(std::launch::async, [&] {
+        return rig.simManager_->UnlockPin2(1, "3333", thirdResponse);
+    });
+    {
+        std::unique_lock<std::mutex> lock(rig.simMutex_);
+        ASSERT_TRUE(rig.simChanged_.wait_for(lock, 3s, [&] { return pin2Requests.size() >= 3u; }));
+    }
+    auto duplicateReplyFromFirst = std::make_shared<OHOS::Telephony::LockStatusResp>();
+    duplicateReplyFromFirst->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+    duplicateReplyFromFirst->remain = 5;
+    Sim028Host::PrimaryEnvironment::Reply(firstPending, duplicateReplyFromFirst);
+
+    ASSERT_EQ(thirdCaller.wait_for(2s), std::future_status::ready);
+    const auto thirdElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now() - startThird).count();
+    EXPECT_EQ(thirdCaller.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_LT(thirdElapsedMs, 2000);
+    EXPECT_EQ(thirdResponse.result, OHOS::Telephony::UNLOCK_INCORRECT);
+    EXPECT_EQ(thirdResponse.remain, 5);
+
+    EXPECT_TRUE(rig.simManager_->Stop());
+    RecordProperty("legacy_wait_unit_elapsed_ms", std::to_string(firstElapsedMs));
+    RecordProperty("legacy_late_wakeup_observed", "true");
+    RecordProperty("legacy_duplicate_wakeup_observed", "true");
+}
+
+/**
+ * @brief Characterizes Legacy per-member request/route/session recording and member count matching.
+ *
+ * Drives the shared BehaviorTrace scenario through the real RadioProtocolController
+ * owned by SimManager: verifies that CHECK, UPDATE, and COMPLETE each record both
+ * slot routes under the same frozen sessionId, that partial 1-of-2 member replies
+ * hold back phase advancement and completion, and that completion swaps modem mapping
+ * while isolating a late duplicate COMPLETE reply.
+ */
+TEST_F(RealSimPrimary, MemberRoutesAndCountFreezeAcrossThreePhases)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(0), 0);
+    ASSERT_EQ(rig.simManager_->GetRadioProtocolSlotIdByModemId(1), 1);
+
+    std::shared_ptr<RadioProtocolController> controller;
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        const auto notifyIt = rig.simNotifications_.find({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+        ASSERT_NE(notifyIt, rig.simNotifications_.end());
+        controller = std::dynamic_pointer_cast<RadioProtocolController>(notifyIt->second.lock());
+    }
+    ASSERT_NE(controller, nullptr);
+
+    std::vector<RadioProtocolCapturedTestRecord> capturedRequests;
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(testing::_, testing::_, testing::_))
+        .Times(testing::AtLeast(6))
+        .WillRepeatedly([&](int slot, RadioProtocol protocol, const auto &event) {
+            EXPECT_EQ(protocol.slotId, slot);
+            EXPECT_EQ(event->GetOwner(), controller);
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            capturedRequests.push_back({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    /**
+     * @brief Adapts real Legacy RadioProtocolController to the shared member/route freeze scenario.
+     */
+    class LegacyMemberRouteFreezeTestDriver final : public SimGuard::RadioProtocolMemberRouteFreezeScenarioDriver {
+    public:
+        /**
+         * @brief Borrows the Legacy environment, real RadioProtocolController, and captured RIL log.
+         * @param[in,out] environment Active Legacy dual-slot environment outliving this driver.
+         * @param[in] controller Real RadioProtocolController owned by SimManager.
+         * @param[in] capturedRequests Shared captured RIL requests protected by environment.simMutex_.
+         */
+        LegacyMemberRouteFreezeTestDriver(Sim028Host::PrimaryEnvironment &environment,
+            std::shared_ptr<RadioProtocolController> controller,
+            const std::vector<RadioProtocolCapturedTestRecord> &capturedRequests)
+            : simEnvironment_(environment),
+              simController_(std::move(controller)),
+              simCapturedRequests_(capturedRequests)
+        {}
+
+        /** @brief Starts Round 1 CHECK and verifies both slot routes share one sessionId. */
+        SimGuard::RadioProtocolMemberPhaseObservation StartRoundCheck() override
+        {
+            simRound_ = std::async(std::launch::async, [this] { return simController_->SetRadioProtocol(1); });
+            WaitForCount(2u);
+            const auto stage = SnapshotRange(0u, 2u);
+            if (stage.size() == 2u) {
+                simSession_ = stage[0].simProtocol_.sessionId;
+            }
+            return ObserveStage(stage, RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK);
+        }
+
+        /** @brief Replies to slot 0 CHECK only and confirms UPDATE has not been emitted. */
+        SimGuard::RadioProtocolPartialMemberObservation DeliverPartialCheckMemberReply() override
+        {
+            ReplyCapturedMember(0u, false);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const size_t total = CapturedCount();
+            const bool held = total == 2u && simRound_.wait_for(0s) == std::future_status::timeout;
+            return {held, total};
+        }
+
+        /** @brief Replies to slot 1 CHECK and observes UPDATE commands on both frozen routes. */
+        SimGuard::RadioProtocolMemberPhaseObservation DeliverFinalCheckMemberReply() override
+        {
+            ReplyCapturedMember(1u, false);
+            WaitForCount(4u);
+            return ObserveStage(SnapshotRange(2u, 2u), RadioProtocolPhase::RADIO_PROTOCOL_PHASE_UPDATE);
+        }
+
+        /** @brief Delivers UPDATE NOTIFY for slot 0 only and confirms COMPLETE has not been emitted. */
+        SimGuard::RadioProtocolPartialMemberObservation DeliverPartialUpdateMemberNotify() override
+        {
+            ReplyCapturedMember(2u, true);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const size_t total = CapturedCount();
+            const bool held = total == 4u && simRound_.wait_for(0s) == std::future_status::timeout;
+            return {held, total};
+        }
+
+        /** @brief Delivers UPDATE NOTIFY for slot 1 and observes COMPLETE commands on both frozen routes. */
+        SimGuard::RadioProtocolMemberPhaseObservation DeliverFinalUpdateMemberNotify() override
+        {
+            ReplyCapturedMember(3u, true);
+            WaitForCount(6u);
+            return ObserveStage(SnapshotRange(4u, 2u), RadioProtocolPhase::RADIO_PROTOCOL_PHASE_COMPLETE);
+        }
+
+        /** @brief Replies to slot 0 COMPLETE only and confirms the round remains in-flight. */
+        SimGuard::RadioProtocolPartialMemberObservation DeliverPartialCompleteMemberReply() override
+        {
+            ReplyCapturedMember(4u, false);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const bool held = simRound_.wait_for(0s) == std::future_status::timeout;
+            return {held, CapturedCount()};
+        }
+
+        /** @brief Replies to slot 1 COMPLETE, confirms swapped routing, and injects a late duplicate. */
+        SimGuard::RadioProtocolMemberFreezeFinishObservation DeliverFinalCompleteAndLateDuplicate() override
+        {
+            ReplyCapturedMember(5u, false);
+            const bool ready = simRound_.wait_for(3s) == std::future_status::ready;
+            const bool succeeded = ready && simRound_.get();
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const bool swapped = simController_->GetRadioProtocolModemId(0) == 1 &&
+                simController_->GetRadioProtocolModemId(1) == 0;
+
+            // Inject a late duplicate COMPLETE reply for slot 0 after round completion.
+            ReplyCapturedMember(4u, false);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            const size_t total = CapturedCount();
+            const bool stillSwapped = simController_->GetRadioProtocolModemId(0) == 1 &&
+                simController_->GetRadioProtocolModemId(1) == 0;
+            return {succeeded, swapped, total == 6u && stillSwapped, total};
+        }
+
+        /** @return Frozen session identifier captured in Round 1. */
+        int32_t SessionId() const { return simSession_; }
+        /** @return Thread-safe count of captured RIL protocol requests. */
+        size_t CapturedCount() const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            return simCapturedRequests_.size();
+        }
+
+    private:
+        void WaitForCount(size_t expected)
+        {
+            std::unique_lock<std::mutex> lock(simEnvironment_.simMutex_);
+            simEnvironment_.simChanged_.wait_for(lock, 3s,
+                [&] { return simCapturedRequests_.size() >= expected; });
+        }
+
+        std::vector<RadioProtocolCapturedTestRecord> SnapshotRange(size_t beginIndex, size_t count) const
+        {
+            std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+            if (simCapturedRequests_.size() < beginIndex + count) {
+                return {};
+            }
+            return {simCapturedRequests_.begin() + static_cast<std::ptrdiff_t>(beginIndex),
+                simCapturedRequests_.begin() + static_cast<std::ptrdiff_t>(beginIndex + count)};
+        }
+
+        SimGuard::RadioProtocolMemberPhaseObservation ObserveStage(
+            const std::vector<RadioProtocolCapturedTestRecord> &stage, RadioProtocolPhase expectedPhase) const
+        {
+            const bool dualRoutes = stage.size() == 2u && stage[0].simProtocol_.slotId == 0 &&
+                stage[1].simProtocol_.slotId == 1 && stage[0].simProtocol_.phase == expectedPhase &&
+                stage[1].simProtocol_.phase == expectedPhase;
+            const bool sameSession = stage.size() == 2u && stage[0].simProtocol_.sessionId == simSession_ &&
+                stage[1].simProtocol_.sessionId == simSession_;
+            return {CapturedCount(), dualRoutes, sameSession};
+        }
+
+        void ReplyCapturedMember(size_t index, bool sendNotify)
+        {
+            const auto items = SnapshotRange(index, 1u);
+            ASSERT_EQ(items.size(), 1u);
+            const auto &entry = items.front();
+            auto reply = std::make_shared<RadioProtocol>(entry.simProtocol_);
+            reply->status = RadioProtocolStatus::RADIO_PROTOCOL_STATUS_SUCCESS;
+            if (sendNotify) {
+                reply->phase = RadioProtocolPhase::RADIO_PROTOCOL_PHASE_NOTIFY;
+                std::weak_ptr<OHOS::AppExecFwk::EventHandler> notifyOwner;
+                {
+                    std::lock_guard<std::mutex> lock(simEnvironment_.simMutex_);
+                    notifyOwner = simEnvironment_.simNotifications_.at(
+                        {entry.simProtocol_.slotId, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+                }
+                Sim028Host::PrimaryEnvironment::Reply(
+                    {entry.simProtocol_.slotId, notifyOwner, RADIO_SIM_RADIO_PROTOCOL_NOTIFY}, reply);
+            } else {
+                Sim028Host::PrimaryEnvironment::Reply(entry.simTransport_, reply);
+            }
+        }
+
+        Sim028Host::PrimaryEnvironment &simEnvironment_;
+        std::shared_ptr<RadioProtocolController> simController_;
+        const std::vector<RadioProtocolCapturedTestRecord> &simCapturedRequests_;
+        std::future<bool> simRound_;
+        int32_t simSession_ {-1};
+    };
+
+    LegacyMemberRouteFreezeTestDriver driver(rig, controller, capturedRequests);
+    SimGuard::ExerciseRadioProtocolMemberRouteFreezeCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+
+    RecordProperty("legacy_radio_protocol_member_route_freeze", "PASS");
+    RecordProperty("round_session", std::to_string(driver.SessionId()));
+    RecordProperty("total_ril_protocol_commands", std::to_string(driver.CapturedCount()));
+}
+
+/**
+ * @brief Characterizes the Legacy SIM-029/LD-20 defect where a late activation reply pollutes the next activation.
+ *
+ * Exercises real MultiSimController::SetActiveSim -> SetActiveCommonSim ->
+ * SetActiveSimToRil -> RadioProtocolController::SetActiveSimToRil ->
+ * ProcessActiveSimToRilResponse. Because RadioProtocolController shares a single
+ * activeResponse_ and condition variable across all slots without request correlation:
+ * 1. When Activation #1 on slot 0 times out (MSG_SIM_TIME_OUT_ACTIVE), it fails
+ *    with TELEPHONY_ERR_RIL_CMD_FAIL while its RIL request remains unanswered.
+ * 2. When Activation #2 on slot 1 starts and blocks waiting for its RIL reply,
+ *    delivering Activation #1's late ErrType::NONE reply immediately wakes
+ *    Activation #2 and returns TELEPHONY_ERR_SUCCESS before slot 1's RIL command
+ *    ever replies.
+ * 3. Conversely, when Activation #3 on slot 0 times out and Activation #4 on
+ *    slot 1 blocks, Activation #3's late ErrType::ERR_GENERIC_FAILURE reply
+ *    immediately forces Activation #4 to fail with TELEPHONY_ERR_RIL_CMD_FAIL
+ *    before slot 1's RIL command replies.
+ */
+TEST_F(RealSimPrimary, LateActivationReplyPollutesNextActivation)
+{
+    using Sim028Host::ProviderRow;
+    using testing::_;
+
+    Sim028Host::PrimaryEnvironment rig(true, nullptr, true);
+    rig.simAutoStatus_ = true;
+    auto stateZero = std::make_shared<SimStateManager>(rig.simRil_);
+    auto stateOne = std::make_shared<SimStateManager>(rig.simRil_);
+    stateZero->Init(0);
+    stateOne->Init(1);
+    stateZero->RefreshSimState(0);
+    stateOne->RefreshSimState(1);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    ASSERT_TRUE(stateZero->HasSimCard());
+    ASSERT_TRUE(stateOne->HasSimCard());
+
+    ProviderRow rowZero;
+    rowZero.simCells_[SimData::SIM_ID] = int64_t(1);
+    rowZero.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    rowZero.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    rowZero.simCells_[SimData::ICC_ID] = std::string("8900000000000000001");
+
+    ProviderRow rowOne;
+    rowOne.simCells_[SimData::SIM_ID] = int64_t(2);
+    rowOne.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rowOne.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    rowOne.simCells_[SimData::ICC_ID] = std::string("8900000000000000002");
+
+    EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+    EXPECT_CALL(*rig.simProvider_,
+        Query(testing::Truly([](const auto &uri) { return uri.ToString() == SIM_INFO_URI; }), _, _, _))
+        .WillRepeatedly([&](auto &, const auto &predicate, auto &, auto *) {
+            return rowZero.Query(predicate, &rowOne);
+        });
+
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {stateZero, stateOne},
+        std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    std::shared_ptr<RadioProtocolController> radioController;
+    {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        const auto notifyIt = rig.simNotifications_.find({0, RADIO_SIM_RADIO_PROTOCOL_NOTIFY});
+        ASSERT_NE(notifyIt, rig.simNotifications_.end());
+        radioController = std::dynamic_pointer_cast<RadioProtocolController>(notifyIt->second.lock());
+    }
+    ASSERT_NE(radioController, nullptr);
+
+    struct CapturedActiveSimRequest {
+        int32_t simSlot_;
+        int32_t simType_;
+        int32_t simEnable_;
+        Sim028Host::PrimaryEnvironment::Pending simTransport_;
+    };
+    std::vector<CapturedActiveSimRequest> capturedActiveRequests;
+    EXPECT_CALL(*rig.simRil_, SetActiveSim(_, _, _, _))
+        .Times(4)
+        .WillRepeatedly([&](int32_t slot, int32_t type, int32_t enable, const auto &event) {
+            EXPECT_EQ(event->GetOwner(), radioController);
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            capturedActiveRequests.push_back({slot, type, enable,
+                {slot, event->GetOwner(), event->GetInnerEventId()}});
+            rig.simChanged_.notify_all();
+            return 0;
+        });
+
+    auto waitForActiveCount = [&](size_t expected) {
+        std::unique_lock<std::mutex> lock(rig.simMutex_);
+        return rig.simChanged_.wait_for(lock, 3s, [&] { return capturedActiveRequests.size() >= expected; });
+    };
+    auto snapshotTransport = [&](size_t index) {
+        std::lock_guard<std::mutex> lock(rig.simMutex_);
+        return capturedActiveRequests.at(index).simTransport_;
+    };
+
+    // Case 1: Activation #1 (slot 0) times out; its late NONE reply wakes and succeeds Activation #2 (slot 1).
+    auto firstActivation = std::async(std::launch::async, [&] { return controller->SetActiveSim(0, 1, true); });
+    ASSERT_TRUE(waitForActiveCount(1u));
+    EXPECT_EQ(firstActivation.wait_for(20ms), std::future_status::timeout);
+
+    ASSERT_TRUE(radioController->SendEvent(MSG_SIM_TIME_OUT_ACTIVE, 0, 0));
+    ASSERT_EQ(firstActivation.wait_for(3s), std::future_status::ready);
+    EXPECT_EQ(firstActivation.get(), TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    auto secondActivation = std::async(std::launch::async, [&] { return controller->SetActiveSim(1, 1, true); });
+    ASSERT_TRUE(waitForActiveCount(2u));
+    EXPECT_EQ(secondActivation.wait_for(20ms), std::future_status::timeout);
+
+    // Deliver the late ErrType::NONE reply belonging to Activation #1 (slot 0) while Activation #2 (slot 1) waits.
+    auto lateSuccessReply = std::make_shared<ErrType>(ErrType::NONE);
+    Sim028Host::PrimaryEnvironment::Reply(snapshotTransport(0u), lateSuccessReply);
+    ASSERT_EQ(secondActivation.wait_for(3s), std::future_status::ready);
+    // Legacy defect confirmed: Activation #2 returns SUCCESS before slot 1's own RIL request (#2) has replied.
+    EXPECT_EQ(secondActivation.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    // Drain slot 1's actual RIL request (#2) with an error that arrives too late to affect Activation #2.
+    auto delayedSecondReply = std::make_shared<ErrType>(ErrType::ERR_GENERIC_FAILURE);
+    Sim028Host::PrimaryEnvironment::Reply(snapshotTransport(1u), delayedSecondReply);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    // Case 2: Activation #3 (slot 0) times out; its late ERR_GENERIC_FAILURE reply fails Activation #4 (slot 1).
+    auto thirdActivation = std::async(std::launch::async, [&] { return controller->SetActiveSim(0, 1, true); });
+    ASSERT_TRUE(waitForActiveCount(3u));
+    EXPECT_EQ(thirdActivation.wait_for(20ms), std::future_status::timeout);
+
+    ASSERT_TRUE(radioController->SendEvent(MSG_SIM_TIME_OUT_ACTIVE, 0, 0));
+    ASSERT_EQ(thirdActivation.wait_for(3s), std::future_status::ready);
+    EXPECT_EQ(thirdActivation.get(), TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    auto fourthActivation = std::async(std::launch::async, [&] { return controller->SetActiveSim(1, 1, true); });
+    ASSERT_TRUE(waitForActiveCount(4u));
+    EXPECT_EQ(fourthActivation.wait_for(20ms), std::future_status::timeout);
+
+    // Deliver the late ErrType::ERR_GENERIC_FAILURE reply belonging to Activation #3 while Activation #4 waits.
+    auto lateErrorReply = std::make_shared<ErrType>(ErrType::ERR_GENERIC_FAILURE);
+    Sim028Host::PrimaryEnvironment::Reply(snapshotTransport(2u), lateErrorReply);
+    ASSERT_EQ(fourthActivation.wait_for(3s), std::future_status::ready);
+    // Legacy defect confirmed: Activation #4 fails with RIL_CMD_FAIL from Activation #3's late error reply.
+    EXPECT_EQ(fourthActivation.get(), TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    // Drain slot 1's actual RIL request (#4) so no dangling event remains before teardown.
+    auto delayedFourthReply = std::make_shared<ErrType>(ErrType::NONE);
+    Sim028Host::PrimaryEnvironment::Reply(snapshotTransport(3u), delayedFourthReply);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(stateZero->Shutdown());
+    EXPECT_TRUE(stateOne->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+
+    RecordProperty("legacy_late_activation_reply_pollution", "PASS");
+    RecordProperty("captured_active_sim_requests", std::to_string(capturedActiveRequests.size()));
+}
+}
+
+namespace {
+/** @brief Captures exact signed query results as real RIL observations and Current rows move between slots. */
+TEST_F(RealSimPrimary, MigrationP66T01QueriesSparseIdentity)
+{
+    using namespace SimGuard;
+    using testing::_;
+    std::array<std::atomic<int32_t>, 2> identities {};
+    Sim028Host::PrimaryEnvironment rig(true, nullptr, true);
+    // Status requests run on the Host scheduler. The slot snapshot outlives the RIL mock.
+    EXPECT_CALL(*rig.simRil_, GetSimStatus(_, _)).WillRepeatedly([&](int32_t slot, const auto &event) {
+        const auto identity = identities[slot].load();
+        auto status = Sim028Host::PrimaryEnvironment::CardStatus(slot, true);
+        status->simState = identity == 0 ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
+        status->iccid = identity == FIRST_SPARSE_ID ? FIRST_SPARSE_ICCID :
+            (identity == SECOND_SPARSE_ID ? SECOND_SPARSE_ICCID : "");
+        Sim028Host::PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0,
+            event->GetParam()}, status);
+        return 0;
+    });
+    auto first = std::make_shared<SimStateManager>(rig.simRil_);
+    auto second = std::make_shared<SimStateManager>(rig.simRil_);
+    first->Init(0);
+    second->Init(1);
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {first, second},
+        std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    const auto place = [&](const IdentitySlotTestScenario &placement) {
+        // The Provider snapshot reflects the completed placement before Current is reloaded.
+        {
+            std::lock_guard<std::mutex> lock(rig.simMutex_);
+            rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(FIRST_SPARSE_ID);
+            rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(placement.simSlotForSeven_);
+            rig.simRow_.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+            rig.simRow_.simCells_[SimData::ICC_ID] = std::string(FIRST_SPARSE_ICCID);
+            rig.simCompanionRow_->simCells_[SimData::SIM_ID] = int64_t(SECOND_SPARSE_ID);
+            rig.simCompanionRow_->simCells_[SimData::SLOT_INDEX] = int64_t(placement.simSlotForOneOhOne_);
+            rig.simCompanionRow_->simCells_[SimData::IS_ACTIVE] = int64_t(0);
+            rig.simCompanionRow_->simCells_[SimData::ICC_ID] = std::string(SECOND_SPARSE_ICCID);
+        }
+        for (int32_t slot : {0, 1}) {
+            identities[slot] = placement.simSlotForSeven_ == slot ? FIRST_SPARSE_ID :
+                (placement.simSlotForOneOhOne_ == slot ? SECOND_SPARSE_ID : 0);
+        }
+        return first->RefreshSimState(0) == TELEPHONY_ERR_SUCCESS &&
+            second->RefreshSimState(1) == TELEPHONY_ERR_SUCCESS && SimHost::AwaitSchedulerReadyIdle(3s) &&
+            controller->GetListFromDataBase(false);
+    };
+    ExerciseIdentitySlotCompatibility(BehaviorSide::Legacy, place,
+        [&](int32_t identity) { return controller->GetSlotId(identity); },
+        [&](int32_t slot) { return controller->GetSimId(slot); }, [&] { return rig.simCore_.GetRealSimCount(); });
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(first->Shutdown());
+    EXPECT_TRUE(second->Shutdown());
+}
+
+/** @brief Observes real Manager slot validation independently of count and card presence. */
+TEST_F(RealSimPrimary, MigrationP66T01ConfiguredSlots)
+{
+    using namespace SimGuard;
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(SECOND_SPARSE_ID);
+    ASSERT_TRUE(rig.StartLockedCard());
+    ExerciseConfiguredSlotCompatibility(BehaviorSide::Legacy,
+        [&] { return rig.simManager_->GetMaxSimCount(); }, [&](int32_t slot) {
+            bool present = false;
+            // Manager returns success for an accepted slot even when the card is absent.
+            return rig.simManager_->HasSimCard(slot, present) == TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_EQ(rig.simCore_.GetSlotId(SECOND_SPARSE_ID), 1);
+    EXPECT_EQ(rig.simCore_.GetSlotId(42), INVALID_VALUE);
+    EXPECT_EQ(rig.simCore_.GetSimId(1), SECOND_SPARSE_ID);
+    EXPECT_EQ(rig.simCore_.GetSimId(-1), TELEPHONY_ERROR);
+    EXPECT_EQ(rig.simCore_.GetSimId(99), TELEPHONY_ERROR);
+}
+} // namespace

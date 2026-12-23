@@ -184,7 +184,15 @@ public:
     {
         int64_t wide = 0;
         int result = Read(index, wide);
-        if (result == E_OK) value = static_cast<int>(wide);
+        if (result == E_OK) {
+            value = static_cast<int>(wide);
+            return result;
+        }
+        bool flag = false;
+        if (Read(index, flag) == E_OK) {
+            value = flag ? 1 : 0;
+            return E_OK;
+        }
         return result;
     }
     int Close() { closed_ = true; rows_.clear(); return E_OK; }

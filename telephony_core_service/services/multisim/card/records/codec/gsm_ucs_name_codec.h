@@ -1,0 +1,68 @@
+/*
+ * Copyright (c) 2026 multisim contributors.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Pure packed GSM 7-bit and UCS2/CPHS dialling-name decoders for the Card
+ * Records boundary. Preserves Legacy coding-scheme dispatch (0x80, 0x81, 0x82
+ * and CPHS fallback), embedded U+0000 termination, and trailing U+FFFF trimming.
+ */
+#ifndef OHOS_TELEPHONY_MULTISIM_CARD_RECORDS_CODEC_GSM_UCS_NAME_CODEC_H
+#define OHOS_TELEPHONY_MULTISIM_CARD_RECORDS_CODEC_GSM_UCS_NAME_CODEC_H
+
+#include <cstdint>
+#include <string>
+
+namespace OHOS::Telephony::MultiSim {
+/**
+ * @brief Decodes a packed GSM 7-bit network-name payload into UTF-8 text.
+ *
+ * Expands `(byteLength * 8) / 7` septets using the GSM 03.38 default alphabet
+ * and drops the trailing character when the low 4 bits of @p codingState equal 7
+ * (7 spare bits per 3GPP TS 24.008).
+ *
+ * @param[in] bytes Packed GSM 7-bit byte buffer; may be null when @p byteLength <= 0.
+ * @param[in] byteLength Number of accessible bytes in @p bytes.
+ * @param[in] codingState Coding-scheme byte whose low nibble gives the spare bit count.
+ * @return Decoded UTF-8 network name, or empty string when @p bytes is null or @p byteLength <= 0.
+ * @note Pure stateless function; safe to call concurrently without shared state.
+ */
+std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codingState);
+
+/**
+ * @brief Decodes a SIM dialling-number or SPN alpha-identifier field into UTF-8 text.
+ *
+ * Inspects `bytes[offset]` for UCS2 coding prefixes:
+ * - `0x80`: big-endian UTF-16 code units starting at `bytes + 1`;
+ * - `0x81` (`length >= 3`): 1-byte half-page base (`bytes[offset + 2] << 7`);
+ * - `0x82` (`length >= 4`): 2-byte big-endian base (`bytes[offset + 2..3]`).
+ *
+ * UCS decoding terminates at the first embedded U+0000 code unit and strips
+ * trailing U+FFFF padding from non-empty UCS results. Valid UTF-16 surrogate
+ * pairs encode to 4-byte UTF-8, while any unpaired high or low surrogate code
+ * unit is deterministically replaced with U+FFFD to guarantee valid UTF-8
+ * output without throwing. When UCS yields an empty sequence (including a
+ * leading U+0000 or an unprefixed field), falls back to `DecodeCphs7BitName`
+ * over the entire `[0, length)` byte slice.
+ *
+ * @param[in] bytes Raw EF alpha-identifier bytes; may be null.
+ * @param[in] offset Starting byte offset of the coding-prefix check within @p bytes.
+ * @param[in] length Total accessible length of @p bytes.
+ * @return Decoded UTF-8 name, or empty string when bounds are invalid or field is padding only.
+ * @note Pure stateless function; safe to call concurrently without shared state.
+ * @see DecodeCphs7BitName
+ */
+std::string DecodeUcsOrCphsNameField(const uint8_t *bytes, int offset, int length);
+} // namespace OHOS::Telephony::MultiSim
+#endif // OHOS_TELEPHONY_MULTISIM_CARD_RECORDS_CODEC_GSM_UCS_NAME_CODEC_H

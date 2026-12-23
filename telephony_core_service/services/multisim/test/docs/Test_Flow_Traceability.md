@@ -4,10 +4,11 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 47 |
+| `component_integration` | 70 |
 | `object_graph_integration` | 147 |
-| `production_function_unit` | 1 |
-| `service_integration` | 147 |
+| `production_function_unit` | 10 |
+| `service_integration` | 150 |
+| `test_infrastructure` | 1 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1716,6 +1717,39 @@
 - 边界　eSIM-off same-process one implementation rebuild for Legacy and Target
 - 断点　[`OHOS::Telephony::CoreManagerInner::QueryImsSwitch`](../../../../frameworks/native/src/core_manager_inner.cpp) → [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp)
 
+### `MigrationP11T01.PresenceFollowsThePhysicalCard`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L641) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　物理卡在位与槽位装配分离的 Legacy/Target 行为等价验证（SIM-ACCOUNT-CARD-PRESENCE）。两物理槽已装配且邻槽已加载账户；观测槽在无卡、无身份有卡、拔出、有账户有卡、再拔出五态间切换
+- 生产路径　SimLegacyAccountQuery::IsValidData → SimCardObservationRuntime::ReadPhysicalState → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo
+- 替身　FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　与 LegacyAccountCompatibility.PresenceFollowsThePhysicalCard 共享 15 行 BehaviorTrace，证明 IsValidData 仅由 Card 物理态决定而非槽位装配，并区分 no-card 与 not-loaded
+- 边界　覆盖 Card 物理观察与 Account 查询协作；真实 RIL 卡态上报链路归后续任务
+- 断点　[`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetSimAccountInfo`](../../account/topology_service.cpp)
+
+### `MigrationP11T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L458) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.1-T01 稀疏身份 7/101 的活动槽查询、首命中、历史无绑定保留（CD-04）、原槽被占与独立 Reload 视图。两物理槽装配完成，先验稀疏行 7 与 101 含名称/号码；Card 与 Account 实对象协同运行于受控内存表之上
+- 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData
+- 替身　FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　验证空态/未加载/越界槽错误分支、denied 隐私脱敏、inactive 排除 GetSlotId 但允许 GetSimId/GetTargetSimId、拔卡后 7 保留 Historical 无绑定（CD-04）、101 占原槽 0、Current/Historical 独立 Reload 及失败 Reload 不污染缓存、读路径零写表
+- 边界　覆盖 Account/Card 协同查询、解绑与独立重载契约；真实 DataShare Provider 桥接与 IPC 归后续任务
+- 断点　[`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetTargetSimId`](../../account/topology_service.cpp) → [`ForgetAllData`](../../account/topology_service.cpp)
+
+### `MigrationP11T01.RemovalReplacementAndReload`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L620) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　拔卡解绑、同槽换卡、旧卡回归与视图重载的 Legacy/Target 行为等价验证（SIM-ACCOUNT-REMOVAL-REPLACEMENT）。两物理槽装配完成且表为空；依次通过 Card 观察、Account 发现与 ForgetAllData 执行共享生命周期脚本
+- 生产路径　ForgetAllData → SimAccountStore::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts → SimLegacyAccountQuery::GetSlotId → SimLegacyAccountQuery::GetSimAccountInfo
+- 替身　FakeP11T01AccountTable → SimAccountStore；FakeP11T01ObservationSink → SimCardObservationSink；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
+- 断言　与 LegacyAccountCompatibility.RemovalReplacementAndReload 共享 77 行 BehaviorTrace，逐项核对槽号/身份映射、活动列表、邻槽不变性与落盘 slot/active/label
+- 边界　覆盖内存持久化端口上的完整拔卡/换卡/回归/重载状态机；真实 DataShare Provider 事务归后续任务
+- 断点　[`ForgetAllData`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp)
+
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
 [测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
@@ -1771,6 +1805,226 @@
 - 边界　Factory/SimModule、真实卡观察来源和 Provider
 - 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp)
 
+### `MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L550) · [`SimResourceBarrier::Acquire`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 多硬件资源键原子组申请（全成功或全失败）与乱序并发无死锁互斥。屏障内注册多物理域（含 Available、Checking、InFlight、Quarantined 混合状态）
+- 生产路径　SimResourceBarrier::Acquire → SimResourceBarrier::Quarantine → SimResourceBarrier::AcceptRecoveryEvidence → SimResourceBarrier::CancelConfirmedNotSent
+- 替身　无；直测 SimResourceBarrier 生产实现
+- 断言　验证空键/重复键/未知键/跨代/Checking/InFlight/Quarantined 均原子拒绝且不部分锁住邻域；逆序多键并发申请不死锁且仅一方获得规范排序的同 fence 租约
+- 边界　进程内单 SimResourceBarrier 实例的原子组准入；跨进程与真实 RIL 共享域归 P7.3
+- 断点　[`SimResourceBarrier::Acquire`](../../device/resource/resource_barrier.cpp)
+
+### `MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L631) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 四端点双栈（含稀疏槽号）、共享物理资源互斥与不同路由独立并发。槽目录声明稀疏四端点（2 Physical + 2 EuiccCapable）、双栈物理域、共享 eUICC 总线与双待容量池
+- 生产路径　SimActivationCapacityAdmission::Admit → SimResourceBarrier::Acquire → SimResourceRadioRuntime::SwitchPrimaryRadio
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　验证共享 eUICC 总线跨 Owner 互斥、不同物理栈路由可并发执行、四端点双栈协议按 2 个稀疏路由原生成员发 6 条命令而非 12 条、共享硬件开关池与双待池按真实需求准入
+- 边界　受控四端点双栈拓扑与计数容量准入；真实 RIL/HDI 物理域与 eUICC Port 归 P7.3
+- 断点　[`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L381) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 纯双卡共享物理域三阶段协议互斥、错包拒绝与释放重入（与 Legacy 共享 BehaviorTrace 同步骤对照）。双槽两协议成员共享同一已验证物理域；初始恢复证据已接纳，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::Complete → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　与 Legacy 共享 12 行 BehaviorTrace（CHECK 与 COMPLETE 在途互斥零额外发令、释放后第二轮 session 递增并完成），并额外核对错 serial/session 拒收与 Drain
+- 边界　仅覆盖受控双槽物理域的 Host 组件互斥行为；真实 RIL/HDI 共享域与路由归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T01.QuarantineAndStopDrainRequireRealTermination`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L868) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 多物理域三阶段协议隔离、Stop 封口与完整整轮恢复后 Drain。四端点稀疏路由的双栈三阶段协议已发出 CHECK，随后收到缺少结束/复用证据的结果并触发 Stop
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::RecoverProtocolRound
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　验证未证明结束的结果隔离全部物理域并向 Owner 报告 Unknown、Stop 后保持未 Drained 并拒接新请求、残缺恢复被拒、完整整轮恢复释放全部物理域并使 CloseGate 返回 true
+- 边界　受控 Host 隔离与排空闭环；真实 RIL/HDI 设备终止事件源归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T01.RejectsForgedExclusivityWithoutEvidence`
+
+[测试源码](../cases/target/migration/p2_2_t01_test.cpp#L748) · [`SimResourceBarrier::AcceptInitialRecoveryEvidence`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T01 无初始恢复证据、矛盾路由观测与伪造释放证据的严格拒绝。构造未完成初始检查的物理域、各类矛盾路由观测与不完整/伪造租约释放证据
+- 生产路径　SimResourceBarrier::AcceptInitialRecoveryEvidence → SimResourceBarrier::Complete → SimResourceBarrier::AcceptRecoveryEvidence → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::SwitchPrimaryRadio
+- 替身　FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　验证缺少有效初始恢复证据拒绝开放、矛盾路由清空 simRouting_、不匹配路由/成员集拒绝发令、子集键/错 fence/未结束/未复用/已发令取消等伪造释放全部返回 false
+- 边界　受控 Host 负控边界验证；真实 RIL/HDI 硬件终止凭据来源归 P7.3
+- 断点　[`SimResourceBarrier::AcceptInitialRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::Complete`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.DuplicateAndConflictingRepliesAcrossLifecycle`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L1033) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 全生命周期重复回包与冲突回包（早回、完成后、UPDATE NOTIFY/Error ACK、恢复后与计数容量旧 fence）。构造提交内重入早回、正常完成、三阶段 UPDATE 与计数容量占用场景
+- 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::CompletePhase → SimResourceBarrier::ReleaseCapacityOccupancy
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　早回同值去重、早回冲突升级隔离；完成后与恢复后重复回包拒收；UPDATE 重复 NOTIFY/重复 error ACK 拒收且首条迟到 error ACK 传至 COMPLETE；计数容量重复/旧 fence/未证实释放全拒收
+- 边界　受控 Host 全路径重复与冲突回包验证；真实 RIL 传输层重复回调归 P7.3
+- 断点　[`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::BufferEarlyResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceBarrier::ReleaseCapacityOccupancy`](../../device/resource/resource_barrier.cpp)
+
+### `MigrationP22T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L517) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 双槽三阶段协议超时隔离、错会话与迟到/重复回包拒收及真实恢复后重入（与 Legacy 共享 BehaviorTrace）。双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　与 Legacy 共享 13 行 BehaviorTrace（错 session 超时/回包忽略、真实超时无多余发令、超时后迟到/重复回包拒收、恢复后第二轮带干扰完成 8 条命令），并核对 Target 隔离期拒接复用与最终 Drain
+- 边界　仅覆盖受控双槽物理域的 Host 组件超时隔离与恢复；真实 RIL/HDI 共享域与硬件结束凭据归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::EndLegacySenseSwitch`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.StopSeparatesDeviceDrainFromOwnerDrain`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L1184) · [`SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 Stop 封口严格区分 Device Drain 与 Owner Drain（挂起回调、QueueStateUnknown 重放、已结束协议回执、审计不可用与并发竞态）。使用可控 Owner 派发端口分别模拟挂起任务、QueueStateUnknown、未确认 simDeviceEnded_ 回执与审计不可用
+- 生产路径　SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::DeviceResourcesDrained → SimResourceRadioRuntime::OwnerCallbacksDrained → SimResourceRadioRuntime::FlushOwnerDeliveries → SimResourceRadioRuntime::ReadCloseReceipt
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　设备结束而 Owner 回调/回执未结清时 DeviceResourcesDrained 为 true 而 OwnerCallbacksDrained 与 CloseGate 为 false；审计不可用返回 nullopt；并发 Stop/回包/Flush 无竞态且单次精确交付
+- 边界　受控 Host 调度器关闭排空与 TSan 并发验证；真实 FFRT/Binder 与设备结束先后归 P7.3
+- 断点　[`SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::DeviceResourcesDrained`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::FlushOwnerDeliveries`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.UnregisteredLeaseRepliesAndUnsentHandoffCloseCleanly`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L692) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 关闭 SIM-029 阻塞项 D2D-07（未登记租约的设备回包拒收、未发令租约回收与 Stop 结清）。注册物理域并构造未登记 token、未发令失败（qualify/PermitSend/ConfirmedNotSent/多成员交错）与仅在 Barrier 持有的外部租约
+- 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::CancelConfirmedNotSent → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　未登记/已取消/外部仅在 Barrier 持有的租约回包均拒收且零污染；各类未发令失败无 InFlight 遗留；半发令半未发令隔离至整轮恢复；Stop 在真正结清后返回 true
+- 边界　受控 Host 进程内 Barrier 与 Runtime 租约收口验证；真实 RIL/HDI 共享资源归 P7.3
+- 断点　[`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::SettleHandoff`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd`
+
+[测试源码](../cases/target/migration/p2_2_t02_test.cpp#L860) · [`SimResourceBarrier::AcceptRecoveryEvidence`](../../device/resource/resource_barrier.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P2.2-T02 等待超时隔离、设备迟到结束凭据恢复与实际结束前拒绝物理域及计数容量复用。分别构造普通命令超时、三阶段 CHECK 全未生效 vs 部分生效超时，以及单配额激活容量池
+- 生产路径　SimResourceBarrier::AcceptRecoveryEvidence → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::RecoverProtocolRound → SimResourceBarrier::SettleCapacity
+- 替身　FakeTerminationRadioPlatformPort → SimRadioPlatformPort；FakeControllableRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　超时后在真实结束前拒接新会话复用与缺凭据恢复；普通命令与全未生效 CHECK 可按真实迟到结束凭据恢复，部分生效三阶段须整轮恢复；计数容量在 Unknown 与未结束时拒绝释出
+- 边界　受控 Host 物理域与计数容量恢复验证；真实硬件结束事件源归 P7.3
+- 断点　[`SimResourceBarrier::AcceptRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::AcceptRecoveredResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP24T01.EncodesNumbersToBcdConsistently`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L171) · [`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 号码 BCD 编码与解码往返及边界验证。无外部状态；覆盖偶/奇位数、国际加号、includeLength、ADN/Caller 扩展表与非法字符失败保留前缀
+- 生产路径　EncodeNumberToBcd → DecodeBcdNumber
+- 替身　无；纯函数直测，与 LegacyCodecCompatibility.NumberEncode 对齐
+- 断言　验证字节编码结果、失败返回及保留前缀，并核对单字符 0x91+* 等安全边界不越界
+- 边界　仅覆盖 Host 纯编解码契约；ADN/语音邮箱写入消费者分别归 P4.1 与 P2.6-T03
+- 断点　[`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) → [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
+
+### `MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L224) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 未配对 UTF-16 代理码元、极端有符号边界与嵌入式 NUL 专项验证。无外部状态；构造未配对高/低代理、合法代理对、INT_MAX/INT_MIN 偏移与长度、短 0x80 字段与嵌入式 NUL
+- 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName → DecodeBcdNumber
+- 替身　无；纯函数直测
+- 断言　验证未配对高/低代理确定性替换为 U+FFFD、合法代理对输出 4 字节 UTF-8、极端 signed int 边界无溢出且安全返回空串、CPHS 遇嵌入式 NUL 截止
+- 边界　仅覆盖 Host 纯编解码安全边界；原生产品编译与平台差异归 P7.3
+- 断点　[`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeGsm7BitName`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
+
+### `MigrationP24T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L138) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 CPHS 七位解码核心契约回归。无外部状态；覆盖空串、首 FF、中段 FF、扩展 ESC、未映射 ESC、连续 ESC、未配对半字节与超表值
+- 生产路径　DecodeCphs7BitName
+- 替身　无；纯函数直测
+- 断言　验证五个既定 Legacy 向量以及未映射 ESC 退回基本表、跳过超表值保留 ESC、末尾孤立 ESC 与空输入
+- 边界　仅覆盖 CPHS 七位解码契约回归；号码编码回归见同文件独立用例
+- 断点　[`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp)
+
+### `MigrationP24T02.DecodesPlmnBoundariesAndOverflowOffsets`
+
+[测试源码](../cases/target/migration/p2_4_t02_test.cpp#L81) · [`DecodeBcdPlmn`](../../card/records/codec/plmn_tlv_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T02 PLMN 偏移边界、填充与有符号溢出防护专项验证。无外部状态；构造合法 5/6 位 PLMN、首字节 F 填充、小写 f、截断、负偏移与 INT_MAX 偏移输入
+- 生产路径　DecodeBcdPlmn
+- 替身　无；直接调用 Target PLMN 解码函数
+- 断言　核对 5/6 位解码结果、首字节 F 空返、截断空返、负偏移与 INT_MAX/INT_MIN 偏移不溢出且返回空串
+- 边界　仅覆盖 DecodeBcdPlmn 边界与防溢出语义；不含 EF_PLMN 记录表读取与产品编译
+- 断点　[`DecodeBcdPlmn`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP24T02.ParsesTlvBinaryAndBoundaryStreams`
+
+[测试源码](../cases/target/migration/p2_4_t02_test.cpp#L118) · [`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T02 TLV 字节流构造、最大双字节长度、未知标签及终止后访问器安全验证。无外部状态；构造二进制向量 TLV、255 字节 0x81 扩展长度、0x80/0x82 非法长度、00/FF 停止标签、截断与奇数十六进制流
+- 生产路径　SimTlvCursor::Next → SimTlvCursor::GetTagCode → SimTlvCursor::GetValueLength → SimTlvCursor::GetValue
+- 替身　无；直接调用 Target SimTlvCursor
+- 断言　核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值
+- 边界　仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务
+- 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L648) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 稀疏五成员三阶段协议强制成员数匹配、全阶段冻结原生成员与路由、拒收异常成员与不完整整轮恢复。五个稀疏槽与非连续原生 ID 共享物理协议域，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::RecoverProtocolRound
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　成员数不匹配、空成员、目标路由不一致、重复原生 ID/槽路由均拒发；五成员 CHECK/UPDATE/COMPLETE 中途篡改成员集/顺序/代次均被拒；隔离后不完整或篡改路由的整轮恢复被拒，完整五成员恢复释放资源
+- 边界　仅覆盖 Host 稀疏多成员协议冻结与整轮恢复不变量；真实多 Modem RIL 路由归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L919) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 LD-20 晚到激活与无线命令应答只结清原请求，绝不唤醒、释放或污染下一次激活与后继命令（含多线程竞态验证）。五端点（2pSIM+3eSIM）稀疏槽位容量准入、SimActivationProgress 与 SimResourceRadioRuntime 初始化完成
+- 生产路径　SimActivationCapacityAdmission::Admit → SimResourceBarrier::SettleCapacity → SimActivationProgress::Accept → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcceptDeviceResult
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　激活 1 超时后其晚到回执无法结清激活 2 的容量租约与进度，也无法污染后续激活 3；命令 1 晚到或错 serial 回包并发注入时绝不污染命令 2 且最终完全排空
+- 边界　仅覆盖 Host 侧 Device 容量准入、进度与 Radio 运行时晚回隔离及 TSan 竞态；真实 RIL SetActiveSim 通道归 P7.3
+- 断点　[`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) → [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L812) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 逐成员传输记录独立关联 token/serial/binding/route/session，拒收跨成员路由、错序号、错绑定与错阶段回包。三成员稀疏协议轮次已提交 CHECK，每个成员持有不同 BindingRef 与 transport serial
+- 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::ReadTransportSerial → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　ReadTransportSerial 按成员返回对应序号并在收口后清理；跨成员槽路由、错 serial、错 binding、错 session、错 phase 及非法 NOTIFY 回包全部被拒并递增 RejectedStaleResults
+- 边界　仅覆盖 Host 逐成员回包关联与隔离；真实 RIL serial 映射归 P7.3
+- 断点　[`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::ReadTransportSerial`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L373) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 逐成员记录请求/路由/协议会话、协议成员数匹配及三阶段成员路由冻结（与 Legacy 共享 BehaviorTrace）。双槽两协议成员共享已验证物理域，平台与 Owner 派发端口受控
+- 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadPrimaryRadioObservation → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　与 Legacy 共享 13 行 BehaviorTrace（CHECK/UPDATE/COMPLETE 逐成员记录路由与同一 session、半数成员回包不推进阶段、完整回包收口并隔离迟到重复回包），同时核验冻结成员集篡改拒收与最终 Drain
+- 边界　仅覆盖受控双槽物理域的 Host 组件原生成员/路由冻结与计数匹配；真实 RIL/HDI 路由及厂商私有端口归 P7.3
+- 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L565) · [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 ReadPrimaryRadioObservation 拒绝矛盾原生成员/路由、零代次、负槽号及缺失目标成员，并支持稀疏五端点与完全重复成员去重。受控平台观察注入各类合法与矛盾路由快照
+- 生产路径　SimResourceRadioRuntime::ReadPrimaryRadioObservation
+- 替身　FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+- 断言　零 routeRevision、负槽号、两原生 ID 共用槽路由、同原生 ID 路由/代次/能力冲突及缺失目标成员均清除 simRouting_；完全重复条目去重；稀疏五端点原样保留
+- 边界　仅覆盖 Host 观察校验与去重边界；真实 RIL/HDI 路由提供者归 P7.3
+- 断点　[`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
 [测试源码](../cases/target/migration/p6_1_t01_test.cpp#L267) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
@@ -1781,6 +2035,105 @@
 - 断言　Failure stage, evidence reads, no device handoffs, graph release and seven count results
 - 边界　Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity
 - 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp)
+
+### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L697) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 早回保留结果与晚回仅结算原票不唤醒后一命令（LD-20 Target 契约）。使用两个独立 SimLegacyCompletion 等待槽与 SimRuntimeOperationStore 构造超时后继请求交错
+- 生产路径　SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::AdvanceReconciliationStep → SimRuntimeOperationStore::ReadLateEvidence → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult
+- 替身　FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　早回在 AwaitPrimaryResult 前交付仍可取回且不丢通知；命令 1 超时后的晚回仅结算原票与 AdvanceReconciliationStep，绝不唤醒阻塞中的命令 2
+- 边界　受控 Host WaitPort 多线程验证 LD-20 晚回隔离；真实 Binder 回调归 P7.3
+- 断点　[`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AdvanceReconciliationStep`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP65T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L582) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 原等待与效果收据双端兼容性对照（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）。使用受控 WaitPort、RadioPlatformPort 和共享 BehaviorTrace 场景驱动真实 Target 生产组件
+- 生产路径　SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::AwaitPrimaryResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
+- 替身　RequestWaitReceiptTargetTestFixture → RequestWaitReceiptScenarioDriver；FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeStopRadioPlatformPort → SimRadioPlatformPort
+- 断言　10 行 BehaviorTrace 与 Legacy 完全一致，覆盖早回交付、跨 epoch 拒绝、秒级等待预算、重复/晚回隔离与 Stop 封口
+- 边界　受控 Host WaitPort 与 Radio 平台边界；真实 FFRT/Binder 与硬件回调归 P7.3
+- 断点　[`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::AwaitPrimaryResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L820) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 拒绝重复、错步、错重试次数、跨 epoch 与跨 Owner 回包及非法状态跃迁。构造同代次不同 Owner 及跨代次的 SimRuntimeOperationStore 实例
+- 生产路径　SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AdvanceStep → SimRuntimeOperationStore::RecordSent → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::ClaimEarlyCompletion → SimRuntimeOperationStore::TryMarkTerminal
+- 替身　无
+- 断言　错步/错 attempt 返回 WrongStep；跨 epoch/跨 Owner 返回 UnknownRequest 且不影响本 Owner 记录；重复回包返回 Duplicate；终态后返回 AlreadyTerminal；ClaimEarlyCompletion 与 ClaimCompletion 全局仅允许一次认领
+- 边界　纯请求状态存储机制边界验证；不含具体业务 Owner 策略
+- 断点　[`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AdvanceStep`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp)
+
+### `MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L920) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 RetireAfterEvidenceRetention 保留策略、Stop 封口及多线程 TSan 并发交付安全。在受控互斥域与 SimLegacyCompletion 上并发执行等待、交付、晚回结算与退休
+- 生产路径　SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult
+- 替身　FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　Open 与未证实 Unknown 均保留记录；verifiedTransportEnd=true 或 AcceptLateEvidence 结清后退休；多线程并发交付与等待在 TSan 下无竞态且每个等待者仅收到自有结果
+- 边界　受控 Host 多线程 TSan 并发压力验证；真实 FFRT/Binder 与设备退出先后归 P7.3
+- 断点　[`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::RetainRoleWaiter`](../../infrastructure/compatibility/events/legacy_completion.cpp) → [`SimLegacyCompletion::TakeRoleResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L603) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 投递拒绝与等待超时 EndWait 和业务终态严格分离。初始化 SimRuntimeOperationStore、SimCompletionCell、SimLegacyCompletion 与 FakeRetrySchedulerPort
+- 生产路径　SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::TryMarkTerminal → SimCompletionCell::EndWait → SimLegacyCompletion::AwaitPrimaryResult
+- 替身　FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingFallbackIntCompletionPort → SimLegacyIntCompletionPort；FakeRetrySchedulerPort → SimRetrySchedulerPort
+- 断言　投递拒绝后以 NotSent+Failed 单次完成并退休；EndWait(TimedOut/CancelledWait/CallerDied) 仅改等待态不改变 Open/NeedsReconciliation 业务终态；SimCompletionCell 拒绝非法原因与超时后交付
+- 边界　独立请求收据与完成槽组件验证；真实 FFRT/Binder 线程调度归 P7.3
+- 断点　[`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimCompletionCell::EndWait`](../../infrastructure/compatibility/events/completion_cell.h) → [`SimLegacyCompletion::AwaitPrimaryResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP66T01.ConfiguredSlots`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L201) · [`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Configured capacity versus exact slot membership。The Host advertises capacity two and three legal Manager slot values
+- 生产路径　SimSlotCatalog::Find
+- 替身　Host slot descriptors and capacity snapshot
+- 断言　Slot two remains legal at capacity two, while negative and unconfigured slots are rejected
+- 边界　The Host fixture has no distributed communication or vendor slot override
+- 断点　[`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp)
+
+### `MigrationP66T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L173) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Signed identity queries across activation, withdrawal, and cross-slot rebinding。Two real Card sessions and the Provider's existing sparse account identities
+- 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount
+- 替身　FakeDiscoveryAccountStore and configured Host count port
+- 断言　Fixed Legacy slot and identity results include inactive 101, invalid slots, and moving account 7
+- 边界　Host component with settled physical reports and no vendor EXT
+- 断点　[`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp)
+
+### `MigrationP66T01.PureIdentityPreservesKeysAndRevisions`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L267) · N/A · test_infrastructure · sim_test_target_host
+
+- 业务与输入　Signed legacy keys and independent request, session, and binding identities。Host declaration checks for the Manager, Core service, and account payload
+- 生产路径　N/A
+- 替身　None
+- 断言　Signed public declarations and independent identity revisions in pure values
+- 边界　Host source declarations and value semantics only
+- 断点　N/A
+
+### `MigrationP66T01.TargetResolutionRequiresCurrentBinding`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L230) · [`SimLegacyAccountQuery::GetTargetSimId`](../../account/topology_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Internal resolution is tied to the current Card binding。Physical withdrawal clears the binding while the loaded account projection can survive
+- 生产路径　SimLegacyAccountQuery::GetTargetSimId → SimTopologyService::FindBinding
+- 替身　FakeDiscoveryAccountStore
+- 断言　Inactive bound ID resolves, negative and unbound slots return an invalid result with zero output
+- 边界　The Target contract rejects residual Provider rows after a physical card is gone
+- 断点　[`SimLegacyAccountQuery::GetTargetSimId`](../../account/topology_service.cpp)
 
 ### `MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles`
 
@@ -2188,6 +2541,50 @@
 - 断言　EXPECT_EQ(plan->onDeviceSuccess.back(), SimPrimaryAction::ReturnOriginalResult) | EXPECT_EQ(std::count(plan->onDeviceSuccess.begin(), plan->onDeviceSuccess.end(), SimPrimaryAction::ExecuteThreePhase), 0)
 - 边界　计划纯函数，不运行 Assignment 或设备
 - 断点　[`PlanPrimarySwitch`](../../role_assignment/primary/primary_switch_plan.cpp)
+
+### `TargetCodecCompatibility.CphsNameDecode`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L89) · [`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　CPHS 七位名称解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景固定向量与固定种子生成的十六进制文本
+- 生产路径　DecodeCphs7BitName
+- 替身　无；纯函数直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 UTF-8 文本、首 FF 停止、扩展 ESC、连续 ESC、未配对半字节与超表跳过
+- 边界　仅覆盖 CPHS 七位纯解码；SimFile 消费者联验归 P2.6-T04，原生编译归 P7.3
+- 断点　[`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp)
+
+### `TargetCodecCompatibility.NameDecode`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L110) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　GSM7 压缩与 UCS2(0x80/0x81/0x82)/CPHS 拨号名解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景的 GSM7 与 80/81/82/CPHS 固定向量及 600 组固定种子输入
+- 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName → DecodeGsm7BitName
+- 替身　无；纯函数直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 GSM7 7 比特余位裁剪、80/81/82 内嵌 U+0000 截断、尾部 U+FFFF 裁剪及空结果回退 CPHS
+- 边界　仅覆盖 GSM7/UCS/CPHS 纯解码；SPN/ADN 消费者联验分别归 P2.6-T04 与 P4.1
+- 断点　[`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`DecodeGsm7BitName`](../../card/records/codec/gsm_ucs_name_codec.cpp)
+
+### `TargetCodecCompatibility.NumberDecode`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L63) · [`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　号码 BCD 解码 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景的固定向量（含 FF 填充、非法半字节、越界与加号规则）和 600 组固定种子输入
+- 生产路径　DecodeBcdNumber
+- 替身　无；纯函数直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 ADN/Caller 字符表、FF 填充保留前缀、越界空返回及国际加号插入规则
+- 边界　仅覆盖 BCD 号码纯解码；消费者接入与原生编译分别归对应后续任务
+- 断点　[`DecodeBcdNumber`](../../card/records/codec/number_bcd_codec.cpp)
+
+### `TargetCodecCompatibility.PlmnTlvDecode`
+
+[测试源码](../cases/target/migration/p2_4_t02_test.cpp#L47) · [`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　PLMN 与 TLV 纯解析 / 与 Legacy 同输入逐行比对。无外部状态；直接传入共享场景固定向量（含 5/6 位 PLMN、未知 tag、单/双字节长度、00/FF 停止、截断及非法十六进制事实行）和 600 组固定种子输入
+- 生产路径　SimTlvCursor::Next → DecodeBcdPlmn → SimTlvCursor::GetTagCode → SimTlvCursor::GetValueLength → SimTlvCursor::GetValue
+- 替身　无；纯函数与值对象直测，期望值取自同场景真实 Legacy 执行
+- 断言　逐行核对 PLMN 文本、TLV 标签、长度、值及在截断与结束标签处的停止位置
+- 边界　仅覆盖 Target PLMN/TLV 纯解析；共享 ASN.1 维持 utils/codec 原归属，消费者接入与原生编译归后续任务
+- 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
 
 ### `TargetPrimary.C0AssignmentServiceAlreadyPrimary`
 

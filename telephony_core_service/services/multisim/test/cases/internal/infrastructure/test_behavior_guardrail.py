@@ -41,10 +41,10 @@ def case(name, scenario_id, trace_rows, status='PASS'):
             'details': {'gtest': status, 'properties': {'behavior_trace': json.dumps(trace)}, 'failures': []}}
 
 
-def report(scenario_id, legacy, target=None, head='0' * 40, failed=()):
+def report(scenario_id, legacy, target=None, head='0' * 40, failed=(), registered=None):
     """Builds a dual report with the real comparison; failed names backends whose case failed."""
     status = {side: 'FAIL' if side in failed else 'PASS' for side in ('legacy', 'target')}
-    tests = scenario(scenario_id)
+    tests = registered or scenario(scenario_id)
     cases = {'legacy': [case(tests['legacy']['test'], scenario_id, legacy, status['legacy'])],
              'target': [case(tests['target']['test'] or 'Absent.Case', scenario_id, target,
                              status['target'])] if target else []}
@@ -128,8 +128,62 @@ class EvidenceRegisterTest(unittest.TestCase):
     def found(self):
         return '\n'.join(evidence.problems(self.data, self.scenarios, self.record, reference=self.reference))
 
+    def prepare_unimplemented(self, scenario_id=MISSING_SCENARIO):
+        """Resets one in-memory scenario copy to TARGET_NOT_IMPLEMENTED without touching live files."""
+        entry = next(row for row in self.scenarios if row['id'] == scenario_id)
+        entry['target']['test'] = None
+        entry['target']['host'] = 'NOT_APPLICABLE'
+        entry['differential'] = 'NOT_APPLICABLE'
+        entry['implementation'] = 'TARGET_NOT_IMPLEMENTED'
+        for dataset in (self.data, self.reference):
+            row = next(item for fact in dataset['behavior_facts'].values()
+                       for item in fact.get('compatibility_evidence', []) if item['scenario_id'] == scenario_id)
+            row.update(target_entry=None, evidence_status='TARGET_NOT_IMPLEMENTED',
+                       target_trigger=['services/multisim/card/records/codec/absent_primary.cpp#Decode*',
+                                       'services/multisim/card/records/codec/absent_secondary.cpp#Decode*'])
+            task = dataset['tasks'][row['task_id']]
+            task['status'] = 'T1_T2_READY'
+            task['stage_status'] = {'T3': 'AWAIT_CHARACTERIZATION', 'T4': 'NOT_RUN'}
+            task.pop('suggested_target_case', None)
+        self.record['commits'][evidence.BASELINE][scenario_id] = {'verdict': 'TARGET_NOT_IMPLEMENTED'}
+        return self.row(scenario_id)
+
+    def prepare_open_decision(self, scenario_id=OPEN_SCENARIO, decision_id='LD-SYNTHETIC-OPEN'):
+        """Resets one in-memory scenario copy to DECISION_PENDING backed by a synthetic open decision."""
+        entry = next(row for row in self.scenarios if row['id'] == scenario_id)
+        entry['target']['test'] = None
+        entry['target']['host'] = 'NOT_APPLICABLE'
+        entry['differential'] = 'NOT_APPLICABLE'
+        entry['implementation'] = 'DECISION_OPEN'
+        entry['open_decision'] = decision_id
+        for dataset in (self.data, self.reference):
+            fact_id, row = next((fid, item) for fid, fact in dataset['behavior_facts'].items()
+                                for item in fact.get('compatibility_evidence', [])
+                                if item['scenario_id'] == scenario_id)
+            dataset['decision_register']['items'][decision_id] = {
+                'title': 'Synthetic undecided register entry',
+                'handling': 'DECISION_REQUIRED',
+                'tasks': [row['task_id']],
+                'facts': [fact_id],
+                'finding': 'Synthetic finding',
+                'recommendation': 'Synthetic recommendation',
+                'decider_role': 'Architecture owner',
+                'blocks': 'Synthetic branch',
+                'resolution': None,
+            }
+            row.update(verification_mode='DECISION_PENDING', target_entry=None, approved_decision=None,
+                       open_decision=decision_id, evidence_status='DECISION_OPEN', mutations=[])
+        self.record['commits'][evidence.BASELINE][scenario_id] = {'verdict': 'DECISION_OPEN'}
+        return self.row(scenario_id), decision_id
+
     def test_current_register_is_consistent(self):
-        self.assertEqual('\n'.join(evidence.problems(evidence.load_tasks())), '')
+        ref = evidence.reference_ledger()
+        if not ref or 'legacy_evidence_review' not in ref:
+            previous = evidence.git('show', 'HEAD~1:' + evidence.TASKS.relative_to(evidence.REPO).as_posix())
+            ref = json.loads(previous.stdout) if previous.returncode == 0 else None
+        if not ref or 'legacy_evidence_review' not in ref:
+            ref = evidence.load_tasks()
+        self.assertEqual('\n'.join(evidence.problems(evidence.load_tasks(), reference=ref)), '')
         self.assertEqual(self.found(), '')
 
     def test_claim_without_legacy_execution_is_rejected(self):
@@ -160,11 +214,12 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_missing_target_cannot_be_registered_as_pass(self):
         """G05."""
-        self.row(MISSING_SCENARIO)['evidence_status'] = 'BOTH_PASS'
+        row = self.prepare_unimplemented()
+        row['evidence_status'] = 'BOTH_PASS'
         self.assertIn('BOTH_PASS needs a production Target entry', self.found())
 
     def test_missing_target_exemption_ends_with_the_implementation(self):
-        row = self.row(MISSING_SCENARIO)
+        row = self.prepare_unimplemented()
         row['target_trigger'] = ['services/multisim/account/topology_metadata.cpp#SetDisplayName']
         self.assertIn(f'connect the Target to {MISSING_SCENARIO}', self.found())
         row['target_trigger'] = ['services/multisim/account/*absent*.cpp']
@@ -230,10 +285,10 @@ class EvidenceRegisterTest(unittest.TestCase):
                              ({'target_trigger': ['services/multisim/absent/*']}, 'target_trigger ['),
                              ({'mutations': []}, 'the registered BV-NUMBER-FF-EMPTY was dropped')):
             self.setUp()
-            self.row(MISSING_SCENARIO).update(change)
+            self.prepare_unimplemented().update(change)
             self.assertIn('SIM-014.NUMBER-BCD-DECODE: ' + text, self.found())
         self.setUp()
-        removed = self.row(MISSING_SCENARIO)['target_trigger'].pop()
+        removed = self.prepare_unimplemented()['target_trigger'].pop()
         self.assertIn('was removed before both backends passed', self.found())
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
         plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: '   '}}
@@ -244,9 +299,11 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
         self.assertIn('P1.2-T01: sim_ids lost', self.found())
         self.setUp()
-        self.row(MISSING_SCENARIO).update(evidence_status='NOT_RUN', evidence_commit=None, target_trigger=[])
+        self.prepare_unimplemented().update(evidence_status='NOT_RUN', evidence_commit=None, target_trigger=[])
         self.assertIn('needs a target_trigger', self.found())
         self.setUp()
+        for scenario_id in ('SIM-CODEC-NUMBER-BCD-DECODE', 'SIM-CODEC-CPHS-NAME-DECODE', 'SIM-CODEC-NAME-DECODE'):
+            self.prepare_unimplemented(scenario_id)
         self.data['tasks']['P2.4-T01']['stage_status'] = {'T3': 'PARTIAL_ALL_IMPLEMENTED'}
         self.assertIn('T3 reports a partial implementation, but no registered behavior passed', self.found())
 
@@ -270,17 +327,21 @@ class EvidenceRegisterTest(unittest.TestCase):
                       '*number* still finds a Target source', found)
 
     def test_decision_must_concern_the_task(self):
-        row = self.row(MISSING_SCENARIO)
+        _, other_decision = self.prepare_open_decision()
+        row = self.prepare_unimplemented()
         row.update(verification_mode='DECISION_PENDING', evidence_status='NOT_RUN', evidence_commit=None,
-                   open_decision='LD-01')
-        self.assertIn('open_decision LD-01 does not concern P2.4-T01', self.found())
+                   open_decision=other_decision)
+        self.assertIn(f'open_decision {other_decision} does not concern P2.4-T01', self.found())
         row.update(verification_mode='APPROVED_DIFFERENCE', open_decision=None, approved_decision='CD-03')
         self.assertIn('decision CD-03 is not a contract of P2.4-T01', self.found())
 
     def test_separate_slice_can_be_delivered_alone(self):
         """A CPHS source ends only the CPHS exemption, so the open slice of the task can be delivered."""
+        self.row('SIM-CODEC-CPHS-NAME-DECODE')['target_trigger'] = [
+            'services/multisim/card/records/codec/cphs_codec.cpp']
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
-                patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
+                patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'), \
+                patch.object(evidence, 'registered_tests', return_value=set()):
             path = Path(directory) / 'services/multisim/card/records/codec/cphs_codec.cpp'
             path.parent.mkdir(parents=True)
             path.write_text('std::string DecodeCphsName(const std::string &hex)\n{\n    return hex;\n}\n')
@@ -340,7 +401,8 @@ class EvidenceRegisterTest(unittest.TestCase):
         row.update(verification_mode='APPROVED_DIFFERENCE', approved_decision='CD-05')
         self.assertIn('decision CD-05 is not approved', self.found())
         self.setUp()
-        self.row(OPEN_SCENARIO).update(evidence_status='BOTH_PASS')
+        open_row, _ = self.prepare_open_decision()
+        open_row.update(evidence_status='BOTH_PASS')
         self.assertIn('does not fit the claim DECISION_PENDING', self.found())
         self.setUp()
         next(row for row in self.scenarios if row['id'] == SCENARIO)['approved_rows'] = {'row': 'CD-07'}
@@ -375,19 +437,21 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_migration_list_only_shrinks(self):
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
+        pending_task = plan['pending_tasks'][0]
         plan['pending_tasks'].append('P1.1-T01')
         self.assertIn('must leave pending_tasks', self.found())
         self.setUp()
-        self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
-        self.assertIn('P2.2-T01: task has neither evidence rows nor a migration entry', self.found())
+        self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove(pending_task)
+        self.assertIn(f'{pending_task}: task has neither evidence rows nor a migration entry', self.found())
         self.setUp()
-        self.data['tasks']['P2.2-T01']['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
-        self.assertIn('P2.2-T01: progress since the baseline needs evidence rows', self.found())
+        self.data['tasks'][pending_task]['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
+        self.assertIn(f'{pending_task}: progress since the baseline needs evidence rows', self.found())
         self.setUp()
-        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
-        self.assertIn('P2.2-T01: a migrated task cannot return', self.found())
+        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove(
+            pending_task)
+        self.assertIn(f'{pending_task}: a migrated task cannot return', self.found())
         self.setUp()
-        self.data['tasks']['P9.9-T01'] = dict(self.data['tasks']['P2.2-T01'])
+        self.data['tasks']['P9.9-T01'] = dict(self.data['tasks'][pending_task])
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].append('P9.9-T01')
         self.assertIn('P9.9-T01: new tasks cannot join pending_tasks', self.found())
 
@@ -405,7 +469,12 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_admission_needs_every_kind_of_evidence_for_the_current_source(self):
         head = evidence.git('rev-parse', 'HEAD').stdout.strip()
         task, row = self.data['tasks']['P1.1-T02'], self.row(SCENARIO)
-        self.data['behavior_facts']['SIM-023']['compatibility_evidence'] = [row]
+        for fact in self.data['behavior_facts'].values():
+            if 'compatibility_evidence' in fact:
+                fact['compatibility_evidence'] = [
+                    item for item in fact['compatibility_evidence'] if item.get('task_id') != 'P1.1-T02'
+                ]
+        self.data['behavior_facts']['SIM-023']['compatibility_evidence'].append(row)
         task['compatibility_testing']['missing_evidence'] = []
         for fact in task['sim_ids']:
             self.data['behavior_facts'][fact]['open_items'] = []
@@ -492,20 +561,27 @@ class BehaviorDiagnosisTest(unittest.TestCase):
         crashed['cases'][1]['status'] = 'CRASH'
         self.assertEqual(self.kinds(crashed)[0], ['TEST_ENGINEERING_ERROR'])
         self.assertEqual(self.kinds(report(SCENARIO, rows('a')))[0], ['EVIDENCE_MISSING'])
-        self.assertEqual(self.kinds(report(MISSING_SCENARIO, rows('a')), MISSING_SCENARIO)[0],
-                         ['TARGET_NOT_IMPLEMENTED'])
-        self.assertEqual(self.kinds(report(OPEN_SCENARIO, rows('a')), OPEN_SCENARIO)[0], ['DECISION_OPEN'])
+        missing_entry = {**scenario(MISSING_SCENARIO), 'target': {'test': None, 'host': 'NOT_APPLICABLE'},
+                         'differential': 'NOT_APPLICABLE', 'implementation': 'TARGET_NOT_IMPLEMENTED'}
+        open_entry = {**scenario(OPEN_SCENARIO), 'target': {'test': None, 'host': 'NOT_APPLICABLE'},
+                      'differential': 'NOT_APPLICABLE', 'implementation': 'DECISION_OPEN',
+                      'open_decision': 'LD-SYNTHETIC-OPEN'}
+        self.assertEqual(self.kinds(report(MISSING_SCENARIO, rows('a'), registered=missing_entry),
+                                    registered=missing_entry)[0], ['TARGET_NOT_IMPLEMENTED'])
+        self.assertEqual(self.kinds(report(OPEN_SCENARIO, rows('a'), registered=open_entry),
+                                    registered=open_entry)[0], ['DECISION_OPEN'])
         self.assertEqual(self.kinds(report(SCENARIO, rows('a', expected=['b']), rows('a', expected=['a'])))[0],
                          ['LEGACY_BASELINE_CHANGED'])
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a')))[0], [])
-        drifted = report(MISSING_SCENARIO, rows('a', expected=['b']), failed=['legacy'])
-        self.assertEqual(self.kinds(drifted, MISSING_SCENARIO)[0],
+        drifted = report(MISSING_SCENARIO, rows('a', expected=['b']), failed=['legacy'], registered=missing_entry)
+        self.assertEqual(self.kinds(drifted, registered=missing_entry)[0],
                          ['LEGACY_BASELINE_CHANGED', 'TARGET_NOT_IMPLEMENTED'])
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a'), failed=['target']))[0],
                          ['TEST_ENGINEERING_ERROR'])
-        silent = report(MISSING_SCENARIO, rows('a'))
+        silent = report(MISSING_SCENARIO, rows('a'), registered=missing_entry)
         silent['cases'][0]['details']['properties'] = {}
-        self.assertEqual(self.kinds(silent, MISSING_SCENARIO)[0], ['EVIDENCE_MISSING', 'TARGET_NOT_IMPLEMENTED'])
+        self.assertEqual(self.kinds(silent, registered=missing_entry)[0],
+                         ['EVIDENCE_MISSING', 'TARGET_NOT_IMPLEMENTED'])
         absent = scenario(SCENARIO)
         absent['legacy']['test'] = 'Absent.Case'
         self.assertEqual(self.kinds(report(SCENARIO, rows('a'), rows('a')), registered=absent)[0], ['ENTRY_INVALID'])
