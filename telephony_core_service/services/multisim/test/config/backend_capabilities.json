@@ -35,165 +35,415 @@
     },
     {
       "id": "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
-      "legacy": {"test": "RealSimPrimary.BDirectRilSuccessCommitsAfterReply", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Requires controlled product RIL."},
-      "target": {"test": "TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Host controlled Radio port only; HDI/device remain unverified."},
+      "legacy": {
+        "test": "RealSimPrimary.BDirectRilSuccessCommitsAfterReply",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Requires controlled product RIL."
+      },
+      "target": {
+        "test": "TargetPrimaryB.BSuccessCommitsOnlyAfterMatchingReply",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host controlled Radio port only; HDI/device remain unverified."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
-      "legacy": {"test": "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Requires controlled product RIL."},
-      "target": {"test": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Host controlled Radio port only; HDI/device remain unverified."},
+      "legacy": {
+        "test": "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Requires controlled product RIL."
+      },
+      "target": {
+        "test": "TargetPrimaryB.BErrorKeepsPreviousRolesAndCompletesOriginalFailure",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host controlled Radio port only; HDI/device remain unverified."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
-      "legacy": {"test": "RealSimPrimary.BRealTimeoutKeepsPreviousPrimary", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Uses real 45s production timeout in Legacy Host."},
-      "target": {"test": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Host controlled clock drives the production 45000ms deadline; HDI/device remain unverified."},
+      "legacy": {
+        "test": "RealSimPrimary.BRealTimeoutKeepsPreviousPrimary",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Uses real 45s production timeout in Legacy Host."
+      },
+      "target": {
+        "test": "TargetPrimaryB.BTimeoutAt45000KeepsRolesAndRejectsLateReply",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host controlled clock drives the production 45000ms deadline; HDI/device remain unverified."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0",
-      "legacy": {"test": "RealSimPrimary.C1ThreePhasesWithStaleCheckResponseRejected", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Requires controlled real Radio protocol fixture."},
-      "target": {"test": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Host controlled Radio protocol port; HDI/device remain unverified."},
+      "legacy": {
+        "test": "RealSimPrimary.C1ThreePhasesWithStaleCheckResponseRejected",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Requires controlled real Radio protocol fixture."
+      },
+      "target": {
+        "test": "TargetPrimaryB.C1ThreePhaseSuccessRejectsStaleSession",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host controlled Radio protocol port; HDI/device remain unverified."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
-      "legacy": {"test": "RealSimPrimary.C1CheckFailureRestoresParametersAndExhaustsFiveRetries", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Requires controlled full C1 Radio protocol fixture."},
-      "target": {"test": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Host controlled Radio protocol; five retries are advanced by production A retry method."},
+      "legacy": {
+        "test": "RealSimPrimary.C1CheckFailureRestoresParametersAndExhaustsFiveRetries",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Requires controlled full C1 Radio protocol fixture."
+      },
+      "target": {
+        "test": "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Host controlled Radio protocol; five retries are advanced by production A retry method."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
-      "legacy": {"test": "RealSimPrimary.IndependentDefaultDataUsesOriginalManagerContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI/Manager/Controller Host path with controlled parameter and notification platforms."},
-      "target": {"test": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Formal live Target Host graph with controlled parameter and notification platforms."},
+      "legacy": {
+        "test": "RealSimPrimary.IndependentDefaultDataUsesOriginalManagerContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI/Manager/Controller Host path with controlled parameter and notification platforms."
+      },
+      "target": {
+        "test": "AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Formal live Target Host graph with controlled parameter and notification platforms."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
-      "legacy": {"test": "RealSimPrimary.DefaultVoiceProviderAndNotificationContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Legacy controller and RDB command; controlled Provider and CES."},
-      "target": {"test": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Formal Host role entry with original Provider effects."},
+      "legacy": {
+        "test": "RealSimPrimary.DefaultVoiceProviderAndNotificationContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Legacy controller and RDB command; controlled Provider and CES."
+      },
+      "target": {
+        "test": "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Formal Host role entry with original Provider effects."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM026-LEGACY-DEFAULT-SMS-DUAL",
-      "legacy": {"test": "RealSimPrimary.DefaultSmsProviderAndNotificationContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Legacy controller and RDB command; controlled Provider and CES."},
-      "target": {"test": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Formal Host role entry with original Provider effects."},
+      "legacy": {
+        "test": "RealSimPrimary.DefaultSmsProviderAndNotificationContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Legacy controller and RDB command; controlled Provider and CES."
+      },
+      "target": {
+        "test": "AF2VoiceSms.DefaultSmsProviderAndNotificationContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Formal Host role entry with original Provider effects."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
-      "legacy": {"test": "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Legacy Provider commands, controlled Provider boundary."},
-      "target": {"test": "AF2AccountMetadata.LegacyFieldContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Live Target Account and Binding with original Provider operation evidence."},
+      "legacy": {
+        "test": "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Legacy Provider commands, controlled Provider boundary."
+      },
+      "target": {
+        "test": "AF2AccountMetadata.LegacyFieldContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Live Target Account and Binding with original Provider operation evidence."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM024-CMI-IMS-REPLACEMENT",
       "level": "L3",
-      "legacy": {"test": "ImsReplacement.QueryThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Current CoreManagerInner and Legacy SIM/Provider path."},
-      "target": {"test": "ImsReplacement.QueryThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Current CoreManagerInner and Target SO Account/Provider path."},
+      "legacy": {
+        "test": "ImsReplacement.QueryThroughCoreManagerInner",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Current CoreManagerInner and Legacy SIM/Provider path."
+      },
+      "target": {
+        "test": "ImsReplacement.QueryThroughCoreManagerInner",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Current CoreManagerInner and Target SO Account/Provider path."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-PARAMETER-ONLY",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.ParameterOnlyThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
-      "target": {"test": "PrimaryReplacement.ParameterOnlyThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "legacy": {
+        "test": "PrimaryReplacement.ParameterOnlyThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
+      "target": {
+        "test": "PrimaryReplacement.ParameterOnlyThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-DEDICATED-RADIO",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.DedicatedRadioThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
-      "target": {"test": "PrimaryReplacement.DedicatedRadioThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "legacy": {
+        "test": "PrimaryReplacement.DedicatedRadioThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
+      "target": {
+        "test": "PrimaryReplacement.DedicatedRadioThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-PROTOCOL",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.ProtocolThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
-      "target": {"test": "PrimaryReplacement.ProtocolThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "legacy": {
+        "test": "PrimaryReplacement.ProtocolThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
+      "target": {
+        "test": "PrimaryReplacement.ProtocolThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-ABSENT-CARD",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.AbsentPhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
-      "target": {"test": "PrimaryReplacement.AbsentPhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."},
+      "legacy": {
+        "test": "PrimaryReplacement.AbsentPhysicalCardThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
+      "target": {
+        "test": "PrimaryReplacement.AbsentPhysicalCardThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original CoreServiceSim, selected SIM Manager, and identical controlled platform boundaries."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-INACTIVE-CARD",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.InactivePhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original Core validation of a physically present card with an inactive Provider account."},
-      "target": {"test": "PrimaryReplacement.InactivePhysicalCardThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Identical Core validation uses the Card and Account facts in the production SO."},
+      "legacy": {
+        "test": "PrimaryReplacement.InactivePhysicalCardThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original Core validation of a physically present card with an inactive Provider account."
+      },
+      "target": {
+        "test": "PrimaryReplacement.InactivePhysicalCardThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Identical Core validation uses the Card and Account facts in the production SO."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-BINDING-LOSS",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Original RIL SIM removal is delivered during the Core preference callback."},
-      "target": {"test": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Actual SO card session replacement invalidates the admitted account before Primary."},
+      "legacy": {
+        "test": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original RIL SIM removal is delivered during the Core preference callback."
+      },
+      "target": {
+        "test": "PrimaryReplacement.BindingLostBeforeAdmissionThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Actual SO card session replacement invalidates the admitted account before Primary."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CORE-PRIMARY-IN-FLIGHT-DRAIN",
       "level": "L3",
-      "legacy": {"test": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Close with an actual Legacy Core call pending at the original RIL response boundary."},
-      "target": {"test": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore", "host": "SUPPORTED", "device": "BLOCKED", "reason": "The SO drains the original request and rejects its response after one same-process rebuild."},
+      "legacy": {
+        "test": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Close with an actual Legacy Core call pending at the original RIL response boundary."
+      },
+      "target": {
+        "test": "PrimaryReplacement.InFlightDedicatedSwitchThroughCore",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "The SO drains the original request and rejects its response after one same-process rebuild."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-LEGACY-PRIMARY-AUTOMATIC-USER-OVERLAP",
       "level": "L3",
-      "legacy": {"test": "LegacyPrimaryOverlap.DeviceReplyOrderThroughActualManagers", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Controlled ordering of the original automatic C1 and user B device replies."},
-      "target": {"test": null, "host": "NOT_APPLICABLE", "device": "NOT_APPLICABLE", "reason": "Legacy characterization. The rules for a Target overlap require a business decision."},
+      "legacy": {
+        "test": "LegacyPrimaryOverlap.DeviceReplyOrderThroughActualManagers",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Controlled ordering of the original automatic C1 and user B device replies."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "Legacy characterization. The rules for a Target overlap require a business decision."
+      },
       "differential": "NOT_APPLICABLE"
     },
     {
       "id": "SIM-CMI-DEFAULT-ROLE-REPLACEMENT",
       "level": "L3",
-      "legacy": {"test": "DefaultRoleReplacement.AssignThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Current CMI and Legacy Manager with two bound accounts and controlled parameter, Provider and notification services."},
-      "target": {"test": "DefaultRoleReplacement.AssignThroughCoreManagerInner", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Same CMI and inputs through the Target SO; undefined Legacy empty-row Data broadcast is outside this scenario."},
+      "legacy": {
+        "test": "DefaultRoleReplacement.AssignThroughCoreManagerInner",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Current CMI and Legacy Manager with two bound accounts and controlled parameter, Provider and notification services."
+      },
+      "target": {
+        "test": "DefaultRoleReplacement.AssignThroughCoreManagerInner",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Same CMI and inputs through the Target SO; undefined Legacy empty-row Data broadcast is outside this scenario."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CMI-DATA-EMPTY-CACHE",
       "level": "L3",
-      "legacy": {"test": "DefaultRoleReplacement.ObservesEmptyCacheWithoutAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."},
-      "target": {"test": "DefaultRoleReplacement.ObservesEmptyCacheWithoutAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI through Target SO with the same controlled inputs."},
+      "legacy": {
+        "test": "DefaultRoleReplacement.ObservesEmptyCacheWithoutAccounts",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."
+      },
+      "target": {
+        "test": "DefaultRoleReplacement.ObservesEmptyCacheWithoutAccounts",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI through Target SO with the same controlled inputs."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CMI-DATA-EMPTY-SLOT",
       "level": "L3",
-      "legacy": {"test": "DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."},
-      "target": {"test": "DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI through Target SO with the same controlled inputs."},
+      "legacy": {
+        "test": "DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."
+      },
+      "target": {
+        "test": "DefaultRoleReplacement.ObservesEmptySlotBesideCurrentAccounts",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI through Target SO with the same controlled inputs."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CMI-ROLE-PROVIDER-RELOAD",
       "level": "L3",
-      "legacy": {"test": "DefaultRoleReplacement.ReloadsIndependentPersistedRoles", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."},
-      "target": {"test": "DefaultRoleReplacement.ReloadsIndependentPersistedRoles", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI through Target SO with the same controlled inputs."},
+      "legacy": {
+        "test": "DefaultRoleReplacement.ReloadsIndependentPersistedRoles",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI against the Legacy Provider path with controlled Host boundaries."
+      },
+      "target": {
+        "test": "DefaultRoleReplacement.ReloadsIndependentPersistedRoles",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI through Target SO with the same controlled inputs."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM024-LEGACY-IMS-PREFERENCE-BOUND",
-      "legacy": {"test": "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real CMI, SIM Manager, Controller and RDB calls against a controlled Provider."},
-      "target": {"test": "AF2ImsPreference.LegacyProviderContract", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Formal Target account and Provider read path with a verified Binding."},
+      "legacy": {
+        "test": "RealSimPrimary.ImsPreferencePreservesProviderReturnAndReadSource",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CMI, SIM Manager, Controller and RDB calls against a controlled Provider."
+      },
+      "target": {
+        "test": "AF2ImsPreference.LegacyProviderContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Formal Target account and Provider read path with a verified Binding."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM023-LEGACY-SHOW-NUMBER-AFTER-CARD-FAILURE",
-      "legacy": {"test": "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Legacy File, Manager, Controller and persisted account fallback."},
-      "target": {"test": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Formal Target queued number path with controlled MSISDN and Provider."},
+      "legacy": {
+        "test": "RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Legacy File, Manager, Controller and persisted account fallback."
+      },
+      "target": {
+        "test": "AF2ShowNumber.ProviderAccountFallbackAfterOriginalCardFailure",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Formal Target queued number path with controlled MSISDN and Provider."
+      },
       "differential": "SUPPORTED"
     },
     {
       "id": "SIM-LEGACY-PHYSICAL-CARD-STATE",
-      "legacy": {"test": "SimAdvancedTest.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real StateManager/Handle with controlled RIL and Registry/Observer boundaries."},
-      "target": {"test": "MigrationP21T01.PhysicalCardStateProjection", "host": "SUPPORTED", "device": "BLOCKED", "reason": "Real Card projection and SimSessionRegistry output intents, without product publishing or facade."},
+      "legacy": {
+        "test": "SimAdvancedTest.PhysicalCardStateProjection",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real StateManager/Handle with controlled RIL and Registry/Observer boundaries."
+      },
+      "target": {
+        "test": "MigrationP21T01.PhysicalCardStateProjection",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Card projection and SimSessionRegistry output intents, without product publishing or facade."
+      },
       "differential": "SUPPORTED"
     },
     {
@@ -213,6 +463,17 @@
     },
     {
       "id": "SIM-CODEC-NUMBER-BCD-DECODE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_number_decode.cpp#SimNumberDecode::BCDConvertToString",
+          "sites": {
+            "BV-NUMBER-FF-EMPTY": "services/sim/src/sim_number_decode.cpp#SimNumberDecode::BCDSectionConvertToString"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "decodeNumber"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -231,6 +492,17 @@
     },
     {
       "id": "SIM-CODEC-CPHS-NAME-DECODE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_utils.cpp#SIMUtils::Cphs7bitConvertToString",
+          "sites": {
+            "BV-CPHS-FF-SKIPPED": "services/sim/src/sim_utils.cpp#SIMUtils::Cphs7bitConvertToString"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "decodeCphs"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -249,6 +521,18 @@
     },
     {
       "id": "SIM-CODEC-NAME-DECODE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString",
+          "sites": {
+            "BV-NAME-NUL-KEPT": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString",
+            "BV-NAME-OFFSET-IGNORED": "services/sim/src/sim_utils.cpp#SIMUtils::DiallingNumberStringFieldConvertToString"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "decodeName"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -267,6 +551,24 @@
     },
     {
       "id": "SIM-CODEC-PLMN-TLV-DECODE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/tag_service.cpp#TagService::Next",
+          "sites": {
+            "BV-TLV-END-TAG-ACCEPTED": "services/sim/src/tag_service.cpp#TagFunc"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/records/codec/plmn_tlv_codec.cpp#SimTlvCursor::Next",
+          "sites": {
+            "BV-TARGET-TLV-END-TAG-ACCEPTED": "services/multisim/card/records/codec/plmn_tlv_codec.cpp#SimTlvCursor::Next"
+          }
+        }
+      },
+      "row_sources": {
+        "input:tlv": "readTlv",
+        "input:plmn": "decodePlmn"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -285,6 +587,37 @@
     },
     {
       "id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+          "sites": {
+            "BV-REMOVAL-KEEPS-CACHE": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+            "BV-REPLACEMENT-KEEPS-MAPPING": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#ForgetAllData",
+          "sites": {
+            "BV-TARGET-REMOVAL-SKIPS-STORE": "services/multisim/account/topology_service.cpp#SimTopologyService::RemoveSlotAccounts"
+          },
+          "paths": {
+            "BV-TARGET-REMOVAL-SKIPS-STORE": {
+              "via": [
+                "services/multisim/account/topology_service.cpp#SimTopologyService::ForgetSlotAccounts"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "slot-of-identity": "ReadSlot",
+        "identity-in-slot": "ReadIdentity",
+        "lookup-in-slot": "ReadLookup",
+        "active-accounts": "ReadActive",
+        "neighbor-identity": "ReadIdentity",
+        "neighbor-lookup": "ReadLookup",
+        "stored-rows": "ReadStored"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -303,6 +636,25 @@
     },
     {
       "id": "SIM-ACCOUNT-CARD-PRESENCE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::IsValidData",
+          "sites": {
+            "BV-PRESENCE-FROM-ASSEMBLY": "services/sim/src/multi_sim_controller.cpp#MultiSimController::IsValidData"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::IsValidData",
+          "sites": {
+            "BV-TARGET-PRESENCE-FROM-CATALOG": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::IsValidData"
+          }
+        }
+      },
+      "row_sources": {
+        "has-card": "ReadPresence",
+        "identity-in-slot": "ReadIdentity",
+        "lookup-in-slot": "ReadLookup"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -317,10 +669,80 @@
         "device": "BLOCKED",
         "reason": "Real Card observation runtime and SimLegacyAccountQuery over physical card states."
       },
-      "differential": "SUPPORTED"
+      "differential": "SUPPORTED",
+      "collection_checks": {
+        "legacy": {
+          "driver": "internal/account_compatibility_test.cpp",
+          "methods": {
+            "ReadPresence": {
+              "row": "has-card",
+              "field": null,
+              "requires": [
+                "HasSimCard"
+              ]
+            }
+          }
+        },
+        "target": {
+          "driver": "target/migration/p1_1_t01_test.cpp",
+          "methods": {
+            "ReadPresence": {
+              "row": "has-card",
+              "field": null,
+              "requires": [
+                "IsValidData"
+              ]
+            }
+          }
+        }
+      },
+      "checked_outputs": {
+        "file": "account_compatibility_scenario.h",
+        "rows": {
+          "/has-card": [
+            "driver",
+            "ReadPresence"
+          ]
+        }
+      }
     },
     {
       "id": "SIM-ACCOUNT-METADATA-EFFECTS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetShowName",
+          "sites": {
+            "BV-NAME-STORED-ONLY-LEGACY": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetShowName"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_metadata.cpp#SimTopologyService::SetDisplayName",
+          "sites": {
+            "BV-NAME-STORED-ONLY": "services/multisim/account/topology_metadata.cpp#SimTopologyService::AcceptMetadata",
+            "BV-REJECTED-WRITE-ACCEPTED": "services/multisim/account/topology_metadata.cpp#SimTopologyService::SettleMetadataWrite"
+          },
+          "paths": {
+            "BV-REJECTED-WRITE-ACCEPTED": {
+              "via": [
+                "services/multisim/account/topology_metadata.cpp#SimTopologyService::UpdateMetadata"
+              ]
+            },
+            "BV-NAME-STORED-ONLY": {
+              "via": [
+                "services/multisim/account/topology_metadata.cpp#SimTopologyService::UpdateMetadata",
+                "services/multisim/account/topology_metadata.cpp#SimTopologyService::SettleMetadataWrite"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "result": "WriteName/ReloadViews",
+        "stored-name": "ReadStoredName",
+        "current-name": "ReadCurrentName",
+        "historical-name": "ReadHistoricalName",
+        "neighbor-names": "ReadStoredName/ReadCurrentName"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -339,6 +761,13 @@
     },
     {
       "id": "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING",
+      "row_sources": {
+        "result": "WriteName/ReloadViews",
+        "stored-name": "ReadStoredName",
+        "current-name": "ReadCurrentName",
+        "historical-name": "ReadHistoricalName",
+        "neighbor-names": "ReadStoredName/ReadCurrentName"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -359,6 +788,17 @@
     },
     {
       "id": "SIM-OUTPUT-STATE-PUBLICATION",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState",
+          "sites": {
+            "BV-REGISTRY-RETRY-REMOVED": "services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Report"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -378,6 +818,29 @@
     },
     {
       "id": "SIM-OUTPUT-ACCOUNT-CALLBACK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RegisterSimAccountCallback",
+          "sites": {
+            "BV-CALLBACK-DUPLICATED": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RegisterSimAccountCallback",
+            "BV-STOP-KEEPS-EVENTS": "utils/common/src/tel_event_queue.cpp#TelEventQueue::Submit"
+          },
+          "paths": {
+            "BV-STOP-KEEPS-EVENTS": {
+              "stage": {
+                "driver": "internal/account_compatibility_test.cpp",
+                "method": "SendLateReport",
+                "entry": "utils/common/src/tel_event_handler.cpp#TelEventHandler::SendEvent"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "result": "Operate",
+        "late-report": "SendLateReport",
+        "notified": "CallCount"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -397,6 +860,42 @@
     },
     {
       "id": "SIM-RADIO-PROTOCOL-SHARED-MUTEX",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol",
+          "sites": {
+            "BV-RADIO-PROTOCOL-MUTEX-LEGACY": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio",
+          "sites": {
+            "BV-RESOURCE-BARRIER-MUTEX-TARGET": "services/multisim/device/resource/resource_barrier.cpp#SimResourceBarrier::Acquire"
+          },
+          "paths": {
+            "BV-RESOURCE-BARRIER-MUTEX-TARGET": {
+              "via": [
+                "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AdmitTransmission",
+                "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::OpenGroup"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "round1-check/commands-issued": "StartFirstRoundCheck",
+        "round1-check/first-round-active": "StartFirstRoundCheck",
+        "contention-during-check/competing-rejected": "AttemptCompetingDuringCheck",
+        "contention-during-check/commands-issued": "AttemptCompetingDuringCheck",
+        "contention-during-check/first-round-active": "AttemptCompetingDuringCheck",
+        "round1-complete-pending/commands-issued": "AdvanceFirstRoundToComplete",
+        "contention-during-complete/competing-rejected": "AttemptCompetingDuringComplete",
+        "contention-during-complete/commands-issued": "AttemptCompetingDuringComplete",
+        "round1-finished/result": "FinishFirstRound",
+        "round1-finished/commands-issued": "FinishFirstRound",
+        "round2-after-release/result-and-session": "RunSecondRoundAfterRelease",
+        "round2-after-release/commands-issued": "RunSecondRoundAfterRelease"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -415,6 +914,58 @@
     },
     {
       "id": "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ProcessSetRadioProtocolTimeout",
+          "sites": {
+            "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ProcessResponseInfoOfEvent"
+          },
+          "paths": {
+            "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY": {
+              "stage": {
+                "driver": "internal/primary_initialization_test.cpp",
+                "method": "StartFirstRoundCheck",
+                "entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol"
+              },
+              "via": [
+                "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ExecuteCheckCommunication"
+              ],
+              "event": {
+                "id": "RADIO_SIM_CHECK_RADIO_PROTOCOL",
+                "handler": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ProcessCheckRadioProtocol"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult",
+          "sites": {
+            "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptRecoveredResult"
+          },
+          "paths": {
+            "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET": {
+              "via": [
+                "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResultLocked"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "round1-check/commands-issued": "StartFirstRoundCheck",
+        "round1-check/first-round-active": "StartFirstRoundCheck",
+        "stale-timeout-ignored/first-round-active": "DeliverStaleSessionTimeout",
+        "stale-timeout-ignored/commands-issued": "DeliverStaleSessionTimeout",
+        "stale-check-while-active/commands-issued": "DeliverStaleCheckRepliesWhileActive",
+        "stale-check-while-active/first-round-active": "DeliverStaleCheckRepliesWhileActive",
+        "round1-timeout/result": "TriggerFirstRoundTimeout",
+        "round1-timeout/commands-issued": "TriggerFirstRoundTimeout",
+        "round1-timeout/modem-map": "TriggerFirstRoundTimeout",
+        "late-round1-replies-isolated/status": "DeliverLateRepliesAfterTimeout",
+        "late-round1-replies-isolated/commands-issued": "DeliverLateRepliesAfterTimeout",
+        "round2-after-isolation/result-and-session": "RunSecondRoundAfterIsolation",
+        "round2-after-isolation/commands-issued": "RunSecondRoundAfterIsolation"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -437,10 +988,109 @@
         "target": {
           "round1-timeout/modem-map": "SimResourceRadioRuntime::ReadCloseReceipt"
         }
+      },
+      "collection_checks": {
+        "legacy": {
+          "driver": "internal/primary_initialization_test.cpp",
+          "methods": {
+            "TriggerFirstRoundTimeout": {
+              "row": "round1-timeout/modem-map",
+              "field": 2,
+              "requires": [
+                "GetRadioProtocolModemId"
+              ]
+            }
+          }
+        },
+        "target": {
+          "driver": "target/migration/p2_2_t02_test.cpp",
+          "methods": {
+            "TriggerFirstRoundTimeout": {
+              "row": "round1-timeout/modem-map",
+              "field": 2,
+              "requires": [
+                "ReadCloseReceipt",
+                "simMembers_",
+                "beforeTimeout",
+                "afterTimeout"
+              ]
+            }
+          }
+        }
+      },
+      "checked_outputs": {
+        "file": "radio_protocol_timeout_isolation_compatibility_scenario.h",
+        "rows": {
+          "round1-timeout/modem-map": [
+            "TriggerFirstRoundTimeout",
+            "simModemMapUnchanged_"
+          ]
+        }
       }
     },
     {
       "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "sites": {
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetUnlockResult",
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin2"
+          },
+          "paths": {
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY": {
+              "via": [
+                "services/sim/src/sim_state_handle.cpp#SimStateHandle::UnlockPin"
+              ],
+              "event": {
+                "id": "MSG_SIM_UNLOCK_PIN_DONE",
+                "handler": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetUnlockResult"
+              }
+            },
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": {
+              "stage": {
+                "driver": "internal/primary_initialization_test.cpp",
+                "method": "RunWaitTimeout",
+                "entry": "services/sim/src/sim_manager.cpp#SimManager::UnlockPin2"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
+          "sites": {
+            "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET": "services/multisim/infrastructure/request/runtime_operation_store.h#SimRuntimeOperationStore::IssuedHere",
+            "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
+            "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptLateEvidence"
+          },
+          "paths": {
+            "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET": {
+              "via": [
+                "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::FindRecord"
+              ]
+            },
+            "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET": {
+              "stage": {
+                "driver": "target/migration/p6_5_t01_test.cpp",
+                "method": "DeliverDuplicateAndLateReplies",
+                "entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptLateEvidence"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "sync-delivery/delivered": "DeliverEarlyOrSyncReply",
+        "sync-delivery/result": "DeliverEarlyOrSyncReply",
+        "stale-epoch-reply/accepted": "DeliverStaleEpochReply",
+        "stale-epoch-reply/state-untouched": "DeliverStaleEpochReply",
+        "wait-timeout/outcome": "RunWaitTimeout",
+        "wait-timeout/unit-seconds": "RunWaitTimeout",
+        "duplicate-and-late/duplicate-rejected": "DeliverDuplicateAndLateReplies",
+        "duplicate-and-late/late-isolated": "DeliverDuplicateAndLateReplies",
+        "stop-seals-admission/stopped": "StopAndRejectNewAdmission",
+        "stop-seals-admission/post-stop-rejected": "StopAndRejectNewAdmission"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -455,10 +1105,75 @@
         "device": "BLOCKED",
         "reason": "Real SimRuntimeOperationStore, SimCompletionCell, SimLegacyCompletion, and SimResourceRadioRuntime early delivery, stale-epoch rejection, seconds-budget timeout separation, duplicate/late isolation, and post-Stop admission seal."
       },
-      "differential": "SUPPORTED"
+      "differential": "NOT_APPLICABLE",
+      "comparison_boundary": "Legacy PIN and Target request storage exercise different operations. Run both cases independently until their business entries and effects match."
     },
     {
       "id": "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::SetRadioProtocol",
+          "sites": {
+            "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ProcessCheckRadioProtocol"
+          },
+          "paths": {
+            "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY": {
+              "via": [
+                "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ExecuteCheckCommunication"
+              ],
+              "event": {
+                "id": "RADIO_SIM_CHECK_RADIO_PROTOCOL",
+                "handler": "services/sim/src/radio_protocol_controller.cpp#RadioProtocolController::ProcessCheckRadioProtocol"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch",
+          "sites": {
+            "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptCommandResult",
+            "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::CanSubmit"
+          },
+          "paths": {
+            "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET": {
+              "stage": {
+                "driver": "target/migration/p3_4_t01_test.cpp",
+                "method": "DeliverReply",
+                "entry": "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult"
+              },
+              "via": [
+                "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResultLocked"
+              ]
+            },
+            "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET": {
+              "via": [
+                "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::ExecutePreparedPrimarySwitch",
+                "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::ExecuteThreePhasePrimarySwitch",
+                "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::SubmitProtocolCheck",
+                "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::SubmitProtocolRound",
+                "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::SubmitRadioOutsideCommit",
+                "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio",
+                "services/multisim/device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AdmitTransmission"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "round1-check/commands-issued": "StartRoundCheck",
+        "round1-check/member-routes": "StartRoundCheck",
+        "check-partial-member/phase-held": "DeliverPartialCheckMemberReply",
+        "check-partial-member/commands-issued": "DeliverPartialCheckMemberReply",
+        "check-complete-advances-update/commands-issued": "DeliverFinalCheckMemberReply",
+        "check-complete-advances-update/member-routes": "DeliverFinalCheckMemberReply",
+        "update-partial-member/phase-held": "DeliverPartialUpdateMemberNotify",
+        "update-partial-member/commands-issued": "DeliverPartialUpdateMemberNotify",
+        "update-complete-advances-complete/commands-issued": "DeliverFinalUpdateMemberNotify",
+        "update-complete-advances-complete/member-routes": "DeliverFinalUpdateMemberNotify",
+        "complete-partial-member/round-held": "DeliverPartialCompleteMemberReply",
+        "round1-finished/result-and-map": "DeliverFinalCompleteAndLateDuplicate",
+        "round1-finished/late-duplicate-isolated": "DeliverFinalCompleteAndLateDuplicate"
+      },
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
@@ -480,6 +1195,84 @@
         },
         "target": {
           "round1-finished/result-and-map": "SimAssignmentService::BuildProtocolRequests COMPLETE payload"
+        }
+      },
+      "collection_checks": {
+        "legacy": {
+          "driver": "internal/primary_initialization_test.cpp",
+          "methods": {
+            "DeliverFinalCompleteAndLateDuplicate": {
+              "row": "round1-finished/result-and-map",
+              "field": 1,
+              "requires": [
+                "GetRadioProtocolModemId"
+              ]
+            },
+            "ObserveStage": {
+              "row": "member-routes",
+              "field": 1,
+              "requires": [
+                "simProtocol_",
+                "slotId",
+                "phase"
+              ]
+            }
+          }
+        },
+        "target": {
+          "driver": "target/migration/p3_4_t01_test.cpp",
+          "methods": {
+            "DeliverFinalCompleteAndLateDuplicate": {
+              "row": "round1-finished/result-and-map",
+              "field": 1,
+              "requires": [
+                "CompletePayloadsSwapCapabilities"
+              ]
+            },
+            "CompletePayloadsSwapCapabilities": {
+              "row": "round1-finished/result-and-map",
+              "field": null,
+              "requires": [
+                "SubmissionAt",
+                "simPayload_",
+                "simCapability_",
+                "first",
+                "second"
+              ]
+            },
+            "ObserveStage": {
+              "row": "member-routes",
+              "field": 1,
+              "requires": [
+                "SubmissionAt",
+                "simMember_",
+                "simRoute_",
+                "first",
+                "second"
+              ]
+            }
+          }
+        }
+      },
+      "checked_outputs": {
+        "file": "radio_protocol_member_route_freeze_compatibility_scenario.h",
+        "rows": {
+          "round1-check/member-routes": [
+            "StartRoundCheck",
+            "FormatMemberRouteSummary"
+          ],
+          "check-complete-advances-update/member-routes": [
+            "DeliverFinalCheckMemberReply",
+            "FormatMemberRouteSummary"
+          ],
+          "update-complete-advances-complete/member-routes": [
+            "DeliverFinalUpdateMemberNotify",
+            "FormatMemberRouteSummary"
+          ],
+          "round1-finished/result-and-map": [
+            "DeliverFinalCompleteAndLateDuplicate",
+            "simModemMapSwapped_"
+          ]
         }
       }
     }

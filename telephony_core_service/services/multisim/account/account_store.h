@@ -57,6 +57,7 @@ struct SimAccountStorageRow {
     std::optional<int32_t> simLegacyLabel_;
     std::optional<int32_t> simImsPreference_;
     uint8_t simValidReloadFields_ {ReloadAllFields};
+    bool simIsEsim_ {false}; // Read together with the Provider position, including after the card disappears.
 };
 /**
  * @brief Result of one exact Current or Historical provider load.

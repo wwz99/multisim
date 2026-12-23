@@ -114,6 +114,8 @@ public:
      * @return Legacy status, including unavailable for a stopped module or invalid slot.
      */
     virtual int32_t HasManagerSimCard(int32_t slot, bool &hasCard) = 0;
+    /** @brief Forwards an external slot remap, returning the Manager's no-card error on absence. */
+    virtual int32_t NotifySimSlotsMapping(int32_t slot) = 0;
     /**
      * @brief Reads the current Account activation for a Core Manager slot.
      * @param[in] slot Legacy slot position.
@@ -239,6 +241,8 @@ public:
      */
     virtual int32_t SetManualManagerPrimarySlotId(int32_t slot) = 0;
 
+    /** @brief Clears a known slot through Account admission and both Provider views. */
+    virtual bool ForgetSlotAccounts(SimSlotId slot) = 0;
 protected:
     /** @brief Constructs the base of an instance created by the SIM shared library. */
     SimServiceModule() = default;

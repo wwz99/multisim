@@ -178,14 +178,15 @@ struct SimLegacyAccountSlotFacts {
     bool simTstsMode_;
     std::optional<int32_t> simVendorLabel_;
     bool simMappingInProgress_;
-    bool simSlotWasRemapped_;
-    bool simEsimUpdateInProgress_;
     bool simPreserveActiveForVsim_;
 };
+/** @brief An external mapping notification suppresses label clearing on the next slot cleanup only. */
+enum class SimCardInvalidationReason { SessionEnded, SlotRemapped };
 /** @brief Invalidates an exact source session at an ordered observation sequence. */
 struct SimCardSessionInvalidation {
     SimSessionRef simInvalidatedSession_;
     uint64_t simObservationSequence_;
+    SimCardInvalidationReason simReason_ {SimCardInvalidationReason::SessionEnded};
 };
 /** @brief Compatibility-visible and state-observation result of discovery. */
 struct SimDiscoveryAcceptance {

@@ -18,9 +18,7 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ADAPTERS_ACCOUNT_STORE_ADAPTER_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ADAPTERS_ACCOUNT_STORE_ADAPTER_H
 
-#include <functional>
 #include <string_view>
-#include <utility>
 #include "account/account_store.h"
 
 namespace OHOS::Telephony { class SimRdbHelper; }
@@ -88,15 +86,10 @@ public:
  */
 class SimAccountStoreAdapter final : public SimAccountStore {
 public:
-    /**
-     * @brief Builds an adapter around the native database helper and optional native removal preparation.
-     * @param[in] legacyStore Helper borrowed for the adapter's lifetime.
-     * @param[in] prepareRemoval Consumes native slot-remapping state before the original write, or rejects it.
-     */
-    explicit SimAccountStoreAdapter(SimRdbHelper &legacyStore,
-        std::function<bool(SimSlotId)> prepareRemoval = {})
+    /** @brief Builds an adapter around the legacy SimRdbHelper bridge. */
+    explicit SimAccountStoreAdapter(SimRdbHelper &legacyStore)
         : simLegacy_ {&legacyStore, LoadLegacyAccounts, MatchLegacyAccountByIccid, WriteLegacyDiscoveredAccount,
-            WriteLegacyAccountRemoval}, simPrepareRemoval_(std::move(prepareRemoval)) {}
+            WriteLegacyAccountRemoval} {}
     /** @brief Builds an adapter around independent discovery and metadata ports. */
     SimAccountStoreAdapter(SimAccountStore &discovery, SimAccountMetadataProviderPort &metadata)
         : simDiscovery_(&discovery), simMetadata_(&metadata) {}
@@ -160,8 +153,6 @@ private:
     };
     /** @brief Mutually exclusive legacy bridge configuration. */
     LegacyDiscoveryBridge simLegacy_;
-    /** Native Owner preparation called outside Account locks before its database removal. */
-    const std::function<bool(SimSlotId)> simPrepareRemoval_;
     /** @brief Optional borrowed discovery implementation. */
     SimAccountStore *simDiscovery_ {nullptr};
     /** @brief Optional borrowed tracked metadata implementation. */

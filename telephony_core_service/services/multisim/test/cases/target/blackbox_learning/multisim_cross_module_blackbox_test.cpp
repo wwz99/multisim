@@ -85,6 +85,7 @@ void MultiSimBlackBoxE2ETestFixture::SetUp()
     auto catalog = std::make_shared<SimSlotCatalog>(MakeTwoCardTestSlots(),
         SimLegacyCapacityMeasures {2, 2, 2, 2, 2});
     SimCoreModulePorts ports;
+    ports.simPrimaryResources_ = {{"primary-shared"}};
     ports.simAccountStore_ = simStore_;
     ports.simAssignmentStore_ = std::shared_ptr<SimAssignmentStore>(simAssignment_, &simAssignment_->simAdapter_);
     ports.simOutput_ = simOutput_;

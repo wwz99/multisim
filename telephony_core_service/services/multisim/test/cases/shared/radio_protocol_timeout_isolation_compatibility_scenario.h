@@ -118,48 +118,54 @@ inline void ExerciseRadioProtocolTimeoutIsolationCompatibility(BehaviorSide side
 
     // Stage 1: Round 1 CHECK starts and emits 2 commands.
     const auto checkStage = driver.StartFirstRoundCheck();
-    trace.Check("round1-check/commands-issued", "start-round1-to-slot1", "2",
+    trace.Check("StartFirstRoundCheck", "round1-check/commands-issued", "start-round1-to-slot1", "2",
         std::to_string(checkStage.simCommandsIssued_));
-    trace.Check("round1-check/first-round-active", "start-round1-to-slot1", "in-flight",
+    trace.Check("StartFirstRoundCheck", "round1-check/first-round-active", "start-round1-to-slot1", "in-flight",
         checkStage.simFirstRoundInFlight_ ? "in-flight" : "idle");
 
     // Stage 2: A timeout carrying a wrong session does not disturb active Round 1.
     const auto staleTimeout = driver.DeliverStaleSessionTimeout();
-    trace.Check("stale-timeout-ignored/first-round-active", "deliver-timeout-for-wrong-session", "in-flight",
+    trace.Check("DeliverStaleSessionTimeout", "stale-timeout-ignored/first-round-active",
+        "deliver-timeout-for-wrong-session", "in-flight",
         staleTimeout.simFirstRoundInFlight_ ? "in-flight" : "idle");
-    trace.Check("stale-timeout-ignored/commands-issued", "deliver-timeout-for-wrong-session", "2",
+    trace.Check("DeliverStaleSessionTimeout", "stale-timeout-ignored/commands-issued",
+        "deliver-timeout-for-wrong-session", "2",
         std::to_string(staleTimeout.simCommandsIssued_));
 
     // Stage 3: Wrong-session CHECK replies for both slots are rejected without advancing to UPDATE.
     const auto staleCheck = driver.DeliverStaleCheckRepliesWhileActive();
-    trace.Check("stale-check-while-active/commands-issued", "deliver-check-replies-for-wrong-session", "2",
+    trace.Check("DeliverStaleCheckRepliesWhileActive", "stale-check-while-active/commands-issued",
+        "deliver-check-replies-for-wrong-session", "2",
         std::to_string(staleCheck.simCommandsIssued_));
-    trace.Check("stale-check-while-active/first-round-active", "deliver-check-replies-for-wrong-session", "in-flight",
+    trace.Check("DeliverStaleCheckRepliesWhileActive", "stale-check-while-active/first-round-active",
+        "deliver-check-replies-for-wrong-session", "in-flight",
         staleCheck.simFirstRoundInFlight_ ? "in-flight" : "idle");
 
     // Stage 4: Real timeout closes Round 1 as failed with zero extra commands and unchanged modem mapping.
     const auto timeoutOutcome = driver.TriggerFirstRoundTimeout();
-    trace.Check("round1-timeout/result", "timeout-round1-during-check", "failed",
+    trace.Check("TriggerFirstRoundTimeout", "round1-timeout/result", "timeout-round1-during-check", "failed",
         timeoutOutcome.simRoundFailed_ ? "failed" : "succeeded");
-    trace.Check("round1-timeout/commands-issued", "timeout-round1-during-check", "2",
+    trace.Check("TriggerFirstRoundTimeout", "round1-timeout/commands-issued", "timeout-round1-during-check", "2",
         std::to_string(timeoutOutcome.simCommandsIssued_));
-    trace.Check("round1-timeout/modem-map", "timeout-round1-during-check", "unchanged",
+    trace.Check("TriggerFirstRoundTimeout", "round1-timeout/modem-map", "timeout-round1-during-check", "unchanged",
         timeoutOutcome.simModemMapUnchanged_ ? "unchanged" : "changed");
 
     // Stage 5: Late and duplicate Round 1 CHECK/NOTIFY replies after timeout are isolated with zero extra commands.
     const auto lateReplies = driver.DeliverLateRepliesAfterTimeout();
-    trace.Check("late-round1-replies-isolated/status", "deliver-late-and-duplicate-round1-replies", "isolated",
+    trace.Check("DeliverLateRepliesAfterTimeout", "late-round1-replies-isolated/status",
+        "deliver-late-and-duplicate-round1-replies", "isolated",
         lateReplies.simLateRepliesIsolated_ ? "isolated" : "corrupted");
-    trace.Check("late-round1-replies-isolated/commands-issued", "deliver-late-and-duplicate-round1-replies", "2",
+    trace.Check("DeliverLateRepliesAfterTimeout", "late-round1-replies-isolated/commands-issued",
+        "deliver-late-and-duplicate-round1-replies", "2",
         std::to_string(lateReplies.simCommandsIssued_));
 
     // Stage 6: After termination/recovery, Round 2 advances session, resists late Round 1 reply, and completes 8 total.
     const auto secondRound = driver.RunSecondRoundAfterIsolation();
     const std::string secondSummary = std::string(secondRound.simRoundSucceeded_ ? "success" : "failed") + " " +
         (secondRound.simSessionAdvanced_ ? "session-advanced" : "session-stale");
-    trace.Check("round2-after-isolation/result-and-session",
+    trace.Check("RunSecondRoundAfterIsolation", "round2-after-isolation/result-and-session",
         "recover-and-complete-round2-with-late-round1-interference", "success session-advanced", secondSummary);
-    trace.Check("round2-after-isolation/commands-issued",
+    trace.Check("RunSecondRoundAfterIsolation", "round2-after-isolation/commands-issued",
         "recover-and-complete-round2-with-late-round1-interference", "8",
         std::to_string(secondRound.simCommandsIssued_));
 

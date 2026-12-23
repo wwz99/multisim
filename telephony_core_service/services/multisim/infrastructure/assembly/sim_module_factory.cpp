@@ -86,9 +86,9 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
       simResourceBarrier_(simRuntimeEpoch_),
       simActivationCapacityAdmission_(simResourceBarrier_, *simSlotCatalog_,
           std::move(simModulePorts_.simActivationCapability_)),
-      simRadioRuntime_(simResourceBarrier_, *simModulePorts_.simRadio_, {simPrimaryResourceKey_},
+      simRadioRuntime_(simResourceBarrier_, *simModulePorts_.simRadio_, simModulePorts_.simPrimaryResources_,
           simModulePorts_.simPrimaryWait_ ? SimResourceRadioRuntime::Mode::Execute :
-                                            SimResourceRadioRuntime::Mode::ObserveOnly),
+                                            SimResourceRadioRuntime::Mode::ObserveOnly, simModulePorts_.simCardPorts_),
       simSessionRegistry_(simRuntimeEpoch_),
       simTopologyService_(*simSlotCatalog_, *simModulePorts_.simAccountStore_, simRuntimeEpoch_,
           simModulePorts_.simReadLegacyAccountSlotFacts_),
@@ -136,7 +136,11 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
  */
 bool SimModule::InitializeResources()
 {
-    std::set<SimResourceKey> keys {simPrimaryResourceKey_};
+    const auto &primary = simModulePorts_.simPrimaryResources_;
+    std::set<SimResourceKey> keys(primary.begin(), primary.end());
+    if (keys.empty() || keys.size() != primary.size() || keys.begin()->simVerifiedPhysicalDomain_.empty()) {
+        return false;
+    }
     if (simMsisdnRuntime_) {
         for (const auto &slot : simSlotCatalog_->Slots()) {
             if (const auto key = simModulePorts_.simMsisdn_->ResourceFor(slot.simSlot_)) {
@@ -641,7 +645,7 @@ std::optional<SimAssignmentService::SimPrimaryProjectionReceipt> SimModule::Read
 
 std::optional<SimResourceState> SimModule::ReadPrimaryResourceState() const
 {
-    return simResourceBarrier_.ReadState(simPrimaryResourceKey_);
+    return simResourceBarrier_.ReadGroupState(simModulePorts_.simPrimaryResources_);
 }
 
 std::optional<SimCapacityUsage> SimModule::ReadActivationCapacity(const SimCapacityPoolKey &pool) const
@@ -751,6 +755,21 @@ int32_t SimModule::HasManagerSimCard(int32_t slot, bool &hasCard)
     if (simCardObservationRuntime_.HasVerifiedCard({slot})) {
         hasCard = true;
     }
+    return 0;
+}
+
+int32_t SimModule::NotifySimSlotsMapping(int32_t slot)
+{
+    const auto call = AdmitLegacyEntry();
+    if (!call) {
+        return LegacyEntryUnavailable();
+    }
+    const auto sequence = simCardObservationRuntime_.NotifySimSlotsMapping({slot});
+    if (!sequence) {
+        return simModulePorts_.simPrimaryHost_->PrimaryError(SimLegacyPrimaryError::NoCard);
+    }
+    // The Manager reports notification acceptance. Provider failure does not undo physical absence.
+    (void)simTopologyService_.ForgetRemappedSlot({slot}, *sequence);
     return 0;
 }
 
@@ -1229,6 +1248,17 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
     }
     if (!HasRequiredPorts(ports)) {
         return SimModuleInitFailure {Stage::BindHostPorts, -1};
+    }
+    if (!ports.simCardPorts_.empty()) {
+        if (!ports.simPrimaryResources_.empty()) {
+            return SimModuleInitFailure {Stage::InitializeResources, -1};
+        }
+        for (const auto &[slot, port] : ports.simCardPorts_) {
+            if (!catalog->Find(slot)) {
+                return SimModuleInitFailure {Stage::InitializeResources, -1};
+            }
+            ports.simPrimaryResources_.push_back(port);
+        }
     }
     const auto epoch = AllocateEpoch();
     if (!epoch) {

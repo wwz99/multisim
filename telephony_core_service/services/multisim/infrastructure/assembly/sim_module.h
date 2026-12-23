@@ -221,6 +221,8 @@ public:
      * @return Legacy status, including unavailable for a stopped module or invalid slot.
      */
     int32_t HasManagerSimCard(int32_t slot, bool &hasCard);
+    /** @brief Forwards an external slot remap, returning the Manager's no-card error on absence. */
+    int32_t NotifySimSlotsMapping(int32_t slot);
     /**
      * @brief Reads the current Account activation for a Core Manager slot.
      * @param[in] slot Legacy slot position.
@@ -275,7 +277,7 @@ public:
     };
     /** @return Snapshot of module and Owner close evidence without mutating drain state. */
     CloseReceipt ReadCloseReceipt() const;
-    /** @return Current Primary shared-resource barrier state, if registered. */
+    /** @return Common state of all primary domains, or no value if mixed or unregistered. */
     std::optional<SimResourceState> ReadPrimaryResourceState() const;
     /**
      * @brief Reads one Device activation capacity pool.
@@ -424,7 +426,6 @@ private:
     // Immutable identity/capability catalog assembled by the host.
     const std::shared_ptr<const SimSlotCatalog> simSlotCatalog_;
     const SimRuntimeEpoch simRuntimeEpoch_;
-    const SimResourceKey simPrimaryResourceKey_ {"primary-shared"};
     // Serializes shared physical resource eligibility within this module instance.
     SimResourceBarrier simResourceBarrier_;
     // Device activation capacity over the same barrier; the module exposes only read-only evaluation.

@@ -630,6 +630,9 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
         self.git('update-ref', 'refs/remotes/origin/main', self.base)
         self.core = core
         self.stack = ExitStack()
+        # A CI pin belongs to the real checkout. This fixture has its own unrelated origin/main.
+        self.stack.enter_context(patch.dict(os.environ))
+        os.environ.pop('SIM_GOVERNANCE_TRUSTED_BASE', None)
         for name, value in (('REPO', self.root), ('CORE', core), ('TASKS', core / 'docs/SIM_Migration_Tasks.json'),
                             ('PRODUCTION', core / 'services/multisim')):
             self.stack.enter_context(patch.object(governance, name, value))

@@ -40,6 +40,7 @@ protected:
     SimCoreModulePorts MakePorts()
     {
         SimCoreModulePorts ports;
+        ports.simPrimaryResources_ = {{"primary-shared"}};
         ports.simAccountStore_ = simAccount_;
         ports.simOutput_ = simOutput_;
         ports.simCompletion_ = simCompletion_;

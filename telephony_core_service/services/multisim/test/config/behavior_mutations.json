@@ -474,7 +474,7 @@
       "original": "std::vector<SimLegacyAccountInfo> activeAccounts;\n    for (const auto &descriptor : simCatalog_.Slots()) {",
       "variant": "std::vector<SimLegacyAccountInfo> activeAccounts;\n    for (const auto &descriptor : simCatalog_.Slots()) {\n        if (!IsValidData(descriptor.simSlot_)) {\n            continue;\n        }",
       "case": "MigrationP11T01.PreservesCharacterizedBehavior",
-      "expected_failure": "absentBeforeReload.GetActiveSimAccountInfoList(true).size()",
+      "expected_failure": "absentBeforeReload.GetActiveSimAccountInfoList(HIDE_PRIVATE).size()",
       "guards": [
         "MUT-A12"
       ]

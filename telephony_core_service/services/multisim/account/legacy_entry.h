@@ -88,6 +88,63 @@ struct SimLegacyAccountRemovalOptions {
     bool simUpdateActive_ {true};
 };
 
+inline constexpr int32_t LEGACY_NO_DEFAULT_LABEL = -1;
+
+/** @brief Distinguishes new-row defaults from the column mask used when a known card returns. */
+enum class SimLegacyDiscoveryWrite { INSERT, UPDATE };
+
+/**
+ * @brief Selects the Provider label column using the original insertion or reactivation rules.
+ * @param[in] facts Current host layout and card facts.
+ * @param[in] iccid Observed identity, including Legacy placeholders.
+ * @param[in] write Which Provider operation the ICCID match selected.
+ * @return No value to omit the column, -1 for a placeholder, or the physical label to write.
+ */
+inline std::optional<int32_t> ResolveLegacyDiscoveryLabel(const SimLegacyAccountSlotFacts &facts,
+    const std::string &iccid, SimLegacyDiscoveryWrite write)
+{
+    constexpr int32_t firstLabel = 1;
+    constexpr int32_t secondLabel = 2;
+    using Layout = SimLegacyAccountSlotFacts::Layout;
+    using Position = SimLegacyAccountSlotFacts::Position;
+    if (write == SimLegacyDiscoveryWrite::UPDATE && facts.simLegacyPosition_ == Position::Second &&
+        facts.simLayout_ != Layout::PhysicalPair) {
+        return std::nullopt;
+    }
+    if (iccid.compare(0, sizeof("emptyiccid") - 1, "emptyiccid") == 0) {
+        return LEGACY_NO_DEFAULT_LABEL;
+    }
+    if (write == SimLegacyDiscoveryWrite::INSERT && facts.simSupportsMep_) {
+        if (facts.simIsEsim_) {
+            return firstLabel;
+        }
+        if (facts.simTstsMode_) {
+            return facts.simVendorLabel_.value_or(firstLabel);
+        }
+        const bool firstPhysical = facts.simLayout_ == Layout::PhysicalPair ?
+            facts.simLegacyPosition_ == Position::First : facts.simLayout_ == Layout::FirstPhysicalAndEsim;
+        return firstPhysical ? firstLabel : secondLabel;
+    }
+    const bool secondPhysical = (facts.simLegacyPosition_ == Position::First &&
+        facts.simLayout_ == Layout::SecondPhysicalAndEsim) ||
+        (facts.simLegacyPosition_ == Position::Second && facts.simLayout_ == Layout::PhysicalPair);
+    return secondPhysical ? secondLabel : firstLabel;
+}
+
+/** @brief Selects the legacy Provider columns for one physical removal. */
+inline SimLegacyAccountRemovalOptions ResolveLegacyRemovalOptions(const SimLegacyAccountSlotFacts &facts,
+    SimCardInvalidationReason reason, bool hasStoredEsim)
+{
+    using Position = SimLegacyAccountSlotFacts::Position;
+    const bool preserveEsimLabel = facts.simSupportsMep_ ? hasStoredEsim :
+        (facts.simIsEsim_ || (facts.simLegacyPosition_ == Position::Second &&
+            facts.simLayout_ != SimLegacyAccountSlotFacts::Layout::PhysicalPair));
+    const bool clearLabel = (facts.simTstsMode_ && facts.simLegacyPosition_ == Position::Third) ||
+        (!facts.simMappingInProgress_ && !preserveEsimLabel && reason != SimCardInvalidationReason::SlotRemapped);
+    const bool updateActive = !facts.simMappingInProgress_ && !facts.simPreserveActiveForVsim_;
+    return {clearLabel, updateActive};
+}
+
 /** @brief Selects whether the legacy lookup includes private fields while resolving an account. */
 enum class SimLegacyAccountPrivacy { INCLUDE_PRIVATE_FIELDS, HIDE_PRIVATE_FIELDS };
 
@@ -135,7 +192,8 @@ public:
      * @param[in] privacy Legacy lookup projection, defaulting to the controller's restricted view.
      * @return Subscription identity for loaded active or inactive accounts; otherwise -1.
      */
-    int32_t GetSimId(SimSlotId slot, SimLegacyAccountPrivacy privacy = SimLegacyAccountPrivacy::HIDE_PRIVATE_FIELDS) const;
+    int32_t GetSimId(SimSlotId slot,
+        SimLegacyAccountPrivacy privacy = SimLegacyAccountPrivacy::HIDE_PRIVATE_FIELDS) const;
 
     /**
      * @brief Resolves the internal target subscription identity for @p slot with pre-zeroed output.
@@ -147,28 +205,29 @@ public:
     /**
      * @brief Reads the current bound account snapshot for @p slot with legacy error precedence.
      * @param[in] slot Sparse logical slot identity to query.
-     * @param[in] denied When true, clears privacy-restricted fields such as display number.
+     * @param[in] privacy Controls display number visibility.
      * @return NO_CARD if Card reports no presence, SLOT_INVALID if Account cannot address a present slot,
      * NOT_LOADED if the current account is unavailable, or SUCCESS with the account snapshot.
      */
-    SimLegacyAccountLookupResult GetSimAccountInfo(SimSlotId slot, bool denied) const;
+    SimLegacyAccountLookupResult GetSimAccountInfo(SimSlotId slot, SimLegacyAccountPrivacy privacy) const;
 
     /**
      * @brief Lists bound accounts with an active Current projection, in catalog order.
      *
      * The list reflects the Account cache. Card presence is queried separately by the per-slot lookup.
-     * @param[in] denied When true, clears privacy-restricted fields from every returned snapshot.
+     * @param[in] privacy Controls display number visibility for every returned snapshot.
      * @return Ordered list of active bound account snapshots; empty when no active account is bound.
      */
-    std::vector<SimLegacyAccountInfo> GetActiveSimAccountInfoList(bool denied) const;
+    std::vector<SimLegacyAccountInfo> GetActiveSimAccountInfoList(SimLegacyAccountPrivacy privacy) const;
 
     /**
      * @brief Reads a sparse Historical account snapshot regardless of current slot binding.
      * @param[in] subscription Sparse provider-assigned subscription identity.
-     * @param[in] denied When true, clears privacy-restricted fields from the returned snapshot.
+     * @param[in] privacy Controls display number visibility for the historical snapshot.
      * @return Historical account snapshot with active slot index (or -1), or std::nullopt when absent.
      */
-    std::optional<SimLegacyAccountInfo> ReadHistoricalAccount(SimSubscriptionId subscription, bool denied) const;
+    std::optional<SimLegacyAccountInfo> ReadHistoricalAccount(SimSubscriptionId subscription,
+        SimLegacyAccountPrivacy privacy) const;
 
 private:
     const SimTopologyService &simTopology_;

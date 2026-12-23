@@ -2142,7 +2142,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 225
+              "line": 228
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3113,7 +3113,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 103
+              "line": 228
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3283,12 +3283,12 @@
       "target_current_definitions": [
         {
           "path": "services/multisim/account/topology_service.cpp",
-          "line": 212,
+          "line": 218,
           "symbol": "SimTopologyService::DiscoverAccount"
         },
         {
           "path": "services/multisim/account/discovery/discovery_observation_ledger.cpp",
-          "line": 35,
+          "line": 44,
           "symbol": "SimDiscoveryObservationLedger::AcceptDiscovery"
         },
         {
@@ -3519,7 +3519,7 @@
       "target_current_definitions": [
         {
           "path": "services/multisim/account/topology_service.cpp",
-          "line": 745,
+          "line": 768,
           "symbol": "SimTopologyService::AcceptAccountReload"
         },
         {
@@ -10392,7 +10392,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。未指定标签时写计划省略标签列，已有标签保留。重插时历史标签未知的 Current 视图使用已匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。Core 原生工厂已绑定真实控制器事实与 Provider 适配器，并在生产构建和 Host 引用同一实现。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。",
+      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。Account 按新建与重插分支选择标签列。混合布局第二位置重插省略标签列，其他位置依据旧端布局重算。省略列且历史标签未知时 Current 视图使用匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。原生装配默认读取实时 PROP、卡类型和厂商标签，可注入设备读取器。外部换槽通知使原卡失效，Account 在首次写库前消费该槽的标签保护，迟到清理不得影响新卡。MEP 拔卡读取当前缓存的 eSIM 列。未改变旧控制器。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -10657,7 +10657,8 @@
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [
-          "原生 Proxy/Stub 用例已登记到 tel_core_service_gtest，仍需 OpenHarmony 平台构建与运行证据。真实权限、GET_ALL 产品裁剪和设备联验继续由 P6.3/P7.3 验证。"
+          "待在产品替换图联验真实 PROP、厂商标签、外部换槽通知和 Provider 新建、重插及移除写入。默认 Core 保留 Legacy 写权。",
+          "原生 Proxy/Stub 用例已登记到 sim_test_device_account_ipc，仍需 OpenHarmony 平台构建与运行证据。真实权限、GET_ALL 产品裁剪和设备联验继续由 P6.3/P7.3 验证。"
         ],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
@@ -11692,7 +11693,7 @@
         },
         {
           "path": "services/multisim/account/topology_service.cpp",
-          "line": 212,
+          "line": 218,
           "symbol": "SimTopologyService::DiscoverAccount"
         },
         {
@@ -11717,7 +11718,7 @@
         },
         {
           "path": "services/multisim/account/topology_service.cpp",
-          "line": 745,
+          "line": 768,
           "symbol": "SimTopologyService::AcceptAccountReload"
         },
         {
@@ -11782,7 +11783,7 @@
         },
         {
           "path": "services/core/src/sim_account_platform_adapter.cpp",
-          "line": 146,
+          "line": 149,
           "symbol": "WriteLegacyDiscoveredAccount"
         }
       ],
@@ -15336,7 +15337,7 @@
         },
         {
           "path": "services/multisim/account/discovery/discovery_observation_ledger.cpp",
-          "line": 35,
+          "line": 44,
           "symbol": "SimDiscoveryObservationLedger::AcceptDiscovery"
         },
         {
@@ -34975,6 +34976,25 @@
       "counterexample": "省略标签列时位置写入且既有标签保留。产品用例还须覆盖普通新建、MEP/TSTS、重插、显式无效标签和重载。",
       "rollback": "若发现应写列的产品分支未接入，保留缺项并修正设备事实供给，同时核对 Provider 实际写入和 Account 读视图。",
       "evidence": "MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite 覆盖 Host 省略列，产品标签供给与完整规则仍待实现验证。",
+      "commit": null
+    },
+    {
+      "id": "AI-P11T01-LD29-REINSERT-20261223",
+      "previous": "AI-P11T01-LD29-20261222",
+      "task": "P1.1-T01",
+      "rule": "LD-29",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-23",
+      "context": "移除测试代填标签后，已清理的物理卡再次插入时标签仍为 -1。旧端同一行恢复为 2",
+      "choice": "由 Account 按匹配结果区分新建与重插。在混合布局第二位置重插时省略标签列，其他重插按布局重算，保留占位身份的无效标签",
+      "alternative": "对所有旧行省略标签列会保留拔卡时清除的值，直接套用新建策略会在重插时误用厂商配置",
+      "basis": "可信基线 323bce1ba618 的 LD-29，以及 MultiSimController 的 InsertData 与 UpdateDataByIccId 两条写入路径",
+      "risk": "错误识别布局可能覆盖用户已有标签，或让拔卡清除值残留到下一次绑定",
+      "counterexample": "分别检查混合布局第二位置保留标签 5、首位置重插按布局写 2、新建使用厂商值 3，以及拔卡后原卡回插的持久化列",
+      "rollback": "若设备事实不可靠，停止选用替换图，核对原写计划与 Provider 记录后再修正事实映射",
+      "evidence": "MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval 和 RemovalReplacementAndReload，正式验证记录待干净提交及复审",
       "commit": null
     }
   ],

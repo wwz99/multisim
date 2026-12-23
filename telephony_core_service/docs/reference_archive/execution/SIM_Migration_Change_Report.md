@@ -83,7 +83,17 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - B-10 在发令许可的临界区直接检查原子 Stop 标志。B-11 说明队列状态未知时返回 false，并保留回执供排空后核对。
 - B-04、D-02/D-03 的原生 Radio 路由和厂商端口排除在本轮交付之外。Target 账户事实与卡文件操作经 Host 端口装配，产品运行范围以实际接线为准。
 
-## 2026-12-23 原生账户装配和 IPC 补测
+## 2026-12-23 撤销账户适配对 Legacy 的修改
+
+- 恢复旧控制器头文件和实现、默认 Core 构建、上游公共 Mock 与单测构建。Core 数据库桥默认直接读 PROP，允许设备端口覆盖。外部换槽通知从现有 Manager 接口进入私有服务，按原会话失效并在首次写库前消费该槽的标签保护。旧控制器和默认写权不变。
+- 原生 IPC 用例移到独立的 MultiSIM 测试目标，复用已有 Stub 测试类。旧版涉及控制器和默认构建的结论已失效。详见[原生账户验证边界](../../../services/multisim/test/docs/evidence/p1_1_t01_native_account_review.md)。
+
+## 2026-12-23 单卡资源与测试门禁补充
+
+- B-04 按 ESIMLSICFG 确认的槽到端口映射区分每张卡的资源。单卡切换避免挡住邻卡，协议切换在 CHECK 前锁住全部参与卡。SIMSLOT 对应的 modem 仍由 Radio 观测提供。设备 AT 收发与厂商换槽分支不在本次 Host 证据内。
+- G-ENG-05 的反例是测试返回固定值却登记正确的读取方法，以及把同文件删卡写库变异挂在在位查询上。比较器核查关键返回字段的取值来源，证据脚本逐段核查同步调用或事件分发。为防止旧的同名变异报告误记为本次检出，准入同时核对运行时变异定义、原用例、失败断言和恢复记录。影响面和边界见[Host 使用说明](../../../services/multisim/test/docs/Host_Usage.md)。共享装配、Device、账户投影与测试工程改动待相应维护角色复核。
+
+## 2026-12-23 原生账户装配和 IPC 补测（历史方案，已由上节替代）
 
 - A-01/A-02 在 Core 的 `CreateNativeSimServiceModule` 入口绑定真实控制器和数据库。控制器只读入口复用 `persist.ril.sim_switch`、MEP 和 TSTS 配置、`MultiSimHelper` 的卡类型及厂商标签读取，以及已有换槽状态。Account 继续负责标签和清理列的业务选择。
 - A-03/A-05/A-06 把原 Host Provider 桥移入 `services/core/src/sim_account_platform_adapter.cpp`，Core 生产 GN 和 Host 引用同一份实现。原生适配器在写库前消费原槽的换槽标记，保持旧清理顺序。数据库所有者与适配器一起存活，控制器释放后事实读取和清理准备拒绝继续使用。

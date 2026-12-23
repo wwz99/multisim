@@ -22,6 +22,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <set>
 #include "account/topology_requests.h"
 #include "infrastructure/request/runtime_operation_store.h"
 #include "account/account_registry.h"
@@ -34,6 +35,7 @@
 #include "role_assignment/primary/primary_topology_port.h"
 
 namespace OHOS::Telephony::MultiSim {
+struct SimLegacyAccountRemovalOptions;
 /** @brief Account identity and field revisions affected by one reload request. */
 struct SimReloadAccountInput {
     SimSubscriptionId simSubscription_;
@@ -87,6 +89,10 @@ public:
         std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> readLegacySlotFacts = {});
     /** @brief Clears Provider rows for the slot using the current Legacy-compatible device facts. */
     bool ForgetSlotAccounts(SimSlotId slot);
+    /** @brief Runs the monitor cleanup only for the indicated remap, never for a replacement card. */
+    bool ForgetRemappedSlot(SimSlotId slot, uint64_t sequence);
+    /** @brief Applies explicit legacy columns under the same slot reservation as device-driven removal. */
+    bool ForgetSlotAccounts(SimSlotId slot, const SimLegacyAccountRemovalOptions &options, SimAccountStore &store);
     /**
      * @brief Binds the Role Assignment port before the graph is published.
      * @param[in] roles Borrowed Role Assignment implementation.
@@ -315,6 +321,13 @@ public:
     /** @brief Reserved route hook for @p parent/@p target; currently admits no route. */
     std::optional<SimRequestId> BeginRouteMapping(const SimStepRef &parent, SimSlotTarget target) override;
 private:
+    /** @brief Reserves a slot across fact reads, Provider update and reloads, without holding a lock during I/O. */
+    bool RemoveSlotAccounts(SimSlotId slot, const SimLegacyAccountRemovalOptions *requested,
+        std::optional<uint64_t> remapSequence = std::nullopt);
+    /** @brief Only accessed under the Account commit lock. Unrelated slots retain independent admission. */
+    std::set<SimSlotId> simRemovingSlots_;
+    /** @brief One pending label exemption per slot, guarded by simCommitMutex_ until the Provider attempt. */
+    std::map<SimSlotId, uint64_t> simRemappedSlots_;
     /** @brief Reserves the ICCID of an observation; returns null when the discovery may not start. */
     std::optional<SimDiscoveryStoreTicket> AdmitDiscovery(const SimCardDiscoveryObservation &observation);
     /** @brief Checks that the stored row, if any, belongs to the observed card and can be bound to its slot. */

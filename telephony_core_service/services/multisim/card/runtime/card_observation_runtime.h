@@ -110,6 +110,8 @@ public:
      * @return True even if the identity of the card has not been read yet.
      */
     bool HasVerifiedCard(SimSlotId slot);
+    /** @brief Records absence for the current card and forwards the remap with the exact session invalidation. */
+    std::optional<uint64_t> NotifySimSlotsMapping(SimSlotId slot);
     /**
      * @brief Invalidates a current verified card and emits an ordered invalidation.
      * @param[in] session Exact verified session to invalidate.

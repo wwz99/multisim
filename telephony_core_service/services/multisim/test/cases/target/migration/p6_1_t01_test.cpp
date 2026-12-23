@@ -72,6 +72,7 @@ struct StartupTestPorts {
     SimCoreModulePorts MakePorts(std::string unavailableResource = {})
     {
         SimCoreModulePorts ports;
+        ports.simPrimaryResources_ = {{"primary-shared"}};
         ports.simAccountStore_ = simAccount_;
         ports.simAssignmentStore_ = std::shared_ptr<SimAssignmentStore>(simAssignment_, &simAssignment_->simAdapter_);
         ports.simOutput_ = simOutput_;

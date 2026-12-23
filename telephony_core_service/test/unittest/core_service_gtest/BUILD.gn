@@ -24,7 +24,6 @@ ohos_unittest("tel_core_service_gtest") {
 
   sources = [
     "security_token.cpp",
-    "sim_account_ipc_test.cpp",
     "zero_branch_test_core_service.cpp",
   ]
 

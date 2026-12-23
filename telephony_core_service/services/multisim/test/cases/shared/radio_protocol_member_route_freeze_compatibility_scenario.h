@@ -128,52 +128,61 @@ inline void ExerciseRadioProtocolMemberRouteFreezeCompatibility(BehaviorSide sid
 
     // Stage 1: Round 1 CHECK records both member routes under one protocol session.
     const auto checkStart = driver.StartRoundCheck();
-    trace.Check("round1-check/commands-issued", "start-dual-member-check", "2",
+    trace.Check("StartRoundCheck", "round1-check/commands-issued", "start-dual-member-check", "2",
         std::to_string(checkStart.simCommandsIssued_));
-    trace.Check("round1-check/member-routes", "start-dual-member-check", "slots=0,1 same-session",
+    trace.Check("StartRoundCheck", "round1-check/member-routes", "start-dual-member-check", "slots=0,1 same-session",
         FormatMemberRouteSummary(checkStart));
 
     // Stage 2: Replying for slot 0 alone must not advance to UPDATE before member count matches.
     const auto partialCheck = driver.DeliverPartialCheckMemberReply();
-    trace.Check("check-partial-member/phase-held", "reply-check-slot0-only", "held",
+    trace.Check("DeliverPartialCheckMemberReply", "check-partial-member/phase-held", "reply-check-slot0-only", "held",
         partialCheck.simPhaseHeld_ ? "held" : "advanced");
-    trace.Check("check-partial-member/commands-issued", "reply-check-slot0-only", "2",
+    trace.Check("DeliverPartialCheckMemberReply", "check-partial-member/commands-issued", "reply-check-slot0-only", "2",
         std::to_string(partialCheck.simCommandsIssued_));
 
     // Stage 3: Final CHECK member reply matches protocol count and emits UPDATE for both frozen routes.
     const auto updateStart = driver.DeliverFinalCheckMemberReply();
-    trace.Check("check-complete-advances-update/commands-issued", "reply-check-slot1-final", "4",
+    trace.Check("DeliverFinalCheckMemberReply", "check-complete-advances-update/commands-issued",
+        "reply-check-slot1-final", "4",
         std::to_string(updateStart.simCommandsIssued_));
-    trace.Check("check-complete-advances-update/member-routes", "reply-check-slot1-final", "slots=0,1 same-session",
+    trace.Check("DeliverFinalCheckMemberReply", "check-complete-advances-update/member-routes",
+        "reply-check-slot1-final", "slots=0,1 same-session",
         FormatMemberRouteSummary(updateStart));
 
     // Stage 4: UPDATE NOTIFY for slot 0 alone must not advance to COMPLETE before member count matches.
     const auto partialUpdate = driver.DeliverPartialUpdateMemberNotify();
-    trace.Check("update-partial-member/phase-held", "notify-update-slot0-only", "held",
+    trace.Check("DeliverPartialUpdateMemberNotify", "update-partial-member/phase-held",
+        "notify-update-slot0-only", "held",
         partialUpdate.simPhaseHeld_ ? "held" : "advanced");
-    trace.Check("update-partial-member/commands-issued", "notify-update-slot0-only", "4",
+    trace.Check("DeliverPartialUpdateMemberNotify", "update-partial-member/commands-issued",
+        "notify-update-slot0-only", "4",
         std::to_string(partialUpdate.simCommandsIssued_));
 
     // Stage 5: Final UPDATE NOTIFY matches protocol count and emits COMPLETE for both frozen routes.
     const auto completeStart = driver.DeliverFinalUpdateMemberNotify();
-    trace.Check("update-complete-advances-complete/commands-issued", "notify-update-slot1-final", "6",
+    trace.Check("DeliverFinalUpdateMemberNotify", "update-complete-advances-complete/commands-issued",
+        "notify-update-slot1-final", "6",
         std::to_string(completeStart.simCommandsIssued_));
-    trace.Check("update-complete-advances-complete/member-routes", "notify-update-slot1-final",
+    trace.Check("DeliverFinalUpdateMemberNotify", "update-complete-advances-complete/member-routes",
+        "notify-update-slot1-final",
         "slots=0,1 same-session", FormatMemberRouteSummary(completeStart));
 
     // Stage 6: COMPLETE reply for slot 0 alone must keep the round in-flight until slot 1 replies.
     const auto partialComplete = driver.DeliverPartialCompleteMemberReply();
-    trace.Check("complete-partial-member/round-held", "reply-complete-slot0-only", "in-flight",
+    trace.Check("DeliverPartialCompleteMemberReply", "complete-partial-member/round-held",
+        "reply-complete-slot0-only", "in-flight",
         partialComplete.simPhaseHeld_ ? "in-flight" : "finished");
 
     // Stage 7: Final COMPLETE reply swaps routing and isolates a late duplicate COMPLETE reply.
     const auto finish = driver.DeliverFinalCompleteAndLateDuplicate();
     const std::string finishSummary = std::string(finish.simRoundSucceeded_ ? "success" : "failed") + " " +
         (finish.simModemMapSwapped_ ? "swapped" : "unchanged");
-    trace.Check("round1-finished/result-and-map", "reply-complete-slot1-final", "success swapped", finishSummary);
+    trace.Check("DeliverFinalCompleteAndLateDuplicate", "round1-finished/result-and-map",
+        "reply-complete-slot1-final", "success swapped", finishSummary);
     const std::string lateSummary = std::string(finish.simLateDuplicateIsolated_ ? "isolated" : "corrupted") + " " +
         std::to_string(finish.simCommandsIssued_);
-    trace.Check("round1-finished/late-duplicate-isolated", "deliver-late-duplicate-complete-slot0", "isolated 6",
+    trace.Check("DeliverFinalCompleteAndLateDuplicate", "round1-finished/late-duplicate-isolated",
+        "deliver-late-duplicate-complete-slot0", "isolated 6",
         lateSummary);
 
     trace.Publish(0, RADIO_PROTOCOL_MEMBER_ROUTE_FREEZE_INPUTS);

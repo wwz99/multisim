@@ -177,42 +177,6 @@ bool MultiSimController::ForgetAllData(int32_t slotId)
     return simDbHelper_->ForgetAllData(slotId, isNeedUpdateSimLabel, isUpdateActiveState) != INVALID_VALUE;
 }
 
-std::optional<MultiSimController::AccountPlatformFacts> MultiSimController::ReadAccountPlatformFacts(int32_t slotId)
-{
-    if (slotId < 0 || slotId >= maxCount_ || !multiSimHelper_) {
-        return std::nullopt;
-    }
-    AccountPlatformFacts facts {};
-    facts.simSwitch = OHOS::system::GetIntParameter(SIM_LABEL_STATE_PROP, PSIM1_PSIM2);
-    facts.supportsMep = isSupportEsimMep_;
-    facts.isEsim = multiSimHelper_->IsEsim(slotId);
-    facts.tstsMode = tstsMode_ != 0;
-    if (facts.supportsMep && facts.tstsMode) {
-        facts.vendorLabel = multiSimHelper_->GetPsimLabelIndex(slotId);
-    }
-    facts.mappingInProgress = IsSimSlotsMapping();
-    facts.slotWasRemapped = static_cast<size_t>(slotId) < isSimSlotsMapping_.size() && isSimSlotsMapping_[slotId];
-    {
-        // Native cache access uses the same lock as GetTargetSimId. External parameter/EXT reads stay outside it.
-        std::shared_lock<ffrt::shared_mutex> lock(mutex_);
-        facts.esimUpdateInProgress = IsESimUpdateStatus(slotId);
-    }
-    facts.preserveActiveForVsim = TELEPHONY_EXT_WRAPPER.isVSimEnabled_ &&
-        TELEPHONY_EXT_WRAPPER.isVSimEnabled_() && slotId != static_cast<int32_t>(SimSlotType::VSIM_SLOT_ID);
-    return facts;
-}
-
-bool MultiSimController::PrepareAccountRemoval(int32_t slotId)
-{
-    if (slotId < 0 || slotId >= maxCount_) {
-        return false;
-    }
-    if (static_cast<size_t>(slotId) < isSimSlotsMapping_.size()) {
-        isSimSlotsMapping_[slotId] = false;
-    }
-    return true;
-}
-
 bool MultiSimController::IsESimUpdateStatus(int32_t slotId)
 {
     bool isSupportMep = OHOS::system::GetBoolParameter("const.ril.sim.esim_support_mep", true);

@@ -85,3 +85,14 @@
 - 撤销或纠正办法为若发现应写列的产品分支未接入，保留缺项并修正设备事实供给，同时核对 Provider 实际写入和 Account 读视图。
 - 验证依据为 `MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite 覆盖 Host 省略列，产品标签供给与完整规则仍待实现验证。`，提交 `未验证`
 - P1.1-T01 · LD-29 · 版本 2026-12-20.1 · 2026-12-22 · Codex · 记录 AI-P11T01-LD29-20261222 · 前一条 无
+
+### 移除测试代填标签后，已清理的物理卡再次插入时标签仍为 -1。旧端同一行恢复为 2 · PLANNED
+
+选择了由 Account 按匹配结果区分新建与重插。在混合布局第二位置重插时省略标签列，其他重插按布局重算，保留占位身份的无效标签。另一个选项是对所有旧行省略标签列会保留拔卡时清除的值，直接套用新建策略会在重插时误用厂商配置。
+
+- 依据为可信基线 323bce1ba618 的 LD-29，以及 MultiSimController 的 InsertData 与 UpdateDataByIccId 两条写入路径
+- 可能的误判为错误识别布局可能覆盖用户已有标签，或让拔卡清除值残留到下一次绑定
+- 反例与检验方法为分别检查混合布局第二位置保留标签 5、首位置重插按布局写 2、新建使用厂商值 3，以及拔卡后原卡回插的持久化列
+- 撤销或纠正办法为若设备事实不可靠，停止选用替换图，核对原写计划与 Provider 记录后再修正事实映射
+- 验证依据为 `MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval 和 RemovalReplacementAndReload，正式验证记录待干净提交及复审`，提交 `未验证`
+- P1.1-T01 · LD-29 · 版本 2026-12-20.1 · 2026-12-23 · Codex · 记录 AI-P11T01-LD29-REINSERT-20261223 · 前一条 AI-P11T01-LD29-20261222

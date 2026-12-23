@@ -54,6 +54,11 @@ public:
     {
         return simQuery_.QueryImsSwitch(slotId, preference);
     }
+    /** @brief Forwards the existing CoreManagerInner notification into the selected SIM instance. */
+    int32_t NotifySimSlotsMapping(int32_t slotId) override
+    {
+        return simModule_->NotifySimSlotsMapping(slotId);
+    }
     /** @brief Forwards verified Card presence, preserving the caller's output on absence. */
     int32_t HasSimCard(int32_t slotId, bool &hasSimCard) override
     {
@@ -806,6 +811,7 @@ public:
     bool ProbeStartupFailure() override
     {
         SimCoreModulePorts ports;
+        ports.simPrimaryResources_ = {{"primary-shared"}};
         ports.simAccountStore_ = simAccounts_;
         ports.simOutput_ = simOutput_;
         ports.simCompletion_ = simCompletion_;
@@ -974,6 +980,7 @@ private:
         simEf_->simCommands_.clear();
         simEf_->simPending_ = 0u;
         SimCoreModulePorts ports;
+        ports.simPrimaryResources_ = {{"primary-shared"}};
         ports.simAccountStore_ = simAccounts_;
         ports.simOutput_ = simOutput_;
         ports.simCompletion_ = simCompletion_;

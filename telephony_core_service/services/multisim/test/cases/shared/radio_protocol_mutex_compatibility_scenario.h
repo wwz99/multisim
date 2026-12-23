@@ -116,46 +116,54 @@ inline void ExerciseDualSlotRadioProtocolMutexCompatibility(BehaviorSide side,
 
     // Stage 1: Round 1 CHECK acquires shared dual-slot exclusivity and emits 2 commands.
     const auto checkStage = driver.StartFirstRoundCheck();
-    trace.Check("round1-check/commands-issued", "start-round1-to-slot1", "2",
+    trace.Check("StartFirstRoundCheck", "round1-check/commands-issued", "start-round1-to-slot1", "2",
         std::to_string(checkStage.simCommandsIssued_));
-    trace.Check("round1-check/first-round-active", "start-round1-to-slot1", "in-flight",
+    trace.Check("StartFirstRoundCheck", "round1-check/first-round-active", "start-round1-to-slot1", "in-flight",
         checkStage.simFirstRoundInFlight_ ? "in-flight" : "idle");
 
     // Stage 2: Competing switch during CHECK is rejected with zero extra commands.
     const auto checkContention = driver.AttemptCompetingDuringCheck();
-    trace.Check("contention-during-check/competing-rejected", "concurrent-switch-slot1-while-check-active",
+    trace.Check("AttemptCompetingDuringCheck", "contention-during-check/competing-rejected",
+        "concurrent-switch-slot1-while-check-active",
         "rejected", checkContention.simCompetingRejected_ ? "rejected" : "admitted");
-    trace.Check("contention-during-check/commands-issued", "concurrent-switch-slot1-while-check-active",
+    trace.Check("AttemptCompetingDuringCheck", "contention-during-check/commands-issued",
+        "concurrent-switch-slot1-while-check-active",
         "2", std::to_string(checkContention.simCommandsIssued_));
-    trace.Check("contention-during-check/first-round-active", "concurrent-switch-slot1-while-check-active",
+    trace.Check("AttemptCompetingDuringCheck", "contention-during-check/first-round-active",
+        "concurrent-switch-slot1-while-check-active",
         "in-flight", checkContention.simFirstRoundInFlight_ ? "in-flight" : "idle");
 
     // Stage 3: Advance Round 1 through CHECK and UPDATE to COMPLETE (6 commands total).
     const auto completeStage = driver.AdvanceFirstRoundToComplete();
-    trace.Check("round1-complete-pending/commands-issued", "advance-round1-through-check-and-update", "6",
+    trace.Check("AdvanceFirstRoundToComplete", "round1-complete-pending/commands-issued",
+        "advance-round1-through-check-and-update", "6",
         std::to_string(completeStage.simCommandsIssued_));
 
     // Stage 4: Competing switch for the opposite slot during COMPLETE is also rejected with zero extra commands.
     const auto completeContention = driver.AttemptCompetingDuringComplete();
-    trace.Check("contention-during-complete/competing-rejected", "concurrent-switch-slot0-while-complete-active",
+    trace.Check("AttemptCompetingDuringComplete", "contention-during-complete/competing-rejected",
+        "concurrent-switch-slot0-while-complete-active",
         "rejected", completeContention.simCompetingRejected_ ? "rejected" : "admitted");
-    trace.Check("contention-during-complete/commands-issued", "concurrent-switch-slot0-while-complete-active",
+    trace.Check("AttemptCompetingDuringComplete", "contention-during-complete/commands-issued",
+        "concurrent-switch-slot0-while-complete-active",
         "6", std::to_string(completeContention.simCommandsIssued_));
 
     // Stage 5: Round 1 finishes COMPLETE and releases exclusivity.
     const auto finished = driver.FinishFirstRound();
-    trace.Check("round1-finished/result", "complete-round1", "success",
+    trace.Check("FinishFirstRound", "round1-finished/result", "complete-round1", "success",
         finished.simRoundSucceeded_ ? "success" : "failed");
-    trace.Check("round1-finished/commands-issued", "complete-round1", "6",
+    trace.Check("FinishFirstRound", "round1-finished/commands-issued", "complete-round1", "6",
         std::to_string(finished.simCommandsIssued_));
 
     // Stage 6: Round 2 enters after release with the next sessionId and finishes all 6 commands (12 total).
     const auto secondRound = driver.RunSecondRoundAfterRelease();
     const std::string secondSummary = std::string(secondRound.simRoundSucceeded_ ? "success" : "failed") + " " +
         (secondRound.simSessionAdvancedByOne_ ? "session=+1" : "session=unexpected");
-    trace.Check("round2-after-release/result-and-session", "start-and-complete-round2-to-slot0",
+    trace.Check("RunSecondRoundAfterRelease", "round2-after-release/result-and-session",
+        "start-and-complete-round2-to-slot0",
         "success session=+1", secondSummary);
-    trace.Check("round2-after-release/commands-issued", "start-and-complete-round2-to-slot0", "12",
+    trace.Check("RunSecondRoundAfterRelease", "round2-after-release/commands-issued",
+        "start-and-complete-round2-to-slot0", "12",
         std::to_string(secondRound.simCommandsIssued_));
 
     trace.Publish(0, DUAL_SLOT_RADIO_PROTOCOL_MUTEX_INPUTS);

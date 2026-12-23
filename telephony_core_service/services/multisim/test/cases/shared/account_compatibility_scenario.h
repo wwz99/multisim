@@ -147,7 +147,9 @@ void ExerciseAccountLifecycleCompatibility(BehaviorSide side, Driver &driver)
             {"stored-rows", stored},
         }};
         for (size_t index = 0; index < columns.size(); ++index) {
-            trace.Check(std::string(step.simName_) + "/" + columns[index].first, operations,
+            constexpr const char *sources[] = {
+                "ReadSlot", "ReadIdentity", "ReadLookup", "ReadActive", "ReadIdentity", "ReadLookup", "ReadStored"};
+            trace.Check(sources[index], std::string(step.simName_) + "/" + columns[index].first, operations,
                 step.simExpected_[index], columns[index].second);
         }
     }
@@ -236,7 +238,10 @@ void ExerciseAccountMetadataCompatibility(BehaviorSide side, Driver &driver, con
                 driver.ReadStoredName(g_simNeighborCard) + " / " + driver.ReadCurrentName(NEIGHBOR_SLOT)},
         }};
         for (size_t index = 0; index < columns.size(); ++index) {
-            trace.Check(std::string(step.simName_) + "/" + columns[index].first, operations,
+            constexpr const char *sources[] = {
+                "WriteName/ReloadViews", "ReadStoredName", "ReadCurrentName",
+                    "ReadHistoricalName", "ReadStoredName/ReadCurrentName"};
+            trace.Check(sources[index], std::string(step.simName_) + "/" + columns[index].first, operations,
                 step.simExpected_[index], columns[index].second, status);
         }
     }
@@ -285,11 +290,11 @@ void ExerciseCardPresenceCompatibility(BehaviorSide side, Driver &driver)
     for (const auto &step : g_simCardPresence) {
         ASSERT_TRUE(driver.SetPresence(OBSERVED_SLOT, step.simState_)) << step.simName_;
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
-        trace.Check(std::string(step.simName_) + "/has-card", operations, step.simExpected_[0],
+        trace.Check("ReadPresence", std::string(step.simName_) + "/has-card", operations, step.simExpected_[0],
             driver.ReadPresence(OBSERVED_SLOT));
-        trace.Check(std::string(step.simName_) + "/identity-in-slot", operations, step.simExpected_[1],
+        trace.Check("ReadIdentity", std::string(step.simName_) + "/identity-in-slot", operations, step.simExpected_[1],
             driver.ReadIdentity(OBSERVED_SLOT));
-        trace.Check(std::string(step.simName_) + "/lookup-in-slot", operations, step.simExpected_[2],
+        trace.Check("ReadLookup", std::string(step.simName_) + "/lookup-in-slot", operations, step.simExpected_[2],
             driver.ReadLookup(OBSERVED_SLOT));
     }
     trace.Publish(0, CARD_PRESENCE_INPUTS);

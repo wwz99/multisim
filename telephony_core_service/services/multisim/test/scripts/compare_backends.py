@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, str(TEST / 'cases/internal'))
 from primary_expectations import differential_oracle
 from backend_selector import capabilities
-from behavior_trace import compare_traces, load_trace, oracle_mismatches
+from behavior_trace import compare_traces, load_trace, oracle_mismatches, row_source_errors
 
 C0_ORACLE = differential_oracle(C0)
 DATA_CONTRACT = json.loads((TEST / 'cases/data/default_data_contract.json').read_text())
@@ -117,7 +117,7 @@ def normalized(case):
     scenario = case.get('scenario')
     trace = load_trace(case)
     if trace:
-        return {'scenario': scenario, 'status': case.get('status'), 'behavior_trace': trace,
+        return {'scenario': scenario, 'status': case.get('status'), 'case': case.get('id'), 'behavior_trace': trace,
                 OBSERVATION_SOURCES: case.get('details', {}).get('properties', {}).get(OBSERVATION_SOURCES)}
     if scenario in trace_scenarios():
         return {}
@@ -247,6 +247,11 @@ def compare(left, right, required_scenarios=None, approved_differences=None, ope
             continue
         if 'behavior_trace' in a and 'behavior_trace' in b:
             contract = registered.get(scenario, {})
+            if contract.get('differential') != 'SUPPORTED':
+                differences.append({'scenario': scenario, 'reason': 'UNSUPPORTED_COMPARISON'})
+                continue
+            for side, observed in (('legacy', a), ('target', b)):
+                differences += row_source_errors(contract, side, observed['case'], observed['behavior_trace'])
             sources = contract.get('observation_sources', {})
             differences += observation_differences(scenario, 'legacy', a, sources.get('legacy'))
             differences += observation_differences(scenario, 'target', b, sources.get('target'))

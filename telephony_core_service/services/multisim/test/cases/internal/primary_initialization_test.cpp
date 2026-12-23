@@ -2558,16 +2558,17 @@ TEST_F(RealSimPrimary, MigrationP11T01AbsentAccountPreservesCallerOutput)
     expectUnchangedOutput();
 }
 
-TEST_F(RealSimPrimary, MigrationP11T01NativeAccountPortsReadActualParameters)
+/** @brief Verifies that the native binding reads platform properties on each operation without a controller. */
+TEST_F(RealSimPrimary, MigrationP11T01NativeAccountReadsLiveProperties)
 {
     using namespace MultiSim;
-    using Layout = SimLegacyAccountSlotFacts::Layout;
-    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
-    int32_t simSwitch = 2;
+    using Facts = SimLegacyAccountSlotFacts;
+    int32_t layout = 2;
     bool mapping = false;
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
     EXPECT_CALL(rig.simParameters_, Read(testing::StrEq("persist.ril.sim_switch"), testing::_, testing::_, testing::_))
         .WillRepeatedly([&](auto, auto, char *value, auto length) {
-            return SimHost::CopyParameterValue(std::to_string(simSwitch).c_str(), value, length);
+            return SimHost::CopyParameterValue(std::to_string(layout).c_str(), value, length);
         });
     EXPECT_CALL(rig.simParameters_, Read(testing::StrEq("const.ril.sim.esim_support_mep"),
         testing::_, testing::_, testing::_)).WillRepeatedly([](auto, auto, char *value, auto length) {
@@ -2581,46 +2582,76 @@ TEST_F(RealSimPrimary, MigrationP11T01NativeAccountPortsReadActualParameters)
         testing::_, testing::_, testing::_)).WillRepeatedly([&](auto, auto, char *value, auto length) {
             return SimHost::CopyParameterValue(mapping ? "true" : "false", value, length);
         });
-    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
-        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
-    controller->Init();
-    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    SimCoreModulePorts ports;
+    EXPECT_FALSE(BindNativeSimAccountStore(ports, nullptr));
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_);
+    ASSERT_TRUE(BindNativeSimAccountStore(ports, std::make_shared<SimRdbHelper>()));
+    const auto first = ports.simReadLegacyAccountSlotFacts_({0});
+    ASSERT_TRUE(first);
+    EXPECT_EQ(first->simLayout_, Facts::Layout::SecondPhysicalAndEsim);
+    EXPECT_TRUE(first->simSupportsMep_);
+    EXPECT_TRUE(first->simTstsMode_);
+    EXPECT_FALSE(first->simMappingInProgress_);
+    layout = 1;
+    mapping = true;
+    const auto second = ports.simReadLegacyAccountSlotFacts_({1});
+    ASSERT_TRUE(second);
+    EXPECT_EQ(second->simLayout_, Facts::Layout::FirstPhysicalAndEsim);
+    EXPECT_EQ(second->simLegacyPosition_, Facts::Position::Second);
+    EXPECT_TRUE(second->simMappingInProgress_);
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({-1}));
+    layout = 99;
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({0}));
+}
+
+/** @brief Verifies independent Device ownership and the lifetime of the native database adapter. */
+TEST_F(RealSimPrimary, MigrationP11T01NativeStorePreservesHostDeviceFacts)
+{
+    using namespace MultiSim;
+    using Facts = SimLegacyAccountSlotFacts;
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
     SimCoreModulePorts ports;
     auto database = std::make_shared<SimRdbHelper>();
-    ASSERT_TRUE(BindNativeSimAccountPorts(ports, {database, controller}));
-    EXPECT_FALSE(BindNativeSimAccountPorts(ports, {database, controller}));
-    const auto facts = ports.simReadLegacyAccountSlotFacts_({0});
+    const std::weak_ptr<SimRdbHelper> lifetime = database;
+
+    // A sparse slot and an explicit layout prevent the adapter from inferring a position from the slot ID.
+    auto device = std::make_shared<Facts>(Facts {Facts::Layout::SecondPhysicalAndEsim, Facts::Position::First,
+        true, false, true, 3, true, false});
+    ports.simReadLegacyAccountSlotFacts_ = [reader = std::weak_ptr<Facts>(device)](MultiSim::SimSlotId slot)
+        -> std::optional<Facts> {
+        const auto current = reader.lock();
+        return current && slot == MultiSim::SimSlotId {9} ? std::make_optional(*current) : std::nullopt;
+    };
+    EXPECT_FALSE(BindNativeSimAccountStore(ports, nullptr));
+    EXPECT_FALSE(ports.simAccountStore_);
+    ASSERT_TRUE(BindNativeSimAccountStore(ports, database));
+    EXPECT_FALSE(BindNativeSimAccountStore(ports, database));
+    database.reset();
+    EXPECT_FALSE(lifetime.expired());
+    const auto facts = ports.simReadLegacyAccountSlotFacts_({9});
     ASSERT_TRUE(facts);
-    EXPECT_EQ(facts->simLayout_, Layout::SecondPhysicalAndEsim);
-    EXPECT_TRUE(facts->simSupportsMep_);
-    EXPECT_TRUE(facts->simTstsMode_);
-    EXPECT_EQ(facts->simVendorLabel_, 1);
-    EXPECT_FALSE(facts->simMappingInProgress_);
-    simSwitch = 1;
-    mapping = true;
-    const auto changed = ports.simReadLegacyAccountSlotFacts_({1});
-    ASSERT_TRUE(changed);
-    EXPECT_EQ(changed->simLayout_, Layout::FirstPhysicalAndEsim);
-    EXPECT_TRUE(changed->simMappingInProgress_);
-    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({-1}));
-    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({99}));
-    controller->isSimSlotsMapping_[0] = true;
-    ASSERT_TRUE(ports.simReadLegacyAccountSlotFacts_({0})->simSlotWasRemapped_);
+    EXPECT_EQ(facts->simLayout_, Facts::Layout::SecondPhysicalAndEsim);
+    EXPECT_EQ(facts->simVendorLabel_, 3);
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({0}));
     EXPECT_CALL(*rig.simProvider_, Update(testing::_, testing::_, testing::_))
         .WillOnce([](auto &, const auto &predicate, const auto &) {
             EXPECT_EQ(predicate.Requests().size(), 1u);
             if (!predicate.Requests().empty()) {
                 EXPECT_EQ(predicate.Requests().front().field, SimData::SLOT_INDEX);
-                EXPECT_EQ(Sim028Host::ProviderRow::Text(predicate.Requests().front().value.value), "0");
+                EXPECT_EQ(Sim028Host::ProviderRow::Text(predicate.Requests().front().value.value), "9");
             }
             return 1;
         });
-    const auto removed = ports.simAccountStore_->WriteRemoval({{0}, {-1}, {true}});
+    const auto removed = ports.simAccountStore_->WriteRemoval({{9}, std::nullopt, {true}});
     EXPECT_TRUE(removed.simCallFinished_);
     EXPECT_TRUE(removed.simWriteConfirmed_);
-    EXPECT_FALSE(controller->isSimSlotsMapping_[0]);
-
-    EXPECT_TRUE(controller->Shutdown());
-    controller.reset();
-    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({0}));
+    EXPECT_TRUE(device->simMappingInProgress_);
+    device->simMappingInProgress_ = false;
+    const auto changed = ports.simReadLegacyAccountSlotFacts_({9});
+    ASSERT_TRUE(changed);
+    EXPECT_FALSE(changed->simMappingInProgress_);
+    device.reset();
+    EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({9}));
+    ports.simAccountStore_.reset();
+    EXPECT_TRUE(lifetime.expired());
 }

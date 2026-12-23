@@ -1,6 +1,7 @@
 # Native targets are test-only. No production aggregate depends on this file.
 import("//build/ohos.gni")
 import("//build/test.gni")
+import("../../../test/core_service_test.gni")
 import("cases/sources.gni")
 import("framework/component_sources.gni")
 
@@ -127,7 +128,11 @@ template("sim_native_component") {
     sources = invoker.sources + [ "framework/internal/common/main.cpp" ]
     configs -= [ "//build/config/compiler:no_exceptions" ]
     configs += [ ":component_headers" ]
-    include_dirs = [
+    include_dirs = []
+    if (defined(invoker.include_dirs)) {
+      include_dirs += invoker.include_dirs
+    }
+    include_dirs += [
       "framework/internal/host/primary/include",
       "framework/internal/host/primary/provider/include",
       "framework/internal/host/primary/runtime_include",
@@ -135,9 +140,6 @@ template("sim_native_component") {
       "framework/internal/host/primary/lifecycle",
       "framework/internal/host/probes",
     ]
-    if (defined(invoker.include_dirs)) {
-      include_dirs = invoker.include_dirs + include_dirs
-    }
     external_deps = [
       "bounds_checking_function:libsec_shared",
       "cJSON:cjson",
@@ -186,11 +188,38 @@ sim_native_component("sim_test_device_primary_entry") {
             ]
 }
 sim_native_component("sim_test_device_primary") {
+  include_dirs = [ ".." ]
   sources =
-      sim_primary_case_sources +
-      [ "framework/internal/common/unsupported_state_protocol.cpp" ] +
-      sim_native_full + [ "framework/internal/host/primary/primary_api.cpp" ]
+      sim_primary_case_sources + sim_native_full + [
+        "$sim_core_root/services/core/src/sim_account_platform_adapter.cpp",
+        "../account/account_store_adapter.cpp",
+        "framework/internal/common/unsupported_state_protocol.cpp",
+        "framework/internal/host/primary/primary_api.cpp",
+      ]
 }
+
+# Real Proxy and Stub with a local transport. Keep this target independent of the
+# component harness, its SDK stubs and the upstream Core service test inventory.
+ohos_unittest("sim_test_device_account_ipc") {
+  testonly = true
+  install_enable = true
+  subsystem_name = "telephony"
+  part_name = "core_service"
+  module_out_path = "core_service/multisim"
+  sources = [
+    "$sim_core_root/test/unittest/core_service_gtest/sim_account_ipc_test.cpp",
+  ]
+  include_dirs = [ "$sim_core_root/test/unittest/esim_gtest/mock/include" ]
+  configs += [ "$sim_core_root/utils:telephony_log_config" ]
+  defines = core_service_defines
+  deps = [
+    "$sim_core_root/interfaces/innerkits:tel_core_service_api",
+    "$sim_core_root/test:core_service_test_base",
+    "$sim_core_root/test/mock/ffrt:ffrt_mocked",
+  ]
+  external_deps = core_service_external_deps
+}
+
 sim_native_component("sim_test_device_bootstrap") {
   sources = sim_bootstrap_case_sources + sim_native_full +
             [ "framework/internal/host/probes/bootstrap_probe.cpp" ]

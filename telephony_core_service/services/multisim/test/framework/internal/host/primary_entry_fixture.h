@@ -31,6 +31,7 @@ using testing::SetArgReferee;
 /** @brief Strict GMock seam for the Legacy manager calls used by Core entry tests. */
 class ManagerSeam : public UnscriptedSimManager {
 public:
+    MOCK_METHOD(int32_t, GetAllSimAccountInfoList, (bool, std::vector<OHOS::Telephony::IccAccountInfo> &), (override));
     MOCK_METHOD(int32_t, GetRealSimCount, (), (override));
     MOCK_METHOD(int32_t, HasSimCard, (int32_t, bool &), (override));
     MOCK_METHOD(bool, IsSimActive, (int32_t), (override));

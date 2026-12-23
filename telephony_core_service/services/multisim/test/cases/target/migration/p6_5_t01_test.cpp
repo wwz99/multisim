@@ -54,7 +54,7 @@ constexpr SimRuntimeEpoch NEXT_RUNTIME_EPOCH {18, 2};
 constexpr SimRuntimeEpoch FOREIGN_INSTANCE_EPOCH {19, 1};
 constexpr uint64_t WAIT_BUDGET_THREE_SECONDS_MS = 3000;
 constexpr uint64_t WAIT_BUDGET_TWENTY_SECONDS_MS = 20000;
-constexpr int32_t RESULT_INCORRECT_REMAIN_TWO = 2;
+constexpr int32_t EARLY_WAITER_PAYLOAD = 2;
 constexpr int32_t RESULT_SUCCESS = 0;
 constexpr int32_t RESULT_FAILURE = -1;
 
@@ -343,7 +343,7 @@ public:
         const bool terminal = simStoreEpochOne_.TryMarkTerminal(request, SimTerminalState::Succeeded);
         const bool claimed = simStoreEpochOne_.ClaimCompletion(request);
         if (claimed) {
-            simCompletion_.CompleteLegacyInt(plan, RESULT_INCORRECT_REMAIN_TWO);
+            simCompletion_.CompleteLegacyInt(plan, EARLY_WAITER_PAYLOAD);
         }
         // Early reply arrived before AwaitPrimaryResult: waiter must return immediately with stored payload.
         const bool awaited = simCompletion_.AwaitPrimaryResult(*waiter, WAIT_BUDGET_THREE_SECONDS_MS);
@@ -352,7 +352,7 @@ public:
         const bool delivered = advanced && recorded &&
             admitted == SimRuntimeOperationStore::ResultAdmission::Accepted && terminal && claimed &&
             awaited && taken.has_value();
-        return {delivered, delivered ? "incorrect" : "failed", taken.value_or(-1)};
+        return {delivered, {}, taken.value_or(-1)};
     }
 
     /** @brief Exercises stale-epoch reply rejection in SimRuntimeOperationStore. */
@@ -513,7 +513,7 @@ private:
 
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP65T01.PreservesCharacterizedBehavior
-// business: P6.5-T01 原等待与效果收据双端兼容性对照（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）
+// business: P6.5-T01 Target 请求存储与等待机制刻画（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）
 // preconditions: 使用受控 WaitPort、RadioPlatformPort 和共享 BehaviorTrace 场景驱动真实 Target 生产组件
 // level: component_integration
 // entry_type: direct_component
@@ -521,9 +521,9 @@ private:
 // production_source: infrastructure/request/runtime_operation_store.cpp
 // call_chain: SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::AwaitPrimaryResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
 // test_doubles: RequestWaitReceiptTargetTestFixture → RequestWaitReceiptScenarioDriver；FakeControllablePrimaryWaitPort → SimLegacyPrimaryWaitPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeStopRadioPlatformPort → SimRadioPlatformPort
-// assertions: 10 行 BehaviorTrace 与 Legacy 完全一致，覆盖早回交付、跨 epoch 拒绝、秒级等待预算、重复/晚回隔离与 Stop 封口
+// assertions: 10 行 Target 观测覆盖早回交付、跨 epoch 拒绝、秒级等待预算、重复/晚回隔离与 Stop 封口
 // breakpoints: infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult | infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptLateEvidence | infrastructure/compatibility/events/legacy_completion.cpp#SimLegacyCompletion::AwaitPrimaryResult
-// coverage_boundary: 受控 Host WaitPort 与 Radio 平台边界；真实 FFRT/Binder 与硬件回调归 P7.3
+// coverage_boundary: 只验证请求存储与等待机制，未比较 Legacy PIN 业务。真实 FFRT/Binder 与硬件回调归 P7.3
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP65T01, PreservesCharacterizedBehavior)
@@ -716,10 +716,10 @@ TEST(MigrationP65T01, EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWak
         SimRuntimeOperationStore::ResultAdmission::Accepted);
     ASSERT_TRUE(store.TryMarkTerminal(secondRequest, SimTerminalState::Succeeded));
     EXPECT_TRUE(store.ClaimCompletion(secondRequest));
-    completion.CompleteLegacyInt(secondPlan, RESULT_INCORRECT_REMAIN_TWO);
+    completion.CompleteLegacyInt(secondPlan, EARLY_WAITER_PAYLOAD);
     const auto [secondReady, secondResult] = secondCaller.get();
     EXPECT_TRUE(secondReady);
-    EXPECT_EQ(secondResult, std::optional<int32_t> {RESULT_INCORRECT_REMAIN_TWO});
+    EXPECT_EQ(secondResult, std::optional<int32_t> {EARLY_WAITER_PAYLOAD});
     const auto notified = waitPort.NotifiedTokens();
     ASSERT_EQ(notified.size(), 1u);
     EXPECT_EQ(notified.front(), secondWaiter->simValue_);

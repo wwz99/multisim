@@ -243,11 +243,13 @@ struct ModuleTestPorts {
             SimAssignmentStoreAdapter simStore_;
         };
         const auto adapter = std::make_shared<AssignmentStoreTestPorts>(simParameters_, std::move(provider));
-        return {simAccountStore_, std::shared_ptr<SimAssignmentStore>(adapter, &adapter->simStore_),
+        SimCoreModulePorts ports {simAccountStore_, std::shared_ptr<SimAssignmentStore>(adapter, &adapter->simStore_),
             simOutput_, simCompletion_, simRadio_, simDispatch_, simDispatch_, [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
                 EXPECT_EQ(key.simVerifiedPhysicalDomain_, "primary-shared");
                 return SimInitialRecoveryEvidence {epoch, true, true};
             }};
+        ports.simPrimaryResources_ = {{"primary-shared"}};
+        return ports;
     }
     const std::vector<SimConfirmedSlotAccount> simAccounts_ {
         {{{0}, "USIM"}, 1, Account({40}, kRaw0), Stored({40})},
@@ -535,6 +537,28 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
     };
     EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.simCatalog_, {})).simStage_,
         Stage::InitializeResources);
+    for (const auto &keys : std::vector<std::vector<SimResourceKey>> {
+        {}, {{""}}, {{"modem-a"}, {"modem-a"}}, {{"modem-a"}, {"modem-b"}}}) {
+        auto unverified = input.Ports();
+        unverified.simPrimaryResources_ = keys;
+        unverified.simInitialEvidence_ = [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
+            return SimInitialRecoveryEvidence {epoch, true, key.simVerifiedPhysicalDomain_ == "modem-a"};
+        };
+        const auto result = CreateCoreSimModule(std::move(unverified), input.simCatalog_, {});
+        ASSERT_TRUE(std::holds_alternative<SimModuleInitFailure>(result));
+        EXPECT_EQ(std::get<SimModuleInitFailure>(result).simStage_, Stage::InitializeResources);
+    }
+    for (const int32_t slot : {1, 99}) {
+        auto invalid = input.Ports();
+        invalid.simPrimaryResources_.clear();
+        invalid.simCardPorts_ = {{{0}, {"card-a"}}, {{slot}, {slot == 1 ? "card-a" : "card-b"}}};
+        invalid.simInitialEvidence_ = [](const SimResourceKey &, SimRuntimeEpoch epoch) {
+            return SimInitialRecoveryEvidence {epoch, true, true};
+        };
+        const auto result = CreateCoreSimModule(std::move(invalid), input.simCatalog_, {});
+        ASSERT_TRUE(std::holds_alternative<SimModuleInitFailure>(result));
+        EXPECT_EQ(std::get<SimModuleInitFailure>(result).simStage_, Stage::InitializeResources);
+    }
     EXPECT_TRUE(released.expired());
 
     ports = input.Ports();
@@ -2320,7 +2344,11 @@ struct LivePrimaryTestFixture {
 // SIM_TEST_FLOW_END
 TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 {
-    DedicatedPrimaryTestFixture fixture(true);
+    const auto iccid = std::make_shared<FakeEfIoPort>();
+    DedicatedPrimaryTestFixture fixture(true, iccid, [](SimCoreModulePorts &ports) {
+        ports.simPrimaryResources_.clear();
+        ports.simCardPorts_ = {{{0}, {"other-card-ef"}}, {{1}, {"primary-shared"}}};
+    });
     const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
     if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
@@ -2340,6 +2368,7 @@ TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 
     for (const uint32_t phase : {1u, 2u, 4u}) {
         const size_t first = phase == 1 ? 0u : phase == 2 ? 2u : 4u;
+        EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
         ASSERT_EQ(commands.size(), first + 2);
         for (size_t member = 0; member < 2; ++member) {
             const auto request = commands[first + member].first;
@@ -2364,6 +2393,84 @@ TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
     EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
     EXPECT_EQ(module->ReadAssignment().simLastData_, SimSlotId {1});
     EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Module.RemapRetiresOnlyTheNotifiedCard
+// business: 外部换槽通知只撤销原卡在位状态和绑定，重复通知返回无卡
+// preconditions: 两卡已绑定，宿主接受 Manager 调用
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::NotifySimSlotsMapping
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping → SimTopologyService::AcceptCardSessionInvalidation ⇢ SimTopologyService::ForgetRemappedSlot
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；StubRejectingAccountStore → SimAccountStore
+// assertions: 通知成功、缺卡状态、邻槽绑定、重复通知及无效槽错误
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::NotifySimSlotsMapping
+// coverage_boundary: 不验证设备实际换槽、跨进程广播与真实写库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Module, RemapRetiresOnlyTheNotifiedCard)
+{
+    size_t reads = 0;
+    DedicatedPrimaryTestFixture fixture(false, {}, [&](SimCoreModulePorts &ports) {
+        ports.simReadLegacyAccountSlotFacts_ = [&](SimSlotId slot) {
+            EXPECT_EQ(slot, SimSlotId {0});
+            ++reads;
+            return SimLegacyAccountSlotFacts {};
+        };
+    });
+    const auto module = fixture.simModule_;
+    ASSERT_TRUE(module->FindBinding({0}));
+    ASSERT_EQ(module->NotifySimSlotsMapping(0), 0);
+    EXPECT_EQ(module->ReadPhysicalState({0}), SimPublicCardState::Absent);
+    EXPECT_FALSE(module->FindBinding({0}));
+    EXPECT_TRUE(module->FindBinding({1}));
+    EXPECT_EQ(module->NotifySimSlotsMapping(0), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(module->NotifySimSlotsMapping(-1), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(reads, 1u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Primary.HostDomainsControlRadioAndCardContention
+// business: 单卡主卡切换只占用对应卡的端口，邻卡可同时读 ICCID
+// preconditions: 两张卡对应独立物理端口，启动时逐卡提供恢复证据
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::StartPrimarySwitch
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeRadioPlatformPort → SimRadioPlatformPort
+// assertions: 目标卡被拦截，邻卡读命令发出，收到原命令结束证据后两卡均可用
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch | device/resource/resource_barrier.cpp#SimResourceBarrier::Acquire
+// coverage_boundary: Host 提供物理域配置，未验证产品 RIL 和 HDI 路由
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Primary, HostDomainsControlRadioAndCardContention)
+{
+    const auto iccid = std::make_shared<FakeEfIoPort>();
+    DedicatedPrimaryTestFixture fixture(false, iccid, [](SimCoreModulePorts &ports) {
+        ports.simPrimaryResources_.clear();
+        ports.simCardPorts_ = {{{0}, {"other-card-ef"}}, {{1}, {"primary-shared"}}};
+    });
+    const auto module = fixture.simModule_;
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    const auto first = module->ObserveCardApplication({{0}, "USIM"}, 1);
+    const auto second = module->ObserveCardApplication({{1}, "USIM"}, 1);
+    ASSERT_TRUE(first && second);
+    ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
+    EXPECT_FALSE(module->ReadPrimaryResourceState());
+    EXPECT_TRUE(module->LoadIccid(*second));
+    EXPECT_TRUE(iccid->simCommands_.empty());
+    EXPECT_TRUE(module->LoadIccid(*first));
+    ASSERT_EQ(iccid->simCommands_.size(), 1u);
+    EXPECT_TRUE(module->RefreshIccid(*first));
+    EXPECT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(0, kIccidMetadata)));
+    EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(SimEffectKnowledge::ConfirmedApplied, 0)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 

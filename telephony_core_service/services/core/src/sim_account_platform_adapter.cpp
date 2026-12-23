@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "account/account_store_adapter.h"
 #include "sim_account_platform_adapter.h"
-#include "multi_sim_controller.h"
+#include "multi_sim_helper.h"
+#include "parameters.h"
+#include "telephony_ext_wrapper.h"
 #include "sim_data.h"
 #include "sim_rdb_helper.h"
 #include "sim_rdb_info.h"
@@ -17,50 +19,51 @@ constexpr int32_t kInvalid = -1;
 /** @brief Retains the native helper for the adapter that borrows it. */
 struct SimNativeAccountStoreOwner {
     /** @brief Constructs a borrowing adapter after retaining its helper. */
-    explicit SimNativeAccountStoreOwner(std::shared_ptr<SimRdbHelper> store,
-        std::weak_ptr<MultiSimController> controller)
-        : simLegacyStore_(std::move(store)), simAdapter_(*simLegacyStore_, [controller](SimSlotId slot) {
-            const auto current = controller.lock();
-            return current && current->PrepareAccountRemoval(slot.simLegacySlotId_);
-        }) {}
+    explicit SimNativeAccountStoreOwner(std::shared_ptr<SimRdbHelper> store)
+        : simLegacyStore_(std::move(store)), simAdapter_(*simLegacyStore_) {}
     const std::shared_ptr<SimRdbHelper> simLegacyStore_;
     SimAccountStoreAdapter simAdapter_;
 };
 
-/** @brief Translates native layout positions while retaining the actual parameter and card facts. */
-std::optional<SimLegacyAccountSlotFacts> ReadNativeAccountFacts(MultiSimController &controller, SimSlotId slot)
+/**
+ * @brief Reads the platform snapshot for a slot already validated against the module catalog.
+ * @param[in] slot Native slot ID. The first three positions have explicit Legacy label rules.
+ * @return Current facts or no value for an invalid slot or an unsupported switch setting.
+ * @note The stateless read uses the existing ATR/LSI resolver. No Manager or controller state is retained.
+ */
+std::optional<SimLegacyAccountSlotFacts> ReadNativeAccountFacts(SimSlotId slot)
 {
-    const auto facts = controller.ReadAccountPlatformFacts(slot.simLegacySlotId_);
-    if (!facts) {
+    using Facts = SimLegacyAccountSlotFacts;
+    const int32_t id = slot.simLegacySlotId_;
+    if (id < 0) {
         return std::nullopt;
     }
-    using Layout = SimLegacyAccountSlotFacts::Layout;
-    using Position = SimLegacyAccountSlotFacts::Position;
-    Layout layout = Layout::PhysicalPair;
-    if (facts->simSwitch == 1) {
-        layout = Layout::FirstPhysicalAndEsim;
-    } else if (facts->simSwitch == 2) {
-        layout = Layout::SecondPhysicalAndEsim;
-    } else if (facts->simSwitch != 0) {
-        return std::nullopt;
+    Facts facts {};
+    switch (system::GetIntParameter("persist.ril.sim_switch", 0)) {
+        case 0: facts.simLayout_ = Facts::Layout::PhysicalPair; break;
+        case 1: facts.simLayout_ = Facts::Layout::FirstPhysicalAndEsim; break;
+        case 2: facts.simLayout_ = Facts::Layout::SecondPhysicalAndEsim; break;
+        default: return std::nullopt;
     }
-    Position position = Position::Other;
-    switch (slot.simLegacySlotId_) {
-        case 0:
-            position = Position::First;
-            break;
-        case 1:
-            position = Position::Second;
-            break;
-        case 2:
-            position = Position::Third;
-            break;
-        default:
-            break;
+    switch (id) {
+        case 0: facts.simLegacyPosition_ = Facts::Position::First; break;
+        case 1: facts.simLegacyPosition_ = Facts::Position::Second; break;
+        case 2: facts.simLegacyPosition_ = Facts::Position::Third; break;
+        default: facts.simLegacyPosition_ = Facts::Position::Other; break;
     }
-    return SimLegacyAccountSlotFacts {layout, position, facts->supportsMep, facts->isEsim,
-        facts->tstsMode, facts->vendorLabel, facts->mappingInProgress, facts->slotWasRemapped,
-        facts->esimUpdateInProgress, facts->preserveActiveForVsim};
+    facts.simSupportsMep_ = system::GetBoolParameter("const.ril.sim.esim_support_mep", false);
+    facts.simTstsMode_ = system::GetIntParameter("persist.telephony.tsts_mode", 0) != 0;
+    facts.simIsEsim_ = MultiSimHelper().IsEsim(id);
+    if (facts.simSupportsMep_ && facts.simTstsMode_ && !facts.simIsEsim_) {
+        int32_t label = 1;
+        if (TELEPHONY_EXT_WRAPPER.GetSimLabelIndexFromLsiCfg(id, label)) {
+            facts.simVendorLabel_ = label;
+        }
+    }
+    facts.simMappingInProgress_ = system::GetBoolParameter("persist.telephony.is_simslots_mapping", false);
+    facts.simPreserveActiveForVsim_ = TELEPHONY_EXT_WRAPPER.isVSimEnabled_ &&
+        TELEPHONY_EXT_WRAPPER.isVSimEnabled_() && id != static_cast<int32_t>(SimSlotType::VSIM_SLOT_ID);
+    return facts;
 }
 
 /** @brief Converts Provider columns to the Account storage representation. */
@@ -70,7 +73,7 @@ SimAccountStorageRow FromLegacy(const SimRdbInfo &row)
         row.slotIndex >= 0 ? std::make_optional<SimSlotId>({row.slotIndex}) : std::nullopt,
         Str8ToStr16(row.showName), Str8ToStr16(row.phoneNumber), row.isActive != 0,
         row.simLabelIndex >= 0 ? std::make_optional(row.simLabelIndex) : std::nullopt,
-        std::make_optional(row.imsSwitch)};
+        std::make_optional(row.imsSwitch), ReloadAllFields, row.isEsim > 0};
 }
 /** @brief Compares the read-back columns with the original plan without attributing the write to that read. */
 bool Confirmed(const SimRdbInfo &row, const SimAccountDiscoveryWritePlan &plan,
@@ -93,19 +96,16 @@ bool Confirmed(const SimRdbInfo &row, const SimAccountDiscoveryWritePlan &plan,
 }
 } // namespace
 
-bool BindNativeSimAccountPorts(SimCoreModulePorts &ports, SimNativeAccountBindings bindings)
+bool BindNativeSimAccountStore(SimCoreModulePorts &ports, std::shared_ptr<SimRdbHelper> store)
 {
-    if (!bindings.simStore_ || !bindings.simController_ || ports.simAccountStore_ ||
-        ports.simReadLegacyAccountSlotFacts_) {
+    if (!store || ports.simAccountStore_) {
         return false;
     }
-    auto owner = std::make_shared<SimNativeAccountStoreOwner>(std::move(bindings.simStore_), bindings.simController_);
-    // The alias retains the helper and adapter together. Controller shutdown does not prolong native service lifetime.
-    const std::weak_ptr<MultiSimController> controller = bindings.simController_;
-    ports.simReadLegacyAccountSlotFacts_ = [controller](SimSlotId slot) -> std::optional<SimLegacyAccountSlotFacts> {
-        const auto current = controller.lock();
-        return current ? ReadNativeAccountFacts(*current, slot) : std::nullopt;
-    };
+    if (!ports.simReadLegacyAccountSlotFacts_) {
+        ports.simReadLegacyAccountSlotFacts_ = ReadNativeAccountFacts;
+    }
+    auto owner = std::make_shared<SimNativeAccountStoreOwner>(std::move(store));
+    // The alias keeps the borrowing adapter and its database alive together.
     ports.simAccountStore_ = std::shared_ptr<SimAccountStore>(owner, &owner->simAdapter_);
     return true;
 }

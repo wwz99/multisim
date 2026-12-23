@@ -103,9 +103,10 @@ bool SameDeviceEvidence(const SimRadioDeviceResult &left, const SimRadioDeviceRe
 } // namespace
 
 SimResourceRadioRuntime::SimResourceRadioRuntime(SimResourceBarrier &barrier, SimRadioPlatformPort &platform,
-    std::vector<SimResourceKey> primaryResources, Mode mode)
+    std::vector<SimResourceKey> primaryResources, Mode mode, std::map<SimSlotId, SimResourceKey> cardPorts)
     : simPlatformPort_(platform),
       simPrimaryResources_(std::move(primaryResources)),
+      simCardPorts_(std::move(cardPorts)),
       simResourceBarrier_(barrier),
       simRuntimeMode_(mode)
 {}
@@ -360,7 +361,26 @@ SimResourceRadioRuntime::Group *SimResourceRadioRuntime::OpenGroup(const SimRadi
     if (request.UsesThreePhaseProtocol() && request.simPhase_ != PROTOCOL_PHASE_CHECK) {
         return nullptr;
     }
-    const auto lease = simResourceBarrier_.Acquire(simPrimaryResources_, request.simStep_);
+    std::vector<SimResourceKey> keys;
+    if (simCardPorts_.empty()) {
+        keys = simPrimaryResources_;
+    } else if (request.UsesThreePhaseProtocol()) {
+        // Freeze all affected cards before CHECK. A later phase must never borrow a neighbor's port.
+        for (const auto &member : request.simRoundMembers_) {
+            const auto port = simCardPorts_.find(member.simRoute_);
+            if (port == simCardPorts_.end()) {
+                return nullptr;
+            }
+            keys.push_back(port->second);
+        }
+    } else {
+        const auto port = simCardPorts_.find(request.simTarget_);
+        if (port == simCardPorts_.end()) {
+            return nullptr;
+        }
+        keys.push_back(port->second);
+    }
+    const auto lease = simResourceBarrier_.Acquire(keys, request.simStep_);
     if (!lease) {
         return nullptr;
     }
@@ -1051,10 +1071,7 @@ std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
 
 bool SimResourceRadioRuntime::PrimaryResourcesAvailable() const
 {
-    return std::all_of(simPrimaryResources_.begin(), simPrimaryResources_.end(),
-        [this](const auto &resource) {
-            return simResourceBarrier_.ReadState(resource) == SimResourceState::Available;
-        });
+    return simResourceBarrier_.ReadGroupState(simPrimaryResources_) == SimResourceState::Available;
 }
 
 bool SimResourceRadioRuntime::DeviceResourcesDrained() const

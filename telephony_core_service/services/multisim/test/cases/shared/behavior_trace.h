@@ -166,30 +166,32 @@ public:
      * A Defined row is asserted on both backends. Other states are asserted only
      * for Legacy, because no approved contract tells the Target what to return.
      *
+     * @param[in] source Driver operation that supplied this observation.
      * @param[in] id Unique row name inside the scenario.
      * @param[in] input Complete input or operation needed to reproduce the row.
      * @param[in] expected Output recorded from the Legacy production entry.
      * @param[in] output Output of the production entry under test.
      * @param[in] status Evidence state of the row.
      */
-    void Check(const std::string &id, const std::string &input, const std::string &expected,
+    void Check(const char *source, const std::string &id, const std::string &input, const std::string &expected,
         const std::string &output, BehaviorStatus status = BehaviorStatus::Defined)
     {
         if (status == BehaviorStatus::Defined || simSide_ == BehaviorSide::Legacy) {
             EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
         }
-        Append(id, input, output, status, ",\"expected\":" + BehaviorJson(expected));
+        Append(source, id, input, output, status, ",\"expected\":" + BehaviorJson(expected));
     }
 
     /**
      * @brief Records a generated row that is judged only by comparing both backends.
+     * @param[in] source Driver operation that supplied this observation.
      * @param[in] id Unique row name inside the scenario.
      * @param[in] input Complete input needed to reproduce the row.
      * @param[in] output Output of the production entry under test.
      */
-    void Observe(const std::string &id, const std::string &input, const std::string &output)
+    void Observe(const char *source, const std::string &id, const std::string &input, const std::string &output)
     {
-        Append(id, input, output, BehaviorStatus::Defined, "");
+        Append(source, id, input, output, BehaviorStatus::Defined, "");
     }
 
     /**
@@ -209,13 +211,15 @@ public:
     }
 
 private:
-    void Append(const std::string &id, const std::string &input, const std::string &output, BehaviorStatus status,
+    void Append(const char *source, const std::string &id, const std::string &input,
+        const std::string &output, BehaviorStatus status,
         const std::string &expected)
     {
         constexpr const char *names[] = {"DEFINED", "REACHABILITY_UNPROVEN", "DECISION_OPEN"};
         const std::string state = names[static_cast<int>(status)];
         simRows_ += std::string(simRows_.empty() ? "" : ",") + "{\"id\":" + BehaviorJson(id) + ",\"input\":" +
-            BehaviorJson(input) + ",\"status\":\"" + state + "\",\"output\":" + BehaviorJson(output) + expected + "}";
+            BehaviorJson(input) + ",\"source\":" + BehaviorJson(source) + ",\"status\":\"" + state +
+                "\",\"output\":" + BehaviorJson(output) + expected + "}";
         for (const unsigned char byte : id + '\n' + input + '\n' + state + '\n') {
             // FNV-1a keeps the digest independent of the standard library hash.
             simInputDigest_ = (simInputDigest_ ^ byte) * 0x100000001B3ULL;

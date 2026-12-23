@@ -8,33 +8,29 @@
 #include "infrastructure/assembly/sim_core_module_ports.h"
 
 namespace OHOS::Telephony {
-class MultiSimController;
 class SimRdbHelper;
 namespace MultiSim {
-/** @brief Native objects retained or observed by one replacement Account adapter. */
-struct SimNativeAccountBindings {
-    std::shared_ptr<SimRdbHelper> simStore_;
-    std::shared_ptr<MultiSimController> simController_;
-};
-
 /**
- * @brief Installs native Provider and read-only device facts before the SIM graph is created.
- * @param[in,out] ports Unbound Account ports. Both ports are installed together on success.
- * @param[in] bindings Existing native database helper and initialized controller.
- * @return False for missing dependencies or already-bound Account ports, without changing ports.
- * @note The graph retains the database helper. The fact reader holds a weak controller and fails after its destruction.
+ * @brief Binds the native Provider and uses live platform facts unless the host supplies an explicit reader.
+ * @param[in,out] ports Account ports for the selected replacement graph. Unchanged on failure.
+ * @param[in] store Database helper retained until the last adapter reference is released.
+ * @return False for a missing dependency or an already-bound store.
+ * @note The mapping PROP describes an ongoing switch. The one-shot slot notification is separate.
  */
-bool BindNativeSimAccountPorts(SimCoreModulePorts &ports, SimNativeAccountBindings bindings);
+bool BindNativeSimAccountStore(SimCoreModulePorts &ports, std::shared_ptr<SimRdbHelper> store);
 
 /**
- * @brief Creates the replacement graph with the native Account Provider and Device fact reader installed.
- * @return The ordinary factory result, including BindHostPorts failure when native dependencies cannot be bound.
- * @note Call only for the selected replacement graph. The caller retains the original native lifecycle domain.
+ * @brief Creates the replacement graph with the host's Device facts and native Account Provider.
+ * @param[in] ports Confirmed card ports and an optional per-instance Device reader.
+ * @param[in] assignment Role assignment dependencies.
+ * @param[in] startup Startup observations for this runtime.
+ * @param[in] store Native database helper retained by the Account adapter.
+ * @return Factory result with BindHostPorts failure if an Account dependency is unavailable.
  */
 inline SimServiceModuleCreationResult CreateNativeSimServiceModule(SimCoreModulePorts ports,
-    SimServiceAssignmentPorts assignment, SimServiceStartup startup, SimNativeAccountBindings bindings)
+    SimServiceAssignmentPorts assignment, SimServiceStartup startup, std::shared_ptr<SimRdbHelper> store)
 {
-    if (!BindNativeSimAccountPorts(ports, std::move(bindings))) {
+    if (ports.simCardPorts_.empty() || !BindNativeSimAccountStore(ports, std::move(store))) {
         ports.simAccountStore_.reset();
     }
     return CreateSimServiceModule(std::move(ports), std::move(assignment), std::move(startup));

@@ -17,6 +17,47 @@ TEST_F(PrimaryEntry, ThirdSlotVisibilityFollowsCaller)
     });
 }
 
+TEST_F(PrimaryEntry, AccountListChecksPermissionAndFiltersRestrictedSlots)
+{
+    using OHOS::Telephony::IccAccountInfo;
+    for (const bool privileged : {false, true}) {
+        EXPECT_CALL(simIdentity_, TokenType(101))
+            .Times(3).WillRepeatedly(Return(privileged ? TOKEN_NATIVE : TOKEN_HAP));
+        EXPECT_CALL(simIdentity_, Verify(101, Permission::GET_TELEPHONY_STATE))
+            .WillOnce(Return(privileged ? PERMISSION_GRANTED : PERMISSION_DENIED));
+        if (!privileged) {
+            EXPECT_CALL(simIdentity_, SystemApp(0x100000065ULL)).Times(2).WillRepeatedly(Return(false));
+        }
+        EXPECT_CALL(*simManager_, GetAllSimAccountInfoList(!privileged, _)).WillOnce([](bool, auto &rows) {
+            rows.resize(3);
+            rows[0].slotIndex = SLOT_3_INDEX;
+            rows[1].slotIndex = SLOT_3_INDEX;
+            rows[2].slotIndex = 0;
+            rows[2].simId = 101;
+            rows[2].isActive = false;
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        std::vector<IccAccountInfo> rows;
+        ASSERT_EQ(simCore_.GetAllSimAccountInfoList(rows), TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(rows.size(), privileged ? 3u : 1u);
+        EXPECT_EQ(rows.back().simId, 101);
+        EXPECT_FALSE(rows.back().isActive);
+    }
+}
+
+TEST_F(PrimaryEntry, AccountListPreservesManagerFailureAndSuccessfulEmptyResult)
+{
+    EXPECT_CALL(simIdentity_, TokenType(101)).Times(2).WillRepeatedly(Return(TOKEN_NATIVE));
+    EXPECT_CALL(simIdentity_, Verify(101, Permission::GET_TELEPHONY_STATE))
+        .Times(2).WillRepeatedly(Return(PERMISSION_GRANTED));
+    EXPECT_CALL(*simManager_, GetAllSimAccountInfoList(false, _))
+        .WillOnce(Return(TELEPHONY_ERR_NO_SIM_CARD)).WillOnce(Return(TELEPHONY_ERR_SUCCESS));
+    std::vector<OHOS::Telephony::IccAccountInfo> rows;
+    EXPECT_EQ(simCore_.GetAllSimAccountInfoList(rows), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(simCore_.GetAllSimAccountInfoList(rows), TELEPHONY_ERR_SUCCESS);
+    EXPECT_TRUE(rows.empty());
+}
+
 TEST_F(PrimaryEntry, StopSealsOldHandleBeforeParameterAndManagerWrite)
 {
     simCore_.StopAccepting();

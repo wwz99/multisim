@@ -42,6 +42,7 @@ struct SimAccountProjection {
     bool simActive_ {false};
     SimAccountFieldRevisions simRevisions_;
     std::optional<SimSlotId> simLegacyPosition_; // May differ between the two views; the accepted binding decides.
+    bool simIsEsim_ {false}; // Part of the same revision as the stored slot position.
 };
 /**
  * @brief Stores the stable subscription identity and its read projections.
@@ -120,6 +121,8 @@ public:
      * @return The account copy, or nullopt when absent.
      */
     std::optional<SimAccountRecord> Read(SimSubscriptionId subscription) const;
+    /** @brief Tests the stored Current row even after Card invalidated the live binding during a remap. */
+    bool HasCurrentEsim(SimSlotId slot) const;
     /**
      * @brief Finds the subscription whose stable identity matches @p iccid.
      * @param[in] iccid Nonempty provider identity to match.

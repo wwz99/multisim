@@ -210,6 +210,21 @@ std::optional<SimPublicCardState> SimCardObservationRuntime::ReadPhysicalState(S
     return state ? std::make_optional(state->simState_) : std::nullopt;
 }
 
+std::optional<uint64_t> SimCardObservationRuntime::NotifySimSlotsMapping(SimSlotId slot)
+{
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    const auto source = simSessionRegistry_.PhysicalSource(slot);
+    if (!source || simSequence_ >= std::numeric_limits<uint64_t>::max() - 1 ||
+        !simSessionRegistry_.ObservePhysicalCard(slot, ++simSequence_, SimPhysicalIccStatus::Absent,
+            SimPhysicalCardType::Unknown, source)) {
+        return std::nullopt;
+    }
+    // Publish one ordered event. Neither a late status callback nor another removal may split these effects.
+    simResultSink_.AcceptCardSessionInvalidation({*source, ++simSequence_, SimCardInvalidationReason::SlotRemapped});
+    simSessionRegistry_.InvalidateForVerifiedReplacement(*source);
+    return simSequence_;
+}
+
 bool SimCardObservationRuntime::HasVerifiedCard(SimSlotId slot)
 {
     std::lock_guard<std::mutex> guard(simStateMutex_);

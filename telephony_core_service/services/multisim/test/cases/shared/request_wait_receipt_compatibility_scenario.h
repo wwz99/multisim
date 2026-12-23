@@ -38,9 +38,9 @@ inline constexpr uint64_t REQUEST_WAIT_RECEIPT_COMPATIBILITY_INPUTS = 0x67390153
 struct RequestSyncDeliveryObservation {
     /** True when the original caller received the delivered reply. */
     bool simDelivered_ {false};
-    /** Semantic outcome label ("incorrect", "unlocked", or "failed"). */
+    /** PIN outcome from the Legacy controller. A generic integer waiter has no PIN outcome. */
     std::string simStatusLabel_;
-    /** Remaining retry count carried by the delivered reply. */
+    /** Legacy remaining retries or the integer actually taken from the Target waiter. */
     int32_t simRemaining_ {-1};
 };
 
@@ -108,7 +108,7 @@ protected:
 /**
  * @brief Runs the shared request wait and receipt isolation scenario on one backend.
  *
- * Expected values match real Legacy execution (RealSimPrimary.RequestWaitAndReceiptIsolation).
+ * The two drivers characterize different operations. Their traces cannot establish PIN parity.
  *
  * @param[in] side Backend under test (Legacy or Target).
  * @param[in,out] driver Backend driver wired to real production entries.
@@ -120,37 +120,47 @@ inline void ExerciseRequestWaitReceiptCompatibility(BehaviorSide side,
 
     // Stage 1: Early/synchronous completion delivers the original payload once.
     const auto syncDelivery = driver.DeliverEarlyOrSyncReply();
-    trace.Check("sync-delivery/delivered", "deliver-early-or-sync-reply", "delivered",
+    trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/delivered", "deliver-early-or-sync-reply", "delivered",
         syncDelivery.simDelivered_ ? "delivered" : "missing");
-    trace.Check("sync-delivery/result", "deliver-early-or-sync-reply", "incorrect remain=2",
-        syncDelivery.simStatusLabel_ + " remain=" + std::to_string(syncDelivery.simRemaining_));
+    if (side == BehaviorSide::Legacy) {
+        trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/result", "deliver-early-or-sync-reply",
+            "incorrect remain=2",
+            syncDelivery.simStatusLabel_ + " remain=" + std::to_string(syncDelivery.simRemaining_));
+    } else {
+        trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/result", "deliver-early-or-sync-reply",
+            "2", std::to_string(syncDelivery.simRemaining_));
+    }
 
     // Stage 2: A reply stamped with a previous epoch is rejected and leaves current state intact.
     const auto staleEpoch = driver.DeliverStaleEpochReply();
-    trace.Check("stale-epoch-reply/accepted", "deliver-reply-for-previous-epoch", "rejected",
+    trace.Check("DeliverStaleEpochReply", "stale-epoch-reply/accepted", "deliver-reply-for-previous-epoch", "rejected",
         staleEpoch.simStaleRejected_ ? "rejected" : "accepted");
-    trace.Check("stale-epoch-reply/state-untouched", "deliver-reply-for-previous-epoch", "intact",
+    trace.Check("DeliverStaleEpochReply", "stale-epoch-reply/state-untouched",
+        "deliver-reply-for-previous-epoch", "intact",
         staleEpoch.simStateUntouched_ ? "intact" : "corrupted");
 
     // Stage 3: Wait timeout reports timed-out and respects the seconds-scale budget.
     const auto waitTimeout = driver.RunWaitTimeout();
-    trace.Check("wait-timeout/outcome", "wait-without-reply-until-timeout", "timed-out",
+    trace.Check("RunWaitTimeout", "wait-timeout/outcome", "wait-without-reply-until-timeout", "timed-out",
         waitTimeout.simTimedOut_ ? "timed-out" : "succeeded");
-    trace.Check("wait-timeout/unit-seconds", "wait-without-reply-until-timeout", "seconds-budget",
+    trace.Check("RunWaitTimeout", "wait-timeout/unit-seconds", "wait-without-reply-until-timeout", "seconds-budget",
         waitTimeout.simSecondsBudget_ ? "seconds-budget" : "wrong-unit");
 
     // Stage 4: Duplicate and late replies are rejected and isolated from subsequent work.
     const auto duplicateAndLate = driver.DeliverDuplicateAndLateReplies();
-    trace.Check("duplicate-and-late/duplicate-rejected", "deliver-duplicate-and-late-replies", "rejected",
+    trace.Check("DeliverDuplicateAndLateReplies", "duplicate-and-late/duplicate-rejected",
+        "deliver-duplicate-and-late-replies", "rejected",
         duplicateAndLate.simDuplicateRejected_ ? "rejected" : "accepted");
-    trace.Check("duplicate-and-late/late-isolated", "deliver-duplicate-and-late-replies", "isolated",
+    trace.Check("DeliverDuplicateAndLateReplies", "duplicate-and-late/late-isolated",
+        "deliver-duplicate-and-late-replies", "isolated",
         duplicateAndLate.simLateIsolated_ ? "isolated" : "corrupted");
 
     // Stage 5: Stop drains cleanly and seals subsequent new admissions.
     const auto stopAdmission = driver.StopAndRejectNewAdmission();
-    trace.Check("stop-seals-admission/stopped", "stop-and-submit-after-seal", "drained",
+    trace.Check("StopAndRejectNewAdmission", "stop-seals-admission/stopped", "stop-and-submit-after-seal", "drained",
         stopAdmission.simStoppedDrained_ ? "drained" : "not-drained");
-    trace.Check("stop-seals-admission/post-stop-rejected", "stop-and-submit-after-seal", "rejected",
+    trace.Check("StopAndRejectNewAdmission", "stop-seals-admission/post-stop-rejected",
+        "stop-and-submit-after-seal", "rejected",
         stopAdmission.simPostStopRejected_ ? "rejected" : "admitted");
 
     trace.Publish(0, REQUEST_WAIT_RECEIPT_COMPATIBILITY_INPUTS);

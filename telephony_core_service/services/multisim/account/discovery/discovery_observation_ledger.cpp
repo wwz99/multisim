@@ -32,6 +32,15 @@ SimDiscoveryObservationLedger::Entry *SimDiscoveryObservationLedger::FindEntry(c
     return found != simAccepted_.end() && found->second.simSession_ == session ? &found->second : nullptr;
 }
 
+void SimDiscoveryObservationLedger::InvalidateSlot(SimSlotId slot)
+{
+    for (auto &[application, entry] : simAccepted_) {
+        if (application.simSlot_ == slot) {
+            entry.simValid_ = false;
+        }
+    }
+}
+
 bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObservation &observation)
 {
     if (observation.simSession_.simEpoch_ != simRuntimeEpoch_ || observation.simObservationSequence_ == 0 ||

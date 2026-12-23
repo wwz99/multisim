@@ -53,12 +53,14 @@ public:
      * @brief Constructs a runtime for one assembly graph and one physical resource set.
      * @param[in] barrier Shared Device barrier borrowed for the assembly's lifetime.
      * @param[in] platform Platform transport borrowed for the assembly's lifetime.
-     * @param[in] primaryResources Complete physical resource set required by Primary radio commands.
+     * @param[in] primaryResources Complete set used to check recovery and drain.
+     * @param[in] cardPorts Verified card resources by slot, frozen for one module epoch.
      * @param[in] mode Execute enables submission; ObserveOnly preserves observation without sending.
      * @pre All borrowed dependencies outlive this runtime.
      */
     SimResourceRadioRuntime(SimResourceBarrier &barrier, SimRadioPlatformPort &platform,
-        std::vector<SimResourceKey> primaryResources, Mode mode);
+        std::vector<SimResourceKey> primaryResources, Mode mode,
+        std::map<SimSlotId, SimResourceKey> cardPorts = {});
 
     /**
      * @brief Binds the business result consumer through weak ownership.
@@ -605,6 +607,7 @@ private:
     SimRadioPlatformPort &simPlatformPort_;
     /** Complete physical resource set acquired for every Primary radio group. */
     std::vector<SimResourceKey> simPrimaryResources_;
+    const std::map<SimSlotId, SimResourceKey> simCardPorts_;
     /** Borrowed barrier owned by Assembly and shared with Card execution. */
     SimResourceBarrier &simResourceBarrier_;
     /** Immutable runtime admission policy selected at construction. */

@@ -7,12 +7,20 @@
 #include "core_service_proxy.h"
 #include "core_service_stub.h"
 #include "ipc_object_stub.h"
-#include "mock_i_core_service.h"
 #include "telephony_errors.h"
+#include "esim_core_service_stub_test.h"
+// The existing Stub fixture defines access macros. Keep them out of this test.
+#undef private
+#undef protected
 
 namespace OHOS::Telephony {
 namespace {
-using AccountServiceMock = testing::StrictMock<MockCoreServiceInterface<CoreServiceStub>>;
+/** @brief Overrides only the account list endpoint of the existing concrete Stub fixture. */
+class AccountListStub : public MockCoreServiceStub {
+public:
+    MOCK_METHOD(int32_t, GetAllSimAccountInfoList, (std::vector<IccAccountInfo> &rows), (override));
+};
+using AccountServiceMock = testing::StrictMock<AccountListStub>;
 
 /** @brief Supplies an in-process IPC transport while preserving the production Proxy and Stub code. */
 class LoopbackAccountRemote final : public IPCObjectStub {
