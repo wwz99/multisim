@@ -128,7 +128,7 @@ class EvidenceRegisterTest(unittest.TestCase):
     def found(self):
         return '\n'.join(evidence.problems(self.data, self.scenarios, self.record, reference=self.reference))
 
-    def prepare_unimplemented(self, scenario_id=MISSING_SCENARIO):
+    def prepare_unimplemented(self, scenario_id=MISSING_SCENARIO, *, extra_trigger=None):
         """Resets one in-memory scenario copy to TARGET_NOT_IMPLEMENTED without touching live files."""
         entry = next(row for row in self.scenarios if row['id'] == scenario_id)
         entry['target']['test'] = None
@@ -141,6 +141,8 @@ class EvidenceRegisterTest(unittest.TestCase):
             row.update(target_entry=None, evidence_status='TARGET_NOT_IMPLEMENTED',
                        target_trigger=['services/multisim/card/records/codec/absent_primary.cpp#Decode*',
                                        'services/multisim/card/records/codec/absent_secondary.cpp#Decode*'])
+            if extra_trigger:
+                row['target_trigger'].append(extra_trigger)
             task = dataset['tasks'][row['task_id']]
             task['status'] = 'T1_T2_READY'
             task['stage_status'] = {'T3': 'AWAIT_CHARACTERIZATION', 'T4': 'NOT_RUN'}
@@ -309,10 +311,11 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_an_explanation_cannot_remove_a_trigger_that_finds_a_source(self):
         """Removing the trigger that matches a new Target file would hide it; no explanation allows that."""
-        row = self.row(MISSING_SCENARIO)
-        row['target_trigger'].remove('services/multisim/card/records/codec/*number*')
+        trigger = 'services/multisim/card/records/codec/*number*'
+        row = self.prepare_unimplemented(extra_trigger=trigger)
+        row['target_trigger'].remove(trigger)
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
-            'SIM-014.NUMBER-BCD-DECODE': {'services/multisim/card/records/codec/*number*': 'not needed any more'}}
+            'SIM-014.NUMBER-BCD-DECODE': {trigger: 'not needed any more'}}
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
                 patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
             path = Path(directory) / 'services/multisim/card/records/codec/cphs_number.cpp'
