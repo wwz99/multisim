@@ -26,7 +26,7 @@ python3 -B "$S/task_board.py" --task "$ID" --prompt
 | 还缺什么，是否能开始 | 在 `--task "$ID"` 后加 `--focus deps` 查看依赖、已有进展和开放缺口 |
 | 谁能写，不能改什么 | `--focus contract` 查看验收断言、行为契约、禁止事项和共享评审。跨 Owner 或职责不清时查[架构快速指南](SIM_Architecture_Quick_Guide.md) |
 | 原有行为和当前实现在哪里 | `--focus source` 取符号和行号，再沿当前调用链核对。用 `--focus facts` 取本卡行为证据摘要。多于八项时先显示索引，加 `--fact SIM-014` 等本卡编号展开 |
-| 运行什么测试 | `--focus tests` 取已登记命令。提议用例在实现、注册和发现前不能运行或计入通过 |
+| 运行什么测试 | `--focus tests` 取已登记命令、交付必跑的全量回归和受审计方法。提议用例在实现、注册和发现前不能运行或计入通过 |
 | 能否自主决策 | `--decision LD-34` 等按题核实。按[权限规则](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)用 `--task "$ID" --risk-template LD-34` 生成风险记录模板。按 `--focus contract` 的 `report_checks` 逐项留证 |
 | 怎么查某项规范 | `python3 -B "$S/task_board.py" --section 'MultiSIM_CPP_Coding_Standard.md#functions'`。每次读取一个显式锚点到下一锚点，函数头还须查 `#function-comments` |
 
@@ -66,4 +66,5 @@ python3 -B "$S/test.py" run --backend target --filter "$CASE"
 
 - 对照实际 Diff 复核 Owner、许可范围、共享文件、注释与可见副作用。按[分级规则](SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)追加风险记录，独立复审核查漏记。
 - 更新任务台账与变化记录。运行 `task_board.py` 重生成两份视图，再运行 `task_board.py --check-decisions`、`task_board.py --check-changes` 和 `test.py integrity`。变更检查返回 2 时核实所列人员或可信基线，不能按通过处理。
+- 改动生产代码、测试、构建或测试脚本后，对受影响后端运行 `test.py all --backend target` 或 `test.py all --backend legacy`，共用代码两端都跑。以退出码 0 为准。执行审计只在不带 Sanitizer 的全量回归里运行，它要求指定生产方法被真实执行，因此用例全部通过时命令仍可能失败。`--focus tests` 的 `execution_audit` 列出本卡范围内的受审计 Target 方法，设计用例前先查。审计失败时先看报告目录中对应的 `execution.json`，不得为通过而改审计清单。
 - 提交精确用例、被测 SHA、后端、构建与 ELF 身份、原始报告、架构/GN 和适用的 Sanitizer 结果。兼容声明须用 [admit 与双端、变体报告](SIM_Test_Engineering_Developer_Guide.md#behavior-guardrail)验证，返回 0 才成立。未跑和阻塞分别说明。提交、推送和生产切换依实际授权。

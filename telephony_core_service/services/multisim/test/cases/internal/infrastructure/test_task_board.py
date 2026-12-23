@@ -2,12 +2,14 @@
 """Admission derivation and consistency rules of the migration task ledger."""
 import copy
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
 
 TEST = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TEST / 'scripts'))
+import audit_replacement_execution as execution_audit  # noqa: E402
 import task_board  # noqa: E402
 
 
@@ -244,6 +246,39 @@ class Live(unittest.TestCase):
                     self.assertNotIn('confirmed_behavior', facts[first])
         with self.assertRaises(ValueError):
             task_board.focus('P2.4-T01', self.data, 'facts', 'SIM-9999')
+
+    def test_tests_topic_names_the_required_full_regression(self):
+        delivery = json.loads(task_board.focus('P6.5-T01', self.data, 'tests'))['delivery']
+        self.assertTrue(delivery['target'].endswith('test.py" all --backend target'))
+        self.assertTrue(delivery['legacy'].endswith('test.py" all --backend legacy'))
+        self.assertIn('退出码 0', delivery['pass'])
+
+    def test_tests_topic_lists_audited_methods_the_task_may_edit(self):
+        rows = json.loads(task_board.focus('P6.5-T01', self.data, 'tests'))['execution_audit']
+        files = {row['file']: row for row in rows}
+        header = files['services/multisim/infrastructure/request/runtime_operation_store.h']
+        source = files['services/multisim/infrastructure/request/runtime_operation_store.cpp']
+        self.assertEqual(header, {'file': header['file'], 'header_inline': True,
+                                  'methods': ['SimRuntimeOperationStore::RecordSent']})
+        self.assertFalse(source['header_inline'])
+        self.assertIn('SimRuntimeOperationStore::AcceptResult', source['methods'])
+        self.assertEqual(set(files), {header['file'], source['file']})
+
+    def test_every_audited_target_method_has_one_production_definition(self):
+        required = {f'{owner}::{method}' for name in execution_audit.TARGET_SLICES
+                    for owner, methods in execution_audit.required_methods(name).items() for method in methods}
+        found = [method for row in task_board.audited_methods() for method in row['methods']]
+        self.assertEqual(sorted(found), sorted(required))
+
+    def test_listed_audits_are_the_ones_the_full_regression_runs(self):
+        runner = (TEST / 'scripts' / 'test.py').read_text(encoding='utf-8')
+        self.assertEqual(set(re.findall(r"'--slice',\s*'(target-[^']+)'", runner)), set(execution_audit.TARGET_SLICES))
+
+    def test_prompt_and_guide_require_the_full_regression(self):
+        guide = task_board.read_section('SIM_Developer_Task_Onboarding_Guide.md#delivery')
+        for text in (task_board.prompt('P6.5-T01'), guide):
+            for part in ('test.py all --backend', 'execution_audit', '退出码 0'):
+                self.assertIn(part, text)
 
     def test_section_is_bounded(self):
         name = 'SIM_Developer_Task_Onboarding_Guide.md'

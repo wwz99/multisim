@@ -3,11 +3,14 @@
 
 import argparse
 import fnmatch
+import functools
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
 
+import audit_replacement_execution as execution_audit
 import decision_governance as governance
 
 COMPONENT = Path(__file__).resolve().parents[4]
@@ -505,6 +508,32 @@ def brief(task_id, data):
     return '\n'.join(lines)
 
 
+@functools.lru_cache(maxsize=None)
+def audited_methods():
+    """Lists, per defining file, the Target methods whose execution the full regression requires."""
+    required = sorted({(owner, method) for name in execution_audit.TARGET_SLICES
+                       for owner, methods in execution_audit.required_methods(name).items() for method in methods})
+    root = COMPONENT / 'services' / 'multisim'
+    rows = []
+    for path in sorted(root.rglob('*')):
+        if path.suffix not in ('.cpp', '.h') or path.relative_to(root).parts[0] == 'test':
+            continue
+        text, header = path.read_text(encoding='utf-8'), path.suffix == '.h'
+        methods = [f'{owner}::{method}' for owner, method in required
+                   if owner in text and defines(text, owner, method, header)]
+        if methods:
+            rows.append({'file': path.relative_to(COMPONENT).as_posix(), 'header_inline': header, 'methods': methods})
+    return rows
+
+
+def defines(text, owner, method, header):
+    """Returns whether a file defines a method, out of line or inside the class body of a header."""
+    if re.search(rf'^(?=\S)[^\n;=]*\b{owner}::{method}\s*\(', text, re.M):
+        return True
+    bodies = re.findall(rf'^(?:class|struct) {owner}\b[^;{{]*\{{.*?^\}};', text, re.M | re.S) if header else []
+    return any(re.search(rf'\b{method}\s*\([^;{{}}]*\)[^;{{}}]*\{{', body) for body in bodies)
+
+
 def focus(task_id, data, topic, fact_id=None):
     """Read only the requested task fields. Plans stay separate from runnable commands."""
     t = data['tasks'][task_id]
@@ -552,6 +581,17 @@ def focus(task_id, data, topic, fact_id=None):
         view['open'] = [dict(fact=key, **entry) for key, entry in task_items(task_id, data)]
     if topic == 'tests':
         view['cwd'] = 'repository root'
+        view['delivery'] = {
+            'when': '改动生产代码、测试、构建或测试脚本后，交付前运行受影响后端的全量回归。共用代码两端都跑。不加 --sanitizer 或 --filter',
+            'target': 'python3 -B "$TEST/scripts/test.py" all --backend target',
+            'legacy': 'python3 -B "$TEST/scripts/test.py" all --backend legacy',
+            'pass': '以命令退出码 0 为准。用例全部通过但执行审计失败，仍是不通过'}
+        view['execution_audit'] = [row for row in audited_methods()
+                                   if any(overlaps(row['file'], path) for path in t.get('permitted_scope', []))]
+        if view['execution_audit']:
+            view['execution_audit_rule'] = (
+                '以上方法须由 Target 测试经真实生产入口执行，计数为 0 则全量回归失败。测试不要直接调用 header_inline '
+                '为 true 的方法，否则链接后可能统计不到。不得为通过审计修改清单，清单有误时交测试工程维护人')
         view['proposals_only'] = {k: t[k] for k in (
             'proposal_commands', 't2_proposals', 'suggested_target_case', 'suggested_test_file') if k in t}
     return json.dumps(view, ensure_ascii=False, indent=2)

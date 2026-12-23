@@ -127,9 +127,9 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 请在当前仓库执行 SIM 多卡迁移任务 <任务编号>。
 从仓库根读取根和部件 AGENTS，核对 HEAD、工作区、领取人和本次授权。设 S=telephony_core_service/services/multisim/test/scripts。先执行 python3 -B "$S/task_board.py" --task <任务编号> --brief。
 按同一任务的 --focus deps、contract 核实前置、Owner、共享角色、可改范围和验收边界。需要时分别取 source、facts、tests，按 --decision 核对涉及的有效契约和裁决。先报告可做阶段和缺口。不要整读台账、全量用例索引、历史报告或日志。
-T1 沿真实 Legacy 调用链核实返回、输出、写入顺序、部分失败、通知、换卡、晚回与关闭。T2 先固化行为和反例，前置未满足只做允许的旧端刻画。LD-28 只允许有领取记录的限定追加。T3 仅实现开放范围，T4 交独立审查。Host、产品和写权分别验收。
+T1 沿真实 Legacy 调用链核实返回、输出、写入顺序、部分失败、通知、换卡、晚回与关闭。T2 先固化行为和反例，前置未满足只做允许的旧端刻画。LD-28 只允许有领取记录的限定追加。设计 T2 用例和 T3 实现前，查 --focus tests 的 execution_audit，确认范围内哪些方法须经真实入口执行。T3 仅实现开放范围，T4 交独立审查。Host、产品和写权分别验收。
 改动前读适用架构、测试及编码规则，C++ 含函数头和 AI 注释要求。复用既有机制，保持已定义行为。仅在可信授权内选择。登记的 L1、全部 L2 和有误判风险的内部取舍均用 --risk-template 记录依据、误判、反例、回退与验证。仅暂停未授权争议。禁止自批、扩权、复制未定义行为或降低断言。
-按任务发现再运行真实用例，区分提议和实测，执行适用的 Both/Oracle、变体、架构/GN、Sanitizer 与产品核验。按 SIM_Developer_Task_Onboarding_Guide.md#delivery 更新台账和变化报告，重生成视图，运行 --check-decisions、--check-changes 与 test.py integrity。只有使用实际报告的 behavior_evidence.py admit 返回 0 才声明兼容。
+按任务发现再运行真实用例，区分提议和实测，执行适用的 Both/Oracle、变体、架构/GN、Sanitizer 与产品核验。按 SIM_Developer_Task_Onboarding_Guide.md#delivery 更新台账和变化报告，重生成视图，运行 --check-decisions、--check-changes 与 test.py integrity。改动代码、测试、构建或测试脚本后，还须对受影响后端运行 test.py all --backend target 或 legacy，以退出码 0 为准，用例全过不等于通过。只有使用实际报告的 behavior_evidence.py admit 返回 0 才声明兼容。
 交付实际 Diff、被测 SHA、命令、结果、原始证据、未完成项与复审范围。恢复时重查基线与准入。按本次授权处理提交和推送。
 ```
 
