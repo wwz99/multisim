@@ -243,11 +243,13 @@ struct ModuleTestPorts {
             SimAssignmentStoreAdapter simStore_;
         };
         const auto adapter = std::make_shared<AssignmentStoreTestPorts>(simParameters_, std::move(provider));
-        return {simAccountStore_, std::shared_ptr<SimAssignmentStore>(adapter, &adapter->simStore_),
+        SimCoreModulePorts ports {simAccountStore_, std::shared_ptr<SimAssignmentStore>(adapter, &adapter->simStore_),
             simOutput_, simCompletion_, simRadio_, simDispatch_, simDispatch_, [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
                 EXPECT_EQ(key.simVerifiedPhysicalDomain_, "primary-shared");
                 return SimInitialRecoveryEvidence {epoch, true, true};
             }};
+        ports.simPrimaryResources_ = {{"primary-shared"}};
+        return ports;
     }
     const std::vector<SimConfirmedSlotAccount> simAccounts_ {
         {{{0}, "USIM"}, 1, Account({40}, kRaw0), Stored({40})},
@@ -535,6 +537,28 @@ TEST(AF2Module, MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph)
     };
     EXPECT_EQ(std::get<SimModuleInitFailure>(CreateCoreSimModule(std::move(ports), input.simCatalog_, {})).simStage_,
         Stage::InitializeResources);
+    for (const auto &keys : std::vector<std::vector<SimResourceKey>> {
+        {}, {{""}}, {{"modem-a"}, {"modem-a"}}, {{"modem-a"}, {"modem-b"}}}) {
+        auto unverified = input.Ports();
+        unverified.simPrimaryResources_ = keys;
+        unverified.simInitialEvidence_ = [](const SimResourceKey &key, SimRuntimeEpoch epoch) {
+            return SimInitialRecoveryEvidence {epoch, true, key.simVerifiedPhysicalDomain_ == "modem-a"};
+        };
+        const auto result = CreateCoreSimModule(std::move(unverified), input.simCatalog_, {});
+        ASSERT_TRUE(std::holds_alternative<SimModuleInitFailure>(result));
+        EXPECT_EQ(std::get<SimModuleInitFailure>(result).simStage_, Stage::InitializeResources);
+    }
+    for (const int32_t slot : {1, 99}) {
+        auto invalid = input.Ports();
+        invalid.simPrimaryResources_.clear();
+        invalid.simCardPorts_ = {{{0}, {"card-a"}}, {{slot}, {slot == 1 ? "card-a" : "card-b"}}};
+        invalid.simInitialEvidence_ = [](const SimResourceKey &, SimRuntimeEpoch epoch) {
+            return SimInitialRecoveryEvidence {epoch, true, true};
+        };
+        const auto result = CreateCoreSimModule(std::move(invalid), input.simCatalog_, {});
+        ASSERT_TRUE(std::holds_alternative<SimModuleInitFailure>(result));
+        EXPECT_EQ(std::get<SimModuleInitFailure>(result).simStage_, Stage::InitializeResources);
+    }
     EXPECT_TRUE(released.expired());
 
     ports = input.Ports();
@@ -2320,7 +2344,11 @@ struct LivePrimaryTestFixture {
 // SIM_TEST_FLOW_END
 TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 {
-    DedicatedPrimaryTestFixture fixture(true);
+    const auto iccid = std::make_shared<FakeEfIoPort>();
+    DedicatedPrimaryTestFixture fixture(true, iccid, [](SimCoreModulePorts &ports) {
+        ports.simPrimaryResources_.clear();
+        ports.simCardPorts_ = {{{0}, {"other-card-ef"}}, {{1}, {"primary-shared"}}};
+    });
     const auto module = fixture.simModule_;
     auto caller = std::async(std::launch::async, [&] { return module->SetPrimarySlotId(1, {7}); });
     if (!fixture.simWait_->WaitUntilCallerIsWaiting()) {
@@ -2340,6 +2368,7 @@ TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
 
     for (const uint32_t phase : {1u, 2u, 4u}) {
         const size_t first = phase == 1 ? 0u : phase == 2 ? 2u : 4u;
+        EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
         ASSERT_EQ(commands.size(), first + 2);
         for (size_t member = 0; member < 2; ++member) {
             const auto request = commands[first + member].first;
@@ -2364,6 +2393,84 @@ TEST(AF2Primary, FormalThreePhaseUsesTwoNativeMembersAndOriginalWait)
     EXPECT_EQ(module->ReadAssignment().simLastPrimary_, SimSlotId {1});
     EXPECT_EQ(module->ReadAssignment().simLastData_, SimSlotId {1});
     EXPECT_FALSE(module->ReadPrimaryProjectionReceipt());
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Module.RemapRetiresOnlyTheNotifiedCard
+// business: 外部换槽通知只撤销原卡在位状态和绑定，重复通知返回无卡
+// preconditions: 两卡已绑定，宿主接受 Manager 调用
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::NotifySimSlotsMapping
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping → SimTopologyService::AcceptCardSessionInvalidation ⇢ SimTopologyService::ForgetRemappedSlot
+// test_doubles: RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort；StubRejectingAccountStore → SimAccountStore
+// assertions: 通知成功、缺卡状态、邻槽绑定、重复通知及无效槽错误
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::NotifySimSlotsMapping
+// coverage_boundary: 不验证设备实际换槽、跨进程广播与真实写库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Module, RemapRetiresOnlyTheNotifiedCard)
+{
+    size_t reads = 0;
+    DedicatedPrimaryTestFixture fixture(false, {}, [&](SimCoreModulePorts &ports) {
+        ports.simReadLegacyAccountSlotFacts_ = [&](SimSlotId slot) {
+            EXPECT_EQ(slot, SimSlotId {0});
+            ++reads;
+            return SimLegacyAccountSlotFacts {};
+        };
+    });
+    const auto module = fixture.simModule_;
+    ASSERT_TRUE(module->FindBinding({0}));
+    ASSERT_EQ(module->NotifySimSlotsMapping(0), 0);
+    EXPECT_EQ(module->ReadPhysicalState({0}), SimPublicCardState::Absent);
+    EXPECT_FALSE(module->FindBinding({0}));
+    EXPECT_TRUE(module->FindBinding({1}));
+    EXPECT_EQ(module->NotifySimSlotsMapping(0), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(module->NotifySimSlotsMapping(-1), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(reads, 1u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Primary.HostDomainsControlRadioAndCardContention
+// business: 单卡主卡切换只占用对应卡的端口，邻卡可同时读 ICCID
+// preconditions: 两张卡对应独立物理端口，启动时逐卡提供恢复证据
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::StartPrimarySwitch
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire
+// test_doubles: FakeEfIoPort → SimEfIoPort；FakeRadioPlatformPort → SimRadioPlatformPort
+// assertions: 目标卡被拦截，邻卡读命令发出，收到原命令结束证据后两卡均可用
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch | device/resource/resource_barrier.cpp#SimResourceBarrier::Acquire
+// coverage_boundary: Host 提供物理域配置，未验证产品 RIL 和 HDI 路由
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Primary, HostDomainsControlRadioAndCardContention)
+{
+    const auto iccid = std::make_shared<FakeEfIoPort>();
+    DedicatedPrimaryTestFixture fixture(false, iccid, [](SimCoreModulePorts &ports) {
+        ports.simPrimaryResources_.clear();
+        ports.simCardPorts_ = {{{0}, {"other-card-ef"}}, {{1}, {"primary-shared"}}};
+    });
+    const auto module = fixture.simModule_;
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    const auto first = module->ObserveCardApplication({{0}, "USIM"}, 1);
+    const auto second = module->ObserveCardApplication({{1}, "USIM"}, 1);
+    ASSERT_TRUE(first && second);
+    ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
+    EXPECT_FALSE(module->ReadPrimaryResourceState());
+    EXPECT_TRUE(module->LoadIccid(*second));
+    EXPECT_TRUE(iccid->simCommands_.empty());
+    EXPECT_TRUE(module->LoadIccid(*first));
+    ASSERT_EQ(iccid->simCommands_.size(), 1u);
+    EXPECT_TRUE(module->RefreshIccid(*first));
+    EXPECT_TRUE(module->AcceptIccidIoEvidence(iccid->Reply(0, kIccidMetadata)));
+    EXPECT_TRUE(module->AcceptRadioDeviceResult(fixture.Reply(SimEffectKnowledge::ConfirmedApplied, 0)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
     EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
@@ -2489,6 +2596,117 @@ TEST(AF2Primary, FormalC1StopBeforeCheckOwnerConsumptionRequiresOriginalWholeRou
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2Primary.FormalC1StopAfterUpdateStillCompletesOriginalRound
+// business: 主卡切换在 UPDATE 完成后停止，原轮仍向全部 modem 发送 COMPLETE
+// preconditions: 双槽已绑定，两条 UPDATE 已收到设备回包但 Assignment 尚未消费
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::StartPrimarySwitch
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::StartPrimarySwitch → SimAssignmentService::StartPrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimModule::StopAcceptingAndDrain → SimModule::AcceptRadioDeviceResult
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeModuleOwnerScheduler → SimRadioOwnerDispatchPort
+// assertions: Stop 后不接收新业务；保持原会话与成员完成 COMPLETE；最后一条回执后才归还资源
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::ConsumeProtocolPhaseResult | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::CompletePhase
+// coverage_boundary: Host 真实 Assignment 与 Device 链路，整轮设备结束凭据由平台替身提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Primary, FormalC1StopAfterUpdateStillCompletesOriginalRound)
+{
+    DedicatedPrimaryTestFixture fixture(true);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    ASSERT_TRUE(module->StartPrimarySwitch(Command(*binding)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 2u);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
+
+    input.simDispatch_->simDefer_ = true;
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2, true)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3, true)));
+    ASSERT_EQ(input.simDispatch_->PendingOwnerTasks(), 2u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    EXPECT_FALSE(module->StartPrimarySwitch(Command(*binding)));
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 4u);
+
+    input.simDispatch_->RunOwnerTasks();
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 6u);
+    const auto original = input.simRadio_->simHistory_.front().first;
+    for (size_t index = 4; index < 6; ++index) {
+        const auto &sent = input.simRadio_->simHistory_[index].first;
+        EXPECT_EQ(sent.simPhase_, 4u);
+        EXPECT_EQ(sent.simProtocolSession_, original.simProtocolSession_);
+        EXPECT_EQ(sent.simStep_.simRequest_, original.simStep_.simRequest_);
+        EXPECT_EQ(sent.simRoundMembers_, original.simRoundMembers_);
+        ASSERT_TRUE(sent.simPayload_);
+        EXPECT_EQ(sent.simPayload_->simStatus_, SimRadioProtocolStatus::Success);
+    }
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(4)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    EXPECT_TRUE(input.simCompletion_->simResults_.empty());
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(5)));
+    input.simDispatch_->RunOwnerTasks();
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), "1");
+    EXPECT_EQ(input.simCompletion_->simResults_, std::vector<int32_t> {0});
+    EXPECT_FALSE(module->AcceptRadioDeviceResult(fixture.ReplyAt(5)));
+    EXPECT_EQ(input.simRadio_->simHistory_.size(), 6u);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2Primary.FormalC1TimeoutAfterUpdateStillCompletesOriginalRound
+// business: 主卡切换 UPDATE 已发后调用者等待超时，原 Radio 轮仍完整执行
+// preconditions: 双槽已绑定，已发两条 UPDATE，底层尚未返回 UPDATE NOTIFY
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::AcceptPrimarySwitchTimeout
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::AcceptPrimarySwitchTimeout → SimAssignmentService::ExpirePrimarySwitch ⇢ SimModule::AcceptRadioDeviceResult → SimAssignmentService::ConsumeProtocolPhaseResult → SimModule::StopAcceptingAndDrain
+// test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort
+// assertions: 超时立即返回且只返回一次；原轮收到两个 UPDATE 回包后继续发同会话 COMPLETE，并等待最后设备回执
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptPrimarySwitchTimeout | role_assignment/assignment_service.cpp#SimAssignmentService::ExpirePrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::ConsumeProtocolPhaseResult
+// coverage_boundary: Host 使用真实 Assignment 和 Device 资源逻辑，设备回包由平台替身提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Primary, FormalC1TimeoutAfterUpdateStillCompletesOriginalRound)
+{
+    DedicatedPrimaryTestFixture fixture(true);
+    const auto &module = fixture.simModule_;
+    const auto &input = fixture.simInput_;
+    const auto binding = module->FindBinding({1});
+    ASSERT_TRUE(binding);
+    const auto request = module->StartPrimarySwitch(Command(*binding));
+    ASSERT_TRUE(request);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(1)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 4u);
+    ASSERT_TRUE(module->AcceptPrimarySwitchTimeout(*request, 60000));
+    EXPECT_FALSE(module->AcceptPrimarySwitchTimeout(*request, 60000));
+    const std::vector<int32_t> timeoutResult {OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL};
+    EXPECT_EQ(input.simCompletion_->simResults_, timeoutResult);
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(2, true)));
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(3, true)));
+    ASSERT_EQ(input.simRadio_->simHistory_.size(), 6u);
+    EXPECT_EQ(input.simRadio_->simHistory_[4].first.simStep_.simRequest_, *request);
+    EXPECT_EQ(input.simRadio_->simHistory_[5].first.simStep_.simRequest_, *request);
+    EXPECT_EQ(input.simRadio_->simHistory_[5].first.simPhase_, 4u);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(4)));
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::InFlight);
+    ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(5)));
+    EXPECT_EQ(input.simCompletion_->simResults_, timeoutResult);
+    EXPECT_EQ(input.simParameters_->simValues_.at(kPrimary), "1");
+    EXPECT_EQ(module->ReadPrimaryResourceState(), SimResourceState::Available);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: AF2Primary.FormalC1StopBeforeFirstUpdatePermitRecoversTheOriginalCheck
 // business: Primary 兼容入口与原请求完成 / Formal C1 Stop Before First Update Permit Recovers The Original Check
 // preconditions: 双槽绑定和可控 Radio/参数/调用者条件
@@ -2572,6 +2790,8 @@ TEST(AF2Primary, FormalC1PartialUpdateAfterStopRetainsWholeRoundAndRepublishesOr
             paused = true;
             EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::CallbacksStillInFlight);
             EXPECT_FALSE(module->AcceptRadioProtocolRoundRecovery(evidence));
+            // An independent route loss can still prevent a member from reaching the modem.
+            input.simRadio_->simRouting_.reset();
         }
     };
     ASSERT_TRUE(module->AcceptRadioDeviceResult(fixture.ReplyAt(0)));
@@ -4082,6 +4302,86 @@ TEST(AF2UnlockPin, ReplacedApplicationKeepsItsOwnLockedState)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2UnlockPin.ReplacedApplicationDoesNotReceiveOldIncorrectPinResult
+// business: 换卡后，旧 PIN 错误回执只用通用失败结束原请求
+// preconditions: 发送解锁命令后替换同槽的 USIM 应用，再交付旧会话的密码错误回执
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimModule::AcceptPinIoEvidence → SimPinUnlockRuntime::AcceptReply
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort
+// assertions: 旧请求以通用失败结束且不返回密码错误专用结果；替换应用仍 Locked；宿主可排空
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
+// coverage_boundary: 仅覆盖 Host 真实 Card 与兼容回执路径，设备回执由测试端口提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2UnlockPin, ReplacedApplicationDoesNotReceiveOldIncorrectPinResult)
+{
+    using namespace OHOS::Telephony;
+    PinIoTestFixture fixture;
+    auto &module = fixture.simLive_.simModule_;
+    ASSERT_TRUE(fixture.ObserveLocked({1}));
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
+    fixture.simHost_->RunNext();
+    const auto replacement = fixture.ObserveLocked({1}, 2);
+    ASSERT_TRUE(replacement);
+
+    ASSERT_TRUE(module->AcceptPinIoEvidence(fixture.simIo_->Reply(0, SimPinReplyStatus::Incorrect, 2)));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simStatus_, TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_FALSE(fixture.simHost_->simResults_[0].simUnlockResult_);
+    EXPECT_EQ(module->ReadLockState(*replacement), SimCardLockState::Locked);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: AF2UnlockPin.DuplicateReplyDoesNotCompleteNextRequestOnSameCard
+// business: 同一张卡上，已完成 PIN 请求的重复回执不会结清下一条 PIN 请求
+// preconditions: 第一条 PIN 请求已收到密码错误回执，同一卡会话已提交第二条请求
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimModule::AcceptPinIoEvidence → SimPinUnlockRuntime::AcceptReply
+// test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort
+// assertions: 同会话不同请求的旧回执被拒，卡仍 Locked 且未交付新回调，第二次请求只由自身回执结清
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptPinIoEvidence
+// coverage_boundary: Target Host 真实入口及原请求关联，卡回执由测试端口提供；按 LD-20 验证隔离
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2UnlockPin, DuplicateReplyDoesNotCompleteNextRequestOnSameCard)
+{
+    PinIoTestFixture fixture;
+    auto &module = fixture.simLive_.simModule_;
+    const auto session = fixture.ObserveLocked({1});
+    ASSERT_TRUE(session);
+
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {31}), 0);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 1u);
+    const auto oldReply = fixture.simIo_->Reply(0, SimPinReplyStatus::Incorrect, 2);
+    ASSERT_TRUE(module->AcceptPinIoEvidence(oldReply));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_->simResults_[0].simUnlockResult_, -1);
+
+    ASSERT_EQ(module->UnlockPin(1, u"1234", {7}, {32}), 0);
+    fixture.simHost_->RunNext();
+    ASSERT_EQ(fixture.simIo_->simCommands_.size(), 2u);
+    const auto newReply = fixture.simIo_->Reply(1, SimPinReplyStatus::Unlocked, 3);
+    EXPECT_EQ(oldReply.simTicket_.simSession_, newReply.simTicket_.simSession_);
+    EXPECT_FALSE(module->AcceptPinIoEvidence(oldReply));
+    EXPECT_EQ(fixture.simHost_->simResults_.size(), 1u);
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::Locked);
+
+    ASSERT_TRUE(module->AcceptPinIoEvidence(newReply));
+    ASSERT_EQ(fixture.simHost_->simResults_.size(), 2u);
+    EXPECT_EQ(fixture.simHost_->simResults_[1].simUnlockResult_, 0);
+    EXPECT_EQ(module->ReadLockState(*session), SimCardLockState::NotReady);
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential
 // business: 物理卡状态及会话投影 / Same Raw Replacement Publishes Only Its Own Pin Credential
 // preconditions: 独立装配 SimCardObservationRuntime、SimSessionRegistry 和 SimPinUnlockRuntime；USIM 同 raw PIN 状态换代
@@ -4168,7 +4468,7 @@ TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::UnlockPin → SimModule::QueuePinEntry ⇢ 后续输入/回执：SimModule::StopAcceptingAndDrain
 // test_doubles: FakePinIoPort → SimPinIoPort；RecordingLegacyPinHostPort → SimLegacyPinHostPort；RecordingLegacyPrimaryHostPort → SimLegacyPrimaryHostPort
-// assertions: EXPECT_TRUE(fixture.simIo_->simCommands_.empty()) | EXPECT_TRUE(fixture.simHost_->simResults_.empty())
+// assertions: 权限错误、投递拒绝和 Stop 后的新 PIN 请求均不进入设备；只有被拒绝的投递需要释放已保留的回调
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin
 // coverage_boundary: 真实 SIM PIN 和产品回调传输
 // binary_target: sim_test_target_host
@@ -4191,7 +4491,13 @@ TEST(AF2UnlockPin, PermissionsAndQueueRejectionPrecedeTransport)
     EXPECT_EQ(fixture.simHost_->simReleased_, 1u);
     EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
     EXPECT_TRUE(fixture.simHost_->simResults_.empty());
-    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    ASSERT_TRUE(fixture.ObserveLocked({1}));
+    fixture.simHost_->simAcceptTasks_ = true;
+    ASSERT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_EQ(module->UnlockPin(1, u"1234", {7}, {32}), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(fixture.simHost_->simReleased_, 1u);
+    EXPECT_TRUE(fixture.simIo_->simCommands_.empty());
+    EXPECT_TRUE(fixture.simHost_->simResults_.empty());
 }
 
 // SIM_TEST_FLOW_BEGIN

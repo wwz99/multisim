@@ -18,8 +18,10 @@
 #define OHOS_TELEPHONY_MULTISIM_ASSEMBLY_SIM_CORE_MODULE_PORTS_H
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
+#include <vector>
 #include "account/account_registry.h"
 #include "account/account_store.h"
 #include "device/resource/activation_capacity_admission.h"
@@ -89,6 +91,15 @@ struct SimCoreModulePorts {
      * without it rather than assuming that no endpoint is active.
      */
     std::function<std::optional<SimActivationInitialEvidence>(SimRuntimeEpoch)> simActivationOccupancy_ {};
+    /** @brief Reads current SIM-switch, card capabilities, and removal facts from the host's Device backend. */
+    std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> simReadLegacyAccountSlotFacts_ {};
+    /** Explicit group for test transports that only model an indivisible command. */
+    std::vector<SimResourceKey> simPrimaryResources_ {};
+    /**
+     * Confirmed ESIMLSICFG slot to physical card port for this epoch. Each port key includes its card
+     * identity and matches that card's I/O key. SIMSLOT modem routes come from Radio independently.
+     */
+    std::map<SimSlotId, SimResourceKey> simCardPorts_ {};
 };
 
 /** @brief Startup-confirmed card application and Account snapshot used only during module seeding. */

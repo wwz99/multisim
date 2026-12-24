@@ -103,9 +103,10 @@ bool SameDeviceEvidence(const SimRadioDeviceResult &left, const SimRadioDeviceRe
 } // namespace
 
 SimResourceRadioRuntime::SimResourceRadioRuntime(SimResourceBarrier &barrier, SimRadioPlatformPort &platform,
-    std::vector<SimResourceKey> primaryResources, Mode mode)
+    std::vector<SimResourceKey> primaryResources, Mode mode, std::map<SimSlotId, SimResourceKey> cardPorts)
     : simPlatformPort_(platform),
       simPrimaryResources_(std::move(primaryResources)),
+      simCardPorts_(std::move(cardPorts)),
       simResourceBarrier_(barrier),
       simRuntimeMode_(mode)
 {}
@@ -320,7 +321,7 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
     // synchronous gate and cannot be retained as an asynchronous callback.
     const uint64_t token = *admission.simToken_;
     const auto handoff = simPlatformPort_.SubmitPrimaryRadio(request, token, [&] {
-        return qualify([&](const SimRadioSendPermit &stillAccepting) { return PermitSend(token, stillAccepting); });
+        return qualify([&](const std::atomic<bool> &ownerStopping) { return PermitSend(token, ownerStopping); });
     });
 
     std::vector<OwnerDelivery> deliveries;
@@ -342,7 +343,8 @@ SimRadioSubmitDisposition SimResourceRadioRuntime::SwitchPrimaryRadio(const SimR
 bool SimResourceRadioRuntime::CanSubmit(const SimRadioSwitchRequest &request,
     const SimRadioSendQualification &qualify, const Group *group) const
 {
-    if (simRuntimeMode_ != Mode::Execute || simIsStopping_ || !qualify || simResultSink_.expired() ||
+    if (simRuntimeMode_ != Mode::Execute || (simIsStopping_ && (!group || !group->simUpdatePermitted_)) ||
+        !qualify || simResultSink_.expired() ||
         simRadioOwnerDispatchPort_.expired() ||
         simNextRadioTransportToken_ == std::numeric_limits<uint64_t>::max()) {
         return false;
@@ -359,7 +361,26 @@ SimResourceRadioRuntime::Group *SimResourceRadioRuntime::OpenGroup(const SimRadi
     if (request.UsesThreePhaseProtocol() && request.simPhase_ != PROTOCOL_PHASE_CHECK) {
         return nullptr;
     }
-    const auto lease = simResourceBarrier_.Acquire(simPrimaryResources_, request.simStep_);
+    std::vector<SimResourceKey> keys;
+    if (simCardPorts_.empty()) {
+        keys = simPrimaryResources_;
+    } else if (request.UsesThreePhaseProtocol()) {
+        // Freeze all affected cards before CHECK. A later phase must never borrow a neighbor's port.
+        for (const auto &member : request.simRoundMembers_) {
+            const auto port = simCardPorts_.find(member.simRoute_);
+            if (port == simCardPorts_.end()) {
+                return nullptr;
+            }
+            keys.push_back(port->second);
+        }
+    } else {
+        const auto port = simCardPorts_.find(request.simTarget_);
+        if (port == simCardPorts_.end()) {
+            return nullptr;
+        }
+        keys.push_back(port->second);
+    }
+    const auto lease = simResourceBarrier_.Acquire(keys, request.simStep_);
     if (!lease) {
         return nullptr;
     }
@@ -399,20 +420,25 @@ SimResourceRadioRuntime::TransmissionAdmission SimResourceRadioRuntime::AdmitTra
     return {token};
 }
 
-bool SimResourceRadioRuntime::PermitSend(uint64_t token, const SimRadioSendPermit &stillAccepting)
+bool SimResourceRadioRuntime::PermitSend(uint64_t token, const std::atomic<bool> &ownerStopping)
 {
     std::lock_guard<std::mutex> guard(simRuntimeMutex_);
     const auto original = simTransmissions_.find(token);
-    if (simIsStopping_ || original == simTransmissions_.end() || original->second.simSendPermitted_ ||
+    if (original == simTransmissions_.end() || original->second.simSendPermitted_ ||
         !simSubmittingTransmissions_.count(token)) {
         return false;
     }
     const auto group = simGroups_.find(original->second.simFence_);
-    if (group == simGroups_.end() || group->second.simEndRequested_ || group->second.simQuarantined_ ||
-        group->second.simHasNotSentMember_ || !stillAccepting()) {
+    if (group == simGroups_.end() || (simIsStopping_ && !group->second.simUpdatePermitted_) ||
+        group->second.simEndRequested_ || group->second.simQuarantined_ ||
+        group->second.simHasNotSentMember_ ||
+        (!group->second.simUpdatePermitted_ && ownerStopping.load(std::memory_order_acquire))) {
         return false;
     }
     original->second.simSendPermitted_ = true;
+    if (original->second.simRequest_.simPhase_ == PROTOCOL_PHASE_UPDATE) {
+        group->second.simUpdatePermitted_ = true;
+    }
     return true;
 }
 
@@ -724,6 +750,7 @@ bool SimResourceRadioRuntime::AcceptRecoveredResult(Group &group, const SimRadio
         // Settling a command cannot certify the end of a three-phase session.
         // Member results stay as late evidence until the whole round is reconciled.
         deliveries.push_back({result, true});
+        group.simDeliveredRecovered_ = group.simRecovered_.size();
         return true;
     }
     if (group.simRecoveredTransmissions_.size() < group.simSubmittedTransmissions_.size()) {
@@ -737,8 +764,8 @@ bool SimResourceRadioRuntime::AcceptRecoveredResult(Group &group, const SimRadio
     for (const auto &member : group.simAccepted_) {
         deliveries.push_back({member, true});
     }
-    for (const auto &member : group.simRecovered_) {
-        deliveries.push_back({member, true});
+    for (size_t idx = group.simDeliveredRecovered_; idx < group.simRecovered_.size(); ++idx) {
+        deliveries.push_back({group.simRecovered_[idx], true});
     }
     const auto fence = group.simLease_.simFence_;
     simGroups_.erase(fence);
@@ -800,7 +827,7 @@ bool SimResourceRadioRuntime::CompletePhase(Group &group, const SimRadioSwitchRe
     auto results = group.simAccepted_;
     if (roundContinues) {
         group.simAwaitingProtocolPhase_ = true;
-        if (simIsStopping_) {
+        if (simIsStopping_ && !group.simUpdatePermitted_) {
             group.simEndRequested_ = true;
             Quarantine(group);
         }
@@ -1015,14 +1042,13 @@ bool SimResourceRadioRuntime::StopAcceptingAndObserveDrained()
 
 std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
 {
-    // Stop first seals new admission. It marks incomplete groups unavailable to
-    // later members while preserving admitted Submit calls and already-sent
-    // commands for their original completion or quarantine path.
+    // Stop seals new admission. A group that started UPDATE still owns its lease
+    // and must finish that UPDATE and COMPLETE on the original modem members.
     std::unique_lock<std::mutex> guard(simRuntimeMutex_);
     simIsStopping_ = true;
     for (auto &entry : simGroups_) {
         auto &group = entry.second;
-        if (!group.simDeviceEnded_ &&
+        if (!group.simDeviceEnded_ && !group.simUpdatePermitted_ &&
             (group.simAwaitingProtocolPhase_ || group.simAdmittedMembers_.size() < group.simExpected_)) {
             // No remaining member can cross the gate. Already admitted transmissions
             // keep their original responsibility, including calls still in Submit.
@@ -1045,10 +1071,7 @@ std::optional<bool> SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate()
 
 bool SimResourceRadioRuntime::PrimaryResourcesAvailable() const
 {
-    return std::all_of(simPrimaryResources_.begin(), simPrimaryResources_.end(),
-        [this](const auto &resource) {
-            return simResourceBarrier_.ReadState(resource) == SimResourceState::Available;
-        });
+    return simResourceBarrier_.ReadGroupState(simPrimaryResources_) == SimResourceState::Available;
 }
 
 bool SimResourceRadioRuntime::DeviceResourcesDrained() const

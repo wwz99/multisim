@@ -15,15 +15,19 @@
 
 /** @file Implements Account discovery, binding publication, reload, and Primary fact exposure. */
 
+#include "account/legacy_entry.h"
 #include "account/topology_service.h"
 #include <algorithm>
 #include <set>
+#include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch)
+SimTopologyService::SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch,
+    std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> readLegacySlotFacts)
     : simBindingIndex_(catalog),
       simDiscoveryObservationLedger_(epoch),
       simStorePort_(store),
+      simReadLegacySlotFacts_(std::move(readLegacySlotFacts)),
       simUseLegacySingleSlotRoles_(catalog.IsLegacySingleSlotConfiguration()),
       simDiscoveryEpoch_(epoch),
       simSupportsMetadata_(store.SupportsMetadata()),
@@ -125,7 +129,8 @@ void SimTopologyService::AcceptCardDiscoveryObservation(const SimCardDiscoveryOb
 bool SimTopologyService::RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
-    return simIsAcceptingDiscovery_ && simBindingIndex_.CanObserve(observation.simSession_.simApplication_) &&
+    return simIsAcceptingDiscovery_ && !simRemovingSlots_.count(observation.simSession_.simApplication_.simSlot_) &&
+        simBindingIndex_.CanObserve(observation.simSession_.simApplication_) &&
         simDiscoveryObservationLedger_.AcceptDiscovery(observation);
 }
 
@@ -148,6 +153,7 @@ std::optional<SimDiscoveryStoreTicket> SimTopologyService::AdmitDiscovery(
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     if (!simIsAcceptingDiscovery_ || !simAccountRolePlanningPort_ ||
+        simRemovingSlots_.count(observation.simSession_.simApplication_.simSlot_) ||
         !simBindingIndex_.CanObserve(observation.simSession_.simApplication_)) {
         return std::nullopt;
     }
@@ -245,10 +251,21 @@ SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscover
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         simPendingDiscoveries_.at(call.simAdmission_).simRolePlan_ = role;
     }
-    const auto label = observation.simLegacyLabel_ || !matched.simExisting_ ? observation.simLegacyLabel_ :
-        matched.simExisting_->simLegacyLabel_;
+    // Account selects the write mask. A mixed-layout reactivation can omit the label entirely.
+    const auto slotFacts = simReadLegacySlotFacts_ ? simReadLegacySlotFacts_(slot) : std::nullopt;
+    if (simReadLegacySlotFacts_ && !slotFacts) {
+        FinishWithoutWrite(call);
+        return rejected;
+    }
+    auto label = observation.simLegacyLabel_;
+    if (!label && slotFacts) {
+        const auto write = existing ? SimLegacyDiscoveryWrite::UPDATE : SimLegacyDiscoveryWrite::INSERT;
+        label = ResolveLegacyDiscoveryLabel(*slotFacts, observation.simIccid_, write);
+    }
     const SimAccountDiscoveryWritePlan plan {observation, ticket->simBindingRevision_, existing,
-        {slot, observation.simIccid_, label, observation.simActive_, observation.simIsEsim_}, *role, call};
+        {slot, observation.simIccid_, label, observation.simActive_,
+            slotFacts ? slotFacts->simIsEsim_ : observation.simIsEsim_},
+        *role, call};
 
     // Write the row once. The last check and the permission to write happen under the same lock as SealDiscovery.
     if (!simAccountRolePlanningPort_->StillOwnsInitialRoleReservation(*role) ||
@@ -405,11 +422,17 @@ bool SimTopologyService::PublishDiscoveredAccount(SimDiscoveryCallRef call, SimD
     const auto binding = current ? simBindingIndex_.PrepareBinding(source.simApplication_.simSlot_, identity,
         pending.simTicket_.simBindingRevision_) : std::nullopt;
     SimAccountProjection projection {{}, {}, fields.simLegacyLabel_, std::nullopt, fields.simActive_, {},
-        fields.simLegacyPosition_};
+        fields.simLegacyPosition_, fields.simIsEsim_};
     if (pending.simMatched_) {
         projection.simDisplayName_ = pending.simMatched_->simName_;
         projection.simDisplayNumber_ = pending.simMatched_->simNumber_;
         projection.simImsPreference_ = pending.simMatched_->simImsPreference_;
+        if (!fields.simLegacyLabel_) {
+            // A recreated Current view prefers a known cached label and can use the matched row when it is unknown.
+            const auto cached = simAccounts_.ReadProjection(identity, SimAccountReadView::Historical);
+            projection.simLegacyLabel_ = cached && cached->simLegacyLabel_ ?
+                cached->simLegacyLabel_ : pending.simMatched_->simLegacyLabel_;
+        }
     }
     const SimAccountRecord account {identity, fields.simIccid_, 1,
         current ? std::make_optional(projection) : std::nullopt, projection};
@@ -420,6 +443,7 @@ bool SimTopologyService::PublishDiscoveredAccount(SimDiscoveryCallRef call, SimD
     }
     RevokeReloadRoles();
     if (binding) {
+        simRemappedSlots_.erase(source.simApplication_.simSlot_);
         simBindingIndex_.PublishBinding(*binding, source); // The binding and its source session appear together.
     }
     pending.simPublished_ = binding;
@@ -565,6 +589,10 @@ void SimTopologyService::AcceptCardSessionInvalidation(const SimCardSessionInval
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
     if (simDiscoveryObservationLedger_.AcceptInvalidation(invalidation)) {
+        if (invalidation.simReason_ == SimCardInvalidationReason::SlotRemapped) {
+            simRemappedSlots_.insert_or_assign(invalidation.simInvalidatedSession_.simApplication_.simSlot_,
+                invalidation.simObservationSequence_);
+        }
         simBindingIndex_.InvalidateSource(invalidation.simInvalidatedSession_);
     }
 }
@@ -752,7 +780,7 @@ SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &
     std::vector<uint8_t> columns;
     for (const auto &row : loaded.simRows_) {
         const SimAccountProjection projection {row.simName_, row.simNumber_, row.simLegacyLabel_,
-            row.simImsPreference_, row.simActive_, {}, row.simLegacyPosition_};
+            row.simImsPreference_, row.simActive_, {}, row.simLegacyPosition_, row.simIsEsim_};
         records.push_back({row.simSubscription_, row.simIccid_, 1,
             historical ? std::nullopt : std::make_optional(projection),
             historical ? std::make_optional(projection) : std::nullopt});
@@ -792,6 +820,9 @@ std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const Sim
     const SimAccountRecord &account, const SimAccountDiscoveryStoreResult &stored)
 {
     std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    if (simRemovingSlots_.count(observation.simSession_.simApplication_.simSlot_)) {
+        return std::nullopt;
+    }
     const auto existingIdentity = simAccounts_.FindByIccid(observation.simIccid_);
     if ((existingIdentity && !(*existingIdentity == account.simSubscription_)) || !stored.simCallFinished_ ||
         !stored.simWriteConfirmed_ || stored.simEffect_ != SimEffectKnowledge::ConfirmedApplied ||
@@ -822,7 +853,239 @@ std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const Sim
     simAccounts_.ProtectDiscovery(account.simSubscription_, account.simCurrent_.has_value(), false,
         stored.simPosition_);
     RevokeReloadRoles();
+    simRemappedSlots_.erase(observation.simSession_.simApplication_.simSlot_);
     simBindingIndex_.PublishBinding(*binding, observation.simSession_);
     return binding;
+}
+
+namespace {
+constexpr int32_t LEGACY_LOOKUP_UNAVAILABLE = -1;
+constexpr int32_t LEGACY_UNBOUND_SLOT = -1;
+constexpr int32_t LEGACY_REMOVAL_WRITE_FAILED = -1;
+
+/** @brief Projects the number only for callers with explicit access to private fields. */
+SimLegacyAccountInfo MakeLegacyAccountInfo(const SimAccountView &account, SimSlotId slot,
+    SimLegacyAccountPrivacy privacy)
+{
+    SimLegacyAccountInfo info;
+    info.simSimId_ = account.simSubscription_.simLegacySimId_;
+    info.simSlotIndex_ = slot.simLegacySlotId_;
+    info.simActive_ = account.simActiveProjection_;
+    info.simDisplayName_ = account.simDisplayName_;
+    info.simDisplayNumber_ = privacy == SimLegacyAccountPrivacy::INCLUDE_PRIVATE_FIELDS ?
+        account.simDisplayNumber_ : std::u16string {};
+    info.simLegacyLabel_ = account.simLegacyLabel_;
+    return info;
+}
+} // namespace
+
+SimLegacyAccountQuery::SimLegacyAccountQuery(const SimTopologyService &topology, const SimSlotCatalog &catalog,
+    SimPhysicalCardPresenceQuery hasPhysicalCard)
+    : simTopology_(topology), simCatalog_(catalog), simHasPhysicalCard_(std::move(hasPhysicalCard))
+{}
+
+bool SimLegacyAccountQuery::IsValidData(SimSlotId slot) const
+{
+    return simCatalog_.Find(slot) != nullptr && simHasPhysicalCard_ && simHasPhysicalCard_(slot);
+}
+
+int32_t SimLegacyAccountQuery::GetSlotId(int32_t simId) const
+{
+    for (const auto &descriptor : simCatalog_.Slots()) {
+        const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
+        if (!binding || binding->simSubscription_.simLegacySimId_ != simId) {
+            continue;
+        }
+        const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+        if (account && account->simActiveProjection_) {
+            return descriptor.simSlot_.simLegacySlotId_;
+        }
+    }
+    return LEGACY_LOOKUP_UNAVAILABLE;
+}
+
+int32_t SimLegacyAccountQuery::GetSimId(SimSlotId slot, SimLegacyAccountPrivacy privacy) const
+{
+    const auto result = GetSimAccountInfo(slot, privacy);
+    if (result.simLookup_ != SimLegacyAccountLookup::SUCCESS || !result.simAccount_) {
+        return LEGACY_LOOKUP_UNAVAILABLE;
+    }
+    return result.simAccount_->simSimId_;
+}
+
+SimLegacyTargetSimIdResult SimLegacyAccountQuery::GetTargetSimId(SimSlotId slot) const
+{
+    SimLegacyTargetSimIdResult result {false, 0};
+    if (simCatalog_.Find(slot) == nullptr) {
+        return result;
+    }
+    const auto binding = simTopology_.FindBinding(slot);
+    if (!binding) {
+        return result;
+    }
+    const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+    if (!account) {
+        return result;
+    }
+    result.simValid_ = true;
+    result.simSimId_ = account->simSubscription_.simLegacySimId_;
+    return result;
+}
+
+SimLegacyAccountLookupResult SimLegacyAccountQuery::GetSimAccountInfo(SimSlotId slot,
+    SimLegacyAccountPrivacy privacy) const
+{
+    // The legacy controller checks Card presence before consulting the Account cache.
+    if (slot.simLegacySlotId_ < 0 || !simHasPhysicalCard_ || !simHasPhysicalCard_(slot)) {
+        return {SimLegacyAccountLookup::NO_CARD, std::nullopt};
+    }
+    if (simCatalog_.Find(slot) == nullptr) {
+        return {SimLegacyAccountLookup::SLOT_INVALID, std::nullopt};
+    }
+    const auto binding = simTopology_.FindBinding(slot);
+    if (!binding) {
+        return {SimLegacyAccountLookup::NOT_LOADED, std::nullopt};
+    }
+    const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+    if (!account) {
+        return {SimLegacyAccountLookup::NOT_LOADED, std::nullopt};
+    }
+    return {SimLegacyAccountLookup::SUCCESS, MakeLegacyAccountInfo(*account, slot, privacy)};
+}
+
+std::vector<SimLegacyAccountInfo> SimLegacyAccountQuery::GetActiveSimAccountInfoList(
+    SimLegacyAccountPrivacy privacy) const
+{
+    std::vector<SimLegacyAccountInfo> activeAccounts;
+    for (const auto &descriptor : simCatalog_.Slots()) {
+        const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
+        if (!binding) {
+            continue;
+        }
+        const auto account = simTopology_.ReadAccount(binding->simSubscription_, SimAccountReadView::Current);
+        if (account && account->simActiveProjection_) {
+            activeAccounts.push_back(MakeLegacyAccountInfo(*account, descriptor.simSlot_, privacy));
+        }
+    }
+    return activeAccounts;
+}
+
+std::optional<SimLegacyAccountInfo> SimLegacyAccountQuery::ReadHistoricalAccount(SimSubscriptionId subscription,
+    SimLegacyAccountPrivacy privacy) const
+{
+    const auto account = simTopology_.ReadAccount(subscription, SimAccountReadView::Historical);
+    if (!account) {
+        return std::nullopt;
+    }
+    SimSlotId boundSlot {LEGACY_UNBOUND_SLOT};
+    for (const auto &descriptor : simCatalog_.Slots()) {
+        const auto binding = simTopology_.FindBinding(descriptor.simSlot_);
+        if (binding && binding->simSubscription_ == subscription) {
+            boundSlot = descriptor.simSlot_;
+            break;
+        }
+    }
+    return MakeLegacyAccountInfo(*account, boundSlot, privacy);
+}
+
+std::optional<int32_t> DefaultLegacyPhysicalSlotLabel(const SimSlotCatalog &catalog, SimSlotId slot)
+{
+    int32_t ordinal = 0;
+    for (const auto &descriptor : catalog.Slots()) {
+        const bool physical = descriptor.simKind_ == SimEndpointKind::Physical ||
+            descriptor.simKind_ == SimEndpointKind::RestrictedPhysical;
+        if (!physical) {
+            continue;
+        }
+        ++ordinal;
+        if (descriptor.simSlot_ == slot) {
+            return ordinal;
+        }
+    }
+    return std::nullopt;
+}
+
+bool ForgetAllData(SimTopologyService &topology, SimAccountStore &store, SimSlotId slot,
+    const SimLegacyAccountRemovalOptions &options)
+{
+    return topology.ForgetSlotAccounts(slot, options, store);
+}
+
+bool SimTopologyService::ForgetSlotAccounts(SimSlotId slot, const SimLegacyAccountRemovalOptions &options,
+    SimAccountStore &store)
+{
+    return &store == &simStorePort_ && RemoveSlotAccounts(slot, &options);
+}
+
+bool SimTopologyService::ForgetSlotAccounts(SimSlotId slot)
+{
+    return RemoveSlotAccounts(slot, nullptr);
+}
+
+bool SimTopologyService::ForgetRemappedSlot(SimSlotId slot, uint64_t sequence)
+{
+    return RemoveSlotAccounts(slot, nullptr, sequence);
+}
+
+bool SimTopologyService::RemoveSlotAccounts(SimSlotId slot, const SimLegacyAccountRemovalOptions *requested,
+    std::optional<uint64_t> remapSequence)
+{
+    std::optional<SimBindingRef> binding;
+    {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        const auto remap = simRemappedSlots_.find(slot);
+        if (remapSequence && (remap == simRemappedSlots_.end() || remap->second != *remapSequence)) {
+            return false;
+        }
+        const bool discovering = std::any_of(simPendingDiscoveries_.begin(), simPendingDiscoveries_.end(),
+            [slot](const auto &item) {
+                return item.second.simTicket_.simObservation_.simSession_.simApplication_.simSlot_ == slot;
+            });
+        if (!simIsAcceptingDiscovery_ || !simBindingIndex_.ReadPositionRevision(slot) || discovering ||
+            !simRemovingSlots_.insert(slot).second) {
+            return false;
+        }
+        binding = simBindingIndex_.Find(slot);
+    }
+    const auto facts = !requested && simReadLegacySlotFacts_ ? simReadLegacySlotFacts_(slot) : std::nullopt;
+    if (!requested && !facts) {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        simRemovingSlots_.erase(slot);
+        return false;
+    }
+    SimLegacyAccountRemovalOptions options;
+    {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        // Legacy consumes the notification before the Provider attempt, including a failed write.
+        // A later notification during I/O belongs to the next attempt and must survive this one.
+        const auto reason = simRemappedSlots_.erase(slot) ? SimCardInvalidationReason::SlotRemapped :
+            SimCardInvalidationReason::SessionEnded;
+        options = requested ? *requested :
+            ResolveLegacyRemovalOptions(*facts, reason, simAccounts_.HasCurrentEsim(slot));
+    }
+    auto &store = simStorePort_;
+    // The Provider can still hold rows for this slot after its live binding has disappeared.
+    const SimAccountRemovalPatch patch {slot,
+        options.simUpdateLabel_ ? std::optional<int32_t>(LEGACY_NO_DEFAULT_LABEL) : std::nullopt,
+        options.simUpdateActive_ ? std::optional<bool>(true) : std::nullopt};
+    const auto written = store.WriteRemoval(patch);
+    const bool confirmed = written.simCallFinished_ && written.simWriteConfirmed_ &&
+        written.simLegacyResult_ != LEGACY_REMOVAL_WRITE_FAILED;
+    {
+        std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+        if (!confirmed) {
+            simRemovingSlots_.erase(slot);
+            return false;
+        }
+        simDiscoveryObservationLedger_.InvalidateSlot(slot);
+        if (binding) {
+            simBindingIndex_.RemoveBinding(*binding);
+        }
+    }
+    const auto current = ReloadAccounts(SimAccountReadView::Current);
+    const auto historical = ReloadAccounts(SimAccountReadView::Historical);
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    simRemovingSlots_.erase(slot);
+    return current.simLegacyReturn_ && historical.simLegacyReturn_;
 }
 } // namespace OHOS::Telephony::MultiSim

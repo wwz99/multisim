@@ -11,6 +11,7 @@ from unittest.mock import patch
 TEST = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TEST / 'scripts'))
 import behavior_diagnosis as diagnosis  # noqa: E402
+import behavior_trace as trace_source  # noqa: E402
 import behavior_evidence as evidence  # noqa: E402
 import behavior_guardrail as guardrail  # noqa: E402
 from backend_selector import capabilities  # noqa: E402
@@ -20,7 +21,8 @@ from compare_backends import compare_reports  # noqa: E402
 
 SCENARIO = 'SIM-ACCOUNT-METADATA-EFFECTS'
 OPEN_SCENARIO = 'SIM-ACCOUNT-METADATA-HISTORICAL-MISSING'
-MISSING_SCENARIO = 'SIM-CODEC-NUMBER-BCD-DECODE'
+NUMBER_SCENARIO = 'SIM-CODEC-NUMBER-BCD-DECODE'
+MISSING_SCENARIO = 'SIM-OUTPUT-STATE-PUBLICATION'
 
 
 def scenario(name):
@@ -30,13 +32,16 @@ def scenario(name):
 
 def rows(*outputs, status='DEFINED', expected=None):
     """Builds trace rows with one input per row."""
-    return [{'id': f'row-{index}', 'input': f'input-{index}', 'status': status, 'output': output,
+    return [{'id': f'step-{index}/result', 'input': f'input-{index}', 'status': status, 'output': output,
              **({'expected': expected[index]} if expected else {})} for index, output in enumerate(outputs)]
 
 
 def case(name, scenario_id, trace_rows, status='PASS'):
     """Builds one executed case that recorded behavior rows."""
-    trace = {'format': 'behavior_trace/1', 'seed': 7, 'reviewed_inputs': True, 'rows': trace_rows}
+    source = {SCENARIO: 'WriteName/ReloadViews', OPEN_SCENARIO: 'WriteName/ReloadViews',
+              MISSING_SCENARIO: 'Report', 'SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION': 'TriggerFirstRoundTimeout'}
+    trace = {'format': 'behavior_trace/1', 'seed': 7, 'reviewed_inputs': True,
+             'rows': [{'source': source.get(scenario_id), **row} for row in trace_rows]}
     return {'id': name, 'scenario': scenario_id, 'status': status, 'valid_xml': True, 'unsafe_runtime': False,
             'details': {'gtest': status, 'properties': {'behavior_trace': json.dumps(trace)}, 'failures': []}}
 
@@ -63,7 +68,7 @@ class BehaviorComparisonTest(unittest.TestCase):
         result = report(SCENARIO, rows('a', '0816802'), rows('a', '08'))['differential']
         self.assertEqual(result['overall'], 'FAIL')
         self.assertEqual([(row['row'], row['input'], row['legacy'], row['target'], row['first_divergence'])
-                          for row in result['differences']], [('row-1', 'input-1', '0816802', '08', 2)])
+                          for row in result['differences']], [('step-1/result', 'input-1', '0816802', '08', 2)])
 
     def test_unapproved_difference_fails_and_open_difference_never_passes(self):
         """G06."""
@@ -71,10 +76,10 @@ class BehaviorComparisonTest(unittest.TestCase):
         self.assertIn('CD-04', approved_decisions())
         self.assertNotIn('CD-05', approved_decisions())
         self.assertNotIn('LD-01', approved_decisions())
-        approved = compare_traces('S', left, right, {'row-0': 'CD-04'})
+        approved = compare_traces('S', left, right, {'step-0/result': 'CD-04'})
         self.assertEqual((len(approved['approved']), approved['differences']), (1, []))
         for decision in ('CD-05', 'LD-01'):
-            refused = compare_traces('S', left, right, {'row-0': decision})
+            refused = compare_traces('S', left, right, {'step-0/result': decision})
             self.assertEqual(refused['differences'][0]['reason'], 'UNAPPROVED_DECISION')
         for state in ('DECISION_OPEN', 'REACHABILITY_UNPROVEN'):
             result = report(SCENARIO, rows('a', status=state), rows('b', status=state))['differential']
@@ -102,6 +107,49 @@ class BehaviorComparisonTest(unittest.TestCase):
         outcome = compare_reports(*(result['backend_reports'][side] for side in ('legacy', 'target')), [SCENARIO])
         self.assertEqual((outcome['overall'], outcome['differences'][0]['missing']), ('BLOCKED', 'target'))
 
+    def test_request_storage_is_not_a_pin_comparison(self):
+        key = 'SIM-REQUEST-WAIT-RECEIPT-ISOLATION'
+        contract = scenario(key)
+        trace = [dict(rows('incorrect remain=2')[0], id='sync-delivery/result', source='DeliverEarlyOrSyncReply')]
+        result = report(key, trace, trace)
+        self.assertEqual(result['differential']['overall'], 'BLOCKED')
+        forced = compare_reports(*(result['backend_reports'][side] for side in ('legacy', 'target')), [key])
+        self.assertEqual(forced['differences'][0]['reason'], 'UNSUPPORTED_COMPARISON')
+        result['differential'] = {'scenarios': [key], 'overall': 'PASS'}
+        self.assertEqual(evidence.verdict(contract, result)['verdict'], 'NOT_RUN')
+
+    def test_matching_outputs_do_not_hide_missing_or_misattributed_rows(self):
+        for change in ({'source': None}, {'source': 'ReadStoredName'}, {'id': 'unreviewed'}):
+            with self.subTest(change=change):
+                lines = rows('a', 'b')
+                lines[1].update(change)
+                result = report(SCENARIO, lines, lines)
+                self.assertEqual(result['differential']['overall'], 'FAIL')
+                self.assertEqual(evidence.verdict(scenario(SCENARIO), result)['verdict'], 'FAIL')
+
+    def test_equal_radio_outputs_require_the_reviewed_observation_sources(self):
+        scenario = 'SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION'
+        observation = 'round1-timeout/modem-map'
+        trace = rows('unchanged')
+        trace[0]['id'] = observation
+        evidence = report(scenario, trace, trace)
+        legacy, target = (evidence['backend_reports'][side] for side in ('legacy', 'target'))
+        for backend, source in ((legacy, 'RadioProtocolController::GetRadioProtocolModemId'),
+                                (target, 'SimResourceRadioRuntime::ReadCloseReceipt')):
+            backend['cases'][0]['details']['properties']['behavior_observation_sources'] = json.dumps(
+                {observation: source})
+        self.assertEqual(compare_reports(legacy, target, [scenario])['overall'], 'PASS')
+        properties = target['cases'][0]['details']['properties']
+        for incorrect in ('', '{bad json', json.dumps({observation: 'derived from resource release'})):
+            properties['behavior_observation_sources'] = incorrect
+            result = compare_reports(legacy, target, [scenario])
+            self.assertEqual(result['overall'], 'FAIL')
+            self.assertEqual([(row['row'], row['backend'], row['reason']) for row in result['differences']],
+                             [(observation, 'target', 'OBSERVATION_SOURCE_MISMATCH')])
+            evidence['differential'] = result
+            findings = diagnosis.diagnose(evidence, test_filter=scenario)['findings']
+            self.assertEqual([row['type'] for row in findings], ['TEST_ENGINEERING_ERROR'])
+
 
 class EvidenceRegisterTest(unittest.TestCase):
     def setUp(self):
@@ -109,10 +157,14 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.data = evidence.load_tasks()
         self.scenarios = capabilities()
         self.record = {'commits': {evidence.BASELINE: {}}, 'proofs': {}}
-        states = {row['id']: row.get('implementation') or 'BOTH_PASS' for row in self.scenarios}
+        states = {row['id']: row.get('implementation') or
+                  ('BOTH_PASS' if row['differential'] == 'SUPPORTED' else 'NOT_RUN') for row in self.scenarios}
         for fact in self.data['behavior_facts'].values():
             for row in fact.get('compatibility_evidence', []):
                 status = states[row['scenario_id']]
+                if status == 'NOT_RUN':
+                    row.update(evidence_status=status, evidence_commit=None)
+                    continue
                 row.update(evidence_status=status, evidence_commit=evidence.BASELINE)
                 self.record['commits'][evidence.BASELINE][row['scenario_id']] = {'verdict': status}
         for kind, known in evidence.proof_manifests().items():
@@ -131,6 +183,12 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_current_register_is_consistent(self):
         self.assertEqual('\n'.join(evidence.problems(evidence.load_tasks())), '')
         self.assertEqual(self.found(), '')
+
+    def test_pre_register_baseline_still_protects_sim_associations(self):
+        self.reference.pop('legacy_evidence_review')
+        self.assertEqual(self.found(), '')
+        self.data['tasks']['P1.1-T01']['sim_ids'] = []
+        self.assertIn('P1.1-T01: sim_ids lost', self.found())
 
     def test_claim_without_legacy_execution_is_rejected(self):
         """G03: neither a missing Legacy case nor a Target-only record supports a claim."""
@@ -203,7 +261,7 @@ class EvidenceRegisterTest(unittest.TestCase):
             for status in ('TARGET_NOT_IMPLEMENTED', 'NOT_RUN'):
                 self.setUp()
                 self.data['tasks']['P2.4-T01'].update(change)
-                self.row(MISSING_SCENARIO)['evidence_status'] = status
+                self.row(NUMBER_SCENARIO)['evidence_status'] = status
                 self.assertIn(f'P2.4-T01: the task reports progress, but SIM-014.NUMBER-BCD-DECODE is {status}',
                               self.found())
         self.setUp()
@@ -213,7 +271,7 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_delivered_behavior_cannot_disappear(self):
         self.data['behavior_facts']['SIM-014']['compatibility_evidence'].pop(0)
         self.data['tasks']['P2.4-T01']['compatibility_testing']['required_behaviors'].pop(0)
-        self.scenarios = [row for row in self.scenarios if row['id'] != MISSING_SCENARIO]
+        self.scenarios = [row for row in self.scenarios if row['id'] != NUMBER_SCENARIO]
         self.assertIn('SIM-014.NUMBER-BCD-DECODE: a registered behavior was removed', self.found())
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
         for reason in ('approved by the architecture review', 'CD-05'):
@@ -227,18 +285,22 @@ class EvidenceRegisterTest(unittest.TestCase):
     def test_delivered_claim_cannot_become_weaker(self):
         for change, text in (({'verification_mode': 'DECISION_PENDING'}, 'verification_mode changed'),
                              ({'scenario_id': SCENARIO}, 'scenario_id changed'),
-                             ({'target_trigger': ['services/multisim/absent/*']}, 'target_trigger ['),
                              ({'mutations': []}, 'the registered BV-NUMBER-FF-EMPTY was dropped')):
             self.setUp()
-            self.row(MISSING_SCENARIO).update(change)
+            self.row(NUMBER_SCENARIO).update(change)
             self.assertIn('SIM-014.NUMBER-BCD-DECODE: ' + text, self.found())
         self.setUp()
-        removed = self.row(MISSING_SCENARIO)['target_trigger'].pop()
+        removed = 'services/multisim/absent/*number*'
+        test_row = self.row(MISSING_SCENARIO)
+        behavior = test_row['behavior_id']
+        test_row['target_trigger'].append(removed)
+        self.reference = copy.deepcopy(self.data)
+        test_row['target_trigger'].remove(removed)
         self.assertIn('was removed before both backends passed', self.found())
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
-        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: '   '}}
+        plan['trigger_changes'] = {behavior: {removed: '   '}}
         self.assertIn('was removed before both backends passed', self.found())
-        plan['trigger_changes'] = {'SIM-014.NUMBER-BCD-DECODE': {removed: 'another row covers this source'}}
+        plan['trigger_changes'] = {behavior: {removed: 'another row covers this source'}}
         self.assertEqual(self.found(), '')
         self.setUp()
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
@@ -248,14 +310,19 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.assertIn('needs a target_trigger', self.found())
         self.setUp()
         self.data['tasks']['P2.4-T01']['stage_status'] = {'T3': 'PARTIAL_ALL_IMPLEMENTED'}
+        for row in self.data['behavior_facts']['SIM-014']['compatibility_evidence']:
+            row.update(evidence_status='NOT_RUN', evidence_commit=None)
         self.assertIn('T3 reports a partial implementation, but no registered behavior passed', self.found())
 
     def test_an_explanation_cannot_remove_a_trigger_that_finds_a_source(self):
         """Removing the trigger that matches a new Target file would hide it; no explanation allows that."""
-        row = self.row(MISSING_SCENARIO)
-        row['target_trigger'].remove('services/multisim/card/records/codec/*number*')
+        row = self.row(NUMBER_SCENARIO)
+        trigger = 'services/multisim/card/records/codec/*number*'
+        row.update(evidence_status='NOT_RUN', evidence_commit=None, target_trigger=[trigger])
+        self.reference = copy.deepcopy(self.data)
+        row['target_trigger'].clear()
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['trigger_changes'] = {
-            'SIM-014.NUMBER-BCD-DECODE': {'services/multisim/card/records/codec/*number*': 'not needed any more'}}
+            'SIM-014.NUMBER-BCD-DECODE': {trigger: 'not needed any more'}}
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'CORE', Path(directory)), \
                 patch.object(evidence, 'TEST', Path(directory) / 'services/multisim/test'):
             path = Path(directory) / 'services/multisim/card/records/codec/cphs_number.cpp'
@@ -270,7 +337,7 @@ class EvidenceRegisterTest(unittest.TestCase):
                       '*number* still finds a Target source', found)
 
     def test_decision_must_concern_the_task(self):
-        row = self.row(MISSING_SCENARIO)
+        row = self.row(NUMBER_SCENARIO)
         row.update(verification_mode='DECISION_PENDING', evidence_status='NOT_RUN', evidence_commit=None,
                    open_decision='LD-01')
         self.assertIn('open_decision LD-01 does not concern P2.4-T01', self.found())
@@ -286,20 +353,72 @@ class EvidenceRegisterTest(unittest.TestCase):
             path.write_text('std::string DecodeCphsName(const std::string &hex)\n{\n    return hex;\n}\n')
             evidence.target_sources.cache_clear()
             try:
-                found = {row['behavior_id'] for row in evidence.rows_of(self.data)
-                         if evidence.triggered(row, self.data)}
+                candidates = {
+                    'SIM-014.CPHS-NAME-DECODE': 'services/multisim/card/records/codec/*cphs*',
+                    'SIM-014.NUMBER-BCD-DECODE': 'services/multisim/card/records/codec/*number*',
+                }
+                rows_under_test = [row for row in evidence.rows_of(self.data) if row['behavior_id'] in candidates]
+                for row in rows_under_test:
+                    row['target_trigger'] = [candidates[row['behavior_id']]]
+                data = {'behavior_facts': {'SIM-014': {'compatibility_evidence': rows_under_test}},
+                        'tasks': {'P2.4-T01': {}}}
+                found = {row['behavior_id'] for row in rows_under_test if evidence.triggered(row, data)}
             finally:
                 evidence.target_sources.cache_clear()
         self.assertEqual(found, {'SIM-014.CPHS-NAME-DECODE'})
 
     def test_variant_must_belong_to_the_scenario_and_be_detected(self):
-        self.row(MISSING_SCENARIO)['mutations'] = ['BV-NAME-STORED-ONLY']
-        self.assertIn('which is not a case of ' + MISSING_SCENARIO, self.found())
+        self.row(NUMBER_SCENARIO)['mutations'] = ['BV-NAME-STORED-ONLY']
+        self.assertIn('which is not a case of ' + NUMBER_SCENARIO, self.found())
         for change, text in (({'status': 'NOT_DETECTED'}, 'does not prove'), ({'proves': 'other'}, 'does not prove'),
                              ({'commit': 'f' * 40}, 'no execution of BV-NUMBER-FF-EMPTY')):
             self.setUp()
             self.record['proofs']['BV-NUMBER-FF-EMPTY'].update(change)
             self.assertIn(text, self.found())
+
+    def test_same_case_cannot_prove_a_mutation_outside_the_registered_function(self):
+        contract = scenario(NUMBER_SCENARIO)
+        row = self.row(NUMBER_SCENARIO)
+        variant = evidence.proof_manifests()['mutations']['BV-NUMBER-FF-EMPTY']
+        self.assertTrue(evidence.in_mutation_scope(row, contract, variant))
+        self.assertFalse(evidence.in_mutation_scope(row, contract, dict(variant, backend='target')))
+        self.assertFalse(evidence.in_mutation_scope(row, contract, dict(variant, file='services/sim/src/sim_utils.cpp')))
+        self.assertFalse(evidence.in_mutation_scope(dict(row, legacy_entry=row['target_entry']), contract, variant))
+        contract['mutation_scope']['legacy']['sites'][variant['id']] = row['legacy_entry']
+        self.assertFalse(evidence.in_mutation_scope(row, contract, variant))
+
+    def test_same_file_unrelated_write_cannot_prove_a_presence_read(self):
+        name = 'SIM-ACCOUNT-CARD-PRESENCE'
+        contract = scenario(name)
+        variant = dict(evidence.proof_manifests()['mutations']['BV-TARGET-REMOVAL-SKIPS-STORE'],
+                       case=contract['target']['test'])
+        contract['mutation_scope']['target']['sites'][variant['id']] = (
+            variant['file'] + '#SimTopologyService::RemoveSlotAccounts')
+        self.assertFalse(evidence.in_mutation_scope(self.row(name), contract, variant))
+
+    def test_response_stage_must_belong_to_the_executed_case(self):
+        name = 'SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE'
+        contract = scenario(name)
+        variant = evidence.proof_manifests()['mutations']['BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET']
+        self.assertTrue(evidence.in_mutation_scope(self.row(name), contract, variant))
+        other = 'MigrationP11T01.PresenceFollowsThePhysicalCard'
+        contract['target']['test'] = other
+        self.assertFalse(evidence.in_mutation_scope(self.row(name), contract, dict(variant, case=other)))
+
+    def test_a_correct_label_and_an_unused_read_cannot_prove_a_constant_output(self):
+        contract = scenario('SIM-ACCOUNT-CARD-PRESENCE')
+        self.assertEqual(trace_source.collection_errors(contract, 'target'), [])
+        source = 'std::string ReadPresence(int slot) const\n{\n    simQuery_.IsValidData(slot);\n    return "present";\n}'
+        with patch.object(Path, 'read_text', return_value=source):
+            errors = trace_source.collection_errors(contract, 'target')
+        self.assertEqual(errors[0]['reason'], 'OBSERVATION_VALUE_DISCONNECTED')
+
+    def test_a_real_read_used_only_as_expected_cannot_prove_the_actual_value(self):
+        call = 'trace.Check("ReadPresence", "first/has-card", input, driver.ReadPresence(slot), "present");'
+        self.assertFalse(trace_source.checked_output(call, '/has-card', ['ReadPresence']))
+        timeout = 'return {failed, issued, true};'
+        self.assertFalse(trace_source.returned_observation('auto ignored = ReadCloseReceipt();' + timeout,
+                                                           2, ['ReadCloseReceipt']))
 
     def test_rows_without_trace_or_with_other_inputs_are_not_evidence(self):
         for change in ({'reviewed_inputs': False}, None):
@@ -375,17 +494,19 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_migration_list_only_shrinks(self):
         plan = self.data['legacy_evidence_review']['compatibility_evidence_migration']
+        pending = next(key for key in plan['pending_tasks']
+                       if self.data['tasks'][key].get('sim_ids') and self.data['tasks'][key]['status'] != 'REUSE_HOST_SAMPLE_PRODUCT_OPEN')
         plan['pending_tasks'].append('P1.1-T01')
         self.assertIn('must leave pending_tasks', self.found())
         self.setUp()
-        self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
-        self.assertIn('P2.2-T01: task has neither evidence rows nor a migration entry', self.found())
+        self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove(pending)
+        self.assertIn(f'{pending}: task has neither evidence rows nor a migration entry', self.found())
         self.setUp()
-        self.data['tasks']['P2.2-T01']['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
-        self.assertIn('P2.2-T01: progress since the baseline needs evidence rows', self.found())
+        self.data['tasks'][pending]['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
+        self.assertIn(f'{pending}: progress since the baseline needs evidence rows', self.found())
         self.setUp()
-        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove('P2.2-T01')
-        self.assertIn('P2.2-T01: a migrated task cannot return', self.found())
+        self.reference['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].remove(pending)
+        self.assertIn(f'{pending}: a migrated task cannot return', self.found())
         self.setUp()
         self.data['tasks']['P9.9-T01'] = dict(self.data['tasks']['P2.2-T01'])
         self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks'].append('P9.9-T01')
@@ -411,13 +532,27 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.data['behavior_facts'][fact]['open_items'] = []
         comparison = report(SCENARIO, rows('a'), rows('a'), head)
         proof = {'format': evidence.PROOF_FORMAT, 'action': 'mutate', 'head': head, 'uncommitted_files': [],
-                 'results': [{'id': name, 'status': 'DETECTED', 'recovered': True} for name in row['mutations']]}
+                 'results': []}
         real = evidence.git
         real_decisions = evidence.governance.admission
         # Decision items are checked separately at the end; the evidence rules are isolated from them here.
         with tempfile.TemporaryDirectory() as directory, patch.object(evidence, 'problems', return_value=[]), \
                 patch.object(evidence, 'git') as git, \
                 patch.object(evidence.governance, 'admission', return_value=([], [])) as decisions:
+            for name in row['mutations']:
+                entry = evidence.proof_manifests()['mutations'][name]
+                result = dict(entry, status='DETECTED', recovered=True, proves=evidence.proof_content('mutations', entry))
+                proof['results'].append(result)
+                for key, label, status in (('baseline_report', 'before-' + entry['backend'], 'PASS'),
+                                           ('report', name, 'FAIL'),
+                                           ('recovery_report', 'recovery-' + entry['backend'], 'PASS')):
+                    path = Path(directory) / 'runs' / label / ('sim-' + name) / 'result.json'
+                    path.parent.mkdir(parents=True)
+                    result[key] = str(path)
+                    case = {'id': entry['case'], 'target': entry['target'], 'backend': entry['backend'],
+                            'status': status, 'valid_xml': True, 'unsafe_runtime': False,
+                            'details': {'gtest': status, 'failures': [entry['expected_failure']]}}
+                    path.write_text(json.dumps({'commands': [{'name': 'host-build', 'status': 'PASS'}], 'cases': [case]}))
             changes = {'status': '', 'diff': ''}
             git.side_effect = lambda *args: type('Done', (), {'returncode': 0, 'stdout': changes[args[0]]}) \
                 if args[0] in changes else real(*args)
@@ -434,6 +569,11 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.assertEqual(admit(comparison), 'BLOCKED')
             self.assertEqual(admit(proof), 'BLOCKED')
             self.assertEqual(admit(report(SCENARIO, rows('a'), rows('b'), head), proof), 'FAIL')
+            for key, changed in (('proves', 'stale'), ('report', 'missing'), ('baseline_report', 'missing'),
+                                 ('recovery_report', 'missing'), ('case', 'Different.Case')):
+                invalid = copy.deepcopy(proof)
+                invalid['results'][0][key] = changed
+                self.assertEqual(admit(comparison, invalid), 'BLOCKED', key)
             unproven = copy.deepcopy(proof)
             unproven['results'][0]['recovered'] = False
             self.assertEqual(admit(comparison, unproven), 'BLOCKED')
@@ -477,7 +617,7 @@ class BehaviorDiagnosisTest(unittest.TestCase):
         kinds, found = self.kinds(report(SCENARIO, rows('a', 'b'), rows('a', 'c')))
         self.assertEqual(kinds, ['BEHAVIOR_MISMATCH'])
         first = found[0]['first_difference']
-        self.assertEqual((first['row'], first['legacy'], first['target']), ('row-1', 'b', 'c'))
+        self.assertEqual((first['row'], first['legacy'], first['target']), ('step-1/result', 'b', 'c'))
         self.assertEqual((found[0]['task'], found[0]['behavior']), ('P1.1-T02', 'SIM-023.NAME-WRITE-EFFECTS'))
         self.assertTrue(found[0]['legacy_entry'] and found[0]['target_entry'])
         self.assertIn('--backend both --filter ' + SCENARIO, found[0]['reproduce']['both'])
@@ -577,8 +717,8 @@ class DefectProofTest(unittest.TestCase):
 
     def test_replay_needs_the_named_rows_to_differ_and_the_others_to_match(self):
         defect = {'id': 'HD', 'legacy_case': scenario(SCENARIO)['legacy']['test'],
-                  'target_case': scenario(SCENARIO)['target']['test'], 'differing_rows': ['row-1'],
-                  'matching_rows': ['row-0']}
+                  'target_case': scenario(SCENARIO)['target']['test'], 'differing_rows': ['step-1/result'],
+                  'matching_rows': ['step-0/result']}
         self.assertEqual(guardrail.judge_defect(defect, report(SCENARIO, rows('a', 'b'), rows('a', 'c')))['status'],
                          'DETECTED')
         for target in (rows('a', 'b'), rows('c', 'c')):

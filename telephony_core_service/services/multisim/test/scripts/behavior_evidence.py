@@ -19,7 +19,7 @@ from pathlib import Path
 
 from _paths import CORE, REPO, TEST
 from backend_selector import capabilities
-from behavior_trace import approved_decisions, load_trace
+from behavior_trace import approved_decisions, collection_errors, cpp_bodies, cpp_code, load_trace, row_source_errors
 import decision_governance as governance
 
 TASKS = CORE / 'docs/SIM_Migration_Tasks.json'
@@ -168,6 +168,13 @@ def row_problems(row, data, scenarios, approved):
     tests = {side: scenario[side].get('test') for side in ('legacy', 'target')}
     found += [f'{side} case {name} does not exist' for side, name in tests.items()
               if name and name not in registered_tests()]
+    if not scenario.get('row_sources'):
+        found.append('missing reviewed row sources for ' + scenario['id'])
+    for side in ('legacy', 'target'):
+        if scenario.get('checked_outputs') and not scenario.get('collection_checks', {}).get(side):
+            found.append(f'missing {side} collection checks for {scenario["id"]}')
+        for error in collection_errors(scenario, side):
+            found.append(f"{side} {error['row']}: {error['reason']}")
     if scenario.get('observation') != 'behavior_trace':
         found.append(f"scenario {row['scenario_id']} does not record behavior rows")
     if not tests['legacy']:
@@ -213,6 +220,80 @@ def row_problems(row, data, scenarios, approved):
     return found
 
 
+def production_calls(origin, destination):
+    """Validate a declared synchronous hop against the caller body, not the entire translation unit."""
+    path, _, symbol = origin.partition('#')
+    method = destination.partition('#')[2].split('::')[-1]
+    return not entry_problem(origin) and any(re.search(r'\b' + re.escape(method) + r'\s*\(', body)
+        for _, body in cpp_bodies(source_text(CORE / path), symbol))
+
+
+def linked_site(scope, variant, site):
+    """Follow a production call path or a separately driven response/timeout in the same test."""
+    path = scope.get('paths', {}).get(variant['id'], {})
+    start = scope['entry']
+    if 'stage' in path:
+        stage = path['stage']
+        driver = TEST / 'cases' / stage['driver']
+        if not driver.is_file() or entry_problem(stage['entry']):
+            return False
+        suite, _, case = variant['case'].partition('.')
+        declaration = r'\bTEST(?:_F)?\(\s*' + re.escape(suite) + r'\s*,\s*' + re.escape(case) + r'\s*\)'
+        if not re.search(declaration, cpp_code(source_text(driver))):
+            return False
+        operation = stage['entry'].split('::')[-1]
+        if not any(re.search(r'\b' + re.escape(operation) + r'\s*\(', body)
+                   for _, body in cpp_bodies(source_text(driver), stage['method'])):
+            return False
+        start = stage['entry']
+    chain = [start, *path.get('via', [])]
+    if 'event' in path:
+        if entry_problem(chain[-1]):
+            return False
+        # Legacy registers handlers by message ID. Verify both emission and dispatch for that ID.
+        event = path['event']
+        sender, _, symbol = chain[-1].partition('#')
+        token = re.escape(event['id'])
+        if not any(re.search(r'\b' + token + r'\b', body)
+                   for _, body in cpp_bodies(source_text(CORE / sender), symbol)):
+            return False
+        target, _, handler = event['handler'].partition('#')
+        if entry_problem(event['handler']) or not re.search(
+                r'(?:\[|\{)\s*' + token + r'\s*(?:\]|,)[^;]*?\b' + re.escape(handler.split('::')[-1]) +
+                r'\s*\(', cpp_code(source_text(CORE / target))):
+            return False
+        if not all(production_calls(a, b) for a, b in zip(chain, chain[1:])):
+            return False
+        chain = [event['handler']]
+    if chain[-1] != site:
+        chain.append(site)
+    return all(production_calls(a, b) for a, b in zip(chain, chain[1:]))
+
+
+def in_mutation_scope(row, scenario, variant):
+    """Bind a variant to its reviewed backend, entry and production function, including async handlers."""
+    side = variant.get('backend')
+    if side not in ('legacy', 'target') or variant['case'] != scenario.get(side, {}).get('test'):
+        return False
+    scope = scenario.get('mutation_scope', {}).get(side, {})
+    if not scope.get('entry') or scope['entry'] != row.get(side + '_entry'):
+        return False
+    site = scope.get('sites', {}).get(variant['id'], '')
+    file, _, symbol = site.partition('#')
+    if file != variant['file'] or entry_problem(site):
+        return False
+    text = source_text(CORE / file)
+    original = variant['original']
+    if not original or text.count(original) != 1 or original == variant['variant']:
+        return False
+    offset = text.index(original)
+    # Match the definition and its same-indent closing brace, never a call or a neighbouring function.
+    name = symbol.rpartition('::')[2] if file.endswith('.h') else symbol
+    return linked_site(scope, variant, site) and any(
+        begin <= offset and offset + len(original.rstrip()) <= begin + len(body)
+        for begin, body in cpp_bodies(text, name))
+
+
 def proof_problems(row, record, scenarios):
     """Checks that each named variant or defect belongs to the scenario and was really detected."""
     found = []
@@ -227,6 +308,8 @@ def proof_problems(row, record, scenarios):
             case = entry['case'] if kind == 'mutations' else entry['legacy_case']
             if case not in tests:
                 found.append(f'{name} runs {case}, which is not a case of {row.get("scenario_id")}')
+            elif kind == 'mutations' and not in_mutation_scope(row, scenario, entry):
+                found.append(f'{name} is outside the registered production path of {row.get("scenario_id")}')
             fact = record.get('proofs', {}).get(name)
             if row.get('evidence_status') == 'NOT_RUN':
                 continue
@@ -287,7 +370,8 @@ def reference_ledger():
 
     This is the delivered branch, or the previous commit when HEAD itself is delivered or no remote branch exists.
     """
-    head, base = git('rev-parse', 'HEAD').stdout.strip(), git('merge-base', 'HEAD', 'origin/main').stdout.strip()
+    head = git('rev-parse', 'HEAD').stdout.strip()
+    base, _ = governance.trusted_base()
     content = git('show', (base if base and base != head else 'HEAD~1') + ':' + TASKS.relative_to(REPO).as_posix())
     return json.loads(content.stdout) if content.returncode == 0 else None
 
@@ -297,7 +381,8 @@ def removal_problems(data, rows, reference, approved):
     if not reference:
         return []
     plan = data['legacy_evidence_review'].get('compatibility_evidence_migration') or {}
-    before = reference['legacy_evidence_review'].get('compatibility_evidence_migration')
+    # Pre-register branches still carry task and SIM associations that must be checked below.
+    before = reference.get('legacy_evidence_review', {}).get('compatibility_evidence_migration')
     retired, current = plan.get('retired_behaviors', {}), {row.get('behavior_id'): row for row in rows}
     known, found = proof_manifests(), []
     for old in rows_of(reference):
@@ -437,7 +522,9 @@ def verdict(scenario, report):
                if row.get('scenario') == scenario['id'] and not row.get('missing')]
     unresolved = any(row.get('scenario') == scenario['id'] for row in differential.get('open_differences', []))
     # A case without its rows, or with other inputs than the reviewed ones, proves nothing about the scenario.
-    traced = all(trace and trace.get('reviewed_inputs') is True for trace in traces.values())
+    traced = all(trace and trace.get('reviewed_inputs') is True and
+                 not row_source_errors(scenario, side, cases[side]['id'], trace)
+                 for side, trace in traces.items())
     if not cases['legacy'] or (scenario['target'].get('test') and not cases['target']):
         facts['verdict'] = 'NOT_RUN'
     elif touched or not passed['legacy'] or (cases['target'] and not passed['target']):
@@ -448,7 +535,8 @@ def verdict(scenario, report):
         facts['verdict'] = scenario['implementation']
     elif unresolved:
         facts['verdict'] = 'DECISION_OPEN'
-    elif scenario['id'] in differential.get('scenarios', []) and all(cases.values()) and not any(
+    elif scenario.get('differential') == 'SUPPORTED' and scenario['id'] in differential.get('scenarios', []) and \
+            all(cases.values()) and not any(
             row.get('scenario') == scenario['id'] for row in differential.get('differences', [])):
         facts['verdict'] = 'BOTH_PASS'
     else:
@@ -463,17 +551,56 @@ def verified_report(path):
         raise ValueError(f"{path}: commit {report.get('head')} is not part of the current history")
     if report.get('uncommitted_files') != []:
         raise ValueError(f'{path}: the report was not produced from a clean commit')
+    report['_runs'] = path.resolve().parent / 'runs'
     return report
+
+
+def mutation_executed(root, row, entry):
+    """Require the same case to pass, fail its named assertion, and pass after restoration."""
+    if not root or row.get('recovered') is not True or row.get('status') != 'DETECTED':
+        return False
+    if any(row.get(key) != entry[key] for key in ('backend', 'case', 'file', 'expected_failure')):
+        return False
+    for key, label, status in (('baseline_report', 'before-' + entry['backend'], 'PASS'),
+                               ('report', entry['id'], 'FAIL'),
+                               ('recovery_report', 'recovery-' + entry['backend'], 'PASS')):
+        # Use the packaged reports even when a run directory was moved to a different machine.
+        session = Path(row.get(key) or '').parent.name
+        path = root / label / session / 'result.json'
+        if not session.startswith('sim-') or not path.resolve().is_relative_to(root) or not path.is_file():
+            return False
+        run = json.loads(path.read_text())
+        cases = [case for case in run.get('cases', []) if case.get('id') == entry['case']]
+        if len(cases) != 1 or not any(cmd.get('name') == 'host-build' and cmd.get('status') == 'PASS'
+                                      for cmd in run.get('commands', [])):
+            return False
+        case = cases[0]
+        if case.get('backend') != entry['backend'] or case.get('target') != entry['target'] or \
+                case.get('status') != status or not case.get('valid_xml') or case.get('unsafe_runtime'):
+            return False
+        details = case.get('details', {})
+        if status == 'FAIL' and (details.get('gtest') != 'FAIL' or not any(
+                entry['expected_failure'] in text for text in details.get('failures', []))):
+            return False
+    return True
 
 
 def proof_facts(report):
     """Extracts the detected variants and defects of one replay or mutation report."""
     kind = 'mutations' if report['action'] == 'mutate' else 'historical_defects'
     known = proof_manifests()[kind]
-    return {row['id']: {'commit': report['head'], 'status': row['status'],
-                        'proves': proof_content(kind, known[row['id']])}
-            for row in report['results'] if row['id'] in known and
-            (kind == 'historical_defects' or row.get('recovered') or row['status'] not in DETECTED)}
+    facts = {}
+    for row in report['results']:
+        name = row['id']
+        entry = known.get(name)
+        if not entry:
+            continue
+        status = row['status']
+        if status in DETECTED and (row.get('proves') != proof_content(kind, entry) or
+                (kind == 'mutations' and not mutation_executed(report.get('_runs'), row, entry))):
+            status = 'TEST_ENGINEERING_ERROR'
+        facts[name] = {'commit': report['head'], 'status': status, 'proves': row.get('proves')}
+    return facts
 
 
 def record_reports(paths, data, previous=None):
@@ -539,11 +666,12 @@ def admit(task_id, paths, data, base=None):
     if trusted is None:
         open_items.append(f'no trusted base ({source}): approvals of this change cannot be verified')
     decided, waiting = governance.admission(task_id, data, trusted)
-    failed += [f"{row['rule']} {row['message']}" for row in decided]
+    failed += [f"{row['rule']} {row['message']}" for row in decided if row['task'] == task_id]
+    global_violations = [f"{row['rule']} {row['message']}" for row in decided if row['task'] is None]
     open_items += waiting
     return {'format': 'behavior_admission/1', 'task': task_id, 'head': git('rev-parse', 'HEAD').stdout.strip(),
-            'status': 'FAIL' if failed else 'BLOCKED' if open_items else 'PASS',
-            'violations': failed, 'open_items': open_items,
+            'status': 'FAIL' if failed or global_violations else 'BLOCKED' if open_items else 'PASS',
+            'violations': failed, 'global_violations': global_violations, 'open_items': open_items,
             'trusted_base': commit, 'waiting_for': waiting_for(open_items, facts, data, rows, trusted),
             'human_review': MANUAL_SCOPE}
 

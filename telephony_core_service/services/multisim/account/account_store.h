@@ -57,6 +57,7 @@ struct SimAccountStorageRow {
     std::optional<int32_t> simLegacyLabel_;
     std::optional<int32_t> simImsPreference_;
     uint8_t simValidReloadFields_ {ReloadAllFields};
+    bool simIsEsim_ {false}; // Read together with the Provider position, including after the card disappears.
 };
 /**
  * @brief Result of one exact Current or Historical provider load.
@@ -142,12 +143,12 @@ struct SimAccountDiscoveryStoreResult {
     std::optional<SimStorePosition> simPosition_ {};
 };
 /**
- * @brief Account-owned fields changed by one logical removal update.
+ * @brief Account-owned fields changed in every stored row belonging to a removed slot.
  *
  * The same legacy Update sets the stored slot position to -1. It never carries role fields.
  */
 struct SimAccountRemovalPatch {
-    SimSubscriptionId simSubscription_;
+    SimSlotId simSlot_;
     std::optional<int32_t> simLegacyLabel_;
     std::optional<bool> simActive_;
 };

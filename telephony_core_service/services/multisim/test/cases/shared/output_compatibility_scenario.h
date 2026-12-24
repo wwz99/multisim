@@ -71,7 +71,7 @@ void ExerciseStatePublicationCompatibility(BehaviorSide side, Driver &driver)
     std::string operations;
     for (const auto &step : g_simStatePublicationSteps) {
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
-        trace.Check(step.simName_, operations, step.simExpected_,
+        trace.Check("Report", step.simName_, operations, step.simExpected_,
             driver.Report(step.simReady_, step.simRegistryFails_));
     }
     trace.Publish(0, STATE_PUBLICATION_INPUTS);
@@ -122,11 +122,12 @@ void ExerciseAccountCallbackCompatibility(BehaviorSide side, Driver &driver)
     std::string operations;
     for (const auto &step : g_simAccountCallbackSteps) {
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
-        trace.Check(std::string(step.simName_) + "/result", operations, step.simExpected_[0],
+        trace.Check("Operate", std::string(step.simName_) + "/result", operations, step.simExpected_[0],
             driver.Operate(step.simAction_, step.simCallback_));
         const std::array<unsigned, 2> before {driver.CallCount(0), driver.CallCount(1)};
         if (step.simAction_ == CallbackAction::Stop) {
-            trace.Check(std::string(step.simName_) + "/late-report", operations, "refused", driver.SendLateReport());
+            trace.Check("SendLateReport", std::string(step.simName_) + "/late-report",
+                operations, "refused", driver.SendLateReport());
         } else {
             driver.ChangeAccounts();
         }
@@ -136,7 +137,7 @@ void ExerciseAccountCallbackCompatibility(BehaviorSide side, Driver &driver)
         if (first != second) {
             reached = second == 0 ? "first" : first == 0 ? "second" : "both unequally";
         }
-        trace.Check(std::string(step.simName_) + "/notified", operations, step.simExpected_[1], reached);
+        trace.Check("CallCount", std::string(step.simName_) + "/notified", operations, step.simExpected_[1], reached);
     }
     trace.Publish(0, ACCOUNT_CALLBACK_INPUTS);
 }

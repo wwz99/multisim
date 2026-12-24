@@ -151,19 +151,22 @@ def diagnose(report, test_filter='*', tasks=None, scenarios=None):
             continue
         own = {key: [row for row in differential.get(key, []) if row.get('scenario') == scenario['id']]
                for key in ('differences', 'open_differences', 'oracle_differences')}
+        engineering = {'INPUT_MISMATCH': 'The two backends executed different inputs',
+                       'OBSERVATION_SOURCE_MISMATCH': 'A reviewed row has no matching observation source'}
         for row in own['differences']:
             if row.get('missing'):
                 if scenario.get('implementation') == 'DECISION_OPEN':
                     add('DECISION_OPEN', reason=scenario['target'].get('reason'))
                 else:
                     add('EVIDENCE_MISSING', reason=f"No {row['missing']} result was recorded")
-            elif row.get('reason') == 'INPUT_MISMATCH':
-                add('TEST_ENGINEERING_ERROR', reason='The two backends executed different inputs', detail=row)
-        rows = [row for row in own['differences'] if 'row' in row]
+            elif row.get('reason') in engineering:
+                add('TEST_ENGINEERING_ERROR', reason=engineering[row['reason']], detail=row)
+        business = [row for row in own['differences'] if 'missing' not in row and row.get('reason') not in engineering]
+        rows = [row for row in business if 'row' in row]
         if rows:
             add('BEHAVIOR_MISMATCH', **summarize(rows))
-        elif any('missing' not in row and row.get('reason') != 'INPUT_MISMATCH' for row in own['differences']):
-            add('BEHAVIOR_MISMATCH', detail=own['differences'])
+        elif business:
+            add('BEHAVIOR_MISMATCH', detail=business)
         if own['open_differences']:
             add('DECISION_OPEN', **summarize(own['open_differences']))
         legacy = [row for row in own['oracle_differences'] if row.get('backend') == 'legacy']

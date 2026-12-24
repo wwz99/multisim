@@ -94,7 +94,8 @@ const std::vector<SimRadioProtocolMember> kControlledProtocolMembers {
     {100, {0}, 8, SimRadioProtocolCapability {0, 0x11}}, {200, {1}, 9, SimRadioProtocolCapability {1, 0x22}}
 };
 const SimRadioSendQualification kOnlyRadioQualification = [](const SimRadioPermissionRegistration &permit) {
-    return permit([] { return true; });
+    const std::atomic<bool> ownerStopping {false};
+    return permit(ownerStopping);
 };
 
 /** @brief Records qualified Primary radio submissions without device I/O. */
@@ -109,7 +110,9 @@ public:
     SimRadioSubmitDisposition SwitchPrimaryRadio(const SimRadioSwitchRequest &request,
         const SimRadioSendQualification &qualify) override
     {
-        if (!qualify([](const SimRadioSendPermit &stillAccepting) { return stillAccepting(); })) {
+        if (!qualify([](const std::atomic<bool> &ownerStopping) {
+            return !ownerStopping.load(std::memory_order_acquire);
+        })) {
             return SimRadioSubmitDisposition::ConfirmedNotSent;
         }
         simRequests_.push_back(request);
@@ -1742,7 +1745,7 @@ TEST(TargetPrimaryB,C1LateUpdateErrorDoesNotRewriteSentComplete)
 // production_source: role_assignment/assignment_service.cpp
 // call_chain: SimAssignmentService::StartPrimarySwitch ⇢ 后续输入/回执：SimAssignmentService::AcceptPrimarySwitchTimeout
 // test_doubles: FakeRadioPlatformPort → SimRadioPlatformPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；FakeRetryScheduler → SimRetrySchedulerPort/SimRadioOwnerDispatchPort；RecordingAssignmentOutputPort / RecordingLegacyIntCompletionPort → 输出/完成端口
-// assertions: EXPECT_TRUE(fixture.ResultAt(3, SimEffectKnowledge::ConfirmedApplied, 0, true, true, true, true)) | EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained()) | EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}))
+// assertions: 重复 UPDATE 回包不能替代缺少的成员；原轮继续发 COMPLETE，全部回执到达才排空；调用者只收到一次超时结果
 // breakpoints: role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch
 // coverage_boundary: 完整 SimModule、真实 Radio/RIL、系统参数和设备时间
 // binary_target: sim_test_target_host
@@ -1762,12 +1765,16 @@ TEST(TargetPrimaryB,C1RetainedUpdateAckCannotReplaceMissingMemberRecovery)
     EXPECT_FALSE(fixture.simRadio_.DeviceResourcesDrained());
     EXPECT_TRUE(fixture.ResultAt(3, SimEffectKnowledge::ConfirmedApplied, 0, true, true, true, true));
     EXPECT_FALSE(fixture.simRadio_.DeviceResourcesDrained());
+    ASSERT_EQ(fixture.simPlatform_.simRequests_.size(), 6u);
     const auto &first = fixture.simPlatform_.simRequests_[0].second;
     const auto &second = fixture.simPlatform_.simRequests_[1].second;
-    ASSERT_TRUE(fixture.simRadio_.RecoverProtocolRound({first.simStep_, first.simProtocolSession_, {*first.simMember_, *second.simMember_},
+    EXPECT_FALSE(fixture.simRadio_.RecoverProtocolRound({first.simStep_, first.simProtocolSession_, {*first.simMember_, *second.simMember_},
         SimEffectKnowledge::ConfirmedNotApplied, true, true, true}));
+    EXPECT_TRUE(fixture.ResultAt(4, SimEffectKnowledge::ConfirmedApplied, 0));
+    EXPECT_FALSE(fixture.simRadio_.DeviceResourcesDrained());
+    EXPECT_TRUE(fixture.ResultAt(5, SimEffectKnowledge::ConfirmedApplied, 0));
     EXPECT_TRUE(fixture.simRadio_.DeviceResourcesDrained());
-    EXPECT_EQ(fixture.simPlatform_.simRequests_.size(), 4u);
+    EXPECT_EQ(fixture.simPlatform_.simRequests_.size(), 6u);
     EXPECT_EQ(fixture.simCompletion_.simResults_, (std::vector<int32_t>{kLegacyLocalPointerNull}));
 }
 

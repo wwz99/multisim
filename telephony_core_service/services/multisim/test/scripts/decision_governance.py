@@ -46,6 +46,12 @@ else:
 FORMAT = 'decision_governance/1'
 TASKS = CORE / 'docs/SIM_Migration_Tasks.json'
 TASKS_PATH = TASKS.relative_to(REPO).as_posix()
+# Structural ledger changes are checked by task_changes; generated views are checked against their inputs.
+GENERATED_OR_FIELD_CHECKED = {
+    TASKS_PATH, 'telephony_core_service/docs/SIM_Claimable_Tasks.md',
+    'telephony_core_service/services/multisim/test/docs/Test_Flow_Traceability.md',
+    'telephony_core_service/services/multisim/test/docs/test_flow_catalog.json',
+}
 CHECKER_PATH = 'telephony_core_service/services/multisim/test/scripts/decision_governance.py'
 CONTRACTS = 'services/multisim/test/config/approved_compatibility_contracts.json'
 PRODUCTION = CORE / 'services/multisim'
@@ -84,6 +90,8 @@ RULES = {
                ['按有效规则登记风险、反例及回退，补实际验证报告。未验证时保持阶段未完成。']),
     'GOV-14': ('AI_FIXABLE', '共享测试追加不符合授权', True, None,
                ['核对 T2 领取、文件和用例。仅可追加独立测试，其他变更交维护人评审。']),
+    'GOV-15': ('EVIDENCE_NEEDED', '阶段证据或提交顺序不完整', True, None,
+               ['先提交 T2 刻画，再提交 T3 实现。T4 记录应由独立审查人提交，并指向实际复核的 T3 版本。']),
     'GOV-01': ('AI_FIXABLE', '引用了不存在的裁决编号', True, None,
                ['核对编号拼写；正式裁决见 decision_register.formal_decisions，待裁决事项见 items。',
                 '没有对应登记的，删除该引用或先登记待裁决事项。']),
@@ -165,7 +173,8 @@ def finding(rule, message, severity='violation', **fields):
     row = {'rule': rule, 'category': category, 'title': title, 'message': message, 'severity': severity,
            'task': None, 'decision': None, 'file': TASKS_PATH, 'field': None, 'current': None, 'expected': None,
            'basis': None, 'ai_may_fix': fixable, 'human_role': role, 'steps': steps,
-           'next': NEXT_STEP[category], 'rerun': RERUN['changes' if rule.startswith('AUTH') else 'consistency']}
+           'next': NEXT_STEP[category],
+           'rerun': RERUN['changes' if rule.startswith('AUTH') or rule == 'GOV-15' else 'consistency']}
     row.update({key: value for key, value in fields.items() if value is not None})
     row['next'] = NEXT_STEP[row['category']]
     return row
@@ -985,6 +994,8 @@ def changes(base_data, data, files, policy_trusted=True):
     if not policy_trusted:
         found.append(finding('AUTH-06', '可信基线没有治理规则，本次使用了候选版本的规则', severity='review'))
     records = approval_records(base_data) if base_data else {}
+    shared = (base_data or {}).get('shared_file_ownership', [])
+    component_prefix = f'{CORE.relative_to(REPO).as_posix()}/'
     for path in files:
         if path in records:
             found.append(finding('AUTH-01', f'{path} 是可信基线中 {"、".join(records[path])} 的批准原文，被修改',
@@ -1000,6 +1011,15 @@ def changes(base_data, data, files, policy_trusted=True):
                                      file=path, human_role=rule['role'], category=category,
                                      basis=f"protected_paths：{rule['authority']}"))
                 break
+        else:
+            if path in GENERATED_OR_FIELD_CHECKED:
+                continue
+            for entry in shared:
+                if any(fnmatch.fnmatchcase(path, component_prefix + pattern + ('*' if pattern.endswith('/') else ''))
+                       for pattern in entry.get('paths', [])):
+                    found.append(finding('AUTH-05', f"{path}：{entry['files']}", severity='review', file=path,
+                                         human_role=entry['maintainer_role'], basis='shared_file_ownership'))
+                    break
     if base_data is None:
         return found
     # Malformed entries are compared as absent: removing or breaking one is reported like a deletion.
@@ -1371,6 +1391,120 @@ def base_checker(base):
                                                      severity='review')]}
 
 
+def stage_claimed(task, stage):
+    """Recognizes explicit stage completion and the corresponding whole-task delivery status."""
+    status = task.get('status')
+    return (completed((task.get('stage_status') or {}).get(stage)) or status == 'ACCEPTED'
+            or stage == 'T3' and status == 'REUSE_HOST_SAMPLE_PRODUCT_OPEN')
+
+
+def scoped_source_paths(scope, files):
+    """Selects changed component source and test files within the trusted permitted scope."""
+    prefix = 'telephony_core_service/'
+    patterns = [prefix + path + ('*' if path.endswith('/') else '') for path in scope if isinstance(path, str)]
+    return sorted(path for path in files if path.startswith(prefix) and not path.startswith(prefix + 'docs/')
+                  and Path(path).suffix in PRODUCTION_SUFFIXES
+                  and any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns))
+
+
+def recorded_stage_commit(value):
+    """Accepts only an immutable commit in the history of the candidate checkout."""
+    return isinstance(value, str) and bool(re.fullmatch('[0-9a-f]{40}', value)) and is_ancestor(value, 'HEAD')
+
+
+def independent_t4_problem(task, evidence, t3, history_start, paths):
+    """Checks a committed T4 report against its author, tested revision and scoped source."""
+    review = evidence.get('t4_review_commit')
+    report = evidence.get('t4_report')
+    if not recorded_stage_commit(review) or review == t3 or not is_ancestor(t3, review):
+        return 'T4 复审报告须在被测 T3 提交之后独立提交'
+    if (not isinstance(report, str) or '..' in Path(report).parts
+            or not report.startswith('docs/') or not report.endswith('.md') or '\\' in report):
+        return 'T4 需登记部件 docs/ 内的 Markdown 复审报告'
+    name = f'telephony_core_service/{report}'
+    adds_report = git('diff-tree', '--no-commit-id', '--name-only', '--no-renames', '-r', review, '--', name)
+    entry = git('ls-tree', review, '--', name)
+    actual = git('show', f'{review}:{name}')
+    reviewer = git('show', '-s', '--format=%ae', review).stdout.strip().casefold()
+    required = {f'Task: {task}', f'Reviewed commit: {t3}', f'Reviewer: {reviewer}', 'Result: PASS'}
+    if (adds_report.returncode or adds_report.stdout.splitlines() != [name]
+            or not entry.stdout.startswith(('100644 blob ', '100755 blob ')) or actual.returncode or not reviewer
+            or MACHINE_APPROVER.search(reviewer) or not required <= set(actual.stdout.splitlines())
+            or git('diff', '--quiet', review, '--', name).returncode):
+        return 'T4 报告须由所登记的复审人提交并保留其任务、被测提交、复审人和通过结果'
+    contributors = {git('show', '-s', '--format=%ae', t3).stdout.strip().casefold()}
+    if paths:
+        history = git('log', '--format=%ae', f'{history_start}..{t3}', '--', *paths)
+        if history.returncode:
+            return 'T4 无法核对被测实现的提交人'
+        contributors.update(email.casefold() for email in history.stdout.splitlines())
+    if reviewer in contributors:
+        return 'T4 复审人须独立于被测版本及任务实现的提交人'
+    return None
+
+
+def t2_delivery_problem(key, base, t2, t3, production):
+    """Validates the T2 snapshot before the task's new T3 delivery."""
+    if (not recorded_stage_commit(t2) or not recorded_stage_commit(t3)
+            or t2 == t3 or not is_ancestor(t2, t3)):
+        return '需登记先于 T3 的独立 T2 提交'
+    old_task = (load_at(t2) or {}).get('tasks', {}).get(key, {})
+    stage = canonical_text((old_task.get('stage_status') or {}).get('T2') or '')
+    captured = stage == 'HOST_EVIDENCE_CAPTURED' or (
+        not stage.startswith(NOT_DONE) and bool(DONE_WORDS.search(stage)))
+    if not captured:
+        return 'T2 提交未记录本任务的刻画结果'
+    if production and not is_ancestor(t2, base) and git('diff', '--quiet', base, t2, '--', *production).returncode:
+        return 'T2 提交包含相对可信基线的本任务生产改动'
+    return None
+
+
+def scope_matches_commit(commit, paths):
+    """Includes new untracked sources when checking the revision named in a stage record."""
+    if not paths:
+        return True
+    diff = git('diff', '--quiet', commit, '--', *paths)
+    untracked = git('ls-files', '--others', '--exclude-standard', '--', *paths)
+    return diff.returncode == 0 and untracked.returncode == 0 and not untracked.stdout
+
+
+def stage_delivery_problems(base, trusted, candidate, files):
+    """Checks new Host delivery claims without rewriting historical stage records."""
+    found = []
+    for key, task in candidate['tasks'].items():
+        old = trusted['tasks'].get(key)
+        if old is None or old.get('task_kind') != 'BUSINESS_MIGRATION':
+            continue
+        new_t3 = stage_claimed(task, 'T3') and not stage_claimed(old, 'T3')
+        new_t4 = stage_claimed(task, 'T4') and not stage_claimed(old, 'T4')
+        if not new_t3 and not new_t4:
+            continue
+        where = f'tasks.{key}.admission.stage_evidence'
+        if new_t4 and not stage_claimed(task, 'T3'):
+            found.append(finding('GOV-15', f'{key} T4 之前须登记已完成的 T3', task=key, field=where))
+            continue
+        proof = (task.get('admission') or {}).get('stage_evidence')
+        proof = proof if isinstance(proof, dict) else {}
+        t2, t3 = proof.get('t2_commit'), proof.get('t3_commit')
+        paths = scoped_source_paths(old.get('permitted_scope') or [], files)
+        production = [path for path in paths if not path.startswith('telephony_core_service/services/multisim/test/')]
+        problem = t2_delivery_problem(key, base, t2, t3, production) if new_t3 else None
+        if not problem and not recorded_stage_commit(t3):
+            problem = '需登记可核对的 T3 被测提交'
+        if not problem and not scope_matches_commit(t3, paths):
+            problem = 'T3 被测版本没有包含当前候选的全部任务源码和测试改动'
+        if not problem and new_t4:
+            history_start = t2 if new_t3 else base
+            trusted_proof = (old.get('admission') or {}).get('stage_evidence') or {}
+            trusted_t2 = trusted_proof.get('t2_commit') if isinstance(trusted_proof, dict) else None
+            if not new_t3 and recorded_stage_commit(trusted_t2) and is_ancestor(trusted_t2, t3):
+                history_start = trusted_t2
+            problem = independent_t4_problem(key, proof, t3, history_start, paths)
+        if problem:
+            found.append(finding('GOV-15', f'{key} {problem}', task=key, field=where))
+    return found
+
+
 def check_changes(requested=None, own_rules=False):
     """
     Runs the change check against a trusted base and returns (exit code, base, findings, how the base was chosen).
@@ -1392,6 +1526,7 @@ def check_changes(requested=None, own_rules=False):
     found = changes(base_data, current, files, policy_trusted=trusted_policy)
     if base_data:
         found += legacy_append_check(base, base_data, current, files)
+        found += stage_delivery_problems(base, base_data, current, files)
     if not own_rules and not base_checker_available(base):
         found.insert(0, finding('AUTH-06', '可信基线中没有检查器，本次由候选版本检查', severity='review'))
     if base_data:
@@ -1406,7 +1541,8 @@ def base_checker_available(base):
 
 def admission(task_id, data, trusted=None):
     """Returns (violations, open items) that the decision register adds to the delivery check of one task."""
-    violations = [row for row in consistency(data) if row['severity'] == 'violation']
+    violations = [row for row in consistency(data)
+                  if row['severity'] == 'violation' and row['task'] in (None, task_id)]
     data = sanitized(data)[0]
     trusted = sanitized(trusted)[0] if trusted is not None else None
     if task_id not in data['tasks']:

@@ -16,6 +16,7 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H
 #define OHOS_TELEPHONY_MULTISIM_ASSIGNMENT_API_RADIO_EXECUTION_PORT_H
 
+#include <atomic>
 #include <functional>
 #include <optional>
 #include <vector>
@@ -168,10 +169,11 @@ using SimRadioSendPermit = std::function<bool()>;
  * Registers a short synchronous permit under the Radio owner's admission lock.
  *
  * The assignment owner validates the original business target before invoking
- * this registration callback. Radio must evaluate the permit in the same
- * irreversible-send domain and must not retain the callback.
+ * this registration callback. The supplied predicate reads only the Owner's
+ * atomic Stop state. Radio checks it in the irreversible-send domain until the
+ * original round starts UPDATE, and never retains it.
  */
-using SimRadioPermissionRegistration = std::function<bool(const SimRadioSendPermit &stillAccepting)>;
+using SimRadioPermissionRegistration = std::function<bool(const std::atomic<bool> &ownerStopping)>;
 /** @brief Qualification callback passed from assignment to the Radio execution owner. */
 using SimRadioSendQualification = std::function<bool(const SimRadioPermissionRegistration &registerPermission)>;
 /**

@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0, str(TEST / 'cases/internal'))
 from primary_expectations import differential_oracle
 from backend_selector import capabilities
-from behavior_trace import compare_traces, load_trace, oracle_mismatches
+from behavior_trace import compare_traces, load_trace, oracle_mismatches, row_source_errors
 
 C0_ORACLE = differential_oracle(C0)
 DATA_CONTRACT = json.loads((TEST / 'cases/data/default_data_contract.json').read_text())
@@ -26,6 +26,7 @@ REAL_SIM_COUNT_CONTRACT = json.loads((TEST / 'cases/data/real_sim_count_contract
 PHYSICAL_CARD_STATE_CONTRACT = json.loads((TEST / 'cases/data/physical_card_state_contract.json').read_text())
 METADATA_CONTRACT = json.loads((TEST / 'cases/data/account_metadata_contract.json').read_text())
 CALL_MESSAGE_CONTRACTS = json.loads((TEST / 'cases/data/default_voice_sms_contract.json').read_text())['scenarios']
+OBSERVATION_SOURCES = 'behavior_observation_sources'
 
 
 def trace_scenarios(rows=None):
@@ -116,7 +117,8 @@ def normalized(case):
     scenario = case.get('scenario')
     trace = load_trace(case)
     if trace:
-        return {'scenario': scenario, 'status': case.get('status'), 'behavior_trace': trace}
+        return {'scenario': scenario, 'status': case.get('status'), 'case': case.get('id'), 'behavior_trace': trace,
+                OBSERVATION_SOURCES: case.get('details', {}).get('properties', {}).get(OBSERVATION_SOURCES)}
     if scenario in trace_scenarios():
         return {}
     observation = None
@@ -199,6 +201,22 @@ def normalized(case):
     return {key: case[key] for key in DEFAULT_FIELDS if key in case}
 
 
+def observation_differences(scenario, backend, observation, required):
+    """Rejects a reviewed row when the execution lacks its declared observation source."""
+    if not required:
+        return []
+    payload = observation.get(OBSERVATION_SOURCES)
+    try:
+        actual = json.loads(payload) if isinstance(payload, str) else None
+    except ValueError:
+        actual = None
+    actual = actual if isinstance(actual, dict) else {}
+    rows = {row['id'] for row in observation['behavior_trace']['rows']}
+    return [{'scenario': scenario, 'backend': backend, 'reason': 'OBSERVATION_SOURCE_MISMATCH',
+             'row': row, 'expected': source, 'actual': actual.get(row)}
+            for row, source in required.items() if row not in rows or actual.get(row) != source]
+
+
 def compare(left, right, required_scenarios=None, approved_differences=None, open_differences=None):
     def index(cases):
         rows = {}
@@ -217,6 +235,7 @@ def compare(left, right, required_scenarios=None, approved_differences=None, ope
     if required_scenarios is None:
         required_scenarios = sorted(set(left_index) & set(right_index))
     scenarios = sorted(set(required_scenarios))
+    registered = {entry['id']: entry for entry in capabilities()}
     differences = []
     for scenario in scenarios:
         if scenario in left_duplicates or scenario in right_duplicates:
@@ -227,8 +246,16 @@ def compare(left, right, required_scenarios=None, approved_differences=None, ope
             differences.append({'scenario': scenario, 'missing': 'legacy' if not a else 'target'})
             continue
         if 'behavior_trace' in a and 'behavior_trace' in b:
-            rows = compare_traces(scenario, a['behavior_trace'], b['behavior_trace'],
-                                  trace_scenarios().get(scenario))
+            contract = registered.get(scenario, {})
+            if contract.get('differential') != 'SUPPORTED':
+                differences.append({'scenario': scenario, 'reason': 'UNSUPPORTED_COMPARISON'})
+                continue
+            for side, observed in (('legacy', a), ('target', b)):
+                differences += row_source_errors(contract, side, observed['case'], observed['behavior_trace'])
+            sources = contract.get('observation_sources', {})
+            differences += observation_differences(scenario, 'legacy', a, sources.get('legacy'))
+            differences += observation_differences(scenario, 'target', b, sources.get('target'))
+            rows = compare_traces(scenario, a['behavior_trace'], b['behavior_trace'], contract.get('approved_rows'))
             differences += rows['engineering'] + rows['differences']
             if approved_differences is not None:
                 approved_differences += rows['approved']

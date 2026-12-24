@@ -117,6 +117,14 @@ public:
     std::optional<std::string> ReadImsiMnc(const SimSessionRef &session);
     /** @brief Accepts IMSI read evidence and publishes IMSI-loaded only when decoding completed. */
     bool AcceptImsiIoEvidence(const SimCardCommandEvidence &evidence);
+    /** @brief Starts reading the selected one-based ADN record from the original card application. */
+    std::optional<SimRequestId> LoadAdn(const SimSessionRef &session, uint8_t recordNumber);
+    /** @brief Returns the accepted ADN fields for the current application and record. */
+    std::optional<SimAdnRecord> ReadAdn(const SimSessionRef &session, uint8_t recordNumber);
+    /** @brief Delivers ADN metadata or record evidence to its original card command. */
+    bool AcceptAdnIoEvidence(const SimCardCommandEvidence &evidence);
+    /** @brief Clears all stored account rows for the supplied slot using Device facts. */
+    bool ForgetSlotAccounts(SimSlotId slot);
     /** @brief Queues legacy PIN unlock and returns the original admission result. */
     int32_t UnlockPin(int32_t slot, const std::u16string &pin, SimLegacyCallerRef caller,
         SimLegacyCallbackRef callback);
@@ -213,6 +221,8 @@ public:
      * @return Legacy status, including unavailable for a stopped module or invalid slot.
      */
     int32_t HasManagerSimCard(int32_t slot, bool &hasCard);
+    /** @brief Forwards an external slot remap, returning the Manager's no-card error on absence. */
+    int32_t NotifySimSlotsMapping(int32_t slot);
     /**
      * @brief Reads the current Account activation for a Core Manager slot.
      * @param[in] slot Legacy slot position.
@@ -267,7 +277,7 @@ public:
     };
     /** @return Snapshot of module and Owner close evidence without mutating drain state. */
     CloseReceipt ReadCloseReceipt() const;
-    /** @return Current Primary shared-resource barrier state, if registered. */
+    /** @return Common state of all primary domains, or no value if mixed or unregistered. */
     std::optional<SimResourceState> ReadPrimaryResourceState() const;
     /**
      * @brief Reads one Device activation capacity pool.
@@ -416,7 +426,6 @@ private:
     // Immutable identity/capability catalog assembled by the host.
     const std::shared_ptr<const SimSlotCatalog> simSlotCatalog_;
     const SimRuntimeEpoch simRuntimeEpoch_;
-    const SimResourceKey simPrimaryResourceKey_ {"primary-shared"};
     // Serializes shared physical resource eligibility within this module instance.
     SimResourceBarrier simResourceBarrier_;
     // Device activation capacity over the same barrier; the module exposes only read-only evaluation.

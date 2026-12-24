@@ -219,6 +219,20 @@ std::optional<SimResourceState> SimResourceBarrier::ReadState(const SimResourceK
         std::optional<SimResourceState>(record->second.simState_);
 }
 
+std::optional<SimResourceState> SimResourceBarrier::ReadGroupState(const std::vector<SimResourceKey> &keys) const
+{
+    std::lock_guard<std::mutex> guard(simStateMutex_);
+    std::optional<SimResourceState> common;
+    for (const auto &key : keys) {
+        const auto record = simRecordsByResource_.find(key);
+        if (record == simRecordsByResource_.end() || (common && *common != record->second.simState_)) {
+            return std::nullopt;
+        }
+        common = record->second.simState_;
+    }
+    return common;
+}
+
 bool SimResourceBarrier::RegisterCapacityPool(const SimCapacityPoolKey &pool, uint32_t units)
 {
     // Pools are fixed before occupancy is accepted, so no admission can observe a

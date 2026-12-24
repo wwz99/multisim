@@ -34,6 +34,7 @@ class AiReviewTest(unittest.TestCase):
             target = self.root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(gov.REPO / path, target)
+        self.ledger(self.prepare_fixture)
         self.git('init', '-q', '-b', 'main')
         self.trust()
         core = self.root / 'telephony_core_service'
@@ -42,6 +43,20 @@ class AiReviewTest(unittest.TestCase):
             patcher = patch.object(gov, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    @staticmethod
+    def prepare_fixture(data):
+        # The throwaway history contains no commits from the live risk log.
+        data['ai_decisions'] = []
+        # Exercise review before the gap was closed and the shared contract moved.
+        gaps = data['behavior_facts']['SIM-014']['open_items']
+        if not any(row['item'] == MISSING for row in gaps):
+            gaps.append({'kind': 'test', 'aspect': 'tests', 'item': MISSING, 'blocks': 'T3',
+                         'tasks': ['P2.4-T01'], 'follow_up': 'P2.4-T01'})
+        shared = data['tasks']['P5.1-T01']['behavior_contracts'][0]
+        contracts = data['tasks']['P2.2-T01']['behavior_contracts']
+        if shared not in contracts:
+            contracts.append(shared)
 
     def git(self, *args, email=WRITER):
         return subprocess.run(['git', '-C', str(self.root), '-c', 'user.name=t', '-c', f'user.email={email}', *args],
@@ -132,8 +147,8 @@ class AiReviewTest(unittest.TestCase):
         """Closes one missing test of a fact."""
         def drop(data):
             rows = data['behavior_facts']['SIM-014']['open_items']
+            self.assertIn(MISSING, [row['item'] for row in rows])
             data['behavior_facts']['SIM-014']['open_items'] = [row for row in rows if row['item'] != MISSING]
-        self.assertIn(MISSING, [row['item'] for row in LIVE['behavior_facts']['SIM-014']['open_items']])
         self.ledger(drop)
         self.commit()
         return self.subject()
@@ -180,8 +195,9 @@ class AiReviewTest(unittest.TestCase):
         self.assertRefused('摘要')
 
     def test_every_removed_gate_line_needs_an_explanation(self):
-        self.edit(GATE, lambda text: text.replace("failed += [f\"{row['rule']} {row['message']}\" for row in decided]",
-                                                  'failed += []', 1))
+        gate_line = next(line for line in (self.root / GATE).read_text().splitlines()
+                         if line.lstrip().startswith('failed +=') and 'for row in decided' in line)
+        self.edit(GATE, lambda text: text.replace(gate_line, '    failed += []', 1))
         self.commit()
         subject = self.subject()
         removed = [tag for tag in subject['requires'] if tag.startswith('[removed]')]
@@ -201,8 +217,9 @@ class AiReviewTest(unittest.TestCase):
         self.assertEqual(self.check(), (0, []))
 
     def test_contract_may_move_only_to_a_task_that_already_has_it(self):
-        moved = LIVE['tasks']['P5.1-T01']['behavior_contracts'][0]
-        self.assertIn(moved, LIVE['tasks']['P2.2-T01']['behavior_contracts'])
+        fixture = json.loads((self.root / gov.TASKS_PATH).read_text(encoding='utf-8'))
+        moved = fixture['tasks']['P5.1-T01']['behavior_contracts'][0]
+        self.assertIn(moved, fixture['tasks']['P2.2-T01']['behavior_contracts'])
         self.ledger(lambda data: data['tasks']['P2.2-T01'].update(behavior_contracts=['Handled by P5.1.']))
         self.commit()
         subject = self.subject()

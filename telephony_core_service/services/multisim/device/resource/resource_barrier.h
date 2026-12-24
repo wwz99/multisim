@@ -428,6 +428,13 @@ public:
      */
     std::optional<SimResourceState> ReadState(const SimResourceKey &key) const;
     /**
+     * @brief Reads a consistent snapshot of the physical domains in one command group.
+     * @param[in] keys Domains required by the command. The caller retains the vector.
+     * @return Their common state, or no value for an empty, unknown or mixed group.
+     * @note The snapshot grants no lease. Only Acquire can admit a new command.
+     */
+    std::optional<SimResourceState> ReadGroupState(const std::vector<SimResourceKey> &keys) const;
+    /**
      * @brief Declares one counted capacity pool before startup occupancy is known.
      * @param[in] pool Non-empty pool identity.
      * @param[in] units Declared simultaneous units; zero declares a pool that never admits.

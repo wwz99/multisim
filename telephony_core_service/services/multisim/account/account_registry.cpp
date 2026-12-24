@@ -76,7 +76,8 @@ uint8_t ChangedColumns(const SimAccountProjection &left, const SimAccountProject
     changed |= left.simActive_ == right.simActive_ ? 0 : ReloadActive;
     changed |= left.simLegacyLabel_ == right.simLegacyLabel_ ? 0 : ReloadLabel;
     changed |= left.simImsPreference_ == right.simImsPreference_ ? 0 : ReloadIms;
-    changed |= left.simLegacyPosition_ == right.simLegacyPosition_ ? 0 : ReloadPosition;
+    changed |= left.simLegacyPosition_ == right.simLegacyPosition_ && left.simIsEsim_ == right.simIsEsim_ ?
+        0 : ReloadPosition;
     return changed;
 }
 
@@ -119,6 +120,7 @@ void WriteColumns(SimAccountProjection &target, const SimAccountProjection &sour
     }
     if (columns & ReloadPosition) {
         target.simLegacyPosition_ = source.simLegacyPosition_;
+        target.simIsEsim_ = source.simIsEsim_;
         ++revisions.simPosition_;
     }
 }
@@ -129,6 +131,17 @@ uint8_t DiscoveryColumns(bool writesLabel)
     return ReloadPosition | ReloadActive | (writesLabel ? ReloadLabel : 0);
 }
 } // namespace
+
+bool SimAccountRegistry::HasCurrentEsim(SimSlotId slot) const
+{
+    for (const auto &entry : simAccounts_) {
+        const auto &row = entry.second.simCurrent_;
+        if (row && row->simLegacyPosition_ == slot && row->simIsEsim_) {
+            return true;
+        }
+    }
+    return false;
+}
 
 std::optional<SimAccountRecord> SimAccountRegistry::Read(SimSubscriptionId subscription) const
 {

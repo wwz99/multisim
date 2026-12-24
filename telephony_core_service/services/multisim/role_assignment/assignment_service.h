@@ -376,6 +376,8 @@ private:
         bool simProtocolPhaseEndStarted_ {false};
         /** Whether Radio reported that the device has ended the round. */
         bool simProtocolDeviceEnded_ {false};
+        /** UPDATE received the first irreversible Device send permit for the current attempt. */
+        bool simProtocolUpdatePermitted_ {false};
 
         bool UsesThreePhaseProtocol() const { return simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol; }
         const SimRadioDomainId &Domain() const { return *simTarget_.simRadioDomain_; }

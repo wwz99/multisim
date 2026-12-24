@@ -126,6 +126,16 @@ C0 主卡单例的旧实现析构/ICCID注销问题已修复，资源清理断�
 最终测试结果。将独立开发人员的发现与实施侧留存的 GUI 证据分别记入
 [专项质量报告](evidence/test_engineering/README.md)。
 
+### 为什么双端相同还要核对取值和变异
+
+| 可能漏报的业务问题 | 门禁依据 | 缺证时的处理 |
+| --- | --- | --- |
+| 测试读了卡状态，却把固定的“在位”作为实际值返回。超时后写死映射未变，或者从成功码推断 modem 已交换，也能产生零差异 | 每行核对用例和操作。对在位、超时映射、成员路由与 COMPLETE 结果，额外检查驱动返回字段是否引用相应读取、回执或实际发送的载荷 | 取值脱离观测时记录 `OBSERVATION_VALUE_DISCONNECTED`，不得声明双端等价 |
+| 在位查询和删卡写库位于同一个源文件。错挂删卡变异会让查询看起来已验证 | 从登记入口逐段检查调用和目标函数内唯一替换点。独立回执须登记驱动方法，Legacy 事件须能找到发出和对应处理函数 | 无法连接的变异不计入该场景 |
+| 变异 ID 未变但断言已改，或者构建失败也被汇总成“检出” | 新报告携带执行时的变异定义摘要。读取同包的三份运行记录，核对后端、程序、用例、构建、XML、预期业务断言，以及恢复后的结果 | 缺少原始报告、旧定义、崩溃或未恢复均不能作为检出证据 |
+
+移动变异报告时请保留与 `result.json` 同级的 `runs/` 目录。上述检查覆盖已登记的调用和简单返回表达式，无法证明任意 C++ 分支都执行过。设备实测、实际变异检出及独立复核仍须分别记录。Target 请求存储和 Legacy PIN 等待只做各自回归，不计入双端等价。
+
 <a id="af2-m1-debug"></a>
 
 ## AF-2 M1 从真实对象图单步
@@ -148,7 +158,13 @@ lldb /tmp/af2-m1/host/build/sim_test_target_host
 | `role_assignment/assignment_service.cpp` 的 `StartPrimarySwitch` 与 `role_assignment/assignment_store_adapter.cpp` 的 `WriteTrackedParameter` | `command.expectedBinding` 固定原订阅、槽和版本，`request` 带实例 epoch。观察 C0 的 `simPrimaryProjectionReceipt_`、参数调用、Primary/Data 投影及原完成。平台观察来自 R，设备提交次数为零。 |
 | `SimModule::StopAcceptingAndDrain` 与 `SimModuleDeleter::operator()` | `ReadCloseReceipt()` 可查看原执行帧、角色、卡传输、Radio 投递及 Store 原票。宿主在返回未排空时保留操作入口供核对和重读，Drain 成功后释放最后一个句柄。普通单例走匹配 deleter。 |
 
-M1 的共享资源只登记 `primary-shared`。宿主提供的该键初始证据必须匹配本次 epoch。持有同一物理域的另一个执行实例、未排空的旧命令和真实硬件复用仍按产品门禁取证。工厂在 M1 只开放观察及 C0，B/C1 的旧组件夹具继续单独回归。Store 效果未确认时，原请求和写权留在 A，图保留，后继写拒绝，M3 已接入原操作证据核对，见本页 M3。
+### 为什么按卡接纳主卡命令
+
+单卡命令占用全部端口会挡住邻卡读取 ICCID。三阶段协议若只锁首个成员，其他参与卡可能在 UPDATE 前被并发改写。为此，原生替换工厂要求以 `SimCoreModulePorts::simCardPorts_` 提供本代 ESIMLSICFG 已确认的槽到卡端口映射。同一卡的 Radio 与卡文件操作使用一致的物理资源键，不同卡不可共用。SIMSLOT 对应的当前 modem 和成员能力由 Radio 观测提供，不能从槽序号、端口或配置卡数推算。
+
+单卡操作只占目标卡，三阶段协议在 CHECK 前一次申请参与卡的全部资源，直至设备结束或按原恢复规则解除隔离。重复端口、非法槽、空键或缺少本代恢复证据会阻止装配，未配置端口的请求不会发给设备。映射按实例代次固定，若端口变更，应先排空再用新映射装配。保留的显式资源组只供模拟不可拆分命令的 Host 夹具使用。复现见 `AF2Primary.HostDomainsControlRadioAndCardContention` 和 `AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait`。
+
+持有同一物理域的另一个执行实例、未排空的旧命令和真实硬件复用仍按产品门禁取证。工厂在 M1 只开放观察及 C0，B/C1 的旧组件夹具继续单独回归。Store 效果未确认时，原请求和写权留在 A，图保留，后继写拒绝，M3 已接入原操作证据核对，见本页 M3。
 
 M2 的实时卡观察、账户绑定和可运行单例见下节。
 

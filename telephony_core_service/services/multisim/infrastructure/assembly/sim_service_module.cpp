@@ -249,6 +249,18 @@ public:
         return simModule_->GetManagerDefaultRoleSimId(role, simId);
     }
 
+    /** @see SimServiceModule::NotifySimSlotsMapping */
+    int32_t NotifySimSlotsMapping(int32_t slot) override
+    {
+        return simModule_->NotifySimSlotsMapping(slot);
+    }
+
+    /** @see SimServiceModule::ForgetSlotAccounts */
+    bool ForgetSlotAccounts(SimSlotId slot) override
+    {
+        return simModule_->ForgetSlotAccounts(slot);
+    }
+
 private:
     const SimCoreModuleHandle simModule_;
 };

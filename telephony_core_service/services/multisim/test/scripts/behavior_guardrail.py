@@ -22,6 +22,7 @@ import tempfile
 from pathlib import Path
 
 from _paths import CORE, REPO, TEST
+from behavior_evidence import proof_content
 
 DEFECTS = TEST / 'config/historical_defects.json'
 VARIANTS = TEST / 'config/behavior_mutations.json'
@@ -237,7 +238,8 @@ def replay(args, work, output):
                     source = tree / 'tree' / CORE_PATH / name
                     if not source.is_file() or symbol.rpartition('::')[2] not in source.read_text():
                         raise EngineeringError(f"{row['target_entry']} is not part of the recorded commit")
-                    base.update(judge_defect(row, report), diagnosis=str(session / 'diagnosis.json'))
+                    base.update(judge_defect(row, report), diagnosis=str(session / 'diagnosis.json'),
+                                proves=proof_content('historical_defects', row))
                 except EngineeringError as error:
                     base.update(status='TEST_ENGINEERING_ERROR', reason=str(error))
                 results.append(base)
@@ -262,13 +264,17 @@ def mutate(args, work, output):
     results = []
     groups = [[row for row in selected if row['backend'] == backend] for backend in ('legacy', 'target')]
     try:
+        before = {}
         for group in filter(None, groups):
-            _, _, report, _ = run(group, 'before-' + group[0]['backend'])
+            _, _, report, session = run(group, 'before-' + group[0]['backend'])
+            before[group[0]['backend']] = str(session / 'result.json')
             for row in group:
                 if executed(report, row['case'])['status'] != 'PASS':
                     raise EngineeringError(f"{row['case']} fails before any variant is applied")
         for row in selected:
             result = {key: row[key] for key in ('id', 'risk', 'file', 'case', 'expected_failure', 'guards')}
+            result.update(backend=row['backend'], proves=proof_content('mutations', row),
+                          baseline_report=before[row['backend']])
             path = tree / CORE_PATH / row['file']
             original = path.read_bytes()
             text = original.decode()

@@ -129,6 +129,8 @@ public:
     /** @brief Reports whether exact @p ticket still owns publication eligibility. */
     bool CanPublish(const SimDiscoveryStoreTicket &ticket, const SimBindingIndex &bindings) const
     { return MatchesStore(ticket, bindings); }
+    /** @brief Prevents a registered but not yet admitted observation from restoring a removed card. */
+    void InvalidateSlot(SimSlotId slot);
     /** @brief Frees the ICCID when it is still reserved by this attempt. */
     void ReleaseStore(const SimDiscoveryStoreTicket &ticket);
 private:

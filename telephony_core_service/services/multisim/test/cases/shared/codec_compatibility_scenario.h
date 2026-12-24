@@ -201,13 +201,14 @@ void ExerciseNumberDecodeCompatibility(BehaviorSide side, Decode decode)
         if (input.simLength_ == REST_OF_BYTES) {
             input.simLength_ = static_cast<int>(input.simBytes_.size()) - input.simOffset_;
         }
-        trace.Check(row.simId_, describe(input), row.simExpected_, BehaviorText(decode(input)));
+        trace.Check("decodeNumber", row.simId_, describe(input), row.simExpected_, BehaviorText(decode(input)));
     }
     const BehaviorCampaign campaign;
     BehaviorRandom random(campaign.simSeed_);
     for (size_t index = 0; index < campaign.simSamples_; ++index) {
         const auto input = GenerateNumberInput(random);
-        trace.Observe("generated-" + std::to_string(index), describe(input), BehaviorText(decode(input)));
+        trace.Observe("decodeNumber", "generated-" + std::to_string(index),
+            describe(input), BehaviorText(decode(input)));
     }
     campaign.Finish(trace, 16725214981127221361ULL);
 }
@@ -248,7 +249,8 @@ void ExerciseCphsNameDecodeCompatibility(BehaviorSide side, Decode decode)
     BehaviorTrace trace(side);
     for (const auto &row : g_simCphsNameDecodeRows) {
         const std::string hex = row.simHex_;
-        trace.Check(row.simId_, "cphs " + hex, row.simExpected_, BehaviorText(decode(hex)), row.simStatus_);
+        trace.Check("decodeCphs", row.simId_,
+            "cphs " + hex, row.simExpected_, BehaviorText(decode(hex)), row.simStatus_);
     }
     const BehaviorCampaign campaign;
     BehaviorRandom random(campaign.simSeed_);
@@ -260,7 +262,7 @@ void ExerciseCphsNameDecodeCompatibility(BehaviorSide side, Decode decode)
         }
         auto hex = BehaviorHex(bytes);
         hex.resize(hex.size() - (hex.empty() ? 0 : random.Next(0, 1)));
-        trace.Observe("generated-" + std::to_string(index), "cphs " + hex, BehaviorText(decode(hex)));
+        trace.Observe("decodeCphs", "generated-" + std::to_string(index), "cphs " + hex, BehaviorText(decode(hex)));
     }
     campaign.Finish(trace, 7779912457973615916ULL);
 }
@@ -364,13 +366,14 @@ void ExerciseNameDecodeCompatibility(BehaviorSide side, Decode decode)
     };
     for (const auto &row : g_simNameDecodeRows) {
         const NameDecodeInput input {row.simEncoding_, CodecBytes(row.simHex_), row.simParameter_};
-        trace.Check(row.simId_, describe(input), row.simExpected_, BehaviorText(decode(input)), row.simStatus_);
+        trace.Check("decodeName", row.simId_,
+            describe(input), row.simExpected_, BehaviorText(decode(input)), row.simStatus_);
     }
     const BehaviorCampaign campaign;
     BehaviorRandom random(campaign.simSeed_);
     for (size_t index = 0; index < campaign.simSamples_; ++index) {
         const auto input = GenerateNameInput(random);
-        trace.Observe("generated-" + std::to_string(index), describe(input), BehaviorText(decode(input)));
+        trace.Observe("decodeName", "generated-" + std::to_string(index), describe(input), BehaviorText(decode(input)));
     }
     campaign.Finish(trace, 6796625368277703807ULL);
 }
@@ -465,10 +468,10 @@ void ExercisePlmnTlvDecodeCompatibility(BehaviorSide side, DecodePlmn decodePlmn
     };
     for (const auto &row : g_simPlmnDecodeRows) {
         const PlmnDecodeInput input {row.simHex_, row.simOffset_};
-        trace.Check(row.simId_, describe(input), row.simExpected_, decodePlmn(input), row.simStatus_);
+        trace.Check("decodePlmn", row.simId_, describe(input), row.simExpected_, decodePlmn(input), row.simStatus_);
     }
     for (const auto &row : g_simTlvDecodeRows) {
-        trace.Check(row.simId_, "tlv " + std::string(row.simHex_), row.simExpected_, readTlv(row.simHex_),
+        trace.Check("readTlv", row.simId_, "tlv " + std::string(row.simHex_), row.simExpected_, readTlv(row.simHex_),
             row.simStatus_);
     }
     const BehaviorCampaign campaign;
@@ -481,10 +484,10 @@ void ExercisePlmnTlvDecodeCompatibility(BehaviorSide side, DecodePlmn decodePlmn
                 input.simHex_ += "0123456789ABCDEF"[random.Next(0, 15)];
             }
             input.simOffset_ = random.Next(0, 8);
-            trace.Observe(id, describe(input), decodePlmn(input));
+            trace.Observe("decodePlmn", id, describe(input), decodePlmn(input));
         } else {
             const auto stream = GenerateTlvStream(random);
-            trace.Observe(id, "tlv " + stream, readTlv(stream));
+            trace.Observe("readTlv", id, "tlv " + stream, readTlv(stream));
         }
     }
     campaign.Finish(trace, 13934096650050022939ULL);

@@ -239,6 +239,329 @@
       "guards": [
         "Stop admission"
       ]
+    },
+    {
+      "id": "BV-RADIO-PROTOCOL-MUTEX-LEGACY",
+      "risk": "A concurrent dual-slot radio protocol switch reports success instead of being rejected while another switch is active.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/radio_protocol_controller.cpp",
+      "original": "    if (isCommunicating_) {\n        TELEPHONY_LOGE(\"protocol is communicating, can not set now\");\n        return false;\n    }\n",
+      "variant": "    if (isCommunicating_) {\n        TELEPHONY_LOGE(\"protocol is communicating, can not set now\");\n        return true;\n    }\n",
+      "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+      "expected_failure": "BEHAVIOR_MISMATCH row=contention-during-check/competing-rejected ",
+      "guards": [
+        "dual-slot radio protocol mutual exclusion"
+      ]
+    },
+    {
+      "id": "BV-RESOURCE-BARRIER-MUTEX-TARGET",
+      "risk": "SimResourceBarrier admits a competing command while the shared physical resource domain is still InFlight.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_barrier.cpp",
+      "original": "        return record != simRecordsByResource_.end() && record->second.simState_ == SimResourceState::Available;\n",
+      "variant": "        return record != simRecordsByResource_.end() && record->second.simState_ != SimResourceState::Checking;\n",
+      "case": "MigrationP22T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=contention-during-check/competing-rejected ",
+      "guards": [
+        "shared physical domain exclusive acquisition"
+      ]
+    },
+    {
+      "id": "BV-RADIO-PROTOCOL-TIMEOUT-STALE-SESSION-LEGACY",
+      "risk": "RadioProtocolController accepts stale-session protocol replies during an active or timed-out round instead of isolating them by sessionId.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/radio_protocol_controller.cpp",
+      "original": "    std::shared_ptr<RadioProtocol> radioProtocol = event->GetSharedObject<RadioProtocol>();\n    return radioProtocol != nullptr && radioProtocol->sessionId == sessionId_;\n",
+      "variant": "    std::shared_ptr<RadioProtocol> radioProtocol = event->GetSharedObject<RadioProtocol>();\n    return radioProtocol != nullptr;\n",
+      "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-check-while-active/commands-issued ",
+      "guards": [
+        "radio protocol stale and late session isolation"
+      ]
+    },
+    {
+      "id": "BV-RESOURCE-RECOVERY-PREMATURE-REUSE-TARGET",
+      "risk": "SimResourceRadioRuntime accepts a quarantined late reply without verifying current state and real resource reuse.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "    if (!group.simSubmittedTransmissions_.count(token) || group.simRecoveredTransmissions_.count(token) ||\n        !deviceResult.simCommandEnded_ || !deviceResult.simResourceReusable_ ||\n        !deviceResult.simCurrentStateVerified_ || result.simEffect_ == SimEffectKnowledge::Unknown) {\n        return RejectStaleResult();\n    }\n",
+      "variant": "    if (!group.simSubmittedTransmissions_.count(token) || group.simRecoveredTransmissions_.count(token) ||\n        !deviceResult.simCommandEnded_ || result.simEffect_ == SimEffectKnowledge::Unknown) {\n        return RejectStaleResult();\n    }\n",
+      "case": "MigrationP22T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=late-round1-replies-isolated/status ",
+      "guards": [
+        "quarantined late reply requires verified state and reuse"
+      ]
+    },
+    {
+      "id": "BV-TARGET-REMOVAL-SKIPS-STORE",
+      "risk": "Target ForgetAllData clears runtime state without persisting slot=-1 and label=-1 to the account store.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "    const auto written = store.WriteRemoval(patch);\n",
+      "variant": "    (void)store;\n    (void)patch;\n    const SimAccountStoreWriteResult written {0, true, true};\n",
+      "case": "MigrationP11T01.RemovalReplacementAndReload",
+      "expected_failure": "BEHAVIOR_MISMATCH row=first-removed/stored-rows ",
+      "guards": [
+        "HD-ACCOUNT-REMOVAL",
+        "HD-ACCOUNT-REPLACEMENT"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PRESENCE-FROM-CATALOG",
+      "risk": "Target IsValidData answers from catalog slot assembly instead of Card-owned physical presence.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "    return simCatalog_.Find(slot) != nullptr && simHasPhysicalCard_ && simHasPhysicalCard_(slot);\n",
+      "variant": "    return simCatalog_.Find(slot) != nullptr;\n",
+      "case": "MigrationP11T01.PresenceFollowsThePhysicalCard",
+      "expected_failure": "BEHAVIOR_MISMATCH row=assembled-without-card/has-card ",
+      "guards": [
+        "HD-CARD-PRESENCE"
+      ]
+    },
+    {
+      "id": "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
+      "risk": "SimStateHandle::GetUnlockResult accepts a stale cardEpoch PIN reply instead of rejecting it with UNLOCK_OTHER_ERR.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "    if (event->GetParam() > 0 && event->GetParam() != cardEpoch_.load()) {\n        unlockRespon_.result = UNLOCK_OTHER_ERR;\n        return;\n    }\n",
+      "variant": "    if (false) {\n        unlockRespon_.result = UNLOCK_OTHER_ERR;\n        return;\n    }\n",
+      "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "PIN1 cardEpoch stale reply rejection"
+      ]
+    },
+    {
+      "id": "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+      "risk": "SimStateManager::UnlockPin2 reports TELEPHONY_SUCCESS when its WAIT_TIME_SECOND wait expires without a response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_manager.cpp",
+      "original": "    if (!responseReady_) {\n        TELEPHONY_LOGE(\"unlock pin2 sim update failed\");\n        return CORE_ERR_SIM_CARD_UPDATE_FAILED;\n    }\n",
+      "variant": "    if (!responseReady_) {\n        TELEPHONY_LOGE(\"unlock pin2 sim update failed\");\n        return TELEPHONY_SUCCESS;\n    }\n",
+      "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wait-timeout/outcome ",
+      "guards": [
+        "synchronous wait timeout error contract"
+      ]
+    },
+    {
+      "id": "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET",
+      "risk": "SimRuntimeOperationStore::IssuedHere ignores runtime epoch and accepts replies from a previous epoch.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/request/runtime_operation_store.h",
+      "original": "        return request.simEpoch_ == simRuntimeEpoch_ && request.simOwner_ == simRuntimeOwner_;\n",
+      "variant": "        return request.simOwner_ == simRuntimeOwner_;\n",
+      "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "runtime operation cross-epoch isolation"
+      ]
+    },
+    {
+      "id": "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET",
+      "risk": "SimRuntimeOperationStore::AcceptResult accepts a duplicate reply on the same step instead of returning Duplicate.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/request/runtime_operation_store.cpp",
+      "original": "    if (record->simStepResultConsumed_) {\n        return ResultAdmission::Duplicate;\n    }\n",
+      "variant": "    if (false) {\n        return ResultAdmission::Duplicate;\n    }\n",
+      "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/duplicate-rejected ",
+      "guards": [
+        "duplicate step result rejection"
+      ]
+    },
+    {
+      "id": "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET",
+      "risk": "SimRuntimeOperationStore::AcceptLateEvidence accepts Unknown late evidence, allowing premature retirement.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/request/runtime_operation_store.cpp",
+      "original": "    if (!record || evidence == SimEffectKnowledge::Unknown || record->simLateEffect_ ||\n        record->simOperation_.simTerminal_ != SimTerminalState::NeedsReconciliation) {\n",
+      "variant": "    if (!record || record->simLateEffect_ ||\n        record->simOperation_.simTerminal_ != SimTerminalState::NeedsReconciliation) {\n",
+      "case": "MigrationP65T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/late-isolated ",
+      "guards": [
+        "late reconciliation requires conclusive evidence"
+      ]
+    },
+    {
+      "id": "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY",
+      "risk": "RadioProtocolController advances from CHECK to UPDATE after a single partial member reply instead of matching the full protocol member count.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/radio_protocol_controller.cpp",
+      "original": "    if (--communicatingSlotCount_ != 0) {\n        TELEPHONY_LOGI(\"wait for all sim to complete check\");\n        return;\n    }\n",
+      "variant": "    if (--communicatingSlotCount_ < 0) {\n        TELEPHONY_LOGI(\"wait for all sim to complete check\");\n        return;\n    }\n",
+      "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+      "expected_failure": "BEHAVIOR_MISMATCH row=check-partial-member/phase-held ",
+      "guards": [
+        "three-phase protocol member count matching"
+      ]
+    },
+    {
+      "id": "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET",
+      "risk": "SimResourceRadioRuntime completes a protocol phase after a partial member reply instead of waiting for all expected protocol members.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "    return group.simAcceptedMembers_.size() < group.simExpected_ || CompletePhase(group, request, deliveries);\n",
+      "variant": "    return CompletePhase(group, request, deliveries);\n",
+      "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=check-partial-member/phase-held ",
+      "guards": [
+        "three-phase protocol member count matching"
+      ]
+    },
+    {
+      "id": "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET",
+      "risk": "SimResourceRadioRuntime admits a subsequent phase whose native member/route set mutated after CHECK froze the round members.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "    return !request.UsesThreePhaseProtocol() || (HasValidProtocolMemberSet(request) &&\n        (!group || request.simRoundMembers_ == group->simFirst_.simRoundMembers_));\n",
+      "variant": "    return !request.UsesThreePhaseProtocol() || HasValidProtocolMemberSet(request);\n",
+      "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+      "expected_failure": "FROZEN_MEMBER_MUTATION_ADMITTED",
+      "guards": [
+        "native member and route freezing across protocol phases"
+      ]
+    },
+    {
+      "id": "BV-TARGET-LABEL-USES-SPARSE-SLOT-ID",
+      "risk": "A physical card label uses its sparse slot ID instead of the catalog order.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "return ordinal;",
+      "variant": "return descriptor.simSlot_.simLegacySlotId_ + 1;",
+      "case": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
+      "expected_failure": "DefaultLegacyPhysicalSlotLabel(catalog",
+      "guards": [
+        "MUT-A05"
+      ]
+    },
+    {
+      "id": "BV-TARGET-REMOVAL-OMITS-ACTIVE-RESET",
+      "risk": "A removal omits the requested reset of the stored active column.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "options.simUpdateActive_ ? std::optional<bool>(true) : std::nullopt};",
+      "variant": "std::nullopt};",
+      "case": "MigrationP11T01.PreservesCharacterizedBehavior",
+      "expected_failure": "removedOneOhOne->simActive_",
+      "guards": [
+        "MUT-A08"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ACTIVE-LIST-FILTERS-PHYSICAL-PRESENCE",
+      "risk": "The active account view drops a cached account before the owner has reloaded it.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "std::vector<SimLegacyAccountInfo> activeAccounts;\n    for (const auto &descriptor : simCatalog_.Slots()) {",
+      "variant": "std::vector<SimLegacyAccountInfo> activeAccounts;\n    for (const auto &descriptor : simCatalog_.Slots()) {\n        if (!IsValidData(descriptor.simSlot_)) {\n            continue;\n        }",
+      "case": "MigrationP11T01.PreservesCharacterizedBehavior",
+      "expected_failure": "absentBeforeReload.GetActiveSimAccountInfoList(HIDE_PRIVATE).size()",
+      "guards": [
+        "MUT-A12"
+      ]
+    },
+    {
+      "id": "BV-RADIO-TARGET-RECOVERY-DELIVERS-MEMBER-TWICE",
+      "risk": "Finishing quarantined recovery delivers a member result that was already delivered.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "for (size_t idx = group.simDeliveredRecovered_; idx < group.simRecovered_.size(); ++idx)",
+      "variant": "for (size_t idx = 0; idx < group.simRecovered_.size(); ++idx)",
+      "case": "MigrationP22T02.WaitTimeoutLateDeviceEndAndRefusalToReuseBeforeRealEnd",
+      "expected_failure": "fixture.simSink_->LateCount()",
+      "guards": [
+        "B-03: recovered member is delivered once"
+      ]
+    },
+    {
+      "id": "BV-RADIO-TARGET-FROZEN-CAPABILITY-IGNORED",
+      "risk": "The later phase checks the frozen routes without checking each member capability.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "original": "request.simRoundMembers_ == group->simFirst_.simRoundMembers_",
+      "variant": "std::equal(request.simRoundMembers_.begin(), request.simRoundMembers_.end(),\n            group->simFirst_.simRoundMembers_.begin(), group->simFirst_.simRoundMembers_.end(),\n            [](const auto &left, const auto &right) { return left.MatchesRoute(right); })",
+      "case": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
+      "expected_failure": "alteredCapability",
+      "guards": [
+        "D-04: frozen capability across protocol phases"
+      ]
+    },
+    {
+      "id": "BV-TARGET-BCD-SINGLE-SERVICE-SYMBOL-PLUS",
+      "risk": "A single international service symbol receives a plus prefix.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/number_bcd_codec.cpp",
+      "original": "    if (number.size() < 2) {\n        return;\n    }",
+      "variant": "    if (number.size() < 2) {\n        number.insert(number.begin(), '+');\n        return;\n    }",
+      "case": "MigrationP24T01.EncodesNumbersToBcdConsistently",
+      "expected_failure": "singleStar",
+      "guards": [
+        "C-05: single international service symbol"
+      ]
+    },
+    {
+      "id": "BV-TARGET-TRUNCATED-UCS82-FALLS-BACK",
+      "risk": "A truncated UCS82 field reaches CPHS instead of returning an unknown name.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+      "original": "    if ((prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) ||\n        (prefix == UCS2_BASE_82_PREFIX && startOffset != 0U && remaining < UCS2_82_HEADER_BYTES)) {",
+      "variant": "    if (prefix == UCS2_DIRECT_PREFIX && totalLength < UCS2_DIRECT_MIN_BYTES) {",
+      "case": "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds",
+      "expected_failure": "truncated82ThreeBytes",
+      "guards": [
+        "C-05: truncated compressed name does not produce a CPHS value"
+      ]
+    },
+    {
+      "id": "BV-TARGET-TLV-END-TAG-ACCEPTED",
+      "risk": "The Target TLV cursor reads the FF end tag as a field.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/plmn_tlv_codec.cpp",
+      "original": "if (tagByte == TLV_END_TAG_ZERO || tagByte == TLV_END_TAG_FF) {",
+      "variant": "if (tagByte == TLV_END_TAG_ZERO && tagByte != TLV_END_TAG_FF) {",
+      "case": "TargetCodecCompatibility.PlmnTlvDecode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=tlv-ff-tag-before-legal-length ",
+      "guards": [
+        "C-05: TLV end tag"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PIN-OLD-INCORRECT-RESULT-RETURNED",
+      "risk": "A rejected old PIN command returns the old card-specific failure instead of a generic failure.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "return stillValid ? *reply : failed;",
+      "variant": "return stillValid ? *reply : SimPinReply {SimPinReplyStatus::Incorrect, 0};",
+      "case": "AF2UnlockPin.ReplacedApplicationDoesNotReceiveOldIncorrectPinResult",
+      "expected_failure": "simUnlockResult_",
+      "guards": [
+        "E-02: old failure has no card-specific result"
+      ]
     }
   ]
 }

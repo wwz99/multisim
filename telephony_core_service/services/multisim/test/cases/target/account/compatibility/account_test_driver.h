@@ -82,14 +82,13 @@ public:
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override
     {
         for (auto &[iccid, row] : simRows_) {
-            if (row.simSubscription_ == patch.simSubscription_) {
+            if (row.simLegacyPosition_ == patch.simSlot_) {
                 row.simLegacyPosition_ = std::nullopt;
                 row.simActive_ = patch.simActive_.value_or(row.simActive_);
                 row.simLegacyLabel_ = patch.simLegacyLabel_ ? patch.simLegacyLabel_ : row.simLegacyLabel_;
-                return {0, true, true};
             }
         }
-        return {0, false, true};
+        return {0, true, true};
     }
     SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &request) override
     {

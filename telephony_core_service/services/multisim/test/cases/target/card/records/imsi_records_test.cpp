@@ -72,6 +72,77 @@ protected:
 using AF2Imsi = ImsiRecordsTestFixture;
 
 // SIM_TEST_FLOW_BEGIN
+// id: AF2Adn.PreservesOnlyTheOriginalNameWhenDecodingFails
+// business: SIM 电话簿按字段解码及同一条记录旧名称保护
+// preconditions: SIM 应用会话，两个定长 ADN 记录，第二次读取第一条时提供非法 UCS 名称和有效号码
+// level: object_graph_integration
+// entry_type: module
+// production_entry: SimModule::LoadAdn
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::LoadAdn → SimEfRecordsRuntime::Load → SimEfRecordsRuntime::Submit → SimModule::AcceptAdnIoEvidence → SimEfRecordsRuntime::AcceptRead → SimModule::ReadAdn
+// test_doubles: FakeEfIoPort → SimEfIoPort
+// assertions: 按指定记录编号读取；坏名称保留同一记录的好名称；有效号码正常更新；其他记录及新卡会话不借用旧名称
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::LoadAdn | card/records/ef_records_runtime.cpp#SimEfRecordsRuntime::AcceptRead
+// coverage_boundary: Host 的定长 ADN 读命令和字段交付，外部 SIM EF 传输由 FakeEfIoPort 提供
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(AF2Adn, PreservesOnlyTheOriginalNameWhenDecodingFails)
+{
+    auto io = std::make_shared<FakeEfIoPort>();
+    const auto fixture = MakeEfModule(io);
+    const auto &module = fixture.simModule_;
+    const auto session = module->ObserveCardApplication({{1}, "SIM"}, 1);
+    ASSERT_TRUE(session);
+    EXPECT_FALSE(module->LoadAdn(*session, 0));
+    const auto readAdn = [&](const SimSessionRef &application, uint8_t index, const std::string &record) {
+        const auto metadataIndex = io->simCommands_.size();
+        ASSERT_TRUE(module->LoadAdn(application, index));
+        ASSERT_EQ(io->simCommands_.size(), metadataIndex + 1);
+        EXPECT_EQ(io->simCommands_[metadataIndex].second.simCode_, SimEfIoCommand::Code::GetResponse);
+        EXPECT_EQ(io->simCommands_[metadataIndex].second.simFileId_, 0x6f3a);
+        // Two linear fixed records, each 18 bytes long.
+        ASSERT_TRUE(module->AcceptAdnIoEvidence(io->Reply(metadataIndex, "000000240000040000000000000112")));
+        ASSERT_EQ(io->simCommands_.size(), metadataIndex + 2);
+        const auto &data = io->simCommands_[metadataIndex + 1].second;
+        EXPECT_EQ(data.simCode_, SimEfIoCommand::Code::ReadRecord);
+        EXPECT_EQ(data.simRecordNumber_, index);
+        EXPECT_EQ(data.simRequestedBytes_, 18);
+        const auto reply = io->Reply(metadataIndex + 1, record);
+        EXPECT_FALSE(module->AcceptImsiIoEvidence(reply));
+        ASSERT_TRUE(module->AcceptAdnIoEvidence(reply));
+        EXPECT_FALSE(module->AcceptAdnIoEvidence(reply));
+    };
+    readAdn(*session, 1, "41424344038121f3ffffffffffffffffffff");
+    const auto initial = module->ReadAdn(*session, 1);
+    ASSERT_TRUE(initial);
+    EXPECT_EQ(initial->simName_, "ABCD");
+    EXPECT_EQ(initial->simNumber_, "123");
+
+    const std::string badNameRecord = "80d800ff038154f6ffffffffffffffffff02";
+    readAdn(*session, 1, badNameRecord);
+    readAdn(*session, 2, badNameRecord);
+    const auto refreshed = module->ReadAdn(*session, 1);
+    const auto independent = module->ReadAdn(*session, 2);
+    ASSERT_TRUE(refreshed);
+    ASSERT_TRUE(independent);
+    EXPECT_EQ(refreshed->simName_, "ABCD");
+    EXPECT_EQ(refreshed->simNumber_, "456");
+    EXPECT_EQ(refreshed->simExtensionRecord_, 2);
+    EXPECT_TRUE(independent->simName_.empty());
+    EXPECT_EQ(independent->simNumber_, "456");
+
+    const auto nextSession = module->ObserveCardApplication({{1}, "SIM"}, 2);
+    ASSERT_TRUE(nextSession);
+    EXPECT_FALSE(module->ReadAdn(*session, 1));
+    readAdn(*nextSession, 1, badNameRecord);
+    const auto nextRecord = module->ReadAdn(*nextSession, 1);
+    ASSERT_TRUE(nextRecord);
+    EXPECT_TRUE(nextRecord->simName_.empty());
+    EXPECT_EQ(nextRecord->simNumber_, "456");
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: AF2Imsi.ImsiRecordsValueContract
 // business: IMSI Records / Imsi Records Value Contract
 // preconditions: USIM 卡应用会话收到多组 IMSI EF，命令由 FakeEfIoPort 原样记录
