@@ -75,6 +75,21 @@ SimCompletionPlan MakeRoleWaiterPlan(SimSynchronousWaitRef waiter, bool notifyOn
 }
 
 /**
+ * @brief Records a sent device step without leaving a second definition of the header-inline production method.
+ *
+ * This file is compiled without execution counters. A definition emitted here could replace the counted one at
+ * link time, and the execution audit would then report that production never records a sent step.
+ * @param[in,out] store Operation store under test.
+ * @param[in] step Current step and attempt that was just sent.
+ * @param[in] session Original card session of the step.
+ * @return Result of SimRuntimeOperationStore::RecordSent.
+ */
+bool RecordSentStep(SimRuntimeOperationStore &store, SimStepRef step, const SimSessionRef &session)
+{
+    [[clang::always_inline]] return store.RecordSent(step, session);
+}
+
+/**
  * @brief Records legacy integer fallback completions for non-waiter completion routes.
  */
 class RecordingFallbackIntCompletionPort final : public SimLegacyIntCompletionPort {
@@ -338,7 +353,7 @@ public:
         const SimRequestId request = simStoreEpochOne_.Begin(SimSlotTarget {{1}}, plan);
         const SimStepRef step {request, 1, 0};
         const bool advanced = simStoreEpochOne_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt);
-        const bool recorded = simStoreEpochOne_.RecordSent(step, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 1});
+        const bool recorded = RecordSentStep(simStoreEpochOne_, step, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 1});
         const auto admitted = simStoreEpochOne_.AcceptResult(step, SimEffectKnowledge::ConfirmedApplied);
         const bool terminal = simStoreEpochOne_.TryMarkTerminal(request, SimTerminalState::Succeeded);
         const bool claimed = simStoreEpochOne_.ClaimCompletion(request);
@@ -365,7 +380,8 @@ public:
         const auto plan = MakeRoleWaiterPlan(*waiter, false);
         const SimRequestId activeRequest = simStoreEpochTwo_.Begin(SimSlotTarget {{1}}, plan);
         EXPECT_TRUE(simStoreEpochTwo_.AdvanceStep({activeRequest, 0, 0}, 1, 0, std::nullopt));
-        EXPECT_TRUE(simStoreEpochTwo_.RecordSent({activeRequest, 1, 0}, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 2}));
+        EXPECT_TRUE(RecordSentStep(
+            simStoreEpochTwo_, {activeRequest, 1, 0}, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 2}));
 
         // Construct a reply carrying the same request value and owner, but the previous runtime epoch.
         const SimRequestId staleRequest {activeRequest.simValue_, DEFAULT_RUNTIME_EPOCH, SimRequestOwner::LocalCard};
@@ -390,7 +406,7 @@ public:
         simTimedOutRequest_ = simStoreEpochTwo_.Begin(SimSlotTarget {{1}}, plan);
         simTimedOutStep_ = SimStepRef {simTimedOutRequest_, 1, 0};
         EXPECT_TRUE(simStoreEpochTwo_.AdvanceStep({simTimedOutRequest_, 0, 0}, 1, 0, std::nullopt));
-        EXPECT_TRUE(simStoreEpochTwo_.RecordSent(simTimedOutStep_, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 3}));
+        EXPECT_TRUE(RecordSentStep(simStoreEpochTwo_, simTimedOutStep_, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 3}));
 
         simWaitPort_.SetForceTimeout(true);
         const bool waited = simCompletion_.AwaitPrimaryResult(*waiter, WAIT_BUDGET_THREE_SECONDS_MS);
@@ -429,7 +445,7 @@ public:
         const SimRequestId secondRequest = simStoreEpochTwo_.Begin(SimSlotTarget {{1}}, nextPlan);
         const SimStepRef secondStep {secondRequest, 1, 0};
         EXPECT_TRUE(simStoreEpochTwo_.AdvanceStep({secondRequest, 0, 0}, 1, 0, std::nullopt));
-        EXPECT_TRUE(simStoreEpochTwo_.RecordSent(secondStep, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 4}));
+        EXPECT_TRUE(RecordSentStep(simStoreEpochTwo_, secondStep, SimSessionRef {NEXT_RUNTIME_EPOCH, {1}, 4}));
 
         const auto firstAccept = simStoreEpochTwo_.AcceptResult(secondStep, SimEffectKnowledge::ConfirmedApplied);
         const auto dupAccept = simStoreEpochTwo_.AcceptResult(secondStep, SimEffectKnowledge::ConfirmedNotApplied);
@@ -775,7 +791,7 @@ TEST(MigrationP65T01, RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies)
     const SimRequestId cardRequest = cardStore.Begin(SimSlotTarget {{0}}, plan, parentStep);
     EXPECT_EQ(cardRequest.simValue_, parentRequest.simValue_);
     ASSERT_TRUE(cardStore.AdvanceStep({cardRequest, 0, 0}, 1, 1, std::nullopt));
-    ASSERT_TRUE(cardStore.RecordSent({cardRequest, 1, 1}, SimSessionRef {DEFAULT_RUNTIME_EPOCH, {0}, 5}));
+    ASSERT_TRUE(RecordSentStep(cardStore, {cardRequest, 1, 1}, SimSessionRef {DEFAULT_RUNTIME_EPOCH, {0}, 5}));
     const auto cardSnapshot = cardStore.Read(cardRequest);
     ASSERT_TRUE(cardSnapshot.has_value());
     EXPECT_EQ(cardSnapshot->simContext_.simParent_, std::optional<SimStepRef> {parentStep});

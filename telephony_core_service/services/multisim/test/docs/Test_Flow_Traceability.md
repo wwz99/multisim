@@ -2191,7 +2191,7 @@
 
 ### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L637) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L653) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 早回保留结果与晚回仅结算原票不唤醒后一命令（LD-20 Target 契约）。使用两个独立 SimLegacyCompletion 等待槽与 SimRuntimeOperationStore 构造超时后继请求交错
 - 生产路径　SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::AdvanceReconciliationStep → SimRuntimeOperationStore::ReadLateEvidence → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult
@@ -2202,7 +2202,7 @@
 
 ### `MigrationP65T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L529) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L545) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 Target 请求存储与等待机制刻画（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）。使用受控 WaitPort、RadioPlatformPort 和共享 BehaviorTrace 场景驱动真实 Target 生产组件
 - 生产路径　SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::AwaitPrimaryResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
@@ -2213,7 +2213,7 @@
 
 ### `MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L760) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L776) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 拒绝重复、错步、错重试次数、跨 epoch 与跨 Owner 回包及非法状态跃迁。构造同代次不同 Owner 及跨代次的 SimRuntimeOperationStore 实例
 - 生产路径　SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AdvanceStep → SimRuntimeOperationStore::RecordSent → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::ClaimEarlyCompletion → SimRuntimeOperationStore::TryMarkTerminal
@@ -2224,7 +2224,7 @@
 
 ### `MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L860) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L876) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 RetireAfterEvidenceRetention 保留策略、Stop 封口及多线程 TSan 并发交付安全。在受控互斥域与 SimLegacyCompletion 上并发执行等待、交付、晚回结算与退休
 - 生产路径　SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult；SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
@@ -2235,7 +2235,7 @@
 
 ### `MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L550) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L566) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 投递拒绝与等待超时 EndWait 和业务终态严格分离。初始化 SimRuntimeOperationStore、SimCompletionCell和 SimLegacyCompletion
 - 生产路径　SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::TryMarkTerminal → SimCompletionCell::EndWait → SimLegacyCompletion::AwaitPrimaryResult

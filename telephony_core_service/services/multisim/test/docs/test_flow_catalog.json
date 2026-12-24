@@ -4895,7 +4895,7 @@
       "test_id": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 637,
+      "test_line": 653,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -4926,7 +4926,7 @@
       "test_id": "MigrationP65T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 529,
+      "test_line": 545,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -4957,7 +4957,7 @@
       "test_id": "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 760,
+      "test_line": 776,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -4988,7 +4988,7 @@
       "test_id": "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 860,
+      "test_line": 876,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5019,7 +5019,7 @@
       "test_id": "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 550,
+      "test_line": 566,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
