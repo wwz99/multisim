@@ -1,0 +1,220 @@
+{
+  "format": "independent_review/1",
+  "task": "ENG-target-audit",
+  "stages": [
+    "ENG"
+  ],
+  "base": "6a221c96be823bfe45215eb723aed0457aad51f3",
+  "candidate": "e3536690d867ac7bab370655597ad46d0e100bf5",
+  "level": "full",
+  "verdict": "ACCEPT",
+  "summary": "差异只含一个测试辅助函数、5 处等价调用改写和重新生成的行号视图，断言、审计清单、检查器、生产代码、Legacy、Oracle 和任务状态均未改变。B 的失败根因是未插桩的测试单元留下 SimRuntimeOperationStore::RecordSent 的无计数弱定义，并在链接时取代了插桩定义。C 消除该定义后，审计计数器只由生产函数 SimCardCommandTransport::Register 写入，计数 158 全部来自生产调用。审核方没有完整跑完 test.py all，而是在 C 上把它的各阶段拆开独立执行，全部通过。",
+  "items": [],
+  "blocking": [],
+  "advice": [
+    "送审文字中的 SimPrimaryResourceStore 在仓内不存在，应更正为 SimRuntimeOperationStore。提交说明中的类名是正确的。",
+    "未插桩的测试单元直接调用其他被审计的头文件内联方法时，同类问题可能再次出现。可另立工程任务，在审计或构建检查中识别并给出明确诊断。",
+    "-O0 单步构建中，测试单元仍会留下无计数的 RecordSent 定义。test.py all 禁止 --debug-build，因此不影响本审计，但不要用该构建的计数作执行证据。",
+    "logs 目录中 ut_test_deliver.log 和 ut_test_task_board.log 有失败记录，路径指向另一工作区，且 C 中没有 test_deliver.py，不是本候选的证据，建议编写方另行处理。"
+  ],
+  "evidence": [
+    "范围：差异仅 3 个文件；5 处调用还原后与 B 一致（忽略空白）；159 个断言宏序列相同；流程目录 JSON 仅 5 个 test_line 变化。",
+    "治理检查：check-changes 以 B 为基线返回 PASS、退出码 0、findings 为空，没有产生 digest 或必填标记，因此 items 为空。",
+    "执行方式：test.py all 那次由审核方中途停止，不作为证据。host.sh 为审核方脚本，内部以 --full-evidence 执行 test.py run --backend target，再以与 test.py 相同的参数对 8 个 target 切片执行 audit_replacement_execution.py；C 侧另执行 test_flow_catalog.py --check --binary；B 侧只构建和运行 sim_test_target_host。",
+    "B 复现：primary-b 审计退出码 1，RecordSent count=0，为唯一失败方法；其余 7 项审计通过，364 个用例通过。",
+    "C 结果：primary-b 审计退出码 0，RecordSent count=158；8 项审计全部通过；401 个用例通过（364 + 6 + 31）；shared-test-traceability 退出码 0。",
+    "C 的 integrity、architecture、technical 均退出码 0，报告位于 review1/results_integrity、results_arch、results_technical。",
+    "B 与 C 的 sim_test_target_host 用例 ID 和状态集合完全相同。",
+    "IR：B 测试单元含无计数的 linkonce_odr RecordSent；C 测试单元不含该定义，辅助函数直接调用 RegisterDeviceStep；去掉 always_inline 后，llvm-nm 显示该弱定义重新出现。",
+    "反汇编：B 中没有代码写入 RecordSent 计数器，生产 Register 调用无计数定义；C 中唯一写者是 SimCardCommandTransport::Register 内的 lambda。",
+    "GDB：PIN 为 AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract，计数器由 0 变 1 时停在 RecordSent（第 157 行），上一帧为 SimCardCommandTransport::Register。",
+    "同一 AF2UnlockPin 用例：B 的 RecordSent=0、RegisterDeviceStep=2；C 两者均为 2。C 的 5 个 MigrationP65T01 用例 RecordSent 均为 0，其中 3 个的 RegisterDeviceStep 分别为 4、3、2。",
+    "审核结束时候选检出干净，HEAD 为 C，origin/main 为 B，没有遗留运行中的命令。"
+  ],
+  "commands": [
+    {
+      "command": "git status --short | head; git rev-parse HEAD origin/main; git log --oneline -3; git diff --stat B C 2>/dev/null; git diff --stat 6a221c96b e3536690d; git diff 6a221c96b e3536690d; git show -s --format=fuller e3536690d",
+      "ok": true
+    },
+    {
+      "command": "git show 6a221c96b:AGENTS.md; echo ------------; git show 6a221c96b:telephony_core_service/AGENTS.md",
+      "ok": true
+    },
+    {
+      "command": "python3 -B telephony_core_service/services/multisim/test/scripts/test.py --help; ls telephony_core_service/services/multisim telephony_core_service/services/multisim/test telephony_core_service/services/multisim/test/scripts; ls -la <work>/logs <work>/review1",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/logs; for f in *.log; do echo \"=== $f\"; cat $f; done",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service/services/multisim; grep -rn \"RecordSent\" --include=* . | grep -v \"test/docs\" | head -60; grep -rn \"execution_audit\\|execution-audit\\|primary-b-execution\\|xray\\|coverage-mapping\\|finstrument\" test/scripts test/BUILD.gn test/config test/framework -r | head -60",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; grep -n 'id=\"' docs/MultiSIM_CPP_Coding_Standard.md | head -40; grep -n 'id=\"' docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md; sed -n '/id=\"testing\"/,/id=\"[a-su-z]/p' docs/MultiSIM_CPP_Coding_Standard.md",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; cat services/multisim/test/scripts/audit_replacement_execution.py",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; sed -n 1,130p docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md; sed -n 195,300p docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; sed -n 85,330p services/multisim/infrastructure/request/runtime_operation_store.h; cat services/multisim/test/framework/internal/host/BUILD.gn | sed -n 1,80p; grep -n \"coverage\\|p6_5_t01\\|ldflags\\|lto\\|gc-sections\" -r services/multisim/test/BUILD.gn services/multi",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; sed -n 205,390p docs/MultiSIM_CPP_Coding_Standard.md; sed -n 600,630p docs/MultiSIM_CPP_Coding_Standard.md; sed -n 706,745p docs/MultiSIM_CPP_Coding_Standard.md",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; grep -rn \"SimPrimaryResourceStore\" .. | head; echo \"--- exit $?\"; sed -n 330,560p services/multisim/test/scripts/test.py",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; git log --oneline -5 -- services/multisim/test/cases/target/migration/p6_5_t01_test.cpp; git log --oneline -5 -- services/multisim/infrastructure/request/runtime_operation_store.h; grep -rn \"always_inline\\|noinline\\|\\[\\[clang\\|__attribute__\" services/multisim docs",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; sed -n 60,125p services/multisim/card/runtime/card_command_transport.cpp; sed -n 1,95p services/multisim/test/cases/target/migration/p6_5_t01_test.cpp; ps aux | grep -c \"[n]inja\\|[c]lang++\"; nproc; free -g | head -2; df -h /tmp | tail -1",
+      "ok": true
+    },
+    {
+      "command": "cd <review> && R=<work>/review1; D=$HOME/.cache/multisim/deps; ls $D; mkdir -p $R/logs; /usr/bin/time -f 'seconds=%e maxrss=%M' python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --gtest-root $D/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; sed -n 9325,9400p docs/SIM_Migration_Tasks.json; sed -n 25380,25500p docs/SIM_Migration_Tasks.json",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; python3 - <<'E'\nimport json\nd=json.load(open('docs/SIM_Migration_Tasks.json'))\ndr=d['decision_register']['governance']\nprint(json.dumps(dr.get('protected_paths'),ensure_ascii=False,indent=1)[:5000])\nprint(json.dumps(dr.get('ai_review'),ensure_ascii=False,indent=1)",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; sed -n 396,502p docs/MultiSIM_CPP_Coding_Standard.md; grep -n \"执行审计\\|计数\\|profile\\|llvm-cov\\|execution\" docs/SIM_Test_Engineering_Developer_Guide.md services/multisim/test/README.md | head -30",
+      "ok": true
+    },
+    {
+      "command": "cd <review>; mkdir -p ../work; cat > ../work/reverse.py <<'E'\nimport re, subprocess, json\nB='6a221c96be823bfe45215eb723aed0457aad51f3'; C='e3536690d867ac7bab370655597ad46d0e100bf5'\nT='telephony_core_service/services/multisim/test/'\nshow=lambda r,p: subprocess.check_output(['git','show',f'{r}:{p}'],t",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service; S=services/multisim/test/scripts; python3 -B $S/task_board.py --check-changes --json > ../../work/check_changes.json; echo \"exit=$?\"; head -c 3000 ../../work/check_changes.json; echo; python3 -B $S/task_board.py --check; echo \"check exit=$?\"",
+      "ok": true
+    },
+    {
+      "command": "cat <work>/review1/logs/c_all_target.log; ls -t <work>/review1/results/*/ | head; ls <work>/review1/out/build 2>/dev/null | head",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1; git clone -q --no-hardlinks repo base 2>&1 | tail -2; cd base && git remote set-url --push origin DISABLED && git checkout -q --detach 6a221c96be823bfe45215eb723aed0457aad51f3 && git rev-parse HEAD && git status --short | head -3; cd ../; cat logs/c_all_target.log; ls out/build/ob",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1; python3 -I - <<'E'\nimport json\nfor r in json.load(open('out/build/compile_commands.json')):\n    if any(k in r['file'] for k in ('p6_5_t01_test','card_command_transport.cpp')): print(r['file'],r['directory']);print(r['command'][:1800]);print()\nE",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1; cat > work/tu.py <<'E'\nimport json, shlex, subprocess, sys, pathlib\nR=pathlib.Path('<work>/review1'); out=R/'out/build'; w=R/'work/ir'; w.mkdir(exist_ok=True)\nrows=json.load(open(out/'compile_commands.json'))\ndef cmd(key,pic=False):\n    for r in rows:\n        if key in r['file'] a",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1; python3 -I - <<'E'\nimport re\np='work/tu.py'; t=open(p).read()\nt=t.replace(\"a.insert(1,'-I'+str(src.parent)); src=w\",\"a.insert(1,'-I'+str(src.parent)); s+=1; src=w\")\nhead,tail=t.split(\"strip=lambda\",1)\nhead=head.replace(\"    print('==',name); print(\",\"    return '== '+name+'\\\\n'+(\"",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service/services/multisim/test/scripts; sed -n 60,330p test.py; cat run_gtest.py | head -150",
+      "ok": true
+    },
+    {
+      "command": "cd <work>; cat review1/logs/c_all_target.log; python3 -I - <<'E'\nimport json,glob\nfor p in ('base/results/sim-fjrw2lno/result.json','base/results_fix2/sim-1it3dswp/result.json'):\n    r=json.load(open(p)); print(p,r['head'],r['uncommitted_files'][:4],r['status'],len(r['cases']))\n    print([(c['name']",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service/services/multisim/test; cat ../../../../../logs/c_all_target.log; grep -n \"jobs\\|incremental\\|flock\" scripts/build_replacement.py | head -30; echo ---arch; grep -n \"subprocess\\|Pool\\|mkdtemp\\|TemporaryDirectory\\|write_text\\|copytree\\|ROOT *=\\|REPO *=\\|worktree\" scr",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1; pgrep -af \"review1/out|review1/repo\" | cut -c1-140; mv logs/c_all_target.log logs/c_all_target.stopped.log\ncat > work/host.sh <<'E'\n#!/bin/bash\n# usage: host.sh c|b\nR=<work>/review1; D=$HOME/.cache/multisim/deps\nDEPS=\"--gtest-root $D/googletest-b514bdc898e2951020cbdca1304b75f5950d",
+      "ok": true
+    },
+    {
+      "command": "<work>/review1/work/host.sh c",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; until grep -q \"host-build\\|exit=\" $R/logs/c_run.log 2>/dev/null; do sleep 2; done; $R/work/host.sh b",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R/repo; python3 -B telephony_core_service/services/multisim/test/scripts/test.py architecture --out $R/out --output $R/results_arch > $R/logs/c_architecture.log 2>&1; echo \"exit=$?\" >> $R/logs/c_architecture.log; cat $R/logs/c_architecture.log",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R/repo; for a in integrity technical; do python3 -B telephony_core_service/services/multisim/test/scripts/test.py $a --out $R/out --output $R/results_$a > $R/logs/c_$a.log 2>&1; echo \"exit=$?\" >> $R/logs/c_$a.log; cat $R/logs/c_$a.log; done",
+      "ok": true
+    },
+    {
+      "command": "cd <review>/telephony_core_service/services/multisim/test; ls cases/internal/infrastructure/ | head -40; grep -n \"a_task_number_alone\" -r cases | head; grep -n \"infrastructure\\|unittest\\|test_task_board\" scripts/technical.py scripts/check_test_integrity.py scripts/run_architecture.py | head; llvm-ob",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1/work/ir; for n in B_test_O1 C_test_O1 prod_transport_O1; do llvm-dis $n.o -o $n.ll; echo \"== $n\"; grep -nE \"^define .*RecordSent|^\\\\\\$_ZN.*RecordSent|^\\\\\\$__profc.*RecordSent\" $n.ll | cut -c1-260; echo \"calls to RecordSent: $(grep -cE '(call|invoke) .*@_ZN4OHOS9Telephony8MultiSim24",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1/logs; tail -n 30 c_*.log b_*.log 2>/dev/null | cut -c1-200; free -m | sed -n 2p; uptime; pgrep -af ld.gold | cut -c1-60; ls ../out/build | grep -v \"\\.ninja\\|obj\" | head -20",
+      "ok": true
+    },
+    {
+      "command": "cd <work>/review1; cat > work/observe.sh <<'E'\n#!/bin/bash\n# usage: observe.sh <src root> <out> <label>: per-group RecordSent counts from the linked audit binary\nR=<work>/review1; BIN=$2/build/sim_test_target_host; W=$R/work/obs_$3; mkdir -p $W\nS=_ZN4OHOS9Telephony8MultiSim24SimRuntimeOperationStore",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R; until grep -q \"exit=\" logs/c_run.log; do sleep 1; done; cat logs/c_run.log; until [ $(grep -l . logs/c_audit_*.log 2>/dev/null | wc -l) = 8 ]; do sleep 1; done\nwork/observe.sh $R/repo $R/out c > work/obs_c.txt 2>&1 &\n( cd work && LLVM_PROFILE_FILE=$R/work/gdb-%p.profraw time",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R; until grep -q \"exit=\" logs/b_run.log 2>/dev/null; do sleep 1; done; cat logs/b_run.log; until [ $(grep -l . logs/b_audit_*.log 2>/dev/null | wc -l) = 8 ]; do sleep 1; done; work/observe.sh $R/base $R/out_base b",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R; until grep -q \"exit=\" logs/c_architecture.log && grep -q \"exit=\" logs/c_technical.log; do sleep 1; done; tail -n 6 logs/c_architecture.log logs/c_technical.log",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R; for s in c b; do echo \"== $s audits\"; for f in logs/${s}_audit_*.log; do echo \"$(basename $f) $(tail -1 $f) $(grep -c '\"status\": \"PASS\"' $f)pass $(grep -c '\"status\": \"FAIL\"' $f)fail\"; done; grep -A2 '\"RecordSent\"' logs/${s}_audit_primary-b.log; done; cat /tmp/claude-1000/-tm",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R; $R/out/build/sim_test_target_host --gtest_list_tests > work/list.txt 2>/dev/null; grep -nE \"^[A-Z].*(Pin|Imsi|EfRec|CardCommand|Transport|Blackbox)\" work/list.txt | head -20; objdump -d --no-show-raw-insn out/build/sim_test_target_host > work/c.asm & objdump -d --no-show-raw",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R/work; grep \"b audit primary-b\" /tmp/claude-1000/-tmp-claude-1000-s-634754319230-scratchpad-review1-repo/7e5db56f-e50d-430e-9047-838ff41e96d8/tasks/bnbc005r8.output; mkdir -p one; PIN=$(awk '/^AF2UnlockPin\\./{getline; gsub(/ /,\"\"); print \"AF2UnlockPin.\" $1; exit}' list.txt); e",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R/repo; git status --short; git rev-parse HEAD origin/main; git -C $R/base status --short; pgrep -af \"review1|sim_test_target\" | grep -v pgrep | cut -c1-120; python3 -I - <<'E'\nimport json,glob\nR='<work>/'\nf=lambda p:{(c['id'],c['status']) for c in json.load(open(glob.glob(p)[0",
+      "ok": true
+    },
+    {
+      "command": "R=<work>/review1; cd $R/work; sed -n 10,45p $R/repo/telephony_core_service/services/multisim/test/framework/internal/common/main.cpp | grep -n \"profile\" ; PIN=AF2UnlockPin.WrongThenSuccessfulUsesOriginalApiContract\none() { local s=$1 bin=$2 c=$3 k=$PWD/one/$1-${3##*.}; LLVM_PROFILE_FILE=$k-%p.profra",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "independent reviewer",
+    "id": "7e5db56f-e50d-430e-9047-838ff41e96d8",
+    "reviewed_on": "Z",
+    "prompt_sha256": "59da3f57073969f31a5670d169f391fe79cf5da6e6204dbfa907c069d416015c",
+    "record_sha256": "94cb723d2cd0ae25461be2be62649ffd07fcb4a36ad37be007bebdfbbc176f3d"
+  },
+  "bootstrap": "基线中还没有交付入口，由建设会话按同一规则核对会话记录并写入回执"
+}
