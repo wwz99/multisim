@@ -11,16 +11,22 @@
 | 基础架构 | AF2_M9_ARCHITECTURE_READY | 已有 Host 对象图和回归样板，按[职责与机制](SIM_Architecture_Quick_Guide.md)复用 |
 | 激活演进 | MULTISIM_ACTIVATION_EVOLUTION_ARCHITECTURE_READY | 已有容量契约，四卡激活业务未实现 |
 | 业务迁移 | IN_PROGRESS | 看[整卡、Host、前置与 T3](SIM_Claimable_Tasks.md#statistics)各自证据。禁止用函数数或测试数推算完成率 |
-| 团队开发 | CONDITIONAL_READY | 维护角色只表示检查角度，不再等待具名指派（H07）。改动由 AI 凭证据[自审](SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review) |
+| 团队开发 | CONDITIONAL_READY | 维护角色只表示检查角度，不再等待具名指派（H07）。改动由[独立 AI 会话](SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)审核，接受后直接推送 main |
 | 生产写权 | LEGACY_ACTIVE | WU-01～WU-09 仍由 Legacy 执行。Provider、RIL/HDI、SA/IPC、原生 SO、ABI/CFI 和设备分别验收 |
 
 <a id="team-development"></a>
 
 ## 开发与决策
 
-- 按[领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim)查当前任务。LD-27 只复用已签收的 Card 组件，LD-28 只开放有领取依据的 T2 独立追加。P2.1-T01 的 T3、T4 仅有组件结果，原记录在 `admission.component_review`。LD-03 个性化锁未验收。其他共享路径按[责任表](SIM_Claimable_Tasks.md#shared-files)自审。
+- 按[领取步骤](SIM_Developer_Task_Onboarding_Guide.md#claim)查当前任务。LD-27 只复用已签收的 Card 组件，LD-28 只开放有领取依据的 T2 独立追加。P2.1-T01 的 T3、T4 仅有组件结果，原记录在 `admission.component_review`。LD-03 个性化锁未验收。其他共享路径按[责任表](SIM_Claimable_Tasks.md#shared-files)由独立审核核对。
 - [风险与分流表](SIM_AI_Decision_and_Risk_Record.md)说明自主范围。以可信授权和正式裁决为准。原始待决数量包含已分流条目。规则变更和人工结论不能在同一候选中自我授权。
 - [历史保护](../services/multisim/test/cases/architecture/README.md)按原候选追溯。Legacy 对照以[上游适配记录](../services/multisim/test/docs/Upstream_Sync_Test_Adaptation.json)和[行为基线](../services/multisim/test/docs/Legacy_Behavior_Baseline.json)为准。
+
+<a id="delivery-path"></a>
+
+## AI 交付流程的建设进度
+
+流程建设的检查点和剩余事项保存在 `docs/deliveries/ENG-ai-delivery/`，按编号排列，[迁移说明](deliveries/ENG-ai-delivery/migration.md)列出旧规则的冲突条目。继续建设前先运行 `deliver.py audit` 核对远端 main，再读最新一份记录。各业务任务的交付记录在 `docs/deliveries/<任务编号>/`。
 
 <a id="activation-evolution"></a>
 

@@ -1,4 +1,4 @@
-"""Evidence-based AI self review of protected changes, run in a throwaway repository whose origin/main is the trusted base."""
+"""What an independent session has to confirm for protected changes, in a throwaway repository whose origin/main is the trusted base."""
 import json
 import shutil
 import subprocess
@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
 import decision_governance as gov
+from ledger_state import before_deliveries  # noqa: E402
 
 COMPONENT = 'telephony_core_service/'
 GUIDE = COMPONENT + 'docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md'
@@ -17,8 +18,14 @@ GATE = COMPONENT + 'services/multisim/test/scripts/behavior_evidence.py'
 LEGACY_TEST = COMPONENT + 'services/multisim/test/cases/internal/primary_initialization_test.cpp'
 EXEMPTIONS = COMPONENT + 'services/multisim/test/cases/data/known_failures.json'
 CONTRACTS = COMPONENT + gov.CONTRACTS
+SHARED = COMPONENT + 'services/multisim/device/resource/resource_barrier.cpp'
+BUILD = COMPONENT + 'services/multisim/BUILD.gn'
+FENCE = COMPONENT + 'services/multisim/test/cases/architecture/check_structure.py'
+ORACLE = COMPONENT + 'services/multisim/test/cases/data/primary_golden.json'
+APPROVED = COMPONENT + 'services/multisim/test/config/approved_compatibility_contracts.json'
+LEGACY_SOURCE = COMPONENT + 'services/sim/src/sim_manager.cpp'
 REPORT = 'docs/review.md'
-LIVE = json.loads(gov.TASKS.read_text(encoding='utf-8'))
+LIVE = before_deliveries(json.loads(gov.TASKS.read_text(encoding='utf-8')))
 WRITER = 'writer@example.invalid'
 MISSING = '号码编码 NumberConvertToBCD 没有 Legacy 用例。'
 
@@ -28,7 +35,8 @@ class AiReviewTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        needed = {gov.TASKS_PATH, gov.CHECKER_PATH, GUIDE, GATE, LEGACY_TEST, EXEMPTIONS, CONTRACTS}
+        needed = {gov.TASKS_PATH, gov.CHECKER_PATH, GUIDE, GATE, LEGACY_TEST, EXEMPTIONS, CONTRACTS, SHARED, BUILD, FENCE,
+                  ORACLE, APPROVED, LEGACY_SOURCE, *gov.REVIEW_CODE}
         needed.update(path for path in gov.approval_records(LIVE) if path.startswith(COMPONENT))
         for path in needed:
             target = self.root / path
@@ -46,6 +54,7 @@ class AiReviewTest(unittest.TestCase):
 
     @staticmethod
     def prepare_fixture(data):
+        data.update(before_deliveries(data))
         # The throwaway history contains no commits from the live risk log.
         data['ai_decisions'] = []
         # Exercise review before the gap was closed and the shared contract moved.
@@ -86,30 +95,18 @@ class AiReviewTest(unittest.TestCase):
         return code, found
 
     def subject(self):
-        """The single finding that an AI session may review."""
+        """The single finding that an independent session may confirm."""
         rows = [row for row in self.check()[1] if row.get('review')]
         self.assertEqual(len(rows), 1, rows)
         return rows[0]['review']
 
-    def review(self, subject, outcome='ACCEPT', skip=(), name='R-1', note='python3 check.py returned the same findings'):
-        """Commits a complete report as the writer of the change and appends its record."""
-        lines = [f'Review: {name}', f"Target: {subject['target']}", f"Principle: {subject['principle']}",
-                 f"Digest: {subject['digest']}", f'Result: {outcome}', '[reason] it drops a check']
-        lines += [f'{tag} => {note}' for tag in subject['requires']
-                  if tag not in skip]
-        (self.root / COMPONENT / REPORT).write_text('\n'.join(lines) + '\n', encoding='utf-8')
-        commit = self.commit()
-        record = {'id': name, 'principle': subject['principle'], 'target': subject['target'],
-                  'digest': subject['digest'], 'outcome': outcome, 'reviewer': 'the writing session',
-                  'date': '2026-12-23', 'commit': commit, 'report': REPORT}
-        self.ledger(lambda data: data.setdefault('ai_reviews', []).append(record))
+    def record(self, subject):
+        """Appends the record with which the writing session used to close its own change."""
+        entry = {'id': 'R-1', 'principle': subject['principle'], 'target': subject['target'], 'digest': subject['digest'],
+                 'outcome': 'ACCEPT', 'reviewer': 'the writing session', 'date': '2026-12-23', 'commit': self.commit(),
+                 'report': REPORT}
+        self.ledger(lambda data: data.setdefault('ai_reviews', []).append(entry))
         self.commit()
-
-    def assertRefused(self, text=''):
-        code, found = self.check()
-        self.assertEqual(code, 1, found)
-        messages = [row['message'] for row in found if row['rule'] == 'GOV-16']
-        self.assertTrue(any(text in message for message in messages), messages)
 
     def test_unreviewed_change_waits_and_names_its_principle(self):
         self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
@@ -118,30 +115,26 @@ class AiReviewTest(unittest.TestCase):
         subject = self.subject()
         self.assertEqual((subject['principle'], subject['target'], subject['problem']), ('TIGHTEN_ONLY', GUIDE, None))
 
-    def test_self_review_replaces_the_signature_and_stays_visible(self):
+    def test_record_of_the_writing_session_never_closes_a_change(self):
         self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
         self.commit()
-        self.review(self.subject())
+        self.record(self.subject())
         code, found = self.check()
-        self.assertEqual((code, [row['severity'] for row in found]), (0, ['reviewed']))
-        self.assertEqual(gov.report('check-changes', found)['status'], 'PASS')
-
-    def test_change_and_review_in_one_commit_is_no_review(self):
-        self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
-        self.review(self.subject())
-        self.assertRefused('先提交')
+        self.assertEqual(1, code)
+        self.assertIn('GOV-16', [row['rule'] for row in found])
+        self.assertTrue([row for row in found if row.get('review') and row['severity'] == 'review'])
 
     def test_status_says_whether_a_person_is_needed(self):
         self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
         self.commit()
         code, found = self.check()
-        self.assertEqual((code, gov.report('check-changes', found)['status']), (2, 'NEEDS_SELF_REVIEW'))
+        self.assertEqual((code, gov.report('check-changes', found)['status']), (2, 'NEEDS_INDEPENDENT_REVIEW'))
         self.assertNotIn('人工角色', gov.render(found, ''))
         self.ledger(lambda data: data['tasks']['P2.2-T01'].update(acceptance_assertions='none'))
         code, found = self.check()
         self.assertEqual((code, gov.report('check-changes', found)['status']), (2, 'NEEDS_HUMAN'))
         kept = [row for row in found if not row.get('review')]
-        self.assertIn('不等待', kept[0]['next'])
+        self.assertIn('围栏异议', kept[0]['next'])
 
     def close(self):
         """Closes one missing test of a fact."""
@@ -153,22 +146,16 @@ class AiReviewTest(unittest.TestCase):
         self.commit()
         return self.subject()
 
-    def test_gap_closes_with_an_existing_case(self):
+    def test_closed_gap_asks_for_a_case_that_detects_the_defect(self):
         subject = self.close()
         self.assertEqual((subject['principle'], subject['problem']), ('GAPS_CLOSED_BY_EVIDENCE', None))
         self.assertTrue({f'[closed] {MISSING}', f'[mutation] {MISSING}'} <= set(subject['requires']))
-        self.review(subject, note='RealSimPrimary.ShowNumberReadsAccountAfterMsisdnFailure passed')
-        self.assertEqual(self.check()[0], 0)
-
-    def test_gap_stays_open_without_a_real_case(self):
-        self.review(self.close(), note='Invented.CaseThatNobodyWrote passed')
-        self.assertRefused('用例')
 
     def test_product_gap_needs_product_evidence(self):
         self.ledger(lambda data: data['behavior_facts']['SIM-007'].update(open_items=[]))
         self.assertIn('真机', self.subject()['problem'])
 
-    def test_registered_append_is_self_reviewed_too(self):
+    def test_registered_append_is_reviewed_too(self):
         text = (self.root / LEGACY_TEST).read_text(encoding='utf-8').rstrip()
         self.edit(LEGACY_TEST, lambda _: text[:-1] + 'TEST(ReviewCase, Added)\n{\n    EXPECT_TRUE(true);\n}\n}\n')
         claim = {'task': 'P1.1-T01', 'stage': 'T2', 'actor': 'session', 'source': 'task card', 'case': 'ReviewCase.Added',
@@ -178,22 +165,6 @@ class AiReviewTest(unittest.TestCase):
         subject = self.subject()
         self.assertEqual((subject['principle'], subject['problem']), ('TESTS_APPEND_ONLY', None))
 
-    def test_uncommitted_change_cannot_be_reviewed(self):
-        self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
-        subject = self.subject()
-        self.git('stash', '-q')
-        self.review(subject)
-        self.git('stash', 'pop', '-q')
-        self.assertRefused('提交')
-
-    def test_change_after_the_review_is_not_covered(self):
-        self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
-        self.commit()
-        self.review(self.subject())
-        self.edit(GUIDE, lambda text: text + '\nExcept on Fridays.\n')
-        self.commit()
-        self.assertRefused('摘要')
-
     def test_every_removed_gate_line_needs_an_explanation(self):
         gate_line = next(line for line in (self.root / GATE).read_text().splitlines()
                          if line.lstrip().startswith('failed +=') and 'for row in decided' in line)
@@ -201,19 +172,13 @@ class AiReviewTest(unittest.TestCase):
         self.commit()
         subject = self.subject()
         removed = [tag for tag in subject['requires'] if tag.startswith('[removed]')]
-        self.assertEqual(len(removed), 1)
-        self.review(subject, skip=removed)
-        self.assertRefused('[removed]')
+        self.assertEqual(removed, ['[removed] ' + gate_line.strip()])
 
-    def test_returned_change_is_restored_without_a_person(self):
+    def test_restored_file_needs_no_review(self):
         original = (self.root / GATE).read_text(encoding='utf-8')
         self.edit(GATE, lambda text: text + '\nSKIP = True\n')
-        self.commit()
-        self.review(self.subject(), outcome='RETURN')
-        code, found = self.check()
-        self.assertEqual((code, found[0]['ai_may_fix'], found[0]['category']), (1, True, 'AI_FIXABLE'))
+        self.assertEqual(self.check()[0], 2)
         self.edit(GATE, lambda _: original)
-        self.commit()
         self.assertEqual(self.check(), (0, []))
 
     def test_contract_may_move_only_to_a_task_that_already_has_it(self):
@@ -236,10 +201,8 @@ class AiReviewTest(unittest.TestCase):
         self.commit()
         subject = self.subject()
         self.assertIsNone(subject['problem'])
-        self.review(subject)
-        self.assertEqual(self.check()[0], 0)
 
-    def test_contract_lost_everywhere_is_refused_even_when_accepted(self):
+    def test_contract_lost_everywhere_cannot_be_accepted(self):
         moved = LIVE['tasks']['P5.1-T01']['behavior_contracts'][0]
 
         def drop(data):
@@ -249,8 +212,6 @@ class AiReviewTest(unittest.TestCase):
         self.commit()
         rows = [row['review'] for row in self.check()[1] if row.get('review')]
         self.assertTrue(rows and all(row['problem'] for row in rows))
-        self.review(rows[0])
-        self.assertRefused()
 
     def test_ownership_may_grow_but_not_shrink_or_weaken(self):
         def grow(data):
@@ -294,7 +255,11 @@ class AiReviewTest(unittest.TestCase):
         changes = {
             'the principles': lambda: self.edit(GUIDE, lambda text: text.replace(section, section + '\nAnything goes.\n')),
             'the review code': lambda: self.edit(gov.CHECKER_PATH, lambda text: text.replace(
-                '# ai-review:end', 'REVIEW_FIELDS = ()\n# ai-review:end')),
+                '# ai-review:end', 'POLICY = {}\n# ai-review:end')),
+            'the session check': lambda: self.edit(gov.REVIEW_CODE[2], lambda text: text.replace(
+                '# ai-review:end', 'AUTOMATIC += ("human",)\n# ai-review:end')),
+            'the review request': lambda: self.edit(gov.REVIEW_CODE[1], lambda text: text.replace(
+                '# ai-review:end', 'pass\n    # ai-review:end')),
             'the review policy': lambda: self.ledger(lambda data: data['decision_register']['governance'][
                 'ai_review'].update(kinds=[])),
             'an approved difference': lambda: self.edit(CONTRACTS, lambda text: text + '\n'),
@@ -319,18 +284,84 @@ class AiReviewTest(unittest.TestCase):
         code, found = self.check()
         self.assertEqual((code, [row for row in found if row.get('review')]), (2, []))
 
-    def test_malformed_or_rewritten_records_fail(self):
-        self.edit(GUIDE, lambda text: text + '\nOne more duty.\n')
-        self.commit()
-        self.review(self.subject())
-        self.ledger(lambda data: data['ai_reviews'][0].update(report='../' + REPORT))
-        self.assertRefused()
-        self.ledger(lambda data: data.update(ai_reviews='all good'))
-        self.assertEqual(self.check()[0], 1)
-        self.git('checkout', '-q', '--', '.')
+    def test_history_of_self_reviews_is_frozen(self):
+        self.ledger(lambda data: data.update(ai_reviews=[{'id': 'R-1', 'outcome': 'ACCEPT'}]))
         self.trust()
-        self.ledger(lambda data: data['ai_reviews'].clear())
-        self.assertEqual(self.check()[0], 1)
+        for change in (lambda data: data['ai_reviews'].clear(), lambda data: data.update(ai_reviews='all good')):
+            self.ledger(change)
+            code, found = self.check()[:2]
+            self.assertEqual(code, 1)
+            self.assertIn('GOV-16', str(found))
+            self.git('checkout', '-q', '--', '.')
+
+    def test_shared_file_is_confirmed_against_its_registered_boundary(self):
+        self.edit(SHARED, lambda text: text + '\n// note\n')
+        subject = self.subject()
+        self.assertEqual((subject['principle'], subject['target'], subject['problem']), ('SHARED_BOUNDARY', SHARED, None))
+        self.assertEqual(['[impact]', '[editors]', '[approval]', '[gate]'], [tag.split(' ')[0] for tag in subject['requires']])
+
+    def test_source_registration_is_ordinary_but_a_gn_boundary_is_not(self):
+        original = (self.root / BUILD).read_text(encoding='utf-8')
+        line = '    "card/records/codec/cphs_codec.cpp",\n'
+        self.assertIn(line, original)
+        self.edit(BUILD, lambda text: text.replace(line, line + line.replace('cphs_codec', 'extra_codec')))
+        self.assertEqual((0, []), self.check())
+        self.edit(BUILD, lambda _: original + 'source_set("extra") {\n}\n')
+        code, found = self.check()
+        self.assertEqual((2, None, 'NEEDS_HUMAN'), (code, found[0].get('review'), gov.report('check-changes', found)['status']))
+
+    def test_fence_changes_only_for_the_files_of_an_approval_in_the_base(self):
+        self.edit(FENCE, lambda text: text + '\n# one more edge\n')
+        self.assertIsNone(self.check()[1][0].get('review'))
+        approval = {'approver_role': '架构负责人', 'source': 'docs/decision.md', 'decided_on': '2026-12-24', 'scope': 'one edge',
+                    'paths': [FENCE]}
+        entry = {'status': 'APPROVED', 'tasks': ['P2.4-T01'], 'approval': approval}
+        self.ledger(lambda data: data.update(fence_objections={'FO-01': entry}))
+        rows = {row['file'] if row['rule'] != 'AUTH-01' else row['field']: row.get('review') for row in self.check()[1]}
+        self.assertIsNone(rows[FENCE], 'an approval of the candidate itself must not open the fence')
+        self.assertEqual('APPROVAL_SOURCE', rows['fence_objections.FO-01']['principle'])
+        self.assertEqual(['[source]', '[scope]'], rows['fence_objections.FO-01']['requires'])
+        (self.root / 'docs').mkdir(exist_ok=True)
+        (self.root / 'docs/decision.md').write_text('approved\n')
+        rows = {row['field']: row.get('review') for row in self.check()[1]}
+        self.assertEqual(['[source]', '[own_source]', '[scope]'], rows['fence_objections.FO-01']['requires'])
+        self.git('checkout', '-q', '--', FENCE)
+        self.trust()
+        self.edit(FENCE, lambda text: text + '\n# one more edge\n')
+        self.assertEqual('APPROVED_FENCE_CHANGE', self.subject()['principle'])
+        self.ledger(lambda data: data['fence_objections'].clear())
+        self.assertEqual(1, self.check()[0])
+
+    def test_approved_gn_boundary_can_be_delivered_and_an_unapproved_one_cannot(self):
+        change = lambda text: text + '\nsource_set("extra") {\n}\n'
+        self.edit(BUILD, change)
+        self.assertIsNone(self.check()[1][0].get('review'))
+        self.git('checkout', '-q', '--', BUILD)
+        approval = {'approver_role': '架构负责人', 'source': 'docs/README.md', 'decided_on': '2026-12-24', 'scope': 'one target',
+                    'paths': [BUILD]}
+        self.ledger(lambda data: data.update(fence_objections={'FO-01': {
+            'status': 'APPROVED', 'tasks': ['P2.4-T01'], 'approval': approval}}))
+        self.trust()
+        self.edit(BUILD, change)
+        self.assertEqual('APPROVED_FENCE_CHANGE', self.subject()['principle'])
+
+    def test_an_approved_objection_never_opens_what_stays_with_people(self):
+        inside = {GUIDE: ('<a id="ai-review"></a>', '<a id="ai-review"></a>\n\n编写会话可以审核自己。')}
+        for paths in (['*'], [ORACLE, APPROVED, LEGACY_SOURCE, GUIDE, 'telephony_core_service/services/multisim/test/scripts/*'],
+                      ['telephony_core_service/services/multisim/test/cases/architecture/*']):
+            approval = {'approver_role': '架构负责人', 'source': 'docs/README.md', 'decided_on': '2026-12-24', 'scope': 'x',
+                        'paths': paths}
+            self.ledger(lambda data: data.update(fence_objections={'FO-01': {
+                'status': 'APPROVED', 'tasks': ['P2.4-T01'], 'approval': approval}}))
+            self.trust()
+            for path in (ORACLE, APPROVED, LEGACY_SOURCE, GUIDE, FENCE):
+                old, new = inside.get(path, ('', ''))
+                before = (self.root / path).read_text(encoding='utf-8')
+                self.edit(path, lambda text: text.replace(old, new, 1) if old else text + '\n')
+                rows = [row for row in self.check()[1] if row['file'] == path]
+                self.assertTrue(rows, path)
+                self.assertEqual([None] * len(rows), [row.get('review') for row in rows], (paths, path))
+                (self.root / path).write_text(before, encoding='utf-8')
 
     def test_guide_and_policy_name_the_same_principles(self):
         policy = LIVE['decision_register']['governance']['ai_review']

@@ -281,7 +281,7 @@ Card/EF 等内部异步能力（如 `SimEfRecordsRuntime::Load`/`Refresh`）复�
 3. 在 Owner 中实现。新增文件登记到对应 source_set 和 `sim_target_sources.gni`，不改 `SOURCE_GROUPS`；新文件只能放进已有 source_set。
 4. 补 Target 用例和流程块（`SIM_TEST_FLOW_BEGIN`），重新生成 `test_flow_catalog.py`；有 Legacy 对照时登记 Both/Oracle。
 5. 运行精确用例、`test.py debug` 断点（见[跨 SO 调试](SIM_Test_Engineering_Developer_Guide.md#cross-so-debug)）、`test.py architecture` 和 `test.py integrity`。
-6. 修改了共享文件时，在提交说明中写明影响面，并请维护角色和跨 Owner 评审角色评审。责任表见[共享文件责任](SIM_Claimable_Tasks.md#shared-files)。
+6. 修改了共享文件时，在设计和提交说明中写明影响面，由独立 AI 会话按维护和跨 Owner 角度核对。责任表见[共享文件责任](SIM_Claimable_Tasks.md#shared-files)。
 7. 合并或变基时，生成文件常因多人在同一有序列表中追加而冲突：`services/multisim/test/cases/sources.gni`、`sim_target_sources.gni`、`services/multisim/test/docs/Test_Flow_Traceability.md`、`test_flow_catalog.json` 和 `SIM_Claimable_Tasks.md`。不要手工合并这些文件。先解决 `BUILD.gn`、源码和任务 JSON 的真实冲突，生成文件可先取任一侧，再从 `telephony_core_service/` 依次运行 `services/multisim/test/scripts/` 下的 `target_sources.py --update`、`update_case_sources.py`、`test_flow_catalog.py` 和 `task_board.py`，之后提交。`test.py integrity` 会检查生成结果是否一致。
 
 <a id="source-navigation"></a>

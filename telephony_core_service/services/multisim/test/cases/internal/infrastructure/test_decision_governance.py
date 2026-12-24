@@ -25,8 +25,9 @@ sys.path.insert(0, str(TEST / 'scripts'))
 import behavior_evidence as evidence  # noqa: E402
 import decision_governance as governance  # noqa: E402
 import task_board  # noqa: E402
+from ledger_state import before_deliveries  # noqa: E402
 
-LIVE = json.loads(governance.TASKS.read_text(encoding='utf-8'))
+LIVE = before_deliveries(json.loads(governance.TASKS.read_text(encoding='utf-8')))
 HISTORICAL = '3fab214088babb591a1528a6a8b104fdecccb149'
 # A file that names LD-01 stands in for a signed record; the formal record of CD-01 to CD-04 never names it.
 RECORD = 'docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md'
@@ -621,7 +622,7 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
         # The synthetic repository has no history of the live risk reports. Other tests cover
         # those records; this fixture checks trust selection and candidate changes in its own history.
         ledger = core / 'docs/SIM_Migration_Tasks.json'
-        fixture = json.loads(ledger.read_text())
+        fixture = before_deliveries(json.loads(ledger.read_text()))
         fixture['ai_decisions'] = []
         ledger.write_text(json.dumps(fixture, ensure_ascii=False, indent=2) + '\n')
         self.git('init', '-q', '-b', 'main')
@@ -687,54 +688,36 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
         self.ledger(lambda data: data['tasks'][key]['admission']['stage_evidence'].update(t2_commit=t2))
         self.assertIn('T2 提交包含', self.stage_findings()[0]['message'])
 
-    def test_t4_delivery_requires_a_committed_independent_review_of_current_source(self):
+    def test_t4_is_never_written_by_the_session_that_delivers(self):
         key, source, t2, t3 = self.stage_delivery()
         proof = {'t2_commit': t2, 't3_commit': t3}
         self.ledger(lambda data: data['tasks'][key].setdefault('admission', {}).update(stage_evidence=proof))
         self.assertEqual(self.stage_findings(), [])
+        for change in (lambda task: task['stage_status'].update(T4='HOST_PASS'), lambda task: task.update(status='ACCEPTED')):
+            self.ledger(lambda data: change(data['tasks'][key]))
+            self.assertIn('独立审核回执', self.stage_findings()[0]['message'])
+            self.ledger(lambda data: (data['tasks'][key]['stage_status'].pop('T4', None),
+                                      data['tasks'][key].update(status='T1_T2_READY')))
+        # A second mail address and a report of its own do not make the writer independent.
+        report = self.core / 'docs/review-probe.md'
+        report.write_text(f'Task: {key}\nReviewed commit: {t3}\nReviewer: other@example.invalid\nResult: PASS\n')
+        self.git('add', '-A')
+        self.git('-c', 'user.name=Reviewer', '-c', 'user.email=other@example.invalid', 'commit', '-qm', 'my own review')
         self.ledger(lambda data: data['tasks'][key]['stage_status'].update(T4='HOST_PASS'))
-        self.assertIn('独立提交', self.stage_findings()[0]['message'])
-        path = 'docs/review-probe.md'
-        report = self.core / path
-        report.write_text(f'Task: {key}\nReviewed commit: {t3}\nReviewer: governance-test@example.invalid\nResult: PASS\n')
-        self.commit('self-review')
-        review = self.git('rev-parse', 'HEAD').strip()
-        proof.update(t4_report=path, t4_review_commit=review)
-        self.ledger(lambda data: data['tasks'][key]['admission'].update(stage_evidence=proof))
-        self.assertIn('独立于被测版本', self.stage_findings()[0]['message'])
-
-        reviewer = 'reviewer@example.invalid'
-        report.write_text(f'Task: {key}\nReviewed commit: {t3}\nReviewer: {reviewer}\nResult: PASS\n')
-        self.git('add', 'telephony_core_service/' + path)
-        self.git('-c', 'user.name=Reviewer', '-c', f'user.email={reviewer}', 'commit', '-qm', 'independent review')
-        proof['t4_review_commit'] = self.git('rev-parse', 'HEAD').strip()
-        self.ledger(lambda data: data['tasks'][key]['admission'].update(stage_evidence=proof))
-        self.assertEqual(self.stage_findings(), [])
-        report.write_text(report.read_text() + 'working-tree edit\n')
-        self.assertIn('复审人提交并保留', self.stage_findings()[0]['message'])
-        self.git('checkout', '--', 'telephony_core_service/' + path)
+        self.assertIn('独立审核回执', self.stage_findings()[0]['message'])
+        self.ledger(lambda data: data['tasks'][key]['stage_status'].pop('T4'))
         untracked = source.with_name('unreviewed.cpp')
-        untracked.write_text('int NotInReviewedTree() { return 4; }\n')
+        untracked.write_text('int NotInTestedTree() { return 4; }\n')
         self.assertIn('没有包含当前候选', self.stage_findings()[0]['message'])
         untracked.unlink()
-        source.write_text('int ChangedAfterReview() { return 3; }\n')
+        source.write_text('int ChangedAfterTests() { return 3; }\n')
         self.assertIn('没有包含当前候选', self.stage_findings()[0]['message'])
 
-    def test_reviewing_a_trusted_t3_does_not_require_rewriting_historical_t2(self):
+    def test_a_trusted_t3_is_not_asked_for_its_historical_t2_again(self):
         key, _, _, _ = self.stage_delivery()
         self.commit('record historical T3')
-        trusted_t3 = self.git('rev-parse', 'HEAD').strip()
-        self.git('update-ref', 'refs/remotes/origin/main', trusted_t3)
-        path = 'docs/historical-t3-review.md'
-        reviewer = 'reviewer@example.invalid'
-        (self.core / path).write_text(
-            f'Task: {key}\nReviewed commit: {trusted_t3}\nReviewer: {reviewer}\nResult: PASS\n')
-        self.git('add', 'telephony_core_service/' + path)
-        self.git('-c', 'user.name=Reviewer', '-c', f'user.email={reviewer}', 'commit', '-qm', 'review trusted T3')
-        review = self.git('rev-parse', 'HEAD').strip()
-        self.ledger(lambda data: data['tasks'][key]['stage_status'].update(T4='HOST_PASS'))
-        self.ledger(lambda data: data['tasks'][key].setdefault('admission', {}).update(
-            stage_evidence={'t3_commit': trusted_t3, 't4_review_commit': review, 't4_report': path}))
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.ledger(lambda data: data['tasks'][key].update(claim_notes='later work'))
         self.assertEqual(self.stage_findings(), [])
 
     def test_a_clean_candidate_passes(self):
@@ -779,17 +762,20 @@ class TrustedBaseRepositoryTest(unittest.TestCase):
             self.assertIn('不能作为可信基线', source)
         self.assertEqual(governance.trusted_base(self.base)[0], self.base)
         self.assertEqual(older, self.base)
-        # Without origin/main nothing can be verified, unless CI names the base.
+        # The environment may repeat the base but not replace it, neither by the candidate nor by older rules.
+        candidate = self.git('rev-parse', 'HEAD').strip()
+        with patch.dict(os.environ, SIM_GOVERNANCE_TRUSTED_BASE=candidate):
+            self.assertIsNone(governance.trusted_base()[0])
+        with patch.dict(os.environ, SIM_GOVERNANCE_TRUSTED_BASE=self.base):
+            self.assertEqual(governance.trusted_base()[0], self.base)
+        # Without origin/main nothing can be verified.
         self.git('update-ref', '-d', 'refs/remotes/origin/main')
         for requested in ('HEAD', None):
             code, base, found, source = governance.check_changes(requested)
             self.assertEqual((code, base, [row['rule'] for row in found]), (2, None, ['AUTH-07']), requested)
             self.assertIn('origin/main 不可用', source)
         with patch.dict(os.environ, SIM_GOVERNANCE_TRUSTED_BASE=self.base):
-            self.assertEqual(governance.trusted_base(), (self.base, 'CI 指定的可信基线（SIM_GOVERNANCE_TRUSTED_BASE）'))
-            self.assertIsNone(governance.trusted_base('HEAD')[0])
-            code, _, found, _ = governance.check_changes()
-            self.assertEqual((code, rules(found)), (2, ['AUTH-01']))
+            self.assertIsNone(governance.trusted_base()[0])
 
     def test_rewriting_the_record_of_a_trusted_approval_needs_review(self):
         record = self.core / RECORD

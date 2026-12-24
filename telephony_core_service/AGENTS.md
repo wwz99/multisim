@@ -52,10 +52,12 @@
 
 - 业务条件、状态转换、角色选择、Binding 资格、持久化顺序、失败补偿和结果提交 MUST 归对应业务 Owner。Assembly（`SimModule`、Factory、SO 私有接口）只负责装配、注入、转发、调用租约、宿主生命周期、资源接纳协调和关闭排空，禁止新增业务判断。Adapter 禁止代行业务 Owner 的领域策略。
 - 新业务 MUST 先复用已有入口、Owner 和 Request/Completion、ResourceBarrier、Stop/Drain 机制，禁止另建业务对象图或资源管理机制，禁止无实际资源冲突依据的全局串行化。只有确需跨 SO 的新入口才扩展 `SimServiceModule`。修改公开 API、IPC、IDL、广播或 `ISimManager` 虚表须单独授权。
-- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在提交说明中写明影响面，并由 AI 按[自审原则](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)凭证据自审。证明不了没有放宽就 MUST 恢复原样，然后继续工作。核心多卡架构契约默认保持不变。
-- 本仓文档和台账中由某角色评审、批准或独立审查的要求，MUST 由 AI 自审完成。角色名只表示检查角度，禁止因等待特定人员而停下。[保留事项](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)按默认动作保持原样并登记提案。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
+- [共享文件清单](docs/SIM_Migration_Tasks.json)中的 Assembly、SO 私有接口、公共框架和门禁文件，修改时 MUST 在设计和提交说明中写明影响面，并由独立 AI 会话按[审核原则](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)逐项核对。证明不了没有放宽就 MUST 恢复原样，然后继续工作。核心多卡架构契约默认保持不变。
+- 任务授权内的改动，符合有效架构围栏、仓库规范和行为契约，通过适用检查并经独立 AI 会话接受后，由开发人员直接推送 main，禁止因等待特定人员而停下。本仓文档和台账中由某角色评审或复审的要求，由独立 AI 会话按该角度核对。编写会话 MUST NOT 审核自己的改动。[保留事项](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)保持原样。普通业务任务禁止借机扩大公共框架职责或改变公共架构契约。
+- 改生产代码前 MUST 先写短设计并通过 `task_board.py --task <任务编号> --check-design`。实现偏离设计时先更新设计再继续。
+- 认为架构围栏不合理时 MUST 立即按[围栏异议](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#fence-objection)提醒并登记，架构负责人确认具体方案前禁止修改或绕过，不受影响的工作继续进行。
 - 交接基线之后，正常 Target 修改由结构规则、测试和评审保护，禁止为业务修改新增源码演进回放或哈希冻结清单。[历史证据、架构规则和负控](services/multisim/test/cases/architecture/README.md)、Legacy 基准和 Oracle 批准差异属于保留事项，默认不改，禁止通过修改门禁、放宽 Oracle 或修改 Legacy 掩盖违规。
-- 业务开发中发现公共框架缺陷时，MUST 先给出最小复现、证据和归属判断，交维护角色裁决，禁止在业务任务中自行重构公共机制。
+- 业务开发中发现公共框架缺陷时，MUST 先给出最小复现、证据和归属判断，按[围栏异议](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#fence-objection)登记，或由拥有该文件的任务修复，禁止在业务任务中自行重构公共机制。
 
 ## 4. 测试与质量
 
@@ -89,7 +91,7 @@ MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改�
 - 确需修改部件内 `services/multisim/` 之外的生产代码时，MUST 说明必要性、最小范围，以及对既有业务行为、接口、ABI、性能、资源所有权和占用的影响，并提供实际验证证据。禁止将 Host 专用协调机制无条件引入默认生产路径。
 - 已批准的兼容行为须保留，禁止复制 Legacy 未定义行为。对未初始化读取等历史缺陷做确定性修正时，MUST 记录原因、外部消费者影响及必要的架构裁决。SIM 内部测试只证明其覆盖范围，外部消费者兼容性须按实际证据确认。
 - 生产写权迁移须有明确授权和完整验证，正常维护授权仅覆盖对应维护任务。
-- AI MUST 按可信基线中 `decision_register.governance.delegation` 的范围应用 L0～L3 分级。优先保持已定义行为，禁止复制未定义行为。职责稳定、身份正确、最小影响、证据可复核。授权内的风险选择 MUST 在 `ai_decisions` 追加依据、误判风险、反例与回退，按[权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)生成[风险记录](docs/SIM_AI_Decision_and_Risk_Record.md)。仅 LD-28 指定追加免逐次事前许可，事后自审。
+- AI MUST 按可信基线中 `decision_register.governance.delegation` 的范围应用 L0～L3 分级。优先保持已定义行为，禁止复制未定义行为。职责稳定、身份正确、最小影响、证据可复核。授权内的风险选择 MUST 在 `ai_decisions` 追加依据、误判风险、反例与回退，按[权限指南](docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md#delegation)生成[风险记录](docs/SIM_AI_Decision_and_Risk_Record.md)。仅 LD-28 指定追加免逐次事前许可，交付时由独立审核核对。
 - 人工裁决仅认可信基线中的 formal_decisions 和有效 APPROVED resolution。AI MUST NOT 改写批准、扩大权限或以自己的记录批准外部行为差异。仅暂停未授权的争议分支，继续无关工作。
 
 ### 5.3 外部消费者与 Linux Host
@@ -108,11 +110,11 @@ MultiSIM 重构的工程边界是 `telephony_core_service`，核心生产修改�
 
 ## 7. 文档与 OpenHarmony 交付
 
-- SIM 迁移从[开发入口](docs/README.md)领取。按任务编号查[任务 JSON](docs/SIM_Migration_Tasks.json)，使用[统一 AI 提示词](docs/SIM_Migration_Overview.md#ai-task-prompt)。
+- SIM 迁移从[开发入口](docs/README.md)领取。按任务编号查[任务 JSON](docs/SIM_Migration_Tasks.json)，使用[统一 AI 提示词](docs/SIM_Migration_Overview.md#ai-task-prompt)。领取、交接和推送统一使用 `deliver.py`，步骤见[领取说明](docs/SIM_Developer_Task_Onboarding_Guide.md#claim)。
 - 维护模块导航、架构职责、开发与验证方法、对外契约。详细历史、证据及台账按需保存在工作仓。
 - 向 `openharmony/telephony_core_service` 交付以官方代码、构建和评审为准。只迁移已审核且有持续维护价值的代码和文档，保留必要架构、接口及测试说明。核对路径与依赖，交付内容须可离开个人仓使用。官方构建、测试和审查独立完成，官方主线推送须有明确授权。
 
 ## 8. 交付与 Git 管理
 
 - 复查完整 Diff、授权范围、Owner 与依赖、接口行为、异步并发及释放。确认验证范围与证据一致，更新必要文档并记录未完成项。
-- 按根规则与本次授权提交和推送。只暂存本次文件，保护用户改动，禁止绕过分支保护。
+- MultiSIM 任务的提交说明 MUST 带任务编号和阶段，由 `deliver.py submit` 审核并推送。其他改动按根规则与本次授权提交和推送。只暂存本次文件，保护用户改动，禁止强推和绕过分支保护。

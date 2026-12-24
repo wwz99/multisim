@@ -34,14 +34,17 @@ def cpp_code(text):
                     lambda m: re.sub(r'[^\n]', ' ', m[0]), text, flags=re.S)
 
 
+@lru_cache(maxsize=512)
 def cpp_bodies(text, symbol):
-    """Yield offsets and code of standalone C++ definitions, ignoring calls, comments and strings."""
+    """Lists offsets and code of standalone C++ definitions, ignoring calls, comments and strings."""
     masked = cpp_code(text)
     signature = r'^( *)[\w:<>,*& ]*\b' + re.escape(symbol) + r'\s*\([^;{}]*\)[^;{}]*\{'
+    found = []
     for match in re.finditer(signature, masked, re.M):
         end = masked.find('\n' + match[1] + '}', match.end())
         if end > match.end():
-            yield match.end(), masked[match.end():end]
+            found.append((match.end(), masked[match.end():end]))
+    return tuple(found)
 
 
 def returned_observation(body, field, required):

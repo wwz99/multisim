@@ -20,37 +20,18 @@ def default_builds(tasks):
 
 
 class LiveNavigation(unittest.TestCase):
-    def test_source_inventory_matches_current_module(self):
-        module = CORE/'services/multisim'
-        files = [p for p in module.rglob('*') if p.is_file()
-                 and p.relative_to(module).parts[0] not in ('test', 'tools')]
-        # M9.3 added a request-store implementation while the user's working design
-        # inventory remains protected. Keep the documented baseline comparison and
-        # require the single authorized implementation addition explicitly.
-        authorized_additions = {
-            module/'infrastructure/assembly/primary_host_lifecycle.cpp',
-            module/'infrastructure/assembly/primary_host_lifecycle.h',
-            module/'device/resource/resource_radio_runtime.cpp',
-            module/'device/resource/resource_radio_runtime.h',
-            module/'infrastructure/request/runtime_operation_store.cpp',
-        }
-        self.assertTrue(all(path.is_file() for path in authorized_additions))
+    def test_source_inventory_is_the_module_build_file(self):
+        """The archived design counts the files of its time. The live inventory is BUILD.gn, so that a card may add sources."""
+        module = CORE / 'services/multisim'
         sys.path.insert(0, str(TEST / 'cases/architecture'))
         try:
-            from source_evolution import load_manifest
-            authorized_additions.update(module / name for name in load_manifest('p6_2_t01_a')['added'])
+            import check_structure
         finally:
             sys.path.pop(0)
-        self.assertTrue(all(path.is_file() for path in authorized_additions))
-        documented = [path for path in files if path not in authorized_additions]
-        text = (ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
-        compact = re.sub(r'\s+', '', text)
-        self.assertTrue(f'{len(documented)}个模块文件' in compact or
-                        f'共{len(files)}文件' in compact)
-        cpp_count = sum(path.suffix in (".h", ".cpp") for path in files)
-        documented_cpp = sum(path.suffix in (".h", ".cpp") for path in documented)
-        self.assertTrue(f'{documented_cpp}个C++单元' in compact or
-                        f'{cpp_count}个C++单元' in compact)
+        files = sorted(path.relative_to(module).as_posix() for path in check_structure.module_files(module)
+                       if path.suffix in ('.h', '.hpp', '.c', '.cc', '.cpp'))
+        self.assertEqual(files, sorted(name for lists in check_structure.gn_targets(module).values() for name in lists['sources']))
+        text = (ARCHIVE / 'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
         self.assertNotIn('├── SIM 重构代码目录结构设计方案.md', text)
 
     def test_one_default_build_and_resolved_task_references(self):

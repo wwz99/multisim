@@ -21,6 +21,7 @@ from _paths import CORE, REPO, TEST
 from backend_selector import capabilities
 from behavior_trace import approved_decisions, collection_errors, cpp_bodies, cpp_code, load_trace, row_source_errors
 import decision_governance as governance
+import delivery_rules as rules
 
 TASKS = CORE / 'docs/SIM_Migration_Tasks.json'
 RECORD = TEST / 'docs/evidence/behavior_compatibility/record.json'
@@ -51,7 +52,15 @@ MANUAL_SCOPE = ('A person still has to judge whether the listed behaviors are co
 
 
 def load_tasks():
-    return json.loads(TASKS.read_text())
+    """Reads the ledger together with the progress that accepted review receipts prove."""
+    return rules.with_deliveries(json.loads(TASKS.read_text()), rules.read_deliveries(TASKS.with_name('deliveries')))
+
+
+def delivered(task):
+    """Returns (stages, whether the card is complete) as the accepted receipts state it."""
+    state = task.get('_delivery') or {}
+    stages = set(state.get('stages', []))
+    return stages & {'T3', 'T4'}, 'T4' in stages or state.get('scope') in ('COMPONENT', 'HOST')
 
 
 def rows_of(data):
@@ -347,10 +356,11 @@ def progress_problems(data, rows):
     found = []
     for key in sorted({row.get('task_id') for row in rows} & set(data['tasks'])):
         task, stages = data['tasks'][key], data['tasks'][key].get('stage_status') or {}
-        complete = task['status'] in COMPLETED or stages.get('T4', 'NOT_RUN') != 'NOT_RUN'
+        reviewed, finished = delivered(task)
+        complete = task['status'] in COMPLETED or stages.get('T4', 'NOT_RUN') != 'NOT_RUN' or finished
         own = [row for row in rows if row.get('task_id') == key]
         stage = stages.get('T3', 'NOT_STARTED')
-        if stage.startswith('PARTIAL') and not complete:
+        if (stage.startswith('PARTIAL') or reviewed and stage.startswith(UNIMPLEMENTED)) and not complete:
             if not any(row.get('evidence_status') == 'BOTH_PASS' for row in own):
                 found.append(f'{key}: T3 reports a partial implementation, but no registered behavior passed')
             continue
@@ -444,7 +454,8 @@ def migration_problems(data, rows):
             # T1/T2, every original T3/T4 value and the overall status must still match the frozen ledger.
             if key == 'P2.1-T01' and governance.reviewed_card_slice(task):
                 stages = {**stages, **task['admission']['component_review']}
-            if task.get('status') != before[key].get('status') or stages != before[key].get('stage_status'):
+            if (task.get('status') != before[key].get('status') or stages != before[key].get('stage_status')
+                    or delivered(task)[0]):
                 found.append(f'{key}: progress since the baseline needs evidence rows')
     return found
 

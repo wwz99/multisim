@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-20",
+  "date": "2026-12-24",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -31867,7 +31867,7 @@
       "editors": "P6.1-T01、P6.1-T02、P6.2-T01；其他任务只在新增 Owner、端口或 SO 私有方法时追加一处接线",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "sim_module_integration_test、sim_service_shared_test、test.py architecture",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -31885,7 +31885,7 @@
       "editors": "P2.3-T01、P2.3-T02；P2.5、P4、P5 只追加各自的命令种类",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "AF2CardComposition、AF2UnlockPuk、AF2Imsi 用例",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -31903,7 +31903,7 @@
       "editors": "P2.1-T01、P2.1-T02",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "MigrationP21T01、AF2Discovery 用例",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -31923,7 +31923,7 @@
       "editors": "P2.2-T01、P2.2-T02；P3.1、P3.4、P5.1 只消费接口",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "TargetPrimaryB.Resource*、activation_capacity_test、ThreadSanitizer",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -31943,7 +31943,7 @@
       "editors": "P3.2-T01、P3.2-T02；P3.3、P3.5 只追加各自的写集",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "AF2VoiceSms、AF2Data、DefaultRoleReplacement 用例和 SIM-CMI-* 对照",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -31962,15 +31962,17 @@
       "editors": "P2.5-T01、P2.6-T01、P2.6-T02；P4 只消费类型化视图",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "AF2Iccid、AF2Imsi、AF2EfRecords 用例",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
-      "files": "共同 Scenario / backend_capabilities.json / Oracle",
+      "files": "共同 Scenario / backend_capabilities.json / 行为变体 / Oracle",
       "rule": "测试先证可双跑，批准差异引用对应 CD，维护人统一注册，冻结样本单独审查。",
       "integration_task": "P7.3 指定测试维护人",
       "paths": [
         "services/multisim/test/config/backend_capabilities.json",
+        "services/multisim/test/config/behavior_mutations.json",
+        "services/multisim/test/config/historical_defects.json",
         "services/multisim/test/cases/data/",
         "services/multisim/test/scripts/compare_backends.py"
       ],
@@ -31979,10 +31981,10 @@
       "approval": "批准差异须引用对应 CD 裁决；冻结样本不得改写",
       "assignee": null,
       "business_owner": "测试工程",
-      "editors": "登记 Both 场景的任务各加自己的条目；冻结样本和比较规则不随业务任务修改",
+      "editors": "登记 Both 场景的任务各加自己的条目；冻结样本和比较规则不随业务任务修改；登记行为变体或历史缺陷的任务各加自己的条目，已有条目不删除、不改弱",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "test.py run --backend both --compare-with-oracle、check_capabilities.py",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -32021,7 +32023,7 @@
       "editors": "P6.3-T01、P6.3-T02、P6.4-T01、P6.4-T02；其他 Owner 只追加本业务的错误映射或输出",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "Both/Oracle 全部场景、check_public_api.py",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -32072,7 +32074,7 @@
     },
     {
       "files": "Request/Completion 等公共框架",
-      "rule": "业务任务只复用，不扩大职责；发现缺陷先最小复现并交维护角色。",
+      "rule": "业务任务只复用，不扩大职责；发现缺陷先最小复现并登记为 P6.5-T01 的待办。",
       "integration_task": null,
       "paths": [
         "services/multisim/infrastructure/request/",
@@ -32086,7 +32088,7 @@
       "editors": "P6.5-T01；其他任务只复用，不修改",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "TargetRadioReceipt、TargetPrimaryB 用例、ThreadSanitizer",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -32127,7 +32129,7 @@
       "editors": "有可核对领取记录的业务任务开发者",
       "test_gate_maintainer_role": "测试工程维护人",
       "gate": "test.py run --backend legacy、test.py integrity",
-      "conflict": "先合入者为准，后合入者变基后复跑本行检查。同时有两项未合入改动时，由维护角色定先后。",
+      "conflict": "先推送者为准，后推送者合并最新 main，复跑本行检查并重新送审。",
       "assignment_state": "ROLE_ONLY"
     },
     {
@@ -32213,7 +32215,7 @@
       "T1_T2_READY": "没有未满足的前置，可以领取 T1 和 T2。不表示可以修改 Target 生产代码，T3 以 admission_rules 的推导结果为准。",
       "T1_T2_AFTER_PREDECESSOR": "硬前置未满足。可以做 T1 和 T2 的 Legacy 刻画，Target 侧测试和 T3 等前置。",
       "PLANNED": "已排入迁移范围。T1 和 Legacy 刻画可以先做，Target 侧测试和 T3 按前置推进。已有定向进展见 stage_status。",
-      "REUSE_HOST_SAMPLE_PRODUCT_OPEN": "Host 样板已实现并有用例，可供后续任务复用。不重复开发已有部分，整卡仍待余项（admission.host_remaining）、T4 自审和产品证据。",
+      "REUSE_HOST_SAMPLE_PRODUCT_OPEN": "Host 样板已实现并有用例，可供后续任务复用。不重复开发已有部分，整卡仍待余项（admission.host_remaining）、T4 独立审核和产品证据。",
       "PRODUCT_GATED": "验收、接入或切换受 product_gate 和授权约束。只能准备任务允许的证据。",
       "ACCEPTED": "整卡全部适用验收条件（含 product_gate）都有证据，并通过独立 T4。目前没有任务达到。"
     },
@@ -32324,19 +32326,19 @@
         },
         "T3": {
           "name": "Target 生产实现",
-          "enter": "硬前置及其上游均在 Host 完成，指定直接开发前置可按 LD-27 复用组件；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时改动后自审。",
+          "enter": "硬前置及其上游均在 Host 完成，指定直接开发前置可按 LD-27 复用组件；相关事实没有 INFERRED；本任务没有阻塞 T3 的 open_items；修改文件都在 permitted_scope 内；涉及共享路径时在设计中写明影响面。",
           "allows": "仅实现开放范围。先查可信授权和风险记录，剩余待裁决分支暂停。",
           "exit": "正式调用链、用例和门禁通过。"
         },
         "T4": {
-          "name": "自审",
-          "enter": "实现、测试、门禁结果和证据都已提交。任何 AI 会话都可以自审，包括实现方，不要求特定人员或账号。",
-          "allows": "对已提交的版本重新找反例，复核契约、Diff 和证据，分别给出组件、整卡和产品结论。",
-          "exit": "自审报告写明候选 SHA、可重跑的命令和结果、范围及遗留项。"
+          "name": "独立审核",
+          "enter": "实现、测试、门禁结果和证据都已提交。由未参与编写的全新 AI 会话完成，不要求特定人员、账号或模型。",
+          "allows": "对已提交的候选重新找反例，复核契约、Diff 和证据，分别给出组件、整卡和产品结论。",
+          "exit": "审核回执写明候选 SHA、实际执行的命令和结果、范围及遗留项。"
         }
       },
-      "legacy_tests": "LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，再按 ai_review 自审。其他修改仍须原授权。",
-      "registration": "新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边单独提交并自审。",
+      "legacy_tests": "LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四个文件仅追加独立 TEST/TEST_F 免逐次许可。先登记 legacy_test_claims，交付时由独立审核核对。其他修改仍须原授权。",
+      "registration": "新增源码或用例时，可以在 BUILD.gn 的已有 source_set 中追加自己的文件，并用脚本重新生成 sim_target_sources.gni、cases/sources.gni 和流程目录。这些登记不算扩大 permitted_scope。新增 source_set 或依赖边不是登记，按共享登记的 approval 处理。",
       "not_equivalent": [
         "T1_T2_READY 不表示可以修改 Target 生产代码",
         "HOST_PASS 不表示产品验证通过",
@@ -32351,21 +32353,21 @@
         "T2：登记 existing_tests 和 test_status，删除已补齐的 open_items",
         "T2：在事实的 compatibility_evidence 登记每个行为的场景和证据，在任务的 compatibility_testing 写明必需行为、已知反例和待补证据，再运行 behavior_evidence.py check",
         "T3：更新 stage_status.T3、test_status 和 claim_notes 的已实现与剩余范围",
-        "T4：更新 stage_status.T4 和审查记录链接；Host 范围全部完成时才把 status 改为 REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+        "T4：不手工填写。独立会话接受后由 deliver.py submit 写入审核回执，任务板据此推导阶段、完成范围和解锁任务",
         "每次修改 JSON 后运行 task_board.py 重新生成视图，再运行 test.py integrity"
       ]
     }
   },
   "shared_file_governance": {
-    "updated": "2026-12-23",
-    "policy": "改到已登记的共享路径时，提交说明写明影响面，运行登记的检查，并按权限指南的 AI 自审一节处理。角色名只表示检查角度，不指定人。业务 Owner 身份不等于可以直接修改其他 Owner 的共享文件。业务内部文件不因被一次复用就登记为共享。integration_task 只表示历史上集中接线的任务。",
+    "updated": "2026-12-24",
+    "policy": "改到已登记的共享路径时，提交说明写明影响面，运行登记的检查，并由独立 AI 会话按权限指南核对。角色名只表示检查角度，不指定人。业务 Owner 身份不等于可以直接修改其他 Owner 的共享文件。业务内部文件不因被一次复用就登记为共享。integration_task 只表示历史上集中接线的任务。",
     "field_meaning": {
       "business_owner": "事实和语义归属的业务模块",
       "editors": "可以提交改动的任务",
-      "maintainer_role": "自审时的维护角度",
+      "maintainer_role": "独立审核时的维护角度",
       "approval": "接口变更的边界，越界时默认保持原样",
-      "reviewer_role": "自审时的跨 Owner 角度",
-      "test_gate_maintainer_role": "自审时的测试与门禁角度",
+      "reviewer_role": "独立审核时的跨 Owner 角度",
+      "test_gate_maintainer_role": "独立审核时的测试与门禁角度",
       "gate": "改动后至少执行的检查",
       "conflict": "并发改动的处理方式"
     },
@@ -32377,7 +32379,7 @@
     "assignment_status": "NOT_REQUIRED",
     "ownership_search": "2026-12-15 在仓库登记文件、架构文档和交接记录中查找，没有 CODEOWNERS、OWNERS、MAINTAINERS 或具名交接记录。Git 提交记录不作为指派依据。",
     "pending_roles": [],
-    "pending": "不需要为角色指定人员。改共享路径的 T3 完成后自审，不因人员未指定而等待。"
+    "pending": "不需要为角色指定人员。改共享路径的交付由独立 AI 会话核对，不因人员未指定而等待。"
   },
   "implementation_audit": {
     "date": "2026-12-13",
@@ -32458,7 +32460,7 @@
       "baseline_commit": "68d3824097b15f6265f06521cf726e0571862a37",
       "purpose": "本机制建立前已有的任务没有逐行为的双端证据。这里列出它们，不补造记录，也不改历史状态。",
       "rule": "清单只减不增。任务状态或阶段记录相对基线有推进时，必须先登记 compatibility_evidence 并移出清单。新任务不能进入清单。已交付的行为不能直接删除，确需取消时在 retired_behaviors 写明已批准的裁决编号。",
-      "plan": "各任务在自己的 T2 阶段登记证据。按 depends_on 的顺序迁移，Host 已实现的任务在 T4 自审前补齐。",
+      "plan": "各任务在自己的 T2 阶段登记证据。按 depends_on 的顺序迁移，Host 已实现的任务在 T4 独立审核前补齐。",
       "retired_behaviors": {},
       "trigger_changes": {},
       "pending_tasks": [
@@ -34478,14 +34480,14 @@
           "condition": "任务范围、设计依据、事实来源明确，不改接口语义，验收证据完整，admit 通过。"
         },
         "MAINTAINER_REVIEW": {
-          "label": "AI 自审",
+          "label": "独立 AI 审核",
           "scope": "共享头文件、多任务共用接口、公共测试 Fixture、GN 依赖、公共基础设施、多个模块依赖的数据结构、门禁脚本与配置、门禁自测。",
-          "condition": "提交说明写影响面，按 ai_review 的原则自审。登记的角色只表示检查角度。"
+          "condition": "提交说明写影响面，由独立 AI 会话按 ai_review 的原则核对。登记的角色只表示检查角度。"
         },
         "HUMAN_DECISION": {
           "label": "人工裁决",
           "scope": "改变 Legacy 外部行为、新增兼容差异、改变状态所有权、持久化顺序、写入原子性、失败与通知语义、线程模型与生命周期契约、组件职责、生产写权，引入新架构机制，变更正式裁决，扩大任务可改范围或改变验收标准。",
-          "condition": "默认保持可信基线，登记提案后继续其他工作。合约文字、共享归属、规则和测试缺口按 ai_review 自审。"
+          "condition": "默认保持可信基线，登记围栏异议后继续其他工作。合约文字、共享归属、规则和测试缺口按 ai_review 由独立 AI 会话核对。"
         }
       },
       "ai_may_not": [
@@ -34498,7 +34500,7 @@
         "降低验收标准或删除业务断言",
         "修改白名单或门禁规避违规",
         "把未测试行为标记为兼容",
-        "没有可重跑的证据就通过自审，或用自审改变 ai_review 的保留事项"
+        "审核自己编写的改动、手工填写审核结论或回执，或用独立审核改变 ai_review 的保留事项"
       ],
       "protected_paths": [
         {
@@ -34849,16 +34851,19 @@
         ]
       },
       "ai_review": {
-        "version": "2026-12-23.2",
-        "authorized_on": "2026-12-23",
-        "rule": "能证明没有放宽就通过，证明不了就恢复可信基线中的内容，然后继续工作。不等待特定人员。",
+        "version": "2026-12-24.1",
+        "authorized_on": "2026-12-24",
+        "rule": "独立会话能证明没有放宽就接受，证明不了就退回。编写会话恢复或修正后重新送审。不等待特定人员。",
         "principles": {
           "TIGHTEN_ONLY": "只紧不松。规则和门禁可以加严。减少检查、缩小范围或降低标准的改动一律退回。新规则不得把特定人员或账号设为必经步骤。",
           "REQUIREMENT_KEPT": "要求不丢失。合约要求可以换任务承接，但须点名承接任务，且该任务在可信基线和候选中都有同样的原文。",
           "PROTECTION_GROWS": "保护只增不减。共享文件和评审角色可以增加，已有路径的归属、角色和编辑限制不能减少或改弱。",
           "TESTS_APPEND_ONLY": "测试只追加。旧用例一字不改，新用例单独运行和一起运行都通过。",
           "GAPS_CLOSED_BY_EVIDENCE": "缺口凭证据关闭。对应用例真实存在，在当前提交上通过，并能检出故意改错的代码。需要产品或真机的缺口不能用 Host 用例关闭。",
-          "SELF_REVIEW": "自审凭证据。任何 AI 会话都可以自审，包括编写者。先提交改动，再对该版本找反例、跑验证，单独提交可重跑的报告。以可信基线中的规则和检查器为准。"
+          "SHARED_BOUNDARY": "共享文件守边界。改动属于 editors 允许的范围，没有越过 approval 写明的边界，影响面和登记的检查都已核实。",
+          "APPROVAL_SOURCE": "批准有来源。围栏异议登记为批准或否决时，能打开架构负责人的原始结论，条款、日期和适用范围与原文一致。",
+          "APPROVED_FENCE_CHANGE": "围栏按批准修改。可信基线中已有写明该文件的批准，规则变更单独提交，正例通过，负控仍能检出违规。只适用于架构规则、开发规则和 GN 边界。",
+          "INDEPENDENT_SESSION": "审核必须独立。由未参与编写、没有编写对话的全新 AI 会话在干净检出中核验已提交的候选，可以使用相同模型。以可信基线中的规则和检查器为准。编写会话的自评、更换账号或手写结论都不能代替。"
         },
         "kinds": [
           "开发规则",
@@ -34873,10 +34878,10 @@
           "不可逆操作",
           "修改正式批准记录、Oracle 或批准差异",
           "扩大任务可改范围或改变验收断言",
-          "修改 ai_review 规则、权限指南的 AI 自审一节或检查器的复核代码"
+          "修改 ai_review 规则、权限指南的独立审核底稿与原则，或检查器和交付工具的复核代码"
         ],
-        "roles": "台账和文档中的角色名只表示自审时的检查角度，不指定人，也不要求换人、换账号或换会话。",
-        "reserved_default": "恢复可信基线中的内容，把想法登记为提案，继续其他工作。仅在用户已明确要求时保留改动。"
+        "roles": "台账和文档中的角色名只表示独立审核时的检查角度，不指定人，也不要求更换模型或账号。审核会话必须不同于编写会话。",
+        "reserved_default": "恢复可信基线中的内容，继续其他工作。认为规则不合理时登记围栏异议，等架构负责人对具体方案明确确认。"
       }
     }
   },
@@ -34905,7 +34910,7 @@
       "date": "2026-12-13",
       "candidate": "491d7c8294c223610b9d496c79e74cfa012efcda",
       "proves": "不改共享路径的任务可以并行领取",
-      "does_not_prove": "共享代码已有专人维护（现按 AI 自审处理）",
+      "does_not_prove": "共享代码已有专人维护（现按独立 AI 审核处理）",
       "evidence": "services/multisim/test/docs/evidence/team_development_handoff_20261213/README.md"
     }
   ],
@@ -35016,5 +35021,6 @@
       "commit": null
     }
   ],
-  "legacy_test_claims": []
+  "legacy_test_claims": [],
+  "fence_objections": {}
 }

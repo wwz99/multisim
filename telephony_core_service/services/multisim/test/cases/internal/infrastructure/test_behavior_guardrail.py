@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 TEST = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TEST / 'scripts'))
+import backend_selector  # noqa: E402
 import behavior_diagnosis as diagnosis  # noqa: E402
 import behavior_trace as trace_source  # noqa: E402
 import behavior_evidence as evidence  # noqa: E402
@@ -18,11 +19,16 @@ from backend_selector import capabilities  # noqa: E402
 from behavior_trace import approved_decisions, compare_traces, load_trace, oracle_mismatches  # noqa: E402
 from check_public_api import check_shared  # noqa: E402
 from compare_backends import compare_reports  # noqa: E402
+import ledger_state  # noqa: E402
 
 SCENARIO = 'SIM-ACCOUNT-METADATA-EFFECTS'
 OPEN_SCENARIO = 'SIM-ACCOUNT-METADATA-HISTORICAL-MISSING'
 NUMBER_SCENARIO = 'SIM-CODEC-NUMBER-BCD-DECODE'
 MISSING_SCENARIO = 'SIM-OUTPUT-STATE-PUBLICATION'
+
+
+class Frozen(ledger_state.FrozenSources):
+    SCRIPTS = (backend_selector, diagnosis, trace_source, evidence, guardrail)
 
 
 def scenario(name):
@@ -61,7 +67,7 @@ def report(scenario_id, legacy, target=None, head='0' * 40, failed=()):
             'differential': compare_reports(backends['legacy'], backends['target'], required)}
 
 
-class BehaviorComparisonTest(unittest.TestCase):
+class BehaviorComparisonTest(Frozen):
     def test_equal_backends_pass_and_a_difference_names_row_input_and_position(self):
         """G01 and G02."""
         self.assertEqual(report(SCENARIO, rows('a', 'b'), rows('a', 'b'))['differential']['overall'], 'PASS')
@@ -151,7 +157,14 @@ class BehaviorComparisonTest(unittest.TestCase):
             self.assertEqual([row['type'] for row in findings], ['TEST_ENGINEERING_ERROR'])
 
 
-class EvidenceRegisterTest(unittest.TestCase):
+class EvidenceRegisterTest(Frozen):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Some cases look at an empty source folder; the tests and variants stay those of the start.
+        evidence.registered_tests()
+        evidence.proof_manifests()
+
     def setUp(self):
         """Builds a complete register from the real rows, so a case never depends on the delivery state of a task."""
         self.data = evidence.load_tasks()
@@ -180,8 +193,7 @@ class EvidenceRegisterTest(unittest.TestCase):
     def found(self):
         return '\n'.join(evidence.problems(self.data, self.scenarios, self.record, reference=self.reference))
 
-    def test_current_register_is_consistent(self):
-        self.assertEqual('\n'.join(evidence.problems(evidence.load_tasks())), '')
+    def test_complete_register_is_consistent(self):
         self.assertEqual(self.found(), '')
 
     def test_pre_register_baseline_still_protects_sim_associations(self):
@@ -267,6 +279,31 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.setUp()
         self.row(SCENARIO)['evidence_status'] = 'FAIL'
         self.assertIn('the two backends differ', self.found())
+
+    def test_a_receipt_counts_as_progress_like_an_entry_in_the_ledger(self):
+        for stages, scope, status, refused in (
+                (['T3', 'T4'], 'COMPONENT', 'NOT_RUN', True), (['T4'], 'HOST', 'NOT_RUN', True), (['T3'], 'HOST', 'NOT_RUN', True),
+                (['T3', 'T4'], 'HOST', 'BOTH_PASS', False), (['T3'], 'PARTIAL', 'NOT_RUN', False), (['T1', 'T2'], 'PARTIAL', 'NOT_RUN', False)):
+            self.setUp()
+            self.row(NUMBER_SCENARIO)['evidence_status'] = status
+            self.data['tasks']['P2.4-T01']['_delivery'] = {'stages': stages, 'scope': scope}
+            found = evidence.progress_problems(self.data, evidence.rows_of(self.data))
+            self.assertEqual(refused, any('SIM-014.NUMBER-BCD-DECODE is NOT_RUN' in text for text in found), (stages, scope, status))
+        self.setUp()
+        for row in evidence.rows_of(self.data):
+            if row['task_id'] == 'P2.4-T01':
+                self.row(row['scenario_id'])['evidence_status'] = 'NOT_RUN'
+        self.data['tasks']['P2.4-T01']['_delivery'] = {'stages': ['T3'], 'scope': 'PARTIAL'}
+        self.assertIn('no registered behavior passed', '\n'.join(evidence.progress_problems(self.data, evidence.rows_of(self.data))))
+
+    def test_a_receipt_needs_evidence_rows_for_a_task_that_never_had_them(self):
+        # Any card of the list will do; which cards still are on it changes with every delivery.
+        key = next(key for key in self.data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks']
+                   if key in self.data['tasks'] and not (self.data['tasks'][key].get('stage_status') or {}).get('T3'))
+        for stages, refused in ((['T2'], False), (['T3'], True), (['T4'], True)):
+            self.data['tasks'][key]['_delivery'] = {'stages': stages, 'scope': 'PARTIAL'}
+            found = '\n'.join(evidence.migration_problems(self.data, evidence.rows_of(self.data)))
+            self.assertEqual(refused, f'{key}: progress since the baseline needs evidence rows' in found, stages)
 
     def test_delivered_behavior_cannot_disappear(self):
         self.data['behavior_facts']['SIM-014']['compatibility_evidence'].pop(0)
@@ -608,7 +645,7 @@ class EvidenceRegisterTest(unittest.TestCase):
                              {'EVIDENCE_NEEDED'})
 
 
-class BehaviorDiagnosisTest(unittest.TestCase):
+class BehaviorDiagnosisTest(Frozen):
     def kinds(self, value, name=SCENARIO, registered=None):
         found = diagnosis.diagnose(value, scenarios=[registered or scenario(name)])['findings']
         return [row['type'] for row in found], found
@@ -671,7 +708,11 @@ class SharedScenarioBoundaryTest(unittest.TestCase):
                 check_shared(root)
 
 
-class DefectProofTest(unittest.TestCase):
+class LiveRegisterTest(unittest.TestCase):
+    """The real ledger, scenarios, variants and sources of this version."""
+    def test_current_register_is_consistent(self):
+        self.assertEqual('\n'.join(evidence.problems(evidence.load_tasks())), '')
+
     def test_manifests_name_real_code_cases_and_rows(self):
         manifest = json.loads(guardrail.DEFECTS.read_text())
         variants = json.loads(guardrail.VARIANTS.read_text())['variants']
@@ -696,6 +737,8 @@ class DefectProofTest(unittest.TestCase):
             self.assertNotEqual(row['original'], row['variant'])
             self.assertTrue(row['expected_failure'], row['id'])
 
+
+class DefectProofTest(Frozen):
     def test_build_failure_and_crash_are_not_detections(self):
         """G13."""
         with self.assertRaisesRegex(guardrail.EngineeringError, 'not executed'):

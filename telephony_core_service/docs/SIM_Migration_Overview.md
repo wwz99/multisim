@@ -121,16 +121,29 @@ Linux 替换专项以相同生产消费入口完成 Legacy/Target 的独立配�
 
 ## 统一 AI 开发提示词
 
-统一提示词仅在此维护。用 `task_board.py --task <任务编号> --prompt` 自动填入任务号。任务 JSON 的 `prompts` 和 `prompt_index` 保留兼容索引，阶段由任务板推导。
+统一提示词仅在此维护。开发人员在仓库根启动一个 AI 会话，输入下面的文字。不知道做哪张卡时保留“下一张可领取的任务”。
 
 ```text
-请在当前仓库执行 SIM 多卡迁移任务 <任务编号>。
-从仓库根读取根和部件 AGENTS，核对 HEAD、工作区、领取人和本次授权。设 S=telephony_core_service/services/multisim/test/scripts。先执行 python3 -B "$S/task_board.py" --task <任务编号> --brief。
-按同一任务的 --focus deps、contract 核实前置、Owner、共享角色、可改范围和验收边界。需要时分别取 source、facts、tests，按 --decision 核对涉及的有效契约和裁决。先报告可做阶段和缺口。不要整读台账、全量用例索引、历史报告或日志。
-T1 沿真实 Legacy 调用链核实返回、输出、写入顺序、部分失败、通知、换卡、晚回与关闭。T2 先固化行为和反例，前置未满足只做允许的旧端刻画。LD-28 只允许有领取记录的限定追加。设计 T2 用例和 T3 实现前，查 --focus tests 的 execution_audit，确认范围内哪些方法须经真实入口执行。T3 仅实现开放范围，T4 在 T3 提交后由 AI 自审。Host、产品和写权分别验收。
-改动前读适用架构、测试及编码规则，C++ 含函数头和 AI 注释要求。复用既有机制，保持已定义行为。仅在可信授权内选择。登记的 L1、全部 L2 和有误判风险的内部取舍均用 --risk-template 记录依据、误判、反例、回退与验证。仅暂停未授权争议。禁止自批、扩权、复制未定义行为或降低断言。--check-changes 标出 review 的事项按 SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review 凭证据自审，证明不了没有放宽就恢复原样。角色名只表示检查角度。保留事项按默认动作保持原样并登记提案，不因等待特定人员停下。
-按任务发现再运行真实用例，区分提议和实测，执行适用的 Both/Oracle、变体、架构/GN、Sanitizer 与产品核验。按 SIM_Developer_Task_Onboarding_Guide.md#delivery 更新台账和变化报告，重生成视图，运行 --check-decisions、--check-changes 与 test.py integrity。改动代码、测试、构建或测试脚本后，还须对受影响后端运行 test.py all --backend target 或 legacy，以退出码 0 为准，用例全过不等于通过。只有使用实际报告的 behavior_evidence.py admit 返回 0 才声明兼容。
-交付实际 Diff、被测 SHA、命令、结果、原始证据、未完成项与自审报告。恢复时重查基线与准入。按本次授权处理提交和推送。
+领取并完成 MultiSIM 任务 <任务编号，或下一张可领取的任务>。
+按仓库规则先设计、再开发验证，更新任务状态，经独立 AI 会话审核通过后直接推送 main。
+发现架构围栏不合理时立即提醒并提出建议，确认前不得更改或绕过，继续不受影响的工作。
+最后说明提交号、已完成范围、解锁的任务、可并行承接的任务和未完成项。
+```
+
+AI 会话用 `task_board.py --task <任务编号> --prompt` 取得同一段文字和下面的执行步骤。任务 JSON 的 `prompts` 和 `prompt_index` 保留兼容索引，阶段由任务板推导。
+
+```text
+1. 从仓库根读根和部件 AGENTS。设 S=telephony_core_service/services/multisim/test/scripts。没有指定任务时运行 python3 -B "$S/deliver.py" next，从可并行领取的一批中选一张。
+2. 领取。python3 -B "$S/deliver.py" claim <任务编号> --stage <阶段>，阶段取 python3 -B "$S/task_board.py" --task <任务编号> --next 的建议。领取成功后才开始改动。中断后先运行 deliver.py status <任务编号>。
+3. 取材料。同一任务的 --brief 看边界，--focus deps、contract、source、facts、tests 按需展开，--json 输出完整材料，--decision 查裁决。不要整读台账、全量用例索引、历史报告或日志。
+4. 按阶段工作。T1 沿真实 Legacy 调用链核实返回、输出、写入顺序、部分失败、通知、换卡、晚回与关闭。T2 先固化行为和反例，前置未满足只做允许的旧端刻画。T3 仅实现开放范围。先查 execution_audit，确认范围内哪些方法须经真实入口执行。
+5. 改生产代码前写设计。task_board.py --task <任务编号> --design 生成，存为 telephony_core_service/docs/deliveries/<任务编号>/design.json，填好后用 --check-design 检查，通过后自行继续，不等确认。实现偏离设计时先更新设计。
+6. 编码遵守适用架构、测试和编码规则，C++ 含函数头和 AI 注释要求。复用既有机制，保持已定义行为。登记的 L1、全部 L2 和有误判风险的内部取舍用 --risk-template 留痕，普通实现选择不用。编译失败、补测试和审核退回都自行处理。禁止自批、扩权、复制未定义行为或降低断言。
+7. 规则本身不合理时，立即按 SIM_Architecture_Decision_and_AI_Authority_Guide.md#fence-objection 的格式提醒并登记。有合规做法就继续交付，没有就只暂停受影响的部分。
+8. 验证。运行适用的精确用例、Both/Oracle、变体、架构和 Sanitizer 检查。改动代码、测试、构建或测试脚本后，受影响后端的 test.py all --backend target 或 legacy 须以退出码 0 为准，用例全过不等于通过。只有 behavior_evidence.py admit 对实际报告返回 0 才声明兼容。
+9. 提交。说明带 [<任务编号>][阶段]。更新台账中本任务的事实、测试和剩余项，运行 update_case_sources.py、test_flow_catalog.py、task_board.py 更新视图。deliver.py note <任务编号> --stages <阶段> 生成交接记录，写清完成项、接入状态、剩余事项和下一动作。T2 刻画和 T3 实现分开提交，声明 T3 完成时在台账登记 stage_status.T3 和 admission.stage_evidence 的 t2_commit、t3_commit。T4 和整卡 status 不手工填写。
+10. 交付。deliver.py check <任务编号> 先做快速检查，再运行 deliver.py submit <任务编号>。它合并最新 main、跑检查、启动独立审核、写回执、快进推送并核对远端。给命令 10 分钟的超时，退出码 75 或命令超时表示仍在后台运行，重复同一命令。审核退回时修复、提交后再次运行。不得手工推送或自己写审核结论。
+11. 汇报提交号、已完成范围、解锁的任务、可并行承接的任务和未完成项。Host、接入、产品验收分开写。
 ```
 
 ## 按需查找

@@ -48,8 +48,8 @@ def expanded_backends(value):
     return ('legacy', 'target') if value == 'both' else (value,)
 
 
-def capabilities(path=CAPABILITIES):
-    return json.loads(Path(path).read_text())['scenarios']
+def capabilities(path=None):
+    return json.loads(Path(path or CAPABILITIES).read_text())['scenarios']
 
 
 def selected_scenarios(test_filter='*'):

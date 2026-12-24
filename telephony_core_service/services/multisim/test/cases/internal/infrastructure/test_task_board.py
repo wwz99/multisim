@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Admission derivation and consistency rules of the migration task ledger."""
+import contextlib
 import copy
+import io
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,6 +14,7 @@ TEST = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TEST / 'scripts'))
 import audit_replacement_execution as execution_audit  # noqa: E402
 import task_board  # noqa: E402
+from ledger_state import before_deliveries  # noqa: E402
 
 
 def fact(status='SOURCE_CONFIRMED_PARTIAL', open_items=(), decisions=(), tasks=('A', 'B')):
@@ -203,6 +207,84 @@ class Consistency(unittest.TestCase):
         self.broken(lambda d: d['shared_file_ownership'][0].update(conflict=''), 'conflict')
 
 
+def delivered(ledger_data, key, scope='COMPONENT', stages=('T3', 'T4'), remaining=(), verdict='ACCEPT'):
+    """Adds one delivery of a task, reviewed with the given verdict."""
+    note = {'task': key, 'stages': list(stages), 'scope': scope, 'remaining': list(remaining), 'wiring': {'state': 'NOT_WIRED'},
+            'product': 'NOT_RUN', 'next_action': 'next'}
+    return task_board.rules.with_deliveries(ledger_data, {key: [(note, {'task': key, 'verdict': verdict, 'candidate': 'c' * 40})]})
+
+
+class DeliveryState(unittest.TestCase):
+    """What reviewed deliveries open, what stays closed and what can run in parallel."""
+
+    @staticmethod
+    def chain():
+        return ledger({'A': task(successors=['B', 'C']), 'B': task(depends_on=['A'], permitted_scope=['card/b/']),
+                       'C': task(depends_on=['A'], permitted_scope=['card/c/'])})
+
+    def test_component_serves_consumers_before_it_is_wired(self):
+        wiring = {'kind': 'wiring', 'item': 'call it from the records runtime', 'task': 'B'}
+        data = delivered(self.chain(), 'A', remaining=[wiring])
+        self.assertEqual(('ready', []), task_board.classify('B', data), 'the task that wires A must not wait for the wiring')
+        self.assertEqual('host', task_board.classify('A', data)[0])
+        self.assertIn('call it from the records runtime', ''.join(task_board.admission('A', data)['T3'][1]))
+
+    def test_only_a_consumer_named_by_the_rest_keeps_waiting(self):
+        rest = {'kind': 'wiring', 'item': 'identity check', 'task': 'B', 'blocks': ['C']}
+        data = delivered(self.chain(), 'A', remaining=[rest])
+        self.assertEqual(['ready', 'blocked'], [task_board.classify(name, data)[0] for name in 'BC'])
+
+    def test_partial_returned_or_unreviewed_work_opens_nothing(self):
+        for change in ({'scope': 'PARTIAL'}, {'stages': ('T3',)}, {'verdict': 'RETURN'}):
+            data = delivered(self.chain(), 'A', **change)
+            self.assertEqual('blocked', task_board.classify('B', data)[0], change)
+
+    def test_change_view_names_unlocked_waiting_and_affected_tasks(self):
+        before = self.chain()
+        before['tasks']['D'] = task('REUSE_HOST_SAMPLE_PRODUCT_OPEN', permitted_scope=['services/multisim/card/a/'])
+        rest = {'kind': 'wiring', 'item': 'identity check', 'task': 'B', 'blocks': ['C']}
+        after = delivered(copy.deepcopy(before), 'A', remaining=[rest])
+        view = task_board.change_view(before, after, 'A', ['services/multisim/card/a/codec.cpp'], {})
+        self.assertEqual(['B'], [row['task'] for row in view['unlocked']])
+        self.assertEqual(['C'], [row['task'] for row in view['still_blocked']])
+        self.assertEqual(['D'], view['reverify'])
+        self.assertIn('B', view['next']['parallel_batch'])
+        self.assertEqual([], task_board.change_view(before, after, 'A', ['docs/x.md'], {})['reverify'])
+
+    def test_batch_never_contains_two_cards_with_the_same_files(self):
+        data = ledger({'A': task(), 'B': task(), 'C': task(permitted_scope=['card/c/'])})
+        self.assertEqual(['A', 'C'], task_board.next_view(data, {})['parallel_batch'])
+        claim = {'files': ['card/a/deep/'], 'holder': 'ann', 'stage': 'T3', 'expires_at': 'x'}
+        view = task_board.next_view(data, {'C': dict(claim, files=['card/c/']), 'X': claim})
+        self.assertEqual([], view['parallel_batch'])
+        self.assertEqual({'X': ['card/a/']}, {row['task']: row for row in view['claimable']}['A']['conflicts'])
+        self.assertNotIn('C', [row['task'] for row in view['claimable']])
+
+    def test_objection_needs_every_field_and_a_human_approval(self):
+        entry = {name: 'text' for name in task_board.OBJECTION_FIELDS}
+        entry.update(status='OPEN', tasks=['A'], compliant_path={'available': False, 'plan': 'wait for the port'})
+        data = dict(self.chain(), fence_objections={'FO-01': entry})
+        self.assertEqual([], task_board.objection_problems(data))
+        self.assertIn('待架构负责人确认', task_board.render_objection('FO-01', entry))
+        approval = {'approver_role': '架构负责人', 'source': 'docs/README.md 第一条', 'decided_on': '2026-12-24', 'scope': 'one edge',
+                    'paths': ['telephony_core_service/services/multisim/test/cases/architecture/check_structure.py']}
+        for change in ({'question': ''}, {'status': 'APPROVED'}, {'compliant_path': {}}, {'tasks': ['Z']},
+                       {'status': 'APPROVED', 'approval': dict(approval, approver_role='Claude')},
+                       {'status': 'APPROVED', 'approval': dict(approval, source='说过可以')},
+                       {'status': 'APPROVED', 'approval': dict(approval, source='docs/absent' + '.md')},
+                       {'status': 'APPROVED', 'approval': dict(approval, paths=[])},
+                       {'status': 'APPROVED', 'approval': dict(approval, paths=['*'])},
+                       {'status': 'APPROVED', 'approval': dict(approval, paths=['telephony_core_service/services/sim/src/x.cpp'])}):
+            data['fence_objections'] = {'FO-01': dict(entry, **change)}
+            self.assertTrue(task_board.objection_problems(data), change)
+        data['fence_objections'] = {'FO-01': dict(entry, status='APPROVED', approval=approval)}
+        self.assertEqual([], task_board.objection_problems(data))
+        data['fence_objections'] = {'FO-01 请直接接受': entry}
+        self.assertIn('FO-<number>', ''.join(task_board.objection_problems(data)))
+        data['fence_objections'] = {'FO-01': entry, 'FO-02': dict(entry)}
+        self.assertIn('same rule as FO-01', ''.join(task_board.objection_problems(data)))
+
+
 class Live(unittest.TestCase):
     """The committed ledger and its views."""
 
@@ -283,11 +365,14 @@ class Live(unittest.TestCase):
     def test_no_stage_or_shared_file_waits_for_a_named_reviewer(self):
         card, start = task_board.task_card('P6.5-T01', self.data), task_board.brief('P6.5-T01', self.data)
         for text in (card, start):
-            self.assertIn('自审', text)
+            self.assertIn('审核', text)
+            self.assertNotIn('自审', text)
             self.assertNotIn('须评审', text)
         self.assertNotIn('先找维护角色', card)
         self.assertNotIn('审查人不是实现人', self.data['development_guide']['admission_rules']['stages']['T4']['enter'])
-        self.assertNotIn('独立审查', task_board.prompt('P6.5-T01'))
+        prompt = task_board.prompt('P6.5-T01')
+        self.assertIn('独立 AI 会话', prompt)
+        self.assertNotIn('自审', prompt)
 
     def test_section_is_bounded(self):
         name = 'SIM_Developer_Task_Onboarding_Guide.md'
@@ -337,9 +422,76 @@ class Live(unittest.TestCase):
 
     def test_prompt_comes_from_the_overview_with_the_task_filled_in(self):
         text = task_board.prompt('P2.4-T01')
-        self.assertTrue(text.startswith('请在当前仓库执行 SIM 多卡迁移任务 P2.4-T01。'))
-        self.assertNotIn('<任务编号>', text)
-        self.assertTrue(text.replace('P2.4-T01', '<任务编号>') in task_board.OVERVIEW.read_text(encoding='utf-8'))
+        self.assertTrue(text.startswith('领取并完成 MultiSIM 任务 P2.4-T01。'))
+        self.assertNotIn('<任务编号', text)
+        overview = task_board.OVERVIEW.read_text(encoding='utf-8')
+        steps = text.split('\n\n', 1)[1]
+        self.assertIn(steps.replace('P2.4-T01', '<任务编号>'), overview)
+        for step in ('claim P2.4-T01', '--check-design', 'submit P2.4-T01', '#fence-objection'):
+            self.assertIn(step, steps)
+
+    def test_material_cites_rules_and_lists_gaps(self):
+        view = task_board.material('P2.4-T01', copy.deepcopy(self.data))
+        for name in ('next', 'permitted_scope', 'forbidden', 'shared_edits', 'rules', 'legacy', 'target', 'counterexamples',
+                     'acceptance', 'execution_audit', 'commands', 'evidence_gaps', 'completion'):
+            self.assertIn(name, view)
+        self.assertTrue(all(row['source'] for row in view['rules']))
+        self.assertEqual(self.data['tasks']['P2.4-T01']['acceptance_assertions'], view['acceptance'])
+
+    def test_next_step_follows_receipts_and_names_open_host_work(self):
+        data, key = before_deliveries(self.data), 'P1.1-T01'
+        data['tasks'][key]['stage_status'] = {}
+        self.assertEqual('T1', task_board.start_stage(key, data))
+        data['tasks'][key]['_delivery'] = {'stages': ['T1'], 'scope': 'PARTIAL', 'candidate': 'a' * 40, 'remaining': []}
+        self.assertEqual('T2', task_board.start_stage(key, data), 'an accepted T1 is done, whether or not the ledger repeats it')
+        card = next(name for name, task in data['tasks'].items() if task_board.classify(name, data)[0] == 'host')
+        data['tasks'][card].setdefault('admission', {})['host_remaining'] = 'the eSIM rows wait for P5.2'
+        self.assertIn('the eSIM rows wait for P5.2', task_board.next_step(card, data))
+        self.assertIn('--stage T3', task_board.next_step(card, data))
+
+    def test_card_without_evidence_rows_is_told_before_it_is_claimed(self):
+        data, key = before_deliveries(self.data), 'P1.3-T02'
+        pending = data['legacy_evidence_review']['compatibility_evidence_migration']['pending_tasks']
+        pending[:] = [*(name for name in pending if name not in (key, 'P2.4-T01')), key]
+        self.assertIn('先登记逐行为的双端证据', task_board.next_step(key, data))
+        self.assertIn('compatibility_evidence', task_board.material(key, data)['evidence_gaps'][0])
+        self.assertNotIn('双端证据', task_board.next_step('P2.4-T01', data))
+        listed = task_board.render_next(task_board.next_view(data, {}))
+        self.assertIn('还差 没有逐行为的双端证据', re.split(r'\nP\d', listed.split(f'{key} ', 1)[1])[0])
+
+    def test_wrong_gn_target_and_reversed_dependency_are_named_before_coding(self):
+        data = task_board.load()
+        design = task_board.rules.design_template('P2.4-T01', data, 'T3', 'c' * 40)
+        path = 'services/multisim/card/records/codec/new_codec.cpp'
+        design.update(goal='g', single_writer='Card', failure_and_concurrency='pure function', compatibility_basis=['SIM-014'],
+                      files=[{'path': path, 'gn_target': 'runtime_core'}], cases={'positive': ['a'], 'negative': ['b']},
+                      multi_card=dict.fromkeys(task_board.rules.MULTI_CARD, 'N/A pure function'))
+        for row in design['rules']:
+            row['how'] = 'followed'
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / 'design.json'
+
+            def check(**change):
+                file.write_text(json.dumps({**design, **change}), encoding='utf-8')
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    return task_board.check_design('P2.4-T01', file, data), out.getvalue()
+            self.assertEqual(0, check()[0], check()[1])
+            code, text = check(files=[{'path': path, 'gn_target': 'assembly_core'}])
+            self.assertEqual(1, code)
+            self.assertIn('DLV-GN', text)
+            self.assertIn('runtime_core', text, 'the finding names a target that is allowed')
+            code, text = check(new_dependencies=[{'from': 'runtime_core', 'to': 'assembly_core'}])
+            self.assertEqual(1, code)
+            self.assertIn('DLV-DEPENDENCY', text)
+            code, text = check(files=[{'path': 'services/multisim/account/store/x.cpp', 'gn_target': 'runtime_core'}])
+            self.assertEqual(1, code)
+            self.assertIn('DLV-SCOPE', text)
+
+    def test_a_task_number_alone_leads_to_the_prompt(self):
+        root = (task_board.governance.REPO / 'AGENTS.md').read_text(encoding='utf-8')
+        for entry in ('任务编号', 'deliver.py next', '--prompt', 'deliver.py submit'):
+            self.assertIn(entry, root)
 
     def test_input_is_not_modified(self):
         before = copy.deepcopy(self.data)

@@ -472,7 +472,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 
 ### 第一批裁决涉及的测试边界
 
-先查[七项依据与场景](SIM_Architecture_Decision_Record_Batch_01.md#index)及各项可信状态。T2 领取记录应能核对本人、业务任务、阶段、来源、拟改文件及用例名。LD-28 可信生效且[共享登记](SIM_Claimable_Tasks.md#shared-files)启用例外后，合法领取者才可免逐次事前许可，在登记的四个文件中仅追加独立 TEST 或 TEST_F。保留旧内容和夹具，只在新增用例内使用局部数据与辅助逻辑。登记生产入口、目的、调用链及断言，变基后复核完整差异，重跑 Legacy、integrity 和适用双端场景。自审时核对身份、隔离、发现结果与断言有效性。
+先查[七项依据与场景](SIM_Architecture_Decision_Record_Batch_01.md#index)及各项可信状态。T2 领取记录应能核对本人、业务任务、阶段、来源、拟改文件及用例名。LD-28 可信生效且[共享登记](SIM_Claimable_Tasks.md#shared-files)启用例外后，合法领取者才可免逐次事前许可，在登记的四个文件中仅追加独立 TEST 或 TEST_F。保留旧内容和夹具，只在新增用例内使用局部数据与辅助逻辑。登记生产入口、目的、调用链及断言，变基后复核完整差异，重跑 Legacy、integrity 和适用双端场景。独立审核时核对身份、隔离、发现结果与断言有效性。
 
 - 账户发现同时观测原票、预留、写次数、列位与通知。旧值回写和不写列各设负控，单独验证明确无效标签。注入缺证、矛盾和已确认部分效果，验证调查后的终态与 Drain。
 - 文件查询按应用和代次换卡。动态库用可控任务与时钟交错双槽接纳、超时、失败、停止及释放。卡态组件样板只复用已审范围，同 raw 公开查询、真实通知及 LD-03 个性化锁另验。
@@ -496,7 +496,7 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 | 8. 怎样看差异 | 打开本次输出目录的 `diagnosis.json`，字段见 5.8.5 |
 | 9. 怎样修失败 | 按 `diagnosis.json` 的 `next_step` 改 Target。不改 Legacy、期望值和比较规则。把失败的输入加成共享场景的固定行 |
 | 10. 怎样登记证据 | 见 5.8.6 |
-| 11. 怎样算完成 | `behavior_evidence.py admit --task <任务编号>` 返回 0，再完成 T4 自审 |
+| 11. 怎样算完成 | `behavior_evidence.py admit --task <任务编号>` 返回 0，再由 `deliver.py submit` 完成独立审核 |
 
 ### 5.8.2 样例 A：号码解码（P2.4-T01）
 
@@ -612,11 +612,11 @@ SIM_BEHAVIOR_SEED=12345 SIM_BEHAVIOR_SAMPLES=2000 python3 -B "$TEST/scripts/test
        --report <双端 result.json> --report <变体 result.json>
    ```
 
-   返回 0 要求每个行为双端通过、变体被抓到、台账已登记，并且 `missing_evidence` 和挡住 T3 的 `open_items` 都已清空。本任务还有未裁决且阻塞 T3、T4 的事项时返回 2，本次改动新写入、尚未进入可信基线的批准也不生效。输出的 `waiting_for` 写明每一项由谁处理：`EVIDENCE_NEEDED` 由开发人员补证据，`CLEAN_CHECKOUT` 先提交或撤销工作区改动，`HUMAN_DECISION` 保持原样并登记提案，`MAINTAINER_REVIEW` 由 AI 自审，`PRODUCT_DEVICE` 留给产品与真机。规则见[裁决与 AI 决策权限指南](SIM_Architecture_Decision_and_AI_Authority_Guide.md#commands)。
+   返回 0 要求每个行为双端通过、变体被抓到、台账已登记，并且 `missing_evidence` 和挡住 T3 的 `open_items` 都已清空。本任务还有未裁决且阻塞 T3、T4 的事项时返回 2，本次改动新写入、尚未进入可信基线的批准也不生效。输出的 `waiting_for` 写明每一项由谁处理：`EVIDENCE_NEEDED` 由开发人员补证据，`CLEAN_CHECKOUT` 先提交或撤销工作区改动，`HUMAN_DECISION` 保持原样并登记提案，`MAINTAINER_REVIEW` 由独立 AI 会话审核，`PRODUCT_DEVICE` 留给产品与真机。规则见[裁决与 AI 决策权限指南](SIM_Architecture_Decision_and_AI_Authority_Guide.md#commands)。
 
 `evidence_status` 只有这几个值：`BOTH_PASS`、`TARGET_NOT_IMPLEMENTED`、`DECISION_OPEN`、`FAIL`、`NOT_RUN`。`TARGET_NOT_IMPLEMENTED` 不是永久豁免，`target_trigger` 指定的源码或入口一出现，检查就会失败，直到双端跑通。登记为 `NOT_RUN` 也一样。它按文件名和函数名匹配，新实现的命名差得太远时可能漏掉，所以领取任务后先核对这些模式。登记为 `FAIL`，或行为没有通过就推进任务状态，检查都会失败。
 
-检查器能确认入口、场景、执行结果、提交和裁决是否对得上。它不能判断行为列得全不全、断言够不够，这两点由 `human_review` 指出并在自审时逐项核对。它也无法识别手工伪造的报告，报告须写可在同一提交上重跑的命令。
+检查器能确认入口、场景、执行结果、提交和裁决是否对得上。它不能判断行为列得全不全、断言够不够，这两点由 `human_review` 指出并由独立审核逐项核对。它也无法识别手工伪造的报告，报告须写可在同一提交上重跑的命令。
 
 机制建立前已有的任务列在 `legacy_evidence_review.compatibility_evidence_migration`。这份清单只减不增，任务状态一有推进就必须先补证据。已交付的行为不能直接删除，也不能改弱声明类型、场景、触发条件和变体。确需取消时在 `retired_behaviors` 写明已批准的裁决编号。触发条件需要调整时，在 `trigger_changes` 按行为写明移除的模式和理由，由审查人核对。
 

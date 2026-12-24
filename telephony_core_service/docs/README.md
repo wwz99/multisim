@@ -1,9 +1,10 @@
 # SIM 多卡开发入口
 
-**普通开发从一张任务卡开始。** 在[领取清单](SIM_Claimable_Tasks.md#group-ready)选定任务，从仓库根运行以下命令。第一条查询实际阶段，第二条生成可直接提交给 AI 的提示词。
+**普通开发只需要一句话。** 在仓库根启动 AI 会话，输入“领取并完成 MultiSIM 任务 P2.4-T01”，换成自己的任务编号。会话按[统一提示词](SIM_Migration_Overview.md#ai-task-prompt)设计、开发、验证，经独立 AI 会话审核后推送 main。选任务时先看第一条命令。
 
 ```bash
 S=telephony_core_service/services/multisim/test/scripts
+python3 -B "$S/deliver.py" next                        # 可领取、正在进行、可并行的一批
 python3 -B "$S/task_board.py" --task P2.4-T01 --brief
 python3 -B "$S/task_board.py" --task P2.4-T01 --prompt
 ```

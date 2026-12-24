@@ -222,6 +222,8 @@ def main():
                 code = subprocess.run(cmd, cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
         row={'name':name,'command':cmd,'exit_code':code,'status':'PASS' if code==0 else 'BLOCKED' if code==2 else 'FAIL','log':None if interactive else name+'.log','seconds':perf_counter()-started}
         result['commands'].append(row);save();print(name+': '+row['status'],flush=True)
+        if code and not interactive:
+            print(''.join((session / (name + '.log')).read_text(errors='replace').splitlines(keepends=True)[-15:]), flush=True)
         return code
     try:
         if args.action in ['all','build','editor','run','list','debug']:
