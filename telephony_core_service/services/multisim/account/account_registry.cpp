@@ -149,6 +149,17 @@ std::optional<SimAccountRecord> SimAccountRegistry::Read(SimSubscriptionId subsc
     return account == simAccounts_.end() ? std::nullopt : std::optional<SimAccountRecord>(account->second);
 }
 
+std::vector<SimHistoricalAccountSnapshot> SimAccountRegistry::ReadHistoricalAccounts() const
+{
+    std::vector<SimHistoricalAccountSnapshot> historical;
+    for (const auto &[subscription, account] : simAccounts_) {
+        if (account.simHistorical_) {
+            historical.push_back({subscription, account.simIccid_, *account.simHistorical_});
+        }
+    }
+    return historical;
+}
+
 std::optional<SimSubscriptionId> SimAccountRegistry::FindByIccid(const std::string &iccid) const
 {
     for (const auto &[subscription, account] : simAccounts_) {

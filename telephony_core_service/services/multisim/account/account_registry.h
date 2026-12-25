@@ -58,6 +58,12 @@ struct SimAccountRecord {
     std::optional<SimAccountProjection> simCurrent_;
     std::optional<SimAccountProjection> simHistorical_;
 };
+/** @brief Value snapshot of one stored identity and its accepted Historical projection. */
+struct SimHistoricalAccountSnapshot {
+    SimSubscriptionId simSubscription_;
+    std::string simIccid_;
+    SimAccountProjection simProjection_;
+};
 /** @brief Reports whether a candidate account mutation matched the registry. */
 enum class SimAccountAcceptance { Accepted, MissingAccount, MissingProjection, ChangedInputs };
 /** @brief Identifies which independently versioned fields a reload accepted. */
@@ -121,6 +127,12 @@ public:
      * @return The account copy, or nullopt when absent.
      */
     std::optional<SimAccountRecord> Read(SimSubscriptionId subscription) const;
+    /**
+     * @brief Copies accepted Historical rows in ascending subscription order.
+     * @return Every Historical projection, including inactive accounts and accounts without a slot.
+     * @pre The caller holds the Account commit lock for the entire copy.
+     */
+    std::vector<SimHistoricalAccountSnapshot> ReadHistoricalAccounts() const;
     /** @brief Tests the stored Current row even after Card invalidated the live binding during a remap. */
     bool HasCurrentEsim(SimSlotId slot) const;
     /**

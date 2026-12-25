@@ -3699,16 +3699,6 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "result",
-          "item": "失败读、成功空图像与 GET_ALL 裁剪的返回没有精确入口用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.1-T01"
-          ],
-          "follow_up": "P1.1-T01"
-        },
-        {
-          "kind": "test",
           "aspect": "order",
           "item": "重载期间的部分读取和用户切换交错没有用例。",
           "blocks": "T3",
@@ -4124,7 +4114,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "e6bd36ca596b7a5f3e8f861e817a9e2855c9c650",
+          "evidence_commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4156,7 +4146,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "e6bd36ca596b7a5f3e8f861e817a9e2855c9c650",
+          "evidence_commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
           "mutations": [
             "BV-PRESENCE-FROM-ASSEMBLY",
             "BV-TARGET-PRESENCE-FROM-CATALOG"
@@ -10301,7 +10291,7 @@
       ],
       "mechanism": "`account/`：SimAccountRegistry、SimBindingIndex、SimTopologyService、SimAccountStoreAdapter",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
         "AF2Reload.SparseAccountsRebindToTheObservedApplications",
@@ -10320,7 +10310,9 @@
         "RealSimPrimary.MigrationP11T01HistoricalReload",
         "MigrationP11T01.PreservesCharacterizedBehavior",
         "MigrationP11T01.RemovalReplacementAndReload",
-        "MigrationP11T01.PresenceFollowsThePhysicalCard"
+        "MigrationP11T01.PresenceFollowsThePhysicalCard",
+        "MigrationP11T01.HistoricalListPreservesCacheAndRedactsPrivateFields",
+        "MigrationP11T01.ReinsertionPreservesLabelChangedAfterMatch"
       ],
       "existing_both": [
         "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
@@ -10328,7 +10320,7 @@
       ],
       "suggested_target_case": "MigrationP11T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
-      "test_status": "HOST_BOTH_2_PASS; HOST_MUTATION_5_DETECTED; HOST_LEGACY_12_PASS; HOST_TARGET_ACCOUNT_24_PASS; HOST_TARGET_FULL_335_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_BOTH_2_PASS; HOST_MUTATION_5_DETECTED; HOST_LEGACY_FULL_PASS; HOST_TARGET_FULL_AND_EXECUTION_AUDIT_PASS; PRODUCT_BLOCKED",
       "product_gate": "真实 Provider 读写归因、EXT、Caller 权限与 SA/IPC，异常重复记录及占位值的产品可达性",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -10392,7 +10384,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。Account 按新建与重插分支选择标签列。混合布局第二位置重插省略标签列，其他位置依据旧端布局重算。省略列且历史标签未知时 Current 视图使用匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。原生装配默认读取实时 PROP、卡类型和厂商标签，可注入设备读取器。外部换槽通知使原卡失效，Account 在首次写库前消费该槽的标签保护，迟到清理不得影响新卡。MEP 拔卡读取当前缓存的 eSIM 列。未改变旧控制器。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。",
+      "claim_notes": "T2 复用基线真实 Controller 用例 MigrationP11T01HistoricalReload，核对失败读保留、成功空图像清缓存、GET_ALL 保留 inactive 行及号码和 ICCID 裁剪。账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。Account 按新建与重插分支选择标签列。混合布局第二位置重插省略标签列，其他位置依据旧端布局重算。省略列且历史标签未知时 Current 视图使用匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。原生装配默认读取实时 PROP、卡类型和厂商标签，可注入设备读取器。外部换槽通知使原卡失效，Account 在首次写库前消费该槽的标签保护，迟到清理不得影响新卡。MEP 拔卡读取当前缓存的 eSIM 列。未改变旧控制器。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。T3 的 GET_ALL 从 Account 锁内复制 Historical 快照，保留稀疏、inactive 及无绑定账户。Host 已验证失败读保留、完整成功空图像清空、denied 清除号码及 ICCID。干净代码提交上的双端、变体和全量回归已登记。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -10405,9 +10397,9 @@
       },
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "READY_FOR_DETERMINISTIC_HOST_BRANCHES",
-        "T3": "AWAIT_T2_AND_CONTRACT_EVIDENCE",
-        "T4": "NOT_RUN"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_EVIDENCE_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "batch_2a_evidence": {
         "analysis_sha": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
@@ -10661,6 +10653,12 @@
           "原生 Proxy/Stub 用例已登记到 sim_test_device_account_ipc，仍需 OpenHarmony 平台构建与运行证据。真实权限、GET_ALL 产品裁剪和设备联验继续由 P6.3/P7.3 验证。"
         ],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "5b2a9cd795e6519865da71c4d01f48dd302840b1",
+          "t3_commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1"
+        }
       }
     },
     "P1.1-T02": {
@@ -31844,7 +31842,19 @@
     "integrity": "python3 -B \"$TEST/scripts/test.py\" integrity",
     "native": "python3 -B \"$TEST/scripts/test.py\" device --ohos-root \"<完整产品树>\""
   },
-  "ai_reviews": [],
+  "ai_reviews": [
+    {
+      "id": "REVIEW-P11T01-SIM021-HOST-20261225",
+      "principle": "GAPS_CLOSED_BY_EVIDENCE",
+      "target": "behavior_facts.SIM-021.open_items",
+      "digest": "bcc21a14de99d15093af3b6777d769f96676af30c4a729491ed118a6a01995cd",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P1.1-T01",
+      "date": "2026-12-25",
+      "commit": "ff310fd04bbb64ba71c094f4aba9d8ab6997c8d8",
+      "report": "services/multisim/test/docs/evidence/p1_1_t01_sim021_host_self_review_20261225.md"
+    }
+  ],
   "shared_file_ownership": [
     {
       "files": "SimModule / sim_module_factory.cpp / HostPorts",
@@ -35014,6 +35024,44 @@
       "rollback": "若设备事实不可靠，停止选用替换图，核对原写计划与 Provider 记录后再修正事实映射",
       "evidence": "MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval 和 RemovalReplacementAndReload，正式验证记录待干净提交及复审",
       "commit": null
+    },
+    {
+      "id": "AI-P11T01-LD29-HOST-20261225",
+      "previous": "AI-P11T01-LD29-REINSERT-20261223",
+      "task": "P1.1-T01",
+      "rule": "LD-29",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-25",
+      "context": "Host 的首次插入和已知 ICCID 重插写计划。产品 PROP、厂商标签及真实 Provider 联验待执行。",
+      "choice": "首次插入按设备事实写默认标签。混合布局第二位置重插省略标签列，其他已知分支按布局计算",
+      "alternative": "以匹配时的旧标签回填省略列，可能覆盖在匹配和写入间已提交的标签",
+      "basis": "可信规则 2026-12-20.1、Legacy 新建与更新写计划、Target Host 标签专项及双端回插。",
+      "risk": "布局或 Provider 事实改变可能使标签覆盖错误。产品端仍须联验实际列掩码。",
+      "counterexample": "匹配后将 Provider 标签从 5 改为 8。回插写计划没有标签列，落库和重载均维持 8。",
+      "rollback": "出现产品反例时追加 REOPENED，核对设备事实及 Provider 列掩码，再调整相关映射。",
+      "evidence": "services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md",
+      "commit": "ecf880afe9d85afba5213d3b61bb9d84aa471702"
+    },
+    {
+      "id": "AI-P11T01-LD33-HOST-20261225",
+      "previous": "AI-P11T01-LD33-HOST-20261222",
+      "task": "P1.1-T01",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-25",
+      "context": "Host 在位但尚无 ICCID 的查询及槽清理。原生 IPC、真实 Provider 和其他写入口另行取证。",
+      "choice": "无身份时拒绝公开及内部身份解析，内部目标输出 0。明确槽位的移除可按槽清理",
+      "alternative": "用槽装配或占位值生成账户身份会污染旧行和邻槽",
+      "basis": "可信规则 2026-12-20.1、真实 Account 与 Card 查询、两项双端 Oracle，以及旧报告适用的提交。",
+      "risk": "有卡未读和无卡混淆，或把按槽清理错误归因于占位 ID。",
+      "counterexample": "区分无卡、越界、在位未载入和恢复正常 ICCID；释放原槽时核对写入次数、历史身份及邻槽。",
+      "rollback": "出现反例时追加 REOPENED，复核有卡观察顺序、Account 绑定和旧行落盘。",
+      "evidence": "services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md",
+      "commit": "ecf880afe9d85afba5213d3b61bb9d84aa471702"
     }
   ],
   "legacy_test_claims": []
