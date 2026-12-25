@@ -1982,7 +1982,7 @@
       "label": "字符/号码/PLMN/TLV/ASN.1 解码与校验",
       "legacy_entry_inventory": "SimFileParse、SimCharDecode、SimNumberDecode、SIMUtils、TagService、ASN.1",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "CPHS 七位解码按两个十六进制字符步进，未配对的末尾半字节忽略，遇首个 FF 停止，超出字符表的值跳过。ESC 后取扩展表，扩展表无对应时退回基本表，连续两个 ESC 得到空格。GSM 七位解码按长度乘 8 除 7 展开，余位为 7 时丢最后一个字符。拨号名称字段：首字节 80 按大端 UCS2 从第 2 字节读取，81 和 82 按基址压缩读取，尾部 U+FFFF 去除；UCS 结果为空时落到 CPHS，且 CPHS 总是解整个数组。号码 BCD：任意位置的加号转为国际标志并移除，奇数位补 F；反向遇非法半字节保留已解前缀；加号还原对 #、* 开头的号码有插入规则。PLMN 取 6 个字符，首字符为 F 或长度不足得空串。TagService TLV：奇数长度或空数据不产出，标签 00 或 FF 停止，长度只支持单字节和 81 加一字节，越界即结束。共享 ASN.1 解码支持长格式标签和最多 4 字节长度，长度越界返回空节点；子节点解析遇坏节点即停并保留已解析部分，结果仍为成功；Asn1AsInteger 失败返回 -1；构造节点超过 255 个子节点或子节点编码超过 10240 字节时构建返回空。ASN.1 的日志诊断值不能用来推断业务返回。 非零偏移处的 0x81/0x82 头完整、声明有负载且实际无负载时，Legacy 输出 U+FF00。Target 显式返回相同结果。Host 对照采用两种压缩头、偏移 1～6、声明计数 1～9，使用 Legacy 原实现及平台转换源码。",
+      "confirmed_behavior": "CPHS 七位解码按两个十六进制字符步进，未配对的末尾半字节忽略，遇首个 FF 停止，超出字符表的值跳过。ESC 后取扩展表，扩展表无对应时退回基本表，连续两个 ESC 得到空格。GSM 七位解码按长度乘 8 除 7 展开，余位为 7 时丢最后一个字符。拨号名称字段：首字节 80 按大端 UCS2 从第 2 字节读取，81 和 82 按基址压缩读取，尾部 U+FFFF 去除；UCS 结果为空时落到 CPHS，且 CPHS 总是解整个数组。号码 BCD：任意位置的加号转为国际标志并移除，奇数位补 F；反向遇非法半字节保留已解前缀；加号还原对 #、* 开头的号码有插入规则。PLMN 取 6 个字符，首字符为 F 或长度不足得空串。TagService TLV：奇数长度或空数据不产出，标签 00 或 FF 停止，长度只支持单字节和 81 加一字节，越界即结束。共享 ASN.1 解码支持长格式标签和最多 4 字节长度，长度越界返回空节点；子节点解析遇坏节点即停并保留已解析部分，结果仍为成功；Asn1AsInteger 失败返回 -1；构造节点超过 255 个子节点或子节点编码超过 10240 字节时构建返回空。ASN.1 的日志诊断值不能用来推断业务返回。 非零偏移处的 0x81/0x82 头完整、声明有负载且实际无负载时，Legacy 输出 U+FF00。Target 显式返回相同结果。Host 对照采用两种压缩头、偏移 1～6、声明计数 1～9，使用 Legacy 原实现及平台转换源码。 0x81 位于非零偏移、只剩前缀和计数两个字节、总长不少于 4 且计数非零时，Legacy 在读取基址前先检查负载位置，同样输出 U+FF00，Target 一致。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/sim_utils.cpp",
@@ -2116,12 +2116,12 @@
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 199,
+          "line": 200,
           "symbol": "DecodeGsm7BitName"
         },
         {
           "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-          "line": 239,
+          "line": 240,
           "symbol": "DecodeUcsOrCphsNameField"
         },
         {
@@ -2289,6 +2289,17 @@
           "historical_results": []
         },
         {
+          "case": "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+              "line": 303
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
           "case": "LegacyCodecCompatibility.Asn1MalformedAndPartialData",
           "source": [
             {
@@ -2342,7 +2353,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD，提交 df536d9d1df9）与 P2.4-T02（PLMN/TLV/ASN.1，提交 a09b4ceb7216）均已通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN），仅余 P7.3 原生编译与平台差异验收。",
+      "remaining": "P2.4-T01（CPHS/GSM7/UCS/号码 BCD）已完成 Host 实现与双端对照，整卡结论以独立审核回执为准；号码编码、GSM 七位名称和单独的 CPHS 名称解码待消费任务接入。P2.4-T02（PLMN/TLV/ASN.1，提交 a09b4ceb7216）已通过独立 T4 复审（CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN）。两者仍待 P7.3 原生编译与平台差异验收。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -2390,7 +2401,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
+          "evidence_commit": "1fa9c3072de9eee523f09022619255c3c910d632",
           "mutations": [
             "BV-NUMBER-FF-EMPTY"
           ],
@@ -2419,7 +2430,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
+          "evidence_commit": "1fa9c3072de9eee523f09022619255c3c910d632",
           "mutations": [
             "BV-CPHS-FF-SKIPPED"
           ],
@@ -2448,7 +2459,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
+          "evidence_commit": "1fa9c3072de9eee523f09022619255c3c910d632",
           "mutations": [
             "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
@@ -17100,7 +17111,8 @@
         "TargetCodecCompatibility.NameDecode",
         "MigrationP24T01.PreservesCharacterizedBehavior",
         "MigrationP24T01.EncodesNumbersToBcdConsistently",
-        "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds"
+        "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds",
+        "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing"
       ],
       "existing_both": [
         "SIM-CODEC-NUMBER-BCD-DECODE",
@@ -17109,7 +17121,7 @@
       ],
       "suggested_target_case": "MigrationP24T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
-      "test_status": "HOST_BOTH_PASS_3_SCENARIOS; MUTATION_4_DETECTED; TARGET_FULL_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_BOTH_PASS_3_SCENARIOS; MUTATION_7_DETECTED; TARGET_CODEC_PASS; PRODUCT_BLOCKED",
       "product_gate": "原生编译/平台差异（如适用）",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -17159,7 +17171,7 @@
         "T3": "P2.4-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。",
         "T4": "P2.4-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.4-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。对 C-04 的完整压缩头缺负载输入保留 Legacy 的 U+FF00。LD-34 的纯解码及定长 ADN 消费端均已有 Target Host 验证。坏名称保留同一记录中的已有有效名称，继续接收有效号码并隔离其他记录和新卡会话。整卡等待独立评审。",
+      "claim_notes": "Target 已覆盖未配对代理项、短 0x80、非零偏移截断 0x82、合法代理对和 BCD 特殊号码。完整压缩头缺负载时保留 Legacy 的 U+FF00。0x81 在非零偏移处只剩前缀和计数、总长不少于 4 且计数非零时，Legacy 同样返回 U+FF00，Target 已按此修正，不属于 LD-34 的安全处置。UCS/CPHS 名称字段与号码解码已由 Card Records 的 ADN 读取使用。号码编码、GSM 七位名称和单独的 CPHS 名称解码尚无 Target 生产调用。ADN 坏名称保留同一记录中的已有有效名称，继续接收有效号码并隔离其他记录和新卡会话。整卡等待独立审核，原生编译与平台差异由 P7.3 验收。",
       "task_kind": "BUSINESS_MIGRATION",
       "proposal_commands": {
         "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
@@ -17198,8 +17210,9 @@
         "summary": "CPHS 五个确定向量以 Legacy 实测固定。GSM7/UCS 与号码坏码前缀尚缺字节级样本及 Target 消费实现。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "SOURCE_AUDIT_COMPLETED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED"
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -17221,17 +17234,15 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NUMBER-FF-EMPTY:BV-CPHS-FF-SKIPPED:BV-NAME-NUL-KEPT:BV-NAME-OFFSET-IGNORED",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.4-T01 --report <双端 result.json> --report <变体 result.json>"
         },
-        "missing_evidence": [
-          "号码编码 NumberConvertToBCD 的 Legacy 用例",
-          "Target 的 GSM7、CPHS、UCS 和号码解码实现及双端运行"
-        ],
+        "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
       "admission": {
-        "t3_open_scope": "CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。",
-        "t3_evidence": [
-          "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
-        ]
+        "t3_done_scope": "card/records/codec/ 的 CPHS 七位、GSM 七位、UCS 名称字段和号码 BCD 编解码已在 Host 实现并与 Legacy 对照。不含消费任务的接入、TLV/PLMN（P2.4-T02）和原生编译（P7.3）。",
+        "stage_evidence": {
+          "t2_commit": "b5f4723f34d2618ee4d0e1870b35fdf517c101d6",
+          "t3_commit": "1fa9c3072de9eee523f09022619255c3c910d632"
+        }
       }
     },
     "P2.4-T02": {

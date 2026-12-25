@@ -4738,6 +4738,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_4_t01_test.cpp",
+      "test_line": 303,
+      "breakpoints": [
+        {
+          "source": "card/records/codec/gsm_ucs_name_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::DecodeUcsOrCphsNameField"
+        },
+        {
+          "source": "card/records/codec/gsm_ucs_name_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::TryDecodeUcsOrCphsNameField"
+        }
+      ],
+      "business": "P2.4-T01 非零偏移处 0x81 名称缺少基址字节时保持 Legacy 结果",
+      "preconditions": "无外部状态；直接传入只含前缀和计数的 0x81 字段，改变偏移、计数和字段总长",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "DecodeUcsOrCphsNameField",
+      "production_source": "card/records/codec/gsm_ucs_name_codec.cpp",
+      "call_chain": "DecodeUcsOrCphsNameField → DecodeCphs7BitName",
+      "test_doubles": "无；纯函数直测，期望值取自共享场景的 Legacy 实测",
+      "assertions": "计数非零且总长不少于 4 时返回 U+FF00；计数为零、总长为 3 或只剩前缀时仍按 CPHS 解整段；同长度的 0x82 仍为空",
+      "coverage_boundary": "仅覆盖防御性非零偏移；当前两个生产调用方都传偏移零",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T02.DecodesPlmnBoundariesAndOverflowOffsets",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t02_test.cpp",
