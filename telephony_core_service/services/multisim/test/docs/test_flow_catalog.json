@@ -3927,7 +3927,7 @@
       "test_id": "MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 835,
+      "test_line": 849,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3954,7 +3954,7 @@
       "test_id": "MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 696,
+      "test_line": 710,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3981,7 +3981,7 @@
       "test_id": "MigrationP11T01.DiscoveryReadsStoredLabelWhenHistoryHasNoLabel",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 735,
+      "test_line": 749,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4005,10 +4005,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T01.HistoricalListPreservesCacheAndRedactsPrivateFields",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 1108,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetAllSimAccountInfoList"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReadHistoricalAccounts"
+        }
+      ],
+      "business": "GET_ALL 从独立历史缓存读取稀疏身份、未绑定行和权限裁剪结果",
+      "preconditions": "Provider 有两条不同身份的记录，一条已离槽且 inactive",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimLegacyAccountQuery::GetAllSimAccountInfoList",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimLegacyAccountQuery::GetAllSimAccountInfoList → SimTopologyService::ReadHistoricalAccounts → SimAccountRegistry::ReadHistoricalAccounts",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore",
+      "assertions": "Current 单独重载不替换历史；GET_ALL 包含 inactive 行，denied 清除号码和 ICCID；失败读保留缓存，成功空图像清空",
+      "coverage_boundary": "Host 业务返回和缓存投影；真实权限、Core 槽裁剪与原生 IPC 继续由产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 667,
+      "test_line": 681,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4031,7 +4058,7 @@
       "test_id": "MigrationP11T01.PresenceFollowsThePhysicalCard",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 1073,
+      "test_line": 1087,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4058,7 +4085,7 @@
       "test_id": "MigrationP11T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 471,
+      "test_line": 481,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4089,7 +4116,7 @@
       "test_id": "MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 1009,
+      "test_line": 1023,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4113,10 +4140,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T01.ReinsertionPreservesLabelChangedAfterMatch",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 1179,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReloadAccounts"
+        }
+      ],
+      "business": "混合布局第二位置回插保留匹配后由 Provider 确认的标签",
+      "preconditions": "已有账户保存在混合布局中，Provider 匹配后、写入前发生标签修改",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → SimAccountStoreAdapter::WriteDiscoveredAccount ⇢ SimTopologyService::ReloadAccounts",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；注入混合布局事实",
+      "assertions": "写计划省略标签列，保留 Provider 的并发新标签，重载后历史快照读到新值",
+      "coverage_boundary": "Host 同步交错和列掩码；真实 PROP 与厂商标签另行验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.RemovalExcludesOnlySameSlotDiscovery",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 963,
+      "test_line": 977,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4147,7 +4201,7 @@
       "test_id": "MigrationP11T01.RemovalHonorsIndependentLabelAndActiveOptions",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 779,
+      "test_line": 793,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4174,7 +4228,7 @@
       "test_id": "MigrationP11T01.RemovalReplacementAndReload",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 1052,
+      "test_line": 1066,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
