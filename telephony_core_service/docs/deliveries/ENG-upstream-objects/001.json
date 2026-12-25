@@ -1,0 +1,31 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-upstream-objects",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "上游基线提交 26ab42bff 缺少的 51 个 Git 对象存入 config/upstream_26ab42bff524.pack，新克隆不需要访问上游仓即可运行 integrity",
+    "check_upstream_sync.py 只改取得上游文件的方式，逐文件比较、修复登记和新增登记的规则不变",
+    "自测补充：包与 main 历史合起来覆盖上游提交的全部对象，损坏或缺失的包被拒绝",
+    "自测补充：任务卡已登记的变异不会被漏掉，登记捷径不能掩盖删除、改名、换序和依赖"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "两个未参与建设的会话各用一张真实任务卡走完整流程",
+      "task": null
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "继续两张真实任务卡的试点，按结果修补交付路径"
+}
