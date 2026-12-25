@@ -4946,6 +4946,190 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP64T01.AccountCallbacks",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 346,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::Register"
+        }
+      ],
+      "business": "Binder deduplication, remote death, repeated unregister and event admission after Stop",
+      "preconditions": "Two independent remote callback objects and a controlled platform death listener",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::Register",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::Register → SimLegacyOutputAdapter::NotifyOriginalAccountChanged → SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::StopAcceptingAndDrain",
+      "test_doubles": "AccountCallbackTestDriver → FakeAccountNotificationHost",
+      "assertions": "Both trace observes matching operation results, callback counts and late report rejection",
+      "coverage_boundary": "Host delivery with controlled Binder death",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.DeathAndUnregisterDuringSnapshot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 625,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::NotifySimAccountChanged"
+        }
+      ],
+      "business": "Binder death and explicit removal during an admitted callback snapshot",
+      "preconditions": "Three registered callbacks with delivery paused in the first callback",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::NotifySimAccountChanged",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister → SimAccountCallbackRegistry::StopAcceptingAndDrain",
+      "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
+      "assertions": "Both removals complete during delivery and Stop waits for snapshot and Registry work to drain",
+      "coverage_boundary": "Host concurrency with controlled death delivery and a held callback",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.RegistrationFailureAndSnapshot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 533,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::NotifySimAccountChanged"
+        }
+      ],
+      "business": "Binder allocation and attachment failures with snapshot-preserving unregister",
+      "preconditions": "Three wrappers for two Binder identities, with ordered injected platform failures",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::NotifySimAccountChanged",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister",
+      "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
+      "assertions": "Allocation failure leaves no record, attachment failure notifies, and unregister affects only later rounds",
+      "coverage_boundary": "Host attachment faults and reentrant callback delivery",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.RoutesReplaysAndOrdersStateOutputs",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 367,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::RegisterObserver"
+        }
+      ],
+      "business": "Legacy radio routing, sparse slot boundaries, observer first frames and Registry reconnect",
+      "preconditions": "Two physical endpoints, a virtual endpoint and independently subscribed observers",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::RegisterObserver",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::QueueRegistryReconnect → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "Separate original event IDs, slot payloads, first frames and reconnect effects",
+      "coverage_boundary": "Observer enqueue and delivery with controlled Registry and EXT ports",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.SimLockReplaysLockedUntilStateChanges",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 449,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::PublishStateTransition"
+        }
+      ],
+      "business": "Legacy SIMLOCK delivery and locked-state first-frame lifetime",
+      "preconditions": "A known physical slot and one SIMLOCK observer registered before the transition",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::PublishStateTransition",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "SIMLOCK delivers zero once, late LOCKED receives the slot until the next unlocked state",
+      "coverage_boundary": "Owner-supplied SIMLOCK transition and first-frame delivery on the Legacy observer routes",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.StatePublication",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 325,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::PublishStateTransition"
+        }
+      ],
+      "business": "Same-state Registry retry after an IPC connection error",
+      "preconditions": "Sparse provisioned slot, one state observer and a controlled Registry connection error",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::PublishStateTransition",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::UpdateRegistry → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "StatePublicationTestDriver → RecordingNotificationHost",
+      "assertions": "Both trace counts Registry, CES and state-observer effects for every original report",
+      "coverage_boundary": "Host Registry and CES outputs, with platform delivery gated separately",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.StopDuringRegistration",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 580,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::StopAcceptingAndDrain"
+        }
+      ],
+      "business": "Stop closes admission while an original death registration is still attaching",
+      "preconditions": "A deterministic platform attachment gate and a concurrent duplicate registration",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::StopAcceptingAndDrain",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::StopAcceptingAndDrain → SimAccountCallbackRegistry::Register",
+      "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
+      "assertions": "Stop observes the attachment still active, denies racing registration and drains after attachment returns",
+      "coverage_boundary": "Deterministic Host interleaving with real registry mutex and platform handle ownership",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.UnregistersGlobalAccountLoadedWithUncatalogedSlot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 499,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::UnregisterObserver"
+        }
+      ],
+      "business": "Legacy account-loaded observers unsubscribe from a global route regardless of slot",
+      "preconditions": "Two observers subscribe from distinct known physical slots",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::UnregisterObserver",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::UnregisterObserver → SimLegacyNotifications::ReportAccountLoaded → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "Unregister with an uncataloged slot removes only the specified observer from global delivery",
+      "coverage_boundary": "Global subscription identity and subsequent account-loaded observer delivery",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
