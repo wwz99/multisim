@@ -22,12 +22,19 @@ def default_builds(tasks):
 class LiveNavigation(unittest.TestCase):
     def test_source_inventory_matches_current_module(self):
         module = CORE/'services/multisim'
+        notification_sources = {
+            module/'infrastructure/compatibility/events/account_callback_registry.cpp',
+            module/'infrastructure/compatibility/events/account_callback_registry.h',
+            module/'infrastructure/compatibility/events/legacy_notifications.cpp',
+            module/'infrastructure/compatibility/events/legacy_notifications.h',
+        }
         files = [p for p in module.rglob('*') if p.is_file()
                  and p.relative_to(module).parts[0] not in ('test', 'tools')]
         # M9.3 added a request-store implementation while the user's working design
         # inventory remains protected. Keep the documented baseline comparison and
         # require the single authorized implementation addition explicitly.
         authorized_additions = {
+            *notification_sources,
             module/'infrastructure/assembly/primary_host_lifecycle.cpp',
             module/'infrastructure/assembly/primary_host_lifecycle.h',
             module/'device/resource/resource_radio_runtime.cpp',
@@ -42,6 +49,8 @@ class LiveNavigation(unittest.TestCase):
         finally:
             sys.path.pop(0)
         self.assertTrue(all(path.is_file() for path in authorized_additions))
+        # The archived total predates P6.4-T01. Remove only the additions verified above from that comparison.
+        files = [path for path in files if path not in notification_sources]
         documented = [path for path in files if path not in authorized_additions]
         text = (ARCHIVE/'architecture/SIM_Multisim_Source_Architecture_Detailed_Design.md').read_text()
         compact = re.sub(r'\s+', '', text)

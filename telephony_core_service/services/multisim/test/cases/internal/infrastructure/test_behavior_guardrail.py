@@ -22,11 +22,36 @@ from compare_backends import compare_reports  # noqa: E402
 SCENARIO = 'SIM-ACCOUNT-METADATA-EFFECTS'
 OPEN_SCENARIO = 'SIM-ACCOUNT-METADATA-HISTORICAL-MISSING'
 NUMBER_SCENARIO = 'SIM-CODEC-NUMBER-BCD-DECODE'
-MISSING_SCENARIO = 'SIM-OUTPUT-STATE-PUBLICATION'
+STATE_PUBLICATION = 'SIM-OUTPUT-STATE-PUBLICATION'
+MISSING_SCENARIO = 'SIM-SYNTHETIC-UNIMPLEMENTED-OUTPUT'
+
+
+def unimplemented_scenario():
+    """Provides an unsupported Target fixture independently of the live migration status."""
+    return {
+        'id': MISSING_SCENARIO,
+        'observation': 'behavior_trace',
+        'row_sources': {'*': 'Report'},
+        'legacy': {'test': 'SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate', 'host': 'SUPPORTED'},
+        'target': {'test': None, 'host': 'NOT_APPLICABLE', 'reason': 'Synthetic missing implementation'},
+        'differential': 'NOT_APPLICABLE',
+        'implementation': 'TARGET_NOT_IMPLEMENTED',
+        'mutation_scope': {
+            'legacy': {
+                'entry': 'services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState',
+                'sites': {
+                    'BV-REGISTRY-RETRY-REMOVED':
+                        'services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState',
+                },
+            },
+        },
+    }
 
 
 def scenario(name):
     """Returns a private copy of one registered scenario."""
+    if name == MISSING_SCENARIO:
+        return unimplemented_scenario()
     return copy.deepcopy(next(row for row in capabilities() if row['id'] == name))
 
 
@@ -173,6 +198,21 @@ class EvidenceRegisterTest(unittest.TestCase):
                                                'proves': evidence.proof_content(kind, entry)}
         self.reference = copy.deepcopy(self.data)
 
+    def use_unimplemented_scenario(self):
+        """Substitutes the synthetic case only in the isolated evidence register used by a counterexample."""
+        fixture = unimplemented_scenario()
+        row = self.row(STATE_PUBLICATION)
+        row.update(scenario_id=MISSING_SCENARIO, target_entry=None,
+                   target_trigger=['services/multisim/infrastructure/compatibility/events/'
+                                   'legacy_output_adapter.h#PublishStateTransition'],
+                   evidence_status='TARGET_NOT_IMPLEMENTED', evidence_commit=evidence.BASELINE)
+        task = self.data['tasks'][row['task_id']]
+        task['stage_status'].update(T3='NOT_RUN', T4='NOT_RUN')
+        task.pop('suggested_target_case', None)
+        self.scenarios = [fixture if item['id'] == STATE_PUBLICATION else item for item in self.scenarios]
+        self.record['commits'][evidence.BASELINE][MISSING_SCENARIO] = {'verdict': 'TARGET_NOT_IMPLEMENTED'}
+        self.reference = copy.deepcopy(self.data)
+
     def row(self, scenario_id):
         return next(row for fact in self.data['behavior_facts'].values()
                     for row in fact.get('compatibility_evidence', []) if row['scenario_id'] == scenario_id)
@@ -218,10 +258,12 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_missing_target_cannot_be_registered_as_pass(self):
         """G05."""
+        self.use_unimplemented_scenario()
         self.row(MISSING_SCENARIO)['evidence_status'] = 'BOTH_PASS'
         self.assertIn('BOTH_PASS needs a production Target entry', self.found())
 
     def test_missing_target_exemption_ends_with_the_implementation(self):
+        self.use_unimplemented_scenario()
         row = self.row(MISSING_SCENARIO)
         row['target_trigger'] = ['services/multisim/account/topology_metadata.cpp#SetDisplayName']
         self.assertIn(f'connect the Target to {MISSING_SCENARIO}', self.found())
@@ -234,6 +276,7 @@ class EvidenceRegisterTest(unittest.TestCase):
 
     def test_recorded_target_sources_end_every_exemption(self):
         """The triggers have to find the implementations that were once written, including header-only ones."""
+        self.use_unimplemented_scenario()
         commit = json.loads(guardrail.DEFECTS.read_text())['defects'][0]['commit']
         if not guardrail.has_commit(commit):
             self.skipTest(f'commit {commit} is not available')
@@ -290,6 +333,7 @@ class EvidenceRegisterTest(unittest.TestCase):
             self.row(NUMBER_SCENARIO).update(change)
             self.assertIn('SIM-014.NUMBER-BCD-DECODE: ' + text, self.found())
         self.setUp()
+        self.use_unimplemented_scenario()
         removed = 'services/multisim/absent/*number*'
         test_row = self.row(MISSING_SCENARIO)
         behavior = test_row['behavior_id']
@@ -306,6 +350,7 @@ class EvidenceRegisterTest(unittest.TestCase):
         self.data['tasks']['P1.2-T01']['sim_ids'] = []
         self.assertIn('P1.2-T01: sim_ids lost', self.found())
         self.setUp()
+        self.use_unimplemented_scenario()
         self.row(MISSING_SCENARIO).update(evidence_status='NOT_RUN', evidence_commit=None, target_trigger=[])
         self.assertIn('needs a target_trigger', self.found())
         self.setUp()
