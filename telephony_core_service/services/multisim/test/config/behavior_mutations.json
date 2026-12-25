@@ -562,6 +562,48 @@
       "guards": [
         "E-02: old failure has no card-specific result"
       ]
+    },
+    {
+      "id": "BV-MAPPING-FLAG-NOT-SET",
+      "risk": "The per-slot manual-mapping flag is not set before the synthesized ABSENT cleanup, so the cleanup also clears the stored label.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_manager.cpp",
+      "original": "    multiSimController_->isSimSlotsMapping_[slotId] = true;\r\n",
+      "variant": "",
+      "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+      "expected_failure": "BEHAVIOR_MISMATCH row=mapping-cleanup-label-excluded ",
+      "guards": [
+        "manual-mapping flag set before cleanup"
+      ]
+    },
+    {
+      "id": "BV-MAPPING-CLEANUP-UNFILTERED",
+      "risk": "The mapping cleanup resets every account row instead of only the mapped slot.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_rdb_helper.cpp",
+      "original": "    predicates.EqualTo(SimData::SLOT_INDEX, std::to_string(slotId));\n",
+      "variant": "",
+      "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+      "expected_failure": "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ",
+      "guards": [
+        "manual-mapping cleanup filters the mapped slot"
+      ]
+    },
+    {
+      "id": "BV-MAPPING-LATE-REPLY-UNGARDED",
+      "risk": "A stale card-status reply resolves again after a newer device reply applied.",
+      "backend": "legacy",
+      "target": "sim_test_host",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "    if (sequence > 0 && sequence < appliedStatus_) {\n        return;\n    }\n",
+      "variant": "",
+      "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+      "expected_failure": "BEHAVIOR_MISMATCH row=newer-late-ready-ignored/track ",
+      "guards": [
+        "held card-status replies stay behind the applied newer result"
+      ]
     }
   ]
 }

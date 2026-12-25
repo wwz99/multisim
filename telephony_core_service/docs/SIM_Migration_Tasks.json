@@ -1040,16 +1040,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "neighbour",
-          "item": "两槽同轨的人工 ABSENT、同批清理和旧序号晚回尚未合成一条用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "notify",
           "item": "真实 StateRegistry、公共事件和 EXT 热插拔的投递。",
@@ -1066,6 +1056,35 @@
         "LD-04",
         "LD-27",
         "LD-30"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-006.LATE-READY-GUARD",
+          "task_id": "P2.1-T02",
+          "scenario_id": "SIM-STATE-LATE-READY-GUARD",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/**/*.[ch]*#NotifySimSlotsMapping",
+            "services/multisim/**/*.[ch]*#*GetSimCardData"
+          ],
+          "observable_effects": [
+            "每槽持有旧序号 READY 回包后的恢复状态",
+            "较新设备 ABSENT 应用后旧 READY 回包被拒收",
+            "拒收时账户公共事件保持不变"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-MAPPING-LATE-REPLY-UNGARDED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "两槽各自一份旧序号 READY 回包与一份设备 ABSENT。未覆盖跨 modem 通道和产品双卡组合。",
+          "human_review": "确认被拒的旧序号回包只结清原槽且不发布公共事件（每次映射清理本身会发布一次 SimAccountChanged）。"
+        }
       ]
     },
     "SIM-007": {
@@ -6084,16 +6103,6 @@
           "follow_up": "P1.2-T01"
         },
         {
-          "kind": "test",
-          "aspect": "order",
-          "item": "映射标志先置、后续步骤失败时的保留效果没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "产品的映射触发方、标签与 Profile 来源。",
@@ -6117,6 +6126,61 @@
       ],
       "decisions": [
         "LD-04"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-031.MAPPING-FLAG-ORDER",
+          "task_id": "P2.1-T02",
+          "scenario_id": "SIM-MAPPING-FLAG-ORDER",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/**/*.[ch]*#NotifySimSlotsMapping",
+            "services/multisim/**/*.[ch]*#*MappingFlag*"
+          ],
+          "observable_effects": [
+            "映射标志先置后合成 ABSENT 的次序",
+            "软件缺失槽重入映射入口的返回值"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-MAPPING-FLAG-NOT-SET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
+          "human_review": "确认标志缺失时合成 ABSENT 仍发生但保留原槽标签。"
+        },
+        {
+          "behavior_id": "SIM-031.MAPPING-CLEANUP-SCOPE",
+          "task_id": "P2.1-T02",
+          "scenario_id": "SIM-MAPPING-CLEANUP-SCOPE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/**/*.[ch]*#NotifySimSlotsMapping",
+            "services/multisim/**/*.[ch]*#ForgetAllData"
+          ],
+          "observable_effects": [
+            "失败写入保留原槽身份行与标签",
+            "成功清理只移除映射槽的行",
+            "其他槽的行与标签保持不变"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-MAPPING-CLEANUP-UNFILTERED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
+          "human_review": "确认失败写入不回滚其他槽，成功清理只清映射槽的行，且清理不刷新控制器内存视图（GetSlotId 与历史列表保持清理前的槽值）。"
+        }
       ]
     },
     "SIM-032": {
@@ -32472,7 +32536,6 @@
         "P1.4-T01",
         "P1.4-T02",
         "P2.1-T01",
-        "P2.1-T02",
         "P2.3-T01",
         "P2.3-T02",
         "P2.5-T01",

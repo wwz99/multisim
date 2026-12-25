@@ -1,6 +1,7 @@
 #include "sim_protocol_test.h"
 #include "shared/unlock_pin_scenario.h"
 #include "shared/physical_card_state_scenario.h"
+#include "shared/mapping_compatibility_scenario.h"
 namespace SimGuard {
 using SimAdvancedTest=SimTest; // Historical suite label, not a Framework Fixture.
 
@@ -103,6 +104,26 @@ void ExpectLatestRegistry(const StateCheckpoint &checkpoint, State state, CardKi
     EXPECT_EQ(last.simState_, state);
     EXPECT_EQ(last.simKind_, kind);
     EXPECT_EQ(last.simReason_, reason);
+}
+
+std::string KindName(CardKind kind)
+{
+    switch (kind) {
+        case CardKind::Sim: return "sim";
+        case CardKind::Usim: return "usim";
+        default: return "unknown";
+    }
+}
+
+std::string AcceptedName(int accepted)
+{
+    switch (accepted) {
+        case static_cast<int>(ObservedIccState::Absent): return "absent";
+        case static_cast<int>(ObservedIccState::Ready): return "ready";
+        case static_cast<int>(ObservedIccState::Pin): return "pin";
+        case static_cast<int>(ObservedIccState::Puk): return "puk";
+        default: return "unknown";
+    }
 }
 
 void RecordCheckpoint(const std::string &key, const StateCheckpoint &checkpoint)
@@ -451,5 +472,187 @@ TEST_F(SimAdvancedTest, SameRawReplacementKeepsSlotOutputsDeduplicated)
         RecordCheckpoint(pin ? "replacement_pin" : "replacement_puk", replacement);
         protocol.Stop();
     }
+}
+
+// Legacy characterization (SIM-006): both slots travel the same manual-mapping track.
+// A per-slot NotifySimSlotsMapping back-to-back pair is the only Legacy entry (no atomic dual-slot
+// call), each synthesized ABSENT stays slot-local, the device watermark never advances on either
+// slot, and a held older-sequence READY reply late-arrives only after the mapping took effect.
+// The SimAccountChanged publish count is environment-global: each resolved late reply publishes
+// once for the whole account list (two publishes here), never once per slot.
+
+/** @brief Drives the dual-slot manual-mapping track over the shared StateProtocol. */
+struct MappingProtocolDriver {
+    StateProtocol &simProtocol_;
+    StateCheckpoint simNeighborBefore_ {};
+    StateCheckpoint simOriginalBefore_ {};
+    StateCheckpoint simHeldNeighbor_ {};
+    StateCheckpoint simHeldOriginal_ {};
+    StateCheckpoint simSoftwareNeighbor_ {};
+    StateCheckpoint simSoftwareOriginal_ {};
+    unsigned simDeliveredReplies_ {0};
+
+    ~MappingProtocolDriver() { simProtocol_.Stop(); }
+
+    /** @brief Runs one dual-slot operation through the real protocol entries and reports its effect. */
+    std::string ProtocolPhase(SimGuard::MappingProtocolStep step)
+    {
+        switch (step) {
+            case SimGuard::MappingProtocolStep::LateHeldRequests:
+                return HoldRequests(false);
+            case SimGuard::MappingProtocolStep::LateSlot0SoftwareAbsent:
+                return SoftwareAbsent(0);
+            case SimGuard::MappingProtocolStep::LateSlot1SoftwareAbsent:
+                return SoftwareAbsent(1);
+            case SimGuard::MappingProtocolStep::LateSlot0ReadyResolves:
+                return ReadyResolves(0);
+            case SimGuard::MappingProtocolStep::LateSlot1ReadyResolves:
+                return ReadyResolves(1);
+            case SimGuard::MappingProtocolStep::NewerHeldRequests:
+                return HoldRequests(true);
+            case SimGuard::MappingProtocolStep::NewerSlot0SoftwareAbsent:
+                return SoftwareAbsent(0);
+            case SimGuard::MappingProtocolStep::NewerSlot1SoftwareAbsent:
+                return SoftwareAbsent(1);
+            case SimGuard::MappingProtocolStep::NewerDeviceAbsentApplied:
+                return DeviceAbsentApplied();
+            case SimGuard::MappingProtocolStep::NewerLateReadyIgnored:
+                return LateReadyIgnored();
+        }
+        return {};
+    }
+
+private:
+    std::string HoldRequests(bool restartFirst)
+    {
+        if (restartFirst) {
+            simProtocol_.Stop();
+        }
+        simProtocol_.Start(2);
+        simDeliveredReplies_ = 0;
+        simProtocol_.Change(0, {State::Ready, CardKind::Usim, "dual-neighbor"});
+        simProtocol_.Change(1, {State::Ready, CardKind::Usim, "dual-original"});
+        simNeighborBefore_ = simProtocol_.Checkpoint(0);
+        simOriginalBefore_ = simProtocol_.Checkpoint(1);
+        simProtocol_.Notify(0);
+        simProtocol_.Notify(1);
+        simProtocol_.Settle();
+        EXPECT_EQ(simProtocol_.Pending(), 2u);
+        simHeldNeighbor_ = simProtocol_.Checkpoint(0);
+        simHeldOriginal_ = simProtocol_.Checkpoint(1);
+        EXPECT_GT(simHeldNeighbor_.simLastStatusRequest_, simNeighborBefore_.simLastStatusRequest_);
+        EXPECT_GT(simHeldOriginal_.simLastStatusRequest_, simOriginalBefore_.simLastStatusRequest_);
+        ExpectSameSlot(simHeldNeighbor_, simNeighborBefore_);
+        ExpectSameSlot(simHeldOriginal_, simOriginalBefore_);
+        return "requests=" + std::to_string(simProtocol_.Pending()) +
+            " replies=" + std::to_string(simDeliveredReplies_);
+    }
+
+    std::string SoftwareAbsent(int slot)
+    {
+        const auto &held = slot == 0 ? simHeldNeighbor_ : simHeldOriginal_;
+        EXPECT_EQ(simProtocol_.NotifyMapping(slot), 0);
+        const auto software = simProtocol_.Checkpoint(slot);
+        EXPECT_EQ(software.simCard_.simState_, State::Absent);
+        EXPECT_EQ(software.simCard_.simKind_, CardKind::Unknown);
+        EXPECT_TRUE(software.simCard_.simIccid_.empty());
+        EXPECT_EQ(software.simAcceptedIccStatus_, static_cast<int>(ObservedIccState::Absent));
+        EXPECT_EQ(software.simLastStatusRequest_, held.simLastStatusRequest_);
+        EXPECT_EQ(software.simRegistry_.size(), held.simRegistry_.size() + 1);
+        EXPECT_EQ(software.simStateObserverCalls_, held.simStateObserverCalls_ + 1);
+        ExpectLatestRegistry(software, State::Absent, CardKind::Unknown);
+        if (slot == 0) {
+            simSoftwareNeighbor_ = software;
+        } else {
+            simSoftwareOriginal_ = software;
+        }
+        return std::string("state=") + StateName(software.simCard_.simState_) +
+            " kind=" + KindName(software.simCard_.simKind_) +
+            " iccid=" + (software.simCard_.simIccid_.empty() ? "empty" : "set") +
+            " accepted=" + AcceptedName(software.simAcceptedIccStatus_) +
+            " registry=+" + std::to_string(software.simRegistry_.size() - held.simRegistry_.size()) +
+            " observer=+" + std::to_string(software.simStateObserverCalls_ - held.simStateObserverCalls_);
+    }
+
+    std::string ReadyResolves(int slot)
+    {
+        const auto &software = slot == 0 ? simSoftwareNeighbor_ : simSoftwareOriginal_;
+        const auto &before = slot == 0 ? simNeighborBefore_ : simOriginalBefore_;
+        const unsigned commonBefore = simProtocol_.Checkpoint(slot).simCommonEvents_;
+        simDeliveredReplies_ += simProtocol_.RespondMatching([slot](int candidate, const DeviceCard &card) {
+            return candidate == slot && card.simState_ == State::Ready;
+        });
+        const auto after = simProtocol_.Checkpoint(slot);
+        EXPECT_TRUE(after.simCard_.simPresent_);
+        EXPECT_EQ(after.simCard_.simState_, State::Ready);
+        EXPECT_EQ(after.simCard_.simKind_, CardKind::Usim);
+        EXPECT_EQ(after.simCard_.simIccid_, before.simCard_.simIccid_);
+        EXPECT_EQ(after.simAcceptedIccStatus_, static_cast<int>(ObservedIccState::Ready));
+        EXPECT_EQ(after.simRegistry_.size(), software.simRegistry_.size() + 1);
+        EXPECT_EQ(after.simStateObserverCalls_, software.simStateObserverCalls_ + 1);
+        ExpectLatestRegistry(after, State::Ready, CardKind::Usim);
+        return std::string("state=") + StateName(after.simCard_.simState_) +
+            " kind=" + KindName(after.simCard_.simKind_) +
+            " iccid=" + (after.simCard_.simIccid_ == before.simCard_.simIccid_ ? "restored" : "changed") +
+            " accepted=" + AcceptedName(after.simAcceptedIccStatus_) +
+            " registry=+" + std::to_string(after.simRegistry_.size() - software.simRegistry_.size()) +
+            " observer=+" + std::to_string(after.simStateObserverCalls_ - software.simStateObserverCalls_) +
+            " common=+" + std::to_string(after.simCommonEvents_ - commonBefore);
+    }
+
+    std::string DeviceAbsentApplied()
+    {
+        simProtocol_.DeviceChange(0, {});
+        simProtocol_.DeviceChange(1, {});
+        simProtocol_.Settle();
+        EXPECT_EQ(simProtocol_.Pending(), 4u);
+        unsigned delivered = 0;
+        delivered += simProtocol_.RespondMatching([](int slot, const DeviceCard &card) {
+            return slot == 0 && card.simState_ == State::Absent;
+        });
+        delivered += simProtocol_.RespondMatching([](int slot, const DeviceCard &card) {
+            return slot == 1 && card.simState_ == State::Absent;
+        });
+        simDeliveredReplies_ += delivered;
+        const auto keptNeighbor = simProtocol_.Checkpoint(0);
+        const auto keptOriginal = simProtocol_.Checkpoint(1);
+        ExpectSameSlot(keptNeighbor, simSoftwareNeighbor_);
+        ExpectSameSlot(keptOriginal, simSoftwareOriginal_);
+        return "absent-replies=" + std::to_string(delivered) +
+            " slot0=" + (keptNeighbor.simCard_.simState_ == simSoftwareNeighbor_.simCard_.simState_ ?
+                "kept" : "changed") +
+            " slot1=" + (keptOriginal.simCard_.simState_ == simSoftwareOriginal_.simCard_.simState_ ?
+                "kept" : "changed");
+    }
+
+    std::string LateReadyIgnored()
+    {
+        const unsigned commonBefore = simProtocol_.Checkpoint(0).simCommonEvents_;
+        unsigned delivered = 0;
+        delivered += simProtocol_.RespondMatching([](int slot, const DeviceCard &card) {
+            return slot == 0 && card.simState_ == State::Ready;
+        });
+        delivered += simProtocol_.RespondMatching([](int slot, const DeviceCard &card) {
+            return slot == 1 && card.simState_ == State::Ready;
+        });
+        simDeliveredReplies_ += delivered;
+        const auto afterNeighbor = simProtocol_.Checkpoint(0);
+        const auto afterOriginal = simProtocol_.Checkpoint(1);
+        ExpectSameSlot(afterNeighbor, simSoftwareNeighbor_);
+        ExpectSameSlot(afterOriginal, simSoftwareOriginal_);
+        return "ready-replies=" + std::to_string(delivered) +
+            " slot0=" + (afterNeighbor.simCard_.simState_ == simSoftwareNeighbor_.simCard_.simState_ ?
+                "kept" : "changed") +
+            " slot1=" + (afterOriginal.simCard_.simState_ == simSoftwareOriginal_.simCard_.simState_ ?
+                "kept" : "changed") +
+            " events=" + (afterNeighbor.simCommonEvents_ == commonBefore ? "unchanged" : "raised");
+    }
+};
+
+TEST_F(SimAdvancedTest, DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot)
+{
+    StateProtocol protocol(*this);
+    MappingProtocolDriver driver {protocol};
+    ExerciseDualSlotMappingCompatibility(BehaviorSide::Legacy, driver);
 }
 } // namespace SimGuard
