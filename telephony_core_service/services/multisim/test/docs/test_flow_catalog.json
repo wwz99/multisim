@@ -4316,7 +4316,7 @@
       "test_id": "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 554,
+      "test_line": 569,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",
@@ -4339,7 +4339,7 @@
       "test_id": "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 635,
+      "test_line": 650,
       "breakpoints": [
         {
           "source": "device/resource/activation_capacity_admission.cpp",
@@ -4363,10 +4363,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP22T01.MembersSharingOneCardPortRunOneRoundBesideOtherCards",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 957,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio"
+        },
+        {
+          "source": "device/resource/resource_barrier.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceBarrier::Acquire"
+        }
+      ],
+      "business": "P2.2-T01 两个槽共用一个物理域时，同一轮协议只占用该域一次，其他卡可同时执行命令",
+      "preconditions": "稀疏四槽 0、2、5、9 各有端口，5 和 9 映射到同一 eUICC 物理域，全部物理域已完成初始检查",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::Complete",
+      "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "两成员 CHECK 都发出，共用域在三阶段全部成员结束前保持 InFlight，期间同域单卡命令零发令被拒、独立卡命令完成，整轮结束后同域命令可再次发出",
+      "coverage_boundary": "受控 Host 端口映射。真实 eUICC 端口共享关系与 RIL/HDI 路由归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP22T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 382,
+      "test_line": 397,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4393,7 +4420,7 @@
       "test_id": "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 872,
+      "test_line": 887,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -4424,7 +4451,7 @@
       "test_id": "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_2_t01_test.cpp",
-      "test_line": 752,
+      "test_line": 767,
       "breakpoints": [
         {
           "source": "device/resource/resource_barrier.cpp",
@@ -4449,6 +4476,33 @@
       "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
       "assertions": "验证缺少有效初始恢复证据拒绝开放、矛盾路由清空 simRouting_、不匹配路由/成员集拒绝发令、子集键/错 fence/未结束/未复用/已发令取消等伪造释放全部返回 false",
       "coverage_boundary": "受控 Host 负控边界验证；真实 RIL/HDI 硬件终止凭据来源归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP22T01.SharedAndSeparatePortsAreGrantedOrRefusedTogether",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_2_t01_test.cpp",
+      "test_line": 1024,
+      "breakpoints": [
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::SwitchPrimaryRadio"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::RecoverProtocolRound"
+        }
+      ],
+      "business": "P2.2-T01 一轮同时涉及共用域和独立域时整组接纳或整组拒绝，隔离后只由整轮恢复释放",
+      "preconditions": "槽 0、2 各有独立物理域，5 和 9 共用一个物理域，槽 7 没有端口",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimResourceRadioRuntime::SwitchPrimaryRadio",
+      "production_source": "device/resource/resource_radio_runtime.cpp",
+      "call_chain": "SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::RecoverProtocolRound",
+      "test_doubles": "FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
+      "assertions": "任一域被占用或任一成员无端口时零发令且其他域仍可用，全部可用时三成员占用两个域，结束证据不足时两域同时隔离而槽 2 不受影响，残缺成员恢复被拒、整轮恢复后关闭门控为 true",
+      "coverage_boundary": "受控 Host 端口映射与合成设备证据。真实设备结束信号归 P7.3",
       "binary_target": "sim_test_target_host"
     },
     {

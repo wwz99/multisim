@@ -1,0 +1,93 @@
+{
+  "format": "task_design/1",
+  "task": "P2.2-T01",
+  "stage": "T3",
+  "base": "1d8c2028f26dcbc9806d84dbe0832a4aa573e35a",
+  "owner": "Device",
+  "goal": "让共用一个物理域的多个槽能作为同一轮协议整组申请资源。现状：SimResourceRadioRuntime::OpenGroup 在配置了逐卡端口时，按成员逐个追加资源键。两个成员映射到同一物理域时键重复，SimResourceBarrier::Acquire 按既有契约拒绝重复键，这一轮 CHECK 永远返回 ConfirmedNotSent，即使该物理域空闲。SimResourceKey 的契约要求独立性未知的槽使用同一个键，所以这是合法输入。改为先求本轮涉及的物理域集合，每个域申请一次，仍整组接纳、整组释放。",
+  "compatibility_basis": [
+    "SIM-029.DUAL-SLOT-RADIO-PROTOCOL-MUTEX"
+  ],
+  "single_writer": "Device。物理域的占用、隔离和释放只由 SimResourceBarrier 写入。SimResourceRadioRuntime 只决定一轮命令需要哪些物理域，不新增状态。槽到端口的映射由宿主提供，在一个模块代次内不变。",
+  "files": [
+    {
+      "path": "services/multisim/device/resource/resource_radio_runtime.cpp",
+      "gn_target": "runtime_mechanisms",
+      "change": "OpenGroup 用集合收集成员端口，去掉同一物理域的重复项。成员无端口时仍整组拒绝",
+      "impact": "共享文件“SimResourceBarrier / SimResourceRadioRuntime / SimActivationCapacityAdmission”，P2.2-T01 在 editors 内。只有逐卡端口中两个成员同键的一轮结果改变：原来必然拒发，现在按一个物理域准入。各成员端口互不相同、未配置逐卡端口、以及普通单卡命令的键集合与原来相同。资源键的含义、重复键拒绝、隔离、Stop 和 Drain 的规则不变"
+    },
+    {
+      "path": "services/multisim/device/resource/resource_radio_runtime.h",
+      "gn_target": "runtime_mechanisms",
+      "change": "补充 cardPorts 与 OpenGroup 的契约注释，更正“每组都占用全部 Primary 资源”这句与逐卡端口不符的成员注释。没有接口变化",
+      "impact": "只有注释"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p2_2_t01_test.cpp",
+      "gn_target": null,
+      "change": "夹具增加可选的逐卡端口参数，末尾追加两个用例。已有断言不变",
+      "impact": "本任务自己的测试文件"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [],
+  "reuse": [
+    "SimResourceBarrier::Acquire 的整组原子接纳、排序和重复键拒绝",
+    "SimResourceRadioRuntime 的 Group、RecoverProtocolRound 和 Stop/Drain",
+    "p2_2_t01_test.cpp 已有的平台、派发和结果记录替身"
+  ],
+  "failure_and_concurrency": "收集键和 Acquire 都在 simRuntimeMutex_ 内完成，加锁顺序仍为运行时锁、屏障锁，期间不调用平台。任一物理域在途、隔离、未登记，或任一成员没有端口时，整组返回 ConfirmedNotSent，不发令，也不占用其他域。一轮只持有一个租约。共用域在全部成员完成 COMPLETE 前保持 InFlight，单个成员结束不释放。结束证据不足时整组隔离，只有完整成员集的整轮恢复才释放。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只改 device/resource 内一处选择物理域的逻辑。不新增依赖、接口、状态或锁，占用事实仍只由 SimResourceBarrier 写"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "不改 GN、source_set 和 include 边。按槽号查宿主给出的映射，不推断卡数、槽号连续性或 eSIM 类型"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P2.2-T01（task_board.py --task P2.2-T01 --focus contract）",
+      "how": "对应验收“四端点双栈、共物理资源和不同路由”和契约“涉及多域时整组原子接纳，任一域不可用则不发令”。不改 Legacy、Oracle、Golden 和 Assembly"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "更新受影响函数和成员的英文契约注释，新增测试辅助参数写明用途"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "注释依据 OpenGroup、Acquire 和 sim_core_module_ports.h 的现有代码，不写未验证的产品结论"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "MigrationP22T01.MembersSharingOneCardPortRunOneRoundBesideOtherCards",
+      "MigrationP22T01.PreservesCharacterizedBehavior",
+      "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
+      "AF2Primary.FormalThreePhaseUsesTwoNativeMembersAndOriginalWait"
+    ],
+    "negative": [
+      "MigrationP22T01.SharedAndSeparatePortsAreGrantedOrRefusedTogether",
+      "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
+      "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
+      "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "N/A。Device 只处理槽路由和物理域，不读取 simId",
+    "slot": "四端点使用稀疏槽 0、2、5、9，其中 5 和 9 共用一个物理域，0 和 2 各自独立。没有端口的槽 7 使整组被拒",
+    "identity_generation": "租约绑定运行时代次、原 CHECK 步骤和 fence，规则不变。错代次证据由已有 RejectsForgedExclusivityWithoutEvidence 覆盖",
+    "card_swap": "N/A。槽到端口的映射在一个模块代次内不变，换卡失效由 Card 会话处理，本次不涉及",
+    "late_reply": "共用域的一轮被隔离后，成员回执不释放租约，完整成员集的整轮恢复才释放",
+    "stop_drain": "隔离期间 Stop 返回未排空。整轮恢复后全部物理域 Available，关闭门控返回 true"
+  },
+  "objections": [],
+  "known_limits": [
+    "Assembly 的 InitializeResources 仍拒绝两个槽声明同一端口键，AF2Module 的工厂失败用例固定了这一行为。该文件归 P6.1-T01，本任务不改。在 P6.1-T01 决定前，生产对象图不会产生共用端口的一轮"
+  ]
+}
