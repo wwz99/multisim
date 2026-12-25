@@ -10291,7 +10291,7 @@
       ],
       "mechanism": "`account/`：SimAccountRegistry、SimBindingIndex、SimTopologyService、SimAccountStoreAdapter",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
         "AF2Reload.SparseAccountsRebindToTheObservedApplications",
@@ -10399,7 +10399,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "batch_2a_evidence": {
         "analysis_sha": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
