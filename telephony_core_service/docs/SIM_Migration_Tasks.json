@@ -6277,7 +6277,7 @@
           "scenario_id": "SIM-OUTPUT-STATE-PUBLICATION",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/legacy_notifications.cpp#SimLegacyNotifications::PublishStateTransition",
           "target_trigger": [
             "services/multisim/**/*.[ch]*#UpdateSimState",
             "services/multisim/**/*.[ch]*#*StateTransition*"
@@ -6289,8 +6289,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "TARGET_NOT_IMPLEMENTED",
-          "evidence_commit": "9187686bf452bef573b14eff8c44970f6616b3f9",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-REGISTRY-RETRY-REMOVED"
           ],
@@ -6402,7 +6402,7 @@
           "scenario_id": "SIM-OUTPUT-ACCOUNT-CALLBACK",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RegisterSimAccountCallback",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/account_callback_registry.cpp#SimAccountCallbackRegistry::Register",
           "target_trigger": [
             "services/multisim/**/*.[ch]*#*SimAccountCallback*",
             "services/multisim/**/*.[ch]*#*SimAccountChanged"
@@ -6415,8 +6415,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "TARGET_NOT_IMPLEMENTED",
-          "evidence_commit": "9187686bf452bef573b14eff8c44970f6616b3f9",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-CALLBACK-DUPLICATED",
             "BV-STOP-KEEPS-EVENTS"
