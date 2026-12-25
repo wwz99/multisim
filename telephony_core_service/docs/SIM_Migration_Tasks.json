@@ -25043,7 +25043,7 @@
       ],
       "mechanism": "`infrastructure/compatibility/events/`",
       "shared_interface": "STK、Account、eSIM 等 Owner 固定事件形状与偏序；平台桥归 Infrastructure。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "ShutdownExtra.WatcherLateCallbackAfterOwnerDestruction",
         "ShutdownExtra.FailedWatcherRemovalKeepsStoppingAndRetries",
@@ -25202,7 +25202,7 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "Host 已验证订阅路由与首帧、重复和非法槽位登记、回调失败与快照注销、Registry 重连队列、Binder 死亡和 Stop 排空。Rev1 补验 SIMLOCK 期间的 LOCKED 首帧及全局账户加载订阅的无槽位注销。产品阶段验证真实 Registry/CES/Hub/SA 和外部消费。",
       "compatibility_testing": {
