@@ -119,7 +119,8 @@ void SimLegacyNotifications::UnregisterObserver(
         }
         return;
     }
-    const auto route = FindRoute(slot, what);
+    const auto route = what == simEvents_.simAccountLoaded_ ? std::make_optional(Route {what, std::nullopt}) :
+        FindRoute(slot, what);
     if (!route) {
         return;
     }
@@ -171,7 +172,9 @@ bool SimLegacyNotifications::PublishStateTransition(const SimLegacyCardStatusRep
                 }
             };
             replay(simEvents_.simReady_, report.simDedicatedEvent_ == simEvents_.simReady_);
-            replay(simEvents_.simLocked_, report.simDedicatedEvent_ == simEvents_.simLocked_);
+            // SIMLOCK emits its own event while keeping the public Legacy state locked for late subscribers.
+            replay(simEvents_.simLocked_, report.simDedicatedEvent_ == simEvents_.simLocked_ ||
+                report.simDedicatedEvent_ == simEvents_.simSimLock_);
             replay(simEvents_.simIccidLoaded_, report.simIccidPresent_);
         }
         // Card type and dedicated state precede the CES publication. These observer frames only enqueue here.

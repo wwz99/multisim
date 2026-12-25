@@ -4918,7 +4918,7 @@
       "test_id": "MigrationP64T01.DeathAndUnregisterDuringSnapshot",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t01_test.cpp",
-      "test_line": 541,
+      "test_line": 625,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
@@ -4941,7 +4941,7 @@
       "test_id": "MigrationP64T01.RegistrationFailureAndSnapshot",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t01_test.cpp",
-      "test_line": 449,
+      "test_line": 533,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
@@ -4984,6 +4984,29 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP64T01.SimLockReplaysLockedUntilStateChanges",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 449,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::PublishStateTransition"
+        }
+      ],
+      "business": "Legacy SIMLOCK delivery and locked-state first-frame lifetime",
+      "preconditions": "A known physical slot and one SIMLOCK observer registered before the transition",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::PublishStateTransition",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "SIMLOCK delivers zero once, late LOCKED receives the slot until the next unlocked state",
+      "coverage_boundary": "Owner-supplied SIMLOCK transition and first-frame delivery on the Legacy observer routes",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP64T01.StatePublication",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t01_test.cpp",
@@ -5010,7 +5033,7 @@
       "test_id": "MigrationP64T01.StopDuringRegistration",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t01_test.cpp",
-      "test_line": 496,
+      "test_line": 580,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
@@ -5027,6 +5050,29 @@
       "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
       "assertions": "Stop observes the attachment still active, denies racing registration and drains after attachment returns",
       "coverage_boundary": "Deterministic Host interleaving with real registry mutex and platform handle ownership",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.UnregistersGlobalAccountLoadedWithUncatalogedSlot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 499,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::UnregisterObserver"
+        }
+      ],
+      "business": "Legacy account-loaded observers unsubscribe from a global route regardless of slot",
+      "preconditions": "Two observers subscribe from distinct known physical slots",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::UnregisterObserver",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::UnregisterObserver → SimLegacyNotifications::ReportAccountLoaded → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "Unregister with an uncataloged slot removes only the specified observer from global delivery",
+      "coverage_boundary": "Global subscription identity and subsequent account-loaded observer delivery",
       "binary_target": "sim_test_target_host"
     },
     {

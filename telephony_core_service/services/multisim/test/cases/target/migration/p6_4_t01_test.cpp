@@ -432,6 +432,90 @@ TEST(MigrationP64T01, RoutesReplaysAndOrdersStateOutputs)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: MigrationP64T01.SimLockReplaysLockedUntilStateChanges
+// business: Legacy SIMLOCK delivery and locked-state first-frame lifetime
+// preconditions: A known physical slot and one SIMLOCK observer registered before the transition
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimLegacyNotifications::PublishStateTransition
+// production_source: infrastructure/compatibility/events/legacy_notifications.cpp
+// call_chain: SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::DispatchNext
+// test_doubles: RecordingNotificationHost; RecordingLegacyEventObserver
+// assertions: SIMLOCK delivers zero once, late LOCKED receives the slot until the next unlocked state
+// breakpoints: infrastructure/compatibility/events/legacy_notifications.cpp#SimLegacyNotifications::PublishStateTransition
+// coverage_boundary: Owner-supplied SIMLOCK transition and first-frame delivery on the Legacy observer routes
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP64T01, SimLockReplaysLockedUntilStateChanges)
+{
+    const auto catalog = MakeCatalog();
+    RecordingNotificationHost host;
+    SimLegacyNotifications notifications(catalog, host, LegacyEvents(), INITIAL_STATE);
+    const auto liveSimLock = std::make_shared<RecordingLegacyEventObserver>();
+    ASSERT_TRUE(notifications.RegisterObserver(OBSERVED_SLOT, RADIO_SIM_STATE_SIMLOCK, liveSimLock));
+
+    constexpr int32_t CES_SIMLOCK = 8;
+    ASSERT_TRUE(notifications.PublishStateTransition({OBSERVED_SLOT,
+        static_cast<int32_t>(IccSimStatus::ICC_CONTENT_PH_NET_PIN), CARD_USIM,
+        static_cast<int32_t>(SimState::SIM_STATE_LOCKED), static_cast<int32_t>(LockReason::SIM_PN_PIN),
+        CES_SIMLOCK, RADIO_SIM_STATE_SIMLOCK, false}));
+    ASSERT_TRUE(notifications.DispatchNext());
+    EXPECT_EQ(liveSimLock->simFrames_, (std::vector<std::pair<int32_t, int64_t>> {{RADIO_SIM_STATE_SIMLOCK, 0}}));
+    EXPECT_FALSE(notifications.DispatchNext());
+
+    const auto lateSimLock = std::make_shared<RecordingLegacyEventObserver>();
+    ASSERT_TRUE(notifications.RegisterObserver(OBSERVED_SLOT, RADIO_SIM_STATE_SIMLOCK, lateSimLock));
+    EXPECT_FALSE(notifications.DispatchNext());
+    EXPECT_TRUE(lateSimLock->simFrames_.empty());
+
+    const auto lateLocked = std::make_shared<RecordingLegacyEventObserver>();
+    ASSERT_TRUE(notifications.RegisterObserver(OBSERVED_SLOT, RADIO_SIM_STATE_LOCKED, lateLocked));
+    EXPECT_TRUE(notifications.DispatchNext());
+    EXPECT_EQ(lateLocked->simFrames_,
+        (std::vector<std::pair<int32_t, int64_t>> {{RADIO_SIM_STATE_LOCKED, OBSERVED_SLOT.simLegacySlotId_}}));
+
+    ASSERT_TRUE(notifications.PublishStateTransition(ReportFor(OBSERVED_SLOT, true)));
+    const auto afterReady = std::make_shared<RecordingLegacyEventObserver>();
+    ASSERT_TRUE(notifications.RegisterObserver(OBSERVED_SLOT, RADIO_SIM_STATE_LOCKED, afterReady));
+    EXPECT_FALSE(notifications.DispatchNext());
+    EXPECT_TRUE(afterReady->simFrames_.empty());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP64T01.UnregistersGlobalAccountLoadedWithUncatalogedSlot
+// business: Legacy account-loaded observers unsubscribe from a global route regardless of slot
+// preconditions: Two observers subscribe from distinct known physical slots
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimLegacyNotifications::UnregisterObserver
+// production_source: infrastructure/compatibility/events/legacy_notifications.cpp
+// call_chain: SimLegacyNotifications::UnregisterObserver → SimLegacyNotifications::ReportAccountLoaded → SimLegacyNotifications::DispatchNext
+// test_doubles: RecordingNotificationHost; RecordingLegacyEventObserver
+// assertions: Unregister with an uncataloged slot removes only the specified observer from global delivery
+// breakpoints: infrastructure/compatibility/events/legacy_notifications.cpp#SimLegacyNotifications::UnregisterObserver
+// coverage_boundary: Global subscription identity and subsequent account-loaded observer delivery
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP64T01, UnregistersGlobalAccountLoadedWithUncatalogedSlot)
+{
+    const auto catalog = MakeCatalog();
+    RecordingNotificationHost host;
+    SimLegacyNotifications notifications(catalog, host, LegacyEvents(), INITIAL_STATE);
+    const auto removed = std::make_shared<RecordingLegacyEventObserver>();
+    const auto retained = std::make_shared<RecordingLegacyEventObserver>();
+    ASSERT_TRUE(notifications.RegisterObserver(OBSERVED_SLOT, RADIO_SIM_ACCOUNT_LOADED, removed));
+    ASSERT_TRUE(notifications.RegisterObserver(NEIGHBOR_SLOT, RADIO_SIM_ACCOUNT_LOADED, retained));
+
+    notifications.UnregisterObserver(INVALID_SLOT, RADIO_SIM_ACCOUNT_LOADED, removed);
+    notifications.ReportAccountLoaded(NEIGHBOR_SLOT, true);
+    while (notifications.DispatchNext()) {}
+
+    EXPECT_TRUE(removed->simFrames_.empty());
+    EXPECT_EQ(retained->simFrames_,
+        (std::vector<std::pair<int32_t, int64_t>> {{RADIO_SIM_ACCOUNT_LOADED, NEIGHBOR_SLOT.simLegacySlotId_}}));
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: MigrationP64T01.RegistrationFailureAndSnapshot
 // business: Binder allocation and attachment failures with snapshot-preserving unregister
 // preconditions: Three wrappers for two Binder identities, with ordered injected platform failures

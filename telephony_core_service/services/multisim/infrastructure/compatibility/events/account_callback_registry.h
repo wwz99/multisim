@@ -71,6 +71,10 @@ public:
     explicit SimAccountCallbackRegistry(SimAccountNotificationHost &host);
     /** @brief Releases the registry and its remaining death registrations after the caller has drained it. */
     ~SimAccountCallbackRegistry();
+    SimAccountCallbackRegistry(const SimAccountCallbackRegistry &) = delete;
+    SimAccountCallbackRegistry &operator=(const SimAccountCallbackRegistry &) = delete;
+    SimAccountCallbackRegistry(SimAccountCallbackRegistry &&) = delete;
+    SimAccountCallbackRegistry &operator=(SimAccountCallbackRegistry &&) = delete;
 
     /**
      * @brief Registers a callback once by its Binder identity.

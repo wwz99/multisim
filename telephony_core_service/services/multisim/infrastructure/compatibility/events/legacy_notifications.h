@@ -143,7 +143,7 @@ public:
     bool RegisterObserver(SimSlotId slot, int32_t what, const std::shared_ptr<SimLegacyEventObserver> &observer);
     /**
      * @brief Removes an observer from future delivery on the original route.
-     * @param[in] slot Original subscription slot for per-slot events.
+     * @param[in] slot Original subscription slot for per-slot events. Ignored for global account-loaded removal.
      * @param[in] what Original RadioEvent ID.
      * @param[in] observer Receiver identity. Enqueued frames retain their copied receiver references.
      */

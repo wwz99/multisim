@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 72 |
+| `component_integration` | 74 |
 | `object_graph_integration` | 154 |
 | `production_function_unit` | 11 |
 | `service_integration` | 157 |
@@ -2202,7 +2202,7 @@
 
 ### `MigrationP64T01.DeathAndUnregisterDuringSnapshot`
 
-[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L541) · [`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L625) · [`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Binder death and explicit removal during an admitted callback snapshot。Three registered callbacks with delivery paused in the first callback
 - 生产路径　SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister → SimAccountCallbackRegistry::StopAcceptingAndDrain
@@ -2213,7 +2213,7 @@
 
 ### `MigrationP64T01.RegistrationFailureAndSnapshot`
 
-[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L449) · [`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L533) · [`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Binder allocation and attachment failures with snapshot-preserving unregister。Three wrappers for two Binder identities, with ordered injected platform failures
 - 生产路径　SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister
@@ -2233,6 +2233,17 @@
 - 边界　Observer enqueue and delivery with controlled Registry and EXT ports
 - 断点　[`SimLegacyNotifications::RegisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
 
+### `MigrationP64T01.SimLockReplaysLockedUntilStateChanges`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L449) · [`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Legacy SIMLOCK delivery and locked-state first-frame lifetime。A known physical slot and one SIMLOCK observer registered before the transition
+- 生产路径　SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::DispatchNext
+- 替身　RecordingNotificationHost; RecordingLegacyEventObserver
+- 断言　SIMLOCK delivers zero once, late LOCKED receives the slot until the next unlocked state
+- 边界　Owner-supplied SIMLOCK transition and first-frame delivery on the Legacy observer routes
+- 断点　[`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
+
 ### `MigrationP64T01.StatePublication`
 
 [测试源码](../cases/target/migration/p6_4_t01_test.cpp#L325) · [`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
@@ -2246,7 +2257,7 @@
 
 ### `MigrationP64T01.StopDuringRegistration`
 
-[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L496) · [`SimAccountCallbackRegistry::StopAcceptingAndDrain`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L580) · [`SimAccountCallbackRegistry::StopAcceptingAndDrain`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Stop closes admission while an original death registration is still attaching。A deterministic platform attachment gate and a concurrent duplicate registration
 - 生产路径　SimAccountCallbackRegistry::StopAcceptingAndDrain → SimAccountCallbackRegistry::Register
@@ -2254,6 +2265,17 @@
 - 断言　Stop observes the attachment still active, denies racing registration and drains after attachment returns
 - 边界　Deterministic Host interleaving with real registry mutex and platform handle ownership
 - 断点　[`SimAccountCallbackRegistry::StopAcceptingAndDrain`](../../infrastructure/compatibility/events/account_callback_registry.cpp)
+
+### `MigrationP64T01.UnregistersGlobalAccountLoadedWithUncatalogedSlot`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L499) · [`SimLegacyNotifications::UnregisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Legacy account-loaded observers unsubscribe from a global route regardless of slot。Two observers subscribe from distinct known physical slots
+- 生产路径　SimLegacyNotifications::UnregisterObserver → SimLegacyNotifications::ReportAccountLoaded → SimLegacyNotifications::DispatchNext
+- 替身　RecordingNotificationHost; RecordingLegacyEventObserver
+- 断言　Unregister with an uncataloged slot removes only the specified observer from global delivery
+- 边界　Global subscription identity and subsequent account-loaded observer delivery
+- 断点　[`SimLegacyNotifications::UnregisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
 
 ### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
 
