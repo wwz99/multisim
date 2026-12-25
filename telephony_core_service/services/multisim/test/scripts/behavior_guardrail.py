@@ -145,7 +145,7 @@ def business_failure(case, marker):
     return next((text for text in case['details'].get('failures', []) if marker in text), None)
 
 
-def capability_overlay(defects):
+def capability_overlay(defects, bindings):
     """Connects the recorded bindings to their scenarios in the private registry only."""
     registry = json.loads((TEST / 'config/backend_capabilities.json').read_text())
     rows = {row['id']: row for row in registry['scenarios']}
@@ -156,6 +156,12 @@ def capability_overlay(defects):
         row.update(differential='SUPPORTED', target={
             'test': defect['target_case'], 'host': 'SUPPORTED', 'device': 'BLOCKED',
             'reason': 'Recorded Target of an isolated checkout.'})
+        checks = row.get('collection_checks', {}).get('target')
+        if checks:
+            # The checks stay switched on and read the binding that runs instead of the current driver.
+            case = 'TEST({}, {})'.format(*defect['target_case'].split('.'))
+            checks['driver'] = next(Path(target).relative_to('cases').as_posix() for name, target in bindings.items()
+                                    if case in (TEST / name).read_text())
     return (json.dumps(registry, indent=2) + '\n').encode()
 
 
@@ -213,7 +219,8 @@ def replay(args, work, output):
             overlay.update(files_below(name))
         for source, destination in manifest['bindings'].items():
             overlay[(TEST_PATH / destination).as_posix()] = (TEST / source).read_bytes()
-        overlay[(TEST_PATH / 'config/backend_capabilities.json').as_posix()] = capability_overlay(defects)
+        overlay[(TEST_PATH / 'config/backend_capabilities.json').as_posix()] = \
+            capability_overlay(defects, manifest['bindings'])
         overlay[(CORE_PATH / 'docs/SIM_Migration_Tasks.json').as_posix()] = ledger_overlay(defects)
         tree = work / ('replay-' + commit[:12])
         checkout(tree / 'tree', commit, overlay)

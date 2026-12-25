@@ -5,18 +5,20 @@
   "entry_note": "target_entry names code of the recorded commit and does not exist in the current tree.",
   "overlay": [
     "scripts",
+    "framework/component_sources.gni",
+    "framework/internal/host/BUILD.gn",
     "cases/shared/behavior_trace.h",
     "cases/shared/codec_compatibility_scenario.h",
     "cases/shared/account_compatibility_scenario.h",
     "cases/shared/output_compatibility_scenario.h",
     "cases/internal/codec_compatibility_test.cpp",
     "cases/internal/account_compatibility_test.cpp",
-    "cases/output_compatibility_test.cpp",
-    "cases/target/account/compatibility/account_test_driver.h"
+    "cases/output_compatibility_test.cpp"
   ],
   "bindings": {
     "cases/historical/codec_compatibility_binding_test.cpp": "cases/target/historical/codec_compatibility_binding_test.cpp",
     "cases/historical/account_compatibility_binding_test.cpp": "cases/target/historical/account_compatibility_binding_test.cpp",
+    "cases/historical/account_test_driver.h": "cases/target/historical/account_test_driver.h",
     "cases/historical/output_compatibility_binding_test.cpp": "cases/target/historical/output_compatibility_binding_test.cpp"
   },
   "defects": [
