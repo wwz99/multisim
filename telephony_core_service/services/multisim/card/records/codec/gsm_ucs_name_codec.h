@@ -56,7 +56,8 @@ std::string DecodeGsm7BitName(const uint8_t *bytes, int byteLength, uint8_t codi
  * four bytes remaining produces an empty name without CPHS fallback.
  * A complete `0x81` or `0x82` header at a nonzero offset with a positive
  * declared count and no payload preserves the Legacy U+FF00 result without
- * reading beyond the field.
+ * reading beyond the field. The same result applies to a `0x81` prefix whose
+ * base byte is also missing, provided @p length is at least four bytes.
  * For other inputs, an empty initial UCS result falls back to
  * `DecodeCphs7BitName` over the entire `[0, length)` byte slice.
  *

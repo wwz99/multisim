@@ -284,4 +284,40 @@ TEST(MigrationP24T01, HandlesSurrogatesOverflowAndEdgeBounds)
     const std::string cphsWithEmbeddedNul("41\0" "42", 5);
     EXPECT_EQ(DecodeCphs7BitName(cphsWithEmbeddedNul), "A");
 }
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing
+// business: P2.4-T01 非零偏移处 0x81 名称缺少基址字节时保持 Legacy 结果
+// preconditions: 无外部状态；直接传入只含前缀和计数的 0x81 字段，改变偏移、计数和字段总长
+// level: production_function_unit
+// entry_type: direct_function
+// production_entry: DecodeUcsOrCphsNameField
+// production_source: card/records/codec/gsm_ucs_name_codec.cpp
+// call_chain: DecodeUcsOrCphsNameField → DecodeCphs7BitName
+// test_doubles: 无；纯函数直测，期望值取自共享场景的 Legacy 实测
+// assertions: 计数非零且总长不少于 4 时返回 U+FF00；计数为零、总长为 3 或只剩前缀时仍按 CPHS 解整段；同长度的 0x82 仍为空
+// breakpoints: card/records/codec/gsm_ucs_name_codec.cpp#DecodeUcsOrCphsNameField | card/records/codec/gsm_ucs_name_codec.cpp#TryDecodeUcsOrCphsNameField
+// coverage_boundary: 仅覆盖防御性非零偏移；当前两个生产调用方都传偏移零
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP24T01, PreservesUcs81ResultWhenBaseByteIsMissing)
+{
+    // Legacy tests the payload position before it reads the base, so the missing base byte is never accessed.
+    const uint8_t countedPrefix[] = {0x41, 0x42, 0x81, 0x01};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(countedPrefix, 2, sizeof(countedPrefix)), "\xEF\xBC\x80");
+    const uint8_t countBeyondField[] = {0x41, 0x42, 0x43, 0x44, 0x81, 0xFF};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(countBeyondField, 4, sizeof(countBeyondField)), "\xEF\xBC\x80");
+
+    // Without a usable count Legacy has no compressed name and decodes the whole field as CPHS.
+    const uint8_t zeroCount[] = {0x41, 0x42, 0x81, 0x00};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(zeroCount, 2, sizeof(zeroCount)), "AB@");
+    const uint8_t threeByteField[] = {0x41, 0x81, 0x01};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(threeByteField, 1, sizeof(threeByteField)), "A\xC2\xA3");
+    const uint8_t prefixOnly[] = {0x41, 0x42, 0x43, 0x81};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(prefixOnly, 3, sizeof(prefixOnly)), "ABC");
+
+    // The 0x82 reader would access its base here, so the safe empty result still applies.
+    const uint8_t countedWidePrefix[] = {0x41, 0x42, 0x82, 0x01};
+    EXPECT_EQ(DecodeUcsOrCphsNameField(countedWidePrefix, 2, sizeof(countedWidePrefix)), "");
+}
 } // namespace OHOS::Telephony::MultiSim::Test

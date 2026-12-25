@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 66 |
 | `object_graph_integration` | 154 |
-| `production_function_unit` | 11 |
+| `production_function_unit` | 12 |
 | `service_integration` | 157 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -2100,6 +2100,17 @@
 - 断言　验证五个既定 Legacy 向量以及未映射 ESC 退回基本表、跳过超表值保留 ESC、末尾孤立 ESC 与空输入
 - 边界　仅覆盖 CPHS 七位解码契约回归；号码编码回归见同文件独立用例
 - 断点　[`DecodeCphs7BitName`](../../card/records/codec/cphs_codec.cpp)
+
+### `MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing`
+
+[测试源码](../cases/target/migration/p2_4_t01_test.cpp#L303) · [`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　P2.4-T01 非零偏移处 0x81 名称缺少基址字节时保持 Legacy 结果。无外部状态；直接传入只含前缀和计数的 0x81 字段，改变偏移、计数和字段总长
+- 生产路径　DecodeUcsOrCphsNameField → DecodeCphs7BitName
+- 替身　无；纯函数直测，期望值取自共享场景的 Legacy 实测
+- 断言　计数非零且总长不少于 4 时返回 U+FF00；计数为零、总长为 3 或只剩前缀时仍按 CPHS 解整段；同长度的 0x82 仍为空
+- 边界　仅覆盖防御性非零偏移；当前两个生产调用方都传偏移零
+- 断点　[`DecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp) → [`TryDecodeUcsOrCphsNameField`](../../card/records/codec/gsm_ucs_name_codec.cpp)
 
 ### `MigrationP24T02.DecodesPlmnBoundariesAndOverflowOffsets`
 

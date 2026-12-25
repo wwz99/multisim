@@ -576,6 +576,20 @@
       "guards": [
         "number encoding filler nibble"
       ]
+    },
+    {
+      "id": "BV-TARGET-UCS81-MISSING-BASE-FALLS-BACK",
+      "risk": "A counted 0x81 prefix without its base byte reaches CPHS instead of the Legacy U+FF00 name.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+      "original": "remaining >= UCS2_COUNTED_PREFIX_BYTES && remaining <= UCS2_81_HEADER_BYTES;",
+      "variant": "remaining > UCS2_COUNTED_PREFIX_BYTES && remaining <= UCS2_81_HEADER_BYTES;",
+      "case": "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing",
+      "expected_failure": "countedPrefix",
+      "guards": [
+        "name field with a missing 0x81 base"
+      ]
     }
   ]
 }

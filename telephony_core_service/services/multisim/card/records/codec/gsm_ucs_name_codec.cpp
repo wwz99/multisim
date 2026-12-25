@@ -30,6 +30,7 @@ constexpr uint8_t UCS2_DIRECT_PREFIX = 0x80;
 constexpr uint8_t UCS2_BASE_81_PREFIX = 0x81;
 constexpr uint8_t UCS2_BASE_82_PREFIX = 0x82;
 constexpr size_t UCS2_DIRECT_MIN_BYTES = 3;
+constexpr size_t UCS2_COUNTED_PREFIX_BYTES = 2;
 constexpr size_t UCS2_81_HEADER_BYTES = 3;
 constexpr size_t UCS2_82_HEADER_BYTES = 4;
 constexpr uint8_t UCS2_HIGH_BIT_MASK = 0x80;
@@ -256,9 +257,13 @@ std::optional<std::string> TryDecodeUcsOrCphsNameField(const uint8_t *bytes, int
         return std::nullopt;
     }
     // Legacy sized its conversion buffer from the whole slice, then read from the prefix offset.
-    // A complete header at a nonzero offset with no payload leaves its first code unit at U+FF00.
-    if (startOffset != 0U && ((prefix == UCS2_BASE_81_PREFIX && remaining == UCS2_81_HEADER_BYTES) ||
-        (prefix == UCS2_BASE_82_PREFIX && remaining == UCS2_82_HEADER_BYTES)) && bytes[startOffset + 1U] != 0) {
+    // A counted prefix with no payload left leaves the first code unit of that buffer at U+FF00.
+    // Only 0x82 needs its base bytes for that result. 0x81 reads its base together with the payload.
+    const bool isHalfPageWithoutPayload = prefix == UCS2_BASE_81_PREFIX && totalLength > UCS2_81_HEADER_BYTES &&
+        remaining >= UCS2_COUNTED_PREFIX_BYTES && remaining <= UCS2_81_HEADER_BYTES;
+    const bool isWideBaseWithoutPayload = prefix == UCS2_BASE_82_PREFIX && totalLength > UCS2_82_HEADER_BYTES &&
+        remaining == UCS2_82_HEADER_BYTES;
+    if ((isHalfPageWithoutPayload || isWideBaseWithoutPayload) && bytes[startOffset + 1U] != 0) {
         return EncodeUtf16ToUtf8(std::u16string(1U, LEGACY_EMPTY_COMPRESSED_UCS2_CODE_UNIT));
     }
     std::u16string ucsText;
