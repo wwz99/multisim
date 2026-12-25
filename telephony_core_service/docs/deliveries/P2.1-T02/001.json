@@ -1,0 +1,41 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.1-T02",
+  "stages": [
+    "T1",
+    "T2"
+  ],
+  "done": [
+    "T1 证据缺口修复：Legacy FIX 响应行按公共前缀基线断言旧回包只结清原责任不污染新状态；正式用例邻槽分支与清理后期望按 SIM-031 已定义行为修正，不再假设清理刷新控制器内存视图",
+    "刻画 SIM-031.MAPPING-FLAG-ORDER：映射标志先写入再合成 ABSENT，软件缺失槽重入入口返回 false 且不改既有行",
+    "刻画 SIM-031.MAPPING-CLEANUP-SCOPE：每槽一次失败写入保留原槽身份行与标签，成功清理只移除映射槽的行且不刷新控制器内存视图",
+    "刻画 SIM-006.LATE-READY-GUARD：两槽各自旧序号 READY 回包在较新设备 ABSENT 应用后被拒收，账户公共事件保持不变",
+    "新增共享场景头 mapping_compatibility_scenario.h，登记三个场景条目、三个行为变体，三个行为行按 TARGET_NOT_IMPLEMENTED 与触发模式登记"
+  ],
+  "scope": "PARTIAL",
+  "tests": [
+    "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+    "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot"
+  ],
+  "wiring": {
+    "state": "N/A"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "三个行为行的 Target 生产入口与双端证据，按行为行 target_trigger 登记的触发模式补齐",
+      "task": "P2.1-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实设备侧的映射触发方与设备 BLOCKED 场景证据",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P2.1-T02 的 T3 阶段在 Target 生产入口落地后按触发模式补双端证据；P7.1 在真实设备上核对映射触发方与设备侧结束信号"
+}

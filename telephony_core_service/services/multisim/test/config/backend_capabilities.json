@@ -495,7 +495,7 @@
       "id": "SIM-MAPPING-CLEANUP-SCOPE",
       "mutation_scope": {
         "legacy": {
-          "entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
           "sites": {
             "BV-MAPPING-CLEANUP-UNFILTERED": "services/sim/src/sim_rdb_helper.cpp#SimRdbHelper::ForgetAllData"
           }
@@ -525,7 +525,7 @@
       "id": "SIM-STATE-LATE-READY-GUARD",
       "mutation_scope": {
         "legacy": {
-          "entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
           "sites": {
             "BV-MAPPING-LATE-REPLY-UNGARDED": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData"
           }
