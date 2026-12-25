@@ -25070,12 +25070,17 @@
         "PairingReview.IccidObserverUnregisterReleasesSubscriber",
         "PairingReview.PartialInitializationAndRepeatedUnregister",
         "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
-        "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop"
+        "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+        "LegacyAccountCompatibility.FailedDeathSubscriptionStillRegistersCallback",
+        "LegacyAccountCompatibility.UnregisterDuringNotificationKeepsCurrentSnapshot",
+        "LegacyAccountCompatibility.InternalSubscriptionsKeepRoutingAndFirstReplay",
+        "LegacyAccountCompatibility.DataShareReconnectReplacesQueuedRegistrationRetry",
+        "LegacyAccountCompatibility.StopRejectsNewRegistrationWhileNotificationDrains"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP64T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t01_test.cpp",
-      "test_status": "HOST_LEGACY_4_PASS; TARGET_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_ACCOUNT_COMPATIBILITY_12_PASS; TARGET_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
