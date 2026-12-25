@@ -403,7 +403,8 @@ class Delivery:
         found += [rules.problem('DLV-NOTE', name, '已审核的交接记录和回执不能改写', '权限指南 #delivery-record', '恢复原文，把变化写入新的交接记录')
                   for name in files if (rules.RECORD.fullmatch(name) or {'number': None})['number']
                   and self.show(base, name) is not None]
-        headers = board.component_headers(after['tasks'].get(key) or {}, [name.removeprefix(rules.PREFIX) for name in files])
+        headers = board.component_headers(after['tasks'].get(key) or {}, after.get('target_reverse', {}),
+                                          [name.removeprefix(rules.PREFIX) for name in files])
         found += rules.note_problems(note, key, before, known_cases(place), bool(board.wired(place / rules.PREFIX, headers)))
         found += rules.completion_problems(key, (note or {}).get('scope'), before, after, board.governance.stage_claimed)
         stages = (note or {}).get('stages')

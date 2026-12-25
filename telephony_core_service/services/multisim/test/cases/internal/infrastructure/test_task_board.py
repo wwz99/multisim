@@ -229,6 +229,26 @@ class DeliveryState(unittest.TestCase):
         self.assertEqual('host', task_board.classify('A', data)[0])
         self.assertIn('call it from the records runtime', ''.join(task_board.admission('A', data)['T3'][1]))
 
+    def test_wiring_is_found_when_only_the_sources_are_listed(self):
+        """Cards often list the .cpp files alone, although the ledger registers the headers next to them."""
+        sources = {f'services/multisim/{name}': text for name, text in
+                   (('card/a/a.cpp', '#include "card/a/a.h"'), ('card/a/a.h', ''), ('card/a/b.cpp', ''))}
+        data = ledger({'A': task(permitted_scope=['services/multisim/card/a/'], target_existing_files=['services/multisim/card/a/a.cpp'])})
+        data['target_reverse'] = dict.fromkeys(sources, {})
+        with tempfile.TemporaryDirectory() as folder:
+            data['_source'] = {'repo': folder, 'head': 'HEAD', 'tree': Path(folder)}
+            wiring = lambda: task_board.completion('A', data)['production_wiring']
+            for name, text in sources.items():
+                (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(folder) / name).write_text(text)
+            self.assertEqual('NOT_WIRED', wiring())
+            user = Path(folder) / 'services/multisim/infrastructure/factory.cpp'
+            user.parent.mkdir()
+            user.write_text('#include "card/a/a.h"')
+            self.assertEqual('WIRED：services/multisim/infrastructure/factory.cpp', wiring())
+            data['tasks']['A']['target_existing_files'] = ['services/multisim/card/a/b.cpp']
+            self.assertIn('UNKNOWN', wiring(), 'a source without a registered header proves nothing')
+
     def test_only_a_consumer_named_by_the_rest_keeps_waiting(self):
         rest = {'kind': 'wiring', 'item': 'identity check', 'task': 'B', 'blocks': ['C']}
         data = delivered(self.chain(), 'A', remaining=[rest])

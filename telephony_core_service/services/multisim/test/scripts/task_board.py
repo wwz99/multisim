@@ -376,9 +376,11 @@ def wired(component, headers):
     return users
 
 
-def component_headers(task, files=()):
-    """Lists the headers inside the scope of a card, from the ledger and from changed files."""
-    return [name for name in [*task.get('target_existing_files', []), *files]
+def component_headers(task, registered, files=()):
+    """Lists the headers inside the scope of a card: listed, changed, or registered next to a listed or changed source."""
+    names = [*task.get('target_existing_files', []), *files]
+    beside = [name.removesuffix('.cpp') + '.h' for name in names if name.endswith('.cpp')]
+    return [name for name in dict.fromkeys([*names, *(name for name in beside if name in registered)])
             if name.endswith('.h') and any(rules.covers(path, name) for path in task.get('permitted_scope', []))]
 
 
@@ -386,7 +388,7 @@ def completion(task_id, data):
     """Keeps the five answers apart that a single word such as done would mix."""
     task, group = data['tasks'][task_id], classify(task_id, data)[0]
     state = task.get('_delivery') or {}
-    headers = component_headers(task)
+    headers = component_headers(task, data.get('target_reverse', {}))
     # deliver.py runs from a copy of the trusted base and says where the state in question is checked out.
     source = data.get('_source') or {'repo': governance.REPO, 'head': 'HEAD', 'tree': COMPONENT}
     users = wired(source['tree'], headers)
