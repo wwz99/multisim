@@ -6249,16 +6249,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "notify",
-          "item": "订阅路由、首次补发、重复注册和非法槽登记没有完整 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.4-T01"
-          ],
-          "follow_up": "P6.4-T01"
-        },
-        {
           "kind": "external",
           "aspect": "notify",
           "item": "外部组件实际订阅的事件和次序依赖。",
@@ -6289,8 +6279,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
           "mutations": [
             "BV-REGISTRY-RETRY-REMOVED"
           ],
@@ -6374,16 +6364,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "lifecycle",
-          "item": "登记失败和通知中注销没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.4-T01"
-          ],
-          "follow_up": "P6.4-T01"
-        },
-        {
           "kind": "external",
           "aspect": "lifecycle",
           "item": "真实 Binder 死亡与 Registry 更新。",
@@ -6415,8 +6395,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
           "mutations": [
             "BV-CALLBACK-DUPLICATED",
             "BV-STOP-KEEPS-EVENTS"
@@ -25077,10 +25057,13 @@
         "LegacyAccountCompatibility.DataShareReconnectReplacesQueuedRegistrationRetry",
         "LegacyAccountCompatibility.StopRejectsNewRegistrationWhileNotificationDrains"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-OUTPUT-STATE-PUBLICATION",
+        "SIM-OUTPUT-ACCOUNT-CALLBACK"
+      ],
       "suggested_target_case": "MigrationP64T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t01_test.cpp",
-      "test_status": "HOST_LEGACY_ACCOUNT_COMPATIBILITY_12_PASS; TARGET_AND_BOTH_NOT_RUN; PRODUCT_BLOCKED",
+      "test_status": "HOST_TARGET_407_PASS; LEGACY_221_PASS; BOTH_2_PASS; MUTATION_3_DETECTED; TSAN_6_PASS; PRODUCT_BLOCKED",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25217,9 +25200,11 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_EVIDENCE_VERIFIED",
+        "T4": "NOT_RUN"
       },
-      "claim_notes": "复用 watcher、注销、登记快照的 Host 夹具。与 P2.1-T02 合一条两槽时轨，覆盖六类通知次数、负载、调用/入队顺序与快照；产品另验实际消费、死亡和重连。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
+      "claim_notes": "Host 已验证订阅路由与首帧、重复和非法槽位登记、回调失败与快照注销、Registry 重连队列、Binder 死亡和 Stop 排空。产品阶段验证真实 Registry/CES/Hub/SA 和外部消费。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-032.STATE-PUBLICATION",
@@ -25237,13 +25222,14 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REGISTRY-RETRY-REMOVED:BV-CALLBACK-DUPLICATED:BV-STOP-KEEPS-EVENTS",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T01 --report <双端 result.json> --report <变体 result.json>"
         },
-        "missing_evidence": [
-          "内部订阅的路由、首次补发、重复登记和非法槽位的 Legacy 用例",
-          "登记失败和通知过程中注销的 Legacy 用例",
-          "重连排队、注册期间与 Stop 交错的确定性用例",
-          "Target 的状态发布和账户回调实现及双端运行"
-        ],
+        "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "ae275aabadb8811f88b5fd6f13d2d0d1ccd9216f",
+          "t3_commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6"
+        }
       }
     },
     "P6.4-T02": {
