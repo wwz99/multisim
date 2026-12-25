@@ -16081,14 +16081,16 @@
         "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
         "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
         "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
-        "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination"
+        "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination",
+        "MigrationP22T01.MembersSharingOneCardPortRunOneRoundBesideOtherCards",
+        "MigrationP22T01.SharedAndSeparatePortsAreGrantedOrRefusedTogether"
       ],
       "existing_both": [
         "SIM-RADIO-PROTOCOL-SHARED-MUTEX"
       ],
       "suggested_target_case": "MigrationP22T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_2_t01_test.cpp",
-      "test_status": "HOST_LEGACY_5_PASS; HOST_TARGET_33_PASS; HOST_TARGET_FULL_329_PASS; HOST_BOTH_1_PASS; HOST_MUTATION_2_DETECTED; HOST_TARGET_TSAN_8_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_LEGACY_5_PASS; HOST_TARGET_CARD_7_PASS; HOST_TARGET_FULL_403_PASS; HOST_BOTH_1_PASS; HOST_MUTATION_2_DETECTED; HOST_TARGET_TSAN_119_PASS; PRODUCT_BLOCKED",
       "product_gate": "RIL/HDI 真实共享资源",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -16239,9 +16241,10 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED"
       },
-      "claim_notes": "保留 Host 资源键、多键原子组、隔离与 Stop/Drain 证据。真实物理资源域及 RIL/HDI 路由仍待产品联验，下游是否可开始由架构负责人确认。",
+      "claim_notes": "Host 已实现资源键、多键原子组、隔离与 Stop/Drain。本轮修正逐卡端口下两个成员共用一个物理域时的整组申请：每个物理域只申请一次，原来因键重复而永远拒发。Device 组件已由 sim_module_factory.cpp 接入。装配层仍拒绝两个槽配置同一端口，放开由 P6.1-T01 处理。真实物理共享域、RIL/HDI 路由和设备结束信号仍待产品联验（P7.3）。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-029.DUAL-SLOT-RADIO-PROTOCOL-MUTEX"
@@ -16260,6 +16263,12 @@
         },
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "1d8c2028f26dcbc9806d84dbe0832a4aa573e35a",
+          "t3_commit": "b9758f9a3f60bb5d58b05d792884fd9e9cbbf994"
+        }
       }
     },
     "P2.2-T02": {
