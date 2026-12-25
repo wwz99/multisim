@@ -85,6 +85,15 @@ class DecisionGovernanceTest(unittest.TestCase):
         self.assertEqual(self.found(), [])
         self.assertEqual(self.changed(), [])
 
+    def test_registration_only_adds_source_files(self):
+        """The shortcut for shared lists must not hide a removed file, a dependency or a condition."""
+        old = 'sources = [\n  "a.cpp",\n  "b.cpp",\n]\n'
+        self.assertTrue(governance.registration_only(old, old.replace('  "b.cpp"', '  "a1.cpp",\n  "b.cpp"')))
+        for name, new in {'removed': old.replace('  "a.cpp",\n', ''), 'renamed': old.replace('a.cpp', 'c.cpp'),
+                          'reordered': 'sources = [\n  "b.cpp",\n  "a.cpp",\n]\n', 'dependency': old.replace('  "b.cpp"', '  ":other",\n  "b.cpp"'),
+                          'condition': old + 'if (x) {\n}\n', 'no file': None}.items():
+            self.assertFalse(governance.registration_only(old, new), name)
+
     def test_g01_existing_approved_decisions_pass(self):
         self.assertEqual(governance.consistency(self.data), [])
         effective = governance.effective_approvals(self.data, trusted=self.base)

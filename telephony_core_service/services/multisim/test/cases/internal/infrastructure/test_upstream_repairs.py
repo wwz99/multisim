@@ -2,7 +2,9 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -108,6 +110,61 @@ class UpstreamRepairProvenance(unittest.TestCase):
                 self.groups = groups
                 with self.assertRaisesRegex(RuntimeError, 'exactly one behavior baseline group'):
                     self.check()
+
+
+class UpstreamObjects(unittest.TestCase):
+    """The upstream commit belongs to another repository, so a clone of this one does not contain it."""
+
+    def git(self, repo, *args, stdin=None):
+        return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=x', '-c', 'user.email=x@example.invalid', *args],
+                              input=stdin, capture_output=True, check=True).stdout
+
+    def test_clone_without_the_commit_reads_it_from_the_pack(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            origin, clone, test = root / 'origin', root / 'clone', root / 'test'
+            (test / 'config').mkdir(parents=True)
+            origin.mkdir()
+            self.git(origin, 'init', '-q', '-b', 'main')
+            for name, text in (('same.cpp', 'same'), ('repaired.cpp', 'upstream')):
+                (origin / name).write_text(text)
+            self.git(origin, 'add', '-A')
+            tree = self.git(origin, 'write-tree').decode().strip()
+            upstream = self.git(origin, 'commit-tree', '-m', 'upstream', tree).decode().strip()
+            (origin / 'repaired.cpp').write_text('repaired')
+            self.git(origin, 'add', '-A')
+            self.git(origin, 'commit', '-q', '-m', 'main')
+            self.git(root, 'clone', '-q', '--no-local', str(origin), str(clone))
+            missing = [upstream, tree, self.git(origin, 'rev-parse', f'{tree}:repaired.cpp').decode().strip()]
+            pack = self.git(origin, 'pack-objects', '-q', '--stdout', stdin='\n'.join(missing).encode())
+            with patch.object(sync, 'REPO', clone), patch.object(sync, 'TEST', test):
+                with self.assertRaisesRegex(RuntimeError, 'is not available'):
+                    sync.upstream_archive(upstream)
+                sync.pack_of(upstream).write_bytes(pack)
+                with tarfile.open(fileobj=io.BytesIO(sync.upstream_archive(upstream))) as archive:
+                    self.assertEqual({'same.cpp': b'same', 'repaired.cpp': b'upstream'},
+                                     {entry.name: archive.extractfile(entry).read() for entry in archive if entry.isfile()})
+                # Git names every object by its content, so other content cannot pose as the upstream commit.
+                sync.pack_of(upstream).write_bytes(pack[:-30] + bytes(30))
+                with self.assertRaisesRegex(RuntimeError, 'is damaged'):
+                    sync.upstream_archive(upstream)
+            self.assertEqual(b'', self.git(clone, 'status', '--porcelain'))
+            self.assertNotEqual(0, subprocess.run(['git', '-C', str(clone), 'cat-file', '-e', upstream], capture_output=True).returncode)
+
+    def test_stored_pack_completes_the_history_of_this_repository(self):
+        """Everything of the upstream commit is either in the pack or part of the history that every clone has."""
+        upstream = json.loads((TEST / 'docs/Upstream_Sync_Test_Adaptation.json').read_text())['upstream']
+        with tempfile.TemporaryDirectory() as place:
+            stored = sync.unpacked(upstream, Path(place))
+            listed = subprocess.run(['git', 'verify-pack', '-v', str(stored)], capture_output=True, text=True, check=True).stdout
+            packed = {line.split()[0] for line in listed.splitlines() if len(line.split()) > 1 and line.split()[1] in ('commit', 'tree', 'blob')}
+            seen = dict(os.environ, GIT_ALTERNATE_OBJECT_DIRECTORIES=place)
+            ask = lambda *args: subprocess.run(['git', '-C', str(sync.REPO), *args], capture_output=True, text=True, check=True, env=seen).stdout
+            needed = {upstream, ask('rev-parse', upstream + '^{tree}').strip()}
+            needed |= {line.split()[2] for line in ask('ls-tree', '-r', '-t', upstream).splitlines()}
+        history = {line.split()[0] for line in self.git(sync.REPO, 'rev-list', '--objects', 'HEAD').decode().splitlines()}
+        self.assertIn(upstream, packed)
+        self.assertEqual(set(), needed - packed - history)
 
 
 if __name__ == '__main__':
