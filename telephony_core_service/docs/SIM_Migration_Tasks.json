@@ -31901,6 +31901,17 @@
       "date": "2026-12-25",
       "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
       "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    },
+    {
+      "id": "P6.4-T01-T3-07",
+      "principle": "TIGHTEN_ONLY",
+      "target": "telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_ai_review.py",
+      "digest": "ced7766f51becc50912644f86dbb0720fe8e5f3fecf68a24e7df56473c54474c",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Rev1 Host verification",
+      "date": "2026-12-25",
+      "commit": "b766898e1851650ea9df43d37589455b73cbda8f",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_rev1_self_review.md"
     }
   ],
   "shared_file_ownership": [
