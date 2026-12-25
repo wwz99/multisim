@@ -229,6 +229,26 @@ class DeliveryState(unittest.TestCase):
         self.assertEqual('host', task_board.classify('A', data)[0])
         self.assertIn('call it from the records runtime', ''.join(task_board.admission('A', data)['T3'][1]))
 
+    def test_wiring_is_found_when_only_the_sources_are_listed(self):
+        """Cards often list the .cpp files alone, although the ledger registers the headers next to them."""
+        sources = {f'services/multisim/{name}': text for name, text in
+                   (('card/a/a.cpp', '#include "card/a/a.h"'), ('card/a/a.h', ''), ('card/a/b.cpp', ''))}
+        data = ledger({'A': task(permitted_scope=['services/multisim/card/a/'], target_existing_files=['services/multisim/card/a/a.cpp'])})
+        data['target_reverse'] = dict.fromkeys(sources, {})
+        with tempfile.TemporaryDirectory() as folder:
+            data['_source'] = {'repo': folder, 'head': 'HEAD', 'tree': Path(folder)}
+            wiring = lambda: task_board.completion('A', data)['production_wiring']
+            for name, text in sources.items():
+                (Path(folder) / name).parent.mkdir(parents=True, exist_ok=True)
+                (Path(folder) / name).write_text(text)
+            self.assertEqual('NOT_WIRED', wiring())
+            user = Path(folder) / 'services/multisim/infrastructure/factory.cpp'
+            user.parent.mkdir()
+            user.write_text('#include "card/a/a.h"')
+            self.assertEqual('WIRED：services/multisim/infrastructure/factory.cpp', wiring())
+            data['tasks']['A']['target_existing_files'] = ['services/multisim/card/a/b.cpp']
+            self.assertIn('UNKNOWN', wiring(), 'a source without a registered header proves nothing')
+
     def test_only_a_consumer_named_by_the_rest_keeps_waiting(self):
         rest = {'kind': 'wiring', 'item': 'identity check', 'task': 'B', 'blocks': ['C']}
         data = delivered(self.chain(), 'A', remaining=[rest])
@@ -419,6 +439,18 @@ class Live(unittest.TestCase):
         rule = data['development_guide']['admission_rules']['registration']
         self.assertIn(rule, task_board.task_card('P2.4-T01', data))
         self.assertNotIn(rule, task_board.task_card('P7.1', data))
+
+    def test_card_shows_what_other_deliveries_left_to_it(self):
+        """The one who hands over does not edit the entry of the next card, and its new holder reads only that card."""
+        data = before_deliveries(self.data)
+        rest = [{'kind': 'wiring', 'item': 'register a shared port once', 'task': 'P2.6-T04'},
+                {'kind': 'product', 'item': 'native build', 'task': 'P7.3'}]
+        data = delivered(data, 'P2.4-T01', remaining=rest)
+        line = 'register a shared port once（来自 P2.4-T01）'
+        self.assertEqual([line], task_board.material('P2.6-T04', data)['handed_over'])
+        self.assertIn(line, task_board.render_material(task_board.material('P2.6-T04', data)))
+        self.assertIn(line, task_board.brief('P2.6-T04', data))
+        self.assertEqual([], task_board.material('P2.4-T01', data)['handed_over'])
 
     def test_prompt_comes_from_the_overview_with_the_task_filled_in(self):
         text = task_board.prompt('P2.4-T01')

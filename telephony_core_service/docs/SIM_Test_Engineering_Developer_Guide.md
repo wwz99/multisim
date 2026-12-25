@@ -519,8 +519,8 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
    ```
 
    终端显示 `behavior-replay: PASS` 表示差异被抓到，并给出报告目录。其中 `behavior-replay.log` 逐项写 `DETECTED`，`behavior-replay/result.json` 有完整差异。第一处是 `ff-padded-record`，Legacy 为 `0816802858353910`，Target 为空。
-5. **接入 Target。** 先用 `task_board.py --task P2.4-T01` 确认号码解码的 T3 已开放。目前只开放了 CPHS 七位解码，它有单独的场景 `SIM-CODEC-CPHS-NAME-DECODE`，做法与本例相同，源文件名要含 `cphs`，否则会触发该目录下的全部行。当前 main 没有号码解码的 Target 实现，所以双端运行返回 `BLOCKED`，类型是 `TARGET_NOT_IMPLEMENTED`。实现放在 `card/records/codec/`，再新增 `cases/target/` 下的测试。它调用同一个共享场景，只把真实 Target 函数作为参数传入，写法参照 `cases/historical/codec_compatibility_binding_test.cpp`。
-6. **打开双端比较。** 把能力表中 `SIM-CODEC-NUMBER-BCD-DECODE` 的 Target 用例填上，`host` 和 `differential` 改为 `SUPPORTED`，删除 `implementation`。新增源码后，即使忘了这一步，检查器也会报错。
+5. **接入 Target。** P2.4-T01 已经接入，可以照着做：实现在 `card/records/codec/`，`cases/target/` 下的测试调用同一个共享场景，只把真实 Target 函数作为参数传入。没有 Target 实现的场景，双端运行返回 `BLOCKED`，类型是 `TARGET_NOT_IMPLEMENTED`。
+6. **打开双端比较。** 在能力表中为该场景填上 Target 用例，`host` 和 `differential` 改为 `SUPPORTED`，删除 `implementation`。新增源码后，即使忘了这一步，检查器也会报错。
 7. **找到新差异时。** 把输入加进共享场景的固定表，期望值取 Legacy 的实际输出。
 
 ### 5.8.3 样例 B：拔卡和换卡后的账户查询（P1.1-T01）

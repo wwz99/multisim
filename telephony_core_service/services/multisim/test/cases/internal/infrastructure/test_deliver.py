@@ -309,6 +309,15 @@ class DeliverTest(unittest.TestCase):
         self.assertIn('禁止自行推送。', prompt)
         self.assertNotIn('SECRET-OPINION', prompt)
 
+    def test_builds_fit_into_the_memory_of_the_machine(self):
+        """Linking one test program takes about 2.5 GB; three links at once stop a machine with 8 GB."""
+        for cpus, gigabytes, jobs in ((8, 7.7, 3), (16, 64, 5), (2, 64, 2), (8, 2, 1)):
+            self.assertEqual(jobs, deliver.build_jobs(cpus, gigabytes * 2 ** 30))
+        delivery = self.claimed('ben', FIRST, 'T3')
+        self.production(delivery)
+        self.assertEqual(0, self.quiet(delivery.submit, FIRST)[0])
+        self.assertIn('一次只运行一个构建', self.reviews[-1][1], 'the reviewer starts builds of its own')
+
     def test_two_cards_in_parallel_keep_both_changes(self):
         first, second = self.claimed('ann', FIRST), self.claimed('ben', SECOND)
         self.work(first, FIRST)
@@ -368,6 +377,40 @@ class DeliverTest(unittest.TestCase):
         reviews = [prompt for _, prompt in self.reviews[count:] if f'任务 {SECOND}' in prompt]
         self.assertEqual(2, len(reviews))
         self.assertEqual(2, len(set(re.findall(r'C = (\w{40})', ''.join(reviews)))))
+
+    def test_delivery_that_waited_for_this_machine_starts_from_the_newest_main(self):
+        """Otherwise its checks and its review belong to an old main and have to be repeated."""
+        first, second = self.claimed('ann', SECOND), self.claimed('ben', FIRST, 'T3')
+        self.work(first, SECOND)
+        self.production(second)
+        count, real, held, pushed = len(self.reviews), deliver.fcntl.flock, [], []
+        waiting = [lambda: self.quiet(first.submit, SECOND)]
+
+        def flock(lock, kind):
+            if lock.name != str(second.machine_lock):
+                return real(lock, kind)
+            if kind & deliver.fcntl.LOCK_NB and waiting:
+                raise BlockingIOError
+            if waiting:
+                self.assertEqual(0, waiting.pop()()[0], 'the delivery in front ends while this one waits')
+            real(lock, kind | deliver.fcntl.LOCK_NB)  # A second place for the same delivery fails here instead of waiting for itself.
+            held.append(len(self.reviews))
+        push = deliver.Delivery.push
+
+        def pushing(delivery, *args, **options):
+            if delivery is second and held:
+                with second.machine_lock.open('a') as lock, self.assertRaises(BlockingIOError, msg='the place is kept up to the push'):
+                    real(lock, deliver.fcntl.LOCK_EX | deliver.fcntl.LOCK_NB)
+                pushed.append(delivery)
+            return push(delivery, *args, **options)
+        with patch.object(deliver.fcntl, 'flock', flock), patch.object(deliver.Delivery, 'push', pushing):
+            before = len(self.ran)
+            code, text = self.quiet(second.submit, FIRST)
+        self.assertEqual(0, code, text)
+        self.assertEqual(1, len([prompt for _, prompt in self.reviews[count:] if f'任务 {FIRST}' in prompt]), text)
+        self.assertEqual(1, self.ran[before:].count('target'), text)
+        self.assertNotIn('审核期间远端 main 已前进', text)
+        self.assertEqual((1, True), (len(held), bool(pushed)), 'one place from the merge to the push')
 
     def refused(self, answer, expected, code=1):
         delivery = self.claimed('ann', FIRST)

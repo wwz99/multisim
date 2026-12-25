@@ -19,7 +19,7 @@
  * behavior_guardrail.py copies it into an isolated checkout of that commit.
  * It calls the recorded production code and contains no replacement for it.
  */
-#include "../account/compatibility/account_test_driver.h"
+#include "account_test_driver.h"
 #include "account/legacy_entry.h"
 
 namespace OHOS::Telephony::MultiSim::Test {
@@ -65,7 +65,10 @@ public:
         }
         return true;
     }
-    std::string ReadPresence(int slot) const { return simTopology_.IsValidData({slot}) ? "present" : "absent"; }
+    std::string ReadPresence(int slot) const
+    {
+        return simTopology_.IsValidData({slot}) ? "present" : "absent";
+    }
     std::string ReadSlot(const SimGuard::LifecycleCard &card) const
     {
         const auto *row = simTable_.Find(card.simIccid_);

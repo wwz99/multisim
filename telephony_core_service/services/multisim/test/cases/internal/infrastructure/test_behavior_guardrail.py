@@ -737,6 +737,40 @@ class LiveRegisterTest(unittest.TestCase):
             self.assertNotEqual(row['original'], row['variant'])
             self.assertTrue(row['expected_failure'], row['id'])
 
+    def test_replay_builds_the_current_cases_with_the_build_lists_they_need(self):
+        """The recorded commit knows neither the include directories nor the sources that a case has gained since."""
+        overlay = {name for entry in json.loads(guardrail.DEFECTS.read_text())['overlay'] for name in guardrail.files_below(entry)}
+        read = {name: (guardrail.REPO / name).read_text() for name in overlay if name.endswith(('.cpp', '.gn', '.gni'))}
+        lists = '\n'.join(text for name, text in read.items() if not name.endswith('.cpp'))
+        own = {Path(name).name for name in overlay}
+        for name, text in read.items():
+            for header in evidence.re.findall(r'^#include "([\w.]+)"', text, evidence.re.M):
+                places = {path.parent.relative_to(guardrail.CORE).as_posix() for area in ('utils', 'services/sim')
+                          for path in (guardrail.CORE / area).rglob(header)}
+                if places and header not in own:
+                    self.assertTrue([place for place in places if f'"{place}"' in lists], f'{name} includes {header}')
+        self.assertIn('utils/codec/src/asn1_decoder.cpp', lists, 'the sources behind these headers are linked as well')
+        self.assertEqual([], [name for name in overlay if '/cases/target/' in name],
+                         'a driver of the current Target follows the current contracts, which the recorded Target lacks')
+
+    def test_replay_checks_the_driver_that_really_runs(self):
+        """The registry names the driver of the current Target; the recorded Target runs through its own binding."""
+        manifest = json.loads(guardrail.DEFECTS.read_text())
+        private = json.loads(guardrail.capability_overlay(manifest['defects'], manifest['bindings']))
+        cases = {row['scenario']: row['target_case'] for row in manifest['defects']}
+        checked = [row for row in private['scenarios'] if row['id'] in cases and 'target' in row.get('collection_checks', {})]
+        self.assertTrue(checked, 'the collection checks stay switched on')
+        for row in checked:
+            driver = row['collection_checks']['target']['driver']
+            source = {target: name for name, target in manifest['bindings'].items()}.get('cases/' + driver)
+            self.assertTrue(source, f"{row['id']} is checked against {driver}")
+            suite, name = cases[row['id']].split('.')
+            text = (TEST / source).read_text()
+            self.assertIn(f'TEST({suite}, {name})', text)
+            for method, check in row['collection_checks']['target']['methods'].items():
+                (_, body), = trace_source.cpp_bodies(text, method)
+                self.assertTrue(trace_source.returned_observation(body, check.get('field'), check['requires']), method)
+
 
 class DefectProofTest(Frozen):
     def test_build_failure_and_crash_are_not_detections(self):
