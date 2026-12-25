@@ -1,0 +1,63 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.4-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "done": [
+    "逐字节对照 Legacy 与 Target 的名称、GSM 七位、CPHS 和号码 BCD 编解码，只发现一处差异：0x81 字段在非零偏移处只剩前缀和计数、总长不少于 4 且计数非零时，Legacy 返回 U+FF00，Target 却按 CPHS 重解整段",
+    "修正 gsm_ucs_name_codec.cpp，使该输入保留 Legacy 已定义的 U+FF00。LD-34 的四类安全处置不变，Legacy、Oracle 和批准文件未改",
+    "共享场景 g_simNameDecodeRows 末尾追加三行无负载压缩头输入并同步输入摘要，Target 新增缺基址边界用例，原有行和断言不变",
+    "登记两个变体：号码编码丢失奇数位填充（Legacy 用例）和缺基址 0x81 重新落回 CPHS（Target 用例）",
+    "以现有用例和双端报告关闭两项测试缺口：NumberConvertToBCD 的 Legacy 用例，Target 名称与号码编解码实现及双端运行",
+    "重新核对 HD-NUMBER-FF-PADDING 和 HD-NAME-UCS-NUL：用历史提交的 Target 解码器和当前场景表单独编译，按清单规则判定，两项仍被检出。官方 test.py replay 本次为 BLOCKED：历史检出没有 asn1_builder.h 的包含路径，自提交 319316cbc 起如此，与本次改动无关，需另立工程任务修复"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyCodecCompatibility.NumberDecode",
+    "LegacyCodecCompatibility.NumberEncode",
+    "LegacyCodecCompatibility.CphsNameDecode",
+    "LegacyCodecCompatibility.NameDecode",
+    "TargetCodecCompatibility.NumberDecode",
+    "TargetCodecCompatibility.CphsNameDecode",
+    "TargetCodecCompatibility.NameDecode",
+    "MigrationP24T01.PreservesCharacterizedBehavior",
+    "MigrationP24T01.EncodesNumbersToBcdConsistently",
+    "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds",
+    "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing"
+  ],
+  "wiring": {
+    "state": "WIRED",
+    "entry": "services/multisim/card/records/ef_records_runtime.cpp 的 ADN 读取，只使用 TryDecodeUcsOrCphsNameField 和 DecodeBcdNumber",
+    "next_task": "P2.6-T04"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "SPN/PNN 的 GSM 七位名称和单独的 CPHS 名称解码尚无 Target 生产调用",
+      "task": "P2.6-T04"
+    },
+    {
+      "kind": "wiring",
+      "item": "语音信箱号码写卡尚未使用 EncodeNumberToBcd",
+      "task": "P2.6-T03"
+    },
+    {
+      "kind": "wiring",
+      "item": "ADN/FDN 号码写卡尚未使用 EncodeNumberToBcd",
+      "task": "P4.1-T01"
+    },
+    {
+      "kind": "product",
+      "item": "原生编译与平台差异",
+      "task": "P7.3"
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P2.6-T04 在 P2.5-T01 完成后直接复用本组件。新增非零偏移的调用方时，先把对应共享场景行改为已定义行为。原生编译由 P7.3 验收"
+}

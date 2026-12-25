@@ -50,7 +50,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | LD-03 个性化锁不在旧组件验收内，需单独取证 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P2.2-T01](SIM_Development_Guide.md#p22-t01) | 硬件资源键与组申请 | Device | 可以开始 | 可以开始 | 可以开始 | — | Device 资源维护人 |
-| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
+| [P2.4-T01](SIM_Development_Guide.md#p24-t01) | GSM/CPHS/号码纯解码 | Card | 可以开始 | 可以开始 | 组件已实现 | — | — |
 | [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P6.4-T01](SIM_Development_Guide.md#p64-t01) | 通知与回调死亡 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | 架构与业务负责人、公共框架维护人 |
@@ -80,9 +80,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 **[P2.2-T01](SIM_Development_Guide.md#p22-t01) 硬件资源键与组申请**：可以开始
 
 
-**[P2.4-T01](SIM_Development_Guide.md#p24-t01) GSM/CPHS/号码纯解码**：可以开始
+**[P2.4-T01](SIM_Development_Guide.md#p24-t01) GSM/CPHS/号码纯解码**：组件已实现
 
-- CPHS 七位解码：首个 FF 停止、扩展 ESC、连续 ESC、未配对半字节。新文件放在 card/records/codec/。
+- card/records/codec/ 的 CPHS 七位、GSM 七位、UCS 名称字段和号码 BCD 编解码已在 Host 实现并与 Legacy 对照。不含消费任务的接入、TLV/PLMN（P2.4-T02）和原生编译（P7.3）。
 
 **[P4.3-T01](SIM_Development_Guide.md#p43-t01) Envelope、Terminal Response、Call Setup**：先完成本卡 T2
 
@@ -247,21 +247,21 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 可以开始 | 2 |
+| 可以开始 | 1 |
 | 先完成本卡 T2 | 7 |
 | 不能开始 | 39 |
 | Host 已实现 | 9 |
 | Host 部分实现 | 1 |
-| 组件已实现 | 1 |
+| 组件已实现 | 2 |
 | 仅限产品验证 | 8 |
 
 **阶段记录。** 各阶段分别统计台账登记值，同一任务会出现在多个阶段。有记录不等于该阶段完成。
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 20 | `SOURCE_AUDIT_STARTED` 13、`BASELINE_CAPTURED_WITH_GAPS` 5、`BASELINE_CAPTURED` 1、`SOURCE_AUDIT_COMPLETED` 1 |
+| T1 | 20 | `SOURCE_AUDIT_STARTED` 12、`BASELINE_CAPTURED_WITH_GAPS` 5、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1 |
 | T2 | 20 | `HOST_EVIDENCE_CAPTURED` 9、`HOST_EXECUTED_WITH_OPEN_GAPS` 6、`NOT_RUN` 2、`READY_FOR_HOST_CHARACTERIZATION` 2、`READY_FOR_DETERMINISTIC_HOST_BRANCHES` 1 |
-| T3 | 28 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`NOT_STARTED` 3、`HOST_IMPLEMENTED_AND_VERIFIED` 2、`AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_EVIDENCE` 1、`AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE` 1、`AWAIT_T2_AND_CONTRACT_EVIDENCE` 1、`AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE` 1、`AWAIT_VENDOR_PORT_AND_PRODUCT_READBACK; HOST_MEMBER_PAYLOAD_CAPTURED` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
+| T3 | 29 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 3、`NOT_STARTED` 3、`AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_EVIDENCE` 1、`AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE` 1、`AWAIT_T2_AND_CONTRACT_EVIDENCE` 1、`AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE` 1、`AWAIT_VENDOR_PORT_AND_PRODUCT_READBACK; HOST_MEMBER_PAYLOAD_CAPTURED` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
 | T4 | 13 | `NOT_RUN` 10、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
