@@ -739,6 +739,7 @@ def brief(task_id, data):
         key for key, row in data['decision_register'].get('formal_decisions', {}).items()
         if {'ALL', task_id}.intersection(row.get('scope_tasks', []))))
     lines.append(f"剩余与进度  {next_step(task_id, data)}")
+    lines += [f'其他任务移交  {text}' for text in handed_over(task_id, data)]
     lines.append('规则出处  ' + '；'.join(f"{row['rule']} {row['source'].removeprefix(rules.PREFIX)}"
                                         for row in rules.rule_sources(task_id, data)[:5]))
     lines += [f'下一步  --task {task_id} --focus contract（约束）/ source（入口）/ facts（事实）/ tests（测试）/ deps（前置）',
@@ -758,6 +759,12 @@ def next_step(task_id, data):
     waits = admission(task_id, data)['T3'][1] if admission(task_id, data)['T3'][0] in ('BLOCKED', 'AFTER_T2') else []
     debt = '。声明 T3 或 T4 前先登记逐行为的双端证据' if evidence_debt(task_id, data) else ''
     return f'从 {stage} 开始：deliver.py claim {task_id} --stage {stage}' + (f"。T3 还差 {len(waits)} 项" if waits else '') + debt
+
+
+def handed_over(task_id, data):
+    """Lists what the reviewed deliveries of other cards left to this card."""
+    return [f"{row['item']}（来自 {key}）" for key, task in data['tasks'].items() if key != task_id
+            for row in (task.get('_delivery') or {}).get('remaining', []) if row.get('task') == task_id]
 
 
 def evidence_debt(task_id, data):
@@ -785,6 +792,7 @@ def material(task_id, data):
             'counterexamples': plan.get('counterexamples', []), 'acceptance': task.get('acceptance_assertions'),
             'execution_audit': tests.get('execution_audit'), 'commands': {**(task.get('commands') or {}), **tests['delivery']},
             'evidence_gaps': [*evidence_debt(task_id, data), *plan.get('missing_evidence', []), *[entry['item'] for _, entry in task_items(task_id, data)]],
+            'handed_over': handed_over(task_id, data),
             'open_objections': {key: row for key, row in (data.get('fence_objections') or {}).items()
                                 if row['status'] == 'OPEN' and task_id in row['tasks']}}
 
@@ -1222,6 +1230,7 @@ def render_material(view):
              '完成范围  ' + '；'.join(f'{name} {value}' for name, value in view['completion'].items() if name != 'stages')]
     lines += [f'  T3 还差  {text}' for text in view['stages']['T3'][1]] if view['stages']['T3'][0] in ('BLOCKED', 'AFTER_T2') else []
     lines += [f'  证据缺口  {text}' for text in view['evidence_gaps']]
+    lines += [f'  其他任务移交  {text}' for text in view['handed_over']]
     lines += [f"规则  {row['rule']}：{row['source']}" for row in view['rules']]
     return '\n'.join(lines)
 

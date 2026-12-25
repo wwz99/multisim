@@ -440,6 +440,18 @@ class Live(unittest.TestCase):
         self.assertIn(rule, task_board.task_card('P2.4-T01', data))
         self.assertNotIn(rule, task_board.task_card('P7.1', data))
 
+    def test_card_shows_what_other_deliveries_left_to_it(self):
+        """The one who hands over does not edit the entry of the next card, and its new holder reads only that card."""
+        data = before_deliveries(self.data)
+        rest = [{'kind': 'wiring', 'item': 'register a shared port once', 'task': 'P2.6-T04'},
+                {'kind': 'product', 'item': 'native build', 'task': 'P7.3'}]
+        data = delivered(data, 'P2.4-T01', remaining=rest)
+        line = 'register a shared port once（来自 P2.4-T01）'
+        self.assertEqual([line], task_board.material('P2.6-T04', data)['handed_over'])
+        self.assertIn(line, task_board.render_material(task_board.material('P2.6-T04', data)))
+        self.assertIn(line, task_board.brief('P2.6-T04', data))
+        self.assertEqual([], task_board.material('P2.4-T01', data)['handed_over'])
+
     def test_prompt_comes_from_the_overview_with_the_task_filled_in(self):
         text = task_board.prompt('P2.4-T01')
         self.assertTrue(text.startswith('领取并完成 MultiSIM 任务 P2.4-T01。'))
