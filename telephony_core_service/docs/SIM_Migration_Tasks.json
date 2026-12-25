@@ -10392,7 +10392,7 @@
         "T3": "P1.1-T01 T3 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。",
         "T4": "P1.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P1.1-T01 --prompt 按当前准入执行。"
       },
-      "claim_notes": "账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。Account 按新建与重插分支选择标签列。混合布局第二位置重插省略标签列，其他位置依据旧端布局重算。省略列且历史标签未知时 Current 视图使用匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。原生装配默认读取实时 PROP、卡类型和厂商标签，可注入设备读取器。外部换槽通知使原卡失效，Account 在首次写库前消费该槽的标签保护，迟到清理不得影响新卡。MEP 拔卡读取当前缓存的 eSIM 列。未改变旧控制器。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。",
+      "claim_notes": "T2 复用基线真实 Controller 用例 MigrationP11T01HistoricalReload，核对失败读保留、成功空图像清缓存、GET_ALL 保留 inactive 行及号码和 ICCID 裁剪。账户查询按 Legacy 的有卡、槽范围与加载顺序判定，活动列表读取 Account 当前激活投影。Account 按新建与重插分支选择标签列。混合布局第二位置重插省略标签列，其他位置依据旧端布局重算。省略列且历史标签未知时 Current 视图使用匹配的存储行标签。Host 验证四种解绑列组合、Host Device 事实驱动的默认标签、无 Binding 时的同槽陈旧行清理和邻槽保护。原生装配默认读取实时 PROP、卡类型和厂商标签，可注入设备读取器。外部换槽通知使原卡失效，Account 在首次写库前消费该槽的标签保护，迟到清理不得影响新卡。MEP 拔卡读取当前缓存的 eSIM 列。未改变旧控制器。已补原生 Proxy/Stub 测试，原生平台执行和设备联验待完成。LD-33 已登记当前 Host 验证。",
       "task_kind": "BUSINESS_MIGRATION",
       "shared_assertion_refs": [
         "SIM021-ACCOUNT-RELOAD-FRESH-VIEWS"
@@ -10405,7 +10405,7 @@
       },
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "READY_FOR_DETERMINISTIC_HOST_BRANCHES",
+        "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "AWAIT_T2_AND_CONTRACT_EVIDENCE",
         "T4": "NOT_RUN"
       },
