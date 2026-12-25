@@ -1,0 +1,408 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.2-T01",
+  "stages": [
+    "T3",
+    "T4"
+  ],
+  "level": "full",
+  "base": "b1ae39e3db592666ee04d933d256bfe2191e688c",
+  "candidate": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+  "verdict": "ACCEPT",
+  "summary": "核实了任务范围、设计一致性、共享文件边界、台账状态和剩余项。生产改动仅为 OpenGroup 对一轮协议涉及的物理域去重后整组申请，头文件只改注释，屏障的重复键拒绝、隔离、Stop 和 Drain 未变，Legacy、Oracle、Assembly、GN 和门禁脚本未改，原有断言未改。独立重跑 Target 全量、TSan 全量、双端对照、两个登记变体和 admit 均通过。临时副本中退回 B 的实现后两个新用例失败，三种错误改法均被检出，端口互异或未配置时新旧实现的随机轨迹完全一致。产品证据如实为 NOT_RUN。",
+  "items": [
+    {
+      "digest": "fe03d11c2f2b168eb0b6b5f4d03237310a58dce53aa4c19818d88f92d18d4fbf",
+      "result": "ACCEPT",
+      "reason": "[impact] 只改 SimResourceRadioRuntime::OpenGroup 的逐卡端口三阶段分支，SimResourceBarrier 和 SimActivationCapacityAdmission 无改动。端口互不相同和未配置端口两种情形各 3000 个随机序列，B 与 C 的返回值、屏障状态和投递计数完全一致，只有两个成员共用端口的一轮由必然拒发变为按一个物理域准入。[editors] 改动者是 P2.2-T01，属于登记的编辑任务，P3.1、P3.4、P5.1 的接口没有变化。[approval] 未越过边界：键仍表示一个已验证的物理共享域，与 SimResourceKey 既有契约（独立性未知时使用同一键）和任务契约（同域互斥、多域整组原子接纳）一致，屏障仍拒绝重复键，隔离、整轮恢复、Stop 和 Drain 代码未改，任一成员无端口或任一域不可用仍整组零发令。[gate] 在 C 上独立重跑，TargetPrimaryB.Resource* 26 个和 activation_capacity_test 的 ActivationCapacity 用例 17 个在普通构建与 ThreadSanitizer 下均通过，ThreadSanitizer 全量 404 个用例通过且无竞态告警。"
+    },
+    {
+      "digest": "e50d6cb710ee4f8803389366538c6a1a5a16174eec76fb5680daf8522002b7f2",
+      "result": "ACCEPT",
+      "reason": "[impact] 只有注释变化：cardPorts 参数、OpenGroup 契约、simPrimaryResources_ 和 simCardPorts_ 成员说明，签名、类型和成员布局不变。原成员注释称每组都占用全部 Primary 资源，与已有的逐卡端口分支不符，更正后与 OpenGroup 和 PrimaryResourcesAvailable 的实际代码一致。[editors] 由登记的编辑任务 P2.2-T01 修改，只消费接口的任务不受影响。[approval] 注释没有改变资源键、隔离或排空语义，写明共用域只申请一次并保持到整轮结束，与实现及用例观察一致。[gate] 同一候选上 TargetPrimaryB.Resource*、activation_capacity_test 用例和 ThreadSanitizer 全量均通过，架构与文档检查通过。"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "test_status 的 HOST_TARGET_FULL_403_PASS 是 T3 提交时的计数，合入 P2.4-T01 后 C 上为 404，下次更新台账时可同步。",
+    "sim_core_module_ports.h 中 simCardPorts_ 的注释写明每个端口键包含卡身份，与运行时头文件所写的共用物理域的槽使用同一键存在张力，建议由 P6.1-T01 决定宿主登记方式时一并统一。",
+    "design.json 的 shared_files 为空，影响面写在 files[].impact 中，后续设计可同时填写 shared_files 以便检索。",
+    "P6.1-T01 的台账条目尚未登记放开共用端口这一后续项，目前只见于本任务的交接记录和 claim_notes，建议领取 P6.1-T01 时补登记。"
+  ],
+  "evidence": [
+    "Target 全量 review/results/sim-7mlmp2vv：退出码 0，404 PASS，含 MigrationP22T01 7 个、TargetPrimaryB.Resource* 26 个、ActivationCapacity 17 个，integrity、architecture、technical 通过",
+    "TSan 全量 review/results/sim-j2ibq4qe：退出码 0，404 PASS，无 ThreadSanitizer 告警",
+    "双端 review/results/sim-r1qmvfpr：退出码 0，72 PASS，oracle_differences 为空",
+    "变体 review/results/sim-l1sau175：退出码 0，behavior-mutate PASS",
+    "admit 使用本会话的双端与变体报告重放，status PASS，open_items 为空",
+    "check-changes 退出码 2，仅两项 AUTH-05，摘要与送审事实一致",
+    "反例：把 resource_radio_runtime.cpp 退回 B，两个新用例失败、原有 5 个通过；跳过无端口成员、只占第一个域、按域数计成员三种错误改法均被检出",
+    "差分：端口互异与未配置端口各 3000 个随机序列 B 与 C 轨迹零差异；6 线程共用域压力测试在普通、TSan、ASan 和 UBSan 构建下均通过",
+    "t2_commit 1d8c2028f 在基线历史中且已登记 T2 HOST_EVIDENCE_CAPTURED，t3_commit b9758f9a3 与 C 在任务授权范围内的源码和测试无差异",
+    "台账只改本任务条目：test_status、claim_notes、existing_tests 追加两项、stage_status.T3 和 admission.stage_evidence；T4 未手工登记，P2.3-T01、P2.5-T01、P3.4-T01 在候选中仍等待本任务回执"
+  ],
+  "commands": [
+    {
+      "command": "cd <delivery>/review/repo; git status --short | head; git rev-parse HEAD origin/main; git log --oneline --graph b1ae39e3db59^..65caee2d7b0c | head -40; git diff --stat b1ae39e3db592666ee04d933d256bfe2191e688c 65caee2d7b0c4e67dd53012c400c48e4d1cd93d6; git show b1ae39e3db592666ee04d933d256bfe2191e688c",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db592666ee04d933d256bfe2191e688c:telephony_core_service/AGENTS.md",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P2.2-T01 --json",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git diff b1ae39e3db59 65caee2d7b0c -- telephony_core_service/docs telephony_core_service/services/multisim/device",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git diff b1ae39e3db59 65caee2d7b0c -- telephony_core_service/services/multisim/test",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/logs; ls -la; cat 65caee2d7b0c-changes.log; tail -5 65caee2d7b0c-board.log 65caee2d7b0c-integrity.log 65caee2d7b0c-documents.log 65caee2d7b0c-admit.log; tail -30 65caee2d7b0c-mutation.log; tail -20 65caee2d7b0c-target.log; tail -20 65caee2d7b0c-both.log",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; for c in b9758f9a3 e3a937fc8 3eb4a93e1 91952fcb5 65caee2d7; do echo \"=== $c\"; git log -1 --format='%an | %cd | parents %p%n%B' $c; git diff-tree --no-commit-id -r --stat $c | tail -12; done; cat ../../logs/65caee2d7b0c-admit.log ../../logs/65caee2d7b0c-integrity.log ../../",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db59:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db59:telephony_core_service/docs/SIM_Migration_Tasks.json > /tmp/base_tasks.json; python3 -I - <<'E'\nimport json\nd=json.load(open('/tmp/base_tasks.json'))\nt=d['tasks']['P2.2-T01'] if isinstance(d['tasks'],dict) else [x for x in d['tasks'] if x.get('id')=='",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --jobs 5 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db59:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | awk '/id=\"ai-review\"/{p=1} p' | head -c 24000",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; cat resource_barrier.cpp; sed -n 300,520p resource_radio_runtime.cpp",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py all --backend target --jobs 5 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db59:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | awk '/id=\"ai-review\"/{p=1} p' | head -c 24000",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; cat resource_barrier.cpp; sed -n 300,520p resource_radio_runtime.cpp",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db59:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | awk '/^### T2、T3 和 T4 的提交证据/{p=1} p'",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; sed -n 45,330p resource_barrier.cpp",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; sed -n 15,420p resource_radio_runtime.cpp",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; sed -n 420,1100p resource_radio_runtime.cpp",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim; grep -rn \"simCardPorts_\\|simPrimaryResources_\\|cardPorts\\|simLease_.simResources_\\|ReadGroupState\" --include=*.cpp --include=*.h . | grep -v \"^./test\" ; grep -n \"InitializeResources\" -A45 infrastructure/assembly/sim_module_factory.c",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; sed -n 440,760p resource_radio_runtime.cpp",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/device/resource; sed -n 760,1100p resource_radio_runtime.cpp",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git log -3 --format='%H %an %cd %s' 1d8c2028f26dcbc9806d84dbe0832a4aa573e35a; git merge-base --is-ancestor 1d8c2028f b1ae39e3d && echo t2-in-base; echo '--- t3 vs C in task scope'; git diff --stat b9758f9a3 65caee2d7 -- telephony_core_service/services/multisim/device telep",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 -I - <<'E'\nimport json,subprocess\ndef load(r): return json.loads(subprocess.check_output(['git','show',f'{r}:telephony_core_service/docs/SIM_Migration_Tasks.json']))\nb=load('b1ae39e3db59'); c=load('65caee2d7b0c')\ndef walk(x,y,p=''):\n    if type(x)!=type(y): print('",
+      "ok": true
+    },
+    {
+      "command": "cat /tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks/by0mm2tsj.output; ls -t <delivery>/review/results | head; cd <delivery>/review/repo; git status --short",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 -I - <<'E'\nimport json\nb=json.load(open('/tmp/t_b1ae39e3db59.json'))\ndr=b['decision_register']\nfor it in dr['items']:\n    s=json.dumps(it,ensure_ascii=False)\n    if 'P2.2' in s: print(it.get('id'),it.get('handling'),it.get('tasks'),it.get('blocked_stages'),(it.get(",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; ls telephony_core_service/docs/deliveries telephony_core_service/docs/deliveries/*; git log --oneline -25 b1ae39e3db59 -- telephony_core_service/services/multisim/device/resource telephony_core_service/services/multisim/test/cases/target/migration/p2_2_t01_test.cpp; grep -",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; python3 -B $S/task_board.py --check; echo \"check=$?\"; python3 -B $S/task_board.py --check-decisions; echo \"decisions=$?\"; python3 -B $S/task_board.py --task P2.2-T01 --check-design; echo \"design=$?\"; python3 -B $S/ta",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; python3 -B $S/task_board.py --task P2.2-T01 --check-design telephony_core_service/docs/deliveries/P2.2-T01/design.json; echo \"design=$?\"; ls -la ../../claims ../../jobs ../../claim-review 2>/dev/null | head -30; find",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; F=telephony_core_service/services/multisim/test/cases/target/migration/p2_2_t01_test.cpp; sed -n 60,400p $F",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test; python3 -B $S/scripts/test.py --help | head -60; python3 -B $S/scripts/test.py run --help | tail -70; python3 -I - <<'E'\nimport json\nd=json.load(open('telephony_core_service/services/multisim/test/config/behavior_mutations.j",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; rm -rf /tmp/rv && mkdir -p /tmp/rv && git archive HEAD telephony_core_service/services/multisim | tar -x -C /tmp/rv; M=/tmp/rv/telephony_core_service/services/multisim; grep -n \"#include\" $M/test/cases/target/migration/p2_2_t01_test.cpp $M/device/resource/*.cpp $M/device/r",
+      "ok": true
+    },
+    {
+      "command": "cat /tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks/by0mm2tsj.output; which clang++ g++; ls -t <delivery>/review/results | head -3; nproc; uptime",
+      "ok": true
+    },
+    {
+      "command": "cat > /tmp/rv/build.sh <<'E'\n#!/bin/bash\n# usage: build.sh <variant-name> <runtime.cpp> [extra flags]\nset -e\nR=/tmp/rv/telephony_core_service/services/multisim; G=~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59/googletest\nN=$1; SRC=$2; shift 2\ng++ -std=c++17 -O1 -g \"$@\" -I",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; M=/tmp/rv/telephony_core_service/services/multisim; mkdir -p src obj\nRT=$M/device/resource/resource_radio_runtime.cpp\ncp $RT src/cand.cpp\ngit -C <delivery>/review/repo show b1ae39e3db59:telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp > src/base.cpp\npyt",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; for v in cand base m_skipport m_firstonly m_domaincount tsan; do (timeout 100 ./t_$v --gtest_brief=1 > out_t_$v.txt 2>&1; echo \"exit=$?\" >> out_t_$v.txt) & done; wait; for v in cand base m_skipport m_firstonly m_domaincount tsan; do echo \"=== $v\"; grep -E \"FAILED  \\]|PASSED|FAILED TEST|e",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; for m in 0 1 2; do for b in base cand; do (timeout 100 ./d_$b $m > trace_${b}_$m.txt 2>&1; echo \"$b mode=$m exit=$?\") & done; done; wait; for m in 0 1 2; do echo \"mode $m: lines $(wc -l < trace_cand_$m.txt) differing seeds $(diff trace_base_$m.txt trace_cand_$m.txt | grep -c '^>') duplic",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; (timeout 120 ./s_plain > out_s_plain.txt 2>&1; echo \"exit=$?\" >> out_s_plain.txt) & (cd /tmp/rv; timeout 170 ./s_tsan > out_s_tsan.txt 2>&1; echo \"exit=$?\" >> out_s_tsan.txt) & wait; tail -8 /tmp/rv/out_s_plain.txt; echo ----; grep -c \"WARNING: ThreadSanitizer\" /tmp/rv/out_s_tsan.txt; ta",
+      "ok": true
+    },
+    {
+      "command": "cat /tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks/by0mm2tsj.output; ls -t <delivery>/review/results | head -4; ps aux | grep -E \"ninja|sim_test|test\\.py\" | grep -v grep | cut -c1-200 | head; uptime; free -g | head -2",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; head -40 out_s_plain.txt; for i in 1 2 3; do setarch -R ./s_plain 2>&1 | grep -E \"Which|violations|broken|actual|rounds=|  [0-9]\" ; done; sed -n 420,425p telephony_core_service/services/multisim/device/resource/resource_radio_runtime.cpp; grep -n \"PROTOCOL_PHASE_\" -r telephony_core_servi",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; python3 -I - <<'E'\np='/tmp/rv/stress.cpp'; s=open(p).read()\na=\"{{{id, epoch, SimRequestOwner::Assignment}, ph, 0}, x.simRoute_\"\nassert s.count(a)==1\ns=s.replace(a,\"{{{id, epoch, SimRequestOwner::Assignment}, ph == PROTOCOL_PHASE_COMPLETE ? 3u : ph, 0}, x.simRoute_\"); open(p,'w').write(s)",
+      "ok": true
+    },
+    {
+      "command": "cat /tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks/by0mm2tsj.output; uptime",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/test/scripts; grep -n \"mutation\" test.py | head -40; grep -n \"copytree\\|worktree\\|git archive\\|behavior-guardrail\\|flock\\|lock\" *.py | head -40; grep -n \"sanitizer\" test.py | head -30; cat /tmp/claude-1000/-home-luowu--cache-multisim",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>; python3 -I - <<'E'\nimport json\nd=json.load(open('checks.json'))\nfor k,v in d.items():\n    if v['head'].startswith('65caee2d') : print(v['name'],v['exit'],v['seconds'],v.get('report'),'\\n   ',v['command'][:600])\nE\npython3 -I - <<'E'\nimport json,glob,collections\nfor n in ('sim-0snjgmyx'",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --sanitizer tsan --jobs 3 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 ",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py mutation --filter BV-RADIO-PROTOCOL-MUTEX-LEGACY:BV-RESOURCE-BARRIER-MUTEX-TARGET --jobs 2 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googlete",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend both --compare-with-oracle --jobs 2 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; grep -n \"test_status\\|TSAN\\|_PASS\" $S/task_board.py $S/deliver.py $S/decision_governance.py | head -20; python3 -I - <<'E'\nimport json,xml.etree.ElementTree as ET,glob\nd=json.load(open('<delivery>/candidate/results/s",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend target --sanitizer tsan --jobs 3 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 ",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py mutation --filter BV-RADIO-PROTOCOL-MUTEX-LEGACY:BV-RESOURCE-BARRIER-MUTEX-TARGET --jobs 2 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googlete",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py run --backend both --compare-with-oracle --jobs 2 --out <delivery>/review/out --output <delivery>/review/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; grep -n \"test_status\\|TSAN\\|_PASS\" $S/task_board.py $S/deliver.py $S/decision_governance.py | head -20; python3 -I - <<'E'\nimport json,xml.etree.ElementTree as ET,glob\nd=json.load(open('<delivery>/candidate/results/s",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>; python3 -I - <<'E'\nimport json,glob,collections,os\nfor base in ('candidate','review','check'):\n    for p in sorted(glob.glob(f'{base}/results/sim-*/result.json'),key=os.path.getmtime):\n        try: d=json.load(open(p))\n        except Exception as e: continue\n        c=d.get('cases') o",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 -I - <<'E'\nimport json,re,collections\nd=json.load(open('telephony_core_service/services/multisim/test/docs/test_flow_catalog.json'))\nrows=d if isinstance(d,list) else next(v for v in d.values() if isinstance(v,list))\nt=[r for r in rows if 'target' in r.get('binary_",
+      "ok": true
+    },
+    {
+      "command": "T=/tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks; for t in by0mm2tsj b4j9n7pge bitdbrg9g byq2wedec; do echo \"== $t\"; tail -n 6 $T/$t.output; done; free -m | sed -n 1,3p; ps -eo rss,etimes,args --sort=-rss | grep -v \"ps -eo\" |",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; grep -n \"stage_evidence\\|t3_commit\\|t2_commit\" $S/*.py | head -30; grep -n \"def .*T4\\|'T4'\" $S/deliver.py | head -20; grep -n \"blocks\\b\\|open_items\" $S/deliver.py | head -20",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show b1ae39e3db59:telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md | awk '/id=\"functions\"/{p=1} /id=\"lifetime\"/{p=0} p' | head -90; git show b1ae39e3db59:telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md | awk '/id=\"ai-comments\"/{p=1} p' | head -30",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; sed -n 395,425p $S/deliver.py; grep -n \"'T4'\\|external\\|\\\"T4\\\"\" $S/delivery_rules.py $S/task_board.py $S/behavior_evidence.py | head -40; git diff --quiet b1ae39e3db59 65caee2d7b0c -- $S && echo \"scripts identical to",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; sed -n 1465,1530p $S/decision_governance.py; sed -n 560,680p $S/delivery_rules.py",
+      "ok": true
+    },
+    {
+      "command": "T=/tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks; for t in by0mm2tsj b4j9n7pge bitdbrg9g byq2wedec; do echo \"== $t\"; tail -n 3 $T/$t.output; done; free -m | sed -n 1,3p; uptime",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; for t in MembersSharingOneCardPortRunOneRoundBesideOtherCards SharedAndSeparatePortsAreGrantedOrRefusedTogether; do ./t_cand --gtest_brief=1 --gtest_filter=MigrationP22T01.$t | tail -1; done; ./t_cand --gtest_brief=1 --gtest_shuffle --gtest_repeat=50 | grep -c \"PASSED  \\] 7 tests\"; setar",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; S=telephony_core_service/services/multisim/test/scripts; python3 -B $S/task_board.py --task P2.2-T01 | sed -n 1,60p; for t in P2.3-T01 P2.5-T01 P3.4-T01; do echo \"== $t\"; python3 -B $S/task_board.py --task $t --json | python3 -I -c \"import json,sys; d=json.load(sys.stdin);",
+      "ok": true
+    },
+    {
+      "command": "T=/tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks; timeout 540 bash -c \"until grep -q 'exit=' $T/by0mm2tsj.output; do sleep 5; done\"; for t in by0mm2tsj b4j9n7pge bitdbrg9g byq2wedec; do echo \"== $t\"; tail -n 5 $T/$t.output; d",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/rv; G=~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59/googletest; M=/tmp/rv/telephony_core_service/services/multisim; F=\"-std=c++17 -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined -I$M -I$M/test -I$M/test/cases -I$G/include -I$G\"; mkdir -p ob",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/results; python3 -I - <<'E'\nimport json,collections\nd=json.load(open('sim-r1qmvfpr/result.json'))\nprint(d['head'],d['status'],d['uncommitted_files'],collections.Counter(c['status'] for c in d['cases']))\ndef find(o,p=''):\n    if isinstance(o,dict):\n        if 'SIM-RADIO-PROTOCOL-",
+      "ok": true
+    },
+    {
+      "command": "T=/tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks; timeout 580 bash -c \"until grep -q 'exit=' $T/b4j9n7pge.output && grep -q 'exit=' $T/by0mm2tsj.output; do sleep 5; done\"; for t in by0mm2tsj b4j9n7pge bitdbrg9g; do echo \"== $",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/results; python3 -I - <<'E'\nimport json,collections,re\ndef cid(c):\n    for k in ('case','test_id','name','id'):\n        if isinstance(c.get(k),str): return c[k]\n    return str({k:v for k,v in c.items() if isinstance(v,str)})[:200]\nfor n in ('sim-7mlmp2vv','sim-j2ibq4qe'):\n    d=",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/results; grep -rl \"SHARED-MUTEX\" sim-r1qmvfpr | head; python3 -I - <<'E'\nimport json\nd=json.load(open('<delivery>/review/results/sim-r1qmvfpr/result.json'))\nx=d['differential']; print(type(x),str(x)[:300])\nE\npython3 -B <delivery>/review/repo/telephony_core_service/services/multi",
+      "ok": true
+    },
+    {
+      "command": "T=/tmp/claude-1000/-home-luowu--cache-multisim-delivery-87ea0cf5e84f-review-repo/dec5ab50-f427-4de5-a934-30463630ce4d/tasks; timeout 1500 bash -c \"until grep -q 'exit=' $T/bitdbrg9g.output; do sleep 5; done\"; tail -n 6 $T/bitdbrg9g.output",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; R=<delivery>/review/results; find $R/sim-l1sau175 -name result.json; python3 -B telephony_core_service/services/multisim/test/scripts/behavior_evidence.py admit --task P2.2-T01 --base b1ae39e3db592666ee04d933d256bfe2191e688c --report $R/sim-r1qmvfpr/result.json --report $R",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git status --short | wc -l; git rev-parse HEAD; python3 -B telephony_core_service/services/multisim/test/scripts/technical.py --only test_task_board test_navigation test_ai_delegation test_delivery_rules --output <delivery>/review/results/documents; echo \"documents exit=$?",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "independent reviewer",
+    "id": "dec5ab50-f427-4de5-a934-30463630ce4d",
+    "reviewed_on": "2026-12-25T15:57:09Z",
+    "prompt_sha256": "19f7e19a6f95ed3986ab4e62fd0b7eb744fd20d7aab26f944cde384f689af156",
+    "record_sha256": "8509c61f3cfd69dfcf20c5a9798ebda61b737c6005444b3934f48aa2c93d7d44"
+  },
+  "returned_before": [],
+  "checks": [
+    {
+      "name": "board",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/task_board.py --check",
+      "exit": 0,
+      "seconds": 1,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "8d58f7f839c6d18d1224a3932150abd0c098b420f6a134e47ca47ec97895486a"
+    },
+    {
+      "name": "changes",
+      "command": "python3 -B <delivery>/trusted/8fa33ee652bf/telephony_core_service/services/multisim/test/scripts/decision_governance.py check-changes --json",
+      "exit": 2,
+      "seconds": 1,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "fb7f5b81aa1a4d8c497bf2e5d9cbe3774a6c772fee9bdf53e0a6c4fc0c1eae8e"
+    },
+    {
+      "name": "integrity",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py integrity --jobs 5 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 24,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "ed14d0815181ec63716a43c9edde197df97bac8e59d34967e6dda432329dd081",
+      "report_sha256": "b662af8e2783852151535137b49eb8d66e0dc580a59a52a84dd9ff2e519ce078"
+    },
+    {
+      "name": "documents",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/technical.py --only test_task_board test_navigation test_ai_delegation test_delivery_rules --output <delivery>/candidate/results/documents",
+      "exit": 0,
+      "seconds": 19,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "target",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py all --backend target --jobs 5 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 991,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "95ce118f6ecfe911243ac0850a52a60a37d5e123a665fd3cb7fe3f206e17dd11",
+      "report_sha256": "5009c22a99f1168c44533ee7d372a5a335420af352670f3bb848c45b992e8aac"
+    },
+    {
+      "name": "both",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py run --backend both --compare-with-oracle --jobs 5 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 315,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "fcd8842c96b5424ef996dcf9f11ef1694dea703cd522286870139e879c75f733",
+      "report_sha256": "210cf1148a2f55d081ee09dcfb025ef5a1ac2d83d65dc243652cae6ca7b190ed"
+    },
+    {
+      "name": "mutation",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py mutation --filter BV-RADIO-PROTOCOL-MUTEX-LEGACY:BV-RESOURCE-BARRIER-MUTEX-TARGET --jobs 5 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 1243,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "c2337ebdf695524aef1e10b6ffd8bb818a68632d9b54b1ebb3de2c2a6d1f72ee",
+      "report_sha256": "96970f3e00ad2756a01f4ed80a605425de07eb32118032f025587b698b624960"
+    },
+    {
+      "name": "admit",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/behavior_evidence.py admit --task P2.2-T01 --report <delivery>/candidate/results/sim-b1h2vu69/result.json --report <delivery>/candidate/results/sim-1e6e3ee6/behavior-mutate/result.json",
+      "exit": 0,
+      "seconds": 2,
+      "head": "65caee2d7b0c4e67dd53012c400c48e4d1cd93d6",
+      "log_sha256": "b288dbeba54febd316d0c6f2e1aa298424ab0d9cdd29918a12f4b543f99cf4b6"
+    }
+  ]
+}
