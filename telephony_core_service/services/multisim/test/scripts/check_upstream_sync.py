@@ -4,10 +4,47 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import subprocess
 import tarfile
+import tempfile
 from pathlib import Path
 from _paths import CORE, REPO, TEST
+
+def pack_of(commit):
+    return TEST / f'config/upstream_{commit[:12]}.pack'
+
+
+def unpacked(commit, place):
+    """Makes the stored pack readable below an object folder and returns it, or None without a pack."""
+    source = pack_of(commit)
+    if not source.is_file():
+        return None
+    (place / 'pack').mkdir()
+    copy = place / 'pack' / source.name
+    copy.write_bytes(source.read_bytes())
+    done = subprocess.run(['git', 'index-pack', str(copy)], cwd=REPO, capture_output=True, text=True)
+    if done.returncode:
+        raise RuntimeError(f'{source.name} is damaged: {done.stderr.strip()}')
+    return copy
+
+
+def upstream_archive(commit):
+    """
+    Returns the files of the upstream commit as a tar archive.
+
+    The commit belongs to the upstream repository, so no clone of this one contains it. The pack holds only the objects
+    that the history of main lacks. Git names objects by their content; a pack can complete the commit but not change it.
+    """
+    with tempfile.TemporaryDirectory() as directory:
+        unpacked(commit, Path(directory))
+        environment = dict(os.environ, GIT_ALTERNATE_OBJECT_DIRECTORIES=directory)
+        try:
+            return subprocess.check_output(['git', 'archive', commit], cwd=REPO, env=environment)
+        except subprocess.CalledProcessError:
+            raise RuntimeError(f'upstream commit {commit} is not available; {pack_of(commit).name} or a part of the '
+                               'main history is missing') from None
+
 
 def check():
     spec = json.loads((TEST / 'docs/Upstream_Sync_Test_Adaptation.json').read_text())
@@ -15,7 +52,7 @@ def check():
         original = subprocess.check_output(['git', 'show', item['commit'] + ':' + item['source']], cwd=REPO)
         if hashlib.sha256(original).hexdigest() != item['sha256'] or (TEST / name).read_bytes() != original:
             raise RuntimeError('Test reference provenance differs: ' + name)
-    raw = subprocess.check_output(['git', 'archive', spec['upstream']], cwd=REPO)
+    raw = upstream_archive(spec['upstream'])
     upstream_paths = set()
     checked = []
     repairs = spec.get("local_repairs", {})
