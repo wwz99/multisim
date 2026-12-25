@@ -31835,7 +31835,74 @@
     "integrity": "python3 -B \"$TEST/scripts/test.py\" integrity",
     "native": "python3 -B \"$TEST/scripts/test.py\" device --ohos-root \"<完整产品树>\""
   },
-  "ai_reviews": [],
+  "ai_reviews": [
+    {
+      "id": "P6.4-T01-T3-01",
+      "principle": "TIGHTEN_ONLY",
+      "target": "telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_behavior_guardrail.py",
+      "digest": "9b9f1c6fb9f046ebc22f8d7e64c042f4d369efd2b6ca26016bd02925b1089e15",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Host verification",
+      "date": "2026-12-25",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
+      "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    },
+    {
+      "id": "P6.4-T01-T3-02",
+      "principle": "TIGHTEN_ONLY",
+      "target": "telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_navigation.py",
+      "digest": "14427f133b15ffa00a92e35f764f134b91041fe034f883d42f55f6d0e4b734ed",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Host verification",
+      "date": "2026-12-25",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
+      "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    },
+    {
+      "id": "P6.4-T01-T3-03",
+      "principle": "TIGHTEN_ONLY",
+      "target": "telephony_core_service/services/multisim/test/config/backend_capabilities.json",
+      "digest": "01c13e6de8ab6163ece3dfef81f7f36e4171df7b30f2f1ccb2c632441afea7e1",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Host verification",
+      "date": "2026-12-25",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
+      "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    },
+    {
+      "id": "P6.4-T01-T3-04",
+      "principle": "GAPS_CLOSED_BY_EVIDENCE",
+      "target": "tasks.P6.4-T01.compatibility_testing.missing_evidence",
+      "digest": "d1ad42bd89357fbedce8eeebe32b00067637c34223d654f445cebbc5e722301e",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Host verification",
+      "date": "2026-12-25",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
+      "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    },
+    {
+      "id": "P6.4-T01-T3-05",
+      "principle": "GAPS_CLOSED_BY_EVIDENCE",
+      "target": "behavior_facts.SIM-032.open_items",
+      "digest": "b3ccf16006c50e22283e1ed4c14e76d00734bbf31b49cf7783db5064de035aca",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Host verification",
+      "date": "2026-12-25",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
+      "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    },
+    {
+      "id": "P6.4-T01-T3-06",
+      "principle": "GAPS_CLOSED_BY_EVIDENCE",
+      "target": "behavior_facts.SIM-033.open_items",
+      "digest": "3c1982a6ea02b080325fb0e4d65a92bb65b5f676905213c5e66c16c374eed88c",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P6.4-T01 Host verification",
+      "date": "2026-12-25",
+      "report": "services/multisim/test/docs/evidence/p6_4_t01_host_self_review.md",
+      "commit": "1a8a92bad65c1979f064b8820491a934bcc7a1e1"
+    }
+  ],
   "shared_file_ownership": [
     {
       "files": "SimModule / sim_module_factory.cpp / HostPorts",
