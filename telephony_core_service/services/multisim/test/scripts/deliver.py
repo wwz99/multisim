@@ -100,6 +100,11 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc)
 
 
+def build_jobs(cpus, memory):
+    """Limits the side by side steps of one build by processors and by memory in bytes; one link takes about 2.5 GB."""
+    return max(1, min(cpus, 5, int(memory / (2.5 * 2 ** 30))))
+
+
 class Delivery:
     """One checkout of a developer, its remote and the working copies used for checks and reviews."""
 
@@ -109,7 +114,7 @@ class Delivery:
         self.home = Path(home) if home else root / rules.digest(str(self.repo))[:12]
         self.home.mkdir(parents=True, exist_ok=True)
         self.machine_lock = root / 'build.lock' if not home else self.home / 'build.lock'
-        self.jobs = str(max(1, min(os.cpu_count() or 1, 5)))
+        self.jobs = str(build_jobs(os.cpu_count() or 1, os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')))
 
     # ------------------------------------------------------------------------------------------ remote state
 
@@ -755,7 +760,8 @@ class Delivery:
             if rules.is_card(key):
                 facts.append(f'任务材料：python3 -B {SCRIPTS}task_board.py --task {key} --json。范围和验收以 B 中的台账为准。')
             if level == 'full':
-                facts.append('本机构建参数：' + ' '.join(map(str, self.options('review'))))
+                facts.append('本机构建参数：' + ' '.join(map(str, self.options('review')))
+                             + '。一次只运行一个构建或变异命令，链接一个测试程序约占 2.5 GB 内存。')
             else:
                 facts.append('只有状态或文档改动。只检查实际涉及的字段、状态转换、引用和范围，不需要跑业务全量。')
             receipt = self.review(binding, level, context['items'], facts, session=session)

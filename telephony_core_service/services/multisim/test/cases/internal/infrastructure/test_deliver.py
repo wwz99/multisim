@@ -309,6 +309,15 @@ class DeliverTest(unittest.TestCase):
         self.assertIn('禁止自行推送。', prompt)
         self.assertNotIn('SECRET-OPINION', prompt)
 
+    def test_builds_fit_into_the_memory_of_the_machine(self):
+        """Linking one test program takes about 2.5 GB; three links at once stop a machine with 8 GB."""
+        for cpus, gigabytes, jobs in ((8, 7.7, 3), (16, 64, 5), (2, 64, 2), (8, 2, 1)):
+            self.assertEqual(jobs, deliver.build_jobs(cpus, gigabytes * 2 ** 30))
+        delivery = self.claimed('ben', FIRST, 'T3')
+        self.production(delivery)
+        self.assertEqual(0, self.quiet(delivery.submit, FIRST)[0])
+        self.assertIn('一次只运行一个构建', self.reviews[-1][1], 'the reviewer starts builds of its own')
+
     def test_two_cards_in_parallel_keep_both_changes(self):
         first, second = self.claimed('ann', FIRST), self.claimed('ben', SECOND)
         self.work(first, FIRST)
