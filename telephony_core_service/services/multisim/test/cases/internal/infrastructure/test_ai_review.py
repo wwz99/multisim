@@ -48,6 +48,7 @@ class AiReviewTest(unittest.TestCase):
     def prepare_fixture(data):
         # The throwaway history contains no commits from the live risk log.
         data['ai_decisions'] = []
+        data['ai_reviews'] = []
         # Exercise review before the gap was closed and the shared contract moved.
         gaps = data['behavior_facts']['SIM-014']['open_items']
         if not any(row['item'] == MISSING for row in gaps):

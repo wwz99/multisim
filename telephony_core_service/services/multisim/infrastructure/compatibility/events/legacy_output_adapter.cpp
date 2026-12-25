@@ -17,8 +17,7 @@
 
 namespace OHOS::Telephony::MultiSim {
 /*
- * These output entries require a host implementation. Deliver the original legacy
- * integer through its registered callback or waiter. Monitor publication and output
- * failure must leave accepted Card and Provider effects with their business owners.
+ * This adapter only delegates to the borrowed output ports. The account registry
+ * owns account-notification delivery and the callback host owns the result routes.
  */
 } // namespace OHOS::Telephony::MultiSim
