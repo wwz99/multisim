@@ -516,16 +516,17 @@ class Delivery:
         return row
 
     @contextlib.contextmanager
-    def alone(self, needed):
-        """Lets one delivery at a time build on this machine; two full builds exhaust its memory."""
+    def alone(self):
+        """Lets one delivery at a time build on this machine; two full builds exhaust its memory. Yields whether it waited."""
         with self.machine_lock.open('a') as lock:
-            if needed:
-                try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except OSError:
-                    say('等待本机另一项交付的构建或审核结束')
-                    fcntl.flock(lock, fcntl.LOCK_EX)
-            yield
+            waited = False
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                waited = True
+                say('等待本机另一项交付完成')
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            yield waited
 
     @staticmethod
     def planned(key, context):
@@ -542,16 +543,15 @@ class Delivery:
         names = self.planned(key, context)
         say('检查：' + '、'.join(names))
         rows = []
-        with self.alone(set(names) & {*HEAVY, 'mutation'}):
-            for name in names:
-                context['reports'] = [row['report'] for row in rows if row['name'] in ('both', 'mutation') and 'report' in row]
-                row = self.check(name, key, base, head, context)
-                rows.append(row)
-                if name == 'changes':
-                    context['items'] += self.protected_changes(row)
-                elif row['exit']:
-                    raise Stop(FAILED, f"{name} 未通过，退出码 {row['exit']}。先复现并归因，不能写成本次通过。日志：{row['log']}\n"
-                               + Path(row['log']).read_text(errors='replace')[-1500:])
+        for name in names:
+            context['reports'] = [row['report'] for row in rows if row['name'] in ('both', 'mutation') and 'report' in row]
+            row = self.check(name, key, base, head, context)
+            rows.append(row)
+            if name == 'changes':
+                context['items'] += self.protected_changes(row)
+            elif row['exit']:
+                raise Stop(FAILED, f"{name} 未通过，退出码 {row['exit']}。先复现并归因，不能写成本次通过。日志：{row['log']}\n"
+                           + Path(row['log']).read_text(errors='replace')[-1500:])
         return rows
 
     # ai-review:begin  What the reviewer is asked and how its session starts. Changes need the architecture owner.
@@ -711,12 +711,13 @@ class Delivery:
 
     def submit(self, key, keep=False, session=None):
         """Delivers one card; a second delivery from this checkout waits for its turn."""
-        with self.turn('submit'):
-            return self.deliver(key, keep, session)
+        with self.turn('submit'), contextlib.ExitStack() as machine:
+            return self.deliver(key, keep, session, machine)
 
-    def deliver(self, key, keep, session):
+    def deliver(self, key, keep, session, machine):
         """The delivery path: hold the claim, build the candidate, check, review, seal, push, report."""
-        for _ in range(5):
+        placed = False
+        for _ in range(6):
             base = self.fetch()
             self.follow_rules(base)
             self.store_returns(key)
@@ -732,9 +733,15 @@ class Delivery:
                                            '任务领取说明 #claim', f'运行 deliver.py renew {key} --stage T3'))
             if found:
                 raise Stop(FAILED, rules.render(found))
+            level = rules.review_level(context['files'], context['note'])
+            if not placed and (level == 'full' or set(self.planned(key, context)) & {*HEAVY, 'mutation'}):
+                # Kept from here to the push: a delivery in between would make every check and the review start again.
+                placed = True
+                if machine.enter_context(self.alone()):
+                    say('轮到本次交付，从最新 main 开始')
+                    continue
             returned = self.returned(key, base, head, context['files'])
             checks = self.run_checks(key, base, head, context)
-            level = rules.review_level(context['files'], context['note'])
             binding = {'task': key, 'stages': context['stages'], 'base': base, 'candidate': head}
             facts = [f"交接记录 {context['note_path']}，设计 docs/deliveries/{key}/design.json（{'有' if context['design'] else '无'}）。",
                      f"改动 {len(context['files'])} 个文件，用 git diff --stat B C 查看。",
@@ -751,8 +758,7 @@ class Delivery:
                 facts.append('本机构建参数：' + ' '.join(map(str, self.options('review'))))
             else:
                 facts.append('只有状态或文档改动。只检查实际涉及的字段、状态转换、引用和范围，不需要跑业务全量。')
-            with self.alone(level == 'full'):
-                receipt = self.review(binding, level, context['items'], facts, session=session)
+            receipt = self.review(binding, level, context['items'], facts, session=session)
             session = None
             if receipt['verdict'] != 'ACCEPT':
                 say('独立审核退回。修复、回归并提交后重新 submit：\n' + dump(receipt['blocking']) + '\n说明：' + receipt['summary'])

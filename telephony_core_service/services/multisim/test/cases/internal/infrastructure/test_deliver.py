@@ -369,6 +369,40 @@ class DeliverTest(unittest.TestCase):
         self.assertEqual(2, len(reviews))
         self.assertEqual(2, len(set(re.findall(r'C = (\w{40})', ''.join(reviews)))))
 
+    def test_delivery_that_waited_for_this_machine_starts_from_the_newest_main(self):
+        """Otherwise its checks and its review belong to an old main and have to be repeated."""
+        first, second = self.claimed('ann', SECOND), self.claimed('ben', FIRST, 'T3')
+        self.work(first, SECOND)
+        self.production(second)
+        count, real, held, pushed = len(self.reviews), deliver.fcntl.flock, [], []
+        waiting = [lambda: self.quiet(first.submit, SECOND)]
+
+        def flock(lock, kind):
+            if lock.name != str(second.machine_lock):
+                return real(lock, kind)
+            if kind & deliver.fcntl.LOCK_NB and waiting:
+                raise BlockingIOError
+            if waiting:
+                self.assertEqual(0, waiting.pop()()[0], 'the delivery in front ends while this one waits')
+            real(lock, kind | deliver.fcntl.LOCK_NB)  # A second place for the same delivery fails here instead of waiting for itself.
+            held.append(len(self.reviews))
+        push = deliver.Delivery.push
+
+        def pushing(delivery, *args, **options):
+            if delivery is second and held:
+                with second.machine_lock.open('a') as lock, self.assertRaises(BlockingIOError, msg='the place is kept up to the push'):
+                    real(lock, deliver.fcntl.LOCK_EX | deliver.fcntl.LOCK_NB)
+                pushed.append(delivery)
+            return push(delivery, *args, **options)
+        with patch.object(deliver.fcntl, 'flock', flock), patch.object(deliver.Delivery, 'push', pushing):
+            before = len(self.ran)
+            code, text = self.quiet(second.submit, FIRST)
+        self.assertEqual(0, code, text)
+        self.assertEqual(1, len([prompt for _, prompt in self.reviews[count:] if f'任务 {FIRST}' in prompt]), text)
+        self.assertEqual(1, self.ran[before:].count('target'), text)
+        self.assertNotIn('审核期间远端 main 已前进', text)
+        self.assertEqual((1, True), (len(held), bool(pushed)), 'one place from the merge to the push')
+
     def refused(self, answer, expected, code=1):
         delivery = self.claimed('ann', FIRST)
         self.work(delivery, FIRST)
