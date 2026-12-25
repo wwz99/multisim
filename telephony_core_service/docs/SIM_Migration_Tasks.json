@@ -6280,7 +6280,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
+          "evidence_commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
           "mutations": [
             "BV-REGISTRY-RETRY-REMOVED"
           ],
@@ -6396,7 +6396,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
+          "evidence_commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
           "mutations": [
             "BV-CALLBACK-DUPLICATED",
             "BV-STOP-KEEPS-EVENTS"
@@ -25063,7 +25063,7 @@
       ],
       "suggested_target_case": "MigrationP64T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t01_test.cpp",
-      "test_status": "HOST_TARGET_407_PASS; LEGACY_221_PASS; BOTH_2_PASS; MUTATION_3_DETECTED; TSAN_6_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_TARGET_409_PASS; LEGACY_221_PASS_PRIOR_T3; BOTH_2_PASS; MUTATION_3_DETECTED_AND_RECOVERED; TSAN_8_PASS; PRODUCT_BLOCKED",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25204,7 +25204,7 @@
         "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "Host 已验证订阅路由与首帧、重复和非法槽位登记、回调失败与快照注销、Registry 重连队列、Binder 死亡和 Stop 排空。产品阶段验证真实 Registry/CES/Hub/SA 和外部消费。",
+      "claim_notes": "Host 已验证订阅路由与首帧、重复和非法槽位登记、回调失败与快照注销、Registry 重连队列、Binder 死亡和 Stop 排空。Rev1 补验 SIMLOCK 期间的 LOCKED 首帧及全局账户加载订阅的无槽位注销。产品阶段验证真实 Registry/CES/Hub/SA 和外部消费。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-032.STATE-PUBLICATION",
@@ -25228,7 +25228,7 @@
       "admission": {
         "stage_evidence": {
           "t2_commit": "ae275aabadb8811f88b5fd6f13d2d0d1ccd9216f",
-          "t3_commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6"
+          "t3_commit": "d0af62686943c1e42796daf5967246f7b2c0896c"
         }
       }
     },

@@ -172,7 +172,7 @@
         "verdict": "DECISION_OPEN"
       }
     },
-    "500cdc1a75637c20dafc6f06c08d40c08e884fa6": {
+    "d0af62686943c1e42796daf5967246f7b2c0896c": {
       "SIM-OUTPUT-STATE-PUBLICATION": {
         "legacy": {
           "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
@@ -207,7 +207,7 @@
   },
   "proofs": {
     "BV-CALLBACK-DUPLICATED": {
-      "commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
+      "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "f23b83a7021c2e16db9de6f10507726eebe87ec508b6a111dbaf194a13827c10"
     },
@@ -277,7 +277,7 @@
       "proves": "f483e68ae8c5465990768e9726e49c7f3d7aad73041eca55b58d6e4f342c47cf"
     },
     "BV-REGISTRY-RETRY-REMOVED": {
-      "commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
+      "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "b43edc5551b73ae6118971c54b44a02fe9aca3c42652bc6c341b630fcd4d9863"
     },
@@ -322,7 +322,7 @@
       "proves": "d3abfb0a13b18b36eb79e1913707e5261328b3d3ff13e1b766a5b5d8aadbd1cc"
     },
     "BV-STOP-KEEPS-EVENTS": {
-      "commit": "500cdc1a75637c20dafc6f06c08d40c08e884fa6",
+      "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
     },
