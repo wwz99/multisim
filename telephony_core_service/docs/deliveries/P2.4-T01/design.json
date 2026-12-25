@@ -1,0 +1,96 @@
+{
+  "format": "task_design/1",
+  "task": "P2.4-T01",
+  "stage": "T3",
+  "base": "1d8c2028f26dcbc9806d84dbe0832a4aa573e35a",
+  "owner": "Card",
+  "goal": "让名称、GSM7、CPHS 与号码 BCD 纯解码在 Legacy 有定义的全部输入上与 Legacy 一致，补齐证据后以组件范围交付。本次只修一处已复现的差异：0x81 字段位于非零偏移、只剩前缀和计数两个字节、总长不少于 4 且计数非零时，Legacy 返回 U+FF00，Target 却把整段按 CPHS 重解。Legacy 在读取基址前先检查负载边界，该输入没有越界访问，LD-34 只列出 0x82，因此按已定义行为修 Target。",
+  "compatibility_basis": [
+    "SIM-014.NUMBER-BCD-DECODE",
+    "SIM-014.CPHS-NAME-DECODE",
+    "SIM-014.NAME-DECODE"
+  ],
+  "single_writer": "无状态纯函数，不写业务事实。Card Records 是解码结果的唯一消费与更新判断方，本次不改消费端。",
+  "files": [
+    {
+      "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
+      "gn_target": "runtime_core",
+      "change": "把缺基址的 0x81 并入“无负载压缩头”分支，条件改用 Legacy 的整段长度与剩余长度"
+    },
+    {
+      "path": "services/multisim/card/records/codec/gsm_ucs_name_codec.h",
+      "gn_target": "runtime_core",
+      "change": "函数头写明该输入的返回值"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p2_4_t01_test.cpp",
+      "gn_target": null,
+      "change": "新增缺基址边界用例，旧断言不变"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/shared/codec_compatibility_scenario.h",
+      "reason": "在名称固定表末尾追加三行非零偏移压缩头输入（0x81 缺基址、0x81 与 0x82 有头无负载），期望值取 Legacy 实测，状态为可达性未证明，只断言 Legacy。随输入表同步更新 NameDecode 的输入摘要。旧行、生成规则和其他场景不变。影响 LegacyCodecCompatibility.NameDecode、TargetCodecCompatibility.NameDecode 和 HD-NAME-UCS-NUL 回放，三者都要重跑。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "只追加本任务的两个变体：Legacy 号码编码丢失奇数位填充，Target 缺基址的 0x81 退回 CPHS。已有变体不改。影响范围是 test.py mutation 的可选清单。"
+    }
+  ],
+  "reuse": [
+    "CardNameText 的 GSM7 字符表与 UTF-8 编码",
+    "EncodeUtf16ToUtf8、DecodeCphs7BitName",
+    "共享场景 codec_compatibility_scenario.h 与 behavior_trace.h"
+  ],
+  "failure_and_concurrency": "纯函数，无共享状态、锁、回调或资源。空指针、负偏移、越界长度仍返回空值。LD-34 列出的四类未定义输入结果不变，合法空名与无效字段仍由 TryDecodeUcsOrCphsNameField 区分。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只改 Card 的 records/codec，不新增依赖或写者，不在解码器中判断是否覆盖已有名称"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用 runtime_core 中已登记的文件，不增删 source_set 和依赖边。解码不涉及卡数量、槽位或 simId"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P2.4-T01（task_board.py --task P2.4-T01 --focus contract）",
+      "how": "首 FF、扩展 ESC、连续 ESC、奇数半字节用例与字节级 Oracle 保持不变。Legacy 生产代码、Golden 和批准差异不改"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "修改处用命名常量和具名布尔条件表达剩余长度，声明处函数头说明返回结果"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "注释只写已由 Legacy 源码和实测确认的行为，同步更新受影响的函数头"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing：缺基址的 0x81 返回 U+FF00",
+      "LegacyCodecCompatibility.NameDecode 与 TargetCodecCompatibility.NameDecode：三行新增输入两端相同",
+      "LegacyCodecCompatibility.NumberEncode 与 MigrationP24T01.EncodesNumbersToBcdConsistently：编码字节一致"
+    ],
+    "negative": [
+      "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing：计数为零、总长 3、只剩前缀时仍按 CPHS 解整段",
+      "MigrationP24T01.HandlesSurrogatesOverflowAndEdgeBounds：LD-34 的短 0x80、非法代理项和截断 0x82 仍为空",
+      "变体 BV-TARGET-UCS81-MISSING-BASE-FALLS-BACK、BV-NUMBER-ENCODE-PADDING-LOST 须被检出"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "N/A，纯字节解码，不接收 simId",
+    "slot": "N/A，纯字节解码，不接收槽位",
+    "identity_generation": "N/A，纯字节解码，不持有身份或会话代次",
+    "card_swap": "N/A，纯字节解码，换卡后的旧值保护由 Card Records 消费端负责",
+    "late_reply": "N/A，纯字节解码，没有异步回执",
+    "stop_drain": "N/A，纯字节解码，没有在途工作"
+  },
+  "objections": []
+}
