@@ -6,7 +6,7 @@
 
 首次领取任务，先看操作步骤。 [开发人员任务领取与 AI 开发指导书](SIM_Developer_Task_Onboarding_Guide.md#claim)
 
-从总览的领域表进入负责的业务。每行列出任务定义和已有证据，不授予实施权限。现在能做哪个阶段、不能做什么、由什么条件解锁，以[任务准入视图](SIM_Claimable_Tasks.md)为准。在 `telephony_core_service/` 下运行 `python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>`，可以看到该任务的准入结论、Legacy 源码、行为事实、许可范围和测试命令。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。 [领域表](SIM_Migration_Overview.md#domains)
+从总览的领域表进入负责的业务。每行列出任务定义和已有证据，不授予实施权限。现在能做哪个阶段、不能做什么、由什么条件解锁，以[任务准入视图](SIM_Claimable_Tasks.md)为准。在 `telephony_core_service/` 下运行 `python3 -B services/multisim/test/scripts/task_board.py --task <任务编号>`，可以看到该任务的准入结论、Legacy 源码、行为事实、许可范围和测试命令。模块路径相对于 `services/multisim/`，包括尚待实现的位置。“未登记”表示本卡没有阶段交付记录。各表的“已有证据”和“剩余工作”是任务定义时的说明，不随交付改写。任务交付后的完成范围和未完成项由同一命令显示，记录在 `docs/deliveries/<任务编号>/`。 [领域表](SIM_Migration_Overview.md#domains)
 
 先用 `--brief` 查看准入，按需取 `--focus source`、`facts`、`contract`、`deps` 或 `tests`。完整任务定义以 `tasks[任务号]` 为准，包括源码位置、前置、阶段证据、许可路径、精确命令和验收断言。旧行为有哪些已由源码证实、哪些还没有，写在 `behavior_facts`。旧问题写在 `decision_register`，当前等待范围看可信分流。 [任务 JSON](SIM_Migration_Tasks.json) · [统一 AI 提示词](SIM_Migration_Overview.md#ai-task-prompt)
 
@@ -59,7 +59,7 @@
 | <a id="p23-t01"></a>**P2.3-T01**<br>card/security | 保留 PIN2、PUK2 解锁、改码与锁状态查询 | 已有 PIN2/PUK2 和锁查询的旧调用链。 | 刻画 PIN2/PUK2、改码及 PIN/FDN 响应。<br>验收时，错误、剩余次数、无账户和公开态零变更符合旧入口。 |
 | <a id="p23-t02"></a>**P2.3-T02**<br>card/security | 处理网络个性化锁、卡认证及卡输入输出 | 已有个性化锁、认证和 SIM IO 旧调用链。 | 固定 raw 枚举、AID、请求关联与包装。<br>验收时，状态字、载荷和返回独立且与原协议相符。 |
 | <a id="p24-t01"></a>**P2.4-T01**<br>card/records/codec | 把卡上的名称和电话号码字节还原成文字或号码 | CPHS、GSM7、UCS 与号码 BCD 已有 Target Host 实现及回归。 | 用相同输入核对已定义行为，四类未定义输入仅在 Target 验证。补齐验证记录、共享测试评审和原生平台证据后再推进任务状态。 [LD-34 验收场景](SIM_Architecture_Decision_Record_Batch_01.md#ld-34) |
-| <a id="p24-t02"></a>**P2.4-T02**<br>card/records/codec | 解析卡内的网络标识和带长度的结构化数据 | PLMN/TLV 已完成 Target Host 实现并通过 `SIM-CODEC-PLMN-TLV-DECODE` Both 零差异与变异检验；ASN.1 坏节点/部分可读/构建上限已补 Legacy 刻画用例（公共 `utils/codec` 维持原归属），已完成独立 T4 复审（`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN`）；整卡未验收。 | 合入主线时由测试工程维护人确认共享测试文件改动并跟进 Target 侧变异补充，产品原生编译/平台差异由 P7.3 承接。<br>验收时，解析输出和部分结果符合旧行为，共用解析库保持原归属。 |
+| <a id="p24-t02"></a>**P2.4-T02**<br>card/records/codec | 解析卡内的网络标识和带长度的结构化数据 | PLMN/TLV 已完成 Target Host 实现并通过 `SIM-CODEC-PLMN-TLV-DECODE` Both 零差异与变异检验；ASN.1 坏节点/部分可读/构建上限已补 Legacy 刻画用例（公共 `utils/codec` 维持原归属），已完成独立 T4 复审（`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN`）；整卡未验收。 | 共享测试文件的改动由独立审核确认，Target 侧变异待补充，产品原生编译/平台差异由 P7.3 承接。<br>验收时，解析输出和部分结果符合旧行为，共用解析库保持原归属。 |
 | <a id="p25-t01"></a>**P2.5-T01**<br>card/records/files | 按卡类型和应用选择文件，读取透明卡文件 | ICCID、GID1、IMSI 透明 EF 读取已实现；卡型/AID 选择未实现。 可用固定卡型/AID 准备路径和状态字用例。 [核对](#implementation-audit-20261213) | 接入文件路径、读取长度和响应。<br>验收时，同一文件编号在不同卡应用中定位正确，状态字及顺序一致。 [LD-17 验收场景](SIM_Architecture_Decision_Record_Batch_01.md#ld-17) <br>[LD-11](SIM_Identity_and_Data_Decisions.md) 对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审。 |
 | <a id="p25-t02"></a>**P2.5-T02**<br>card/records/files | 按记录号读写卡上的定长记录 | 无线性 EF 实现，是 ADN 链路（P2.5-T02 → P2.6-T01 → P4.1）的起点。 可准备记录边界、阶段失败及原请求负控。 [核对](#implementation-audit-20261213) | 接入逐阶段读写和结果交付。<br>验收时，首尾记录、越界和中途停止均只影响原操作。 |
 | <a id="p26-t01"></a>**P2.6-T01**<br>card/records | 在卡就绪、锁定或刷新时重新加载卡资料 | 加载轮次与单字段 Refresh 隔离已实现；READY/锁定整轮加载未实现。 [核对](#implementation-audit-20261213) | 区分整卡和局部加载，按请求序号筛选晚回包。<br>验收时，序号边界、回绕及邻卡并发时，只更新本轮对应字段。 |

@@ -10633,7 +10633,7 @@
           "backend": "target",
           "target": "sim_test_target_host",
           "source_proposal": "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
-          "fixture": "复用 AF2Reload 的 LiveDiscoveryFixture 及 ReloadImage 路径，通过 SimModule 正式入口和测试 Store 回执接纳 Card/Binding；新增文件复用这些现有 fixture 要素，源表交维护人。",
+          "fixture": "复用 AF2Reload 的 LiveDiscoveryFixture 及 ReloadImage 路径，通过 SimModule 正式入口和测试 Store 回执接纳 Card/Binding；新增文件复用这些现有 fixture 要素，源表按共享登记追加。",
           "sequence": "先载入 7/101 两视图，未有卡观察时核对无 Binding。观察槽 0/1 后使 7 的原 Session 失效，101 原 Session 经失效后重新在槽 0 接纳。分别提交 Current、Historical 图像，并提供失败或过期图像作为对照。",
           "assertions": "GetSlotId 的 Target 证据由已接纳关系和 active 投影分别验证；未知 42 无记录。旧 7 无当前关系时 Historical 仍保留资料，101 按真实接纳占槽 0，两视图分别更新，拒绝过期映像，不发生额外读路径 Store 写。待正式兼容入口接入后再验证负槽返回、out 0 和 DTO 裁剪，账户或 Binding 的 optional 缺失不能作为公开返回的替身。",
           "breakpoints": [

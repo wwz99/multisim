@@ -272,7 +272,7 @@ T4 不登记在台账中。[独立审核](#ai-review)接受后，`deliver.py sub
 
 ## 8. 示例二：CPHS 名称遇到 FF 填充（P2.4-T01）
 
-1. **领取。** `task_board.py --task P2.4-T01` 显示本次开放范围是 CPHS 七位解码（`admission.t3_open_scope`）。LD-34 只覆盖列出的四类未定义输入，不扩大本阶段范围。
+1. **领取。** 本例取自该任务首次开放时。`task_board.py --task P2.4-T01` 显示开放范围是 CPHS 七位解码（`admission.t3_open_scope`）。LD-34 只覆盖列出的四类未定义输入，不扩大本阶段范围。
 2. **Legacy 行为已定义。** CPHS 七位解码按两个十六进制字符步进，遇首个 FF 停止：输入 `4142FF43` 时返回 `AB`（共享场景行 `cphs-stops-at-ff`）。
 3. **AI 自主纠错。** 一份 Target 实现跳过 FF 继续解码，返回 `ABC`。双端运行报 `BEHAVIOR_MISMATCH`，`diagnosis.json` 给出首个差异的输入和两端结果。Legacy 行为有定义、没有裁决说要改，所以 AI 直接修 Target，不需要停下。
 4. **补回归。** 失败输入已经是共享场景的固定行；新发现的输入同样加进固定表，期望值取 Legacy 实测。
