@@ -1,0 +1,33 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-pilot-findings",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "同一台机器的交付从合并到推送只排一次队，等待后从最新 main 开始，先推送的一方不再使另一方的检查和审核作废",
+    "test.py replay 恢复可用：历史检出使用当前构建清单和同期账户驱动，采集检查读实际执行的绑定文件，8 个历史缺陷用真实构建重新检出",
+    "编译并发按内存计算，审核材料写明一次只运行一个构建",
+    "台账只列 .cpp 的任务也能判断生产接入",
+    "任务板在承接任务中列出其他交付移交的后续项",
+    "更正试点指出的过时文档，并写入验证记录 docs/deliveries/ENG-pilot-findings/verification.md"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": "telephony_core_service/services/multisim/test/scripts/deliver.py",
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "多台机器和不同 GitHub 账号同时交付没有真实运行，只有隔离演练",
+      "task": null
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "按 deliver.py next 领取下一批任务"
+}
