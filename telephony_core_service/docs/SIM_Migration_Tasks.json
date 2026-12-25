@@ -31842,7 +31842,19 @@
     "integrity": "python3 -B \"$TEST/scripts/test.py\" integrity",
     "native": "python3 -B \"$TEST/scripts/test.py\" device --ohos-root \"<完整产品树>\""
   },
-  "ai_reviews": [],
+  "ai_reviews": [
+    {
+      "id": "REVIEW-P11T01-SIM021-HOST-20261225",
+      "principle": "GAPS_CLOSED_BY_EVIDENCE",
+      "target": "behavior_facts.SIM-021.open_items",
+      "digest": "bcc21a14de99d15093af3b6777d769f96676af30c4a729491ed118a6a01995cd",
+      "outcome": "ACCEPT",
+      "reviewer": "Codex P1.1-T01",
+      "date": "2026-12-25",
+      "commit": "ff310fd04bbb64ba71c094f4aba9d8ab6997c8d8",
+      "report": "services/multisim/test/docs/evidence/p1_1_t01_sim021_host_self_review_20261225.md"
+    }
+  ],
   "shared_file_ownership": [
     {
       "files": "SimModule / sim_module_factory.cpp / HostPorts",
@@ -35023,8 +35035,8 @@
       "actor": "Codex",
       "date": "2026-12-25",
       "context": "Host 的首次插入和已知 ICCID 重插写计划。产品 PROP、厂商标签及真实 Provider 联验待执行。",
-      "choice": "首次插入按设备事实写默认标签。混合布局第二位置重插省略标签列，其他已知分支按布局计算。",
-      "alternative": "以匹配时的旧标签回填省略列，可能覆盖在匹配和写入间已提交的标签。",
+      "choice": "首次插入按设备事实写默认标签。混合布局第二位置重插省略标签列，其他已知分支按布局计算",
+      "alternative": "以匹配时的旧标签回填省略列，可能覆盖在匹配和写入间已提交的标签",
       "basis": "可信规则 2026-12-20.1、Legacy 新建与更新写计划、Target Host 标签专项及双端回插。",
       "risk": "布局或 Provider 事实改变可能使标签覆盖错误。产品端仍须联验实际列掩码。",
       "counterexample": "匹配后将 Provider 标签从 5 改为 8。回插写计划没有标签列，落库和重载均维持 8。",
@@ -35042,8 +35054,8 @@
       "actor": "Codex",
       "date": "2026-12-25",
       "context": "Host 在位但尚无 ICCID 的查询及槽清理。原生 IPC、真实 Provider 和其他写入口另行取证。",
-      "choice": "无身份时拒绝公开及内部身份解析，内部目标输出 0。明确槽位的移除可按槽清理。",
-      "alternative": "用槽装配或占位值生成账户身份会污染旧行和邻槽。",
+      "choice": "无身份时拒绝公开及内部身份解析，内部目标输出 0。明确槽位的移除可按槽清理",
+      "alternative": "用槽装配或占位值生成账户身份会污染旧行和邻槽",
       "basis": "可信规则 2026-12-20.1、真实 Account 与 Card 查询、两项双端 Oracle，以及旧报告适用的提交。",
       "risk": "有卡未读和无卡混淆，或把按槽清理错误归因于占位 ID。",
       "counterexample": "区分无卡、越界、在位未载入和恢复正常 ICCID；释放原槽时核对写入次数、历史身份及邻槽。",
