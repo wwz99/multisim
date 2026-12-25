@@ -569,8 +569,8 @@
       "backend": "legacy",
       "target": "sim_primary_slot_real_test",
       "file": "services/sim/src/sim_manager.cpp",
-      "original": "    multiSimController_->isSimSlotsMapping_[slotId] = true;\r\n",
-      "variant": "    (void)slotId; // P2.1-T02 BV-MAPPING-FLAG-NOT-SET: per-slot manual-mapping flag deliberately left unset\r\n",
+      "original": "    multiSimController_->isSimSlotsMapping_[slotId] = true;\n",
+      "variant": "    (void)slotId; // P2.1-T02 BV-MAPPING-FLAG-NOT-SET: per-slot manual-mapping flag deliberately left unset\n",
       "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
       "expected_failure": "BEHAVIOR_MISMATCH row=mapping-cleanup-label-excluded ",
       "guards": [
