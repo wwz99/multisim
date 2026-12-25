@@ -295,6 +295,9 @@ class CheckPlanTest(unittest.TestCase):
             self.assertLessEqual({name for row in rows.values() if row['task_id'] == key for name in row['mutations']}, set(wanted))
             self.assertEqual(len(wanted), len(set(wanted)))
         self.assertEqual(['BV-TLV-END-TAG-ACCEPTED', 'BV-TARGET-TLV-END-TAG-ACCEPTED'], rules.variants_of('P2.4-T02', LIVE))
+        registered = copy.deepcopy(LIVE)
+        registered['tasks']['P2.4-T02']['compatibility_testing']['commands']['mutation'] = 'test.py mutation --filter BV-ONLY-REGISTERED'
+        self.assertIn('BV-ONLY-REGISTERED', rules.variants_of('P2.4-T02', registered), 'a registered variant is never left out')
         self.assertEqual([], rules.variants_of('P2.1-T02', LIVE))
         self.assertEqual([], rules.variants_of('ENG-board', LIVE))
 

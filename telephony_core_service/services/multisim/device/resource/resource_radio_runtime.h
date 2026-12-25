@@ -54,7 +54,8 @@ public:
      * @param[in] barrier Shared Device barrier borrowed for the assembly's lifetime.
      * @param[in] platform Platform transport borrowed for the assembly's lifetime.
      * @param[in] primaryResources Complete set used to check recovery and drain.
-     * @param[in] cardPorts Verified card resources by slot, frozen for one module epoch.
+     * @param[in] cardPorts Verified card resources by slot, frozen for one module epoch. Slots that share a
+     *                      physical domain carry the same key. Empty makes every command reserve primaryResources.
      * @param[in] mode Execute enables submission; ObserveOnly preserves observation without sending.
      * @pre All borrowed dependencies outlive this runtime.
      */
@@ -496,7 +497,15 @@ private:
      */
     bool CanSubmit(const SimRadioSwitchRequest &request, const SimRadioSendQualification &qualify,
         const Group *group) const;
-    /** @brief Acquires the complete resource set for a new command or round; returns null when it is not available. */
+    /**
+     * @brief Acquires the complete resource set for a new command or round.
+     *
+     * With card ports, a round needs the port of every member and an ordinary command that of its target. A domain
+     * shared by several members is acquired once and stays held until the whole round ends.
+     *
+     * @param[in] request First command of the group.
+     * @return The new group, or null with nothing reserved when a member has no port or a domain is not available.
+     */
     Group *OpenGroup(const SimRadioSwitchRequest &request);
     /** @brief Finds or opens the group of a command and registers its transmission under a new token. */
     TransmissionAdmission AdmitTransmission(const SimRadioSwitchRequest &request,
@@ -605,8 +614,9 @@ private:
     mutable std::mutex simRuntimeMutex_;
     /** Borrowed platform transport; it must outlive the runtime and is called outside simRuntimeMutex_. */
     SimRadioPlatformPort &simPlatformPort_;
-    /** Complete physical resource set acquired for every Primary radio group. */
+    /** All domains that Primary commands may use. Drain checks them; without card ports every group acquires them. */
     std::vector<SimResourceKey> simPrimaryResources_;
+    /** Physical domain of each slot, or empty when the host gives no per-card ports. Slots may share one domain. */
     const std::map<SimSlotId, SimResourceKey> simCardPorts_;
     /** Borrowed barrier owned by Assembly and shared with Card execution. */
     SimResourceBarrier &simResourceBarrier_;

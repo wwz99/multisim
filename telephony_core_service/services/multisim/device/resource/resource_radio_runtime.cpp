@@ -366,13 +366,17 @@ SimResourceRadioRuntime::Group *SimResourceRadioRuntime::OpenGroup(const SimRadi
         keys = simPrimaryResources_;
     } else if (request.UsesThreePhaseProtocol()) {
         // Freeze all affected cards before CHECK. A later phase must never borrow a neighbor's port.
+        std::set<SimResourceKey> roundPorts;
         for (const auto &member : request.simRoundMembers_) {
             const auto port = simCardPorts_.find(member.simRoute_);
             if (port == simCardPorts_.end()) {
                 return nullptr;
             }
-            keys.push_back(port->second);
+            // Members may share one physical domain. The round then needs that domain once, and the barrier would
+            // refuse a repeated key even while the domain is free.
+            roundPorts.insert(port->second);
         }
+        keys.assign(roundPorts.begin(), roundPorts.end());
     } else {
         const auto port = simCardPorts_.find(request.simTarget_);
         if (port == simCardPorts_.end()) {

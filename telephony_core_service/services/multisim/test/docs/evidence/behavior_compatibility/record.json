@@ -3,49 +3,64 @@
   "command": "behavior_evidence.py record",
   "purpose": "Executed facts that support compatibility_evidence rows of SIM_Migration_Tasks.json.",
   "commits": {
-    "0af7224f212132c20231947b71635ae4b99431de": {
-      "SIM-CODEC-NUMBER-BCD-DECODE": {
+    "3656ff1ad1e14f6ab6429e194e5dceab76a715c4": {
+      "SIM-CODEC-PLMN-TLV-DECODE": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.NumberDecode",
+          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
           "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
         },
         "target": {
-          "case": "TargetCodecCompatibility.NumberDecode",
+          "case": "TargetCodecCompatibility.PlmnTlvDecode",
           "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
+          "rows": 626,
+          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
         },
         "verdict": "BOTH_PASS"
       },
-      "SIM-CODEC-CPHS-NAME-DECODE": {
+      "SIM-RADIO-PROTOCOL-SHARED-MUTEX": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.CphsNameDecode",
+          "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
           "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+          "rows": 12,
+          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
         },
         "target": {
-          "case": "TargetCodecCompatibility.CphsNameDecode",
+          "case": "MigrationP22T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
+          "rows": 12,
+          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
         },
         "verdict": "BOTH_PASS"
       },
-      "SIM-CODEC-NAME-DECODE": {
+      "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION": {
         "legacy": {
-          "case": "LegacyCodecCompatibility.NameDecode",
+          "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
           "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+          "rows": 13,
+          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
         },
         "target": {
-          "case": "TargetCodecCompatibility.NameDecode",
+          "case": "MigrationP22T02.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 625,
-          "outputs_sha256": "4fafe8f267efa3438a05d9207742319cf39fad54fe7783c9271c24d57877f60e"
+          "rows": 13,
+          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+        "legacy": {
+          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "target": {
+          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
         },
         "verdict": "BOTH_PASS"
       }
@@ -128,49 +143,49 @@
         "verdict": "TARGET_NOT_IMPLEMENTED"
       }
     },
-    "3656ff1ad1e14f6ab6429e194e5dceab76a715c4": {
-      "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION": {
+    "1fa9c3072de9eee523f09022619255c3c910d632": {
+      "SIM-CODEC-CPHS-NAME-DECODE": {
         "legacy": {
-          "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+          "case": "LegacyCodecCompatibility.CphsNameDecode",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
         },
         "target": {
-          "case": "MigrationP22T02.PreservesCharacterizedBehavior",
+          "case": "TargetCodecCompatibility.CphsNameDecode",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
+          "rows": 609,
+          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
         },
         "verdict": "BOTH_PASS"
       },
-      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+      "SIM-CODEC-NAME-DECODE": {
         "legacy": {
-          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "case": "LegacyCodecCompatibility.NameDecode",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "rows": 628,
+          "outputs_sha256": "a83cf3f5dfddc9de4681fb350b8a0a70dfabf8281b39df9602934fbe790d7bbb"
         },
         "target": {
-          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "case": "TargetCodecCompatibility.NameDecode",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "rows": 628,
+          "outputs_sha256": "a83cf3f5dfddc9de4681fb350b8a0a70dfabf8281b39df9602934fbe790d7bbb"
         },
         "verdict": "BOTH_PASS"
       },
-      "SIM-RADIO-PROTOCOL-SHARED-MUTEX": {
+      "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
-          "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+          "case": "LegacyCodecCompatibility.NumberDecode",
           "status": "PASS",
-          "rows": 12,
-          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
         },
         "target": {
-          "case": "MigrationP22T01.PreservesCharacterizedBehavior",
+          "case": "TargetCodecCompatibility.NumberDecode",
           "status": "PASS",
-          "rows": 12,
-          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
+          "rows": 629,
+          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
         },
         "verdict": "BOTH_PASS"
       },

@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <functional>
 #include <future>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -283,6 +284,17 @@ SimRadioDeviceResult MakeDeviceResult(const FakeProtocolRadioPlatformPort::Submi
 }
 
 /**
+ * @brief Builds an ordinary Primary command that involves only the card in one slot.
+ * @param[in] step Original request step that owns the command.
+ * @param[in] target Slot whose card port the command needs.
+ * @return A single-member request without protocol phases.
+ */
+SimRadioSwitchRequest MakeSingleCardRequest(SimStepRef step, SimSlotId target)
+{
+    return {step, target, {"single-card-domain"}, SimPrimarySwitchMode::WithoutModemRestart, std::nullopt, 1u, 0u, 1u};
+}
+
+/**
  * @brief Submits all members of one protocol phase and verifies HandoffAccepted for each.
  * @param[in,out] runtime Target radio runtime under test.
  * @param[in] step Original step identity for this phase.
@@ -334,13 +346,16 @@ public:
     /**
      * @brief Creates a runtime bound to the supplied physical domains and transitions them to Available.
      * @param[in] domains Complete physical resource set required by Primary commands on this runtime.
+     * @param[in] cardPorts Physical domain of each slot. Empty makes every command reserve all domains.
      */
-    explicit ResourceDomainTestFixture(std::vector<SimResourceKey> domains)
+    explicit ResourceDomainTestFixture(std::vector<SimResourceKey> domains,
+        std::map<SimSlotId, SimResourceKey> cardPorts = {})
         : simBarrier_(DEFAULT_RUNTIME_EPOCH),
           simDomains_(std::move(domains)),
           simSink_(std::make_shared<RecordingRadioResultSink>()),
           simDispatch_(std::make_shared<FakeInlineRadioOwnerDispatchPort>()),
-          simRuntime_(simBarrier_, simPlatform_, simDomains_, SimResourceRadioRuntime::Mode::Execute)
+          simRuntime_(simBarrier_, simPlatform_, simDomains_, SimResourceRadioRuntime::Mode::Execute,
+              std::move(cardPorts))
     {
         for (const auto &domain : simDomains_) {
             RegisterDomain(simBarrier_, domain);
@@ -922,5 +937,142 @@ TEST(MigrationP22T01, QuarantineAndStopDrainRequireRealTermination)
     EXPECT_EQ(fixture.simRuntime_.StopAcceptingAndObserveCloseGate(), std::optional<bool> {true});
     ASSERT_EQ(fixture.simSink_->simRoundRecoveries_.size(), 1u);
     EXPECT_EQ(fixture.simSink_->simRoundRecoveries_.front().simOriginalCheck_, checkStep);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP22T01.MembersSharingOneCardPortRunOneRoundBesideOtherCards
+// business: P2.2-T01 两个槽共用一个物理域时，同一轮协议只占用该域一次，其他卡可同时执行命令
+// preconditions: 稀疏四槽 0、2、5、9 各有端口，5 和 9 映射到同一 eUICC 物理域，全部物理域已完成初始检查
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceBarrier::Complete
+// test_doubles: FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+// assertions: 两成员 CHECK 都发出，共用域在三阶段全部成员结束前保持 InFlight，期间同域单卡命令零发令被拒、独立卡命令完成，整轮结束后同域命令可再次发出
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_barrier.cpp#SimResourceBarrier::Acquire
+// coverage_boundary: 受控 Host 端口映射。真实 eUICC 端口共享关系与 RIL/HDI 路由归 P7.3
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP22T01, MembersSharingOneCardPortRunOneRoundBesideOtherCards)
+{
+    const SimResourceKey cardZero {"card-0"};
+    const SimResourceKey cardTwo {"card-2"};
+    const SimResourceKey sharedEuicc {"euicc-shared"};
+    ResourceDomainTestFixture fixture({cardZero, cardTwo, sharedEuicc},
+        {{{0}, cardZero}, {{2}, cardTwo}, {{5}, sharedEuicc}, {{9}, sharedEuicc}});
+    auto &runtime = fixture.simRuntime_;
+    const auto &platform = fixture.simPlatform_;
+    const std::vector<SimRadioProtocolMember> sharedMembers {
+        {10u, {5}, 2u, SimRadioProtocolCapability {0, 0x11}},
+        {20u, {9}, 4u, SimRadioProtocolCapability {1, 0x22}},
+    };
+
+    SubmitThreePhaseStage(runtime, MakeStep(70, 1), 3u, PROTOCOL_PHASE_CHECK, sharedMembers);
+    ASSERT_EQ(platform.SubmissionCount(), 2u);
+    EXPECT_EQ(fixture.simBarrier_.ReadState(sharedEuicc), SimResourceState::InFlight);
+    EXPECT_EQ(fixture.simBarrier_.ReadState(cardZero), SimResourceState::Available);
+    EXPECT_EQ(fixture.simBarrier_.ReadState(cardTwo), SimResourceState::Available);
+
+    // Either slot of the shared eUICC is busy, while a card with its own port still completes a command.
+    for (const SimSlotId sharedSlot : {SimSlotId {5}, SimSlotId {9}}) {
+        EXPECT_EQ(runtime.SwitchPrimaryRadio(MakeSingleCardRequest(MakeStep(71, 1), sharedSlot),
+            ALLOW_RADIO_QUALIFICATION), SimRadioSubmitDisposition::ConfirmedNotSent);
+    }
+    EXPECT_EQ(platform.SubmissionCount(), 2u);
+    ASSERT_EQ(runtime.SwitchPrimaryRadio(MakeSingleCardRequest(MakeStep(72, 1), {2}), ALLOW_RADIO_QUALIFICATION),
+        SimRadioSubmitDisposition::HandoffAccepted);
+    EXPECT_EQ(fixture.simBarrier_.ReadState(cardTwo), SimResourceState::InFlight);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 2u, 1u));
+    EXPECT_EQ(fixture.simBarrier_.ReadState(cardTwo), SimResourceState::Available);
+
+    // The first finished member must not free the domain that the second member still uses, in any phase.
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 0u, 1u));
+    EXPECT_EQ(fixture.simBarrier_.ReadState(sharedEuicc), SimResourceState::InFlight);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 1u, 1u));
+    SubmitThreePhaseStage(runtime, MakeStep(70, 2), 3u, PROTOCOL_PHASE_UPDATE, sharedMembers);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 3u, 2u));
+    SubmitThreePhaseStage(runtime, MakeStep(70, 3), 3u, PROTOCOL_PHASE_COMPLETE, sharedMembers);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 5u, 1u));
+    EXPECT_EQ(fixture.simBarrier_.ReadState(sharedEuicc), SimResourceState::InFlight);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 6u, 1u));
+    EXPECT_EQ(fixture.simBarrier_.ReadState(sharedEuicc), SimResourceState::Available);
+    runtime.AcknowledgeCompletedProtocolRound(MakeStep(70, 1), 3u);
+
+    ASSERT_EQ(runtime.SwitchPrimaryRadio(MakeSingleCardRequest(MakeStep(73, 1), {9}), ALLOW_RADIO_QUALIFICATION),
+        SimRadioSubmitDisposition::HandoffAccepted);
+    ASSERT_TRUE(CompleteSubmissions(runtime, platform, 7u, 1u));
+    EXPECT_EQ(platform.SubmissionCount(), 8u);
+    EXPECT_TRUE(runtime.DeviceResourcesDrained());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP22T01.SharedAndSeparatePortsAreGrantedOrRefusedTogether
+// business: P2.2-T01 一轮同时涉及共用域和独立域时整组接纳或整组拒绝，隔离后只由整轮恢复释放
+// preconditions: 槽 0、2 各有独立物理域，5 和 9 共用一个物理域，槽 7 没有端口
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimResourceRadioRuntime::SwitchPrimaryRadio
+// production_source: device/resource/resource_radio_runtime.cpp
+// call_chain: SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceBarrier::Acquire → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate → SimResourceRadioRuntime::RecoverProtocolRound
+// test_doubles: FakeProtocolRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink
+// assertions: 任一域被占用或任一成员无端口时零发令且其他域仍可用，全部可用时三成员占用两个域，结束证据不足时两域同时隔离而槽 2 不受影响，残缺成员恢复被拒、整轮恢复后关闭门控为 true
+// breakpoints: device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::SwitchPrimaryRadio | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::RecoverProtocolRound
+// coverage_boundary: 受控 Host 端口映射与合成设备证据。真实设备结束信号归 P7.3
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP22T01, SharedAndSeparatePortsAreGrantedOrRefusedTogether)
+{
+    const SimResourceKey cardZero {"card-0"};
+    const SimResourceKey cardTwo {"card-2"};
+    const SimResourceKey sharedEuicc {"euicc-shared"};
+    ResourceDomainTestFixture fixture({cardZero, cardTwo, sharedEuicc},
+        {{{0}, cardZero}, {{2}, cardTwo}, {{5}, sharedEuicc}, {{9}, sharedEuicc}});
+    auto &runtime = fixture.simRuntime_;
+    auto &barrier = fixture.simBarrier_;
+    const std::vector<SimRadioProtocolMember> members {{1u, {0}, 1u}, {10u, {5}, 2u}, {20u, {9}, 4u}};
+    const auto check = [&members](uint64_t request) {
+        return MakeThreePhaseRequest(MakeStep(request, 1), 5u, PROTOCOL_PHASE_CHECK, members[0], members);
+    };
+
+    // Whichever domain is held, the round sends nothing and leaves the other domain free.
+    for (const auto &[held, other] : {std::pair {sharedEuicc, cardZero}, std::pair {cardZero, sharedEuicc}}) {
+        SCOPED_TRACE(held.simVerifiedPhysicalDomain_);
+        const auto lease = barrier.Acquire({held}, MakeStep(80, 1, SimRequestOwner::LocalCard));
+        ASSERT_TRUE(lease.has_value());
+        EXPECT_EQ(runtime.SwitchPrimaryRadio(check(81), ALLOW_RADIO_QUALIFICATION),
+            SimRadioSubmitDisposition::ConfirmedNotSent);
+        EXPECT_EQ(barrier.ReadState(other), SimResourceState::Available);
+        ASSERT_TRUE(barrier.CancelConfirmedNotSent(*lease));
+    }
+    const std::vector<SimRadioProtocolMember> withoutPort {members[1], members[2], {30u, {7}, 1u}};
+    EXPECT_EQ(runtime.SwitchPrimaryRadio(MakeThreePhaseRequest(MakeStep(82, 1), 5u, PROTOCOL_PHASE_CHECK,
+        withoutPort[0], withoutPort), ALLOW_RADIO_QUALIFICATION), SimRadioSubmitDisposition::ConfirmedNotSent);
+    EXPECT_EQ(barrier.ReadState(sharedEuicc), SimResourceState::Available);
+    EXPECT_EQ(fixture.simPlatform_.SubmissionCount(), 0u);
+
+    SubmitThreePhaseStage(runtime, MakeStep(83, 1), 5u, PROTOCOL_PHASE_CHECK, members);
+    ASSERT_EQ(fixture.simPlatform_.SubmissionCount(), 3u);
+    const auto pending = runtime.ReadCloseReceipt();
+    ASSERT_EQ(pending.simDevice_.size(), 1u);
+    EXPECT_EQ(pending.simDevice_.front().simLease_.simResources_,
+        (std::vector<SimResourceKey> {cardZero, sharedEuicc}));
+
+    // One unended member isolates every domain of the round and nothing else.
+    EXPECT_FALSE(runtime.AcceptDeviceResult(MakeDeviceResult(fixture.simPlatform_.SubmissionAt(1),
+        SimEffectKnowledge::ConfirmedApplied, false, false, false)));
+    EXPECT_EQ(barrier.ReadState(cardZero), SimResourceState::Quarantined);
+    EXPECT_EQ(barrier.ReadState(sharedEuicc), SimResourceState::Quarantined);
+    EXPECT_EQ(barrier.ReadState(cardTwo), SimResourceState::Available);
+    EXPECT_EQ(runtime.StopAcceptingAndObserveCloseGate(), std::optional<bool> {false});
+
+    EXPECT_FALSE(runtime.RecoverProtocolRound({MakeStep(83, 1), 5u, {members[0], members[1]},
+        SimEffectKnowledge::ConfirmedNotApplied, true, true, true}));
+    EXPECT_EQ(barrier.ReadState(sharedEuicc), SimResourceState::Quarantined);
+    ASSERT_TRUE(runtime.RecoverProtocolRound({MakeStep(83, 1), 5u, members,
+        SimEffectKnowledge::ConfirmedNotApplied, true, true, true}));
+    EXPECT_EQ(barrier.ReadState(cardZero), SimResourceState::Available);
+    EXPECT_EQ(barrier.ReadState(sharedEuicc), SimResourceState::Available);
+    EXPECT_EQ(runtime.StopAcceptingAndObserveCloseGate(), std::optional<bool> {true});
 }
 } // namespace OHOS::Telephony::MultiSim::Test

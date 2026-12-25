@@ -1,0 +1,52 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.2-T01",
+  "stages": [
+    "T3",
+    "T4"
+  ],
+  "done": [
+    "逐卡端口下，一轮协议先求涉及的物理域集合再整组申请，共用一个物理域的两个成员不再因键重复而永远拒发",
+    "任一物理域在途、隔离、未登记，或任一成员没有端口时，整组不发令，也不占用其他域",
+    "更正 SimResourceRadioRuntime 中与逐卡端口不符的契约注释，接口、键的含义、重复键拒绝、隔离和 Stop/Drain 不变",
+    "新增两个用例：共用域的一轮与其他卡并行，共用域与独立域同组接纳或同组拒绝"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "MigrationP22T01.PreservesCharacterizedBehavior",
+    "MigrationP22T01.AtomicGroupAcquirePreventsPartialLockAndDeadlock",
+    "MigrationP22T01.FourEndpointDualStackSharedAndIndependentRoutes",
+    "MigrationP22T01.RejectsForgedExclusivityWithoutEvidence",
+    "MigrationP22T01.QuarantineAndStopDrainRequireRealTermination",
+    "MigrationP22T01.MembersSharingOneCardPortRunOneRoundBesideOtherCards",
+    "MigrationP22T01.SharedAndSeparatePortsAreGrantedOrRefusedTogether",
+    "TargetPrimaryB.RadioProtocolsUseNativeMembersInsteadOfEndpointCount",
+    "TargetPrimaryB.ResourceSubmitMemberCannotDuplicateOrReleaseAnotherInSubmit",
+    "AF2Module.SharedResourceAllowsOnlyOneCompetingOwner",
+    "AF2CardComposition.PinAndEfUseSharedResourceAndOriginalRequestNamespace",
+    "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive"
+  ],
+  "wiring": {
+    "state": "WIRED",
+    "entry": "telephony_core_service/services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+    "next_task": "P6.1-T01"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "CreateCoreSimModule 把逐卡端口原样写入 simPrimaryResources_，InitializeResources 拒绝重复键，因此宿主还不能给两个槽配置同一个端口。放开时先去重再登记，并更新 AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph 中的对应断言",
+      "task": "P6.1-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实物理共享域、RIL/HDI 路由和设备结束信号",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P6.1-T01 决定宿主怎样登记共用端口的槽。P7.3 在真实 RIL/HDI 上核对物理域划分、路由和结束信号"
+}

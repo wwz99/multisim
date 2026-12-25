@@ -284,6 +284,10 @@ struct NameDecodeRow {
  * U+0000 is defined input: Legacy ends the text there. Both production callers,
  * the SPN parser and the dialling-number record parser, pass offset zero, so
  * non-zero offsets are recorded as facts without a reachability proof.
+ *
+ * Legacy sizes its compressed-name buffer from the whole field and tests the
+ * payload position before it reads the base. A counted 0x81 or 0x82 prefix with
+ * no payload left therefore yields one U+FF00, even when 0x81 has no base byte.
  */
 inline constexpr NameDecodeRow g_simNameDecodeRows[] = {
     {"gsm7-text", NameEncoding::Packed7Bit, "E8329BFD06", 3, "hello"},
@@ -315,6 +319,12 @@ inline constexpr NameDecodeRow g_simNameDecodeRows[] = {
     {"field-82-with-offset", NameEncoding::Field, "4182044E0080818283", 1,
         "<E4><B8><80><E4><B8><81><E4><B8><82><E4><B8><83>",
         BehaviorStatus::ReachabilityUnproven},
+    {"field-81-missing-base-with-offset", NameEncoding::Field, "41428101", 2,
+        "<EF><BC><80>", BehaviorStatus::ReachabilityUnproven},
+    {"field-81-header-only-with-offset", NameEncoding::Field, "41810104", 1,
+        "<EF><BC><80>", BehaviorStatus::ReachabilityUnproven},
+    {"field-82-header-only-with-offset", NameEncoding::Field, "4182010400", 1,
+        "<EF><BC><80>", BehaviorStatus::ReachabilityUnproven},
 };
 
 /**
@@ -375,7 +385,7 @@ void ExerciseNameDecodeCompatibility(BehaviorSide side, Decode decode)
         const auto input = GenerateNameInput(random);
         trace.Observe("decodeName", "generated-" + std::to_string(index), describe(input), BehaviorText(decode(input)));
     }
-    campaign.Finish(trace, 6796625368277703807ULL);
+    campaign.Finish(trace, 6445385641887398793ULL);
 }
 
 /** @brief Fixed PLMN or TLV row over a hexadecimal payload. */
