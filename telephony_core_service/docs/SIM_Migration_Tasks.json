@@ -1062,7 +1062,7 @@
           "behavior_id": "SIM-006.LATE-READY-GUARD",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-STATE-LATE-READY-GUARD",
-          "verification_mode": "LEGACY_COMPATIBLE",
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
           "target_entry": null,
           "target_trigger": [
@@ -1074,9 +1074,9 @@
             "拒收时账户公共事件保持不变"
           ],
           "approved_decision": null,
-          "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "open_decision": "LD-04",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "cbbfc00d674f807f3f17d915a7390e72cacec01e",
           "mutations": [
             "BV-MAPPING-LATE-REPLY-UNGARDED"
           ],
@@ -2408,7 +2408,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "1fa9c3072de9eee523f09022619255c3c910d632",
+          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
           "mutations": [
             "BV-NUMBER-FF-EMPTY"
           ],
@@ -2437,7 +2437,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "1fa9c3072de9eee523f09022619255c3c910d632",
+          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
           "mutations": [
             "BV-CPHS-FF-SKIPPED"
           ],
@@ -2466,7 +2466,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "1fa9c3072de9eee523f09022619255c3c910d632",
+          "evidence_commit": "0af7224f212132c20231947b71635ae4b99431de",
           "mutations": [
             "BV-NAME-NUL-KEPT",
             "BV-NAME-OFFSET-IGNORED"
@@ -6111,16 +6111,6 @@
             "P2.1-T02"
           ],
           "follow_up": "P7.3"
-        },
-        {
-          "kind": "source",
-          "aspect": "entry",
-          "item": "真实映射来源怎样关联到当前会话还没有确定，Account 的 BeginRouteMapping 没有生产调用方。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
         }
       ],
       "decisions": [
@@ -6131,7 +6121,7 @@
           "behavior_id": "SIM-031.MAPPING-FLAG-ORDER",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-MAPPING-FLAG-ORDER",
-          "verification_mode": "LEGACY_COMPATIBLE",
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
           "target_entry": null,
           "target_trigger": [
@@ -6143,9 +6133,9 @@
             "软件缺失槽重入映射入口的返回值"
           ],
           "approved_decision": null,
-          "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "open_decision": "LD-04",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "cbbfc00d674f807f3f17d915a7390e72cacec01e",
           "mutations": [
             "BV-MAPPING-FLAG-NOT-SET"
           ],
@@ -6157,7 +6147,7 @@
           "behavior_id": "SIM-031.MAPPING-CLEANUP-SCOPE",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-MAPPING-CLEANUP-SCOPE",
-          "verification_mode": "LEGACY_COMPATIBLE",
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
           "target_entry": null,
           "target_trigger": [
@@ -6169,9 +6159,9 @@
             "其他槽的行与标签保持不变"
           ],
           "approved_decision": null,
-          "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "open_decision": "LD-04",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "cbbfc00d674f807f3f17d915a7390e72cacec01e",
           "mutations": [
             "BV-MAPPING-CLEANUP-UNFILTERED"
           ],
@@ -10684,7 +10674,7 @@
           "backend": "target",
           "target": "sim_test_target_host",
           "source_proposal": "services/multisim/test/cases/target/migration/p1_1_t01_test.cpp",
-          "fixture": "复用 AF2Reload 的 LiveDiscoveryFixture 及 ReloadImage 路径，通过 SimModule 正式入口和测试 Store 回执接纳 Card/Binding；新增文件复用这些现有 fixture 要素，源表按共享登记追加。",
+          "fixture": "复用 AF2Reload 的 LiveDiscoveryFixture 及 ReloadImage 路径，通过 SimModule 正式入口和测试 Store 回执接纳 Card/Binding；新增文件复用这些现有 fixture 要素，源表交维护人。",
           "sequence": "先载入 7/101 两视图，未有卡观察时核对无 Binding。观察槽 0/1 后使 7 的原 Session 失效，101 原 Session 经失效后重新在槽 0 接纳。分别提交 Current、Historical 图像，并提供失败或过期图像作为对照。",
           "assertions": "GetSlotId 的 Target 证据由已接纳关系和 active 投影分别验证；未知 42 无记录。旧 7 无当前关系时 Historical 仍保留资料，101 按真实接纳占槽 0，两视图分别更新，拒绝过期映像，不发生额外读路径 Store 写。待正式兼容入口接入后再验证负槽返回、out 0 和 DTO 裁剪，账户或 Binding 的 optional 缺失不能作为公开返回的替身。",
           "breakpoints": [

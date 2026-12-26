@@ -489,7 +489,7 @@
         "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
       },
       "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "implementation": "DECISION_OPEN"
     },
     {
       "id": "SIM-MAPPING-CLEANUP-SCOPE",
@@ -519,7 +519,7 @@
         "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
       },
       "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "implementation": "DECISION_OPEN"
     },
     {
       "id": "SIM-STATE-LATE-READY-GUARD",
@@ -549,7 +549,7 @@
         "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
       },
       "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "implementation": "DECISION_OPEN"
     },
     {
       "id": "SIM-CODEC-NUMBER-BCD-DECODE",
