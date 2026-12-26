@@ -250,6 +250,38 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "aabba18b1dd4ec691553a5c5ae622c3621d22d7e": {
+      "SIM-ACCOUNT-METADATA-EFFECTS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+          "status": "PASS",
+          "rows": 35,
+          "outputs_sha256": "75d2ebcede35afbed5352afdd9b99fb8fda147bf86d8e27109deb38b7cd85a2b"
+        },
+        "target": {
+          "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
+          "status": "PASS",
+          "rows": 35,
+          "outputs_sha256": "75d2ebcede35afbed5352afdd9b99fb8fda147bf86d8e27109deb38b7cd85a2b"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+          "status": "PASS",
+          "rows": 15,
+          "outputs_sha256": "69e0889be1223f027eab50b6c9e8b17482b2107b659a08a0cb2a8acd92d2052c"
+        },
+        "target": {
+          "case": "TargetAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+          "status": "PASS",
+          "rows": 15,
+          "outputs_sha256": "69e0889be1223f027eab50b6c9e8b17482b2107b659a08a0cb2a8acd92d2052c"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -263,6 +295,11 @@
       "status": "DETECTED",
       "proves": "57b3cf19c4f59e697da2f954f81e7b8a4beedaa26ac401b6bf11e4f5fb99d2b5"
     },
+    "BV-NAME-HISTORICAL-MISSING": {
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e",
+      "status": "DETECTED",
+      "proves": "384b174b7ef1e298232e5411a613992c20d0107d0a8177b0f59fadd2b3a4e238"
+    },
     "BV-NAME-NUL-KEPT": {
       "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
       "status": "DETECTED",
@@ -274,12 +311,12 @@
       "proves": "8c81dc4673d1c3bf10364b93a8145ad773e92031ace99a57a17f6f8ee2d3e3fe"
     },
     "BV-NAME-STORED-ONLY": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e",
       "status": "DETECTED",
       "proves": "9c9b77be6859c4fd36b2668c2c910bae8b19e2b23b25f8dc543ea6930e5adafe"
     },
     "BV-NAME-STORED-ONLY-LEGACY": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e",
       "status": "DETECTED",
       "proves": "cd8d14b222b02d92785abec12e7113a2ab1d4ffde5e604ef1e1071defd2cc783"
     },
@@ -329,7 +366,7 @@
       "proves": "b43edc5551b73ae6118971c54b44a02fe9aca3c42652bc6c341b630fcd4d9863"
     },
     "BV-REJECTED-WRITE-ACCEPTED": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e",
       "status": "DETECTED",
       "proves": "bd7c8022db57508a914054f638a45de35b34c462b40d5d51a1ed15d290efb6e6"
     },

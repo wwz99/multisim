@@ -4454,7 +4454,7 @@
         "WU-05"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "名称稀疏组合及产品 Provider/IPC 未运行；写后返回和通知 DECISION_REQUIRED；号码流程交 P1.4。",
+      "remaining": "Account Host 已分开验证稀疏两视图、历史真缺行和改名身份未读。P6.1、P6.3 跟进公开卡态与错误映射，P1.4 验证号码设备流程，P7.3 验证 Provider 提交因果及产品投递。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -4524,7 +4524,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "ea06062bea38186ab8f38f0690d14f4a55151b01",
+          "evidence_commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e",
           "mutations": [
             "BV-NAME-STORED-ONLY-LEGACY",
             "BV-NAME-STORED-ONLY",
@@ -4549,8 +4549,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e",
           "mutations": [
             "BV-NAME-HISTORICAL-MISSING"
           ],
@@ -10934,15 +10934,25 @@
         "AccountProviderHost.MigrationP11T02NamePreflightAndZeroRows",
         "AccountProviderHost.MigrationP11T02SparseNameReportsPartialWrite",
         "AccountProviderHost.MigrationP11T02NumberRetainsCurrentOnHistoricalFailure",
-        "AccountProviderHost.MigrationP11T02NameCompletionAfterAdmission"
+        "AccountProviderHost.MigrationP11T02NameCompletionAfterAdmission",
+        "MigrationP11T02.MissingIdentityPrecedesNameStoreCapability",
+        "TargetAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+        "MigrationP11T02.PreservesCharacterizedBehavior",
+        "MigrationP11T02.ZeroRowsAndRejectedNamePreserveEveryView",
+        "MigrationP11T02.MissingHistoryKeepsNameAndSuppressesNotification",
+        "MigrationP11T02.LabelUsesOnlyIccidAndZeroResult",
+        "MigrationP11T02.SparseNumberNotifiesBeforeOneCallback",
+        "MigrationP11T02.MissingNumberHistoryRetainsEachPartialWrite",
+        "MigrationP11T02.UnknownCardOrRejectedStoreNeverReplaysNumber"
       ],
       "existing_both": [
         "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
-        "SIM-ACCOUNT-METADATA-EFFECTS"
+        "SIM-ACCOUNT-METADATA-EFFECTS",
+        "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING"
       ],
       "suggested_target_case": "MigrationP11T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
-      "test_status": "Legacy Host 合跑 30 项通过，LD-28 新增六例均单跑通过。报告 /tmp/sim-reports-p1-1-t02/t2-recheck/sim-i0jv4par/result.json。",
+      "test_status": "Legacy Host 合跑 30 项通过，LD-28 新增六例均单跑通过。报告 /tmp/sim-reports-p1-1-t02/t2-recheck/sim-i0jv4par/result.json。 T3 被测 aabba18b1dd4ec691553a5c5ae622c3621d22d7e，两项名称行为和原有资料双端对照通过，四项变体均命中并恢复，Target 全量 423 项、Legacy 全量 227 项和 TSan 33 项通过。",
       "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知逐入口联验",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11023,10 +11033,10 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_EVIDENCE",
+        "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "先按批次 2B 报告刻画确定性 Legacy 写边界；稀疏组合作为待实现 Host 提案。产品 Provider、raw 状态/提交因果和写后错误期望须单独取证。建行 Unknown 转 P1.1-T03，号码设备和原目标交 P1.4。",
+      "claim_notes": "USER_DECISION_OPTION_3 限于 Account。Host 验证 LD-01、LD-32、LD-33，见 docs/deliveries/P1.1-T02/verification.md。P6.1 Assembly 跟进 services/multisim/infrastructure/assembly/sim_module_factory.cpp:1119，SimModule::CardPresenceCheck 使用 HasVerifiedCard，需按 LD-30 区分物理有卡与身份未读。P6.3 Compatibility 跟进 services/multisim/infrastructure/compatibility/api/legacy_account_entry.cpp:129，SimLegacyFacade::SetShowName 将 NoAccount 映射为 NoCard，有卡未读按 LD-33 应返回 ARGUMENT_INVALID。产品 Provider 状态与提交因果、实际权限和 IPC/JS 待验。建行 Unknown 转 P1.1-T03，号码设备和原目标交 P1.4。",
       "behavior_matrix": [
         {
           "id": "M1",
@@ -11418,12 +11428,14 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-NAME-STORED-ONLY-LEGACY:BV-NAME-STORED-ONLY:BV-REJECTED-WRITE-ACCEPTED",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T02 --report <双端 result.json> --report <变体 result.json>"
         },
-        "missing_evidence": [
-          "LD-01 稀疏账户与历史真缺行的写后结果和通知双端证据",
-          "号码、标签字段的同类副作用对照",
-          "零行更新、重复关闭游标和合法稀疏导入的用例"
-        ],
+        "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "5efd6705be325c71568ee4569c18edb0b6a51570",
+          "t3_commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e"
+        }
       }
     },
     "P1.1-T03": {
@@ -35082,6 +35094,63 @@
       "rollback": "出现反例时追加 REOPENED，复核有卡观察顺序、Account 绑定和旧行落盘。",
       "evidence": "services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md",
       "commit": "ecf880afe9d85afba5213d3b61bb9d84aa471702"
+    },
+    {
+      "id": "P11T02-LD-01-01",
+      "previous": null,
+      "task": "P1.1-T02",
+      "rule": "LD-01",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "名称写入确认后，按原绑定、身份和字段版本分别接纳两视图。",
+      "choice": "两视图齐全的稀疏账户按身份更新并通知。Historical 真缺行保留行与 Current，返回专门错误，不通知。",
+      "alternative": "以 simId 减一作为下标会误拒合法的稀疏账户。补造历史行会掩盖缺失。",
+      "basis": "LD-01 的 Host 分支验证和两个名称双端场景。Legacy 数组形态和 Target 按身份命中的差异单列。",
+      "risk": "把 0 当作提交证据会掩盖未写行，部分成功可能导致错误通知或自动重试。",
+      "counterexample": "101@1 与邻槽、真缺行、拒写和零行分开核对，重复请求各一张票，确认写入与未应用各自断言。",
+      "rollback": "发现反例时追加 REOPENED，暂停该入口切换，用原票、持久行及视图版本复核，不补写。",
+      "evidence": "docs/deliveries/P1.1-T02/verification.md",
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e"
+    },
+    {
+      "id": "P11T02-LD-32-01",
+      "previous": null,
+      "task": "P1.1-T02",
+      "rule": "LD-32",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "只检查号码写卡结果进入 Account 后的写库、视图和完成顺序。",
+      "choice": "卡确认后按原会话写号码，真缺行保留 Current，回调越界且零通知。整单成功先通知后回调。",
+      "alternative": "对卡或库作自动补偿会改动已生效的数据，重复回执不应重新提交。",
+      "basis": "LD-32 和 NumberRetainsCurrentOnHistoricalFailure、SparseNumberNotifiesBeforeOneCallback 等 Host 路径。",
+      "risk": "未知效果、迟到回执及显式重试若共享原票，可能重复落库或向新请求投递旧结果。",
+      "counterexample": "两次独立请求各写一次并回调一次。重复确认、未知后晚回、库拒绝都检查行、两视图和通知次数。",
+      "rollback": "发现重复效果时追加 REOPENED，停止入口切换，按原卡步骤及库票排查。设备协议留给 P1.4。",
+      "evidence": "docs/deliveries/P1.1-T02/verification.md",
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e"
+    },
+    {
+      "id": "P11T02-LD-33-01",
+      "previous": null,
+      "task": "P1.1-T02",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "改名的物理卡态由测试端口给出，观察 Account 结果到达公开错误映射前的边界。",
+      "choice": "缺少 Current 身份时先返回 NoAccount，无库写和通知。恢复后只使用已绑定身份，端口不可用时报数据库错误。",
+      "alternative": "先按存储能力报错会掩盖身份未读，使用占位身份可能误写邻行。",
+      "basis": "LD-33、MissingIdentityPrecedesNameStoreCapability 的修复前后对照及 PreservesCharacterizedBehavior 的恢复验证。",
+      "risk": "Assembly 的 HasVerifiedCard 和 Compatibility 的 NoCard 映射仍可能使公开入口提前报告无卡。",
+      "counterexample": "分别注入无卡、有卡未绑定和绑定 101，检查 Account 结果、写入次数、待结请求、通知和邻槽。",
+      "rollback": "如出现占位写入则追加 REOPENED 并保留原票核查。P6.1 与 P6.3 分别复验物理卡态及参数无效映射。",
+      "evidence": "docs/deliveries/P1.1-T02/verification.md",
+      "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e"
     }
   ],
   "legacy_test_claims": [
