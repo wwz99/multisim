@@ -48,3 +48,24 @@
 - 独立架构与 GN、八项静态检查及完整性通过，见 `r1-architecture.log`、`r1-static-checks.log` 与 `r1-integrity/sim-juszje91/result.json`。
 
 原汇总报告已恢复为可信基线内容，交付范围和台账检查均为零问题。共享头变动触发的其他 17 项行为提醒均已在无过滤 Both 中复跑通过，保留各自任务原有台账。交接见[组件交接说明](handoff.md)。既有 002 交接单的审核回执由正式流程处理。本记录只覆盖 T3 Host。
+
+## 2026-12-26 至 2026-12-27 第二轮修订与复验
+
+本轮被测提交 `65c6653335f06aab69343aef62e91c3a7feb7b8b`。T2 及前两次 T3 的代码和报告仍可按各自提交追溯。以下正式报告均核对提交号和 `uncommitted_files == []`，报告根目录同上。修复前后差异、代次边界与编码自检见[跨代清理票复核](stale.md)。
+
+### 清理资格
+
+- `ReplacementRemovalDoesNotReviveMappingCleanup` 让 g1 映射票等待至 g2 绑定、就绪、设备拔卡后才消费。同卡和异卡两种重插均无清理结果、通知、写入或查询。重复交付无效果，原槽保持缺卡，邻槽绑定和锁态不变。
+- 对没有已完成 Provider 回执的清理，Card 只消费本地票。真实拒写仍按 Current、Historical 顺序刷新并通知一次。已写后的刷新由 Account 完成，失败也不重复。未变更产品写权和接线。
+
+### 干净提交验证
+
+- `MigrationP21T02.*` 通过 11 项，见 `r2-target-focus/sim-ckjv5_vm/result.json`。Legacy 的 `LegacyAccountCompatibility.Mapping*` 通过 2 项，见 `r2-legacy-focus/sim-i55ms05b/result.json`。
+- `run --backend both --full-evidence` 的两项映射和一项旧回复场景均为 BOTH_PASS，见 `r2-both-map/sim-29vlq11c/result.json` 和 `r2-both-late/sim-qifk02w4/result.json`。无过滤 Both 通过 45 个场景，见 `r2-both-all/sim-4j9ec5fm/result.json`。
+- Legacy、Target 各三个变体均检出并恢复，见 `r2-mutation-legacy/sim-4npxjkb4/behavior-mutate/result.json` 与 `r2-mutation-target/sim-_sze608g/behavior-mutate/result.json`。保留历史重放证据。
+- Target TSan 通过 135 项，ASan 通过 135 项，均含跨代清理票反例。见 `r2-tsan/sim-4gtb4c3w/result.json`、`r2-asan/sim-eix9eltx/result.json`。
+- `all --backend target` 无过滤、无消毒器，退出码为 0。458 项用例通过，8 组执行审计共 116 个方法计数均为正，514 项技术自测通过，见 `r2-all-target/sim-1g2z47j1/result.json`。
+- `all --backend legacy` 无过滤、无消毒器，退出码为 0。236 项用例通过，9 组执行审计共 80 个方法计数均为正，514 项技术自测通过，见 `r2-all-legacy/sim-ee4t4hi8/result.json`。
+- 独立架构与 GN、八项静态检查及完整性通过，见 `r2-architecture.log`、`r2-static-checks.log` 与 `r2-integrity/sim-_6cjzv0o/result.json`。
+
+[组件交接说明](handoff.md)保留产品接入和独立 T4 复核边界。

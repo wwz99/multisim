@@ -1,6 +1,6 @@
 # P2.1-T02 映射代次 T3 交接
 
-被测提交为 `19f2b16e105f078a1df501e302d5389b630ccc58`。交付范围为 `COMPONENT`，产品接线为 `NOT_WIRED`，产品和 T4 均为 `NOT_RUN`。
+被测提交为 `65c6653335f06aab69343aef62e91c3a7feb7b8b`。交付范围为 `COMPONENT`，产品接线为 `NOT_WIRED`，产品和 T4 均为 `NOT_RUN`。
 
 本轮由 sim-task 交接。基线的 [002.json](002.json) 仍无审核回执，任务板不允许在它之后登记第二张待审交接单。本轮完整交接数据保存在[组件验证记录](evidence.md)所列报告目录的 `t3-handoff.json`。
 
@@ -11,6 +11,7 @@
 - 在 Card 串行观察域加入状态读取和映射的在途责任，借用现有会话、Card 运行时与 Account 清理入口。验证准入、标志先置、原槽清理和拒写后的局部结果。
 - 沿用 T2 的 Legacy 刻画与三变体。双槽共同比较较新设备缺卡后的静默拒收和逐槽恢复，Target 独立验证 LD-04 规定的映射即时失效。
 - 按槽记忆已发布的原始状态和卡型，隔离新代锁态。切换中拒绝新查询，原票只结清。拒写与已写均刷新两视图一次。验证驱动销毁后 Provider 仍可安全排空。
+- 新代绑定再拔卡后，旧映射清理票与重复票均无通知、写入或查询。同卡、异卡及邻槽均已核对，真实拒写仍依次刷新两视图并通知。
 - 三项双端对照通过，六个变体均检出并恢复。TSan、两端全量回归、架构及静态检查通过。
 
 ## 已执行的直接用例
@@ -29,6 +30,7 @@
 - `MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery`
 - `MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome`
 - `LegacyAccountCompatibility.MappingProviderDrainsAfterDriverExit`
+- `MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup`
 
 ## 后续接入和验证
 
