@@ -1,0 +1,52 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.1-T02",
+  "stages": [
+    "T3"
+  ],
+  "level": "full",
+  "base": "00d4a6281dc911da153f98734c458e5ef160b667",
+  "candidate": "2a5548aa0",
+  "verdict": "ACCEPT",
+  "summary": "补记回执：002.json 所记 T3 交付已随 2a5548aa0 合入 main，当时按直接合入流程未留回执。本次由交付会话按同一检查项自审补记：核对 002.json 与 record.json、backend_capabilities.json、behavior_mutations.json、台账三行映射事实（SIM-006.LATE-READY-GUARD、SIM-031.MAPPING-FLAG-ORDER、SIM-031.MAPPING-CLEANUP-SCOPE，DECISION_PENDING，open_decision LD-04）一致；both sim-28qi0z29 PASS、mutation sim-ftsxaaq8 五个变体 DETECTED、target 全量 PASS 的报告摘要与 record.json 一致；生产代码、Legacy、Oracle、门禁脚本未改。授权：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话（由 cookie 转述记录）。",
+  "items": [
+    {
+      "digest": "3643fa7a866819a97c851114d52b7aaf767fa7481328c3ab6ad2697c6e45a659",
+      "result": "ACCEPT",
+      "reason": "[consistency] 002.json 的 done、tests、remaining 与 record.json、场景注册表、变体清单和台账逐项核对一致；三行映射事实的 verification_mode=DECISION_PENDING、open_decision=LD-04 未变"
+    },
+    {
+      "digest": "ee4eb4ac8800f52b41c53286982a72a58308d3c4598b22549558393720d01edd",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-28qi0z29 PASS、mutation sim-ftsxaaq8 五个变体 DETECTED、target 全量 PASS 均在 record.json 中有报告摘要；未重跑构建"
+    },
+    {
+      "digest": "f5f73e498e85f7c912127ea2dbe1cd07b2bf5865ffbe926429e86132525d488b",
+      "result": "ACCEPT",
+      "reason": "[scope] 改动仅限台账、注册表、变体清单、交接记录与两个 Legacy 刻画用例；services/multisim 生产代码、services/sim、Oracle、门禁脚本未改"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "回执为事后补记，审核对象是已合入 main 的内容；独立会话由架构负责人免除，负责人定期在库审核。"
+  ],
+  "evidence": [
+    "record.json 记录 both sim-28qi0z29、mutation sim-ftsxaaq8、target 全量报告摘要",
+    "backend_capabilities.json 三行映射事实 differential=NOT_APPLICABLE、implementation=DECISION_OPEN",
+    "台账 SIM-006/SIM-031 行 evidence_status DECISION_PENDING、open_decision LD-04"
+  ],
+  "commands": [
+    {
+      "command": "git show 2a5548aa0 --stat; git show 2a5548aa0:telephony_core_service/docs/deliveries/P2.1-T02/002.json; cat telephony_core_service/docs/deliveries/P2.1-T02/record.json",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived by the architecture owner on 2026-12-26; owner reviews main periodically)",
+    "id": "cookie-p21t02-selfreview-20261226T151707Z",
+    "reviewed_on": "2026-12-26T15:17:07Z",
+    "prompt_sha256": "1e40a330fc35e69d0db1719b9958000cd2ffe2ac42198cc603e0c6a28f82d8b3",
+    "record_sha256": "038c20b79d97b94ff79c4dee3297fb1c20c686f31444e2eaf1bcc8ca092eef29"
+  },
+  "returned_before": []
+}

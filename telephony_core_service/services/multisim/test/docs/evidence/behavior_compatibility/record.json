@@ -300,6 +300,181 @@
         },
         "verdict": "DECISION_OPEN"
       }
+    },
+    "24b180ddb912fa660b08e909e3cddd481954e4d0": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "387a15e9f0c6c441c06beb657e5ff3a4b29689e1": {
+      "SIM-MAPPING-CLEANUP-SCOPE": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-MAPPING-FLAG-ORDER": {
+        "legacy": {
+          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingFlagAndCleanup",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-STATE-LATE-READY-GUARD": {
+        "legacy": {
+          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "target": {
+          "case": "MigrationP21T02.DualSlotMappingReplies",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "19f2b16e105f078a1df501e302d5389b630ccc58": {
+      "SIM-MAPPING-CLEANUP-SCOPE": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-MAPPING-FLAG-ORDER": {
+        "legacy": {
+          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingFlagAndCleanup",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-STATE-LATE-READY-GUARD": {
+        "legacy": {
+          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "target": {
+          "case": "MigrationP21T02.DualSlotMappingReplies",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "65c6653335f06aab69343aef62e91c3a7feb7b8b": {
+      "SIM-MAPPING-CLEANUP-SCOPE": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-MAPPING-FLAG-ORDER": {
+        "legacy": {
+          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingFlagAndCleanup",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-STATE-LATE-READY-GUARD": {
+        "legacy": {
+          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "target": {
+          "case": "MigrationP21T02.DualSlotMappingReplies",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -329,17 +504,17 @@
       "proves": "eccf0b6c4666f5bb07ad087a17be327082c302d96ad425638595b1097f1b2c38"
     },
     "BV-MAPPING-CLEANUP-UNFILTERED": {
-      "commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
       "status": "DETECTED",
-      "proves": "25228b8dc9c958f7933be9dbcb26d5ee545f99aee89d5ea88f63436848e817a7"
+      "proves": "09b266f41641bfe6ca0a847269952547316c7a3072216da93dea593ed0508e6f"
     },
     "BV-MAPPING-FLAG-NOT-SET": {
-      "commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
       "status": "DETECTED",
       "proves": "22b429d17b214c6dfcb3d545f257f61d021fafea37d477c84027cc74c389a55e"
     },
     "BV-MAPPING-LATE-REPLY-UNGARDED": {
-      "commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
       "status": "DETECTED",
       "proves": "9b0d30bcc8411e65d5953b81f28db55bc2f0bd317873099f249d8b26e0f0c855"
     },
@@ -419,12 +594,12 @@
       "proves": "bd7c8022db57508a914054f638a45de35b34c462b40d5d51a1ed15d290efb6e6"
     },
     "BV-REMOVAL-KEEPS-CACHE": {
-      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
       "status": "DETECTED",
       "proves": "7c0cf005fe7a8f08c606cfa8c9a3fa9f6e825ca72220b82c14e5e3a2febffb6a"
     },
     "BV-REPLACEMENT-KEEPS-MAPPING": {
-      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
       "status": "DETECTED",
       "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
     },
@@ -458,13 +633,28 @@
       "status": "DETECTED",
       "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
     },
+    "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT": {
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+      "status": "DETECTED",
+      "proves": "d121c7263ce25d3126e8ba814cc9e7843b548221a20b8cc4d3d65b11e38ca397"
+    },
+    "BV-TARGET-MAPPING-FLAG-NOT-SET": {
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+      "status": "DETECTED",
+      "proves": "fbc212018cc76795fa3191aefb16091658c0195246be8244e40bcae1538dc2ed"
+    },
+    "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST": {
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+      "status": "DETECTED",
+      "proves": "3ecb370eb09fe3a59d582ca0d6e33f46cf1be724015136abd3b3fabe5d276660"
+    },
     "BV-TARGET-PRESENCE-FROM-CATALOG": {
       "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
       "proves": "62a60a999160d6ae837910658f36b300986acb7057596bb80e5c051f4f661aa4"
     },
     "BV-TARGET-REMOVAL-SKIPS-STORE": {
-      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },

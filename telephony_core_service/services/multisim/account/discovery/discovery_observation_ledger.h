@@ -51,10 +51,21 @@ public:
      * @param[in] epoch Instance that accepted observations must belong to.
      */
     explicit SimDiscoveryObservationLedger(SimRuntimeEpoch epoch) : simRuntimeEpoch_(epoch) {}
+    /** @brief Keep each admission and its release obligation under a single owner. */
+    SimDiscoveryObservationLedger(const SimDiscoveryObservationLedger &) = delete;
+    /** @brief Preserve outstanding admissions when another graph exists. */
+    SimDiscoveryObservationLedger &operator=(const SimDiscoveryObservationLedger &) = delete;
+    /** @brief Keep the owner stable throughout in-flight discovery. */
+    SimDiscoveryObservationLedger(SimDiscoveryObservationLedger &&) = delete;
+    /** @brief Prevent moving outstanding responsibilities between epochs. */
+    SimDiscoveryObservationLedger &operator=(SimDiscoveryObservationLedger &&) = delete;
     /**
      * @brief Records an observation as the latest one of its application.
      * @param[in] observation Session, sequence and ICCID reported by Card.
-     * @return False for an older sequence or session, or when one session suddenly reports a different ICCID.
+     * @return True if Card may publish this identity. Invalid, stale or inconsistent inputs are refused.
+     * @retval false An active store reservation also defers registration without consuming the new sequence.
+     * @pre The Account commit lock protects the observation and ICCID indexes together.
+     * @see ReleaseStore
      */
     bool AcceptDiscovery(const SimCardDiscoveryObservation &observation);
     /**

@@ -61,24 +61,37 @@ inline constexpr MappingCleanupStep g_simMappingCleanup[] = {
 /** @brief Digest of the reviewed mapping operations. */
 inline constexpr uint64_t MAPPING_CLEANUP_INPUTS = 2999353182454445864ULL;
 
+/** @brief FLAG checks mapping order. STORE additionally checks reload order and both cached slot positions. */
+enum class MappingChecks { FLAG, STORE };
+
 /**
  * @brief Runs the mapping flag order through one backend and compares every checkpoint.
  *
  * The driver provides CleanupPhase(action), returning the store writes, probe
  * attempts and compared row columns through the real production entry.
  *
+ * @tparam checks STORE also checks the order of refreshes and cached positions.
+ * @tparam Driver Backend adapter for the mapping checkpoints.
  * @param[in] side Backend that owns @p driver.
  * @param[in,out] driver Backend adapter; keeps its production objects alive for the whole scenario.
  */
-template<class Driver>
+template<MappingChecks checks = MappingChecks::FLAG, class Driver>
 void ExerciseMappingCleanupCompatibility(BehaviorSide side, Driver &driver)
 {
     BehaviorTrace trace(side);
     std::string operations;
     for (const auto &step : g_simMappingCleanup) {
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
-        trace.Check("CleanupPhase", std::string(step.simName_) + "/effect", operations, step.simExpected_,
-            driver.CleanupPhase(step.simAction_));
+        std::string expected = step.simExpected_;
+        auto observed = driver.CleanupPhase(step.simAction_);
+        if constexpr (checks == MappingChecks::STORE) {
+            if (step.simAction_ == MappingCleanupAction::FailSlot1Write ||
+                step.simAction_ == MappingCleanupAction::ClearSlot0Write) {
+                expected += " order=write,current,historical,notify history=1,0";
+                observed += driver.RefreshTrace();
+            }
+        }
+        trace.Check("CleanupPhase", std::string(step.simName_) + "/effect", operations, expected, observed);
     }
     trace.Publish(0, MAPPING_CLEANUP_INPUTS);
 }
@@ -105,14 +118,8 @@ struct MappingProtocolObservation {
     const char *simExpected_;
 };
 
-/**
- * @brief Both slots on one manual-mapping track with held older-sequence replies.
- *
- * A per-slot NotifySimSlotsMapping pair is the only Legacy entry, each synthesized
- * ABSENT stays slot-local, a held READY reply resolves only the slot that maps,
- * and after a newer device ABSENT applied, the same held reply is rejected.
- */
-inline constexpr MappingProtocolObservation g_simDualSlotMapping[] = {
+/** @brief Preserve all Legacy checks for held replies arriving before any newer device status. */
+inline constexpr MappingProtocolObservation g_simLegacyEarlyReady[] = {
     {"late-hold-both-slots", MappingProtocolStep::LateHeldRequests, "requests=2 replies=0"},
     {"late-slot0-software-absent", MappingProtocolStep::LateSlot0SoftwareAbsent,
         "state=ABSENT kind=unknown iccid=empty accepted=absent registry=+1 observer=+1"},
@@ -122,6 +129,10 @@ inline constexpr MappingProtocolObservation g_simDualSlotMapping[] = {
         "state=READY kind=usim iccid=restored accepted=ready registry=+1 observer=+1 common=+1"},
     {"late-slot1-ready-resolves", MappingProtocolStep::LateSlot1ReadyResolves,
         "state=READY kind=usim iccid=restored accepted=ready registry=+1 observer=+1 common=+1"},
+};
+
+/** @brief Both backends reject older replies after a newer ABSENT and recover only from fresh reads here. */
+inline constexpr MappingProtocolObservation g_simDualSlotMapping[] = {
     {"newer-hold-both-slots", MappingProtocolStep::NewerHeldRequests, "requests=2 replies=0"},
     {"newer-slot0-software-absent", MappingProtocolStep::NewerSlot0SoftwareAbsent,
         "state=ABSENT kind=unknown iccid=empty accepted=absent registry=+1 observer=+1"},
@@ -131,31 +142,60 @@ inline constexpr MappingProtocolObservation g_simDualSlotMapping[] = {
         "absent-replies=2 slot0=kept slot1=kept"},
     {"newer-late-ready-ignored", MappingProtocolStep::NewerLateReadyIgnored,
         "ready-replies=2 slot0=kept slot1=kept events=unchanged"},
+    {"fresh-slot0-ready", MappingProtocolStep::LateSlot0ReadyResolves,
+        "state=READY kind=usim iccid=restored accepted=ready registry=+1 observer=+1 common=+1"},
+    {"fresh-slot1-ready", MappingProtocolStep::LateSlot1ReadyResolves,
+        "state=READY kind=usim iccid=restored accepted=ready registry=+1 observer=+1 common=+1"},
 };
 
 /** @brief Digest of the reviewed dual-slot operations. */
-inline constexpr uint64_t DUAL_SLOT_MAPPING_INPUTS = 16523655355522755193ULL;
+inline constexpr uint64_t DUAL_SLOT_MAPPING_INPUTS = 16130081560812912383ULL;
 
 /**
- * @brief Runs the dual-slot mapping track through one backend and compares every checkpoint.
- *
- * The driver provides ProtocolPhase(step), returning the observed card state,
- * accepted ICC status and notification deltas through the real production entry.
- *
- * @param[in] side Backend that owns @p driver.
- * @param[in,out] driver Backend adapter; keeps its production objects alive for the whole scenario.
+ * @brief Compares both backends after a newer absence has overtaken each held request.
+ * @param[in] side Backend that owns the driver.
+ * @param[in,out] driver Borrowed driver for this sequence of production operations.
+ * @param[in] prepareFresh Starts a new observation of the original identity on the given slot.
  */
-template<class Driver>
-void ExerciseDualSlotMappingCompatibility(BehaviorSide side, Driver &driver)
+template<class Driver, class Prepare>
+void ExerciseDualSlotMappingCompatibility(BehaviorSide side, Driver &driver, Prepare prepareFresh)
 {
     BehaviorTrace trace(side);
     std::string operations;
     for (const auto &observation : g_simDualSlotMapping) {
+        const auto step = observation.simStep_;
+        if (step == MappingProtocolStep::LateSlot0ReadyResolves ||
+            step == MappingProtocolStep::LateSlot1ReadyResolves) {
+            prepareFresh(step == MappingProtocolStep::LateSlot0ReadyResolves ? 0 : 1);
+        }
         operations += (operations.empty() ? "" : " > ") + std::string(observation.simName_);
         trace.Check("ProtocolPhase", std::string(observation.simName_) + "/track", operations,
-            observation.simExpected_, driver.ProtocolPhase(observation.simStep_));
+            observation.simExpected_, driver.ProtocolPhase(step));
     }
     trace.Publish(0, DUAL_SLOT_MAPPING_INPUTS);
+}
+
+/**
+ * @brief Keeps the full Legacy early-READY trajectory before the independent common track.
+ * @param[in] side Legacy backend, whose device watermark alone permits the early READY.
+ * @param[in,out] driver Legacy state protocol adapter, restarted by NewerHeldRequests.
+ */
+template<class Driver>
+void ExerciseDualSlotMappingCompatibility(BehaviorSide side, Driver &driver)
+{
+    ASSERT_EQ(side, BehaviorSide::Legacy);
+    for (const auto &early : g_simLegacyEarlyReady) {
+        EXPECT_EQ(driver.ProtocolPhase(early.simStep_), early.simExpected_)
+            << "BEHAVIOR_MISMATCH row=" << early.simName_ << "/track ";
+    }
+    // Reuse all READY assertions, this time with a fresh device request after both old replies settled.
+    ExerciseDualSlotMappingCompatibility(side, driver, [&driver](int slot) {
+        const auto &card = (slot == 0 ? driver.simNeighborBefore_ : driver.simOriginalBefore_).simCard_;
+        EXPECT_EQ(driver.simProtocol_.Pending(), 0u);
+        driver.simProtocol_.DeviceChange(slot, {card.simState_, card.simKind_, card.simIccid_});
+        driver.simProtocol_.Settle();
+        EXPECT_EQ(driver.simProtocol_.Pending(), 1u);
+    });
 }
 } // namespace SimGuard
 #endif // SIM_TEST_MAPPING_COMPATIBILITY_SCENARIO_H
