@@ -700,6 +700,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "256d8aef532ec046e7f432d58b6394809ee28ed6": {
+      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+        "legacy": {
+          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "target": {
+          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -784,7 +801,7 @@
       "proves": "26883c743062d6a7e87140ddadf0f93cc6f30abe6275466aacd90ca1eed077f7"
     },
     "BV-RADIO-PROTOCOL-CHECK-MEMBER-COUNT-LEGACY": {
-      "commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+      "commit": "256d8aef532ec046e7f432d58b6394809ee28ed6",
       "status": "DETECTED",
       "proves": "feb51d3993be9278dd2d8382c2eb01d6e1607ce10c3c20fdc3643562e6ae3d11"
     },
@@ -799,12 +816,12 @@
       "proves": "69a0c90cd67d96eb82aff89f6889555cc2b554f892aef6c24ee231d37ae6a730"
     },
     "BV-RADIO-RUNTIME-FROZEN-MEMBERS-TARGET": {
-      "commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+      "commit": "256d8aef532ec046e7f432d58b6394809ee28ed6",
       "status": "DETECTED",
       "proves": "acfe67213f03e186a5f24e4b4d0b56deaa032e631db2ac53d731e8532d299bdb"
     },
     "BV-RADIO-RUNTIME-PHASE-MEMBER-COUNT-TARGET": {
-      "commit": "eb962d5c45f399cbdd71799377742e1ea0cf041c",
+      "commit": "256d8aef532ec046e7f432d58b6394809ee28ed6",
       "status": "DETECTED",
       "proves": "f483e68ae8c5465990768e9726e49c7f3d7aad73041eca55b58d6e4f342c47cf"
     },

@@ -1,0 +1,54 @@
+{
+  "format": "delivery_note/1",
+  "task": "P3.4-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核对 Legacy 的协议计数、会话、能力交换、错误折叠、超时与晚回。",
+    "在真实 Assignment 和 Device 链路验证成员数与端点数解耦。覆盖观察变化后冻结、逆序逐成员关联、错误与重复回执、失败恢复和排空。",
+    "在 256d8aef532ec046e7f432d58b6394809ee28ed6 完成 Host 双端、变体、Sanitizer、架构和全量回归。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
+    "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+    "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+    "RealSimPrimary.LateActivationReplyPollutesNextActivation",
+    "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
+    "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
+    "MigrationP34T01.PreservesCharacterizedBehavior",
+    "MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers",
+    "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
+    "MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies",
+    "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation",
+    "MigrationP34T01.SparseNativeMembersKeepOriginalRoutesThroughComplete",
+    "MigrationP34T01.FailedCheckCompletesWithFrozenCapabilities",
+    "MigrationP34T01.UpdateErrorAckStillWaitsForEveryFrozenNotification"
+  ],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "按产品核对 EXT 能力、厂商私有端口与换槽拓扑。",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "联验真实 RIL/HDI 协议成员、物理共享域、设备结束与 Modem 映射回读。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由 sim-task 发起独立 T4，复核双槽对照及稀疏成员反例。仅新增 Host 测试，保持现有生产接线和写权。"
+}
