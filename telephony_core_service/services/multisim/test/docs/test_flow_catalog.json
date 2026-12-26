@@ -5934,7 +5934,7 @@
       "test_id": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 729,
+      "test_line": 1021,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -5958,10 +5958,41 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP34T01.FailedCheckCompletesWithFrozenCapabilities",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_4_t01_test.cpp",
+      "test_line": 895,
+      "breakpoints": [
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch"
+        },
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::BuildProtocolRequests"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
+        }
+      ],
+      "business": "P3.4-T01 CHECK 失败时按原始能力完成全部成员的失败收尾",
+      "preconditions": "五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimAssignmentService::StartPrimarySwitch",
+      "production_source": "role_assignment/assignment_service.cpp",
+      "call_chain": "SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep",
+      "test_doubles": "StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort",
+      "assertions": "部分回执不提前推进，CHECK 收齐后跳过 UPDATE，三成员收到旧能力和失败状态，恢复原主槽及 ICCID",
+      "coverage_boundary": "Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 1007,
+      "test_line": 1299,
       "breakpoints": [
         {
           "source": "device/resource/activation_capacity_admission.cpp",
@@ -5992,7 +6023,7 @@
       "test_id": "MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 900,
+      "test_line": 1192,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -6019,7 +6050,7 @@
       "test_id": "MigrationP34T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 587,
+      "test_line": 813,
       "breakpoints": [
         {
           "source": "role_assignment/assignment_service.cpp",
@@ -6050,7 +6081,7 @@
       "test_id": "MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
-      "test_line": 646,
+      "test_line": 938,
       "breakpoints": [
         {
           "source": "device/resource/resource_radio_runtime.cpp",
@@ -6067,6 +6098,68 @@
       "test_doubles": "FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；RecordingRadioResultSink → SimRadioResultSink",
       "assertions": "零 routeRevision、负槽号、两原生 ID 共用槽路由、同原生 ID 路由/代次/能力冲突及缺失目标成员均清除 simRouting_；完全重复条目去重；稀疏五端点原样保留",
       "coverage_boundary": "仅覆盖 Host 观察校验与去重边界；真实 RIL/HDI 路由提供者归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP34T01.SparseNativeMembersKeepOriginalRoutesThroughComplete",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_4_t01_test.cpp",
+      "test_line": 873,
+      "breakpoints": [
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch"
+        },
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::BuildProtocolRequests"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
+        }
+      ],
+      "business": "P3.4-T01 后续观察变化时按 CHECK 冻结的原生成员完成协议切换",
+      "preconditions": "五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimAssignmentService::StartPrimarySwitch",
+      "production_source": "role_assignment/assignment_service.cpp",
+      "call_chain": "SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep",
+      "test_doubles": "StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort",
+      "assertions": "各阶段按原请求、路由版本和会话向三成员各发一次，仅主与目标交换能力，逆序回包全部到齐才推进",
+      "coverage_boundary": "Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP34T01.UpdateErrorAckStillWaitsForEveryFrozenNotification",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_4_t01_test.cpp",
+      "test_line": 917,
+      "breakpoints": [
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::StartPrimarySwitch"
+        },
+        {
+          "source": "role_assignment/assignment_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAssignmentService::BuildProtocolRequests"
+        },
+        {
+          "source": "device/resource/resource_radio_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimResourceRadioRuntime::AcceptDeviceResult"
+        }
+      ],
+      "business": "P3.4-T01 UPDATE 失败应答与成员通知分别处理",
+      "preconditions": "五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimAssignmentService::StartPrimarySwitch",
+      "production_source": "role_assignment/assignment_service.cpp",
+      "call_chain": "SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep",
+      "test_doubles": "StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort",
+      "assertions": "错误应答及重复包不能代替该成员的 NOTIFY，通知收齐后用全员原始能力收尾并恢复参数",
+      "coverage_boundary": "Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证",
       "binary_target": "sim_test_target_host"
     },
     {
