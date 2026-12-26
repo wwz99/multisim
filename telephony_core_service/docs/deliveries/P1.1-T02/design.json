@@ -1,0 +1,90 @@
+{
+  "format": "task_design/1",
+  "task": "P1.1-T02",
+  "stage": "T3",
+  "base": "5efd6705be325c71568ee4569c18edb0b6a51570",
+  "owner": "Account",
+  "goal": "逐列核实 Store 原始回执、实际行效果和账户两视图接纳。用相同缺行条件对照名称，另测稀疏账户完整与身份未就绪。",
+  "compatibility_basis": [
+    "SIM-023.NAME-WRITE-EFFECTS",
+    "SIM-023.NAME-WRITE-HISTORICAL-MISSING"
+  ],
+  "single_writer": "SimTopologyService 经 SimAccountRegistry 按原 Binding、身份版本和字段版本提交。Store 仅传递请求，角色、卡和通知保留原 Owner。",
+  "files": [
+    {
+      "path": "services/multisim/account/topology_metadata.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 按领取登记追加独立 Legacy 测试。使用现有真实启动、Provider 和 Core 夹具，旧测试与夹具原样保留。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "仅启用本卡 Historical 真缺行的 Target 对照，保留 Legacy 场景和原始输入。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "只追加本卡缺行误报成功的变体，对应新启用的 Both 场景。旧变体和 Oracle 不变。"
+    }
+  ],
+  "reuse": [
+    "SimAccountStoreAdapter",
+    "SimTopologyService",
+    "AccountTestDriver",
+    "SimLegacyFacade",
+    "PrimaryEnvironment"
+  ],
+  "failure_and_concurrency": "改名在未提供资料写能力且无 Current 身份时也先报 NoAccount，已解析身份仍报 DatabaseWriteFailed。其余字段、停机和原号码票检查沿用原有优先级。已确认写入保留 Current 的部分效果，拒写不动缓存，未知只按原票核对。Store 调用前释放锁，恢复后复核身份。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "Account 持有资料接纳权，不改 Assembly、Compatibility 或 Legacy 生产。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用已有 GN 源组和窄端口，不按槽或账户键推导容量。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P1.1-T02（task_board.py --task P1.1-T02 --focus contract）",
+      "how": "区分原始 -1、0、1、真实行效果与通知。沿用共享对照输入，列明公开入口遗留。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "用英文 Doxygen 标记重要契约，解释回执、借用时限和锁外执行。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "逐项核实输入、异常顺序和回调关闭，运行命名、结构与全量审计。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "稀疏导入、重复关闭、单列写入、身份恢复、回调到达"
+    ],
+    "negative": [
+      "零行未改、拒绝、Historical 真缺行、身份未读、换卡和晚回"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "101 和 7 分别验证行键、两视图及邻行隔离。",
+    "slot": "以目录合法集合和 Binding 选择，测试非法槽及无卡。",
+    "identity_generation": "使用原会话、身份及字段版本，重试另取新票。",
+    "card_swap": "复跑 ReplacementDoesNotReceiveTheOriginalSlotWrite。",
+    "late_reply": "复跑 UnknownRequiresExactOriginalEvidenceAfterStop。",
+    "stop_drain": "等待真实 Core 回调排空，未知结果不重放。"
+  },
+  "objections": []
+}
