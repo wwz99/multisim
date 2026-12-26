@@ -68,3 +68,10 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - 顺序重插 Both 77 行一致，Oracle 通过。三个登记变体均触发指定业务断言并恢复，修复提交上的 `admit` 通过，违规与未决项均为零。见 `r3-both/sim-yj57jymi/result.json` 和 `r3-mutation/sim-wtfx3m26/behavior-mutate/result.json`。原有两项历史回放证明未变。
 - Target 原票专项 21 项、调试 105 项、Legacy 定向 24 项、TSan 和 ASan 各 85 项通过。Target 全量 448 项、8 项执行审计及 514 项技术自测通过，见 `r3-target-all/sim-sq6_mehi/result.json`。独立架构与 GN、完整性及八项静态检查通过。
 - T3 仅登记 Host 证据。保留 T4 NOT_RUN 和产品逐列归因门禁。SIM-020 测试缺口关闭及 LD-28 追加用例留给独立审核。
+
+## 2026-12-27 P1.2-T01 探测与缺卡投影
+
+- T2 `89c1c332c206aece7ccab44ef3fc16b11d5740cf` 按 LD-28 补五个 Legacy 用例，单跑及合跑均通过。T3 `73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7` 在现有 Account 发现目录补齐展示和探测列写入，展示键不能进入已接纳绑定。保留 LD-13 的直读、双视图和通知时点，见[实测记录](deliveries/P1.2-T01/visibility.md)。
+- [验证报告](deliveries/P1.2-T01/verification.md)记录干净提交的三条双端场景，共 86 行与 Oracle 一致。五个变体均命中指定业务断言并恢复。首次 Legacy 变体恢复异常的报告已排除。历史回放未重新取得证明，保留原有两项记录。
+- Target 全量 464 例及 8 项执行审计、Legacy 全量 241 例及 9 项执行审计、TSan 103 例、独立架构及 GN、完整性和八项静态检查通过。
+- 已有 eSIM 行遇非 eSIM 槽的拒绝分支仅做 Legacy 取证，Target 留 P1.3-T01。未改 `topology_service.cpp` 和任务范围，T4 保持 NOT_RUN，产品写权和真实 Provider 验证仍待后续任务。

@@ -3758,8 +3758,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4128,8 +4128,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4714,8 +4714,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -7000,8 +7000,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
           "mutations": [
             "BV-TARGET-DISPLAY-HIDE"
           ],
@@ -10017,8 +10017,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
           "mutations": [
             "BV-TARGET-DETECTION-LABEL"
           ],
@@ -13397,7 +13397,10 @@
         "services/multisim/account/discovery/discovery_observation_ledger.cpp",
         "services/multisim/account/topology_service.cpp",
         "services/multisim/account/account_registry.cpp",
-        "services/multisim/account/binding_index.cpp"
+        "services/multisim/account/binding_index.cpp",
+        "services/multisim/account/discovery/discovery_projection.cpp",
+        "services/multisim/account/discovery/discovery_projection.h",
+        "services/multisim/account/discovery/discovery_observation_ledger.h"
       ],
       "permitted_scope": [
         "services/multisim/account/discovery/",
@@ -13431,7 +13434,7 @@
       ],
       "suggested_target_case": "MigrationP12T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-      "test_status": "LEGACY_DISCOVERY_PLACEHOLDER_DETECTION_PASS; BOTH_NOT_RUN; PRODUCT_NOT_RUN",
+      "test_status": "HOST_DISCOVERY_AND_ABSENCE_PASS; BOTH_PASS; MUTATION_PASS; TSAN_PASS; ESIM_SLOT_MISMATCH_TARGET_OPEN_P1.3-T01; PRODUCT_NOT_RUN",
       "product_gate": "DataShare 查询因果、探测调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13474,9 +13477,14 @@
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountReloadPreservesLegacyObservation\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP12T01*\" --full-evidence"
         ],
-        "both": [],
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-PLACEHOLDER --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence"
+        ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -13503,10 +13511,10 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
+        "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "已刻画新行、错槽、占位、空历史与探测时序。T3 复用原账户写者与可信缺卡流程，错槽拒绝留 P1.3-T01。",
+      "claim_notes": "有行、无行、可信缺卡、回插、展示键与探测可见性已在 Host 验证。eSIM 既有行与非 eSIM 槽不匹配时的拒绝仅做 Legacy 取证，Target 留 P1.3-T01。T4 未运行，产品写权、设备和真实数据源未验。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-020.DISCOVERY-ABSENT-REINSERT",
@@ -13525,12 +13533,16 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence"
           ],
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE:BV-TARGET-DISPLAY-HIDE:BV-TARGET-DETECTION-LABEL",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.2-T01 --report <双端 result.json> --report <变体 result.json>"
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.2-T01 --report <双端探测 result.json> --report <双端拔插 result.json> --report <Legacy 变体 result.json> --report <Target 变体 result.json>"
         },
-        "missing_evidence": [
-          "占位展示和探测存取双端与变体，可信缺卡复跑"
-        ],
+        "missing_evidence": [],
         "completion_rule": "双端逐行核对、变体命中且 admit 通过。真实数据源及写权留产品门禁。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "89c1c332c206aece7ccab44ef3fc16b11d5740cf",
+          "t3_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7"
+        }
       }
     },
     "P1.2-T02": {
@@ -28435,12 +28447,13 @@
       "gn": [
         {
           "target": "topology_protocols",
-          "line": 577
+          "line": 595
         }
       ],
       "owner": "Account",
       "linked_SIM": [
-        "SIM-020"
+        "SIM-020",
+        "SIM-031"
       ],
       "linked_tasks": [
         "P1.1-T03",
@@ -28456,59 +28469,63 @@
       "definitions": [
         {
           "symbol": "SimDiscoveryObservationLedger::FindEntry",
-          "line": 22
+          "line": 23
         },
         {
           "symbol": "SimDiscoveryObservationLedger::FindEntry",
-          "line": 29
+          "line": 30
+        },
+        {
+          "symbol": "SimDiscoveryObservationLedger::InvalidateSlot",
+          "line": 36
         },
         {
           "symbol": "SimDiscoveryObservationLedger::AcceptDiscovery",
-          "line": 35
+          "line": 45
         },
         {
           "symbol": "SimDiscoveryObservationLedger::AcceptInvalidation",
-          "line": 56
+          "line": 72
         },
         {
           "symbol": "SimDiscoveryObservationLedger::StillCurrent",
-          "line": 73
+          "line": 89
         },
         {
           "symbol": "SimDiscoveryObservationLedger::MatchesIdentity",
-          "line": 80
+          "line": 96
         },
         {
           "symbol": "SimDiscoveryObservationLedger::RevokeIdentity",
-          "line": 87
+          "line": 103
         },
         {
           "symbol": "SimDiscoveryObservationLedger::MatchesStore",
-          "line": 99
+          "line": 115
         },
         {
           "symbol": "SimDiscoveryObservationLedger::BeginStore",
-          "line": 107
+          "line": 123
         },
         {
           "symbol": "SimDiscoveryObservationLedger::ReleaseStore",
-          "line": 126
+          "line": 142
         },
         {
           "symbol": "SimDiscoveryObservationLedger::EndPreparationFailure",
-          "line": 134
+          "line": 150
         },
         {
           "symbol": "SimDiscoveryObservationLedger::RetryAfterKnownNoEffect",
-          "line": 151
+          "line": 167
         },
         {
           "symbol": "SimDiscoveryObservationLedger::CompleteStored",
-          "line": 179
+          "line": 195
         },
         {
           "symbol": "SimDiscoveryObservationLedger::ReconcileStored",
-          "line": 210
+          "line": 226
         }
       ],
       "status": "FILE_LINKED"
@@ -28517,16 +28534,21 @@
       "gn": [
         {
           "target": "topology_protocols",
-          "line": 578
+          "line": 596
         }
       ],
       "owner": "Account",
-      "linked_SIM": [],
+      "linked_SIM": [
+        "SIM-020",
+        "SIM-031"
+      ],
       "linked_tasks": [
-        "P1.1-T03"
+        "P1.1-T03",
+        "P1.2-T01"
       ],
       "candidate_packages": [
-        "P1.1"
+        "P1.1",
+        "P1.2"
       ],
       "definitions": [
         {
@@ -28535,7 +28557,7 @@
         },
         {
           "symbol": "SimDiscoveryObservationLedger::CanPublish",
-          "line": 130
+          "line": 141
         }
       ],
       "status": "FILE_LINKED"
@@ -33163,6 +33185,65 @@
         }
       ],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/account/discovery/discovery_projection.cpp": {
+      "gn": [
+        {
+          "target": "topology_protocols",
+          "line": 597
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-031",
+        "SIM-056"
+      ],
+      "linked_tasks": [
+        "P1.2-T01"
+      ],
+      "candidate_packages": [
+        "P1.2"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimDiscoveryProjection::SimDiscoveryProjection",
+          "line": 37
+        },
+        {
+          "symbol": "SimDiscoveryProjection::SaveCardFileDetectData",
+          "line": 42
+        },
+        {
+          "symbol": "SimDiscoveryProjection::GetAllSimCardInfo",
+          "line": 71
+        },
+        {
+          "symbol": "SimDiscoveryProjection::UpdateSimPresent",
+          "line": 85
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/account/discovery/discovery_projection.h": {
+      "gn": [
+        {
+          "target": "topology_protocols",
+          "line": 598
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-031",
+        "SIM-056"
+      ],
+      "linked_tasks": [
+        "P1.2-T01"
+      ],
+      "candidate_packages": [
+        "P1.2"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -36596,6 +36677,25 @@
       "rollback": "如发现跨代通知或漏刷，追加 REOPENED 并撤回受影响声明，保留之前的代码证据和 Legacy 断言",
       "evidence": "docs/deliveries/P2.1-T02/stale.md",
       "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b"
+    },
+    {
+      "id": "P12T01-LD13-01",
+      "previous": null,
+      "task": "P1.2-T01",
+      "rule": "LD-13",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-27",
+      "context": "卡文件探测写后可见性与换卡隔离",
+      "choice": "保存只提交原 ICCID 的探测列，直接查询立即读库，Current 与 Historical 各自等待后续重载，不提前通知，也不保存控制器弱引用",
+      "alternative": "把探测写成功解释为立刻重载账户并发送通知，这会提前改变调用方可见的标签与事件次数",
+      "basis": "Legacy OnInit 装配顺序与双端 DetectionVisibility 的直接查询、双视图和通知计数。后续隐藏占位行只推动 Historical。",
+      "risk": "将探测行或占位标签误用作绑定凭据，或把刷新时序的结论外推到卡型校验。Legacy `services/sim/src/multi_sim_controller.cpp:449` 发现已有 eSIM 行而当前槽为非 eSIM 时，在更新前拒绝。Target `services/multisim/account/topology_service.cpp:175-193` 的 `AcceptDiscoveryMatch` 尚未实现该拒绝条件。按用户选择的方案 2 保持原许可范围，此分支仅有 Legacy 取证，明确留给 P1.3-T01。后续需验证零写入、零绑定且邻卡不变。",
+      "counterexample": "已知行写后立即读取为 1/2/2/0，隐藏展示后双视图为 2/1。同槽换卡后再写旧 ICCID 只更新旧行，迟到的 ABSENT 不能解除新绑定。",
+      "rollback": "若产品装配能触发更早刷新，保留原始回包与账户版本，重开 LD-13 并撤回本次时序声明，重跑三条双端轨迹。",
+      "evidence": "docs/deliveries/P1.2-T01/visibility.md",
+      "commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7"
     }
   ],
   "legacy_test_claims": [

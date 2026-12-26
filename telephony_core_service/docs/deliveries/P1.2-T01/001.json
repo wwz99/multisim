@@ -1,0 +1,59 @@
+{
+  "format": "delivery_note/1",
+  "task": "P1.2-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "复核卡发现、双视图与反查、占位行和探测存取，按 LD-28 追加五个 Legacy 用例。",
+    "按原 ICCID 写入探测列，直读与重载分开。占位显示与可信绑定隔离。",
+    "六个 Target 用例及三条双端场景已验证，五个变体均命中指定断言并恢复。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "AccountProviderHost.MigrationP12T01DiscoveryMatchAndNullCursor",
+    "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+    "AccountProviderHost.MigrationP12T01EmptyHistoryAfterLabelWrite",
+    "AccountProviderHost.MigrationP12T01DetectionVisibility",
+    "AccountProviderHost.MigrationP12T01DetectionColumnMaskAndFailure",
+    "MigrationP12T01.PreservesCharacterizedBehavior",
+    "MigrationP12T01.DetectionVisibility",
+    "MigrationP12T01.DisplayKeysNeverGrantBinding",
+    "MigrationP12T01.PlaceholderVisibility",
+    "MigrationP12T01.DetectionColumnMaskAndFailure",
+    "MigrationP12T01.UnconfirmedRowsNeverGrantBinding",
+    "LegacyAccountCompatibility.RemovalReplacementAndReload",
+    "MigrationP11T01.RemovalReplacementAndReload"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P7.2"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "task": "P1.3-T01",
+      "item": "Legacy `services/sim/src/multi_sim_controller.cpp:449` 发现已有 eSIM 行而当前槽为非 eSIM 时，在更新前拒绝。Target `services/multisim/account/topology_service.cpp:175-193` 的 `AcceptDiscoveryMatch` 尚未实现该拒绝条件。按用户选择的方案 2 保持原许可范围，此分支仅有 Legacy 取证，明确留给 P1.3-T01。后续需验证零写入、零绑定且邻卡不变。",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "task": "P7.2",
+      "item": "将探测列与展示写入端口接到真实 Provider 写域并核对写权。",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "task": "P7.3",
+      "item": "实测数据源、ICCID 匹配与重载因果、空游标及设备通知。",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交工作流独立 T4 审核，后续由 P1.3-T01 接入卡型拒绝。"
+}
