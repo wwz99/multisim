@@ -1,0 +1,40 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.1-T02",
+  "stages": [
+    "T4"
+  ],
+  "done": [
+    "复核 T2、T3 已合入 main 的事实：双卡映射家族三条兼容事实 SIM-031.MAPPING-FLAG-ORDER、SIM-031.MAPPING-CLEANUP-SCOPE、SIM-006.LATE-READY-GUARD 由 Legacy 用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与 SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot 刻画，登记为 DECISION_PENDING（open_decision LD-04）；T3 记录 002.json 与 record.json（both sim-28qi0z29 PASS、mutation sim-ftsxaaq8 五个变体 DETECTED、target 全量 PASS）与当前源码一致",
+    "自审：重跑 task_board.py --check、--check-changes、--check-decisions、behavior_evidence.py check、test_flow_catalog.py --check 与 decision_governance.py check-changes，命令与退出码见 003.review.json；核对本记录与 002.json、record.json、backend_capabilities.json、behavior_mutations.json 无矛盾",
+    "授权说明：架构负责人于 2026-12-26 允许直接合入 main、不再等待裁决，T4 由本会话自审，负责人定期在库审核（由 cookie 转述记录）；LD-04 在登记册中保持未裁决，围栏异议 FO-02 据此撤回，映射写权接入留给后续任务"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+    "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "目标 MultiSIM 侧 isSimSlotsMapping 写权接入与双端判定，按 LD-04 裁决（Target 是否保留短暂 READY 及写权归属）后实施，届时三行由双端对照或批准差异替换 DECISION_PENDING",
+      "task": "P2.1-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实设备上双卡映射标志置位次序、失败清理范围与迟到回包隔离的核对",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "映射写权接入待 LD-04 裁决后由后续任务实施；P5.1-T01、P1.2-T01 可按已验证组件领取。"
+}

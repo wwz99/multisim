@@ -423,6 +423,8 @@ source_set("runtime_mechanisms") {
     "device/resource/resource_barrier.h",
     "device/resource/resource_radio_runtime.cpp",
     "device/resource/resource_radio_runtime.h",
+    "card/state/card_status_protocol.cpp",
+    "card/state/card_status_protocol.h",
     "card/state/session_registry.cpp",
     "card/state/session_registry.h",
   ]
