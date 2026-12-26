@@ -1208,8 +1208,8 @@
             },
             "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET": {
               "via": [
-                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
                 "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueuePinEntry",
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueueModuleTask",
                 "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AdmitModuleCall"
               ]
             }
