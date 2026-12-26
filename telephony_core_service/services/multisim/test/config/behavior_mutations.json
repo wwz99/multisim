@@ -590,6 +590,20 @@
       "guards": [
         "name field with a missing 0x81 base"
       ]
+    },
+    {
+      "id": "BV-NAME-HISTORICAL-MISSING",
+      "risk": "A partial name update reports success when Historical is missing.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_metadata.cpp",
+      "original": "        acceptance = SimAccountMetadataResult::HistoricalMissing;",
+      "variant": "        acceptance = SimAccountMetadataResult::Success;",
+      "case": "TargetAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+      "expected_failure": "HISTORICAL_ERROR_LOST",
+      "guards": [
+        "name write without a Historical entry"
+      ]
     }
   ]
 }

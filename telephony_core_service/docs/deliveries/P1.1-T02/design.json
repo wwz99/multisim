@@ -1,8 +1,8 @@
 {
   "format": "task_design/1",
   "task": "P1.1-T02",
-  "stage": "T2",
-  "base": "6c300031eb8089d05fa2765809724e2b1db1afc1",
+  "stage": "T3",
+  "base": "5efd6705be325c71568ee4569c18edb0b6a51570",
   "owner": "Account",
   "goal": "逐列核实 Store 原始回执、实际行效果和账户两视图接纳。用相同缺行条件对照名称，另测稀疏账户完整与身份未就绪。",
   "compatibility_basis": [
@@ -42,7 +42,7 @@
     "SimLegacyFacade",
     "PrimaryEnvironment"
   ],
-  "failure_and_concurrency": "未读到账户时改名返回 NoAccount，无写入或通知。已确认写入保留 Current 的部分效果；拒写不动缓存，未知只按原票核对。跨 Store 调用释放锁，恢复后复核身份。",
+  "failure_and_concurrency": "改名在未提供资料写能力且无 Current 身份时也先报 NoAccount，已解析身份仍报 DatabaseWriteFailed。其余字段、停机和原号码票检查沿用原有优先级。已确认写入保留 Current 的部分效果，拒写不动缓存，未知只按原票核对。Store 调用前释放锁，恢复后复核身份。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",

@@ -4538,9 +4538,9 @@
           "behavior_id": "SIM-023.NAME-WRITE-HISTORICAL-MISSING",
           "task_id": "P1.1-T02",
           "scenario_id": "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetShowName",
-          "target_entry": null,
+          "target_entry": "services/multisim/account/topology_metadata.cpp#SimTopologyService::SetDisplayName",
           "observable_effects": [
             "返回结果",
             "数据库中的名称",
@@ -4548,14 +4548,16 @@
             "Historical 名称"
           ],
           "approved_decision": null,
-          "open_decision": "LD-01",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "9187686bf452bef573b14eff8c44970f6616b3f9",
-          "mutations": [],
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-NAME-HISTORICAL-MISSING"
+          ],
           "historical_defects": [
             "HD-METADATA-SIDE-EFFECT"
           ],
-          "coverage_boundary": "旧报告仅有 Legacy 事实。按 LD-01 分别补稀疏存在与真缺行的 Target 入口、双端对照和通知次数。",
+          "coverage_boundary": "同一账户在 Current 有效且 Historical 无可寻址记录。两视图均存在的稀疏 ID 及通知次数另做 Host 分支验证。",
           "human_review": "核查两类身份、写入顺序和实际通知，不能以预授权替代 Oracle 或双端证据。"
         }
       ]

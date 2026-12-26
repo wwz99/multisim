@@ -777,14 +777,28 @@
         "reason": "Original name write for an identity beyond the Historical array."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "LD-01 requires separate Target traces for sparse identity and a missing Historical entry. No dual evidence yet."
+        "test": "TargetAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Confirmed write with a Current binding and no Historical entry for the account."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "DECISION_OPEN",
-      "open_decision": "LD-01"
+      "differential": "SUPPORTED",
+      "mutation_scope": {
+        "target": {
+          "entry": "services/multisim/account/topology_metadata.cpp#SimTopologyService::SetDisplayName",
+          "sites": {
+            "BV-NAME-HISTORICAL-MISSING": "services/multisim/account/topology_metadata.cpp#SimTopologyService::AcceptMetadata"
+          },
+          "paths": {
+            "BV-NAME-HISTORICAL-MISSING": {
+              "via": [
+                "services/multisim/account/topology_metadata.cpp#SimTopologyService::UpdateMetadata",
+                "services/multisim/account/topology_metadata.cpp#SimTopologyService::SettleMetadataWrite"
+              ]
+            }
+          }
+        }
+      }
     },
     {
       "id": "SIM-OUTPUT-STATE-PUBLICATION",
