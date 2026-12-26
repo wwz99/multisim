@@ -7,7 +7,7 @@
 | `component_integration` | 80 |
 | `object_graph_integration` | 154 |
 | `production_function_unit` | 12 |
-| `service_integration` | 159 |
+| `service_integration` | 168 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1925,6 +1925,94 @@
 - 边界　覆盖内存持久化端口上的完整拔卡/换卡/回归/重载状态机；真实 DataShare Provider 事务归后续任务
 - 断点　[`ForgetAllData`](../../account/topology_service.cpp) → [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp)
 
+### `MigrationP11T02.LabelUsesOnlyIccidAndZeroResult`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L435) · [`SimTopologyService::SetSimLabel`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　标签只按 ICCID 单列更新。稀疏账户和邻账户均可读，标签分别收到零和正数回执
+- 生产路径　SimTopologyService::SetSimLabel → SimAccountStoreAdapter::WriteLabel → SimTopologyService::SettleMetadataWrite → SimLegacyCompletion::CompleteLegacyInt
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort
+- 断言　无效输入无写，零回执更新两视图并通知，正数保留已写行但不接纳缓存和通知
+- 边界　控制物理卡态与 Provider 回执，不验证产品装配、权限或 IPC
+- 断点　[`SimTopologyService::SetSimLabel`](../../account/topology_metadata.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.MissingHistoryKeepsNameAndSuppressesNotification`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L400) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　改名部分成功后的错误和显式重试。本槽只有 Current，邻槽两视图均存在
+- 生产路径　SimTopologyService::SetDisplayName → SimAccountStoreAdapter::WriteDisplayName → SimTopologyService::SettleMetadataWrite → SimLegacyCompletion::CompleteLegacyInt
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort
+- 断言　每次独立写入均保留 Current 和行，返回越界，不补历史行，不通知，不重放
+- 边界　控制物理卡态与 Provider 回执，不验证产品装配、权限或 IPC
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.MissingIdentityPrecedesNameStoreCapability`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L48) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　改名目标的身份检查先于资料存储能力。已装配槽位，发现端口不提供资料写入能力
+- 生产路径　SimTopologyService::SetDisplayName → SimTopologyService::UpdateMetadata
+- 替身　FakeDiscoveryAccountStore → SimAccountStore
+- 断言　身份缺失返回 NoAccount，身份恢复后返回数据库写失败，两次均不写资料
+- 边界　不涉及卡态、权限和产品数据库
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.MissingNumberHistoryRetainsEachPartialWrite`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L534) · [`SimSetShowNumberUseCase::StartAtExecutionPoint`](../../account/number/set_show_number_use_case.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　历史号码缺行保留写卡和库的效果。本槽只有 Current，第二次由用户主动重试
+- 生产路径　SimSetShowNumberUseCase::StartAtExecutionPoint → SimSetShowNumberUseCase::AcceptMsisdnResult → SimTopologyService::AcceptNumberAfterCardWrite → SimAccountStoreAdapter::WriteDisplayNumber → SimLegacyCompletion::CompleteShowNumber
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort，RecordingMetadataRuntime → SimShowNumberRuntimePort
+- 断言　每个新请求各写卡、写库和回调一次，回调越界，Current 保留号码，历史无行，无通知
+- 边界　只注入卡侧回执，不验证真实卡协议及 IPC 传输
+- 断点　[`SimSetShowNumberUseCase::StartAtExecutionPoint`](../../account/number/set_show_number_use_case.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L309) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　改名区分无卡、身份未读和恢复后的稀疏账户。同槽先无卡，再模拟有卡未绑定，随后发现两张卡并重载
+- 生产路径　SimTopologyService::SetDisplayName → SimAccountStoreAdapter::WriteDisplayName → SimTopologyService::SettleMetadataWrite → SimLegacyCompletion::CompleteLegacyInt
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort
+- 断言　未解析身份零写零通知，恢复后只按 101 更新一列，重复请求各通知一次，邻槽不变
+- 边界　控制物理卡态与 Provider 回执，不验证产品装配、权限或 IPC
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.SparseNumberNotifiesBeforeOneCallback`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L482) · [`SimSetShowNumberUseCase::StartAtExecutionPoint`](../../account/number/set_show_number_use_case.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　稀疏账户写卡成功后单列写号并完成一次。两张卡已绑定，101 账户两个视图均存在
+- 生产路径　SimSetShowNumberUseCase::StartAtExecutionPoint → SimSetShowNumberUseCase::AcceptMsisdnResult → SimTopologyService::AcceptNumberAfterCardWrite → SimAccountStoreAdapter::WriteDisplayNumber → SimLegacyCompletion::CompleteShowNumber
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort，RecordingMetadataRuntime → SimShowNumberRuntimePort
+- 断言　卡回执前零写，确认后按 101 写入号码，先通知后回调，重复回执无副作用，重载隔离邻槽
+- 边界　只注入卡侧回执，不验证真实卡协议及 IPC 传输
+- 断点　[`SimSetShowNumberUseCase::StartAtExecutionPoint`](../../account/number/set_show_number_use_case.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.UnknownCardOrRejectedStoreNeverReplaysNumber`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L583) · [`SimSetShowNumberUseCase::StartAtExecutionPoint`](../../account/number/set_show_number_use_case.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　区分未知卡回执和写卡后拒写。先收到未知效果及晚回，再发起新请求并拒绝数据库写入
+- 生产路径　SimSetShowNumberUseCase::StartAtExecutionPoint → SimSetShowNumberUseCase::AcceptMsisdnResult → SimTopologyService::AcceptNumberAfterCardWrite → SimAccountStoreAdapter::WriteDisplayNumber → SimLegacyCompletion::CompleteShowNumber
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort，RecordingMetadataRuntime → SimShowNumberRuntimePort
+- 断言　晚回不补写，拒写不改缓存，每个回调只返回一次且均不通知
+- 边界　只注入卡侧回执，不验证真实卡协议及 IPC 传输
+- 断点　[`SimSetShowNumberUseCase::StartAtExecutionPoint`](../../account/number/set_show_number_use_case.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T02.ZeroRowsAndRejectedNamePreserveEveryView`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L362) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　区分返回零与实际未写行。账户已在两视图，第一次写入确定成功，随后零行未改和拒绝写入
+- 生产路径　SimTopologyService::SetDisplayName → SimAccountStoreAdapter::WriteDisplayName → SimTopologyService::SettleMetadataWrite → SimLegacyCompletion::CompleteLegacyInt
+- 替身　FakeMetadataTable → SimAccountMetadataProviderPort / SimAccountStore，RecordingMetadataHost → SimLegacyOutputPort
+- 断言　每次调用只有一个 Update，失败不更新行和缓存，不追加通知，重载保持原名称
+- 边界　控制物理卡态与 Provider 回执，不验证产品装配、权限或 IPC
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
 [测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
@@ -2781,6 +2869,17 @@
 - 替身　FakeAccountTable → SimAccountStore / SimAccountMetadataProviderPort；FakeAssignmentParameterPort、RecordingRadioExecutionPort、RecordingAssignmentOutputPort、RecordingLegacyIntCompletionPort → 角色与输出端口
 - 断言　每步比较返回、存储行、Current、Historical 与邻槽名称；期望值取自同场景的真实 Legacy 执行
 - 边界　完整 SimModule、真实 Provider 进程、通知投递
+- 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::AcceptMetadata`](../../account/topology_metadata.cpp)
+
+### `TargetAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry`
+
+[测试源码](../cases/target/migration/p1_1_t02_test.cpp#L76) · [`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　历史记录真缺行时核对改名的部分写入。两槽有独立账户，本槽只绑定 Current，邻槽有两份视图
+- 生产路径　SimTopologyService::SetDisplayName → SimAccountStoreAdapter::WriteDisplayName → SimTopologyService::AcceptMetadata
+- 替身　FakeAccountTable → SimAccountStore / SimAccountMetadataProviderPort
+- 断言　对照连续两次改名和拒写后的返回、存储行、两视图和邻槽，单独断言历史缺行错误
+- 边界　不把两视图齐全的稀疏账户当作历史缺行
 - 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::AcceptMetadata`](../../account/topology_metadata.cpp)
 
 ### `TargetAdapterIntegration.C0DoesNotCompleteUnconfirmedWrites`
