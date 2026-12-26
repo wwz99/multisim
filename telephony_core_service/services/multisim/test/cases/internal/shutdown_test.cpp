@@ -1024,4 +1024,73 @@ TEST(AccountProviderHost, MigrationP11T02NameCompletionAfterAdmission)
     EXPECT_EQ(callback->simTransferErrors_.load(), 1u);
     EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_[SimData::SHOW_NAME]), "accepted");
 }
+
+/** @brief A matching row can confirm bridge values without attributing any column to the original call. */
+TEST(AccountProviderHost, MigrationP11T03MatchingReadBackLacksOriginalColumns)
+{
+    for (const int32_t status : {-1, 41}) {
+        ControlledSimRdb rdb;
+        SimAccountStoreAdapter adapter(rdb);
+        const SimDiscoveryCallRef call {{5, 9}, 17};
+        const SimAccountDiscoveryWritePlan plan {
+            {{call.simEpoch_, {{1}, "USIM"}, 4}, 1, "returning-card"}, 0, std::nullopt,
+            {{1}, "returning-card", std::nullopt, true, false},
+            {std::nullopt, {1, 0}, false, false, false, false, true, call}, call};
+        testing::InSequence order;
+        EXPECT_CALL(rdb, InsertData(_, _)).WillOnce(testing::Return(status));
+        EXPECT_CALL(rdb, QueryDataByIccId("returning-card", _)).WillOnce([](std::string, SimRdbInfo &row) {
+            row.simId = 41;
+            row.iccId = "returning-card";
+            row.slotIndex = 1;
+            row.isActive = 1;
+            row.isEsim = 0;
+            row.isVoiceCard = 0;
+            row.isMessageCard = 0;
+            row.isMainCard = 0;
+            row.isCellularDataCard = 0;
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        const auto written = adapter.WriteDiscoveredAccount(plan);
+        EXPECT_EQ(written.simLegacyResult_, status);
+        EXPECT_TRUE(written.simCallFinished_);
+        EXPECT_EQ(written.simAssignedSubscription_, SimSubscriptionId {41});
+        EXPECT_EQ(written.simWriteConfirmed_, status > 0);
+        EXPECT_EQ(written.simEffect_, status > 0 ? SimEffectKnowledge::ConfirmedApplied : SimEffectKnowledge::Unknown);
+        EXPECT_FALSE(written.simEvidence_);
+        EXPECT_FALSE(adapter.ReadDiscoveryEvidence(call));
+    }
+}
+
+/** @brief Reproduce a lost insert result with one durable row visible to the next ICCID query. */
+TEST(AccountProviderHost, MigrationP11T03FailedInsertCanLeavePersistentIdentity)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    SimRdbHelper helper;
+    int64_t identity = 29;
+    DataShare::DataShareValuesBucket values;
+    values.Put(SimData::ICC_ID, DataShare::DataShareValueObject(std::string("stored-card")));
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    testing::InSequence order;
+    // The synchronous Provider actions borrow the table until the helper releases each connection.
+    EXPECT_CALL(*rig.simProvider_, Insert(_, _)).WillOnce([&rig](auto &, const auto &bucket) {
+        const auto iccid = bucket.valuesMap.find(SimData::ICC_ID);
+        if (iccid == bucket.valuesMap.end()) {
+            ADD_FAILURE() << "Missing inserted ICCID";
+            return -1;
+        }
+        rig.simRow_.simCells_[SimData::ICC_ID] = iccid->second;
+        rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+        return -1;
+    });
+    EXPECT_CALL(*rig.simProvider_, Release()).WillOnce(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillOnce(
+        [&rig](auto &, const auto &predicate, auto &, auto *) { return rig.simRow_.Query(predicate); });
+    EXPECT_CALL(*rig.simProvider_, Release()).WillOnce(testing::Return(true));
+    EXPECT_EQ(helper.InsertData(identity, values), -1);
+    EXPECT_EQ(identity, 29);
+    SimRdbInfo row {};
+    ASSERT_EQ(helper.QueryDataByIccId("stored-card", row), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(row.iccId, "stored-card");
+    EXPECT_EQ(row.simId, 101);
+}
 } // namespace

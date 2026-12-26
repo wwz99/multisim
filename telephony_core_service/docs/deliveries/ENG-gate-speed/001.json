@@ -1,0 +1,39 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "登记架构负责人 2026-12-25 的授权原文，见 authorization.md",
+    "围栏异议 FO-01 登记为已批准：允许修改 Host 测试工具链的三个 GN 文件，让验收构建默认不用 LTO，并为 Legacy 补测试桩"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "耗时记录、检查去重、按输入复用和并行执行，只改脚本和自测",
+      "task": null
+    },
+    {
+      "kind": "host",
+      "item": "验收构建去掉 LTO，按 FO-01 修改三个 GN 文件并为 Legacy 补测试桩",
+      "task": null
+    },
+    {
+      "kind": "host",
+      "item": "调整审核底稿、送审文字，以及 main 前进后沿用审核结论的条件，由架构负责人合入",
+      "task": null
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交付耗时记录、检查去重、按输入复用和并行执行"
+}

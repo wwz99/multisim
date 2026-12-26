@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -3272,7 +3272,7 @@
       "label": "发现卡身份、账户建立及初始化后续",
       "legacy_entry_inventory": "MultiSimController::InitIccId/InsertData/InitData/InitActive；Monitor::InitData",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "InitData 依次执行：确认有效卡、InitIccId、Current 加载、Historical 加载（结果不检查）、InitActive、InitShowNumber（失败不影响结果）、InitPrimary、CheckIfNeedSwitchMainSlotId。InitIccId 持有写库锁。查询为空或零行都返回成功并按新卡插入。eSIM 行出现在非 eSIM 槽时返回 false。已有行更新槽位和标签；单槽配置同时写全部角色列。新行写 active=1、cardId 等于 ICCID，双槽为非主卡，单槽为主卡。ICCID 为 emptyiccid 时标签写 -1。",
+      "confirmed_behavior": "InitData 依次执行：确认有效卡、InitIccId、Current 加载、Historical 加载（结果不检查）、InitActive、InitShowNumber（失败不影响结果）、InitPrimary、CheckIfNeedSwitchMainSlotId。InitIccId 持有写库锁。查询为空或零行都返回成功并按新卡插入。eSIM 行出现在非 eSIM 槽时返回 false。已有行更新槽位和标签；单槽配置同时写全部角色列。新行写 active=1、cardId 等于 ICCID，双槽为非主卡，单槽为主卡。ICCID 为 emptyiccid 时标签写 -1。 Monitor 过滤非法槽、已加载、无控制器和未在位状态。首次写返回 -1 或后续 Current 失败等均可导致限次重试，扩展重置激活的结果不再判失败。成功先置加载，再由观察者路径发送账户变化、加载完成和上报。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -3434,16 +3434,6 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "写入结果未知后的重复发现、同卡新会话没有完整用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.1-T03"
-          ],
-          "follow_up": "P1.1-T03"
-        },
-        {
-          "kind": "test",
           "aspect": "result",
           "item": "eSIM 行错槽、emptyiccid 和查询失败按新卡插入的分支没有 Legacy 用例。",
           "blocks": "T3",
@@ -3467,6 +3457,36 @@
       ],
       "decisions": [
         "LD-02"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-020.REINSERT-PERSISTED-IDENTITY",
+          "task_id": "P1.1-T03",
+          "scenario_id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+          "target_entry": "services/multisim/account/topology_service.cpp#ForgetAllData",
+          "observable_effects": [
+            "同槽换卡、重载后按持久身份查槽",
+            "原卡重插恢复账户、活动列表和标签列",
+            "邻槽查询及持久行保持独立"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
+          "mutations": [
+            "BV-REMOVAL-KEEPS-CACHE",
+            "BV-REPLACEMENT-KEEPS-MAPPING",
+            "BV-TARGET-REMOVAL-SKIPS-STORE"
+          ],
+          "historical_defects": [
+            "HD-ACCOUNT-REMOVAL",
+            "HD-ACCOUNT-REPLACEMENT"
+          ],
+          "coverage_boundary": "复用顺序拔插场景的 first-returned、换卡和重载观察。仅 Target 有写入未知时的原票、代次、角色预留与 Drain 协议。无真实 Provider 归因或产品通知结论。",
+          "human_review": "核对首次创建、同槽换卡和原卡回插的持久 ID。另查原票和 Stop 测试，不能从顺序重载推断逐列写入归属。"
+        }
       ]
     },
     "SIM-021": {
@@ -11773,7 +11793,7 @@
       ],
       "mechanism": "`account/`：SimAccountRegistry、SimBindingIndex、SimTopologyService、SimAccountStoreAdapter",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_AFTER_PREDECESSOR",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
         "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
@@ -11794,12 +11814,39 @@
         "AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite",
         "AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral",
         "AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity",
-        "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing"
+        "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
+        "LegacyAccountCompatibility.RemovalReplacementAndReload",
+        "MigrationP11T01.RemovalReplacementAndReload",
+        "AccountProviderHost.MigrationP11T03MatchingReadBackLacksOriginalColumns",
+        "AccountProviderHost.MigrationP11T03FailedInsertCanLeavePersistentIdentity",
+        "MigrationP11T03.PreservesCharacterizedBehavior",
+        "MigrationP11T03.SameIccidNewGenerationResumesAfterOldReceipt",
+        "MigrationP11T03.RequireCausalStoreEvidenceForDiscoveryAdapter",
+        "MigrationP11T03.ReloadAndStopRetainOriginalProofDuty",
+        "MigrationP11T03.ConflictNeedsOneCompleteOriginalDisposition",
+        "MigrationP11T03.ExpiredOriginalNeverBinds",
+        "MigrationP11T03.AssignedNeighborCannotCaptureOriginalReservation",
+        "MigrationP11T03.FragmentConflictRequiresExplicitFinalNonApplication",
+        "MigrationP11T03.UnsentAndRejectedWritesCannotProveApplied",
+        "MigrationP11T03.EmptyDenialCannotCompleteEarlierAppliedColumns",
+        "MigrationP11T03.ConfirmationCannotSettleUnwrittenColumns",
+        "MigrationP11T03.EarlierEffectConstrainsLaterColumns",
+        "MigrationP11T03.NeighborClaimInvalidatesTentativeIdentity",
+        "MigrationP11T03.OnlyProvenAliasAllowsIdentityCorrection",
+        "MigrationP11T03.RoleRetryRechecksCachedIdentity",
+        "MigrationP11T03.DirectWriteEffectSurvivesMissingColumns",
+        "MigrationP11T03.DirectConfirmationAndEffectEachConstrainEvidence",
+        "MigrationP11T03.PartialWriteStillDetectsContradictions",
+        "MigrationP11T03.SameIdentityCannotOvertakeRoleHandoff",
+        "MigrationP11T03.OverlappingEvidenceReadsDrainAfterIdentityCorrection",
+        "MigrationP11T03.IndependentIdentityCanFinishDuringRoleHandoff"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-ACCOUNT-REMOVAL-REPLACEMENT"
+      ],
       "suggested_target_case": "MigrationP11T03.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t03_test.cpp",
-      "test_status": "HOST_SELECTED_15_PASS; UNKNOWN_DUPLICATE_AND_SAME_ICCID_NEW_GENERATION_NOT_RUN; PRODUCT_NOT_RUN; PROPOSALS_NOT_RUN",
+      "test_status": "T2 两例各自单跑及合跑 24 项通过。T3 修复提交 188bf15c25d00d33ba81657eabb1e96b1e5c5565，Target 原票专项 21 项、调试 105 项、全量 448 项、TSan 和 ASan 各 85 项、Legacy 定向 24 项通过。Both 顺序重插 77 行逐行一致，三个登记变体均检出且恢复。LD-02 复验见 docs/deliveries/P1.1-T03/recheck.md。产品未执行。",
       "product_gate": "Provider 读写归因与权限，核实真实原调用、逐列效果与实际返回、稀疏持久身份、关闭事实及矛盾或混合证据处置",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11983,12 +12030,12 @@
           "symbol": "WriteLegacyDiscoveredAccount"
         }
       ],
-      "claim_notes": "已使用 P1.1-T02 的读写边界证据做本批取证。硬前置与名称写后返回裁决仍保留；T2 可先补确定性原票、同 ICCID 新代次及 Reload/Stop，T3 需先拿到缺口复现、归因契约和前置证据。",
+      "claim_notes": "Legacy 插入返回 -1 后可读到 101，旧桥返回 41、-1 均无逐列证据。原票责任由 Target 验证，顺序重插使用 Both。同卡新代在原票释放后重报。P11T03-LD-02-04 已关联实际修复提交。P7.1/P7.2 核实产品桥逐列归因，P7.3 跟进提交与生命周期。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "READY_FOR_HOST_CHARACTERIZATION",
-        "T3": "AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE",
-        "T4": "NOT_RUN"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_EVIDENCE_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "batch_2c_evidence": {
         "analysis_sha": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
@@ -12017,49 +12064,55 @@
           "scenario": "同 ICCID 同代次 Unknown 后重复观察",
           "assertions": "第一观察 Session 有效，重复入口拒绝；单写、票与 roleToken 保留、FindBinding 空",
           "source": "Card:37/45，Ledger:103/109，Topology:233/421",
-          "status": "SOURCE_CONFIRMED；原票/空绑定和已成功重复各有 TEST_CONFIRMED，Unknown 重复组合 NOT_RUN"
+          "status": "TEST_CONFIRMED Host。同代重复不增写，错票不结清。见 PreservesCharacterizedBehavior。"
         },
         {
           "id": "D2",
           "scenario": "原卡仍有效并补全原证明",
           "assertions": "可归因的全列+assigned+实际返回；A 核对后 T 同域提交 Account 和 Binding，首次 revision=1；重复 false、写数仍 1。A 精确交还后清票",
           "source": "Topology:273/282/309/316/328/351，SimBindingIndex:84，role protocol:68/93",
-          "status": "TEST_CONFIRMED；Store 模拟边界，产品发布次数待证"
+          "status": "TEST_CONFIRMED Host。正确归因后发布一次，重复核对无效。见 PreservesCharacterizedBehavior 及 AF2Discovery。"
         },
         {
           "id": "D3",
           "scenario": "原观察失效或同槽换卡",
           "assertions": "原票可 true 结清而无旧 Binding，Historical/角色见证 historicalOnly；新 ICCID 独立票，双顺序保持新 41",
           "source": "Card:13/144，Topology:291/307/318/447",
-          "status": "TEST_CONFIRMED 不同 ICCID；孤立失效/同 ICCID g2 续行 NOT_RUN"
+          "status": "TEST_CONFIRMED Host。失效代仅历史结清，新代重报恢复原 ID。见 ExpiredOriginalNeverBinds 和 SameIccidNewGenerationResumesAfterOldReceipt。"
         },
         {
           "id": "D4",
           "scenario": "回读不足、在飞、Reload 或 Stop",
           "assertions": "同值/错 call/缺列或身份保留票；冲突为 ambiguous，混合完整也挂账；ReadCloseReceipt 定位。帧在飞为 CallbacksStillInFlight、返回仍未结为 BusinessEffectsUnresolved，原责任结清后才 Drained",
           "source": "Topology:233/351/429/579，Registry:486/503/579，Module:620/665/706",
-          "status": "TEST_CONFIRMED 部分/错 epoch/角色丢收据与 Stop，发现写 pending+Reload 联验及持久冲突处置 NOT_RUN / LD-02 待验证"
+          "status": "LD-02 已在修复提交核对无列原写约束、同次与跨次矛盾、混合后冲突、暂存身份、角色移交重入和实际 Drain。详见 docs/deliveries/P1.1-T03/recheck.md。"
         }
       ],
       "audit_gaps": [
         {
-          "status": "SOURCE_CONFIRMED_PATH_NOT_RUN",
+          "status": "HOST_EVIDENCE_VERIFIED",
           "owner_task": "P1.1-T03",
           "finding": "直接 verified 槽1 USIM g1 写 Unknown，g2 同 ICCID 已发布 Session 但仍被旧 ICCID 索引拒绝。旧票仅历史结清后相同 g2 仍可能被 IdentityPublished 卡住，Binding 空且无新 Store 票。Records 有未受理回收逻辑。",
-          "exit": "单独复现，不改变旧票效果；同一合格 g2 有明确可追溯待处置或能从受支持观察恢复一次原持久 ID Binding，不加发旧写。"
+          "exit": "单独复现，不改变旧票效果；同一合格 g2 有明确可追溯待处置或能从受支持观察恢复一次原持久 ID Binding，不加发旧写。",
+          "evidence": "docs/deliveries/P1.1-T03/verification.md",
+          "resolution": "SameIccidNewGenerationResumesAfterOldReceipt 先复现 g2 被消耗。修复后旧票只入历史，释放后同一 g2 再次观察，匹配并更新持久 ID 41，两个调用各写一次。"
         },
         {
           "status": "SOURCE_CONFIRMED_PRODUCT_NOT_RUN",
           "owner_task": "P1.1-T03",
           "dependency": "P1.1-T02",
           "finding": "Host Legacy Rdb bridge 只返回 boolean/effect/assigned，缺 SimDiscoveryWriteEvidence，后续 ReadDiscoveryEvidence 默认空，正式原票无法据此发布。",
-          "exit": "桥绑定实际回执原 call、返回和计划列；匹配/无匹配/重复回读只作观察。测试正式对象图的 FindBinding 和 Drain。"
+          "exit": "桥绑定实际回执原 call、返回和计划列；匹配/无匹配/重复回读只作观察。测试正式对象图的 FindBinding 和 Drain。",
+          "evidence": "docs/deliveries/P1.1-T03/verification.md",
+          "follow_up": "P7.1/P7.2 保留真实 DataShare Provider 与 Rdb 桥的原调用及逐列归因门禁。Legacy 旧桥缺证与 Target 适配器缺证分开验证。缺证时原票和 A 预留未释放，FindBinding 空，Drain 报告未结，未验证真实产品成功路径。"
         },
         {
-          "status": "LD-02 EVIDENCE_NEEDED",
+          "status": "HOST_EVIDENCE_VERIFIED",
           "owner_task": "P1.1-T03",
           "finding": "矛盾掩码/身份进入 ambiguous，普通核对不再受理；互斥但混合的全列证据不满足任何最终分支。",
-          "exit": "定义能够追溯原责任的调查和处置，未完成时保留 T 原票、A 预留并在 Drain 报告。不能默认发布或重发。"
+          "exit": "定义能够追溯原责任的调查和处置，未完成时保留 T 原票、A 预留并在 Drain 报告。不能默认发布或重发。",
+          "evidence": "docs/deliveries/P1.1-T03/recheck.md",
+          "resolution": "P11T03-LD-02-04 在实际修复提交复验。原写缺列时保留效果与确认位，混合后继续核对相反效果、列反转与确认位。冲突保留可信掩码、原票及预留并向 Drain 报告。移交前复查归属，同 ID 重入保留待办。证实邻卡别名后仅以原票独立完整更正恢复，双方责任结清后排空。"
         }
       ],
       "test_observations": {
@@ -12362,7 +12415,30 @@
             "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T03.RequireCausalStoreEvidenceForDiscoveryAdapter\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::ContinueDiscovery\""
           }
         }
-      ]
+      ],
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-020.REINSERT-PERSISTED-IDENTITY"
+        ],
+        "counterexamples": [
+          "插入返回 -1 仍可读到持久行。同值结果无法证明哪次写入生效。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T03 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "顺序场景通过双端、变体和 admit。原票、LD-02 与 Drain 单独验证，真实 Provider 留产品门禁。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "8bd9cee710dd9dd61c42995ba3b162d65d9b0203",
+          "t3_commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565"
+        }
+      }
     },
     "P1.2-T01": {
       "title": "探测与缺卡投影",
@@ -32732,7 +32808,6 @@
       "retired_behaviors": {},
       "trigger_changes": {},
       "pending_tasks": [
-        "P1.1-T03",
         "P1.2-T01",
         "P1.2-T02",
         "P1.3-T01",
@@ -35381,6 +35456,82 @@
       "rollback": "如出现占位写入则追加 REOPENED 并保留原票核查。P6.1 与 P6.3 分别复验物理卡态及参数无效映射。",
       "evidence": "docs/deliveries/P1.1-T02/verification.md",
       "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e"
+    },
+    {
+      "id": "P11T03-LD-02-01",
+      "previous": null,
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "身份发现原票的矛盾与混合写入证据",
+      "choice": "在原票上分别记录冲突和混合，保留可信掩码和角色预留。仅同一原调用结束后，独立覆盖全部计划列且身份与效果一致的明确更正可解除隔离。旧代只结历史，未结时 Drain 报告业务责任",
+      "alternative": "按同值回读结清或重发原写，前者可能错误发布，后者可能重复插入。永久拒绝核对又会遗失后续结清机会",
+      "basis": "LD-02 与 Host 修复前后对照。冲突、部分写入、关闭三组验证见 P11T03-LD-02-01。",
+      "risk": "将同值行视为原调用的最终结果。实际桥接端缺少逐列归属时应持续保留责任。P7.1/P7.2 需在真实 Provider 核对证据来源。",
+      "counterexample": "注入异身份、越界和交叠掩码、跨次矛盾、混合完整、错票和未返回。核查原令牌、邻槽、Binding、写数及排空状态。",
+      "rollback": "出现无法独立归因的更正或误发布时追加 REOPENED，保留原票和角色预留并停止接纳该类更正，复查 Provider 原始结果。",
+      "evidence": "docs/deliveries/P1.1-T03/verification.md",
+      "commit": "24b180ddb912fa660b08e909e3cddd481954e4d0"
+    },
+    {
+      "id": "P11T03-LD-02-02",
+      "previous": "P11T03-LD-02-01",
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "REOPENED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "原票核对未交叉检查写入效果和累计列，且暂存身份可在角色接纳前归属邻卡",
+      "choice": "撤回原处置完成声明，复查原票、角色预留和关闭状态。完整更正前隔离矛盾",
+      "alternative": "只按最后片段判断，会误发布、提前清票或把角色预留绑定到邻卡",
+      "basis": "独立复审指出未发或拒绝与全写冲突、空掩码否认累计全写以及确认位与全未写冲突。该版本 LD-02 仅用于 P1.1-T03。",
+      "risk": "原票误结清或暂存的 41 已归邻卡，原预留无法接受正确的 42。",
+      "counterexample": "拆开效果和交叠掩码反例，调换邻卡发布与原票补证的次序，核对 Stop、Drain 和一次写入。",
+      "rollback": "保留原调用和预留，核查已发生的写入及绑定，不发补偿写。全量复验并登记新证据前保持未完成。",
+      "evidence": "独立复审退回。复验计划见 docs/deliveries/P1.1-T03/design.json。",
+      "commit": null
+    },
+    {
+      "id": "P11T03-LD-02-03",
+      "previous": "P11T03-LD-02-02",
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "原调用多次证据与角色暂缓期间变化的身份归属，覆盖 Account 和关闭回执，产品桥另验",
+      "choice": "核对累积效果、确认位与两组掩码。角色接纳前复查暂存 ID，已证实归属邻卡的新建票只接受独立完整更正。冲突和持续混合保留原票及角色预留，Drain 显示未结",
+      "alternative": "只看当前片段会忽略此前的相反结论，沿用已归邻卡的 ID 会锁住角色预留",
+      "basis": "LD-02 的本地复验已通过。两个单独撤去检查的反例均失败，恢复后通过。待在实际提交上复验和登记。",
+      "risk": "放宽身份替换可能把正常的已有行改为另一账户，同值行仍不能证明原调用。",
+      "counterexample": "未发送、拒绝、确认位、空掩码、列交叠和完整混合分别注入。调换邻卡占用和原票片段的次序，复核令牌、写数、历史与当前绑定、Stop 和实际排空。",
+      "rollback": "若复验发现误归属，继续隔离原票并核查实际写入及两侧预留，保留既有见证，禁止补发旧写。",
+      "evidence": "docs/deliveries/P1.1-T03/recheck.md",
+      "commit": null
+    },
+    {
+      "id": "P11T03-LD-02-04",
+      "previous": "P11T03-LD-02-03",
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "Account 原票恢复、逐列效果矛盾、角色移交重入与关闭。真实 Provider 归因仍属产品门禁。",
+      "choice": "原始写入即使缺列也保留明确效果和确认位。同票核对累计列及身份，混合后仍诊断矛盾。冲突或混合未结时保留原票、可信列与预留，独立完整更正后结清。移交前复核归属，同 ID 暂缓，只有已证实的新建票别名才允许更正身份。",
+      "alternative": "仅看最后一份掩码会漏掉相反的原写效果。沿用邻卡 ID 会把角色交给错误身份，而拒绝所有重入又会阻塞独立卡。",
+      "basis": "LD-02 及 P11T03-LD-02-04 原始处置报告。修复提交通过原票专项 21 项和 Target 全量 448 项，同 ID 重入拒绝和独立 ID 放行各命中一次。顺序重插另由 Both 和三个登记变体验证。",
+      "risk": "将同值回读或无列原写当作完整归因会提前发布或释放。真实桥能否提供独立原调用列证据仍待 P7.1/P7.2 验证。",
+      "counterexample": "注入错票、交叠与反转、空掩码否认、无列原写与相反列、混合后冲突、同 ID 重入及邻卡先占。核查保留令牌、单次写入、旧代只入历史、41 和 42 的归属与实际排空。",
+      "rollback": "若发现误发布或提前结清，追加 REOPENED 并撤回完成声明。保留原调用及预留，核对实际写入、角色和绑定，禁止重发或合成缺失证据。",
+      "evidence": "docs/deliveries/P1.1-T03/disposition.md",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565"
     }
   ],
   "legacy_test_claims": [
@@ -35431,7 +35582,56 @@
       "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP11T02NameCompletionAfterAdmission"
+    },
+    {
+      "task": "P1.1-T03",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T03 T1–T3 delegation, feat/b-p1-1-t03, USER_DECISION_OPTION_2, e92408ed1a66",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T03MatchingReadBackLacksOriginalColumns"
+    },
+    {
+      "task": "P1.1-T03",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T03 T1–T3 delegation, feat/b-p1-1-t03, USER_DECISION_OPTION_2, e92408ed1a66",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T03FailedInsertCanLeavePersistentIdentity"
     }
   ],
-  "fence_objections": {}
+  "fence_objections": {
+    "FO-01": {
+      "status": "APPROVED",
+      "tasks": [
+        "P7.3"
+      ],
+      "rule": "shared_file_ownership 中“测试公共框架、共享场景和流程目录”登记的 Host 测试工具链 GN 文件由架构负责人控制，业务和工程交付不能自行修改",
+      "source": "docs/SIM_Migration_Tasks.json shared_file_ownership；decision_governance.py review_subject 对 .gn 文件的处理",
+      "scenario": "验收构建使用 -flto=full，改一行代码也要整体重新链接。2026-12-25 的交付报告中，P2.2-T01 重编 6 个文件、链接 3 个程序和 1 个 SO 用 346 秒，ENG-pilot-findings 重编 1 个 Legacy 文件加链接用 250 秒，用例本身只要几秒到一分钟",
+      "impact": "一次交付的检查和审核要 1.3 到 2.3 小时，每个变异都要整体链接一次",
+      "compliant_path": {
+        "available": true,
+        "plan": "保留 full LTO，每次交付和每个变异继续整体链接",
+        "cost": "耗时不变，去重和复用只能省下重复的部分"
+      },
+      "proposal": "验收构建默认不用 LTO，保持 -O1 -g 和其他编译参数。为 Legacy 缺少的少量产品函数在测试工程补桩，被调用就立即中止并打印函数名。full LTO 保留为可选参数，在里程碑或发布前与默认配置逐条比对",
+      "alternatives": "某个程序补桩不可行时，该程序改用 -Wl,-plugin-opt=O1 缩短链接时间。O0 会缺符号，不能用",
+      "scope_and_risk": "只影响 Linux Host 测试构建，不改产品 GN、生产代码、用例、断言、变异和历史缺陷。风险是去掉 LTO 后缺陷检出能力或用例结果变化。用同一候选逐条比对两种配置的用例、审计和边界检查，并要求全部变异和历史缺陷仍被检出。做不到就恢复 full LTO",
+      "meanwhile": "先交付不涉及 GN 的耗时记录、去重、复用和并行。GN 改动在本登记进入 main 后单独提交",
+      "question": "是否允许修改 approval.paths 中的三个文件，使验收构建默认不用 LTO",
+      "raised_on": "2026-12-25",
+      "approval": {
+        "approver_role": "架构负责人",
+        "source": "docs/deliveries/ENG-gate-speed/authorization.md",
+        "decided_on": "2026-12-25",
+        "scope": "让验收构建默认不用 LTO，并为 Legacy 补测试桩。full LTO 保留为可选参数。不改 cases/architecture/ 下的规则和负控，不改 Legacy 生产代码、Oracle、正式批准记录和验收断言，不删用例，不减少已登记的变异和历史缺陷",
+        "paths": [
+          "telephony_core_service/services/multisim/test/framework/internal/host/BUILD.gn",
+          "telephony_core_service/services/multisim/test/framework/internal/host/gn/BUILD.gn",
+          "telephony_core_service/services/multisim/test/framework/internal/host/gn/BUILDCONFIG.gn"
+        ]
+      }
+    }
+  }
 }

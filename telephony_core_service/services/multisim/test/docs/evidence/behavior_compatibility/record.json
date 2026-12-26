@@ -329,6 +329,40 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "24b180ddb912fa660b08e909e3cddd481954e4d0": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -413,12 +447,12 @@
       "proves": "bd7c8022db57508a914054f638a45de35b34c462b40d5d51a1ed15d290efb6e6"
     },
     "BV-REMOVAL-KEEPS-CACHE": {
-      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
       "status": "DETECTED",
       "proves": "7c0cf005fe7a8f08c606cfa8c9a3fa9f6e825ca72220b82c14e5e3a2febffb6a"
     },
     "BV-REPLACEMENT-KEEPS-MAPPING": {
-      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
       "status": "DETECTED",
       "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
     },
@@ -458,7 +492,7 @@
       "proves": "62a60a999160d6ae837910658f36b300986acb7057596bb80e5c051f4f661aa4"
     },
     "BV-TARGET-REMOVAL-SKIPS-STORE": {
-      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
