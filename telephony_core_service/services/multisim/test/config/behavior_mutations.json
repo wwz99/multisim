@@ -733,12 +733,12 @@
     },
     {
       "id": "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET",
-      "risk": "SimModule::AdmitLegacyEntry admits a new UnlockPin entry after StopAcceptingAndDrain reported Drained.",
+      "risk": "SimModule::AdmitModuleCall admits new module calls after StopAcceptingAndDrain reported Drained.",
       "backend": "target",
       "target": "sim_test_target_host",
       "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
-      "original": "    return simModulePorts_.simPrimaryHost_ ? AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST) : std::nullopt;\n",
-      "variant": "    if (!simModulePorts_.simPrimaryHost_) {\n        return std::nullopt;\n    }\n    return SimModuleCallLease {shared_from_this(), 0, false};\n",
+      "original": "    if (simModuleDrainCompleted_ ||\n        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && !simAcceptingNewModuleCalls_) ||\n",
+      "variant": "    if (false ||\n        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && false) ||\n",
       "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
       "expected_failure": "BEHAVIOR_MISMATCH row=stop-seals-admission/post-stop-rejected ",
       "guards": [
