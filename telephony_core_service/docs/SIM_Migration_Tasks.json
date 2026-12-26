@@ -15606,7 +15606,7 @@
       "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 共享状态测试头文件边界已修复，D3/D5 原断言继续复用。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_T3_HOST_CHARACTERIZATION_TARGET_PENDING",
         "T4": "NOT_RUN"
       },
