@@ -23,6 +23,7 @@
  */
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <functional>
@@ -567,6 +568,231 @@ private:
     const std::vector<SimRadioProtocolMember> &simMembers_;
     uint32_t simSession_ {0};
 };
+
+/**
+ * @brief Exercises one real Primary switch with more configured slots than native protocol members.
+ *
+ * The inline dispatcher finishes each callback before the next observation. Each run owns its Device
+ * and parameters, and keeps both the forwarding sink and Assignment alive until the round drains.
+ */
+class SparseRadioRoundTestScenario final {
+public:
+    /** Selects an early CHECK rejection or a separate UPDATE error preceding the member's NOTIFY. */
+    enum class Failure { NONE, CHECK, UPDATE_ACK };
+
+    /**
+     * @brief Starts a new switch, replaces the platform observation and closes the original round.
+     * @param[in] failure Error to deliver on the original transport, or NONE for a successful switch.
+     * @note The shared Assignment instance owns its retry identity. The fixture supplies no retry scheduler.
+     */
+    void Run(Failure failure)
+    {
+        const SimSlotCatalog catalog({
+            {{0}, SimEndpointKind::Physical, 0, SimRadioDomainId {"main"}, SimVisibilityClass::Ordinary, false},
+            {{2}, SimEndpointKind::Physical, 1, SimRadioDomainId {"other"}, SimVisibilityClass::Ordinary, false},
+            {{5}, SimEndpointKind::EuiccCapable, 2, SimRadioDomainId {"peer"}, SimVisibilityClass::Ordinary, false},
+            {{9}, SimEndpointKind::EuiccCapable, 3, SimRadioDomainId {"target"}, SimVisibilityClass::Ordinary, false},
+            {{14}, SimEndpointKind::EuiccCapable, 4, SimRadioDomainId {"extra"}, SimVisibilityClass::Ordinary, false}},
+            {5, 5, 5, 5, 3});
+        StubRejectingAccountStore accounts;
+        SimTopologyService topology(catalog, accounts, DEFAULT_RUNTIME_EPOCH);
+        ASSERT_TRUE(BindAccount(topology, {0}, {101}, "8900000000000000101"));
+        const auto target = BindAccount(topology, {9}, {607}, "8900000000000000607");
+        ASSERT_TRUE(target);
+        FakeAssignmentParameterPort parameters;
+        SimAssignmentStoreAdapter store(parameters);
+        RecordingAssignmentOutputPort output;
+        const auto assignment = std::make_shared<SimAssignmentService>(catalog, store, simFixture_.simRuntime_,
+            output, topology, simCompletion_, DEFAULT_RUNTIME_EPOCH,
+            SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
+        const auto sink = std::make_shared<RecordingAssignmentRadioResultSink>(*simFixture_.simSink_, *assignment);
+        simFixture_.simRuntime_.BindResultSink(sink);
+
+        simFixture_.simPlatform_.SetObservation({{9}, 7, false, false, 1u, true,
+            SimPrimaryProtocolRouting {73u, simMembers_}});
+        const auto request = assignment->StartPrimarySwitch(Command(*target));
+        ASSERT_EQ(simFixture_.simPlatform_.SubmissionCount(), simMembers_.size());
+        const auto check = simFixture_.simPlatform_.SubmissionAt(0).simRequest_;
+        ASSERT_EQ(check.simStep_.simRequest_, request);
+        ASSERT_NE(check.simProtocolSession_, 0u);
+        // The adapter stores the uppercase SHA-256 of the synthetic target ICCID before CHECK.
+        const std::string targetDigest = "1A364C53003CCA03D5949E7667F2E7F28B94EC841C9DB26EA9E671E4CC960254";
+        EXPECT_EQ(parameters.simValues_[kPrimary], "9");
+        EXPECT_EQ(parameters.simValues_[kIccid], targetDigest);
+
+        // A newer observation loses the peer and changes the target route revision during CHECK.
+        auto changedTarget = simMembers_[1];
+        ++changedTarget.simRouteRevision_;
+        simFixture_.simPlatform_.SetObservation({{9}, 7, false, false, 2u, true,
+            SimPrimaryProtocolRouting {73u, {changedTarget, simMembers_[2]}}});
+        ASSERT_NO_FATAL_FAILURE(ExercisePhase(check, *target, PROTOCOL_PHASE_CHECK, failure));
+        if (failure != Failure::CHECK) {
+            ASSERT_NO_FATAL_FAILURE(ExercisePhase(check, *target, PROTOCOL_PHASE_UPDATE, failure));
+        }
+        ASSERT_NO_FATAL_FAILURE(ExercisePhase(check, *target, PROTOCOL_PHASE_COMPLETE, failure));
+        const int32_t expected = failure == Failure::NONE ? 0 : LEGACY_PRIMARY_DEVICE_FAILURE;
+        EXPECT_EQ(simCompletion_.simResults_, std::vector<int32_t> {expected});
+        EXPECT_EQ(parameters.simValues_[kPrimary], failure == Failure::NONE ? "9" : "0");
+        EXPECT_EQ(parameters.simValues_[kIccid], failure == Failure::NONE ? targetDigest : "previous");
+        // Close retry-ready work only after checking the caller's original result and parameter projection.
+        EXPECT_TRUE(assignment->StopAcceptingAndCancelScheduledRetries());
+        EXPECT_FALSE(simFixture_.simRuntime_.HasCompletedProtocolReceipts());
+        EXPECT_EQ(simFixture_.simBarrier_.ReadState(simDomain_), SimResourceState::Available);
+        EXPECT_TRUE(simFixture_.simRuntime_.StopAcceptingAndObserveDrained());
+    }
+
+private:
+    /**
+     * @brief Publishes a stored account at its actual slot independently of its sparse subscription ID.
+     * @param[in,out] topology Borrowed owner of the assembled slots and accepted bindings.
+     * @param[in] slot Physical or eUICC endpoint observed by the Host.
+     * @param[in] subscription Identity returned by the store.
+     * @param[in] iccid Synthetic card identity copied into both account views.
+     * @return The accepted binding or no value if assembly or discovery fails.
+     */
+    std::optional<SimBindingRef> BindAccount(SimTopologyService &topology, SimSlotId slot,
+        SimSubscriptionId subscription, const std::string &iccid)
+    {
+        if (!topology.AcceptSlotAssembly(slot, true)) {
+            return std::nullopt;
+        }
+        auto account = Account(subscription, iccid);
+        account.simCurrent_->simLegacyPosition_ = slot;
+        account.simHistorical_->simLegacyPosition_ = slot;
+        return topology.AcceptStoredDiscovery({{DEFAULT_RUNTIME_EPOCH, {slot, "USIM"}, 1u}, 1u, iccid},
+            account, Stored(subscription));
+    }
+
+    /**
+     * @brief Checks every command against the original CHECK and waits for all distinct members in reverse order.
+     * @param[in] check Copy of the first command kept across inline phase changes.
+     * @param[in] target Original account binding expected only on the target member.
+     * @param[in] phase Expected command phase.
+     * @param[in] failure Failure mode determining the expected COMPLETE payload and reply sequence.
+     */
+    void ExercisePhase(const SimRadioSwitchRequest &check, const SimBindingRef &target, uint32_t phase, Failure failure)
+    {
+        const size_t begin = simFixture_.simSink_->NormalCount();
+        const size_t end = begin + simMembers_.size();
+        ASSERT_EQ(simFixture_.simPlatform_.SubmissionCount(), end);
+        const auto receipt = simFixture_.simRuntime_.ReadCloseReceipt();
+        ASSERT_EQ(receipt.simDevice_.size(), 1u);
+        const auto &work = receipt.simDevice_.front();
+        EXPECT_EQ(work.simLease_.simHolder_, check.simStep_);
+        EXPECT_EQ(work.simMembers_, simMembers_);
+        EXPECT_EQ(work.simProtocolSession_, check.simProtocolSession_);
+        EXPECT_EQ(work.simTransmissions_.size(), simMembers_.size());
+        for (size_t index = 0; index < simMembers_.size(); ++index) {
+            const auto sent = simFixture_.simPlatform_.SubmissionAt(begin + index);
+            const auto &command = sent.simRequest_;
+            const auto &tokens = work.simTransmissions_;
+            EXPECT_EQ(std::count(tokens.begin(), tokens.end(), sent.simToken_), 1);
+            EXPECT_EQ(command.simStep_, work.simCurrent_);
+            EXPECT_EQ(command.simStep_.simRequest_, check.simStep_.simRequest_);
+            EXPECT_EQ(command.simProtocolSession_, check.simProtocolSession_);
+            EXPECT_EQ(command.simPhase_, phase);
+            EXPECT_EQ(command.simMemberCount_, simMembers_.size());
+            EXPECT_EQ(command.simRoundMembers_, simMembers_);
+            EXPECT_EQ(command.simMember_, simMembers_[index]);
+            EXPECT_EQ(command.simTarget_, simMembers_[index].simRoute_);
+            EXPECT_EQ(command.simExpectedBinding_, index == 1u ? std::make_optional(target) : std::nullopt);
+            EXPECT_EQ(simFixture_.simRuntime_.ReadTransportSerial(sent.simToken_), sent.simSerial_);
+            ASSERT_NO_FATAL_FAILURE(CheckPayload(command, index, failure));
+        }
+        ASSERT_NO_FATAL_FAILURE(DeliverReplies(begin, end, phase, failure));
+
+        // Inline dispatch has returned. Match each delivery to its original handoff independently of reply order.
+        const auto &results = simFixture_.simSink_->simNormalResults_;
+        ASSERT_EQ(results.size(), end);
+        for (size_t index = begin; index < end; ++index) {
+            const auto sent = simFixture_.simPlatform_.SubmissionAt(index);
+            const auto result = std::find_if(results.begin() + begin, results.end(), [&](const auto &candidate) {
+                return candidate.simMemberSlot_ == sent.simRequest_.simTarget_;
+            });
+            ASSERT_NE(result, results.end());
+            EXPECT_EQ(result->simStep_, sent.simRequest_.simStep_);
+            EXPECT_EQ(result->simExpectedBinding_, sent.simRequest_.simExpectedBinding_);
+            EXPECT_EQ(result->simProtocolSession_, check.simProtocolSession_);
+            EXPECT_EQ(result->simPhase_, phase);
+            if (phase == PROTOCOL_PHASE_UPDATE) {
+                EXPECT_TRUE(result->simNotify_);
+                EXPECT_EQ(result->simLegacyResult_, failure == Failure::UPDATE_ACK && index == begin ? -1 : 0);
+            }
+        }
+    }
+
+    /**
+     * @brief Checks the peer's unchanged capability and the main and target payloads, including rollback.
+     * @param[in] command Captured member request for this phase.
+     * @param[in] index Position in the original peer, target, main order.
+     * @param[in] failure Round outcome used to distinguish the two COMPLETE payloads.
+     */
+    void CheckPayload(const SimRadioSwitchRequest &command, size_t index, Failure failure) const
+    {
+        ASSERT_TRUE(command.simPayload_);
+        const bool complete = command.simPhase_ == PROTOCOL_PHASE_COMPLETE;
+        const auto status = failure == Failure::NONE ? SimRadioProtocolStatus::Success : SimRadioProtocolStatus::Fail;
+        EXPECT_EQ(command.simPayload_->simStatus_, complete ? status : SimRadioProtocolStatus::None);
+        const bool exchange = command.simPhase_ == PROTOCOL_PHASE_UPDATE || (complete && failure == Failure::NONE);
+        constexpr size_t exchangedOrder[] {0u, 2u, 1u};
+        const size_t source = exchange ? exchangedOrder[index] : index;
+        EXPECT_EQ(command.simPayload_->simCapability_, *simMembers_[source].simCapability_);
+    }
+
+    /**
+     * @brief Injects wrong and repeated results while withholding the peer's final reply.
+     * @param[in] begin First handoff in this phase.
+     * @param[in] end Exclusive end of this phase's handoffs.
+     * @param[in] phase Expected phase for deciding the shape of the response.
+     * @param[in] failure Error to inject before the final member completes.
+     */
+    void DeliverReplies(size_t begin, size_t end, uint32_t phase, Failure failure)
+    {
+        auto &runtime = simFixture_.simRuntime_;
+        const auto peer = simFixture_.simPlatform_.SubmissionAt(begin);
+        auto wrongRequest = MakeDeviceResult(peer, SimEffectKnowledge::ConfirmedApplied);
+        ++wrongRequest.simResult_.simStep_.simRequest_.simValue_;
+        EXPECT_FALSE(runtime.AcceptDeviceResult(wrongRequest));
+
+        // A separate error ACK retains the peer's failure but cannot stand in for its notification.
+        if (phase == PROTOCOL_PHASE_UPDATE && failure == Failure::UPDATE_ACK) {
+            auto ack = MakeDeviceResult(peer, SimEffectKnowledge::Rejected);
+            ack.simResult_.simNotify_ = false;
+            ack.simResult_.simLegacyResult_ = -1;
+            ack.simTransportSerial_ = peer.simSerial_;
+            ASSERT_TRUE(runtime.AcceptDeviceResult(ack));
+            EXPECT_FALSE(runtime.AcceptDeviceResult(ack));
+        }
+        for (size_t next = end; next > begin; --next) {
+            const auto sent = simFixture_.simPlatform_.SubmissionAt(next - 1u);
+            auto reply = MakeDeviceResult(sent, SimEffectKnowledge::ConfirmedApplied);
+            if (phase == PROTOCOL_PHASE_CHECK && failure == Failure::CHECK && next == end) {
+                reply.simResult_.simEffect_ = SimEffectKnowledge::Rejected;
+                reply.simResult_.simLegacyResult_ = -1;
+            }
+            EXPECT_EQ(simFixture_.simSink_->NormalCount(), begin);
+            EXPECT_EQ(simFixture_.simPlatform_.SubmissionCount(), end);
+            EXPECT_TRUE(simCompletion_.simResults_.empty());
+            EXPECT_EQ(simFixture_.simBarrier_.ReadState(simDomain_), SimResourceState::InFlight);
+            ASSERT_TRUE(runtime.AcceptDeviceResult(reply));
+            EXPECT_FALSE(runtime.AcceptDeviceResult(reply));
+        }
+        EXPECT_EQ(simFixture_.simSink_->NormalCount(), end);
+        if (phase == PROTOCOL_PHASE_COMPLETE) {
+            EXPECT_EQ(simFixture_.simPlatform_.SubmissionCount(), end);
+        }
+    }
+
+    // The peer has no account. Neither ordered slot indices nor subscriptions identify protocol members.
+    const std::vector<SimRadioProtocolMember> simMembers_ {
+        {41u, {5}, 19u, SimRadioProtocolCapability {3, 0x33}},
+        {73u, {9}, 23u, SimRadioProtocolCapability {7, 0x77}},
+        {12u, {0}, 31u, SimRadioProtocolCapability {0, 0x11}},
+    };
+    const SimResourceKey simDomain_ {"sparse-protocol"};
+    MemberRouteFreezeTestFixture simFixture_ {{simDomain_}};
+    RecordingLegacyIntCompletionPort simCompletion_;
+};
 } // namespace
 
 // SIM_TEST_FLOW_BEGIN
@@ -626,6 +852,72 @@ TEST(MigrationP34T01, PreservesCharacterizedBehavior)
         R"({"round1-finished/result-and-map":"SimAssignmentService::BuildProtocolRequests COMPLETE payload"})");
     EXPECT_TRUE(fixture.simRuntime_.StopAcceptingAndObserveDrained());
     ASSERT_NO_FATAL_FAILURE(ExpectChangedMembersRejected(dualDomain, dualMembers));
+}
+
+/** @brief Keeps a peer on its own modem while the original target and main exchange capabilities. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP34T01.SparseNativeMembersKeepOriginalRoutesThroughComplete
+// business: P3.4-T01 后续观察变化时按 CHECK 冻结的原生成员完成协议切换
+// preconditions: 五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimAssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+// assertions: 各阶段按原请求、路由版本和会话向三成员各发一次，仅主与目标交换能力，逆序回包全部到齐才推进
+// breakpoints: role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::BuildProtocolRequests | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult
+// coverage_boundary: Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP34T01, SparseNativeMembersKeepOriginalRoutesThroughComplete)
+{
+    SparseRadioRoundTestScenario scenario;
+    scenario.Run(SparseRadioRoundTestScenario::Failure::NONE);
+}
+
+/** @brief Checks that a rejected CHECK skips UPDATE and preserves every original capability. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP34T01.FailedCheckCompletesWithFrozenCapabilities
+// business: P3.4-T01 CHECK 失败时按原始能力完成全部成员的失败收尾
+// preconditions: 五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimAssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+// assertions: 部分回执不提前推进，CHECK 收齐后跳过 UPDATE，三成员收到旧能力和失败状态，恢复原主槽及 ICCID
+// breakpoints: role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::BuildProtocolRequests | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult
+// coverage_boundary: Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP34T01, FailedCheckCompletesWithFrozenCapabilities)
+{
+    SparseRadioRoundTestScenario scenario;
+    scenario.Run(SparseRadioRoundTestScenario::Failure::CHECK);
+}
+
+/** @brief Distinguishes an UPDATE error ACK from the final peer notification. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP34T01.UpdateErrorAckStillWaitsForEveryFrozenNotification
+// business: P3.4-T01 UPDATE 失败应答与成员通知分别处理
+// preconditions: 五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimAssignmentService::StartPrimarySwitch
+// production_source: role_assignment/assignment_service.cpp
+// call_chain: SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+// test_doubles: StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+// assertions: 错误应答及重复包不能代替该成员的 NOTIFY，通知收齐后用全员原始能力收尾并恢复参数
+// breakpoints: role_assignment/assignment_service.cpp#SimAssignmentService::StartPrimarySwitch | role_assignment/assignment_service.cpp#SimAssignmentService::BuildProtocolRequests | device/resource/resource_radio_runtime.cpp#SimResourceRadioRuntime::AcceptDeviceResult
+// coverage_boundary: Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP34T01, UpdateErrorAckStillWaitsForEveryFrozenNotification)
+{
+    SparseRadioRoundTestScenario scenario;
+    scenario.Run(SparseRadioRoundTestScenario::Failure::UPDATE_ACK);
 }
 
 // SIM_TEST_FLOW_BEGIN

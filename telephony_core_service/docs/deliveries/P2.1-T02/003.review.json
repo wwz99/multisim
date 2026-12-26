@@ -1,0 +1,105 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.1-T02",
+  "stages": [
+    "T4"
+  ],
+  "level": "full",
+  "base": "fdc6c4849a46c4e8a9a8d115b0987194a2512c6d",
+  "candidate": "3b0c956780645d12bd6f46b355b8033ad3d8a204",
+  "verdict": "ACCEPT",
+  "summary": "T4 由交付会话自审：架构负责人于 2026-12-26 允许直接合入 main、不再等待裁决，自审代替独立会话，负责人定期在库审核（由 cookie 转述记录）。候选只含交接记录 003.json、补记回执 002.review.json 和围栏异议 FO-02 的撤回说明，台账其余内容、注册表、变体清单、生产代码、Legacy、Oracle、门禁脚本均未改。在候选上重跑 task_board.py --check、--check-changes（0 项）、--check-decisions、behavior_evidence.py check、test_flow_catalog.py --check、decision_governance.py check-changes 与 test.py integrity，全部退出码 0。核对了 T3 已登记（stage_status.T3=HOST_IMPLEMENTED_AND_VERIFIED，t2_commit bd93707ff、t3_commit 4a0ea86fe）、三条映射事实仍为 DECISION_PENDING（LD-04 未裁决）、003.json 的 scope=COMPONENT、wiring=NOT_WIRED、product=NOT_RUN 与事实一致，remaining 只含待 LD-04 裁决的写权接入（P2.1-T02）和真机核对（P7.3）。FO-02 据授权撤回，LD-04 本身保持未裁决。",
+  "items": [
+    {
+      "digest": "f4610911214e7691ad83a9732f371789fb9ac6024f945c0ff776ef8fd224d00d",
+      "result": "ACCEPT",
+      "reason": "[scope] git diff --stat origin/main..候选 仅 docs/deliveries/P2.1-T02/{002.review.json,003.json} 与 docs/SIM_Migration_Tasks.json（FO-02 两行）；无生产、测试、注册表或脚本改动"
+    },
+    {
+      "digest": "4b029b45ad83eb907e42278525320e4be188d1f141b20edb22eea94332c597ca",
+      "result": "ACCEPT",
+      "reason": "[consistency] 003.json 与 002.json、record.json、backend_capabilities.json、behavior_mutations.json 及台账 T3 登记、LD-04 未裁决状态一致；tests 列出的两个用例真实存在"
+    },
+    {
+      "digest": "ffd0cd79143bb08d5a9a08f8bef9d9024e46808c301059fb4ef91889b654b84b",
+      "result": "ACCEPT",
+      "reason": "[gates] board、changes、decisions、evidence、catalog、governance、integrity 在候选上全部退出码 0；integrity 报告 sim-33prjxde"
+    },
+    {
+      "digest": "f45cc90188286a5f2b50cd1b8670005354d706b4e27addb19857ee510aac737b",
+      "result": "ACCEPT",
+      "reason": "[authorization] 架构负责人 2026-12-26 授权直接合入 main 与自审（交付会话转述记录，见 003.json done）；独立会话免除，无退回记录"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "behavior_evidence.py check 提示 17 条 BOTH_PASS 行的登记条目在记录运行之后有变化（上游合并 P1.1-T03 后的台账变化），下次交付前重跑 both 刷新 record.json。",
+    "LD-04 仍未裁决：映射写权接入（Target 是否保留短暂 READY）由后续任务在裁决后实施。"
+  ],
+  "evidence": [
+    "task_board.py --check PASS；--check-changes --base origin/main 0 findings；--check-decisions 0 findings",
+    "behavior_evidence.py check PASS（21 行：17 BOTH_PASS、3 DECISION_OPEN、1 NOT_RUN）",
+    "test_flow_catalog.py --check PASS（436 tests）",
+    "test.py integrity PASS，报告 .host-out/results/sim-33prjxde",
+    "decision_governance.py check-changes PASS"
+  ],
+  "commands": [
+    {
+      "command": "git diff --stat origin/main 3b0c956780645d12bd6f46b355b8033ad3d8a204; git diff origin/main 3b0c956780645d12bd6f46b355b8033ad3d8a204 -- telephony_core_service/docs/SIM_Migration_Tasks.json",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/task_board.py --check; --check-changes --base origin/main --json; --check-decisions",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/behavior_evidence.py check; test_flow_catalog.py --check; decision_governance.py check-changes --base origin/main --json",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/test.py integrity",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived by the architecture owner on 2026-12-26; owner reviews main periodically)",
+    "id": "cookie-p21t02-selfreview-20261226T151927Z",
+    "reviewed_on": "2026-12-26T15:19:27Z",
+    "prompt_sha256": "d9890c5a77978c64a8de01f864bbbbeee4cffc11977a311162cf0548ea513ff2",
+    "record_sha256": "cecbbcdc543070e73904fe0e7b71afb23f301cf419e74fa49146395c12a52491"
+  },
+  "returned_before": [],
+  "checks": [
+    {
+      "name": "board",
+      "exit": 0,
+      "head": "3b0c956780645d12bd6f46b355b8033ad3d8a204"
+    },
+    {
+      "name": "changes",
+      "exit": 0,
+      "head": "3b0c956780645d12bd6f46b355b8033ad3d8a204"
+    },
+    {
+      "name": "decisions",
+      "exit": 0,
+      "head": "3b0c956780645d12bd6f46b355b8033ad3d8a204"
+    },
+    {
+      "name": "evidence",
+      "exit": 0,
+      "head": "3b0c956780645d12bd6f46b355b8033ad3d8a204"
+    },
+    {
+      "name": "catalog",
+      "exit": 0,
+      "head": "3b0c956780645d12bd6f46b355b8033ad3d8a204"
+    },
+    {
+      "name": "integrity",
+      "exit": 0,
+      "head": "3b0c956780645d12bd6f46b355b8033ad3d8a204",
+      "report": "sim-33prjxde"
+    }
+  ]
+}

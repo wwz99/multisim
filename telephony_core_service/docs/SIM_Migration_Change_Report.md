@@ -68,3 +68,12 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - 顺序重插 Both 77 行一致，Oracle 通过。三个登记变体均触发指定业务断言并恢复，修复提交上的 `admit` 通过，违规与未决项均为零。见 `r3-both/sim-yj57jymi/result.json` 和 `r3-mutation/sim-wtfx3m26/behavior-mutate/result.json`。原有两项历史回放证明未变。
 - Target 原票专项 21 项、调试 105 项、Legacy 定向 24 项、TSan 和 ASan 各 85 项通过。Target 全量 448 项、8 项执行审计及 514 项技术自测通过，见 `r3-target-all/sim-sq6_mehi/result.json`。独立架构与 GN、完整性及八项静态检查通过。
 - T3 仅登记 Host 证据。保留 T4 NOT_RUN 和产品逐列归因门禁。SIM-020 测试缺口关闭及 LD-28 追加用例留给独立审核。
+
+## 2026-12-27 P3.4-T01 原生成员和路由冻结
+
+- T2 提交 `48fab9ba4a14356667a6da7c5460bcff5d7d4c26` 记录了可信基线上的四项 RealSimPrimary 实测。双槽各阶段收齐两份回执才推进，进行中的切换拒绝重入。过期协议会话会被过滤，激活共用应答量则能被晚回污染。Target 按 LD-20 关联原请求。见 `t2/sim-ua1skakf/result.json`。
+- T3 被测提交为 `256d8aef532ec046e7f432d58b6394809ee28ed6`。复用现有 Assignment 和 Device，增加三项 [Target 联动用例](../services/multisim/test/cases/target/migration/p3_4_t01_test.cpp)。五个配置端点、两个稀疏订阅和三个协议成员独立计数。CHECK 后改变平台观察，逐成员核对原请求、传输标识、会话、路由版本、Binding 和能力。逆序、重复和错请求回执不能补足缺员。CHECK 失败跳过 UPDATE，UPDATE 错误应答仍等待全员 NOTIFY，失败 COMPLETE 携带旧能力，原参数恢复后结清重试与设备责任。
+- 报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-4-t01/`。干净提交上的 `SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE` 双端 13 行一致，Oracle 通过，见 `both/sim-g5q70qeb/result.json`。两端提前推进及 Target 放行变更成员三个变体均命中预期断言，恢复后均通过，见 `mutation/sim-jttph2zg/behavior-mutate/result.json`。本卡没有历史回放项，保留原有证明。
+- TSan 和 ASan 各通过 35 项，含本卡 8 项、多卡、激活容量和内联回执，见 `tsan/sim-t94wzrtj`、`asan/sim-gl70l5ue`。无筛选和 Sanitizer 的全量回归都退出 0。Target 461 项与 8 项执行审计、Legacy 236 项与 9 项执行审计通过，两端各通过 514 项技术自测，见 `target-all/sim-o80frkfh`、`legacy-all/sim-629blsz9` 的 `result.json`。
+- 独立架构检查含 GN 和迁移校验，完整性与八项静态检查通过，见 `architecture.log`、`integrity/sim-5jjmw2me`、`static-checks.log`。已核对英文函数契约、内联回调借用期、错误应答和原轮释放顺序。未改生产、共享接口、Golden 或写权。
+- [交接记录](deliveries/P3.4-T01/001.json)仅覆盖 Host 组件。双端对照检查 Legacy 控制器映射与 Target 成功 COMPLETE 载荷。厂商私有端口、真实 RIL/HDI 路由、物理域复用与硬件状态回读保留给 P7.1、P7.3。T4 与产品验收保持 NOT_RUN。
