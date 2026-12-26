@@ -3272,7 +3272,7 @@
       "label": "发现卡身份、账户建立及初始化后续",
       "legacy_entry_inventory": "MultiSimController::InitIccId/InsertData/InitData/InitActive；Monitor::InitData",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "InitData 依次执行：确认有效卡、InitIccId、Current 加载、Historical 加载（结果不检查）、InitActive、InitShowNumber（失败不影响结果）、InitPrimary、CheckIfNeedSwitchMainSlotId。InitIccId 持有写库锁。查询为空或零行都返回成功并按新卡插入。eSIM 行出现在非 eSIM 槽时返回 false。已有行更新槽位和标签；单槽配置同时写全部角色列。新行写 active=1、cardId 等于 ICCID，双槽为非主卡，单槽为主卡。ICCID 为 emptyiccid 时标签写 -1。",
+      "confirmed_behavior": "InitData 依次执行：确认有效卡、InitIccId、Current 加载、Historical 加载（结果不检查）、InitActive、InitShowNumber（失败不影响结果）、InitPrimary、CheckIfNeedSwitchMainSlotId。InitIccId 持有写库锁。查询为空或零行都返回成功并按新卡插入。eSIM 行出现在非 eSIM 槽时返回 false。已有行更新槽位和标签；单槽配置同时写全部角色列。新行写 active=1、cardId 等于 ICCID，双槽为非主卡，单槽为主卡。ICCID 为 emptyiccid 时标签写 -1。 Monitor 过滤非法槽、已加载、无控制器和未在位状态。首次写返回 -1 或后续 Current 失败等均可导致限次重试，扩展重置激活的结果不再判失败。成功先置加载，再由观察者路径发送账户变化、加载完成和上报。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -3467,6 +3467,36 @@
       ],
       "decisions": [
         "LD-02"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-020.REINSERT-PERSISTED-IDENTITY",
+          "task_id": "P1.1-T03",
+          "scenario_id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+          "target_entry": "services/multisim/account/topology_service.cpp#ForgetAllData",
+          "observable_effects": [
+            "同槽换卡、重载后按持久身份查槽",
+            "原卡重插恢复账户、活动列表和标签列",
+            "邻槽查询及持久行保持独立"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-REMOVAL-KEEPS-CACHE",
+            "BV-REPLACEMENT-KEEPS-MAPPING",
+            "BV-TARGET-REMOVAL-SKIPS-STORE"
+          ],
+          "historical_defects": [
+            "HD-ACCOUNT-REMOVAL",
+            "HD-ACCOUNT-REPLACEMENT"
+          ],
+          "coverage_boundary": "复用顺序拔插场景的 first-returned、换卡和重载观察。仅 Target 有写入未知时的原票、代次、角色预留与 Drain 协议。无真实 Provider 归因或产品通知结论。",
+          "human_review": "核对首次创建、同槽换卡和原卡回插的持久 ID。另查原票和 Stop 测试，不能从顺序重载推断逐列写入归属。"
+        }
       ]
     },
     "SIM-021": {
@@ -11794,12 +11824,18 @@
         "AF2Discovery.LostRoleReceiptIsReReadWithoutReplayingPublishOrWrite",
         "AF2Discovery.ReconcileUsesOriginalConfirmedStoreProofAfterRoleDeferral",
         "AF2Iccid.FreshReadCanDiscoverAfterPriorMatchReleasesSameIdentity",
-        "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing"
+        "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
+        "LegacyAccountCompatibility.RemovalReplacementAndReload",
+        "MigrationP11T01.RemovalReplacementAndReload",
+        "AccountProviderHost.MigrationP11T03MatchingReadBackLacksOriginalColumns",
+        "AccountProviderHost.MigrationP11T03FailedInsertCanLeavePersistentIdentity"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-ACCOUNT-REMOVAL-REPLACEMENT"
+      ],
       "suggested_target_case": "MigrationP11T03.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t03_test.cpp",
-      "test_status": "HOST_SELECTED_15_PASS; UNKNOWN_DUPLICATE_AND_SAME_ICCID_NEW_GENERATION_NOT_RUN; PRODUCT_NOT_RUN; PROPOSALS_NOT_RUN",
+      "test_status": "T2 Legacy 单跑 2/2、合跑 24/24。Target 原票与同卡新代待复现，产品未执行。",
       "product_gate": "Provider 读写归因与权限，核实真实原调用、逐列效果与实际返回、稀疏持久身份、关闭事实及矛盾或混合证据处置",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11983,10 +12019,10 @@
           "symbol": "WriteLegacyDiscoveredAccount"
         }
       ],
-      "claim_notes": "已使用 P1.1-T02 的读写边界证据做本批取证。硬前置与名称写后返回裁决仍保留；T2 可先补确定性原票、同 ICCID 新代次及 Reload/Stop，T3 需先拿到缺口复现、归因契约和前置证据。",
+      "claim_notes": "Legacy 插入返回 -1 后按 ICCID 仍读到 101，id 引用未改。旧桥同值回读在返回 41 时给出确认，返回 -1 时为未知，两者均无原票逐列证据。复用顺序重插场景，原票和 LD-02 仅 Target 验证。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "READY_FOR_HOST_CHARACTERIZATION",
+        "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "AWAIT_PREDECESSOR_AND_DISCOVERY_GAP_EVIDENCE",
         "T4": "NOT_RUN"
       },
@@ -12362,7 +12398,26 @@
             "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"MigrationP11T03.RequireCausalStoreEvidenceForDiscoveryAdapter\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimTopologyService::ContinueDiscovery\""
           }
         }
-      ]
+      ],
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-020.REINSERT-PERSISTED-IDENTITY"
+        ],
+        "counterexamples": [
+          "插入返回 -1 仍可读到持久行。同值结果无法证明哪次写入生效。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.1-T03 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [
+          "待在被测提交上核对重插与重载双端行和三个变体。"
+        ],
+        "completion_rule": "顺序场景通过双端、变体和 admit。原票、LD-02 与 Drain 单独验证，真实 Provider 留产品门禁。"
+      }
     },
     "P1.2-T01": {
       "title": "探测与缺卡投影",
@@ -32732,7 +32787,6 @@
       "retired_behaviors": {},
       "trigger_changes": {},
       "pending_tasks": [
-        "P1.1-T03",
         "P1.2-T01",
         "P1.2-T02",
         "P1.3-T01",
@@ -35431,6 +35485,22 @@
       "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP11T02NameCompletionAfterAdmission"
+    },
+    {
+      "task": "P1.1-T03",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T03 T1–T3 delegation, feat/b-p1-1-t03, USER_DECISION_OPTION_2, e92408ed1a66",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T03MatchingReadBackLacksOriginalColumns"
+    },
+    {
+      "task": "P1.1-T03",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T03 T1–T3 delegation, feat/b-p1-1-t03, USER_DECISION_OPTION_2, e92408ed1a66",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T03FailedInsertCanLeavePersistentIdentity"
     }
   ],
   "fence_objections": {
