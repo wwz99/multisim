@@ -35754,7 +35754,7 @@
       }
     },
     "FO-02": {
-      "status": "OPEN",
+      "status": "WITHDRAWN",
       "tasks": [
         "P2.1-T02"
       ],
@@ -35767,7 +35767,7 @@
         "plan": "按现行规则：等待 LD-04 两点裁决（旧设备 READY 晚回是否重新写入 READY；Target 何时接管映射写权）→ 编写会话实现 Target 映射入口并双端比对使三行 BOTH_PASS → 独立审核 T4",
         "cost": "完成时间取决于架构负责人的裁决和审核排期；同事期间只能先做 T1 与 Legacy 刻画"
       },
-      "proposal": "允许 P2.1-T02 以 COMPONENT 范围先行登记 T4：三条行为行保留在 P2.1-T02、维持 DECISION_OPEN 且 open_decision=LD-04，并在 admission.decision_exclusions 登记 LD-04（与 P2.1-T01 的 LD-03 先例同形）；progress_problems 对“回执范围 COMPONENT 且行有已登记开放裁决”的情况放行，removal_problems 不变",
+      "proposal": "允许 P2.1-T02 以 COMPONENT 范围先行登记 T4：三条行为行保留在 P2.1-T02、维持 DECISION_OPEN 且 open_decision=LD-04，并在 admission.decision_exclusions 登记 LD-04（与 P2.1-T01 的 LD-03 先例同形）；progress_problems 对“回执范围 COMPONENT 且行有已登记开放裁决”的情况放行，removal_problems 不变\n撤回说明（2026-12-26）：架构负责人已允许直接合入 main、不再等待裁决（由 cookie 转述），P2.1-T02 以 COMPONENT 自审回执登记 T4，LD-04 在登记册中保持未裁决，映射写权接入留给后续任务。",
       "alternatives": "架构负责人直接裁决 LD-04 两点，编写会话随即实现 Target 映射入口（仅 Linux Host，不需真机）、双端比对后独立审核；或把三条行迁到 P7.3（需放宽 removal_problems 的 task_id 约束并保留来源记录）",
       "scope_and_risk": "只改 behavior_evidence.py progress_problems 的一个分支及其自测（补正例，保留现有负控），不改 Legacy、Oracle、正式批准记录和验收断言。风险：下游在映射口径未定前实现 Target 侧可能返工；回退：恢复检查器原样，下游改动按 LD-04 结论修正",
       "meanwhile": "不推送任何完成态或回执；P2.1-T02 维持 T1_T2_READY、T4 NOT_RUN；同事先做 T1 与 Legacy 刻画；编写会话可先行实现 Target 映射入口（Linux Host）但不声明 T4",
