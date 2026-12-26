@@ -5988,7 +5988,7 @@
       "test_id": "MigrationP31T01.EndDuringSecondSettlement",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1113,
+      "test_line": 1123,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6012,10 +6012,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP31T01.EndWithUnchangedEffect",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t01_test.cpp",
+      "test_line": 1260,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::AcceptDeviceResult"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::Finish"
+        }
+      ],
+      "business": "账户激活 / 相同设备效果下的结束信号",
+      "preconditions": "相同效果的回执连续内联重入，第二或第三次取样后另一个线程确认原设备结束",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::AcceptDeviceResult",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish",
+      "test_doubles": "RecordingActivationPorts 在结束快照取样后重入，FakeActivationStore 记录 Provider 补丁",
+      "assertions": "即使正在复核同效果回执也能捕获并发结束信号，原成功通知、写入和租约释放均只有一次",
+      "coverage_boundary": "Account Host 端口，未接真实设备、Provider 或厂商库",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ForeignLease",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1084,
+      "test_line": 1094,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6061,7 +6088,7 @@
       "production_source": "account/activation/ordinary_activation.cpp",
       "call_chain": "SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult",
       "test_doubles": "RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁",
-      "assertions": "公共请求先记录偏好再验槽，非法输入无发令，未发送保留原返回，无额外写入和通知",
+      "assertions": "普通非法槽均报空指针且仅公共预写偏好，内部 force 报无卡，未发送保留原返回，无额外写入和通知",
       "coverage_boundary": "Account Host 端口，未接真实设备、Provider 或厂商库",
       "binary_target": "sim_test_target_host"
     },
@@ -6123,7 +6150,7 @@
       "test_id": "MigrationP31T01.MalformedOwnedLease",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1000,
+      "test_line": 1010,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6150,7 +6177,7 @@
       "test_id": "MigrationP31T01.ManagerNotificationPlan",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 931,
+      "test_line": 941,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6177,7 +6204,7 @@
       "test_id": "MigrationP31T01.MissingRadioDomain",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 969,
+      "test_line": 979,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6255,6 +6282,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP31T01.ReentrantEndSampling",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t01_test.cpp",
+      "test_line": 1206,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::AcceptDeviceResult"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::Finish"
+        }
+      ],
+      "business": "账户激活 / 设备未结束时连续重入",
+      "preconditions": "每次取样均返回未结束并内联重复原回执，注入上限防止回归挂起",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::AcceptDeviceResult",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish",
+      "test_doubles": "RecordingActivationPorts 在结束快照取样后重入，FakeActivationStore 记录 Provider 补丁",
+      "assertions": "重复信号不会无限取样，未结束仍隔离，后续原票确证结束后只释放一次并排空",
+      "coverage_boundary": "Account Host 端口，未接真实设备、Provider 或厂商库",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.RejectsConflict",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
@@ -6312,7 +6366,7 @@
       "test_id": "MigrationP31T01.RetainsEndProof",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1160,
+      "test_line": 1170,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6366,7 +6420,7 @@
       "test_id": "MigrationP31T01.SecondPassStaleHistory",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 892,
+      "test_line": 902,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6447,7 +6501,7 @@
       "test_id": "MigrationP31T01.UnsettledNotSentLease",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1041,
+      "test_line": 1051,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",

@@ -146,13 +146,17 @@ private:
     /** @brief Keeps the original qualification available until both the caller and external work finish. */
     struct Operation {
         Pending simPending_;
-        // One lock-external callback owns the working copy until Finish publishes it here.
-        bool simProcessing_ {false};
+        /** @brief Per-thread identity for detecting callbacks reentered from a synchronous end observation. */
+        struct SettlementThread final {};
+        // While non-null the driving callback owns the working copy. Finish clears the borrowed
+        // token or erases this operation under simRequestsMutex_ before that frame exits.
+        const SettlementThread *simDriver_ {nullptr};
         bool simCompleted_ {false};
         // The first definitive effect is immutable. A racing reply can still supply end proof.
         SimEffectKnowledge simKnown_ {SimEffectKnowledge::Unknown};
-        // Set under simRequestsMutex_ by a competing callback, consumed by the active settlement.
-        bool simEndPending_ {false};
+        // A concurrent invalidation takes precedence over echoes on the sampling stack.
+        enum class EndHint { NONE, INLINE_REPLY, CONCURRENT_REPLY };
+        EndHint simEndHint_ {EndHint::NONE};
     };
 
     int32_t Prepare(const SimActivateCommand &command, SimRequestId request);

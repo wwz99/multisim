@@ -79,7 +79,8 @@ int32_t SimActivateUseCase::Prepare(const SimActivateCommand &command, SimReques
         return errors.simUnavailable_;
     }
     if (!simEnvironment_.simCatalog_.Find(slot)) {
-        return command.simFromPublicEntry_ ? errors.simUnavailable_ : errors.simNoCard_;
+        // Both ordinary routes validate in Manager. Only internal force enters Controller directly.
+        return force ? errors.simNoCard_ : errors.simUnavailable_;
     }
     const auto presence = simEnvironment_.simReadPresence_(slot);
     if (!presence.simHasCard_ && !presence.simIsEsim_) {
@@ -357,7 +358,7 @@ void SimActivateUseCase::Complete(SimRequestId request, int32_t code, const Pend
 }
 
 /**
- * @brief Grants exclusive processing to one callback and records any concurrent end signal.
+ * @brief Grants exclusive processing and separates effect advances from duplicate end hints.
  * @param[in] result Original device identity, effect and caller result.
  * @param[out] late True if only settlement is still allowed on the returned operation.
  * @return A working copy for the callback, or no value for foreign, contradictory or coalesced results.
@@ -381,9 +382,15 @@ std::optional<SimActivateUseCase::Pending> SimActivateUseCase::ClaimResult(
     if (operation.simKnown_ != SimEffectKnowledge::Unknown && operation.simKnown_ != result.simEffect_) {
         return std::nullopt;
     }
+    // The token has no mutable state. Compare its address only while the owning callback is active.
+    static thread_local const Operation::SettlementThread caller {};
     operation.simKnown_ = result.simEffect_;
-    if (operation.simProcessing_) {
-        operation.simEndPending_ = true;
+    if (operation.simDriver_) {
+        if (operation.simDriver_ != &caller) {
+            operation.simEndHint_ = Operation::EndHint::CONCURRENT_REPLY;
+        } else if (operation.simEndHint_ == Operation::EndHint::NONE) {
+            operation.simEndHint_ = Operation::EndHint::INLINE_REPLY;
+        }
         return std::nullopt;
     }
     late = operation.simCompleted_;
@@ -391,7 +398,7 @@ std::optional<SimActivateUseCase::Pending> SimActivateUseCase::ClaimResult(
         SimRuntimeOperationStore::ResultAdmission::Accepted) {
         return std::nullopt;
     }
-    operation.simProcessing_ = true;
+    operation.simDriver_ = &caller;
     return operation.simPending_;
 }
 
@@ -427,15 +434,16 @@ void SimActivateUseCase::AcceptDeviceResult(const SimActivationDeviceResult &res
  * @brief Settles only the original lease, including evidence received during callback delivery.
  * @param[in,out] pending Private copy owned by the active callback.
  * @param[in] effect Device knowledge for this step.
- * @note The request remains reserved through external settlement. No port executes under the state lock.
+ * @note A new effect or independent receipt can invalidate verification. Inline echoes alone cannot.
+ *       Unproven ends keep the lease reserved. No port executes under the state lock.
  */
 void SimActivateUseCase::Finish(Pending &pending, SimEffectKnowledge effect)
 {
     const auto &step = pending.simDevice_.simStep_;
     bool allowTransfer = true;
+    bool verifyingDuplicate = false;
     for (;;) {
         SettleConflict(pending, effect, allowTransfer);
-        allowTransfer = false;
         std::lock_guard<std::mutex> guard(simRequestsMutex_);
         auto entry = simOperations_.find(step.simRequest_);
         auto &operation = entry->second;
@@ -448,16 +456,21 @@ void SimActivateUseCase::Finish(Pending &pending, SimEffectKnowledge effect)
             simOperations_.erase(entry);
             return;
         }
-        // Consume the signal under the same lock as ClaimResult. A callback arriving during any
-        // lock-external observation schedules another sample. Once both facts are proven, duplicates
-        // cannot trigger a release loop. A rejected lease stays available to the next caller.
-        const bool signalled = std::exchange(operation.simEndPending_, false);
-        if (pending.simLease_ && signalled && (!pending.simEndProven_ || operation.simKnown_ != effect)) {
+        // Recheck signals racing the initial handoff. A duplicate racing that observation can
+        // invalidate its snapshot, so verify it once. Echoes from verification cannot rearm it.
+        // Unknown can advance to a definitive effect only once, even under continuous reentry.
+        const bool advanced = operation.simKnown_ != effect;
+        const auto hint = std::exchange(operation.simEndHint_, Operation::EndHint::NONE);
+        const bool resample = hint == Operation::EndHint::CONCURRENT_REPLY ||
+            (hint == Operation::EndHint::INLINE_REPLY && !verifyingDuplicate);
+        if (pending.simLease_ && (advanced || (!pending.simEndProven_ && resample))) {
+            verifyingDuplicate = !allowTransfer && !advanced;
+            allowTransfer = false;
             effect = operation.simKnown_;
             continue;
         }
         operation.simPending_ = pending;
-        operation.simProcessing_ = false;
+        operation.simDriver_ = nullptr;
         return;
     }
 }
@@ -467,7 +480,7 @@ bool SimActivateUseCase::ConfirmStoreEnd(SimStepRef step, SimSubscriptionId subs
     // Store end never releases a device obligation and never causes a replay.
     std::lock_guard<std::mutex> guard(simRequestsMutex_);
     const auto entry = simOperations_.find(step.simRequest_);
-    if (entry == simOperations_.end() || entry->second.simProcessing_) {
+    if (entry == simOperations_.end() || entry->second.simDriver_) {
         return false;
     }
     auto &pending = entry->second.simPending_;
