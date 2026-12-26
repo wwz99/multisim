@@ -419,6 +419,39 @@ TEST(MigrationP21T02, MappingFlagAndCleanup)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T02.MappingCleanupIsSlotScoped
+// business: 双槽映射失败和成功时分别核对 Provider 写入范围
+// preconditions: 两槽身份不同，先拒绝槽一写入，再接受槽零写入，两种视图均拒绝重载
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimTopologyService::ForgetRemappedSlot
+// production_source: account/topology_service.cpp
+// call_chain: SimTopologyService::ForgetRemappedSlot → SimTopologyService::RemoveSlotAccounts
+// test_doubles: FaultInjectingMappingTable → SimAccountStore
+// assertions: 两次写入按原槽顺序发生，失败行原位保留，成功行位置清空，均不写标签
+// breakpoints: account/topology_service.cpp#SimTopologyService::ForgetRemappedSlot | account/topology_service.cpp#SimTopologyService::RemoveSlotAccounts
+// coverage_boundary: 受控 Provider，不含产品数据库和平台投递
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP21T02, MappingCleanupIsSlotScoped)
+{
+    MappingTestDriver driver;
+    SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Target, driver);
+    const auto &patches = driver.simTable_.simPatches_;
+    ASSERT_EQ(patches.size(), 2u);
+    EXPECT_EQ(patches.front().simSlot_, SimSlotId {1});
+    EXPECT_EQ(patches.back().simSlot_, SimSlotId {0});
+    const auto *original = driver.simTable_.Find(ORIGINAL);
+    const auto *neighbor = driver.simTable_.Find(NEIGHBOR);
+    ASSERT_NE(original, nullptr);
+    ASSERT_NE(neighbor, nullptr);
+    EXPECT_TRUE(original->simLegacyPosition_);
+    EXPECT_FALSE(neighbor->simLegacyPosition_);
+    EXPECT_FALSE(driver.simProtocol_.MappingSource({0}));
+    EXPECT_FALSE(driver.simProtocol_.MappingSource({1}));
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: MigrationP21T02.DualSlotMappingReplies
 // business: 双槽软件缺卡后先收新设备缺卡再收旧就绪，最后各自恢复
 // preconditions: 两槽都已就绪，按原票持有各自的旧设备回复

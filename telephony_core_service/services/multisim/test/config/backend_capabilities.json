@@ -518,13 +518,13 @@
       "level": "L3",
       "observation": "behavior_trace",
       "legacy": {
-        "test": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "test": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
         "host": "SUPPORTED",
         "device": "BLOCKED",
         "reason": "Original manager mapping entry with the real account Provider store."
       },
       "target": {
-        "test": "MigrationP21T02.MappingFlagAndCleanup",
+        "test": "MigrationP21T02.MappingCleanupIsSlotScoped",
         "host": "SUPPORTED",
         "device": "BLOCKED",
         "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."

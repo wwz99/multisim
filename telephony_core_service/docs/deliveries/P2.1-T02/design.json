@@ -43,7 +43,11 @@
     },
     {
       "path": "services/multisim/test/config/behavior_mutations.json",
-      "reason": "保留既有变体，新增三个定点 Target 变体"
+      "reason": "保留三个 Legacy 变体的故障位置、注入和失败断言，清理变体绑定独立清理用例。新增三个定点 Target 变体。"
+    },
+    {
+      "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+      "reason": "按入门指南第 5 节登记已有无归属测试源。两个场景共用一例时选择器只给首项分配结果，补独立 Provider 清理对照和原过滤变体的执行入口。复用原有双槽夹具与共享步骤，既有测试与断言不变。"
     }
   ],
   "reuse": [

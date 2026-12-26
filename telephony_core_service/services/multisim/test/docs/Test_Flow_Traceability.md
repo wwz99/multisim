@@ -7,7 +7,7 @@
 | `component_integration` | 80 |
 | `object_graph_integration` | 174 |
 | `production_function_unit` | 12 |
-| `service_integration` | 174 |
+| `service_integration` | 175 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2279,7 +2279,7 @@
 
 ### `MigrationP21T02.DualSlotMappingReplies`
 
-[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L436) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L469) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　双槽软件缺卡后先收新设备缺卡再收旧就绪，最后各自恢复。两槽都已就绪，按原票持有各自的旧设备回复
 - 生产路径　SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard
@@ -2290,7 +2290,7 @@
 
 ### `MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority`
 
-[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L527) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L560) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　映射后置失败、过滤和关闭时的在途责任。当前卡已就绪，旧请求先发，后续输入含失败与异身份回包
 - 生产路径　SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard ⇢ SimCardStatusProtocol::Stop
@@ -2301,7 +2301,7 @@
 
 ### `MigrationP21T02.MappingAloneRetiresHeldReady`
 
-[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L462) · [`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L495) · [`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　映射本身隔离旧就绪，不依赖后续设备缺卡。持有两张原槽旧票，邻槽有独立绑定
 - 生产路径　SimCardStatusProtocol::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping ⇢ SimCardStatusProtocol::CompleteStatusRead
@@ -2309,6 +2309,17 @@
 - 断言　新缺卡回包之前和新卡恢复之后旧票只结清，邻槽和后继绑定完整，通知偏序稳定
 - 边界　LD-04 的 Target 专项，Legacy 早到旧就绪另行刻画
 - 断点　[`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) → [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.MappingCleanupIsSlotScoped`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L436) · [`SimTopologyService::ForgetRemappedSlot`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　双槽映射失败和成功时分别核对 Provider 写入范围。两槽身份不同，先拒绝槽一写入，再接受槽零写入，两种视图均拒绝重载
+- 生产路径　SimTopologyService::ForgetRemappedSlot → SimTopologyService::RemoveSlotAccounts
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　两次写入按原槽顺序发生，失败行原位保留，成功行位置清空，均不写标签
+- 边界　受控 Provider，不含产品数据库和平台投递
+- 断点　[`SimTopologyService::ForgetRemappedSlot`](../../account/topology_service.cpp) → [`SimTopologyService::RemoveSlotAccounts`](../../account/topology_service.cpp)
 
 ### `MigrationP21T02.MappingFlagAndCleanup`
 

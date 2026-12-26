@@ -30,6 +30,7 @@
 
 #include "../shared/account_compatibility_scenario.h"
 #include "../shared/identity_compatibility_scenario.h"
+#include "../shared/mapping_compatibility_scenario.h"
 #include "../shared/output_compatibility_scenario.h"
 #include "ffrt_runtime.h"
 #include "internal/host/primary/primary_environment.h"
@@ -826,5 +827,123 @@ TEST(LegacyAccountCompatibility, StopRejectsNewRegistrationWhileNotificationDrai
     EXPECT_EQ(manager.RegisterSimAccountCallback(0, lateRegistration), TELEPHONY_ERR_LOCAL_PTR_NULL);
     EXPECT_EQ(original->simCalls_.load(), 1u);
     EXPECT_EQ(late->simCalls_.load(), 0u);
+}
+
+/** @brief Measures both stored rows independently of the mapping flag test's controller cache checks. */
+class LegacyMappingStore final {
+public:
+    /** @brief Borrows the locked pair and counts account notifications only after initialization. */
+    explicit LegacyMappingStore(Sim028Host::PrimaryEnvironment &rig) : simRig_(rig)
+    {
+        Sim028Host::SetInitializationAccountProbe([count = simAttempts_] { ++(*count); });
+    }
+
+    /** @brief Detaches the probe while the Provider and its scheduler are still alive. */
+    ~LegacyMappingStore() { Sim028Host::SetInitializationAccountProbe({}); }
+    LegacyMappingStore(const LegacyMappingStore &) = delete;
+    LegacyMappingStore &operator=(const LegacyMappingStore &) = delete;
+
+    /**
+     * @brief Drives the real manager with one failed write and one confirmed write.
+     * @param[in] action Reviewed mapping operation.
+     * @return Stored position and label changes, write counts and account notification attempts.
+     */
+    std::string CleanupPhase(SimGuard::MappingCleanupAction action)
+    {
+        using Step = SimGuard::MappingCleanupAction;
+        const auto main = Column(simRig_.simRow_, SimData::SLOT_INDEX);
+        const auto neighbor = Column(*simRig_.simCompanionRow_, SimData::SLOT_INDEX);
+        const auto label = Column(simRig_.simRow_, SimData::SIM_LABEL_INDEX);
+        if (action == Step::LockCard) {
+            return "main-slot=" + main + " neighbor-slot=" + neighbor;
+        }
+        if (action == Step::ReenterBoth) {
+            const auto writes = simWrites_.load();
+            const auto attempts = simAttempts_->load();
+            const auto first = simRig_.simManager_->NotifySimSlotsMapping(1);
+            const auto second = simRig_.simManager_->NotifySimSlotsMapping(0);
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+            return "reentry=" + std::string(first == TELEPHONY_ERR_NO_SIM_CARD &&
+                second == TELEPHONY_ERR_NO_SIM_CARD ? "no-sim-card" : "accepted") +
+                " writes=+" + std::to_string(simWrites_.load() - writes) +
+                " attempts=+" + std::to_string(simAttempts_->load() - attempts);
+        }
+        const bool fail = action == Step::FailSlot1Write;
+        Apply(fail ? 1 : 0, fail);
+        const auto original = Column(simRig_.simRow_, SimData::SLOT_INDEX);
+        const auto adjacent = Column(*simRig_.simCompanionRow_, SimData::SLOT_INDEX);
+        const auto info = "writes=" + std::to_string(simWrites_.load()) +
+            " attempts=" + std::to_string(simAttempts_->load());
+        EXPECT_EQ(Column(simRig_.simRow_, SimData::SIM_LABEL_INDEX), label);
+        if (fail) {
+            return info + " row=" + (original == main ? "untouched" : "changed") +
+                " label=" + (Column(simRig_.simRow_, SimData::SIM_LABEL_INDEX) == label ? "kept" : "changed") +
+                " neighbor=" + (adjacent == neighbor ? "kept" : "changed");
+        }
+        return info + " row=" + (adjacent == "-1" ? "cleared" : "kept") +
+            " other=" + (original == main ? "untouched" : "changed");
+    }
+
+private:
+    /**
+     * @brief Reads a column under the same lock as Provider writes.
+     * @param[in] row Original or adjacent account.
+     * @param[in] key Provider column name.
+     * @return Stored value or an explicit missing-column marker.
+     */
+    std::string Column(const ProviderRow &row, const std::string &key)
+    {
+        std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+        const auto cell = row.simCells_.find(key);
+        return cell == row.simCells_.end() ? "missing" : ProviderRow::Text(cell->second);
+    }
+
+    /**
+     * @brief Applies only the columns and matches selected by SimRdbHelper.
+     * @param[in] slot Physical slot whose mapping is changing.
+     * @param[in] fail Reject this write before either stored row changes.
+     */
+    void Apply(int slot, bool fail)
+    {
+        using testing::_;
+        EXPECT_CALL(*simRig_.simProvider_, Update(_, _, _)).WillOnce(
+            [this, slot, fail](auto &uri, const auto &where, const auto &bucket) {
+            EXPECT_EQ(uri.ToString(), ACCOUNT_TABLE_URI);
+            EXPECT_EQ(bucket.valuesMap.count(SimData::SIM_LABEL_INDEX), 0u);
+            std::lock_guard<std::mutex> lock(simRig_.simMutex_);
+            ++simWrites_;
+            for (auto *row : {&simRig_.simRow_, &*simRig_.simCompanionRow_}) {
+                const bool selected = row->Matches(where);
+                EXPECT_EQ(selected, (row == &simRig_.simRow_ ? 1 : 0) == slot)
+                    << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
+                if (selected && !fail) {
+                    for (const auto &[key, value] : bucket.valuesMap) {
+                        row->simCells_[key] = value;
+                    }
+                }
+            }
+            return fail ? -1 : 0;
+        }).RetiresOnSaturation();
+        EXPECT_CALL(*simRig_.simProvider_, Query(_, _, _, _)).Times(2)
+            .WillRepeatedly([](auto &, const auto &, auto &, auto *) {
+                return std::shared_ptr<OHOS::DataShare::DataShareResultSet>();
+            }).RetiresOnSaturation();
+        EXPECT_EQ(simRig_.simManager_->NotifySimSlotsMapping(slot), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    }
+
+    Sim028Host::PrimaryEnvironment &simRig_;
+    std::shared_ptr<std::atomic<unsigned>> simAttempts_ {std::make_shared<std::atomic<unsigned>>(0)};
+    std::atomic<unsigned> simWrites_ {0};
+};
+
+TEST(LegacyAccountCompatibility, MappingCleanupIsSlotScoped)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    // Boot cleanup uses the same predicate. Losing it may unbind the locked pair before the first map.
+    ASSERT_TRUE(rig.StartLockedCard()) << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
+    ASSERT_TRUE(rig.simCompanionRow_);
+    LegacyMappingStore store(rig);
+    SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Legacy, store);
 }
 } // namespace
