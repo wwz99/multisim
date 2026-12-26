@@ -3785,7 +3785,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4210,6 +4210,30 @@
         "report": "reference_archive/execution/SIM_Refactor_Execution_History_20261130.md#batch-2d-p2-1-t02",
         "scope_note": "跨任务证据。ABSENT 复位 loaded 后 Monitor 另行清卡文件、按槽 ForgetAllData 后重读两视图；Target 源撤销只撤 Binding，历史仍可读。不改 P1.1 归属。"
       },
+      "legacy_user_event_evidence": {
+        "task": "P1.2-T02",
+        "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+        "backend": "legacy",
+        "execution_sha": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+        "negative_controls": [
+          {
+            "id": "BV-RELOAD-USER-EVENT-SKIPPED",
+            "expected_failure": "Value of: recorded",
+            "status": "DETECTED",
+            "recovered": true,
+            "proves": "1ccd699e68b49cec5031b5b31a4a11e2e91037b1fff44680582961bf6f5d58c4"
+          },
+          {
+            "id": "BV-RELOAD-USER-CURSOR-RESAMPLED",
+            "expected_failure": "current.front().showName",
+            "status": "DETECTED",
+            "recovered": true,
+            "proves": "be05eb939102d715996075c5a32e9c7375fbb7acb447a9d1afba2152d5aa534f"
+          }
+        ],
+        "report": "docs/deliveries/P1.2-T02/verification.md#user-event-controls",
+        "scope_note": "独立检验旧端用户事件与原游标。两项均有基准通过、指定断言失败和恢复通过的报告。未计入 Both，Target 同实例用户切换时双视图共同失效仍留 P6.4-T02。"
+      },
       "open_items": [
         {
           "kind": "external",
@@ -4265,7 +4289,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
           "mutations": [
             "BV-TARGET-RELOAD-DROPS-EMPTY"
           ],
@@ -4872,7 +4896,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -7219,7 +7243,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
           "mutations": [
             "BV-TARGET-DISPLAY-HIDE"
           ],
@@ -10290,7 +10314,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
           "mutations": [
             "BV-TARGET-DETECTION-LABEL"
           ],
@@ -14176,7 +14200,7 @@
       "admission": {
         "stage_evidence": {
           "t2_commit": "7f64c7105346c6c46da9dd3b4bb43bfbd6221727",
-          "t3_commit": "26fa6a460346f7d1b606608485f0370de3fef5ed"
+          "t3_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff"
         }
       }
     },

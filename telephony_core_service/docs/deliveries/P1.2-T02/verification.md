@@ -22,56 +22,75 @@
 
 ## T3 Host 验证
 
-T2 为 `7f64c7105346c6c46da9dd3b4bb43bfbd6221727`，被测 T3 为 `26fa6a460346f7d1b606608485f0370de3fef5ed`。T3 复用基线实现，添加六项针对真实 Account 与 Role Assignment 的 Host 测试。没有生产代码改动，没有新增依赖或第二写者。现有 `SimModule::ReloadAccounts` 经调用租约转发，`SimTopologyService::ReloadAccounts` 锁外读 Store，`AcceptAccountReload` 在 Account 提交锁下核对尝试、成员和字段，再锁外交给角色服务按独立版本接纳。每次原子校验的单位是单个视图的输入快照。两次读可分别成功或失败，角色接纳也有独立结果。
+T2 为 `7f64c7105346c6c46da9dd3b4bb43bfbd6221727`，复核修订后的被测 T3 为 `22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff`。T3 复用基线实现，添加六项针对真实 Account 与 Role Assignment 的 Host 测试。没有生产代码改动，没有新增依赖或第二写者。现有 `SimModule::ReloadAccounts` 经调用租约转发，`SimTopologyService::ReloadAccounts` 锁外读 Store，`AcceptAccountReload` 在 Account 提交锁下核对尝试、成员和字段，再锁外交给角色服务按独立版本接纳。每次原子校验的单位是单个视图的输入快照。两次读可分别成功或失败，角色接纳也有独立结果。
 
 | 断言 | 实测 |
 | --- | --- |
-| `PartialViews` | 同一绑定依次经历成功、Historical 失败、Current 失败、恢复、成功空 Current。两次返回、标签和反查与 T2 五行一致，10 次读、0 次重写。 |
+| `PartialViews` | 同一绑定依次经历成功、Historical 失败、Current 失败、恢复、成功空 Current。两次返回、标签和反查与 T2 五行一致，10 次读。发现写、其他账户写、Assignment 参数写和受跟踪的参数操作均为零。计数限于夹具记录的端口。 |
 | `LaterAttemptWinsInEachView` | 两个视图的票交错，后发先至。两个旧票与重复票即使带更高位置也不能回滚名称和四列角色。 |
-| `IncompleteAndForeignImagesConsumeOnlyTheirTicket` | 两侧逐一注入不完整行集、尾行身份冲突、运行代次不符及采样视图错误。拒收后不能用原票补交，原首行与角色保持。 |
-| `DiscoveryCompetesWithBothSnapshots` | 写前匹配订阅 41。写在 Store 等待回执时，两侧只保护该卡位置、激活和标签。名称可前进，邻卡 101 标签可更新，角色不提前发布。确认位置 5 后标签为 7。位置 4 的读仍可带来合法名称，不能回滚标签或重发角色。 |
+| `IncompleteAndForeignImagesConsumeOnlyTheirTicket` | 两侧逐一注入不完整行集、尾行身份冲突、运行代次不符及采样视图错误。每次再用原票重放完整图像。非法图像、重放、基准的角色列各异。16 次交付均未接纳账户和角色成员资格，回执均为 `Rejected`。每次立即核验两侧首行、两卡各四列角色与两侧版本均未改变。 |
+| `DiscoveryCompetesWithBothSnapshots` | 经 `DiscoverAccount` 写入，写前匹配订阅 41。写在 Store 等待回执时，两侧只保护该卡位置、激活和标签。名称可前进，邻卡 101 标签可更新，角色不提前发布。确认位置 5 后标签为 7。位置 4 的读仍可带来合法名称，不能回滚标签或重发角色。 |
 | `FieldAndRoleCoverageAreIndependent` | 位置 4 的无效标签不置顶该列。位置 3 只更新标签。缺角色覆盖的读可推进账户，完整新图像再更新角色。 |
 | `IncomparableStoreAndFailedSuccessor` | 同身份不同 Store 来源的较大位置无法覆盖已保护列和角色。后发读失败时即使 Legacy 布尔值为真，也不能让旧票重新发布。 |
 | 既有回归 | AF2Reload 覆盖待决资料、删除与墓碑、角色回执、在途读与 Stop/Drain。MultiCardEvolution 覆盖稀疏槽、端点与容量、旧会话、角色及协议成员独立性。 |
 
-并发测试仅用一次写入和两次受控读安排交错。写线程持有观察值并借用服务，主线程先解除阻塞再汇合，清除 Store 回调后才退出夹具。无持锁外调、延时猜测或测试专用生产接口。复核了新增辅助函数的 Doxygen、参数与结果、回调借用期、测试流程和共享文件追加范围。业务实现、公共签名、ABI、IDL、Golden、兼容批准及产品写权未改。
+并发测试在 `WriteDiscoveredAccount` 等待回执时交错两次受控读。写线程持有观察值并借用服务，主线程先解除阻塞再汇合，清除 Store 回调后才退出夹具。测试使用信号同步交错，无定时休眠或测试专用生产接口。SIM-056 的 `WriteDetection` 另由 `DetectionVisibility` 检验顺序写后可见性，未模拟该端口的在途写竞争。复核了新增辅助函数的 Doxygen、参数与结果、回调借用期、测试流程和共享文件追加范围。业务实现、公共签名、ABI、IDL、Golden、兼容批准及产品写权未改。
 
 ### 报告
 
-报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p1-2-t02`，以下正式命令都退出 0，报告中 `uncommitted_files` 均为空。四个 Both 场景共 91 行，双端结果和 Oracle 均通过。变体在私有副本运行，核对了每个变体的基准、指定业务断言失败与恢复三次结果，均有有效 XML。沿用旧的历史缺陷证明，本轮没有执行 replay。
+本轮报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p1-2-t02/refine1`，下表各正式运行都退出 0，主报告中 `uncommitted_files` 均为空。四个 Both 场景共 91 行，双端结果和 Oracle 均通过。变体在私有副本运行，核对了六个兼容变体与两个独立 Legacy 负控的基准、指定断言失败与恢复三次结果，均有有效 XML。每次变体单跑后先还原源码，再运行下一项。沿用旧的历史缺陷证明，本轮没有执行 replay。
 
 | 运行 | 结果 | 相对报告路径 |
 | --- | --- | --- |
-| `both-reload` | 部分失败与空表 5 行 | `both-reload/sim-4r1ccwul/result.json` |
-| `both-discovery` | 占位 5 行，探测 4 行 | `both-discovery/sim-xmbbalgt/result.json` |
-| `both-removal` | 拔插和恢复 77 行 | `both-removal/sim-bzxei0yn/result.json` |
-| `target` | 65 例 | `target/sim-sdx9ri1z/result.json` |
-| `legacy` | 5 例 | `legacy/sim-jk35wfsh/result.json` |
-| `tsan` | 65 例，无竞态报告 | `tsan/sim-ixtyzip3/result.json` |
-| `all-target` | 476 例，8 项执行审计 | `all-target/sim-qyy5q2dv/result.json` |
-| `all-legacy` | 243 例，9 项执行审计 | `all-legacy/sim-plla57b_/result.json` |
-| `integrity` | 文档与完整性通过 | `integrity/sim-9q3n2ssp/result.json` |
-| `mutation-target` | 4 项命中并恢复 | `mutation-target/sim-hk54pn_f/behavior-mutate/result.json` |
-| `mutation-legacy` | 2 项命中并恢复 | `mutation-legacy/sim-23ht3k6w/behavior-mutate/result.json` |
+| `both-reload` | 部分失败与空表 5 行 | `both-reload/sim-phj4fp38/result.json` |
+| `both-discovery` | 占位 5 行，探测 4 行 | `both-discovery/sim-cc6npai6/result.json` |
+| `both-removal` | 拔插和恢复 77 行 | `both-removal/sim-4w9w1gto/result.json` |
+| `target` | 65 例 | `target/sim-dtlmlc4t/result.json` |
+| `legacy` | 5 例 | `legacy/sim-gr9sjll_/result.json` |
+| `tsan` | 65 例，无竞态报告 | `tsan/sim-d7k0cfbl/result.json` |
+| `all-target` | 476 例，8 项执行审计 | `all-target/sim-rxswikys/result.json` |
+| `all-legacy` | 243 例，9 项执行审计 | `all-legacy/sim-lwnrnm49/result.json` |
+| `integrity` | 文档与完整性通过 | `integrity/sim-6uee71b9/result.json` |
+| `mutation-target` | 4 项命中并恢复 | `mutation-target/sim-6wh9mj7a/behavior-mutate/result.json` |
+| `mutation-legacy` | 2 项兼容变体和 2 项用户事件负控命中并恢复 | `mutation-legacy/sim-ikgqn01h/behavior-mutate/result.json` |
 
-独立架构与 GN 检查通过，见 `architecture.log`。含结构、语言、冻结历史、负控、运行协议及 GN 的 47 步编译。八项静态检查见 `static-code.log`。原始构建和可执行文件身份在各报告的 `build`、`cases` 和配套日志中。
+独立架构与 GN 检查通过，见 `architecture.log`。结构、语言、冻结历史、负控和运行协议通过，130 个单元及合并头文件语法通过。GN 重新生成 27 个目标，Ninja 复用未变的对象。八项静态检查见 `static-code.log`。原始构建和可执行文件身份在各报告的 `build`、`cases` 和配套日志中。
 
 | 关键 ELF | SHA-256 |
 | --- | --- |
 | `build/sim_primary_slot_real_test` | `2fb57948c510ebc94e4cc3a8f1f2a25b2693a8c77504688099a0b63b552c8414` |
-| `build/sim_test_target_host` | `a695c3f5fa196d85de68abbe9d854cea3642eece3a40d41f569a6ba9bd4d16b3` |
-| `tsan/tsan/build/sim_test_target_host` | `28e1b3edc183241e1b31bac76881732fc78a7ed12f9fc911895d7bcc5c9a947b` |
+| `build/sim_test_target_host` | `82869effe296d47dfd31775fccc278d8ef2f140596ed3923a4e156d1d67d8757` |
+| `tsan/tsan/build/sim_test_target_host` | `ed61722831e8c72d4f76455de21b522bea2a6f66b5900c80c96edbe67d497db2` |
+
+<a id="user-event-controls"></a>
+
+### Legacy 用户事件负控
+
+用例 `AccountProviderHost.MigrationP12T02UserSwitchDuringQuery` 在 Current 采样后触发真实 Monitor 用户事件。基准与恢复均记录用户 101，Current 为 `before`，Historical 为 `after`。下列路径相对本轮报告根目录。
+
+| 隔离变体 | 失败断言 | 单跑报告 |
+| --- | --- | --- |
+| `BV-RELOAD-USER-EVENT-SKIPPED` | 跳过用户更新，`recorded` 为 false | `mutation-legacy/sim-ikgqn01h/behavior-mutate/runs/BV-RELOAD-USER-EVENT-SKIPPED/sim-ztaj_izw/result.json` |
+| `BV-RELOAD-USER-CURSOR-RESAMPLED` | 成功后丢弃原游标重查，`current.front().showName` 读成 `after` | `mutation-legacy/sim-ikgqn01h/behavior-mutate/runs/BV-RELOAD-USER-CURSOR-RESAMPLED/sim-v3leekjw/result.json` |
+
+共用基准 `mutation-legacy/sim-ikgqn01h/behavior-mutate/runs/before-legacy/sim-hshv3k10/result.json` 与恢复 `mutation-legacy/sim-ikgqn01h/behavior-mutate/runs/recovery-legacy/sim-ej6y74m5/result.json`。两项均按 `0 → 1 → 0` 核实进程退出码、构建结果、GTest XML 及指定断言。报告索引和各次结果的 SHA-256 见 `clean-evidence.json`。
+
+这两项单独登记在 SIM-021 的 `legacy_user_event_evidence`。用例只观测旧端，未列入双端场景的变体集合。六个兼容变体由 `admit` 检查，另两项用 `behavior_evidence.proof_facts` 独立核实。任何一项都不能证明同实例跨用户共同失效。
+
+### 交付范围
+
+全局变更报告与可信基线一致。报告追加及工程交接记录独立打包在 `ENG-p12-reload-report/ENG-p12-reload-report.patch`，仅供后续工程任务使用。未领取或推送工程任务，未变更本卡授权。
 
 ### 复跑方式
 
-从部件根在被测提交执行。每次报告目录中的 `sim-*` 由运行器生成。变体登记采用下层 `behavior-mutate/result.json`。测试只覆盖 Linux Host，未执行原生产品、真机、生产接线或写权切换，T4 由独立会话处理。风险边界和 T2 干净提交的重跑见[用户事件报告](user_event.md)。
+从部件根在被测提交执行。每次报告目录中的 `sim-*` 由运行器生成。变体登记采用下层 `behavior-mutate/result.json`。测试只覆盖 Linux Host，未执行原生产品、真机、生产接线或写权切换，T4 由独立会话处理。风险边界和 T2 干净提交的重跑见[用户事件报告](user_event.md)，该轮报告保留在本轮目录的上一级。
 
 ```bash
 R=/home/wwz/coreService/coreService20261228/.sim-flow-runtime
 export TMPDIR="$R/tmp/p1-2-t02"
 S=services/multisim/test/scripts
 O="$R/build/out-p1-2-t02"
-P="$R/reports/sim-reports-p1-2-t02"
+P="$R/reports/sim-reports-p1-2-t02/refine1"
 deps=(--jobs 3 --gtest-root /home/wwz/sim-host-deps/googletest --openssl-root /home/wwz/coreService/multisim/.host-deps/openssl-root --runtime-root /home/wwz/coreService/multisim/.host-deps/runtime-root)
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS --full-evidence "${deps[@]}" --out "$O" --output "$P/both-reload"
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter SIM-DISCOVERY- --full-evidence "${deps[@]}" --out "$O" --output "$P/both-discovery"
@@ -81,7 +100,7 @@ env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" run --backend legacy 
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" all --backend target "${deps[@]}" --out "$O" --output "$P/all-target"
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" all --backend legacy "${deps[@]}" --out "$O" --output "$P/all-legacy"
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" integrity "${deps[@]}" --out "$O" --output "$P/integrity"
-env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING "${deps[@]}" --out "$O/legacy" --output "$P/mutation-legacy"
+env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-RELOAD-USER-EVENT-SKIPPED:BV-RELOAD-USER-CURSOR-RESAMPLED "${deps[@]}" --out "$O/legacy" --output "$P/mutation-legacy"
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" mutation --filter BV-TARGET-REMOVAL-SKIPS-STORE:BV-TARGET-DISPLAY-HIDE:BV-TARGET-DETECTION-LABEL:BV-TARGET-RELOAD-DROPS-EMPTY "${deps[@]}" --out "$O/target" --output "$P/mutation-target"
 env -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B "$S/test.py" run --backend target --target sim_test_target_host --filter 'MigrationP12T02.*:MigrationP12T01.*:AF2Discovery.*:AF2Reload.*:MigrationP11T03.*:MultiCardEvolution.*' --full-evidence --sanitizer tsan "${deps[@]}" --out "$O/tsan" --output "$P/tsan"
 python3 -B "$S/run_architecture.py" --with-gn --migration --output "$R/arch/sim-arch-p1-2-t02"
@@ -94,7 +113,22 @@ python3 -B $S/check_document_references.py
 python3 -B $S/task_board.py --check
 python3 -B $S/task_board.py --check-decisions
 
-# After recording the reports and committing the ledger, verify the compatibility claim.
+# Run these checks after the ledger update.
+# Verify the two Legacy-only controls against the same packaged mutation report.
+PYTHONPATH="$S" python3 -B - "$P/mutation-legacy/sim-ikgqn01h/behavior-mutate/result.json" <<'VERIFY'
+import sys
+from pathlib import Path
+import behavior_evidence as evidence
+report = evidence.verified_report(Path(sys.argv[1]))
+data = evidence.load_tasks()['behavior_facts']['SIM-021']['legacy_user_event_evidence']
+facts = evidence.proof_facts(report)
+assert report['head'] == data['execution_sha']
+assert {row['id'] for row in data['negative_controls']} == {
+    'BV-RELOAD-USER-EVENT-SKIPPED', 'BV-RELOAD-USER-CURSOR-RESAMPLED'}
+for row in data['negative_controls']:
+    assert row['status'] == 'DETECTED' and row['recovered'] is True
+    assert facts[row['id']] == {'status': 'DETECTED', 'commit': report['head'], 'proves': row['proves']}
+VERIFY
 python3 -B "$S/behavior_evidence.py" check --task P1.2-T02
-python3 -B "$S/behavior_evidence.py" admit --task P1.2-T02 --report "$P/both-reload/sim-4r1ccwul/result.json" --report "$P/both-discovery/sim-xmbbalgt/result.json" --report "$P/both-removal/sim-bzxei0yn/result.json" --report "$P/mutation-target/sim-hk54pn_f/behavior-mutate/result.json" --report "$P/mutation-legacy/sim-23ht3k6w/behavior-mutate/result.json"
+python3 -B "$S/behavior_evidence.py" admit --task P1.2-T02 --report "$P/both-reload/sim-phj4fp38/result.json" --report "$P/both-discovery/sim-cc6npai6/result.json" --report "$P/both-removal/sim-4w9w1gto/result.json" --report "$P/mutation-target/sim-6wh9mj7a/behavior-mutate/result.json" --report "$P/mutation-legacy/sim-ikgqn01h/behavior-mutate/result.json"
 ```

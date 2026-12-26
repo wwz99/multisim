@@ -920,6 +920,68 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff": {
+      "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T02PartialViews",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
+        },
+        "target": {
+          "case": "MigrationP12T02.PartialViews",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-DETECTION": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
+        },
+        "target": {
+          "case": "MigrationP12T01.DetectionVisibility",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-PLACEHOLDER": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "target": {
+          "case": "MigrationP12T01.PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1039,12 +1101,12 @@
       "proves": "bd7c8022db57508a914054f638a45de35b34c462b40d5d51a1ed15d290efb6e6"
     },
     "BV-REMOVAL-KEEPS-CACHE": {
-      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "7c0cf005fe7a8f08c606cfa8c9a3fa9f6e825ca72220b82c14e5e3a2febffb6a"
     },
     "BV-REPLACEMENT-KEEPS-MAPPING": {
-      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
     },
@@ -1079,12 +1141,12 @@
       "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
     },
     "BV-TARGET-DETECTION-LABEL": {
-      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "43e04b3cf7e0e5327924d0e239b7ff8b3557790107c31093d379bd3e45ee7d19"
     },
     "BV-TARGET-DISPLAY-HIDE": {
-      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "0ed73cd2be45cf93ba85bf6268c40cba9a5f94b1497da305165b59910708fd72"
     },
@@ -1109,12 +1171,12 @@
       "proves": "62a60a999160d6ae837910658f36b300986acb7057596bb80e5c051f4f661aa4"
     },
     "BV-TARGET-RELOAD-DROPS-EMPTY": {
-      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "4e291849b141f97eca1d25e567d547cc742a7b64a7b359e137660eaa59c387cc"
     },
     "BV-TARGET-REMOVAL-SKIPS-STORE": {
-      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed",
+      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
