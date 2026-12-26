@@ -4098,7 +4098,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-              "line": 163
+              "line": 166
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4109,7 +4109,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-              "line": 205
+              "line": 243
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4120,7 +4120,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-              "line": 286
+              "line": 320
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4131,7 +4131,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-              "line": 353
+              "line": 387
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4142,7 +4142,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-              "line": 410
+              "line": 444
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -14156,7 +14156,8 @@
           "SIM-056.RELOAD-DETECTION"
         ],
         "counterexamples": [
-          "失败游标误清旧缓存、用后发读覆盖另一视图、旧快照回滚发现写列或新角色。"
+          "失败游标误清旧缓存、用后发读覆盖另一视图、旧快照回滚发现写列或新角色。",
+          "Legacy 单独负控。切换事件漏记用户 101，或重复查询替换了切换前的 Current 游标。两者分别由用户登记与 Current 名称断言检出。"
         ],
         "commands": {
           "both": [
@@ -14166,7 +14167,8 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS --full-evidence"
           ],
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE:BV-TARGET-DISPLAY-HIDE:BV-TARGET-DETECTION-LABEL:BV-TARGET-RELOAD-DROPS-EMPTY",
-          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.2-T02 --report <Reload result.json> --report <Discovery result.json> --report <Removal result.json> --report <Legacy behavior-mutate/result.json> --report <Target behavior-mutate/result.json>"
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.2-T02 --report <Reload result.json> --report <Discovery result.json> --report <Removal result.json> --report <Legacy behavior-mutate/result.json> --report <Target behavior-mutate/result.json>",
+          "legacy_user_event_mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-RELOAD-USER-EVENT-SKIPPED:BV-RELOAD-USER-CURSOR-RESAMPLED"
         },
         "missing_evidence": [],
         "completion_rule": "以 Both、变体和 admit 核实登记行为。同实例跨用户双视图失效由 P6.4-T02 跟进，产品待实测。"

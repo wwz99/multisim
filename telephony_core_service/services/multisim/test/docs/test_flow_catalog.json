@@ -5309,7 +5309,7 @@
       "test_id": "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t02_test.cpp",
-      "test_line": 286,
+      "test_line": 320,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5332,7 +5332,7 @@
       "test_id": "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t02_test.cpp",
-      "test_line": 353,
+      "test_line": 387,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5355,7 +5355,7 @@
       "test_id": "MigrationP12T02.IncomparableStoreAndFailedSuccessor",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t02_test.cpp",
-      "test_line": 410,
+      "test_line": 444,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5378,7 +5378,7 @@
       "test_id": "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t02_test.cpp",
-      "test_line": 205,
+      "test_line": 243,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5393,7 +5393,7 @@
       "production_source": "account/topology_service.cpp",
       "call_chain": "SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload",
       "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
-      "assertions": "无首行部分发布、无角色回滚，拒收后的原票不能重放",
+      "assertions": "非法图像和原票重放分别拒收，均不发布首行或变更两侧角色值及版本",
       "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
       "binary_target": "sim_test_target_host"
     },
@@ -5401,7 +5401,7 @@
       "test_id": "MigrationP12T02.LaterAttemptWinsInEachView",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t02_test.cpp",
-      "test_line": 163,
+      "test_line": 166,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5439,7 +5439,7 @@
       "production_source": "account/topology_service.cpp",
       "call_chain": "SimTopologyService::ReloadAccounts → AcceptAccountReload → AcceptReload",
       "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
-      "assertions": "逐行比较两个返回值、两个标签与激活反查，失败只保留原视图",
+      "assertions": "比较独立返回、标签与反查，失败保留原视图，发现、其他账户写和角色参数写均为零",
       "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
       "binary_target": "sim_test_target_host"
     },

@@ -2345,7 +2345,7 @@
 
 ### `MigrationP12T02.DiscoveryCompetesWithBothSnapshots`
 
-[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L286) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L320) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T02 探测写入与双视图快照竞争。两个稀疏账户已有独立角色。写库已送达但尚未返回，随后确认位置 5
 - 生产路径　SimTopologyService::DiscoverAccount → WriteDiscoveredAccount → ContinueDiscovery → PublishDiscovery
@@ -2356,7 +2356,7 @@
 
 ### `MigrationP12T02.FieldAndRoleCoverageAreIndependent`
 
-[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L353) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L387) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T02 字段和角色分开核验覆盖范围。已提交双视图，部分字段无效或角色图像缺失，随后收到覆盖完整的新图像
 - 生产路径　SimTopologyService::AcceptAccountReload → AcceptReload → AcceptReloadedRoleProjectionSet
@@ -2367,7 +2367,7 @@
 
 ### `MigrationP12T02.IncomparableStoreAndFailedSuccessor`
 
-[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L410) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L444) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T02 跨来源位置不可比较，后发失败仍隔离前票。两侧都有来源 1 的已接纳镜像，另一来源沿用相同账户标识
 - 生产路径　SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload
@@ -2378,18 +2378,18 @@
 
 ### `MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket`
 
-[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L205) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L243) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T02 部分读取与错源结果的整批拒收。已接纳双账户，破坏后行、完整标志、运行代次或采样票
 - 生产路径　SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload
 - 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
-- 断言　无首行部分发布、无角色回滚，拒收后的原票不能重放
+- 断言　非法图像和原票重放分别拒收，均不发布首行或变更两侧角色值及版本
 - 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 - 断点　[`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp)
 
 ### `MigrationP12T02.LaterAttemptWinsInEachView`
 
-[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L163) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L166) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T02 同视图后发先到与跨视图交错。两侧持有相同序号的独立读取票，先交付每侧较新票
 - 生产路径　SimTopologyService::PrepareAccountReload → AcceptAccountReload → AcceptReload
@@ -2405,7 +2405,7 @@
 - 业务与输入　P1.2-T02 当前与历史重载部分失败、恢复和空表。槽 1 有已确认的绑定，按顺序独立注入空游标和空结果
 - 生产路径　SimTopologyService::ReloadAccounts → AcceptAccountReload → AcceptReload
 - 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
-- 断言　逐行比较两个返回值、两个标签与激活反查，失败只保留原视图
+- 断言　比较独立返回、标签与反查，失败保留原视图，发现、其他账户写和角色参数写均为零
 - 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 - 断点　[`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
 

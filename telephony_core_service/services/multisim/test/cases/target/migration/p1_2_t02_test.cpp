@@ -80,7 +80,7 @@ std::string ReadViews(TopologyDiscoveryTestFixture &rig, uint64_t version, int32
 // production_source: account/topology_service.cpp
 // call_chain: SimTopologyService::ReloadAccounts → AcceptAccountReload → AcceptReload
 // test_doubles: FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
-// assertions: 逐行比较两个返回值、两个标签与激活反查，失败只保留原视图
+// assertions: 比较独立返回、标签与反查，失败保留原视图，发现、其他账户写和角色参数写均为零
 // breakpoints: account/topology_service.cpp#SimTopologyService::ReloadAccounts
 // coverage_boundary: Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 // binary_target: sim_test_target_host
@@ -104,6 +104,9 @@ TEST(MigrationP12T02, PartialViews)
     trace.Publish(0, 0x20E4DBD2C629DBEDULL);
     EXPECT_EQ(rig.simAccountStore_.simLoads_, 10u);
     EXPECT_EQ(rig.simAccountStore_.simWrites_, 0u);
+    EXPECT_EQ(rig.simAccountStore_.simOtherWrites_.load(), 0u);
+    EXPECT_TRUE(rig.simParameters_.simWrites_.empty());
+    EXPECT_TRUE(rig.simParameters_.simOriginals_.empty());
 }
 
 /**
@@ -187,6 +190,41 @@ TEST(MigrationP12T02, LaterAttemptWinsInEachView)
     ExpectViews(rig, HISTORY, u"new history", 2, archived.simStoredRoles_.back());
 }
 
+/**
+ * @brief Check both projections after a damaged sample and again after a complete replay on the same ticket.
+ * @param[in,out] rig Owns the seeded accounts and role projections throughout both synchronous deliveries.
+ * @param[in] ticket Fresh attempt that the first rejection must consume.
+ * @param[in] image Copy of the damaged sample with at least the first account still present.
+ */
+void CheckRejectedReload(TopologyDiscoveryTestFixture &rig, const SimReloadRequest &ticket, SimAccountLoadResult image)
+{
+    SCOPED_TRACE(::testing::PrintToString(image.simRows_.front().simName_));
+    const auto &roles = rig.simService_;
+    const auto currentRevision = roles.ReadRoleProjectionRevision(false);
+    const auto historyRevision = roles.ReadRoleProjectionRevision(true);
+
+    // Give each candidate distinct role marks. A partial cursor still carries matching role rows for its prefix.
+    image.simStoredRoles_ = {{CARD, false, true, true, false}};
+    if (image.simRows_.size() > 1) {
+        image.simStoredRoles_.push_back({NEIGHBOR, true, false, false, true});
+    }
+    auto replay = MakeImage(ticket, 4, u"replay");
+    replay.simStoredRoles_ = {{NEIGHBOR, true, false, true, false}, {CARD, false, true, false, true}};
+    for (const auto *candidate : {&image, &replay}) {
+        SCOPED_TRACE(candidate == &image ? "invalid image" : "ticket replay");
+        const auto rejected = rig.simTopology_.AcceptAccountReload(ticket, *candidate);
+        EXPECT_FALSE(rejected.simAccounts_.simAcceptedAttempt_);
+        EXPECT_FALSE(rejected.simAccounts_.simRoleMembershipEligible_);
+        EXPECT_EQ(rejected.simRoles_, SimRoleReloadDisposition::Rejected);
+        // Check both views immediately so a replay cannot hide an earlier publication to the wrong view.
+        for (const auto view : {CURRENT, HISTORY}) {
+            ExpectViews(rig, view, u"base", 2, {CARD, true, false, false, true});
+        }
+        EXPECT_EQ(roles.ReadRoleProjectionRevision(false), currentRevision);
+        EXPECT_EQ(roles.ReadRoleProjectionRevision(true), historyRevision);
+    }
+}
+
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket
 // business: P1.2-T02 部分读取与错源结果的整批拒收
@@ -197,7 +235,7 @@ TEST(MigrationP12T02, LaterAttemptWinsInEachView)
 // production_source: account/topology_service.cpp
 // call_chain: SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload
 // test_doubles: FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
-// assertions: 无首行部分发布、无角色回滚，拒收后的原票不能重放
+// assertions: 非法图像和原票重放分别拒收，均不发布首行或变更两侧角色值及版本
 // breakpoints: account/topology_service.cpp#SimTopologyService::AcceptAccountReload
 // coverage_boundary: Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 // binary_target: sim_test_target_host
@@ -210,32 +248,28 @@ TEST(MigrationP12T02, IncompleteAndForeignImagesConsumeOnlyTheirTicket)
         const auto seed = topology.PrepareAccountReload(view);
         const auto baseline = MakeImage(seed, 2, u"base");
         ASSERT_EQ(topology.AcceptAccountReload(seed, baseline).simRoles_, SimRoleReloadDisposition::Accepted);
-        // Each malformed read gets a fresh attempt. Correcting the payload cannot reuse that attempt.
-        const auto reject = [&topology, &rig, &baseline, view](const SimReloadRequest &ticket,
-                                const SimAccountLoadResult &image) {
-            EXPECT_FALSE(topology.AcceptAccountReload(ticket, image).simAccounts_.simAcceptedAttempt_);
-            const auto replay = MakeImage(ticket, 4, u"replay");
-            EXPECT_FALSE(topology.AcceptAccountReload(ticket, replay).simAccounts_.simAcceptedAttempt_);
-            ExpectViews(rig, view, u"base", 2, baseline.simStoredRoles_.back());
-        };
+    }
+    // Damage one sample at a time. Even a complete, newer image cannot reuse the consumed ticket.
+    for (const auto view : {CURRENT, HISTORY}) {
+        SCOPED_TRACE(view == CURRENT ? "Current" : "Historical");
         auto ticket = topology.PrepareAccountReload(view);
         auto image = MakeImage(ticket, 3, u"partial");
         image.simRows_.pop_back();
         image.simComplete_ = false;
-        reject(ticket, image);
+        CheckRejectedReload(rig, ticket, image);
         ticket = topology.PrepareAccountReload(view);
         image = MakeImage(ticket, 3, u"identity collision");
         image.simRows_.back().simIccid_ = kRaw1;
-        reject(ticket, image);
+        CheckRejectedReload(rig, ticket, image);
         ticket = topology.PrepareAccountReload(view);
         image = MakeImage(ticket, 3, u"foreign runtime");
         image.simRequest_.simEpoch_ = {5, 8};
         image.simImage_->simSample_ = image.simRequest_;
-        reject(ticket, image);
+        CheckRejectedReload(rig, ticket, image);
         ticket = topology.PrepareAccountReload(view);
         image = MakeImage(ticket, 3, u"other view");
         image.simImage_->simSample_.simView_ = view == CURRENT ? HISTORY : CURRENT;
-        reject(ticket, image);
+        CheckRejectedReload(rig, ticket, image);
     }
 }
 

@@ -744,6 +744,34 @@
       "guards": [
         "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS"
       ]
+    },
+    {
+      "id": "BV-RELOAD-USER-EVENT-SKIPPED",
+      "risk": "A user switch during the Current query leaves the new user unrecorded.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "if (userId != 0 && isDataShareReady_) {\n        UpdateAllSimData(userId);",
+      "variant": "if (userId == 0 && isDataShareReady_) {\n        UpdateAllSimData(userId);",
+      "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+      "expected_failure": "Value of: recorded",
+      "guards": [
+        "SIM-021 Legacy user event during a Current read"
+      ]
+    },
+    {
+      "id": "BV-RELOAD-USER-CURSOR-RESAMPLED",
+      "risk": "Discarding a successful Current cursor and querying again loses the sample taken before the user event.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_controller.cpp",
+      "original": "int32_t result = simDbHelper_->QueryAllValidData(newCache);",
+      "variant": "int32_t result = simDbHelper_->QueryAllValidData(newCache);\n    if (result == TELEPHONY_SUCCESS) {\n        newCache.clear();\n        result = simDbHelper_->QueryAllValidData(newCache);\n    }",
+      "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+      "expected_failure": "current.front().showName",
+      "guards": [
+        "SIM-021 Legacy Current cursor sampled before the user event"
+      ]
     }
   ]
 }
