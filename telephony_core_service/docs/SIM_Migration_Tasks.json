@@ -5109,7 +5109,7 @@
         "MigrationP31T01.SecondPassStaleHistory"
       ],
       "existing_scenario": "SIM-ACTIVATION-ORDINARY-FORCE",
-      "current_capability": null,
+      "current_capability": "Account Host 普通激活、停用及 force 组件已验证。产品仍走 Legacy。",
       "task_packages": [
         "P3.1",
         "P3.4"
@@ -5179,8 +5179,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "bf6357b52fb20193d46e8e586cea18481c5dada1",
           "mutations": [
             "BV-TARGET-ACTIVATION-FORCE-WRITES",
             "BV-TARGET-ACTIVATION-DB-FAILURE"
@@ -19931,8 +19931,8 @@
       ],
       "suggested_target_case": "MigrationP31T01.ActivationEffects",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t01_test.cpp",
-      "test_status": "Legacy Host 已单跑、合跑，实测普通、force、RIL 失败、真缺行、恢复、写库失败和主卡等待。设备产品未验。",
-      "product_gate": "真设备激活/卫星/厂商",
+      "test_status": "T2 Controller 两例通过。干净 T3 提交的双端 5 行一致，两个变体命中且恢复，Target 13 例、TSan、两后端全量、执行审计、架构及完整性通过。T4 未执行。",
+      "product_gate": "SimCardRuntime 发令与跨槽串行、Provider 持久化、激活与主卡切换冲突策略、真实设备占用和合法组合、通知及厂商。卫星由 P3.1-T02 跟进。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
         "应用只写本 Owner 的业务事实。跨 Owner 通过现有窄端口，涉及新增共享接口交指定维护任务。",
@@ -19989,7 +19989,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "AWAIT_HOST_EVIDENCE",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
       "claim_notes": "Account 在原订阅与会话上处理普通与 force，分开设备回执、两轮 active 投影、一次 Store 调用和原返回。SimCardRuntime 与产品 Provider 尚未接入，真实 Assignment 仍不准入，冲突策略待产品确认。",
@@ -20011,6 +20011,30 @@
         },
         "missing_evidence": [],
         "completion_rule": "同一干净实现提交的五行双端对照、两个变体、并发和双后端全量通过，独立 T4 另验。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "AccountProviderHost.MigrationP31T01ActivationEffects",
+          "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
+          "MigrationP31T01.ActivationEffects",
+          "MigrationP31T01.SparseIdentityAndHooks",
+          "MigrationP31T01.RejectsConflict",
+          "MigrationP31T01.LateAndForeignResults",
+          "MigrationP31T01.StoreEndAndReentry",
+          "MigrationP31T01.ReplacementBeforeWrite",
+          "MigrationP31T01.ProtectedHistoryDuringWrite",
+          "MigrationP31T01.DuplicateDelivery",
+          "MigrationP31T01.InlineFailureAndDrain",
+          "MigrationP31T01.RuntimeCapacityContract",
+          "MigrationP31T01.MissingStoreAfterProjection",
+          "MigrationP31T01.IneligibleCommands",
+          "MigrationP31T01.SecondPassStaleHistory"
+        ],
+        "stage_evidence": {
+          "t2_commit": "a80c4d5a8774013d83fa4b1d051b3a7851bf33f7",
+          "t3_commit": "bf6357b52fb20193d46e8e586cea18481c5dada1"
+        },
+        "t3_done_scope": "只验证 Account Host。普通与 force 入口按原步骤、会话与绑定处理设备结果、双视图、一次写库、钩子、冲突及完成。force 不增加写入。真实 SimCardRuntime、Provider、冲突策略、平台通知、厂商和端到端待产品集成。"
       }
     },
     "P3.1-T02": {
@@ -36525,6 +36549,44 @@
       "rollback": "如发现跨代通知或漏刷，追加 REOPENED 并撤回受影响声明，保留之前的代码证据和 Legacy 断言",
       "evidence": "docs/deliveries/P2.1-T02/stale.md",
       "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b"
+    },
+    {
+      "id": "P31T01-LD-32-01",
+      "previous": null,
+      "task": "P3.1-T01",
+      "rule": "LD-32",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-27",
+      "context": "普通激活的分步写入和未接线的设备端口",
+      "choice": "按原绑定、会话和 active 版本更新稀疏订阅。真缺行保留已改 Current，写库失败保留两视图，原效果未知时不补写。force 跳过两轮投影与库",
+      "alternative": "沿用数组位置，或在失败后回滚已确认的部分效果",
+      "basis": "可信分流 LD-32 与 services/sim/src/multi_sim_controller.cpp:971-1054，用户方案 2 仅限组件 Host。",
+      "risk": "旧回执或钩子重入覆盖邻账户，或由超时误判设备结束。SimCardRuntime 和产品 Provider 仍待接线，激活与主卡切换的冲突策略仍待产品确认，现有 Assignment 维持拒绝。",
+      "counterexample": "对比稀疏与真缺行，注入失败、重入、换卡与重复回执，核对无第二次落库、无提前通知。",
+      "rollback": "停止接入该入口，按原请求核对设备占用和已写行，保留未知责任，禁止反向补写。",
+      "evidence": "docs/deliveries/P3.1-T01/verification.md",
+      "commit": "bf6357b52fb20193d46e8e586cea18481c5dada1"
+    },
+    {
+      "id": "P31T01-LD-33-01",
+      "previous": null,
+      "task": "P3.1-T01",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-27",
+      "context": "有卡但身份未读及 eSIM 例外",
+      "choice": "区分无卡和身份未读，后者报参数无效，恢复后只用有效正订阅与原卡会话",
+      "alternative": "把占位行当作有效 ID，或将有卡未读当作无卡",
+      "basis": "可信分流 LD-33 与 services/sim/src/multi_sim_controller.cpp:971-1054，用户方案 2 仅限组件 Host。",
+      "risk": "占位 ID 恰好命中邻账户可导致误发令和串写。",
+      "counterexample": "有卡未读和 eSIM 无身份时均零发令，恢复后检查稀疏 ID、通知和邻槽。",
+      "rollback": "关闭激活接入，核对原卡身份与邻槽写入后再恢复，禁止重放未读请求。",
+      "evidence": "docs/deliveries/P3.1-T01/verification.md",
+      "commit": "bf6357b52fb20193d46e8e586cea18481c5dada1"
     }
   ],
   "legacy_test_claims": [

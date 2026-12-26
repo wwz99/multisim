@@ -77,3 +77,12 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - TSan 和 ASan 各通过 35 项，含本卡 8 项、多卡、激活容量和内联回执，见 `tsan/sim-t94wzrtj`、`asan/sim-gl70l5ue`。无筛选和 Sanitizer 的全量回归都退出 0。Target 461 项与 8 项执行审计、Legacy 236 项与 9 项执行审计通过，两端各通过 514 项技术自测，见 `target-all/sim-o80frkfh`、`legacy-all/sim-629blsz9` 的 `result.json`。
 - 独立架构检查含 GN 和迁移校验，完整性与八项静态检查通过，见 `architecture.log`、`integrity/sim-5jjmw2me`、`static-checks.log`。已核对英文函数契约、内联回调借用期、错误应答和原轮释放顺序。未改生产、共享接口、Golden 或写权。
 - [交接记录](deliveries/P3.4-T01/001.json)仅覆盖 Host 组件。双端对照检查 Legacy 控制器映射与 Target 成功 COMPLETE 载荷。厂商私有端口、真实 RIL/HDI 路由、物理域复用与硬件状态回读保留给 P7.1、P7.3。T4 与产品验收保持 NOT_RUN。
+
+## 2026-12-27 P3.1-T01 普通激活与 force 的 Account 组件验证
+
+- T2 提交 `a80c4d5a8774013d83fa4b1d051b3a7851bf33f7` 按 LD-28 追加两项真实 Controller 刻画。分别单跑及合跑，覆盖主卡等待和五个激活检查点。Manager 通知侧的系统实现不在 Legacy Host 链接闭包中。源码路径、实测值及 LD-32、LD-33 的边界见[组件验证记录](deliveries/P3.1-T01/verification.md)。
+- T3 被测提交为 `bf6357b52fb20193d46e8e586cea18481c5dada1`。Account 以发送时会话和步骤处理原返回与设备效果，按订阅校验双视图版本。普通路径在两轮缓存更新之间写一次 active。force 跳过两轮更新、写库及主卡复查。保留未结束的设备或库责任，迟到回执不重复写入和通知。
+- 正式报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-1-t01/`。核对各 Host 报告均指向以上 T3 提交，未提交文件列表为空。Both 的 `SIM-ACTIVATION-ORDINARY-FORCE` 五行输出一致，Oracle 通过，见 `both/sim-gqt598y2/result.json`。两个变体分别命中 force 和 provider 断言，恢复后通过，见 `mutation/sim-hhoycpjx/behavior-mutate/result.json`。未运行历史回放，原有证明和执行记录保持不变。
+- 无筛选、无 Sanitizer 的全量回归退出码均为 0。Target 474 项及 8 项执行审计通过，见 `target/sim-blwfpn79/result.json`。Legacy 238 项及 9 项执行审计通过，见 `legacy/sim-pmouc2o3/result.json`。两端各通过 514 项技术自测。Target TSan 和 ASan 各 38 项通过，含本任务 13 项、容量和多卡用例，见 `tsan/sim-g1us5ubi/result.json`、`asan/sim-ya1vum5b/result.json`。测试入口仅支持 Target Sanitizer，Legacy 并发等待只验证普通 Host。
+- 独立架构检查含 GN 与迁移校验，完整性及静态检查通过，见 `architecture.log`、`integrity/sim-ar9cz0rq/result.json`、`static-checks.log`。仅向既有 topology_cases 登记本任务源文件，未新增依赖边。共享配置新增一项对照和两项反例。
+- [交接记录](deliveries/P3.1-T01/001.json)仅覆盖 Account Host。SimCardRuntime 与产品 Provider 未接入，激活与主卡切换的冲突策略待产品确认，真实 Assignment 仍拒绝准入。真实设备执行、平台通知、占用对账与端到端均未验，未切换写权。T4 留给 sim-task 独立审核。
