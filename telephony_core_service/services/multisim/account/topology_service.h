@@ -257,7 +257,8 @@ public:
      * @param[in] observation Observation that started the discovery.
      * @return True only when this call settled the original responsibility. Publication is independent.
      * @retval false No matching idle request or its evidence or role confirmation is still outstanding.
-     * @note Stop preserves this path. Reconciliation never resends the write.
+     * @note Stop preserves this path. Reconciliation never resends the write. A cached assignment is
+     *       checked against current Account ownership before reusing the original proof.
      */
     bool ReconcileDiscovery(const SimCardDiscoveryObservation &observation);
     /**
@@ -265,7 +266,8 @@ public:
      * @param[in] call Identity of the original store call.
      * @return True only when this call settled the original responsibility. Publication is independent.
      * @retval false No matching idle request or its evidence or role confirmation is still outstanding.
-     * @note Stop preserves this path. Reconciliation never resends the write.
+     * @note Stop preserves this path. Reconciliation never resends the write. A cached assignment is
+     *       checked against current Account ownership before reusing the original proof.
      */
     bool ReconcileDiscovery(SimDiscoveryCallRef call);
     /** @brief Prevents new discovery admissions while preserving pending completion. */
@@ -277,6 +279,7 @@ public:
      *
      * WaitingEvidence accepts compatible fragments. ConflictingEvidence isolates a contradiction.
      * PartialWrite retains a finished, complete split between applied and unapplied columns.
+     * A later contradiction escalates the split to ConflictingEvidence without losing either mask.
      * Both investigation phases require an independent final disposition for the original call.
      */
     enum class DiscoveryPhase {
@@ -370,7 +373,13 @@ private:
      */
     SimDiscoveryAcceptance ContinueDiscovery(SimDiscoveryCallRef call,
         const std::optional<SimAccountDiscoveryStoreResult> &result);
-    /** @return False when an owner did not accept the row yet; the discovery is then retained for a retry. */
+    /**
+     * @brief Check the accumulated identity under the commit lock before transferring it to Role Assignment.
+     * @param[in] call Executing original discovery with complete applied evidence.
+     * @param[in,out] acceptance Original storage result, updated after Account accepts the projection.
+     * @return True when ready to finalize, false when awaiting a correction or owner retry.
+     * @note The role call runs outside the lock. Concurrent handoffs of the same ID are deferred.
+     */
     bool PublishDiscoveredAccount(SimDiscoveryCallRef call, SimDiscoveryAcceptance &acceptance);
     /** @brief Settles the exact original Role Assignment reservation. */
     bool FinalizeDiscovery(SimDiscoveryCallRef call);
@@ -479,7 +488,13 @@ private:
         std::optional<SimAccountRoleFragment> simRolePlan_ {};
         std::optional<SimAccountDiscoveryWritePlan> simPlan_ {};
         std::optional<SimAccountStorageRow> simMatched_ {};
+        /** Tentative until ownership is checked again at the role handoff. */
         std::optional<SimSubscriptionId> simAssigned_ {};
+        /** Only the executing call may hand this identity to Role Assignment outside the lock. */
+        bool simProjectingRole_ {false};
+        /** An explicit effect restricts later fragments but cannot supply any missing column. */
+        enum class EffectConstraint { UNSPECIFIED, APPLIED, UNWRITTEN };
+        EffectConstraint simEffectConstraint_ {EffectConstraint::UNSPECIFIED};
         int32_t simOriginalLegacyResult_ {0};
         uint16_t simApplied_ {0};
         uint16_t simNotApplied_ {0};
@@ -488,6 +503,23 @@ private:
         std::optional<SimBindingRef> simPublished_ {};
         std::optional<SimStorePosition> simPosition_ {};
 
+        /**
+         * @brief Isolate an ID now owned by another card before it can become a role identity.
+         * @param[in] accounts Current registry borrowed under the Account commit lock.
+         * @post A proven alias is isolated. Only a tentative insert ID may be replaced by a full correction.
+         * @pre The original call has not entered finalization.
+         */
+        void IsolateAssignedAlias(const SimAccountRegistry &accounts);
+        /**
+         * @brief Retain effect constraints without deriving a column or identity from a return value.
+         * @param[in] result Direct write result or evidence attributed to the same call.
+         * @param[in] appliedColumns Previously accepted and newly attributed applied columns.
+         * @param[in] unwrittenColumns Previously accepted and newly attributed unwritten columns.
+         * @return True after retaining compatible constraints, false without changing prior evidence.
+         * @pre The Account commit lock is held and the supplied masks are disjoint.
+         */
+        bool MergeEffect(const SimAccountDiscoveryStoreResult &result, uint16_t appliedColumns,
+            uint16_t unwrittenColumns);
         /**
          * @brief Retain compatible fragments or isolate the original call for investigation.
          * @param[in] result Borrowed result with evidence checked against the original call.
@@ -514,6 +546,15 @@ private:
          */
         bool ProvesNotApplied() const;
     };
+    /**
+     * @brief Transfer a proven identity to Role Assignment after rechecking its current owner.
+     * @param[in,out] pending Executing discovery, isolated if the ID is now owned by a neighbor.
+     * @param[in,out] guard Account commit lock, released only while the role port runs.
+     * @return True for role acceptance, false to wait for a correction or retry.
+     * @pre The caller holds the commit lock and retains the entry through the transfer.
+     * @post The lock is held again and the handoff marker has been cleared.
+     */
+    bool TryProjectRole(PendingDiscovery &pending, std::unique_lock<std::recursive_mutex> &guard);
     /** @brief Builds a value receipt from one pending discovery. */
     static DiscoveryReceipt MakeDiscoveryReceipt(SimDiscoveryCallRef call, const PendingDiscovery &pending);
     /** @brief Immutable epoch used to reject late discovery and reload identities. */

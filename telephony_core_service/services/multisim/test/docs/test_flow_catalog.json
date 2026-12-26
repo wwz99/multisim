@@ -4467,7 +4467,7 @@
       "test_id": "MigrationP11T03.AssignedNeighborCannotCaptureOriginalReservation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 534,
+      "test_line": 683,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4495,10 +4495,41 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T03.ConfirmationCannotSettleUnwrittenColumns",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 847,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 写入确认与未写列冲突",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "同次和跨次全未写遇到写入确认时均保留原票，未伪造全未写处置",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T03.ConflictNeedsOneCompleteOriginalDisposition",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 406,
+      "test_line": 554,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4526,10 +4557,134 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T03.DirectConfirmationAndEffectEachConstrainEvidence",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1150,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 确认位与明确已写各自约束后续列",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "原写缺列时确认与拒绝并存立即隔离，单独确认位或明确已写均拒绝后续全未写，错票和无列回读不改变可信状态",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.DirectWriteEffectSurvivesMissingColumns",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1106,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 原写无列时仍保留明确效果",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "三种未写与随后全写、原写确认与随后全未写均隔离，缺列不推断身份或写入结果",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.EarlierEffectConstrainsLaterColumns",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 888,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 先收效果后收相反列证据",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "先收到明确效果或写入确认，后续相反计划列必须隔离，Stop 后可纠正",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.EmptyDenialCannotCompleteEarlierAppliedColumns",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 812,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 空掩码否认累计全写",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "已写列待身份时，携带身份的空掩码否认不能促成绑定",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T03.ExpiredOriginalNeverBinds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 470,
+      "test_line": 620,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4560,7 +4715,7 @@
       "test_id": "MigrationP11T03.FragmentConflictRequiresExplicitFinalNonApplication",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 581,
+      "test_line": 730,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4588,10 +4743,157 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T03.IndependentIdentityCanFinishDuringRoleHandoff",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1380,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        }
+      ],
+      "business": "账户发现原票恢复 / 不同 ID 的移交可以独立完成",
+      "preconditions": "两张新卡的写入分别确认 41 和 42，第一张卡接纳角色前同步发现第二张卡",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery → SimAccountRolePlanningPort::AcceptDiscoveredRoleProjection ⇢ 重入：SimTopologyService::DiscoverAccount",
+      "test_doubles": "FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingReentrantRolePort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）",
+      "assertions": "41 交接时仅 42 先完成，返回后各绑定一次且两侧原票清零",
+      "coverage_boundary": "直接装配的服务与故障注入回执；SimModule、真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.NeighborClaimInvalidatesTentativeIdentity",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 929,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 邻卡占用与原票片段先后到达",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "暂存 41 后邻卡占用或先占用再来片段，缺身份补证均不能交给角色，42 完整更正后方可排空",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.OnlyProvenAliasAllowsIdentityCorrection",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 987,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 完整更正与暂存身份冲突",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "邻卡占用后直接以 42 更正或先报告旧 ID 均可恢复，无邻卡证据不得替换暂存身份",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.OverlappingEvidenceReadsDrainAfterIdentityCorrection",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1332,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 同 ID 回读重入期间关闭及更正",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "回读帧阻止关闭，邻卡先绑定后原票冲突保留，更正为 42 后实际 Drain 成功",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.PartialWriteStillDetectsContradictions",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1203,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 部分写入后继续诊断矛盾",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "相反效果、列反转和确认位分别使混合转冲突，可信掩码与原预留保留到完整更正",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T03.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 185,
+      "test_line": 333,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4622,7 +4924,7 @@
       "test_id": "MigrationP11T03.ReloadAndStopRetainOriginalProofDuty",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 349,
+      "test_line": 497,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4653,7 +4955,7 @@
       "test_id": "MigrationP11T03.RequireCausalStoreEvidenceForDiscoveryAdapter",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 297,
+      "test_line": 445,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4681,10 +4983,41 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T03.RoleRetryRechecksCachedIdentity",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1049,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 角色暂缓后的缓存身份核对",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "另一票预留 41 时暂缓接纳，邻票结束后重查原证据，正确 42 释放原预留且不改邻卡",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T03.SameIccidNewGenerationResumesAfterOldReceipt",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t03_test.cpp",
-      "test_line": 237,
+      "test_line": 385,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -4708,6 +5041,60 @@
       "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
       "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
       "assertions": "旧代仅入历史，新代重新匹配 41 后更新一次，旧票与新观察均不重复写",
+      "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.SameIdentityCannotOvertakeRoleHandoff",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 1262,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        }
+      ],
+      "business": "账户发现原票恢复 / 同 ID 移交时拒绝重入抢占",
+      "preconditions": "两张新卡各持有独立原票，两份完整补证同时声称 ID 41，角色接纳前同步重入",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → SimAssignmentService::PrepareAccountRoleFragment → SimTopologyService::ContinueDiscovery ⇢ 后续输入/回执：SimTopologyService::ReconcileDiscovery",
+      "test_doubles": "FakeDiscoveryAccountStore → SimAccountStore；FaultInjectingReentrantRolePort → SimAccountRolePlanningPort（委托真实 SimAssignmentService）",
+      "assertions": "同 ID 仅移交一次，第二票保留预留，封口后以 42 更正且两个所有者均无待办",
+      "coverage_boundary": "直接装配的服务与故障注入回执；SimModule、真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP11T03.UnsentAndRejectedWritesCannotProveApplied",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t03_test.cpp",
+      "test_line": 781,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::ObserveVerifiedCard"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReconcileDiscovery"
+        }
+      ],
+      "business": "账户发现原票恢复 / 未发和拒绝与全写冲突",
+      "preconditions": "双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据",
+      "level": "object_graph_integration",
+      "entry_type": "module",
+      "production_entry": "SimModule::ObserveVerifiedCard",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain",
+      "test_doubles": "FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出",
+      "assertions": "未发或拒绝时全写证明不发布，不释放预留，独立更正后只绑定一次",
       "coverage_boundary": "Host 模块，真实 DataShare 回执、权限和产品通知未验证",
       "binary_target": "sim_test_target_host"
     },
