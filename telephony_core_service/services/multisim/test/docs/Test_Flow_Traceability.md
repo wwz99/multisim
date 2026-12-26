@@ -7,7 +7,7 @@
 | `component_integration` | 80 |
 | `object_graph_integration` | 174 |
 | `production_function_unit` | 12 |
-| `service_integration` | 187 |
+| `service_integration` | 188 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2246,7 +2246,7 @@
 
 ### `MigrationP12T01.DetectionColumnMaskAndFailure`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L492) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L504) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 新建和已知探测行的列掩码与错误折叠。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
 - 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → FindBinding
@@ -2257,7 +2257,7 @@
 
 ### `MigrationP12T01.DetectionVisibility`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L385) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L397) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 LD-13 探测保存与账户刷新时序。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
 - 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → ReadAccount → UpdateSimPresent
@@ -2268,7 +2268,7 @@
 
 ### `MigrationP12T01.DirectReadsNeverCreateDetectionRows`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L688) · [`SimDiscoveryProjection::GetAllSimCardInfo`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L751) · [`SimDiscoveryProjection::GetAllSimCardInfo`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 无探测列时全查不补写记录。发现一张有账户行但未写探测数据的卡，调用方列表已有一项
 - 生产路径　SimDiscoveryProjection::GetAllSimCardInfo → ReadDetectedCards
@@ -2279,7 +2279,7 @@
 
 ### `MigrationP12T01.DisplayKeysNeverGrantBinding`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L555) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L567) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 稀疏展示键、全族隐藏和入口隔离。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
 - 生产路径　SimDiscoveryProjection::UpdateSimPresent → DiscoverAccount → AcceptStoredDiscovery
@@ -2290,10 +2290,10 @@
 
 ### `MigrationP12T01.PendingLookupCannotAuthorizeDetection`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L647) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L701) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 区分尚未结束的匹配与已完成失败。实际存储只有邻卡，查询端口分别给出未决错误、未决空行和未决已知行
-- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → MatchAccountByIccid
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → MatchAccountByIccid
 - 替身　FakeProjectionProvider 独立控制查询结束标记、原始返回和暂存行
 - 断言　未决查询返回失败，既不插入也不更新，不重载或通知，原行和绑定保持
 - 边界　Host 合成尚未结束的查询，真实 Provider 生命周期留产品验证
@@ -2301,7 +2301,7 @@
 
 ### `MigrationP12T01.PlaceholderVisibility`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L336) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L348) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 缺卡占位行插入、隐藏、重显和拒写。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
 - 生产路径　SimDiscoveryProjection::UpdateSimPresent → ReloadAccounts → GetSlotId
@@ -2312,7 +2312,7 @@
 
 ### `MigrationP12T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L436) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L448) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 可信缺卡、同槽换卡与按行恢复。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
 - 生产路径　SimTopologyService::DiscoverAccount → FindBinding → ForgetSlotAccounts → GetSlotId
@@ -2321,9 +2321,20 @@
 - 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
 - 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
 
+### `MigrationP12T01.ReturnedAdapterFailureAttemptsOneInsert`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L659) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 探测查询已返回失败时沿用插入路径。Host 同步查询失败返回的账户匹配标记为 false，插入分别成功和被拒
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → WriteDetection
+- 替身　FakeProjectionProvider 通过真实账户适配器透传 Host 桥的错误三元组并记录每次写入
+- 断言　同步失败时只匹配一次并插入一次，拒写返回数据库失败，无重试、重载或通知
+- 边界　Host 桥的实际返回由独立 Legacy 用例验证，Target 复用适配器的委托入口
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
 ### `MigrationP12T01.UnconfirmedRowsNeverGrantBinding`
 
-[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L605) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L617) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.2-T01 无行插入和有行更新未获存储确认。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
 - 生产路径　SimTopologyService::DiscoverAccount → FindBinding → SealDiscovery

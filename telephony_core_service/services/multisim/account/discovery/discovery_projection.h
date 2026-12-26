@@ -59,6 +59,19 @@ struct SimDetectedCard {
     std::string simEfust_; // The legacy direct read leaves this output empty.
 };
 
+/** @brief Only RETURNED proves that the underlying detection query has ended, including a failed query. */
+enum class SimDetectionCompletion { PENDING, RETURNED };
+
+/**
+ * @brief Evidence for one detection lookup, independent of discovery and binding authorization.
+ * A synchronous account adapter can report a failed match with simCallFinished_ clear. A pending query
+ * can expose the same fields. Its provisional match must never select a write.
+ */
+struct SimDetectionLookup {
+    SimDetectionCompletion simCompletion_ {SimDetectionCompletion::PENDING};
+    SimAccountIdentityMatch simMatch_ {};
+};
+
 /** @brief Insert creates a row. Update changes only selected columns of the exact ICCID. */
 enum class SimDetectionWrite { INSERT, UPDATE };
 
@@ -109,6 +122,14 @@ class SimDiscoveryProvider {
 public:
     /** @brief Release the concrete Provider resources after the last synchronous call. */
     virtual ~SimDiscoveryProvider() = default;
+    /**
+     * @brief Query the original ICCID in the same Provider write domain as WriteDetection.
+     * @param[in] iccid Nonempty identity borrowed for this call.
+     * @return Completion of this query and its unmodified account match. Supply RETURNED only after the
+     *     underlying query returns, even on error. Report PENDING if that return is unconfirmed.
+     * @note The Provider owns outstanding work. It cannot retry the save or call the projection on completion.
+     */
+    virtual SimDetectionLookup QueryDetectionByIccid(const std::string &iccid) = 0;
     /**
      * @brief Execute one exact insert or update without writing slot, activation or role columns.
      * @param[in] patch Selected columns and original ICCID.
@@ -169,15 +190,15 @@ enum class SimDisplayAction { SHOW, HIDE };
  * @brief Applies Account display and detection policies without accepting a physical identity.
  *
  * All dependencies are borrowed for the lifetime of the protocol. Calls keep no cached state or deferred work.
- * Display match and write run in the caller's serialized Provider write domain.
+ * Display and detection lookups and writes run in the caller's serialized Provider write domain.
  */
 class SimDiscoveryProjection final {
 public:
     /**
      * @brief Bind the existing Account row source and the additional synchronous column operations.
      * @param[in] catalog Legal product slots, including sparse keys.
-     * @param[in] accounts ICCID lookup on the Account store.
-     * @param[in] provider Column operations on that same store.
+     * @param[in] accounts ICCID lookup for display keys on the Account store.
+     * @param[in] provider Detection lookup and column operations on that same store.
      * @param[in] errors Legacy boundary codes.
      */
     SimDiscoveryProjection(const SimSlotCatalog &catalog, SimAccountStore &accounts,

@@ -11,7 +11,7 @@
     "SIM-056 SaveCardFileDetectData/GetAllSimCardInfo",
     "LD-13"
   ],
-  "single_writer": "Account 决定探测和展示写集。沿用 SimAccountStore 做 ICCID 匹配，新增同 Owner 内同步 Provider 列端口，复用 SimTopologyService 的重载和 Binding。Card 判定状态及代次。角色归原 Assignment。",
+  "single_writer": "Account 决定探测和展示写集。展示沿用 SimAccountStore 匹配。探测由同 Owner 的 SimDiscoveryProvider 在同一写域查询原 ICCID，独立返回结束状态和账户匹配结果，复用 SimTopologyService 的重载和 Binding。Card 判定状态及代次。角色归原 Assignment。",
   "files": [
     {
       "path": "services/multisim/account/discovery/discovery_projection.h",
@@ -57,7 +57,7 @@
     "SimSlotCatalog",
     "SimLegacyAccountQuery"
   ],
-  "failure_and_concurrency": "同步借用同库端口，不缓存行或持锁跨调用。占位显示在 Provider 的写事务内匹配后写，隐藏按 Contains。写后重读 Historical、再查键、成功请求通知。探测写仅按原 ICCID 写入，失败不重试。操作期间换卡不按槽提交。可信缺卡沿原 Session、序号与 Binding 校验。探测匹配未结束时本次保存按写库失败返回，禁止提交任何写入。已完成且查询失败时保留旧端插入分支。",
+  "failure_and_concurrency": "同步借用同库端口，不缓存行或持锁跨调用。占位显示在 Provider 的写事务内匹配后写，隐藏按 Contains。写后重读 Historical、再查键、成功请求通知。探测写仅按原 ICCID 写入，失败不重试。操作期间换卡不按槽提交。可信缺卡沿原 Session、序号与 Binding 校验。探测匹配未结束时本次保存按写库失败返回，禁止提交任何写入。已完成且查询失败时保留旧端插入分支。 探测只接受本次查询已返回的明确证据。同步 Host 桥的错误返回 {-1, false, nullopt} 仍是已完成失败，同样的暂存结果在未决时不得写入。常规发现和展示继续使用原账户契约。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -95,7 +95,8 @@
       "空 ICCID、查询失败、拒写、旧缺卡回包",
       "展示键不可绑定，写后无提前通知",
       "匹配仍未决时，即使暂有结果也不写入",
-      "全查成功及失败不得补建探测行，隐藏和重显分别独立核对谓词"
+      "全查成功及失败不得补建探测行，隐藏和重显分别独立核对谓词",
+      "复用 SimAccountStoreAdapter 透传 Host 桥失败三元组。已返回时只尝试一次插入，拒写不重试。未决时同一三元组也不能触发写入。"
     ]
   },
   "multi_card": {

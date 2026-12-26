@@ -44,12 +44,14 @@ int32_t SimDiscoveryProjection::SaveCardFileDetectData(const SimCardFileObservat
     if (observation.simIccid_.empty()) {
         return simErrors_.simInvalidArgument_;
     }
-    const auto match = simAccounts_.MatchAccountByIccid(observation.simIccid_);
-    if (!match.simCallFinished_) {
-        // A provisional result cannot authorize either write. This synchronous call schedules no retry.
+    const auto lookup = simProvider_.QueryDetectionByIccid(observation.simIccid_);
+    const auto &match = lookup.simMatch_;
+    if (lookup.simCompletion_ != SimDetectionCompletion::RETURNED ||
+        (match.simLegacyResult_ == 0 && !match.simCallFinished_)) {
+        // A provisional result or an incomplete successful match cannot authorize either write.
         return simErrors_.simDatabaseWriteFailed_;
     }
-    // A completed query failure selects insert, as in the legacy detection path.
+    // A returned query error selects insert even when the account adapter clears simCallFinished_.
     const bool existing = match.simLegacyResult_ == 0 && match.simExisting_ &&
         match.simExisting_->simIccid_ == observation.simIccid_;
     const int32_t physicalCode = observation.simPhysicalCard_;
