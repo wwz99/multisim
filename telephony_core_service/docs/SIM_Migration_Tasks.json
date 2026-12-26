@@ -25954,7 +25954,7 @@
       ],
       "mechanism": "`infrastructure/` 根部：sim_identity.h 等必要纯类型",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",
         "TargetRealSimCount.ThirdSlotVisibilityFollowsCaller",
@@ -26056,7 +26056,7 @@
         "T1": "SOURCE_CONFIRMED_PARTIAL",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "compatibility_testing": {
         "required_behaviors": [
