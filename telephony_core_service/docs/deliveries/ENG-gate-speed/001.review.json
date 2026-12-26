@@ -1,0 +1,176 @@
+{
+  "format": "independent_review/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "level": "light",
+  "base": "6c300031eb8089d05fa2765809724e2b1db1afc1",
+  "candidate": "eac08efc015b259ff41a153b1b17e08fdebfd68d",
+  "verdict": "ACCEPT",
+  "summary": "候选只登记围栏异议 FO-01 的批准、授权原文和交接记录，台账仅 date 与 fence_objections 变化，未改规则、脚本、GN、用例、Legacy 或任务状态。已打开仓外原始任务消息，授权引文逐字一致，日期和三个精确路径与原文相符。临时克隆中重跑 board、changes、integrity、technical，结果与记录一致。交接记录未虚报完成范围或解锁。",
+  "items": [
+    {
+      "digest": "75e7b107f65762128d71379c8bc06126beded51cba810cf9fa9727db26b21879",
+      "result": "ACCEPT",
+      "reason": "[source] 批准来源 docs/deliveries/ENG-gate-speed/authorization.md 可打开，其中第 3 节、第 5 节和步骤 5、6 的引文与原始任务书逐字一致，decided_on 2026-12-25 与原始消息的本机时间 2026-12-25 20:34（UTC 2026-12-26T04:34:39Z）一致。[own_source] 该文件由本候选写入。仓外原始确认是本机会话记录 ce79a081-847c-4416-8ba3-07ece081038a 的第一条任务消息，origin 为 human，发送者写明“我是架构负责人”，第 3 节授权修改 Host 测试工具链 GN，第 6 节要求按围栏异议登记为已批准并写明精确路径。我只读取了这一条消息。[scope] approval.paths 恰为原文列出的 host/BUILD.gn、host/gn/BUILD.gn、host/gn/BUILDCONFIG.gn，scope 写明默认不用 LTO、为 Legacy 补测试桩、full LTO 保留为可选参数，并保留原文的禁止项，没有扩大。探测确认 host/.gn、multisim/BUILD.gn、test/BUILD.gn、check_structure.py 和 services/sim/BUILD.gn 未被放开。本候选没有修改任何 GN 文件。"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "test/BUILD.gn、cases/sources.gni 和 host/.gn 不在 FO-01 的 paths 中。后续补 Legacy 测试桩若需要改这些文件，要按各自规则处理，不能引用 FO-01。",
+    "FO-01 只放开三个 GN 文件。授权第 2、3 条涉及的脚本、审核底稿和 ai-review 段仍按现行规则审核，保留事项由架构负责人合入。"
+  ],
+  "evidence": [
+    "授权引文三段与原始任务消息逐字比对均为 True",
+    "台账顶层变化仅 date 和 fence_objections",
+    "重跑 board 退出码 0，changes 退出码 2 且仅 AUTH-01 一项，摘要 75e7b107f65762128d71379c8bc06126beded51cba810cf9fa9727db26b21879 与送审一致",
+    "重跑 integrity 退出码 0（49 秒），technical 退出码 0（440 秒）",
+    "integrity 和 technical 的原日志与报告 SHA-256 与 checks.json 记录一致",
+    "FO-01 仅放开三个 GN 文件，通配路径、Oracle 路径、空路径和不存在的来源均被检查器拒绝",
+    "本机报告核实 346.5 秒（CXX 6、LINK 3、SOLINK 1）和 250.4 秒（CXX 1、LINK 1）",
+    "被审检出保持干净，HEAD 为 C，本会话启动的命令均已结束"
+  ],
+  "commands": [
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; C=eac08efc015b259ff41a153b1b17e08fdebfd68d; git status --short; git rev-parse HEAD origin/main; git log --oneline $B..$C; git diff --stat $B $C; git diff $B $C",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; git show $B:AGENTS.md; echo ------------; git show $B:telephony_core_service/AGENTS.md",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/logs; for f in eac08efc015b-*.log; do echo \"=== $f\"; wc -c $f; tail -c 5000 $f; done",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; git show $B:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; git grep -n -i \"fence_objection\\|own_source\\|APPROVAL_SOURCE\" $B -- telephony_core_service | cut -c1-400 | head -120",
+      "ok": true
+    },
+    {
+      "command": "ls -la ~/.cache/multisim/delivery/ <delivery> <delivery>/review; find / -name \"ce79a081-847c-4416-8ba3-07ece081038a*\" -not -path \"/proc/*\" 2>/dev/null | head",
+      "ok": true
+    },
+    {
+      "command": "cat > /tmp/ff48_first_msg.py <<'E'\nimport json,sys\np='~/.claude/projects/-home-luowu-workspace-multisim/ce79a081-847c-4416-8ba3-07ece081038a.jsonl'\nn=0\nfor i,l in enumerate(open(p,encoding='utf-8')):\n    r=json.loads(l)\n    if r.get('type')!='user' or r.get('isMeta') or r.get('isSidechain'): continu",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; git show $B:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | sed -n '55,175p'",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; S=telephony_core_service/services/multisim/test/scripts; git show $B:$S/decision_governance.py | sed -n '1020,1070p;1255,1345p'; echo =======; git show $B:$S/task_board.py | sed -n '295,355p'",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; git show $B:telephony_core_service/docs/SIM_Migration_Tasks.json > /tmp/ff48_B.json; python3 -I - <<'E'\nimport json\nb=json.load(open('/tmp/ff48_B.json')); c=json.load(open('telephony_core_service/docs/SIM_Migration_Tasks.json'))\n",
+      "ok": true
+    },
+    {
+      "command": "cat > /tmp/ff48_cmp.py <<'E'\nimport re\nt=open('/tmp/ff48_task.md',encoding='utf-8').read()\na=open('<delivery>/review/repo/telephony_core_service/docs/deliveries/ENG-gate-speed/authorization.md',encoding='utf-8').read()\ndef sec(s,start,end): \n    i=s.index(start); return s[i:s.index(end,i)].strip()\nb",
+      "ok": true
+    },
+    {
+      "command": "D=<delivery>; cat $D/checks.json; ls -la $D/claims $D/jobs $D/trusted $D/logs $D/claim-review; for f in $D/claims/* ; do echo \"== $f\"; head -c 2500 $f; done; cat $D/review/eac08efc015b.json; cd $D/review/repo; git remote -v; git config --get-regexp 'remote.*'",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 -I - <<'E'\nimport json\nb=json.load(open('/tmp/ff48_B.json'))\nfor r in b['shared_file_ownership']:\n    if any('host' in p or '.gn' in p for p in r['paths']): print(json.dumps(r,ensure_ascii=False,indent=1))\nprint(json.dumps(b['decision_register']['governance'].get('",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; grep -rnoE '.{0,160}\\b(346|250)(\\.[0-9]+)?\\b ?(秒|s\\b|,).{0,100}' telephony_core_service/docs/deliveries | cut -c1-420 | head -20; ls telephony_core_service/docs/deliveries telephony_core_service/docs/deliveries/*/ | head -60; python3 -I - <<'E'\nimport json,glob\nfor f in so",
+      "ok": true
+    },
+    {
+      "command": "rm -rf /tmp/ff48_w && mkdir /tmp/ff48_w && cd /tmp/ff48_w && git clone -q --no-hardlinks <delivery>/review/repo c 2>&1 | tail -2; cd c && git checkout -q --detach eac08efc015b259ff41a153b1b17e08fdebfd68d && git update-ref refs/remotes/origin/main 6c300031eb8089d05fa2765809724e2b1db1afc1; git remote ",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/ff48_w && git clone -q --no-hardlinks c c2 && (cd c2 && git checkout -q --detach eac08efc015b259ff41a153b1b17e08fdebfd68d && git update-ref refs/remotes/origin/main 6c300031eb8089d05fa2765809724e2b1db1afc1)\nDEPS=\"--gtest-root $HOME/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b",
+      "ok": true
+    },
+    {
+      "command": "cd ~/.cache/multisim/delivery; python3 -I - <<'E'\nimport json\nb=json.load(open('/tmp/ff48_B.json'))\nfor r in b['shared_file_ownership']:\n    if '流程目录' in r['files'] or any('test/framework' in p for p in r['paths']): print(json.dumps(r,ensure_ascii=False,indent=1))\nprint(b.get('shared_file_governance",
+      "ok": true
+    },
+    {
+      "command": "cd /tmp/ff48_w/c/telephony_core_service && python3 -B - <<'E'\nimport sys,json,copy\nsys.path.insert(0,'services/multisim/test/scripts')\nimport task_board as t, decision_governance as g\nd=json.load(open('docs/SIM_Migration_Tasks.json'))\nprint('as delivered',t.objection_problems(d))\nb=json.load(open('/",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=6c300031eb8089d05fa2765809724e2b1db1afc1; python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P7.3 --brief | head -30; git show $B:telephony_core_service/services/multisim/test/scripts/delivery_rules.py | grep -n \"remaining\\|blocks\\|'sco",
+      "ok": true
+    },
+    {
+      "command": "cd ~/.cache/multisim; ls delivery/*/ -d; ls delivery/{51e0b5c2c959,87ea0cf5e84f,937e005701fd,0c2dd2ef26a1} ; ls delivery/*/logs 2>/dev/null | head -60; timeout 40 grep -rnoE --include='*.log' --include='*.json' --include='*.md' --exclude-dir=repo --exclude-dir=.git --exclude-dir=out '.{0,120}\\b(346|",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; timeout 40 git grep -nE '(^|[^0-9.])(346|250)(\\.[0-9]+)?([^0-9]|$)' HEAD -- 'telephony_core_service/docs/deliveries' 'telephony_core_service/services/multisim/test/docs/evidence' | cut -c1-260 | head -20; git show HEAD:telephony_core_service/docs/deliveries/ENG-pilot-findi",
+      "ok": true
+    },
+    {
+      "command": "sha256sum <delivery>/logs/eac08efc015b-{integrity,technical}.log <delivery>/candidate/results/sim-{rellc0oc,bc8o3p0_}/result.json; cd <delivery>/review/repo; git status --short; git rev-parse HEAD; pgrep -af 'ff48_w|test.py|task_board.py|ninja' | grep -v pgrep",
+      "ok": true
+    },
+    {
+      "command": "cd ~/.cache/multisim/delivery; find 51e0b5c2c959/reports 87ea0cf5e84f/reports 937e005701fd/reports -maxdepth 3 | head -40; timeout 50 python3 -I - <<'E'\nimport json,glob,re\nfor d in ('87ea0cf5e84f','937e005701fd'):\n    for f in glob.glob(d+'/reports/**/*',recursive=True)+glob.glob(d+'/logs/*'):\n    ",
+      "ok": true
+    },
+    {
+      "command": "cd ~/.cache/multisim/delivery; python3 -I - <<'E'\nimport json\ndef find(o):\n    if isinstance(o,dict):\n        if isinstance(o.get('ninja'),dict): yield o['ninja']\n        for v in o.values(): yield from find(v)\n    elif isinstance(o,list):\n        for v in o: yield from find(v)\nfor f in ('87ea0cf5e8",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "independent reviewer",
+    "id": "e710af50-1e21-48bf-a841-3ba897cb9ff8",
+    "reviewed_on": "2026-12-26T05:03:56Z",
+    "prompt_sha256": "2346f79389055ba7c0e136915699a0b252159839dd49fd4a61882ecc1d263c6d",
+    "record_sha256": "c2c6668db97b4368fde66b1ec9f723fcc9a0a44c4732e9124d3e5f18cc2796d2"
+  },
+  "returned_before": [],
+  "checks": [
+    {
+      "name": "board",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/task_board.py --check",
+      "exit": 0,
+      "seconds": 1,
+      "head": "eac08efc015b259ff41a153b1b17e08fdebfd68d",
+      "log_sha256": "8d58f7f839c6d18d1224a3932150abd0c098b420f6a134e47ca47ec97895486a"
+    },
+    {
+      "name": "changes",
+      "command": "python3 -B <delivery>/trusted/6c300031eb80/telephony_core_service/services/multisim/test/scripts/decision_governance.py check-changes --json",
+      "exit": 2,
+      "seconds": 1,
+      "head": "eac08efc015b259ff41a153b1b17e08fdebfd68d",
+      "log_sha256": "a5e1d2d8e4b5927d27209e32162fa4e013d3fecf1d06fabfa7691644ef9e4be8"
+    },
+    {
+      "name": "integrity",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py integrity --jobs 3 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 23,
+      "head": "eac08efc015b259ff41a153b1b17e08fdebfd68d",
+      "log_sha256": "74ab96ac064722e0dc29cbb98aecc245242d23fd41372acf490ca3aa6e2d8642",
+      "report_sha256": "057dc0355ffee411700c3d5d65df4736549d1033daa48d9d76020b3dbdf43c0a"
+    },
+    {
+      "name": "technical",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py technical --jobs 3 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 254,
+      "head": "eac08efc015b259ff41a153b1b17e08fdebfd68d",
+      "log_sha256": "0caeb29da2e55413a104666e7034a7cf2ce579208a1b238702986d12a138b80d",
+      "report_sha256": "f97b19518f78624b355cc6bb546a110f9ca0af4d13f7a57273d99b4026833e26"
+    }
+  ]
+}
