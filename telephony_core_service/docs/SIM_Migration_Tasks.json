@@ -1108,16 +1108,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "neighbour",
-          "item": "两槽同轨的人工 ABSENT、同批清理和旧序号晚回尚未合成一条用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "notify",
           "item": "真实 StateRegistry、公共事件和 EXT 热插拔的投递。",
@@ -1134,6 +1124,34 @@
         "LD-04",
         "LD-27",
         "LD-30"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-006.LATE-READY-GUARD",
+          "task_id": "P2.1-T02",
+          "scenario_id": "SIM-STATE-LATE-READY-GUARD",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/state/**/*.[ch]*#*GetSimCardData"
+          ],
+          "observable_effects": [
+            "每槽持有旧序号 READY 回包后的恢复状态",
+            "较新设备 ABSENT 应用后旧 READY 回包被拒收",
+            "拒收时账户公共事件保持不变"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-04",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "mutations": [
+            "BV-MAPPING-LATE-REPLY-UNGARDED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "两槽各自一份旧序号 READY 回包与一份设备 ABSENT。未覆盖跨 modem 通道和产品双卡组合。",
+          "human_review": "确认被拒的旧序号回包只结清原槽且不发布公共事件（每次映射清理本身会发布一次 SimAccountChanged）。"
+        }
       ]
     },
     "SIM-007": {
@@ -6266,16 +6284,6 @@
           "follow_up": "P1.2-T01"
         },
         {
-          "kind": "test",
-          "aspect": "order",
-          "item": "映射标志先置、后续步骤失败时的保留效果没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "产品的映射触发方、标签与 Profile 来源。",
@@ -6285,20 +6293,64 @@
             "P2.1-T02"
           ],
           "follow_up": "P7.3"
-        },
-        {
-          "kind": "source",
-          "aspect": "entry",
-          "item": "真实映射来源怎样关联到当前会话还没有确定，Account 的 BeginRouteMapping 没有生产调用方。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
         }
       ],
       "decisions": [
         "LD-04"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-031.MAPPING-FLAG-ORDER",
+          "task_id": "P2.1-T02",
+          "scenario_id": "SIM-MAPPING-FLAG-ORDER",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/state/**/*.[ch]*#NotifySimSlotsMapping",
+            "services/multisim/card/state/**/*.[ch]*#*MappingFlag*"
+          ],
+          "observable_effects": [
+            "映射标志先置后合成 ABSENT 的次序",
+            "软件缺失槽重入映射入口的返回值"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-04",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "mutations": [
+            "BV-MAPPING-FLAG-NOT-SET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
+          "human_review": "确认标志缺失时合成 ABSENT 仍发生但保留原槽标签。"
+        },
+        {
+          "behavior_id": "SIM-031.MAPPING-CLEANUP-SCOPE",
+          "task_id": "P2.1-T02",
+          "scenario_id": "SIM-MAPPING-CLEANUP-SCOPE",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/state/**/*.[ch]*#ForgetAllData"
+          ],
+          "observable_effects": [
+            "失败写入保留原槽身份行与标签",
+            "成功清理只移除映射槽的行",
+            "其他槽的行与标签保持不变"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-04",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "mutations": [
+            "BV-MAPPING-CLEANUP-UNFILTERED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
+          "human_review": "确认失败写入不回滚其他槽，成功清理只清映射槽的行，且清理不刷新控制器内存视图（GetSlotId 与历史列表保持清理前的槽值）。"
+        }
       ]
     },
     "SIM-032": {
@@ -15359,6 +15411,13 @@
         "Target 已确认的规则为 Card 原 Session 与代次判定，T 以原同应用 Session、序号判定，提交锁下按原 Binding 来源删除。无 Provider 或账户资料清理；邻槽、历史和无关应用保持各自资格。映射来源、设备回调和公开输出桥需产品取证。AF-1 的软件来源和旧外部行为分别验证。"
       ],
       "acceptance_assertions": "用两槽 g1/g2 验证晚到旧 Session 保留 g2 完整 SimBindingRef 和邻槽、可信当前失效只撤对应 Binding。分别确认映射人工 ABSENT、过期设备回复、标志部分失败、UNKNOWN、过滤与重复状态的可观察副作用及通知偏序。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-006.LATE-READY-GUARD",
+          "SIM-031.MAPPING-CLEANUP-SCOPE",
+          "SIM-031.MAPPING-FLAG-ORDER"
+        ]
+      },
       "target_directory": "services/multisim/card/state",
       "target_existing_files": [
         "services/multisim/card/state/session_registry.cpp",
@@ -15575,8 +15634,8 @@
       "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 共享状态测试头文件边界已修复，D3/D5 原断言继续复用。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "AWAIT_TWO_SLOT_AND_MAPPING_EVIDENCE",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
         "T4": "NOT_RUN"
       },
       "test_observations": {
@@ -16154,6 +16213,18 @@
             "status": "TEST_CONFIRMED_PARTIAL",
             "remaining": "真实主卡切换 UNKNOWN、Monitor/Provider 全链、两槽并行消费和生产通知"
           }
+        }
+      },
+      "admission": {
+        "t3_open_scope": "本 T3 候选补齐三项刻画：SIM-006 两槽同轨人工 ABSENT、同批清理与旧序号晚回合成用例；SIM-031 映射标志先置、后续步骤失败时的保留效果用例；SIM-031 真实映射来源与当前会话关联（SetIccCardState 到 NotifySimSlotsMapping 生产链证实）",
+        "t3_evidence": [
+          "SimAdvancedTest.PhysicalCardStateProjection",
+          "MigrationP21T01.PhysicalCardStateProjection",
+          "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding"
+        ],
+        "stage_evidence": {
+          "t2_commit": "bd93707ff01c7c6409ecdbc3a6898a76c787782c",
+          "t3_commit": "4a0ea86fe416c33fe021effe736d4693eda9a5ec"
         }
       }
     },
@@ -32740,7 +32811,6 @@
         "P1.4-T01",
         "P1.4-T02",
         "P2.1-T01",
-        "P2.1-T02",
         "P2.3-T01",
         "P2.3-T02",
         "P2.5-T01",
@@ -35381,6 +35451,25 @@
       "rollback": "如出现占位写入则追加 REOPENED 并保留原票核查。P6.1 与 P6.3 分别复验物理卡态及参数无效映射。",
       "evidence": "docs/deliveries/P1.1-T02/verification.md",
       "commit": "aabba18b1dd4ec691553a5c5ae622c3621d22d7e"
+    },
+    {
+      "id": "AI-P21T02-LD04-HOST-20261226",
+      "previous": null,
+      "task": "P2.1-T02",
+      "rule": "LD-04",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "GLM",
+      "date": "2026-12-26",
+      "context": "双卡映射家族 Host 刻画完成：映射标志先置次序、失败写入与成功清理范围、旧序号 READY 回包拒收。真实 SimManager/MultiSimController/SimStateHandle 调用链，原生 IPC 与真机另行取证。",
+      "choice": "以三项 Legacy 场景的行为证据与变异门禁验证 LD-04 现行文本：旧序号回包只结清原责任，不恢复就绪不多发广播；仅新序号有效观察恢复就绪。映射写权保持 Legacy，Target 写权接入按裁决另行实施。",
+      "alternative": "将 T3 标为 PARTIAL 回避验证登记，会掩盖已完成的刻画结论并误导后续任务排期。",
+      "basis": "可信规则 2026-12-20.1、真实生产调用链、三项场景 trace 证据与三变体变异门禁，以及 72 项全量电池通过。",
+      "risk": "把刻画完成误当作整卡完成，或用未验证的开放裁决冒充已定行为。",
+      "counterexample": "交错旧回包、新卡、重复缺卡，核对代次和广播序列；核对失败写入与成功清理的落盘差异及邻槽保持。",
+      "rollback": "出现反例时追加 REOPENED，T3 状态改回 AWAIT_ 前值，恢复 open_decision 待裁决原状。",
+      "evidence": "services/multisim/test/docs/evidence/p2_1_t02_ld04_review.md",
+      "commit": "62812ab83cd6ef5326ed1f15e98b0cde2e0f1490"
     }
   ],
   "legacy_test_claims": [

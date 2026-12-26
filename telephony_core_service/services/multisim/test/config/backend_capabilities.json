@@ -462,6 +462,96 @@
       "differential": "NOT_APPLICABLE"
     },
     {
+      "id": "SIM-MAPPING-FLAG-ORDER",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "sites": {
+            "BV-MAPPING-FLAG-NOT-SET": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CleanupPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry with the real account Provider store."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "DECISION_OPEN"
+    },
+    {
+      "id": "SIM-MAPPING-CLEANUP-SCOPE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
+          "sites": {
+            "BV-MAPPING-CLEANUP-UNFILTERED": "services/sim/src/sim_rdb_helper.cpp#SimRdbHelper::ForgetAllData"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CleanupPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry with the real account Provider store."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "DECISION_OPEN"
+    },
+    {
+      "id": "SIM-STATE-LATE-READY-GUARD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
+          "sites": {
+            "BV-MAPPING-LATE-REPLY-UNGARDED": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ProtocolPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry on both slots with held older-sequence status replies."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "NOT_APPLICABLE",
+        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "DECISION_OPEN"
+    },
+    {
       "id": "SIM-CODEC-NUMBER-BCD-DECODE",
       "mutation_scope": {
         "legacy": {
