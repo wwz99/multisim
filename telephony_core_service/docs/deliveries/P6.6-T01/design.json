@@ -1,7 +1,7 @@
 {
   "format": "task_design/1",
   "task": "P6.6-T01",
-  "stage": "T2",
+  "stage": "T3",
   "base": "6c300031eb8089d05fa2765809724e2b1db1afc1",
   "owner": "Infrastructure",
   "goal": "通过 Host 真实查询固定有符号槽号、稀疏订阅号的往返和失败值，验证纯类型、旧接口签名和槽数投影。复用现有生产实现。",

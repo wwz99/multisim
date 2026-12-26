@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 76 |
+| `component_integration` | 80 |
 | `object_graph_integration` | 154 |
 | `production_function_unit` | 12 |
 | `service_integration` | 159 |
@@ -2386,6 +2386,50 @@
 - 断言　投递拒绝后以 NotSent+Failed 单次完成并退休；EndWait(TimedOut/CancelledWait/CallerDied) 仅改等待态不改变 Open/NeedsReconciliation 业务终态；SimCompletionCell 拒绝非法原因与超时后交付
 - 边界　独立请求收据与完成槽组件验证；调度拒绝由 AF2Primary.FormalC1RejectedRetryLeavesConfirmedOriginalRoundDrained 经生产入口覆盖；真实 FFRT/Binder 归 P7.3
 - 断点　[`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimCompletionCell::EndWait`](../../infrastructure/compatibility/events/completion_cell.h) → [`SimLegacyCompletion::AwaitPrimaryResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
+### `MigrationP66T01.SignedCountIsProjectedPerCaller`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L135) · [`SimRealCountQuery::ReadForCaller`](../../infrastructure/compatibility/api/real_sim_count_query.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　调用者可见槽数与原始容量分离。连续切换第三槽权限并注入厂商槽数和负错误值
+- 生产路径　SimRealCountQuery::ReadForCaller → SimRealCountQuery::Read
+- 替身　RecordingIdentityCountHostPort 提供 Manager 原值
+- 断言　每次读取一次，仅原值 3 受权限影响，其他值原样返回
+- 边界　不含原生调用者鉴权和厂商扩展
+- 断点　[`SimRealCountQuery::ReadForCaller`](../../infrastructure/compatibility/api/real_sim_count_query.cpp)
+
+### `MigrationP66T01.SignedSlotReturnsAccount`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L99) · [`SimLegacyAccountQuery::GetSimId`](../../account/topology_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　有符号槽位输入和账户号输出。仅槽 1 有卡且已绑定稀疏账户，其余槽为空或无效
+- 生产路径　SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo
+- 替身　StubRejectingAccountStore 和固定在位条件
+- 断言　负槽、空槽和越界槽返回 -1，有效槽返回完整账户号，内部目标失败以 0 为空值
+- 边界　公开查询与内部解析，不含平台 Parcel 和 EXT
+- 断点　[`SimLegacyAccountQuery::GetSimId`](../../account/topology_service.cpp)
+
+### `MigrationP66T01.SparseAccountReturnsSlot`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L74) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　按稀疏账户号查槽位。槽 1 绑定已激活的账户 100003
+- 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount
+- 替身　StubRejectingAccountStore 和固定在位条件
+- 断言　完整账户号命中，截断值、槽号和负数均不命中，失败后重查仍正确
+- 边界　已装载账户，不含 EXT 和跨进程调用
+- 断点　[`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp)
+
+### `MigrationP66T01.SparseRoutesKeepBindingAndSessionVersions`
+
+[测试源码](../cases/target/migration/p6_6_t01_test.cpp#L164) · [`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　稀疏端点、绑定修订与卡会话隔离。五个非连续端点含三个 eUICC，配置、可见和无线资源数不同
+- 生产路径　SimSlotCatalog::Find → SimLegacyAccountQuery::GetSimAccountInfo
+- 替身　StubRejectingAccountStore 和已确认的发现结果
+- 断言　高槽号可查询，目录空洞和负值不可用，旧绑定与旧会话不能等同当前引用
+- 边界　静态目录和已确认的身份，不涉及设备切换或资源准入
+- 断点　[`SimSlotCatalog::Find`](../../infrastructure/assembly/slot_catalog.cpp)
 
 ### `MultiCardEvolution.CatalogPermutationAndUnrelatedCardKeepAccountsAndRoles`
 

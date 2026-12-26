@@ -1281,6 +1281,108 @@
           ]
         }
       }
+    },
+    {
+      "id": "SIM-IDENTITY-SPARSE-ACCOUNT",
+      "mutation_scope": {
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSlotId",
+          "sites": {
+            "BV-IDENTITY-NARROWS-ACCOUNT": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSlotId"
+          }
+        }
+      },
+      "row_sources": {
+        "sparse": "GetSlotId",
+        "slot-as-account": "GetSlotId",
+        "truncated": "GetSlotId",
+        "negative-id": "GetSlotId",
+        "sparse-again": "GetSlotId"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.SparseAccountReturnsSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Core and real Manager over a single loaded sparse provider row."
+      },
+      "target": {
+        "test": "MigrationP66T01.SparseAccountReturnsSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account compatibility query over a confirmed binding and controlled Card presence."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-IDENTITY-SIGNED-SLOT",
+      "mutation_scope": {
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSimId",
+          "sites": {
+            "BV-IDENTITY-RETURNS-INTERNAL-ZERO": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSimId"
+          }
+        }
+      },
+      "row_sources": {
+        "loaded": "GetSimId",
+        "negative": "GetSimId",
+        "min-slot": "GetSimId",
+        "empty": "GetSimId",
+        "past-end": "GetSimId",
+        "loaded-again": "GetSimId"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.SignedSlotReturnsAccount",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Core and real Manager over a single loaded sparse provider row."
+      },
+      "target": {
+        "test": "MigrationP66T01.SignedSlotReturnsAccount",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account compatibility query over a confirmed binding and controlled Card presence."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-IDENTITY-CALLER-COUNT",
+      "mutation_scope": {
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp#SimRealCountQuery::ReadForCaller",
+          "sites": {
+            "BV-IDENTITY-CLAMPS-VENDOR-COUNT": "services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp#SimRealCountQuery::ReadForCaller"
+          }
+        }
+      },
+      "row_sources": {
+        "ordinary": "GetRealSimCount",
+        "privileged": "GetRealSimCount",
+        "ordinary-again": "GetRealSimCount",
+        "zero": "GetRealSimCount",
+        "dual": "GetRealSimCount",
+        "vendor": "GetRealSimCount",
+        "error": "GetRealSimCount"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "PrimaryEntry.SignedCountIsProjectedPerCaller",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Core capability check with controlled Manager counts and callers."
+      },
+      "target": {
+        "test": "MigrationP66T01.SignedCountIsProjectedPerCaller",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real count query over signed Host results."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
