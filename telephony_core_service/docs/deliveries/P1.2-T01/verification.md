@@ -1,5 +1,7 @@
 # P1.2-T01 探测与缺卡投影验证
 
+本轮准入使用修复提交 `c50acfdff00b3e161e6a68e216284ab6daa45716` 的[复审修复与复跑报告](recheck.md)。下文保留首次提交的原始证据和限制。
+
 2026-12-27，Account。可信基线 `66948925b359f4e9bccea66bdba94c0378aa9448`，Legacy 刻画提交 `89c1c332c206aece7ccab44ef3fc16b11d5740cf`，Target 被测提交 `73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7`。仅声明 Host 组件证据，T4 未运行，产品未切换。
 
 ## 范围与后续缺口

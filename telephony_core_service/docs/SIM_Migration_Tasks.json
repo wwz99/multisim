@@ -3648,7 +3648,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 426
+              "line": 436
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3659,7 +3659,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 592
+              "line": 605
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3759,7 +3759,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
+          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4023,7 +4023,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 375
+              "line": 385
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4129,7 +4129,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
+          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4513,7 +4513,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 545
+              "line": 555
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4715,7 +4715,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
+          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -6835,7 +6835,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
-              "line": 1152
+              "line": 1156
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -6846,7 +6846,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
-              "line": 1237
+              "line": 1261
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -6857,7 +6857,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 326
+              "line": 336
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -7001,7 +7001,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
+          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
           "mutations": [
             "BV-TARGET-DISPLAY-HIDE"
           ],
@@ -9924,7 +9924,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
-              "line": 1254
+              "line": 1282
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -9935,7 +9935,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
-              "line": 1319
+              "line": 1347
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -9946,7 +9946,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 375
+              "line": 385
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -9957,7 +9957,29 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 482
+              "line": 492
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T01.PendingLookupCannotAuthorizeDetection",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
+              "line": 647
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T01.DirectReadsNeverCreateDetectionRows",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
+              "line": 688
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10018,7 +10040,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7",
+          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
           "mutations": [
             "BV-TARGET-DETECTION-LABEL"
           ],
@@ -13425,7 +13447,9 @@
         "MigrationP12T01.DisplayKeysNeverGrantBinding",
         "MigrationP12T01.PlaceholderVisibility",
         "MigrationP12T01.DetectionColumnMaskAndFailure",
-        "MigrationP12T01.UnconfirmedRowsNeverGrantBinding"
+        "MigrationP12T01.UnconfirmedRowsNeverGrantBinding",
+        "MigrationP12T01.PendingLookupCannotAuthorizeDetection",
+        "MigrationP12T01.DirectReadsNeverCreateDetectionRows"
       ],
       "existing_both": [
         "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
@@ -13514,7 +13538,7 @@
         "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "有行、无行、可信缺卡、回插、展示键与探测可见性已在 Host 验证。eSIM 既有行与非 eSIM 槽不匹配时的拒绝仅做 Legacy 取证，Target 留 P1.3-T01。T4 未运行，产品写权、设备和真实数据源未验。",
+      "claim_notes": "有行、无行、可信缺卡、回插、展示键与探测可见性已在 Host 验证。探测匹配未决时不写，已完成失败仍插入。成功和失败全查都不补建探测行。eSIM 既有行与非 eSIM 槽不匹配时的拒绝仅做 Legacy 取证，Target 留 P1.3-T01。T4 未运行，产品写权、设备和真实数据源未验。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-020.DISCOVERY-ABSENT-REINSERT",
@@ -13541,7 +13565,7 @@
       "admission": {
         "stage_evidence": {
           "t2_commit": "89c1c332c206aece7ccab44ef3fc16b11d5740cf",
-          "t3_commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7"
+          "t3_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716"
         }
       }
     },
@@ -33215,11 +33239,11 @@
         },
         {
           "symbol": "SimDiscoveryProjection::GetAllSimCardInfo",
-          "line": 71
+          "line": 75
         },
         {
           "symbol": "SimDiscoveryProjection::UpdateSimPresent",
-          "line": 85
+          "line": 89
         }
       ],
       "status": "FILE_LINKED"

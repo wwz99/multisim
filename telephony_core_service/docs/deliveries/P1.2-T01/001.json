@@ -9,7 +9,9 @@
   "done": [
     "复核卡发现、双视图与反查、占位行和探测存取，按 LD-28 追加五个 Legacy 用例。",
     "按原 ICCID 写入探测列，直读与重载分开。占位显示与可信绑定隔离。",
-    "六个 Target 用例及三条双端场景已验证，五个变体均命中指定断言并恢复。"
+    "区分未决匹配与已完成失败。用未决空行、暂存行和未决错误验证零写入。",
+    "探测表读取用 find，连续失败、成功、失败均不补行。Legacy 按顺序检查隐藏、重显及拒写谓词，按实际键选行。",
+    "干净提交 c50acfdff00b3e161e6a68e216284ab6daa45716 复跑三条双端轨迹和五个变体，核实命中及恢复、两端全量回归和 TSan。"
   ],
   "scope": "COMPONENT",
   "tests": [
@@ -25,7 +27,9 @@
     "MigrationP12T01.DetectionColumnMaskAndFailure",
     "MigrationP12T01.UnconfirmedRowsNeverGrantBinding",
     "LegacyAccountCompatibility.RemovalReplacementAndReload",
-    "MigrationP11T01.RemovalReplacementAndReload"
+    "MigrationP11T01.RemovalReplacementAndReload",
+    "MigrationP12T01.PendingLookupCannotAuthorizeDetection",
+    "MigrationP12T01.DirectReadsNeverCreateDetectionRows"
   ],
   "wiring": {
     "state": "NOT_WIRED",
@@ -55,5 +59,5 @@
     }
   ],
   "dependency_changes": [],
-  "next_action": "交工作流独立 T4 审核，后续由 P1.3-T01 接入卡型拒绝。"
+  "next_action": "交工作流独立复审 T4，P1.3-T01 继续跟进卡型不匹配拒绝。"
 }
