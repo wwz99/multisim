@@ -730,6 +730,20 @@
       "guards": [
         "SIM-DISCOVERY-DETECTION"
       ]
+    },
+    {
+      "id": "BV-TARGET-RELOAD-DROPS-EMPTY",
+      "risk": "Treating a complete empty image as a failed read leaves a stale active account.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "return AcceptAccountReload(request, loaded);",
+      "variant": "return loaded.simComplete_ && loaded.simRows_.empty() ? SimReloadResult {} : AcceptAccountReload(request, loaded);",
+      "case": "MigrationP12T02.PartialViews",
+      "expected_failure": "BEHAVIOR_MISMATCH row=empty ",
+      "guards": [
+        "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS"
+      ]
     }
   ]
 }

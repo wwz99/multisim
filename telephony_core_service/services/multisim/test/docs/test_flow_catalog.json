@@ -5306,6 +5306,144 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t02_test.cpp",
+      "test_line": 286,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        }
+      ],
+      "business": "P1.2-T02 探测写入与双视图快照竞争",
+      "preconditions": "两个稀疏账户已有独立角色。写库已送达但尚未返回，随后确认位置 5",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → WriteDiscoveredAccount → ContinueDiscovery → PublishDiscovery",
+      "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
+      "assertions": "只隔离写集及角色。非冲突编辑与邻卡保留，旧镜像不能覆盖写或提交角色",
+      "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t02_test.cpp",
+      "test_line": 353,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::AcceptAccountReload"
+        }
+      ],
+      "business": "P1.2-T02 字段和角色分开核验覆盖范围",
+      "preconditions": "已提交双视图，部分字段无效或角色图像缺失，随后收到覆盖完整的新图像",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::AcceptAccountReload",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::AcceptAccountReload → AcceptReload → AcceptReloadedRoleProjectionSet",
+      "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
+      "assertions": "新角色不能被旧读回滚，缺失字段保留，合法更新逐列接纳",
+      "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T02.IncomparableStoreAndFailedSuccessor",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t02_test.cpp",
+      "test_line": 410,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::AcceptAccountReload"
+        }
+      ],
+      "business": "P1.2-T02 跨来源位置不可比较，后发失败仍隔离前票",
+      "preconditions": "两侧都有来源 1 的已接纳镜像，另一来源沿用相同账户标识",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::AcceptAccountReload",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload",
+      "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
+      "assertions": "不同来源的较大位置不能覆盖原列或角色，后发不完整时前票不能补位，新票可恢复",
+      "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t02_test.cpp",
+      "test_line": 205,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::AcceptAccountReload"
+        }
+      ],
+      "business": "P1.2-T02 部分读取与错源结果的整批拒收",
+      "preconditions": "已接纳双账户，破坏后行、完整标志、运行代次或采样票",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::AcceptAccountReload",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload",
+      "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
+      "assertions": "无首行部分发布、无角色回滚，拒收后的原票不能重放",
+      "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T02.LaterAttemptWinsInEachView",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t02_test.cpp",
+      "test_line": 163,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::PrepareAccountReload"
+        }
+      ],
+      "business": "P1.2-T02 同视图后发先到与跨视图交错",
+      "preconditions": "两侧持有相同序号的独立读取票，先交付每侧较新票",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::PrepareAccountReload",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::PrepareAccountReload → AcceptAccountReload → AcceptReload",
+      "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
+      "assertions": "另一侧仍可发布，重复与迟到旧票不能变更名称和四列角色",
+      "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T02.PartialViews",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t02_test.cpp",
+      "test_line": 88,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReloadAccounts"
+        }
+      ],
+      "business": "P1.2-T02 当前与历史重载部分失败、恢复和空表",
+      "preconditions": "槽 1 有已确认的绑定，按顺序独立注入空游标和空结果",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::ReloadAccounts",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::ReloadAccounts → AcceptAccountReload → AcceptReload",
+      "test_doubles": "FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务",
+      "assertions": "逐行比较两个返回值、两个标签与激活反查，失败只保留原视图",
+      "coverage_boundary": "Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PhysicalCardStateProjection",
       "macro": "TEST",
       "test_source": "cases/target/card/runtime/physical_card_state_test.cpp",

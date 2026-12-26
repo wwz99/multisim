@@ -4081,6 +4081,72 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.PartialViews",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 88
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.LaterAttemptWinsInEachView",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 163
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 205
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 286
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 353
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.IncomparableStoreAndFailedSuccessor",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 410
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -4184,6 +4250,28 @@
           ],
           "coverage_boundary": "复用真实拔插轨迹覆盖建行、重插与可信缺卡。错槽拒绝只在 Legacy 刻画，Target 留 P1.3-T01。展示与探测另验。",
           "human_review": "数据重载后两个槽的已加载行、原卡恢复和持久行。核对原始存储行与账户查询并行观察。"
+        },
+        {
+          "behavior_id": "SIM-021.RELOAD-PARTIAL-VIEWS",
+          "task_id": "P1.2-T02",
+          "scenario_id": "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetListFromDataBase",
+          "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ReloadAccounts",
+          "observable_effects": [
+            "Current / Historical 查询返回、可见标签及 GetSlotId 反查",
+            "交替失败保留原侧、成功恢复、Current 成功空表"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-RELOAD-DROPS-EMPTY"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "同一来源的两次独立读取。旧端用户事件只刻画。Target 同实例跨用户双视图失效留 P6.4-T02。乱序、竞争、字段与角色版本单独在 Target 验证。",
+          "human_review": "逐行比较同一控制器上的独立读取。核对两次返回、当前与历史标签和反查，区分失败与成功空表。"
         }
       ]
     },
@@ -13946,12 +14034,18 @@
         "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
         "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
         "AccountProviderHost.MigrationP12T02PartialViews",
-        "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery"
+        "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+        "MigrationP12T02.PartialViews",
+        "MigrationP12T02.LaterAttemptWinsInEachView",
+        "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
+        "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
+        "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
+        "MigrationP12T02.IncomparableStoreAndFailedSuccessor"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP12T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-      "test_status": "LEGACY_PARTIAL_READ_AND_USER_EVENT_PASS; TARGET_SAME_INSTANCE_USER_INVALIDATION_OPEN_P6.4-T02; BOTH_NOT_RUN",
+      "test_status": "LEGACY_PARTIAL_READ_AND_USER_EVENT_PASS; TARGET_SAME_INSTANCE_USER_INVALIDATION_OPEN_P6.4-T02; BOTH_PENDING_CLEAN_SHA",
       "product_gate": "DataShare 查询因果、探测调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13997,7 +14091,13 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.ReadWhileMetadataWriteIsUnresolved\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.ReadWhileMetadataWriteIsUnresolved\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.PartialViews\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.LaterAttemptWinsInEachView\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.DiscoveryCompetesWithBothSnapshots\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.FieldAndRoleCoverageAreIndependent\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.IncomparableStoreAndFailedSuccessor\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.FreshAccountReloadKeepsViewsIndependent\" --full-evidence",
@@ -14006,7 +14106,12 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP12T02PartialViews\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP12T02UserSwitchDuringQuery\" --full-evidence"
         ],
-        "both": [],
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-PLACEHOLDER --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS --full-evidence"
+        ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -14040,6 +14145,7 @@
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-020.RELOAD-REINSERT",
+          "SIM-021.RELOAD-PARTIAL-VIEWS",
           "SIM-022.RELOAD-LOOKUP",
           "SIM-031.RELOAD-DISPLAY",
           "SIM-056.RELOAD-DETECTION"
@@ -14051,13 +14157,14 @@
           "both": [
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence",
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-PLACEHOLDER --full-evidence",
-            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence"
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS --full-evidence"
           ],
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE:BV-TARGET-DISPLAY-HIDE:BV-TARGET-DETECTION-LABEL",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE:BV-TARGET-DISPLAY-HIDE:BV-TARGET-DETECTION-LABEL:BV-TARGET-RELOAD-DROPS-EMPTY",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.2-T02 --report <Both result.json> --report <Mutation result.json>"
         },
         "missing_evidence": [
-          "SIM-021 新增部分读双端逐行比较及 Target 竞争测试"
+          "干净 T3 提交上的 Both 与 Mutation 实测"
         ],
         "completion_rule": "以 Both、变体和 admit 核实登记行为。同实例跨用户双视图失效由 P6.4-T02 跟进，产品待实测。"
       }
