@@ -5,7 +5,7 @@
 | 测试层级 | 用例 |
 | --- | ---: |
 | `component_integration` | 80 |
-| `object_graph_integration` | 154 |
+| `object_graph_integration` | 162 |
 | `production_function_unit` | 12 |
 | `service_integration` | 168 |
 
@@ -2012,6 +2012,94 @@
 - 断言　每次调用只有一个 Update，失败不更新行和缓存，不追加通知，重载保持原名称
 - 边界　控制物理卡态与 Provider 回执，不验证产品装配、权限或 IPC
 - 断点　[`SimTopologyService::SetDisplayName`](../../account/topology_metadata.cpp) → [`SimTopologyService::SettleMetadataWrite`](../../account/topology_metadata.cpp)
+
+### `MigrationP11T03.AssignedNeighborCannotCaptureOriginalReservation`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L534) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 邻卡 ID 冲突。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　邻卡 ID 不能占用本次角色预留，同票纠正身份后不改邻卡绑定
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.ConflictNeedsOneCompleteOriginalDisposition`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L406) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 冲突隔离及调查更正。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　交叠、越计划、异身份不释放预留，缺证和错票不解除隔离，同票更正只发布一次
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.ExpiredOriginalNeverBinds`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L470) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 完整混合、换卡与旧代晚回。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　确认部分写入的列和 token 可追踪，另一账户独立发布，调查更正仅入历史
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.FragmentConflictRequiresExplicitFinalNonApplication`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L581) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 跨次证据冲突与全未写处置。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　先确认位置列，后续反向证明被隔离，普通零行和异身份不结清，明确全未写后只释放一次
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L185) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 重复观察与错票隔离。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　同一观察只有一次匹配和写入，错票不能绑定，原票成功后仅绑定一次
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.ReloadAndStopRetainOriginalProofDuty`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L349) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 未返回的匹配与全未写证明。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　等待匹配没有角色预留，写未返回不得提前结清，确认全未写不绑定
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.RequireCausalStoreEvidenceForDiscoveryAdapter`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L297) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 旧桥返回与原票归因。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　桥返回成功且同值回读仍保留原票，两视图均不能建立新账户，Stop 后凭原票恢复
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP11T03.SameIccidNewGenerationResumesAfterOldReceipt`
+
+[测试源码](../cases/target/migration/p1_1_t03_test.cpp#L237) · [`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　账户发现原票恢复 / 同卡新代重报。双实体槽初始为空，受控 Provider 独立提供匹配行、原写返回和同票列证据
+- 生产路径　SimModule::ObserveVerifiedCard → SimCardObservationRuntime::ObserveVerifiedCard → SimTopologyService::RegisterCardDiscoveryObservation → SimTopologyService::DiscoverAccount ⇢ 后续输入/回执：SimModule::ReconcileDiscovery → SimTopologyService::ReconcileDiscovery → SimModule::StopAcceptingAndDrain
+- 替身　FaultInjectingDiscoveryTable → SimAccountStoreAdapter 的发现和资料端口，FakeBlackBoxScheduler → 调度端口，RecordingBlackBoxOutputPort → 角色输出
+- 断言　旧代仅入历史，新代重新匹配 41 后更新一次，旧票与新观察均不重复写
+- 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
+- 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 

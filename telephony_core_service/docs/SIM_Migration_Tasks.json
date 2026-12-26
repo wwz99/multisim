@@ -3434,16 +3434,6 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "写入结果未知后的重复发现、同卡新会话没有完整用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.1-T03"
-          ],
-          "follow_up": "P1.1-T03"
-        },
-        {
-          "kind": "test",
           "aspect": "result",
           "item": "eSIM 行错槽、emptyiccid 和查询失败按新卡插入的分支没有 Legacy 用例。",
           "blocks": "T3",
@@ -12019,7 +12009,7 @@
           "symbol": "WriteLegacyDiscoveredAccount"
         }
       ],
-      "claim_notes": "Legacy 插入返回 -1 后按 ICCID 仍读到 101，id 引用未改。旧桥同值回读在返回 41 时给出确认，返回 -1 时为未知，两者均无原票逐列证据。复用顺序重插场景，原票和 LD-02 仅 Target 验证。",
+      "claim_notes": "Legacy 插入返回 -1 后按 ICCID 仍读到 101，id 引用未改。旧桥同值回读在返回 41 时给出确认，返回 -1 时为未知，两者均无原票逐列证据。复用顺序重插场景，原票和 LD-02 仅 Target 验证。 复现重复观察写数 1、新代重报失败与矛盾、混合原票无法结清。取证见 red-confirm/sim-usci_hcg，修正及产品验证分开记录。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",

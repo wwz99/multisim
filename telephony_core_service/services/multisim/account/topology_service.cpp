@@ -315,38 +315,79 @@ void SimTopologyService::FinishWithoutWrite(SimDiscoveryCallRef call)
 
 bool SimTopologyService::PendingDiscovery::ProvesApplied() const
 {
-    return simPlan_ && !simAmbiguous_ && simCallFinished_ && simApplied_ == simPlan_->Columns() && simAssigned_ &&
-        simAssigned_->simLegacySimId_ >= 0;
+    return simPhase_ == DiscoveryPhase::WaitingEvidence && simPlan_ && simCallFinished_ &&
+        simApplied_ == simPlan_->Columns() && simAssigned_ && simAssigned_->simLegacySimId_ >= 0;
 }
 
 bool SimTopologyService::PendingDiscovery::ProvesNotApplied() const
 {
-    return simPlan_ && !simAmbiguous_ && simCallFinished_ && simNotApplied_ == simPlan_->Columns();
+    return simPhase_ == DiscoveryPhase::WaitingEvidence && simPlan_ && simCallFinished_ &&
+        simNotApplied_ == simPlan_->Columns();
 }
 
-void SimTopologyService::PendingDiscovery::MergeEvidence(const SimAccountDiscoveryStoreResult &result)
+bool SimTopologyService::PendingDiscovery::IsFinalDisposition(const SimAccountDiscoveryStoreResult &result) const
+{
+    const auto &proof = *result.simEvidence_;
+    if (!result.simCallFinished_) {
+        return false;
+    }
+    if (proof.simApplied_ == simPlan_->Columns() && proof.simNotApplied_ == 0) {
+        return result.simAssignedSubscription_ && result.simWriteConfirmed_ &&
+            result.simEffect_ == SimEffectKnowledge::ConfirmedApplied;
+    }
+    return proof.simNotApplied_ == simPlan_->Columns() && proof.simApplied_ == 0 &&
+        !result.simWriteConfirmed_ && result.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied;
+}
+
+void SimTopologyService::PendingDiscovery::MergeEvidence(const SimAccountDiscoveryStoreResult &result,
+    const SimAccountRegistry &accounts)
 {
     const auto columns = simPlan_->Columns();
     const auto &evidence = *result.simEvidence_;
     const auto &assigned = result.simAssignedSubscription_;
-    const uint16_t applied = evidence.simApplied_ | simApplied_;
-    const uint16_t notApplied = evidence.simNotApplied_ | simNotApplied_;
     const bool unplannedColumns = ((evidence.simApplied_ | evidence.simNotApplied_) & ~columns) != 0;
-    const bool otherIdentity = assigned && ((simAssigned_ && !(*simAssigned_ == *assigned)) ||
+    // Role Assignment retains an accepted ID until finalization. Reject an alias before it can pin the wrong ID.
+    const auto owner = assigned ? accounts.Read(*assigned) : std::nullopt;
+    const bool otherIdentity = assigned && (assigned->simLegacySimId_ < 0 ||
+        (owner && owner->simIccid_ != simTicket_.simObservation_.simIccid_) ||
+        (simAssigned_ && !(*simAssigned_ == *assigned)) ||
         (simPlan_->simExistingSubscription_ && !(*simPlan_->simExistingSubscription_ == *assigned)));
-    if (unplannedColumns || (applied & notApplied) != 0 || otherIdentity) {
-        simAmbiguous_ = true;
+    const bool inconsistentEffect =
+        (result.simEffect_ == SimEffectKnowledge::ConfirmedNotApplied && evidence.simApplied_ != 0) ||
+        (result.simEffect_ == SimEffectKnowledge::ConfirmedApplied && evidence.simNotApplied_ != 0);
+    if (unplannedColumns || (evidence.simApplied_ & evidence.simNotApplied_) != 0 || otherIdentity ||
+        inconsistentEffect) {
+        simPhase_ = DiscoveryPhase::ConflictingEvidence;
+        return;
+    }
+
+    // A disputed write can only resume from a self-contained correction read for this call.
+    // Repeating a mixed report or returning a partial mask cannot settle the reservation.
+    if (simPhase_ == DiscoveryPhase::ConflictingEvidence || simPhase_ == DiscoveryPhase::PartialWrite) {
+        if (!IsFinalDisposition(result)) {
+            return;
+        }
+        simPhase_ = DiscoveryPhase::WaitingEvidence;
+        simApplied_ = 0;
+        simNotApplied_ = 0;
+        simPosition_.reset();
+    }
+    if ((simApplied_ & evidence.simNotApplied_) != 0 || (simNotApplied_ & evidence.simApplied_) != 0) {
+        simPhase_ = DiscoveryPhase::ConflictingEvidence;
         return;
     }
     if (evidence.simApplied_ == columns && simApplied_ != columns) {
         simPosition_ = result.simPosition_;
     }
-    simApplied_ = applied;
-    simNotApplied_ = notApplied;
+    simApplied_ |= evidence.simApplied_;
+    simNotApplied_ |= evidence.simNotApplied_;
     if (assigned) {
         simAssigned_ = assigned;
     }
     simCallFinished_ = simCallFinished_ || result.simCallFinished_;
+    if (simCallFinished_ && (simApplied_ | simNotApplied_) == columns && simApplied_ && simNotApplied_) {
+        simPhase_ = DiscoveryPhase::PartialWrite;
+    }
 }
 
 /**
@@ -367,6 +408,7 @@ SimDiscoveryAcceptance SimTopologyService::ContinueDiscovery(SimDiscoveryCallRef
         auto &pending = simPendingDiscoveries_.at(call.simAdmission_);
         if (result && pending.simPhase_ == DiscoveryPhase::Writing) {
             pending.simOriginalLegacyResult_ = result->simLegacyResult_; // Later evidence never replaces it.
+            pending.simPhase_ = DiscoveryPhase::WaitingEvidence;
         }
         acceptance.simLegacyResult_ = pending.simOriginalLegacyResult_;
         if (result) {
@@ -374,9 +416,8 @@ SimDiscoveryAcceptance SimTopologyService::ContinueDiscovery(SimDiscoveryCallRef
             acceptance.simStorage_ = {pending.simOriginalLegacyResult_, result->simWriteConfirmed_,
                 result->simCallFinished_};
         }
-        pending.simPhase_ = DiscoveryPhase::WaitingEvidence;
         if (result && result->simEvidence_ && result->simEvidence_->simCall_ == call) {
-            pending.MergeEvidence(*result);
+            pending.MergeEvidence(*result, simAccounts_);
         }
         applied = pending.ProvesApplied();
         if (!applied && !pending.ProvesNotApplied()) {
@@ -498,7 +539,7 @@ bool SimTopologyService::ReconcileDiscovery(SimDiscoveryCallRef call)
         std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
         const auto found = simPendingDiscoveries_.find(call.simAdmission_);
         if (call.simEpoch_ != simDiscoveryEpoch_ || found == simPendingDiscoveries_.end() ||
-            found->second.simExecuting_ || found->second.simAmbiguous_) {
+            found->second.simExecuting_) {
             return false;
         }
         auto &pending = found->second;
@@ -513,7 +554,9 @@ bool SimTopologyService::ReconcileDiscovery(SimDiscoveryCallRef call)
         FinishWithoutWrite(call);
         return !ReadDiscoveryReceipt(call);
     }
-    if (phase == DiscoveryPhase::WaitingEvidence) {
+    // The execution flag serializes the unlocked evidence read with other attempts, including after Stop.
+    if (phase == DiscoveryPhase::WaitingEvidence || phase == DiscoveryPhase::ConflictingEvidence ||
+        phase == DiscoveryPhase::PartialWrite) {
         const auto evidence = alreadyProven ? std::nullopt : simStorePort_.ReadDiscoveryEvidence(call);
         if (alreadyProven || evidence) {
             (void)ContinueDiscovery(call, evidence);

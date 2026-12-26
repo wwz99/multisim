@@ -87,6 +87,14 @@ public:
      */
     SimTopologyService(const SimSlotCatalog &catalog, SimAccountStore &store, SimRuntimeEpoch epoch,
         std::function<std::optional<SimLegacyAccountSlotFacts>(SimSlotId)> readLegacySlotFacts = {});
+    /** @brief Keep each admission and its release obligation under a single owner. */
+    SimTopologyService(const SimTopologyService &) = delete;
+    /** @brief Preserve outstanding admissions when another graph exists. */
+    SimTopologyService &operator=(const SimTopologyService &) = delete;
+    /** @brief Keep the owner stable throughout in-flight discovery. */
+    SimTopologyService(SimTopologyService &&) = delete;
+    /** @brief Prevent moving outstanding responsibilities between epochs. */
+    SimTopologyService &operator=(SimTopologyService &&) = delete;
     /** @brief Clears Provider rows for the slot using the current Legacy-compatible device facts. */
     bool ForgetSlotAccounts(SimSlotId slot);
     /** @brief Runs the monitor cleanup only for the indicated remap, never for a replacement card. */
@@ -216,7 +224,8 @@ public:
     /**
      * @brief Records an ordered card observation without starting store I/O.
      * @param[in] observation Session, sequence and ICCID reported by Card.
-     * @return False when it is older than the recorded one or discovery is closed.
+     * @return True if accepted. Reject sealed, removing, invalid, stale or reserved identities.
+     * @note Card may report the same generation again after the original ICCID reservation ends.
      */
     bool RegisterCardDiscoveryObservation(const SimCardDiscoveryObservation &observation) override;
     /**
@@ -246,21 +255,33 @@ public:
     /**
      * @brief Continues a discovery that waits for store or role evidence.
      * @param[in] observation Observation that started the discovery.
-     * @return True when it advanced or finished.
+     * @return True only when this call settled the original responsibility. Publication is independent.
+     * @retval false No matching idle request or its evidence or role confirmation is still outstanding.
+     * @note Stop preserves this path. Reconciliation never resends the write.
      */
     bool ReconcileDiscovery(const SimCardDiscoveryObservation &observation);
     /**
      * @brief Continues a discovery that waits for store or role evidence.
      * @param[in] call Identity of the original store call.
-     * @return True when it advanced or finished.
+     * @return True only when this call settled the original responsibility. Publication is independent.
+     * @retval false No matching idle request or its evidence or role confirmation is still outstanding.
+     * @note Stop preserves this path. Reconciliation never resends the write.
      */
     bool ReconcileDiscovery(SimDiscoveryCallRef call);
     /** @brief Prevents new discovery admissions while preserving pending completion. */
     void SealDiscovery();
     /** @brief Returns the number of discovery calls awaiting settlement. */
     size_t PendingDiscoveryCount() const;
-    /** @brief States of the Account discovery storage and finalization pipeline. */
-    enum class DiscoveryPhase { Matching, WaitingMatch, Planning, Writing, WaitingEvidence, Finalizing };
+    /**
+     * @brief Progress reported for each discovery during drain.
+     *
+     * WaitingEvidence accepts compatible fragments. ConflictingEvidence isolates a contradiction.
+     * PartialWrite retains a finished, complete split between applied and unapplied columns.
+     * Both investigation phases require an independent final disposition for the original call.
+     */
+    enum class DiscoveryPhase {
+        Matching, WaitingMatch, Planning, Writing, WaitingEvidence, Finalizing, ConflictingEvidence, PartialWrite
+    };
     /** @brief Diagnostic receipt for one retained discovery responsibility. */
     struct DiscoveryReceipt {
         SimDiscoveryCallRef simCall_;
@@ -340,7 +361,13 @@ private:
     /** @brief Records the plan and allows its only write, unless the card or the service state has changed. */
     bool GrantDiscoveryWrite(const SimDiscoveryStoreTicket &ticket, const SimAccountDiscoveryWritePlan &plan,
         const std::optional<SimAccountStorageRow> &existing);
-    /** @brief Continues storage/evidence acceptance and dispatches finalization. */
+    /**
+     * @brief Evaluate the original write or a later proof and hand a settled outcome to Role Assignment.
+     * @param[in] call Admitted discovery with exclusive execution for this attempt.
+     * @param[in] result Borrowed evidence, or no value to retry a previously proven projection.
+     * @return Original storage observations and whether this attempt published a binding.
+     * @note The commit lock protects evidence and phase changes. Role calls run after unlocking.
+     */
     SimDiscoveryAcceptance ContinueDiscovery(SimDiscoveryCallRef call,
         const std::optional<SimAccountDiscoveryStoreResult> &result);
     /** @return False when an owner did not accept the row yet; the discovery is then retained for a retry. */
@@ -456,17 +483,35 @@ private:
         int32_t simOriginalLegacyResult_ {0};
         uint16_t simApplied_ {0};
         uint16_t simNotApplied_ {0};
-        bool simAmbiguous_ {false};
         bool simCallFinished_ {false};
         std::optional<SimInitialRoleFinalizationEvidence> simFinalization_ {};
         std::optional<SimBindingRef> simPublished_ {};
         std::optional<SimStorePosition> simPosition_ {};
 
-        /** @brief Adds column evidence of the original write; contradictory evidence makes the discovery ambiguous. */
-        void MergeEvidence(const SimAccountDiscoveryStoreResult &result);
-        /** @return True when the call has returned, every planned column is stored and the identity is known. */
+        /**
+         * @brief Retain compatible fragments or isolate the original call for investigation.
+         * @param[in] result Borrowed result with evidence checked against the original call.
+         * @param[in] accounts Account registry borrowed to exclude subscription IDs owned by another card.
+         * @pre The Account commit lock is held and the write plan exists.
+         * @post An isolated call keeps its reservation until a complete disposition and role confirmation.
+         */
+        void MergeEvidence(const SimAccountDiscoveryStoreResult &result, const SimAccountRegistry &accounts);
+        /**
+         * @brief Check a replacement proof without borrowing any columns from the disputed result.
+         * @param[in] result Original-call evidence already checked for identity and plan membership.
+         * @return True only for a finished and explicitly confirmed whole-plan outcome.
+         * @pre The Account commit lock is held and the original plan and evidence exist.
+         */
+        bool IsFinalDisposition(const SimAccountDiscoveryStoreResult &result) const;
+        /**
+         * @brief Check whether role and account projection can proceed.
+         * @return True for a finished, undisputed write covering all columns with a valid subscription.
+         */
         bool ProvesApplied() const;
-        /** @return True when the call has returned and no planned column is stored. */
+        /**
+         * @brief Check whether the original role reservation can close without a projection.
+         * @return True for an undisputed, finished call with every planned column proven unwritten.
+         */
         bool ProvesNotApplied() const;
     };
     /** @brief Builds a value receipt from one pending discovery. */
