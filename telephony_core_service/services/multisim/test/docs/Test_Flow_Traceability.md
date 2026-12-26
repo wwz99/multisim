@@ -7,7 +7,7 @@
 | `component_integration` | 80 |
 | `object_graph_integration` | 174 |
 | `production_function_unit` | 12 |
-| `service_integration` | 182 |
+| `service_integration` | 191 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2243,6 +2243,105 @@
 - 断言　未发或拒绝时全写证明不发布，不释放预留，独立更正后只绑定一次
 - 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
 - 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
+
+### `MigrationP12T01.DetectionColumnMaskAndFailure`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L504) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 新建和已知探测行的列掩码与错误折叠。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → FindBinding
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　空列保留，物理卡写标签，eSIM 更新不写标签，失败查询不暴露部分结果
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.DetectionVisibility`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L397) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 LD-13 探测保存与账户刷新时序。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → ReadAccount → UpdateSimPresent
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　探测直读立即可见，账户双视图保留旧值，后续展示写仅刷新历史
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.DirectReadsNeverCreateDetectionRows`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L751) · [`SimDiscoveryProjection::GetAllSimCardInfo`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 无探测列时全查不补写记录。发现一张有账户行但未写探测数据的卡，调用方列表已有一项
+- 生产路径　SimDiscoveryProjection::GetAllSimCardInfo → ReadDetectedCards
+- 替身　FakeProjectionProvider 可在交付部分结果后报告失败，能观察探测表大小与写入请求
+- 断言　失败不暴露局部结果，成功追加，无论返回值均不新增探测记录或触发写入
+- 边界　Host 实测读路径，真实存储游标留产品验证
+- 断点　[`SimDiscoveryProjection::GetAllSimCardInfo`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.DisplayKeysNeverGrantBinding`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L567) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 稀疏展示键、全族隐藏和入口隔离。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::UpdateSimPresent → DiscoverAccount → AcceptStoredDiscovery
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　槽洞和失败不通知，占位无法经普通发现或持久回执形成绑定，隐藏清除所有匹配标签
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.PendingLookupCannotAuthorizeDetection`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L701) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 区分尚未结束的匹配与已完成失败。实际存储只有邻卡，查询端口分别给出未决错误、未决空行和未决已知行
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → MatchAccountByIccid
+- 替身　FakeProjectionProvider 独立控制查询结束标记、原始返回和暂存行
+- 断言　未决查询返回失败，既不插入也不更新，不重载或通知，原行和绑定保持
+- 边界　Host 合成尚未结束的查询，真实 Provider 生命周期留产品验证
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.PlaceholderVisibility`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L348) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 缺卡占位行插入、隐藏、重显和拒写。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::UpdateSimPresent → ReloadAccounts → GetSlotId
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　逐行比较返回码、槽、标签、反查和通知，拒写仍触发双读
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L448) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 可信缺卡、同槽换卡与按行恢复。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimTopologyService::DiscoverAccount → FindBinding → ForgetSlotAccounts → GetSlotId
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　解绑早于持久清理，历史可查，旧回包不影响新卡，邻卡不变，重插沿用原标识
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
+
+### `MigrationP12T01.ReturnedAdapterFailureAttemptsOneInsert`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L659) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 探测查询已返回失败时沿用插入路径。Host 同步查询失败返回的账户匹配标记为 false，插入分别成功和被拒
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → WriteDetection
+- 替身　FakeProjectionProvider 通过真实账户适配器透传 Host 桥的错误三元组并记录每次写入
+- 断言　同步失败时只匹配一次并插入一次，拒写返回数据库失败，无重试、重载或通知
+- 边界　Host 桥的实际返回由独立 Legacy 用例验证，Target 复用适配器的委托入口
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.UnconfirmedRowsNeverGrantBinding`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L617) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 无行插入和有行更新未获存储确认。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimTopologyService::DiscoverAccount → FindBinding → SealDiscovery
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　两条路径均写无默认标签，拒写后无绑定且可排空，封口后不再写表
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
 
 ### `MigrationP21T01.PhysicalCardStateProjection`
 

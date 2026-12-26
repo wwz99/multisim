@@ -77,3 +77,22 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - TSan 和 ASan 各通过 35 项，含本卡 8 项、多卡、激活容量和内联回执，见 `tsan/sim-t94wzrtj`、`asan/sim-gl70l5ue`。无筛选和 Sanitizer 的全量回归都退出 0。Target 461 项与 8 项执行审计、Legacy 236 项与 9 项执行审计通过，两端各通过 514 项技术自测，见 `target-all/sim-o80frkfh`、`legacy-all/sim-629blsz9` 的 `result.json`。
 - 独立架构检查含 GN 和迁移校验，完整性与八项静态检查通过，见 `architecture.log`、`integrity/sim-5jjmw2me`、`static-checks.log`。已核对英文函数契约、内联回调借用期、错误应答和原轮释放顺序。未改生产、共享接口、Golden 或写权。
 - [交接记录](deliveries/P3.4-T01/001.json)仅覆盖 Host 组件。双端对照检查 Legacy 控制器映射与 Target 成功 COMPLETE 载荷。厂商私有端口、真实 RIL/HDI 路由、物理域复用与硬件状态回读保留给 P7.1、P7.3。T4 与产品验收保持 NOT_RUN。
+
+## 2026-12-27 P1.2-T01 探测与缺卡投影
+
+- T2 `89c1c332c206aece7ccab44ef3fc16b11d5740cf` 按 LD-28 补五个 Legacy 用例，单跑及合跑均通过。T3 `73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7` 在现有 Account 发现目录补齐展示和探测列写入，展示键不能进入已接纳绑定。保留 LD-13 的直读、双视图和通知时点，见[实测记录](deliveries/P1.2-T01/visibility.md)。
+- [验证报告](deliveries/P1.2-T01/verification.md)记录干净提交的三条双端场景，共 86 行与 Oracle 一致。五个变体均命中指定业务断言并恢复。首次 Legacy 变体恢复异常的报告已排除。历史回放未重新取得证明，保留原有两项记录。
+- Target 全量 464 例及 8 项执行审计、Legacy 全量 241 例及 9 项执行审计、TSan 103 例、独立架构及 GN、完整性和八项静态检查通过。
+- 已有 eSIM 行遇非 eSIM 槽的拒绝分支仅做 Legacy 取证，Target 留 P1.3-T01。未改 `topology_service.cpp` 和任务范围，T4 保持 NOT_RUN，产品写权和真实 Provider 验证仍待后续任务。
+
+## 2026-12-27 P1.2-T01 第一轮复审修复
+
+- 被测提交 `c50acfdff00b3e161e6a68e216284ab6daa45716` 禁止未结束的探测匹配授权写入，已完成失败继续插入。新增未决零写入和全查不补行反例。Legacy 按顺序检查隐藏、重显与拒写的谓词和键，并用实际谓词匹配行。两个长用例的函数头说明了连续观测的必要性。
+- [复跑报告](deliveries/P1.2-T01/recheck.md)记录三条双端轨迹共 86 行与 Oracle 一致，五个变体均命中并恢复。Target 全量 466 例及 8 项执行审计、Legacy 全量 241 例及 9 项执行审计、TSan 105 例、独立架构及 GN、完整性和八项静态检查通过。
+- 保留原 T2、历史证明和产品门禁。已有 eSIM 行与非 eSIM 槽不匹配时的拒绝仍由 P1.3-T01 跟进，T4 保持 NOT_RUN。
+
+## 2026-12-27 P1.2-T01 第二轮复审修复
+
+- 被测提交 `82c26bd53d7fb9ba6048e82dd95518c8eb96cbda` 为探测端口增加独立完成状态。原 Host 桥同步返回 `{-1, false, nullopt}` 时只尝试一次插入，相同字段在未决时不写。原适配器断言保持不变，单跑通过。详见[探测查询验证报告](deliveries/P1.2-T01/detection.md)。
+- 三条双端轨迹共 86 行与 Oracle 一致，五个变体均命中并恢复。Target 定向及 TSan 各 106 例、Legacy 定向 9 例、Target 全量 467 例及 8 项执行审计、Legacy 全量 241 例及 9 项执行审计、架构及 GN、完整性和八项静态检查通过。
+- 保留原 T2、历史证明和产品门禁。eSIM 行与非 eSIM 槽不匹配时的拒绝仍由 P1.3-T01 跟进，T4 保持 NOT_RUN。

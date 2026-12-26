@@ -702,6 +702,34 @@
       "guards": [
         "SIM-STATE-LATE-READY-GUARD"
       ]
+    },
+    {
+      "id": "BV-TARGET-DISPLAY-HIDE",
+      "risk": "An exact key fails to hide the slot-specific display row.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/discovery/discovery_projection.cpp",
+      "original": "SimDisplayPatch patch {SimDisplayWrite::LABEL_CONTAINS, SIM_PRESENT_KEY, INVALID_VALUE, std::nullopt};",
+      "variant": "SimDisplayPatch patch {SimDisplayWrite::LABEL_EXACT, SIM_PRESENT_KEY, INVALID_VALUE, std::nullopt};",
+      "case": "MigrationP12T01.PlaceholderVisibility",
+      "expected_failure": "BEHAVIOR_MISMATCH row=hide ",
+      "guards": [
+        "SIM-DISCOVERY-PLACEHOLDER"
+      ]
+    },
+    {
+      "id": "BV-TARGET-DETECTION-LABEL",
+      "risk": "The physical-card encoding leaks into the visible label instead of its one-based value.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/discovery/discovery_projection.cpp",
+      "original": "label = physicalCode + 1;",
+      "variant": "label = physicalCode;",
+      "case": "MigrationP12T01.DetectionVisibility",
+      "expected_failure": "BEHAVIOR_MISMATCH row=immediate ",
+      "guards": [
+        "SIM-DISCOVERY-DETECTION"
+      ]
     }
   ]
 }
