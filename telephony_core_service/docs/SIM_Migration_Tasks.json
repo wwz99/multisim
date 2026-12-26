@@ -4994,7 +4994,7 @@
       "label": "卡激活/停用、卫星激活与进度",
       "legacy_entry_inventory": "MultiSimController::SetActiveSim/SetActiveSimSatellite/SetActiveCommonSim",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "Manager 对非法槽或空对象返回 LOCAL_PTR_NULL，成功后先后通知账户变化和激活状态变化；卫星路径只通知账户变化。普通路径：无卡且非 eSIM 返回 NO_SIM_CARD，simId 不大于 0 返回 ARGUMENT_INVALID。主卡切换进行中时限时等待，超时后继续执行。RIL 失败写故障事件并返回 RIL_CMD_FAIL。force 只更新 EXT 子状态，不写缓存和数据库。正常路径先改缓存，再写数据库；写库失败返回 DATABASE_WRITE_FAIL，缓存保持已改。全部成功后检查主卡，再调用 EXT。卫星路径不发 RIL，先写数据库再改缓存。simId 超出 Historical 长度时返回 ARRAY_OUT_OF_BOUNDS，此前效果保留。",
+      "confirmed_behavior": "Manager 对非法槽或空对象返回 LOCAL_PTR_NULL，成功后先后通知账户变化和激活状态变化；卫星路径只通知账户变化。普通路径：无卡且非 eSIM 返回 NO_SIM_CARD，simId 不大于 0 返回 ARGUMENT_INVALID。主卡切换进行中时限时等待，超时后继续执行。RIL 失败写故障事件并返回 RIL_CMD_FAIL。设备成功后 force 仅调用一次 UpdateSubState 并清进度，不改 active 缓存或库，不复查主卡。普通路径先改 Current 再改 Historical，越界则保留 Current、清进度、终止。第一次 UpdateSubState 调钩子后清进度，再以 simId 写库，-1 返回 DATABASE_WRITE_FAIL 并保留缓存。写成功后再次按原顺序更新两视图与子状态，再复查主卡。两种路径成功后都调用可选 SetActiveSimFunc。卫星路径不发 RIL，先写数据库再改缓存，Historical 越界时保留此前效果。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -5020,6 +5020,31 @@
           "path": "services/sim/src/multi_sim_controller.cpp",
           "line": 971,
           "symbol": "MultiSimController::UpdataCacheSetActiveState"
+        },
+        {
+          "path": "services/sim/src/multi_sim_controller.cpp",
+          "line": 943,
+          "symbol": "MultiSimController::UpdateSubState"
+        },
+        {
+          "path": "services/sim/src/multi_sim_controller.cpp",
+          "line": 952,
+          "symbol": "MultiSimController::UpdateDBSetActiveResult"
+        },
+        {
+          "path": "services/sim/src/multi_sim_controller.cpp",
+          "line": 1201,
+          "symbol": "MultiSimController::SetActiveSimToRil"
+        },
+        {
+          "path": "services/sim/src/sim_manager.cpp",
+          "line": 365,
+          "symbol": "SimManager::SetActiveSim"
+        },
+        {
+          "path": "services/sim/src/radio_protocol_controller.cpp",
+          "line": 472,
+          "symbol": "RadioProtocolController::SetActiveSimToRil"
         }
       ],
       "legacy_reference_history": [
@@ -5066,7 +5091,10 @@
         }
       ],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "AccountProviderHost.MigrationP31T01ActivationEffects",
+        "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -5092,16 +5120,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "order",
-          "item": "普通与 force 激活的返回、缓存与写库次序、等待主卡切换没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P3.1-T01"
-          ],
-          "follow_up": "P3.1-T01"
-        },
         {
           "kind": "test",
           "aspect": "result",
@@ -19848,12 +19866,14 @@
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
       "existing_tests": [
-        "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt"
+        "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt",
+        "AccountProviderHost.MigrationP31T01ActivationEffects",
+        "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP31T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t01_test.cpp",
-      "test_status": "HOST_TARGET_SELECTED_PASS_20261213; PRODUCT_NOT_RUN; TASK_SCOPE_OPEN",
+      "test_status": "Legacy Host 已单跑、合跑，实测普通、force、RIL 失败、真缺行、恢复、写库失败和主卡等待。设备产品未验。",
       "product_gate": "真设备激活/卫星/厂商",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -19888,7 +19908,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP31T01*\" --full-evidence"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -19911,6 +19933,8 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP31T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
+        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_HOST_OWNER_STATE_ONLY"
       },
       "claim_notes": "已实现：SimTopologyService 激活进度与激活投影接纳（BeginActivationProgress、AcceptActivationProjection）。剩余：SetActiveSim/force Legacy 入口、设备执行与 active 持久化分离均未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) Device 已实现 SimActivationCapacityAdmission 与 SimResourceBarrier 的容量准入。SimActivateUseCase::StartOrdinaryActivation 和 AcceptDeviceResult 仍只有声明。",
@@ -36413,6 +36437,22 @@
       "source": "cospan sim-task P1.1-T03 T1–T3 delegation, feat/b-p1-1-t03, USER_DECISION_OPTION_2, e92408ed1a66",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP11T03FailedInsertCanLeavePersistentIdentity"
+    },
+    {
+      "task": "P3.1-T01",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P3.1-T01 T1–T3 delegation, USER_DECISION_OPTION_2, feat/b-p3-1-t01, 015c6f892a80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP31T01ActivationEffects"
+    },
+    {
+      "task": "P3.1-T01",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P3.1-T01 T1–T3 delegation, USER_DECISION_OPTION_2, feat/b-p3-1-t01, 015c6f892a80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
     }
   ],
   "fence_objections": {
