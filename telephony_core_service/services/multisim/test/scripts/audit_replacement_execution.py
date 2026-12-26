@@ -2,7 +2,9 @@
 """Require positive production execution evidence for the migrated state slice."""
 import argparse
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 
 REQUIRED = {
@@ -183,6 +185,32 @@ def required_methods(slice_name):
     return required
 
 
+def exported(binary, directory, profiles, output):
+    """
+    Returns the coverage of one run as JSON and leaves it with the merged profile in the output of the slice.
+
+    All slices of one program judge the same run, so it is merged and exported once and kept beside its profiles. The
+    stamp is written last and names the program and every profile: an interrupted export or another run is not reused.
+    """
+    shared = directory / 'coverage-export'
+    stamp = json.dumps([[str(path.resolve()), path.stat().st_size, path.stat().st_mtime_ns] for path in (binary, *profiles)])
+    kept, merged = shared / 'stamp.json', shared / 'execution.profdata'
+    if not kept.is_file() or kept.read_text() != stamp:
+        shutil.rmtree(shared, ignore_errors=True)
+        shared.mkdir()
+        subprocess.run(['llvm-profdata', 'merge', '-sparse', *map(str, profiles), '-o', str(merged)], check=True)
+        raw = subprocess.check_output(['llvm-cov', 'export', str(binary), '--instr-profile=' + str(merged)])
+        (shared / 'coverage.json').write_bytes(raw)
+        kept.write_text(stamp)
+    for name in ('execution.profdata', 'coverage.json'):
+        (output / name).unlink(missing_ok=True)
+        try:
+            os.link(shared / name, output / name)
+        except OSError:
+            shutil.copyfile(shared / name, output / name)
+    return (shared / 'coverage.json').read_bytes()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--slice', choices=['state','primary','query','upstream','target-adapter','target-topology','target-primary-b','target-formal-primary-b','target-formal-usesThreePhaseProtocol','target-ef-refresh','target-unlock-pin','legacy-data','target-data','legacy-voice-sms','target-voice-sms','legacy-account-metadata','target-account-metadata','legacy-ims-preference','target-ims-preference','legacy-show-number','target-show-number'], default='state')
@@ -194,10 +222,7 @@ def main():
     if not profiles:
         parser.error('No execution profiles')
     args.output.mkdir(parents=True, exist_ok=True)
-    merged = args.output / 'execution.profdata'
-    subprocess.run(['llvm-profdata', 'merge', '-sparse', *map(str, profiles), '-o', str(merged)], check=True)
-    raw = subprocess.check_output(['llvm-cov', 'export', str(args.binary), '--instr-profile=' + str(merged)])
-    (args.output / 'coverage.json').write_bytes(raw)
+    raw = exported(args.binary, args.profiles, profiles, args.output)
     functions = [function for data in json.loads(raw)['data'] for function in data['functions']]
     rows = []
     required = required_methods(args.slice)
