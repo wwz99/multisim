@@ -1385,4 +1385,113 @@ TEST(AccountProviderHost, MigrationP12T01DetectionColumnMaskAndFailure)
     EXPECT_EQ(manager.GetAllSimCardInfo(cards), -1);
     EXPECT_EQ(cards.size(), 1u);
 }
+
+/**
+ * @brief Compare each view after partial failures, recovery and a successful empty Current read.
+ * @note One controller must span the whole sequence. The local trace writer keeps the shared includes intact,
+ * which puts this test over 50 lines. All reads and fixture changes run synchronously after initialization.
+ */
+TEST(AccountProviderHost, MigrationP12T02PartialViews)
+{
+    using OHOS::Telephony::IccAccountInfo;
+    PrimaryEnvironment rig(false, nullptr, false);
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    // Observe both query returns and both real caches after each pair of reads, including the failed side.
+    const auto check = [&controller, &rows, &digest](const std::string &id, const std::string &input,
+                           const std::string &expected, bool currentRead, bool historyRead) {
+        std::vector<IccAccountInfo> current;
+        std::vector<IccAccountInfo> history;
+        const int result = controller->GetActiveSimAccountInfoList(false, current);
+        EXPECT_EQ(result, id == "empty" ? OHOS::Telephony::TELEPHONY_ERR_NO_SIM_CARD : TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(current.size(), id == "empty" ? 0u : 1u);
+        EXPECT_EQ(controller->GetAllSimAccountInfoList(false, history), TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(history.size(), 1u);
+        const auto output = std::to_string(currentRead) + "/" + std::to_string(historyRead) + "/" +
+            (current.empty() ? "-" : std::to_string(current.front().simLabelIndex)) + "/" +
+            std::to_string(history.front().simLabelIndex) + "/" + std::to_string(controller->GetSlotId(1));
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        if (!rows.empty()) {
+            rows += ",";
+        }
+        rows += SimGuard::Primary::Json({{"source", "ReadViews"}, {"id", id}, {"input", input},
+            {"status", "DEFINED"}, {"expected", expected}, {"output", output}});
+    };
+    constexpr bool retry = false;
+    rig.simRow_.simCells_[SimData::SIM_LABEL_INDEX] = int64_t(2);
+    bool current = controller->GetListFromDataBase(retry);
+    check("seed", "both label=2", "1/1/2/2/1", current, controller->GetAllListFromDataBase(retry));
+    rig.simRow_.simCells_[SimData::SIM_LABEL_INDEX] = int64_t(3);
+    current = controller->GetListFromDataBase(retry);
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillOnce(testing::Return(nullptr)).RetiresOnSaturation();
+    check("history-error", "current=3 history=null", "1/0/3/2/1", current, controller->GetAllListFromDataBase(retry));
+    rig.simRow_.simCells_[SimData::SIM_LABEL_INDEX] = int64_t(4);
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillOnce(testing::Return(nullptr)).RetiresOnSaturation();
+    current = controller->GetListFromDataBase(retry);
+    check("current-error", "current=null history=4", "0/1/3/4/1", current, controller->GetAllListFromDataBase(retry));
+    rig.simRow_.simCells_[SimData::SIM_LABEL_INDEX] = int64_t(5);
+    current = controller->GetListFromDataBase(retry);
+    check("recover", "both label=5", "1/1/5/5/1", current, controller->GetAllListFromDataBase(retry));
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(-1);
+    current = controller->GetListFromDataBase(retry);
+    check("empty", "current empty history=5", "1/1/-/5/-1", current, controller->GetAllListFromDataBase(retry));
+    EXPECT_TRUE(controller->Shutdown());
+    constexpr uint64_t reviewed = 0x20E4DBD2C629DBEDULL;
+    ASSERT_EQ(digest, reviewed);
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\","
+        "\"reviewed_inputs\":" + std::string(digest == reviewed ? "true" : "false") + ",\"rows\":[" + rows + "]}");
+}
+
+/**
+ * @brief Characterize an old Current cursor returned across a user event followed by a new Historical query.
+ * @note The Host Provider models changed rows on the same URI. It cannot prove product user routing.
+ */
+TEST(AccountProviderHost, MigrationP12T02UserSwitchDuringQuery)
+{
+    using OHOS::Telephony::IccAccountInfo;
+    PrimaryEnvironment rig(false, nullptr, false);
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    auto monitor = std::make_shared<OHOS::Telephony::MultiSimMonitor>(controller,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::weak_ptr<SimFileManager>> {});
+    monitor->OnDataShareReady(100);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rig.simRow_.simCells_[SimData::IS_ACTIVE] = int64_t(1);
+    rig.simRow_.simCells_[SimData::SHOW_NAME] = std::string("before");
+    // The synchronous query borrows both owners until the old cursor returns. Switch after sampling it.
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillOnce(
+        [&rig, &monitor](auto &, const auto &predicate, auto &, auto *) {
+            auto sampled = rig.simRow_.Query(predicate);
+            monitor->OnUserSwitched(101);
+            rig.simRow_.simCells_[SimData::SHOW_NAME] = std::string("after");
+            return sampled;
+        }).RetiresOnSaturation();
+    constexpr bool retry = false;
+    EXPECT_TRUE(controller->GetListFromDataBase(retry));
+    EXPECT_TRUE(controller->GetAllListFromDataBase(retry));
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    bool recorded = false;
+    monitor->UpdateUserIdRecord(101, recorded);
+    EXPECT_TRUE(recorded);
+    std::vector<IccAccountInfo> current;
+    std::vector<IccAccountInfo> history;
+    EXPECT_EQ(controller->GetActiveSimAccountInfoList(false, current), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(controller->GetAllSimAccountInfoList(false, history), TELEPHONY_ERR_SUCCESS);
+    EXPECT_TRUE(monitor->Shutdown());
+    EXPECT_TRUE(controller->Shutdown());
+    ASSERT_EQ(current.size(), 1u);
+    ASSERT_EQ(history.size(), 1u);
+    EXPECT_EQ(current.front().showName, u"before");
+    EXPECT_EQ(history.front().showName, u"after");
+}
 } // namespace

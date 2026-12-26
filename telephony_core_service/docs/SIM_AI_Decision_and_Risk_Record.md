@@ -250,3 +250,14 @@
 - 撤销或纠正办法为若产品装配能触发更早刷新，保留原始回包与账户版本，重开 LD-13 并撤回本次时序声明，重跑三条双端轨迹。
 - 验证依据为 `docs/deliveries/P1.2-T01/visibility.md`，提交 `73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7`
 - P1.2-T01 · LD-13 · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P12T01-LD13-01 · 前一条 无
+
+### Current 查询途中收到用户切换事件，随后独立读取 Historical · VERIFIED
+
+选择了保留每个视图独立的 LoadAttempt 接纳，仅将用户事件的交错作为 Legacy 观察。同实例跨用户切换时撤销 Current 和 Historical 在途旧票仍未实现，按用户方案 2 留给 P6.4-T02（用户切换、重连和诊断）。另一个选项是在来源入口、拓扑服务和读取契约共同传递用户代次，需要另行接入和验证。
+
+- 依据为MultiSimMonitor::OnUserSwitched 不为两个 Controller 查询附用户票。account_types.h 第 35–40 行与 topology_service.cpp 第 783–824 行只核对视图、尝试号与运行代次。Host 固定 URI 的结果见用户事件报告
+- 可能的误判为将运行代次、Store 来源位置或单侧后发票误作两张视图的用户代次，旧数据和角色可能跨用户可见
+- 反例与检验方法为旧 Current 游标采样后切换用户，先更新 Historical，再让旧 Current 返回。Legacy 已观察到两侧内容不同，P6.4-T02 仍需验证 Target 同实例下两个方向的旧票及角色失效
+- 撤销或纠正办法为撤回超出同来源读的兼容推断，保留原始报告和生产写权。由 P6.4-T02 在切换入口补来源关联和交错回归
+- 验证依据为 `docs/deliveries/P1.2-T02/user_event.md`，提交 `26fa6a460346f7d1b606608485f0370de3fef5ed`
+- P1.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P12T02-LOCAL-01 · 前一条 无

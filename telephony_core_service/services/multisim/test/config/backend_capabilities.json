@@ -1575,6 +1575,43 @@
         "reason": "Account discovery projection with real Historical reload and Card sessions over a versioned Provider."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetListFromDataBase",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ReloadAccounts",
+          "sites": {
+            "BV-TARGET-RELOAD-DROPS-EMPTY": "services/multisim/account/topology_service.cpp#SimTopologyService::ReloadAccounts"
+          }
+        }
+      },
+      "row_sources": {
+        "seed": "ReadViews",
+        "history-error": "ReadViews",
+        "current-error": "ReadViews",
+        "recover": "ReadViews",
+        "empty": "ReadViews"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP12T02PartialViews",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller and RDB helper with independently failing Host cursors."
+      },
+      "target": {
+        "test": "MigrationP12T02.PartialViews",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account and Assignment services with versioned Store results and a confirmed binding."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
