@@ -1110,7 +1110,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-legacy",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "legacy"
             }
           ]
@@ -1129,7 +1129,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-target",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "target"
             }
           ]
@@ -1148,7 +1148,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-target",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "target"
             }
           ]
@@ -1167,7 +1167,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-target",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "target"
             }
           ]
@@ -6386,7 +6386,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-legacy",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "legacy"
             }
           ]
@@ -6405,7 +6405,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-legacy",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "legacy"
             }
           ]
@@ -6424,7 +6424,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-target",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "target"
             }
           ]
@@ -6443,7 +6443,7 @@
               "status": "TEST_CONFIRMED",
               "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
               "group": "all-target",
-              "report": "docs/SIM_Migration_Change_Report.md",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
               "backend": "target"
             }
           ]

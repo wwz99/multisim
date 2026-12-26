@@ -70,15 +70,34 @@ public:
     using Delivery = std::function<void(SimPhysicalIccStatus, SimPhysicalCardType)>;
     using Prepare = std::function<Delivery(SimSlotId)>;
     using Remap = std::function<std::optional<uint64_t>(SimSlotId)>;
-    using Cleanup = std::function<bool(SimSlotId, uint64_t)>;
+    using SenseSwitch = std::function<bool(SimSlotId)>;
+
+    /** @brief Only an explicit rejection means the synchronous Account operation skipped both reloads. */
+    enum class RemovalWrite { UNCONFIRMED, REJECTED, WRITTEN };
+
+    /** @brief Keep this attempt's Provider fact separate from Account's combined write and reload result. */
+    struct RemovalResult {
+        RemovalWrite simWrite_;
+        bool simSucceeded_;
+    };
+
+    /** @brief Synchronous Account operations. Both views are independent even when the first load fails. */
+    struct Cleanup {
+        std::function<RemovalResult(SimSlotId, uint64_t)> simForget_;
+        std::function<bool()> simReloadCurrent_;
+        std::function<bool()> simReloadHistorical_;
+    };
 
     /**
      * @brief Borrows the current observation graph for one runtime epoch.
      * @param[in] catalog Legal endpoints for the lifetime of the graph.
      * @param[in] sessions Registry used by the observation runtime.
      * @param[in] epoch Runtime identity to reject callbacks from a previous graph.
+     * @param[in] senseSwitch Reads the slot's current switching phase on admission and delivery.
+     *     The callable is owned by this protocol. Borrowed inputs must outlive all pending reads.
      */
-    SimCardStatusProtocol(const SimSlotCatalog &catalog, const SimSessionRegistry &sessions, SimRuntimeEpoch epoch);
+    SimCardStatusProtocol(const SimSlotCatalog &catalog, const SimSessionRegistry &sessions, SimRuntimeEpoch epoch,
+        SenseSwitch senseSwitch);
     SimCardStatusProtocol(const SimCardStatusProtocol &) = delete;
     SimCardStatusProtocol &operator=(const SimCardStatusProtocol &) = delete;
     SimCardStatusProtocol(SimCardStatusProtocol &&) = delete;
@@ -88,7 +107,7 @@ public:
      * @brief Captures the original source and runtime delivery before issuing a physical query.
      * @param[in] slot Physical endpoint to query.
      * @param[in] prepare Synchronous runtime factory. Its delivery stays owned until the original reply.
-     * @return Original ticket or no value on closed, invalid, ambiguous or exhausted admission.
+     * @return Original ticket or no value on closed, switching, invalid, ambiguous or exhausted admission.
      */
     std::optional<ReadTicket> BeginStatusRead(SimSlotId slot, const Prepare &prepare);
 
@@ -97,7 +116,7 @@ public:
      * @param[in] request Original ticket, including its runtime epoch.
      * @param[in] reply Validated device payload or no value for transport failure or cancelled submission.
      * @param[in] specifiedIccid Current identity filter, empty when unrestricted.
-     * @return Ordered requests. Filtered, obsolete and repeated replies cannot publish state.
+     * @return Ordered requests. Switching, filtered, obsolete and repeated replies cannot publish state.
      */
     SimCardStatusEffects CompleteStatusRead(ReadTicket request, const std::optional<SimCardStatusReply> &reply,
         const std::string &specifiedIccid = {});
@@ -123,13 +142,20 @@ public:
     struct CleanupResult {
         bool simSucceeded_;
         SimCardStatusEvent simNotification_;
+        RemovalWrite simWrite_;
+        /** Only the rejected-write path needs explicit reloads after Account returns. */
+        std::optional<bool> simCurrentReload_;
+        std::optional<bool> simHistoricalReload_;
     };
 
     /**
      * @brief Consumes the original mapping before Account attempts its sequence-checked cleanup.
      * @param[in] slot Endpoint from the mapping notification.
      * @param[in] sequence Sequence returned by the runtime for that notification.
-     * @param[in] cleanup Synchronous Account entry, borrowed for this attempt only.
+     * @param[in] cleanup Synchronous Account operations borrowed for this attempt only. The write
+     *     disposition must come from the same removal, never from the aggregate return code.
+     * @post After a rejected write, Current and Historical reloads precede notification. A confirmed
+     *     write already triggers both reloads in Account even if either of them fails.
      * @return No result for a stale or missing ticket. Otherwise the Account outcome, including
      *         false for a failed write or reload. Either outcome requires an account change notification.
      */
@@ -141,6 +167,20 @@ public:
     size_t PendingReads() const { return simReads_.size(); }
 
 private:
+    /** @brief Slot notification history carries no session identity or public lock state. */
+    struct Published {
+        SimPhysicalIccStatus simRaw_ {SimPhysicalIccStatus::Unknown};
+        SimPhysicalCardType simType_ {SimPhysicalCardType::Unknown};
+    };
+    /**
+     * @brief Updates only notification history after a successful Card observation.
+     * @param[in] slot Physical endpoint, stable across application replacements.
+     * @param[in] after Current accepted projection, independent of the prior session's lock result.
+     * @param[in] iccid Identity supplied by the observation, empty for software absence.
+     * @return Type and raw-state changes in Legacy publication order.
+     */
+    SimCardStatusEffects ProjectChanges(SimSlotId slot, const SimPhysicalCardStatus &after, const std::string &iccid);
+
     struct Read {
         SimSlotId simSlot_;
         std::optional<SimSessionRef> simSource_;
@@ -154,6 +194,8 @@ private:
     const SimSlotCatalog &simCatalog_;
     const SimSessionRegistry &simSessions_;
     const SimRuntimeEpoch simEpoch_;
+    const SenseSwitch simSenseSwitch_;
+    std::map<SimSlotId, Published> simPublished_;
     bool simStopped_ {false};
     uint64_t simLastRequest_ {0};
     /** Retain old deliveries across a remap until their real replies arrive. */

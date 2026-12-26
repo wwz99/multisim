@@ -22,9 +22,12 @@
 #include <gmock/gmock.h>
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
 #include <future>
 #include <map>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <type_traits>
 
@@ -835,7 +838,11 @@ public:
     /** @brief Borrows the locked pair and counts account notifications only after initialization. */
     explicit LegacyMappingStore(Sim028Host::PrimaryEnvironment &rig) : simRig_(rig)
     {
-        Sim028Host::SetInitializationAccountProbe([count = simAttempts_] { ++(*count); });
+        // The scheduler may already own a copy when the probe is detached.
+        Sim028Host::SetInitializationAccountProbe([audit = simAudit_] {
+            audit->Record("notify");
+            ++audit->simAttempts_;
+        });
     }
 
     /** @brief Detaches the probe while the Provider and its scheduler are still alive. */
@@ -855,25 +862,33 @@ public:
         const auto neighbor = Column(*simRig_.simCompanionRow_, SimData::SLOT_INDEX);
         const auto label = Column(simRig_.simRow_, SimData::SIM_LABEL_INDEX);
         if (action == Step::LockCard) {
+            simMainId_ = simRig_.simManager_->GetSimId(1);
+            simNeighborId_ = simRig_.simManager_->GetSimId(0);
             return "main-slot=" + main + " neighbor-slot=" + neighbor;
         }
         if (action == Step::ReenterBoth) {
-            const auto writes = simWrites_.load();
-            const auto attempts = simAttempts_->load();
+            const auto writes = simAudit_->simWrites_.load();
+            const auto attempts = simAudit_->simAttempts_.load();
             const auto first = simRig_.simManager_->NotifySimSlotsMapping(1);
             const auto second = simRig_.simManager_->NotifySimSlotsMapping(0);
             EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
             return "reentry=" + std::string(first == TELEPHONY_ERR_NO_SIM_CARD &&
                 second == TELEPHONY_ERR_NO_SIM_CARD ? "no-sim-card" : "accepted") +
-                " writes=+" + std::to_string(simWrites_.load() - writes) +
-                " attempts=+" + std::to_string(simAttempts_->load() - attempts);
+                " writes=+" + std::to_string(simAudit_->simWrites_.load() - writes) +
+                " attempts=+" + std::to_string(simAudit_->simAttempts_.load() - attempts);
         }
         const bool fail = action == Step::FailSlot1Write;
-        Apply(fail ? 1 : 0, fail);
+        const int slot = fail ? 1 : 0;
+        ExpectRemoval(slot, fail);
+        EXPECT_EQ(simRig_.simManager_->NotifySimSlotsMapping(slot), TELEPHONY_ERR_SUCCESS);
+        if (!SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5))) {
+            ADD_FAILURE() << "Mapping did not drain";
+            return "mapping still pending";
+        }
         const auto original = Column(simRig_.simRow_, SimData::SLOT_INDEX);
         const auto adjacent = Column(*simRig_.simCompanionRow_, SimData::SLOT_INDEX);
-        const auto info = "writes=" + std::to_string(simWrites_.load()) +
-            " attempts=" + std::to_string(simAttempts_->load());
+        const auto info = "writes=" + std::to_string(simAudit_->simWrites_.load()) +
+            " attempts=" + std::to_string(simAudit_->simAttempts_.load());
         EXPECT_EQ(Column(simRig_.simRow_, SimData::SIM_LABEL_INDEX), label);
         if (fail) {
             return info + " row=" + (original == main ? "untouched" : "changed") +
@@ -882,6 +897,65 @@ public:
         }
         return info + " row=" + (adjacent == "-1" ? "cleared" : "kept") +
             " other=" + (original == main ? "untouched" : "changed");
+    }
+
+    /**
+     * @brief Arms a per-slot Provider operation whose callbacks may outlive this driver.
+     * @param[in] slot Physical slot whose mapping is changing.
+     * @param[in] fail Reject this write before either stored row changes.
+     */
+    void ExpectRemoval(int slot, bool fail)
+    {
+        using testing::_;
+        simAudit_->ClearOrder();
+        // The environment owns the mock and drains workers before releasing its rows.
+        // Capture it directly and keep the counters alive independently of this driver.
+        EXPECT_CALL(*simRig_.simProvider_, Update(_, _, _)).WillOnce(
+            [&rig = simRig_, audit = simAudit_, slot, fail](auto &uri, const auto &where, const auto &bucket) {
+                EXPECT_EQ(uri.ToString(), ACCOUNT_TABLE_URI);
+                EXPECT_EQ(bucket.valuesMap.count(SimData::SIM_LABEL_INDEX), 0u);
+                audit->Record("write");
+                std::lock_guard<std::mutex> lock(rig.simMutex_);
+                ++audit->simWrites_;
+                for (auto *row : {&rig.simRow_, &*rig.simCompanionRow_}) {
+                    const bool selected = row->Matches(where);
+                    EXPECT_EQ(selected, (row == &rig.simRow_ ? 1 : 0) == slot)
+                        << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
+                    if (selected && !fail) {
+                        for (const auto &[key, value] : bucket.valuesMap) {
+                            row->simCells_[key] = value;
+                        }
+                    }
+                }
+                return fail ? -1 : 0;
+            }).RetiresOnSaturation();
+        EXPECT_CALL(*simRig_.simProvider_, Query(_, _, _, _)).Times(2)
+            .WillRepeatedly([audit = simAudit_](auto &, const auto &where, auto &, auto *) {
+                const auto &ops = where.Requests();
+                const bool current = ops.size() == 1 && ops.front().kind == "GreaterThan" &&
+                    ops.front().field == SimData::SLOT_INDEX && ProviderRow::Text(ops.front().value.value) == "-1";
+                EXPECT_TRUE(current || ops.empty());
+                audit->Record(current ? "current" : "historical");
+                return std::shared_ptr<OHOS::DataShare::DataShareResultSet>();
+            }).RetiresOnSaturation();
+    }
+
+    /**
+     * @brief Checks the two cache views after both Provider queries returned no result.
+     * @return Observed call order and Historical positions of the original and adjacent accounts.
+     */
+    std::string RefreshTrace() const
+    {
+        EXPECT_EQ(simRig_.simManager_->GetSlotId(simMainId_), 1);
+        EXPECT_EQ(simRig_.simManager_->GetSlotId(simNeighborId_), 0);
+        std::vector<IccAccountInfo> history;
+        EXPECT_EQ(simRig_.simManager_->GetAllSimAccountInfoList(false, history), TELEPHONY_ERR_SUCCESS);
+        const auto position = [&history](int id) {
+            const auto found = std::find_if(history.begin(), history.end(),
+                [id](const auto &item) { return item.simId == id; });
+            return found == history.end() ? "missing" : std::to_string(found->slotIndex);
+        };
+        return " order=" + simAudit_->ReadOrder() + " history=" + position(simMainId_) + "," + position(simNeighborId_);
     }
 
 private:
@@ -898,43 +972,41 @@ private:
         return cell == row.simCells_.end() ? "missing" : ProviderRow::Text(cell->second);
     }
 
-    /**
-     * @brief Applies only the columns and matches selected by SimRdbHelper.
-     * @param[in] slot Physical slot whose mapping is changing.
-     * @param[in] fail Reject this write before either stored row changes.
-     */
-    void Apply(int slot, bool fail)
-    {
-        using testing::_;
-        EXPECT_CALL(*simRig_.simProvider_, Update(_, _, _)).WillOnce(
-            [this, slot, fail](auto &uri, const auto &where, const auto &bucket) {
-            EXPECT_EQ(uri.ToString(), ACCOUNT_TABLE_URI);
-            EXPECT_EQ(bucket.valuesMap.count(SimData::SIM_LABEL_INDEX), 0u);
-            std::lock_guard<std::mutex> lock(simRig_.simMutex_);
-            ++simWrites_;
-            for (auto *row : {&simRig_.simRow_, &*simRig_.simCompanionRow_}) {
-                const bool selected = row->Matches(where);
-                EXPECT_EQ(selected, (row == &simRig_.simRow_ ? 1 : 0) == slot)
-                    << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
-                if (selected && !fail) {
-                    for (const auto &[key, value] : bucket.valuesMap) {
-                        row->simCells_[key] = value;
-                    }
-                }
-            }
-            return fail ? -1 : 0;
-        }).RetiresOnSaturation();
-        EXPECT_CALL(*simRig_.simProvider_, Query(_, _, _, _)).Times(2)
-            .WillRepeatedly([](auto &, const auto &, auto &, auto *) {
-                return std::shared_ptr<OHOS::DataShare::DataShareResultSet>();
-            }).RetiresOnSaturation();
-        EXPECT_EQ(simRig_.simManager_->NotifySimSlotsMapping(slot), TELEPHONY_ERR_SUCCESS);
-        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
-    }
+    /** @brief Callback-owned evidence shared with the asynchronous Provider and notification probe. */
+    struct Audit {
+        /** @brief Starts one operation after the preceding scheduler drain. */
+        void ClearOrder()
+        {
+            std::lock_guard<std::mutex> lock(simOrderMutex_);
+            simOrder_.clear();
+        }
 
+        /**
+         * @brief Serializes evidence across both callback sources.
+         * @param[in] event Provider or notification operation observed at this checkpoint.
+         */
+        void Record(const std::string &event)
+        {
+            std::lock_guard<std::mutex> lock(simOrderMutex_);
+            simOrder_ += (simOrder_.empty() ? "" : ",") + event;
+        }
+
+        /** @brief Copies the callback history under lock. @return Ordered events for this attempt. */
+        std::string ReadOrder() const
+        {
+            std::lock_guard<std::mutex> lock(simOrderMutex_);
+            return simOrder_;
+        }
+
+        mutable std::mutex simOrderMutex_;
+        std::string simOrder_;
+        std::atomic<unsigned> simAttempts_ {0};
+        std::atomic<unsigned> simWrites_ {0};
+    };
     Sim028Host::PrimaryEnvironment &simRig_;
-    std::shared_ptr<std::atomic<unsigned>> simAttempts_ {std::make_shared<std::atomic<unsigned>>(0)};
-    std::atomic<unsigned> simWrites_ {0};
+    std::shared_ptr<Audit> simAudit_ {std::make_shared<Audit>()};
+    int simMainId_ {-1};
+    int simNeighborId_ {-1};
 };
 
 TEST(LegacyAccountCompatibility, MappingCleanupIsSlotScoped)
@@ -944,6 +1016,24 @@ TEST(LegacyAccountCompatibility, MappingCleanupIsSlotScoped)
     ASSERT_TRUE(rig.StartLockedCard()) << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
     ASSERT_TRUE(rig.simCompanionRow_);
     LegacyMappingStore store(rig);
-    SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Legacy, store);
+    SimGuard::ExerciseMappingCleanupCompatibility<SimGuard::MappingChecks::Store>(
+        SimGuard::BehaviorSide::Legacy, store);
+}
+
+TEST(LegacyAccountCompatibility, MappingProviderDrainsAfterDriverExit)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    ASSERT_TRUE(rig.simCompanionRow_);
+    {
+        LegacyMappingStore store(rig);
+        // Force the early-return lifetime ordering without relying on a scheduler timeout.
+        store.ExpectRemoval(0, false);
+    }
+    ASSERT_EQ(rig.simManager_->NotifySimSlotsMapping(0), TELEPHONY_ERR_SUCCESS);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    std::lock_guard<std::mutex> lock(rig.simMutex_);
+    EXPECT_EQ(ProviderRow::Text(rig.simCompanionRow_->simCells_.at(SimData::SLOT_INDEX)), "-1");
+    EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_.at(SimData::SLOT_INDEX)), "1");
 }
 } // namespace

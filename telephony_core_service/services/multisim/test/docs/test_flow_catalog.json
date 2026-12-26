@@ -5171,7 +5171,7 @@
       "test_id": "MigrationP21T02.DualSlotMappingReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 469,
+      "test_line": 603,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5194,7 +5194,7 @@
       "test_id": "MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 560,
+      "test_line": 694,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5217,7 +5217,7 @@
       "test_id": "MigrationP21T02.MappingAloneRetiresHeldReady",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 495,
+      "test_line": 629,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5244,7 +5244,7 @@
       "test_id": "MigrationP21T02.MappingCleanupIsSlotScoped",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 436,
+      "test_line": 518,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5263,7 +5263,7 @@
       "production_source": "account/topology_service.cpp",
       "call_chain": "SimTopologyService::ForgetRemappedSlot → SimTopologyService::RemoveSlotAccounts",
       "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
-      "assertions": "两次写入按原槽顺序发生，失败行原位保留，成功行位置清空，均不写标签",
+      "assertions": "按槽写入不碰标签，每次写后依次查询当前与历史视图再通知，查询失败保留缓存位置",
       "coverage_boundary": "受控 Provider，不含产品数据库和平台投递",
       "binary_target": "sim_test_target_host"
     },
@@ -5271,7 +5271,7 @@
       "test_id": "MigrationP21T02.MappingFlagAndCleanup",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 402,
+      "test_line": 483,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5315,6 +5315,75 @@
       "test_doubles": "FakeDiscoveryAccountStore → SimAccountStore",
       "assertions": "EXPECT_EQ(f.graph.accountStore.writes, 3u) | EXPECT_EQ(f.graph.accountStore.otherWrites.load(), 0u) | EXPECT_EQ(f.graph.accountStore.inserts, 0u)",
       "coverage_boundary": "Factory/SimModule、真实卡观察来源和 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP21T02.ReplacementDeduplicatesBySlot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 754,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::CompleteStatusRead"
+        }
+      ],
+      "business": "同一槽直接换代时按原始状态和卡型独立去重",
+      "preconditions": "原卡已就绪或 PIN、PUK 解锁后未就绪，未经过缺卡直接换卡",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::CompleteStatusRead",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "新代独立投影锁态，相同原始状态不广播，仅卡型不同时通知卡型",
+      "coverage_boundary": "串行 Card 观察域，未接入平台通知服务",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 806,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::BeginStatusRead"
+        }
+      ],
+      "business": "感知切换期间不发送查询，既有回包只结清原责任",
+      "preconditions": "两槽就绪，槽一保留两张状态票",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::BeginStatusRead",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::BeginStatusRead ⇢ SimCardStatusProtocol::CompleteStatusRead",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "切换槽不创建请求，不应用缺卡或推进水位，邻槽独立接纳，解除后恢复",
+      "coverage_boundary": "显式切换事实，不含设备切换控制",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 552,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::ConsumeMapping"
+        }
+      ],
+      "business": "拒写或成功写入后两视图均可读，刷新不改变原写入结果",
+      "preconditions": "双槽已就绪，原槽映射后清理，邻槽保持绑定",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::ConsumeMapping",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "各查询一次且先当前后历史，拒写仍为失败，写入成功不重复刷新，通知一次",
+      "coverage_boundary": "Host 可读 Provider，不含产品数据库和 IPC",
       "binary_target": "sim_test_target_host"
     },
     {

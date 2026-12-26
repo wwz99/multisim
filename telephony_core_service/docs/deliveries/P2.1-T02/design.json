@@ -10,7 +10,7 @@
     "SIM-031.MAPPING-CLEANUP-SCOPE",
     "SIM-031.MAPPING-FLAG-ORDER"
   ],
-  "single_writer": "SimCardStatusProtocol 只持有查询与映射的在途责任，按既有 SimSessionRegistry 的物理快照产生有序通知请求。SimCardObservationRuntime 通过 SimCardObservationSink 传递会话失效，SimTopologyService 唯一维护 Binding、映射清理票和 Provider 写入。产品写权保持 Legacy。",
+  "single_writer": "SimCardStatusProtocol 只持有查询与映射的在途责任，按既有 SimSessionRegistry 的物理快照产生有序通知请求。SimCardObservationRuntime 通过 SimCardObservationSink 传递会话失效，SimTopologyService 唯一维护 Binding、映射清理票和 Provider 写入。产品写权保持 Legacy。Card 仅按槽保留已通知的 raw 与 type，不保存旧会话锁态。查询和结清均读取该槽的 SenseSwitch 事实。",
   "files": [
     {
       "path": "services/multisim/card/state/card_status_protocol.cpp",
@@ -35,7 +35,7 @@
   "shared_files": [
     {
       "path": "services/multisim/test/cases/shared/mapping_compatibility_scenario.h",
-      "reason": "保留全部旧端检查，单列无新设备状态时的旧端恢复，双端增加新代恢复"
+      "reason": "保留全部旧端检查，单列无新设备状态时的旧端恢复，双端增加新代恢复。清理范围另核对每次写后双视图查询、缓存位置与通知次序。"
     },
     {
       "path": "services/multisim/test/config/backend_capabilities.json",
@@ -47,7 +47,7 @@
     },
     {
       "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-      "reason": "按入门指南第 5 节登记已有无归属测试源。两个场景共用一例时选择器只给首项分配结果，补独立 Provider 清理对照和原过滤变体的执行入口。复用原有双槽夹具与共享步骤，既有测试与断言不变。"
+      "reason": "按入门指南第 5 节登记已有无归属测试源。两个场景共用一例时选择器只给首项分配结果，补独立 Provider 清理对照和原过滤变体的执行入口。复用原有双槽夹具与共享步骤，既有测试与断言不变。补充查询谓词与缓存观测，验证早退后延迟的 Provider 回调。"
     }
   ],
   "reuse": [
@@ -55,7 +55,7 @@
     "SimSessionRegistry::PhysicalSource / ReadPhysicalCard",
     "SimTopologyService::ForgetRemappedSlot、FakeAccountTable、BehaviorTrace"
   ],
-  "failure_and_concurrency": "沿用 Card 串行观察域，业务对象寿命覆盖原回执。映射先置来源，后置失败保留，清理前消费且拒写不回滚。按原票结清，验证重复、乱序、过滤、换卡和关闭期间晚回。",
+  "failure_and_concurrency": "沿用 Card 串行观察域，业务对象寿命覆盖原回执。映射先置来源，后置失败保留，清理前消费且拒写不回滚。按原票结清，验证重复、乱序、过滤、换卡和关闭期间晚回。清理端口分别返回本次 Provider 写入事实及 Account 汇总结果。仅对明确拒写依次请求 Account 刷新 Current、Historical。已写后的两视图刷新由原入口负责，禁止重读。回调借用排空所属的 PrimaryEnvironment，计数和次序证据独立存活。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -90,7 +90,8 @@
     ],
     "negative": [
       "三项 Legacy 变体及对应 Target 变体",
-      "预映射 READY、旧票重放、错槽和同槽替换"
+      "预映射 READY、旧票重放、错槽和同槽替换",
+      "直接换卡同 raw、异卡型，切换期拒绝查询与静默结清，拒写补查与刷新失败不重查，Provider 回调迟于测试驱动销毁"
     ]
   },
   "multi_card": {

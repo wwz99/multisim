@@ -30,6 +30,7 @@
 
 namespace OHOS::Telephony::MultiSim::Test {
 namespace {
+using RemovalWrite = SimCardStatusProtocol::RemovalWrite;
 using Event = SimCardStatusEvent;
 using Raw = SimPhysicalIccStatus;
 using Kind = SimPhysicalCardType;
@@ -48,19 +49,26 @@ public:
     SimAccountStoreWriteResult WriteRemoval(const SimAccountRemovalPatch &patch) override
     {
         simPatches_.push_back(patch);
-        if (simRejectRemoval_) {
-            return {-1, false, true};
-        }
-        return FakeAccountTable::WriteRemoval(patch);
+        simOrder_ = "write";
+        simRemoval_ = simRejectRemoval_ ? SimAccountStoreWriteResult {-1, false, true} :
+            FakeAccountTable::WriteRemoval(patch);
+        return *simRemoval_;
     }
 
-    /** @brief Keeps both cached views at their last known values. @see SimAccountStore::LoadAccounts */
+    /** @brief Records each query before returning rows or an injected failure. @see SimAccountStore::LoadAccounts */
     SimAccountLoadResult LoadAccounts(const SimAccountLoadRequest &request) override
     {
         simLoads_.push_back(request.simView_);
+        simOrder_ += request.simView_ == SimAccountReadView::Current ? ",current" : ",historical";
+        if (simAllowReload_) {
+            return FakeAccountTable::LoadAccounts(request);
+        }
         return {request, -1, false, false, {}, {}};
     }
 
+    std::optional<SimAccountStoreWriteResult> simRemoval_;
+    std::string simOrder_;
+    bool simAllowReload_ {false};
     bool simRejectRemoval_ {false};
     std::vector<SimAccountRemovalPatch> simPatches_;
     std::vector<SimAccountReadView> simLoads_;
@@ -156,12 +164,24 @@ public:
      */
     std::optional<SimCardStatusProtocol::CleanupResult> Cleanup(int slot, uint64_t sequence)
     {
-        return simProtocol_.ConsumeMapping({slot}, sequence, [this](SimSlotId endpoint, uint64_t ticket) {
-            EXPECT_FALSE(simProtocol_.MappingSource(endpoint));
-            EXPECT_EQ(simRuntime_.ReadPhysicalState(endpoint), SimPublicCardState::Absent);
-            EXPECT_FALSE(simTopology_.FindBinding(endpoint));
-            return simTopology_.ForgetRemappedSlot(endpoint, ticket);
-        });
+        const SimCardStatusProtocol::Cleanup operations {
+            [this](SimSlotId endpoint, uint64_t ticket) {
+                EXPECT_FALSE(simProtocol_.MappingSource(endpoint));
+                EXPECT_EQ(simRuntime_.ReadPhysicalState(endpoint), SimPublicCardState::Absent);
+                EXPECT_FALSE(simTopology_.FindBinding(endpoint));
+                simTable_.simRemoval_.reset();
+                const bool success = simTopology_.ForgetRemappedSlot(endpoint, ticket);
+                const auto &receipt = simTable_.simRemoval_;
+                auto write = RemovalWrite::UNCONFIRMED;
+                if (receipt && receipt->simCallFinished_) {
+                    write = receipt->simWriteConfirmed_ && receipt->simLegacyResult_ != -1 ?
+                        RemovalWrite::WRITTEN : RemovalWrite::REJECTED;
+                }
+                return SimCardStatusProtocol::RemovalResult {write, success};
+            },
+            [this] { return simTopology_.ReloadAccounts(SimAccountReadView::Current).simLegacyReturn_; },
+            [this] { return simTopology_.ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_; }};
+        return simProtocol_.ConsumeMapping({slot}, sequence, operations);
     }
 
     /**
@@ -178,6 +198,25 @@ public:
      */
     std::string ProtocolPhase(Phase step);
 
+    /**
+     * @brief Reads back both cached Historical positions and the ordered calls for this attempt.
+     * @return Trace suffix shared with the Legacy Provider probe.
+     */
+    std::string RefreshTrace() const
+    {
+        const auto history = simTopology_.ReadHistoricalAccounts();
+        const auto position = [&history](const std::string &iccid) {
+            const auto found = std::find_if(history.begin(), history.end(),
+                [&iccid](const auto &row) { return row.simIccid_ == iccid; });
+            if (found == history.end()) {
+                return std::string("missing");
+            }
+            const auto &slot = found->simProjection_.simLegacyPosition_;
+            return slot ? std::to_string(slot->simLegacySlotId_) : "cleared";
+        };
+        return " order=" + simTable_.simOrder_ + " history=" + position(ORIGINAL) + "," + position(NEIGHBOR);
+    }
+
     FaultInjectingMappingTable simTable_;
     SimAccountStoreAdapter simStore_ {simTable_, simTable_};
     SimSlotCatalog simCatalog_ {{
@@ -187,10 +226,14 @@ public:
     SimTopologyService simTopology_ {simCatalog_, simStore_, MAPPING_EPOCH, PhysicalFacts};
     SimSessionRegistry simSessions_ {MAPPING_EPOCH};
     SimCardObservationRuntime simRuntime_ {simCatalog_, simSessions_, simTopology_, MAPPING_EPOCH};
-    SimCardStatusProtocol simProtocol_ {simCatalog_, simSessions_, MAPPING_EPOCH};
+    std::optional<SimSlotId> simSwitchingSlot_;
+    SimCardStatusProtocol simProtocol_ {simCatalog_, simSessions_, MAPPING_EPOCH,
+        [this](SimSlotId slot) { return simSwitchingSlot_ == slot; }};
 
 private:
     std::string DeliverCleanup(int slot);
+    void CheckRefresh(int slot, const SimCardStatusProtocol::CleanupResult &result,
+        const std::vector<SimAccountView> &before);
     std::string DeliverPair(Raw raw);
     std::string ReportState(int slot, const SimCardStatusEffects &effects) const;
 
@@ -207,6 +250,33 @@ private:
 };
 
 /**
+ * @brief Checks each cleanup independently, including the views retained after failed loads.
+ * @param[in] slot Mapped slot. Slot one rejects the write, slot zero accepts it.
+ * @param[in] result Observed removal and notification request.
+ * @param[in] before Both cached views for each of the two accounts before mapping.
+ */
+void MappingTestDriver::CheckRefresh(int slot, const SimCardStatusProtocol::CleanupResult &result,
+    const std::vector<SimAccountView> &before)
+{
+    EXPECT_FALSE(result.simSucceeded_);
+    EXPECT_EQ(result.simWrite_, slot == 1 ? RemovalWrite::REJECTED : RemovalWrite::WRITTEN);
+    EXPECT_EQ(result.simCurrentReload_, slot == 1 ? std::optional<bool>(false) : std::nullopt);
+    EXPECT_EQ(result.simHistoricalReload_, slot == 1 ? std::optional<bool>(false) : std::nullopt);
+    if (result.simNotification_ == Event::ACCOUNT_CHANGED) {
+        ++simAccountAttempts_;
+        simTable_.simOrder_ += ",notify";
+    }
+    EXPECT_EQ(simTable_.simOrder_, "write,current,historical,notify");
+    for (const auto &view : before) {
+        const auto cached = simTopology_.ReadAccount(view.simSubscription_, view.simView_);
+        ASSERT_TRUE(cached);
+        EXPECT_EQ(cached->simSubscription_, view.simSubscription_);
+        EXPECT_EQ(cached->simFields_.simPosition_, view.simFields_.simPosition_);
+        EXPECT_EQ(cached->simLegacyLabel_, view.simLegacyLabel_);
+    }
+}
+
+/**
  * @brief Compares both Provider rows across the failing and successful writes.
  * @param[in] slot Slot to map. The first attempt fails, the second writes and then fails both reloads.
  * @return Actual changes to the stored position, label and neighbor.
@@ -217,6 +287,16 @@ std::string MappingTestDriver::DeliverCleanup(int slot)
     const auto *neighbor = simTable_.Find(NEIGHBOR);
     if (!main || !neighbor) {
         return "missing initial rows";
+    }
+    std::vector<SimAccountView> before;
+    for (const auto *row : {main, neighbor}) {
+        for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
+            const auto cached = simTopology_.ReadAccount(row->simSubscription_, view);
+            if (!cached) {
+                return "missing cached account";
+            }
+            before.push_back(*cached);
+        }
     }
     const auto mainBefore = *main;
     const auto neighborBefore = *neighbor;
@@ -229,13 +309,14 @@ std::string MappingTestDriver::DeliverCleanup(int slot)
     EXPECT_FALSE(Cleanup(1 - slot, sequence));
     EXPECT_FALSE(Cleanup(slot, sequence + 1));
     simTable_.simRejectRemoval_ = slot == 1;
+    const auto previousLoads = simTable_.simLoads_.size();
     const auto result = Cleanup(slot, sequence);
+    EXPECT_EQ(simTable_.simLoads_.size(), previousLoads + 2);
     EXPECT_FALSE(Cleanup(slot, sequence));
     if (!result || simTable_.simPatches_.empty()) {
         return "missing cleanup";
     }
-    EXPECT_FALSE(result->simSucceeded_);
-    simAccountAttempts_ += result->simNotification_ == Event::ACCOUNT_CHANGED;
+    CheckRefresh(slot, *result, before);
     const auto &patch = simTable_.simPatches_.back();
     EXPECT_EQ(patch.simSlot_, SimSlotId {slot}) << "MAPPING_WRONG_SLOT";
     EXPECT_FALSE(patch.simLegacyLabel_);
@@ -404,6 +485,7 @@ TEST(MigrationP21T02, MappingFlagAndCleanup)
     MappingTestDriver driver;
     SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Target, driver);
     EXPECT_EQ(driver.simTable_.simLoads_, (std::vector<SimAccountReadView> {
+        SimAccountReadView::Current, SimAccountReadView::Historical,
         SimAccountReadView::Current, SimAccountReadView::Historical}));
     for (const auto *iccid : {NEIGHBOR, ORIGINAL}) {
         const auto *stored = driver.simTable_.Find(iccid);
@@ -428,7 +510,7 @@ TEST(MigrationP21T02, MappingFlagAndCleanup)
 // production_source: account/topology_service.cpp
 // call_chain: SimTopologyService::ForgetRemappedSlot → SimTopologyService::RemoveSlotAccounts
 // test_doubles: FaultInjectingMappingTable → SimAccountStore
-// assertions: 两次写入按原槽顺序发生，失败行原位保留，成功行位置清空，均不写标签
+// assertions: 按槽写入不碰标签，每次写后依次查询当前与历史视图再通知，查询失败保留缓存位置
 // breakpoints: account/topology_service.cpp#SimTopologyService::ForgetRemappedSlot | account/topology_service.cpp#SimTopologyService::RemoveSlotAccounts
 // coverage_boundary: 受控 Provider，不含产品数据库和平台投递
 // binary_target: sim_test_target_host
@@ -436,7 +518,8 @@ TEST(MigrationP21T02, MappingFlagAndCleanup)
 TEST(MigrationP21T02, MappingCleanupIsSlotScoped)
 {
     MappingTestDriver driver;
-    SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Target, driver);
+    SimGuard::ExerciseMappingCleanupCompatibility<SimGuard::MappingChecks::Store>(
+        SimGuard::BehaviorSide::Target, driver);
     const auto &patches = driver.simTable_.simPatches_;
     ASSERT_EQ(patches.size(), 2u);
     EXPECT_EQ(patches.front().simSlot_, SimSlotId {1});
@@ -449,6 +532,57 @@ TEST(MigrationP21T02, MappingCleanupIsSlotScoped)
     EXPECT_FALSE(neighbor->simLegacyPosition_);
     EXPECT_FALSE(driver.simProtocol_.MappingSource({0}));
     EXPECT_FALSE(driver.simProtocol_.MappingSource({1}));
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome
+// business: 拒写或成功写入后两视图均可读，刷新不改变原写入结果
+// preconditions: 双槽已就绪，原槽映射后清理，邻槽保持绑定
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimCardStatusProtocol::ConsumeMapping
+// production_source: card/state/card_status_protocol.cpp
+// call_chain: SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot
+// test_doubles: FaultInjectingMappingTable → SimAccountStore
+// assertions: 各查询一次且先当前后历史，拒写仍为失败，写入成功不重复刷新，通知一次
+// breakpoints: card/state/card_status_protocol.cpp#SimCardStatusProtocol::ConsumeMapping
+// coverage_boundary: Host 可读 Provider，不含产品数据库和 IPC
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP21T02, SuccessfulRefreshPreservesWriteOutcome)
+{
+    for (const bool reject : {true, false}) {
+        SCOPED_TRACE(reject);
+        MappingTestDriver driver;
+        ASSERT_TRUE(driver.Insert(0, 1, NEIGHBOR));
+        ASSERT_TRUE(driver.Insert(1, 1, ORIGINAL));
+        driver.Observe(0, Raw::Ready, NEIGHBOR);
+        driver.Observe(1, Raw::Ready, ORIGINAL);
+        const auto neighbor = driver.simTopology_.FindBinding({0});
+        const auto mapped = driver.Map(1);
+        ASSERT_TRUE(mapped && mapped->simCleanupSequence_);
+        driver.simTable_.simAllowReload_ = true;
+        driver.simTable_.simRejectRemoval_ = reject;
+        const auto result = driver.Cleanup(1, *mapped->simCleanupSequence_);
+        ASSERT_TRUE(result);
+        EXPECT_FALSE(driver.Cleanup(1, *mapped->simCleanupSequence_));
+        EXPECT_EQ(result->simSucceeded_, !reject);
+        EXPECT_EQ(result->simNotification_, Event::ACCOUNT_CHANGED);
+        EXPECT_EQ(result->simWrite_, reject ? RemovalWrite::REJECTED : RemovalWrite::WRITTEN);
+        EXPECT_EQ(result->simCurrentReload_, reject ? std::optional<bool>(true) : std::nullopt);
+        EXPECT_EQ(result->simHistoricalReload_, reject ? std::optional<bool>(true) : std::nullopt);
+        EXPECT_EQ(driver.simTable_.simPatches_.size(), 1u);
+        EXPECT_EQ(driver.simTable_.simLoads_, (std::vector<SimAccountReadView> {
+            SimAccountReadView::Current, SimAccountReadView::Historical}));
+        EXPECT_EQ(driver.simTopology_.FindBinding({0}), neighbor);
+        EXPECT_FALSE(driver.simTopology_.FindBinding({1}));
+        EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({1}), SimPublicCardState::Absent);
+        const auto *stored = driver.simTable_.Find(ORIGINAL);
+        ASSERT_NE(stored, nullptr);
+        EXPECT_EQ(stored->simLegacyPosition_, reject ? std::make_optional(SimSlotId {1}) : std::nullopt);
+        // These successful reads carry no certified store image to supersede the discovery positions.
+        EXPECT_EQ(driver.RefreshTrace(), " order=write,current,historical history=1,0");
+    }
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -600,5 +734,116 @@ TEST(MigrationP21T02, FailedMappingAndFilteredRepliesKeepOriginalAuthority)
     EXPECT_EQ(driver.simProtocol_.PendingReads(), 0u);
     EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({1}), SimPublicCardState::Ready);
     EXPECT_EQ(driver.simTopology_.FindBinding({1}), binding);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T02.ReplacementDeduplicatesBySlot
+// business: 同一槽直接换代时按原始状态和卡型独立去重
+// preconditions: 原卡已就绪或 PIN、PUK 解锁后未就绪，未经过缺卡直接换卡
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimCardStatusProtocol::CompleteStatusRead
+// production_source: card/state/card_status_protocol.cpp
+// call_chain: SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard
+// test_doubles: FaultInjectingMappingTable → SimAccountStore
+// assertions: 新代独立投影锁态，相同原始状态不广播，仅卡型不同时通知卡型
+// breakpoints: card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead
+// coverage_boundary: 串行 Card 观察域，未接入平台通知服务
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP21T02, ReplacementDeduplicatesBySlot)
+{
+    for (const auto raw : {Raw::Pin, Raw::Puk, Raw::Ready}) {
+        for (const auto kind : {Kind::Usim, Kind::Sim}) {
+            SCOPED_TRACE(static_cast<int>(raw));
+            SCOPED_TRACE(static_cast<int>(kind));
+            MappingTestDriver driver;
+            ASSERT_TRUE(driver.Insert(1, 1, ORIGINAL));
+            ASSERT_TRUE(driver.Observe(1, raw, ORIGINAL).simObservation_);
+            const auto old = driver.simSessions_.PhysicalSource({1});
+            ASSERT_TRUE(old);
+            if (raw != Raw::Ready) {
+                ASSERT_EQ(driver.simRuntime_.AcceptPinUnlock(*old), true);
+                ASSERT_EQ(driver.simRuntime_.ReadPhysicalState({1}), SimPublicCardState::NotReady);
+            }
+            ASSERT_TRUE(driver.Insert(1, 2, "different-card"));
+            const auto current = driver.simSessions_.PhysicalSource({1});
+            ASSERT_TRUE(current);
+            EXPECT_FALSE(driver.simRuntime_.StillCurrent(*old));
+            EXPECT_FALSE(driver.simSessions_.ReadPhysicalCard({1}));
+            EXPECT_EQ(driver.simSessions_.ReadLockState(*current), SimCardLockState::Unknown);
+            const auto effects = driver.simProtocol_.CompleteStatusRead(driver.Hold(1),
+                SimCardStatusReply {raw, kind, "different-card"});
+            ASSERT_TRUE(effects.simObservation_);
+            EXPECT_EQ(effects.simObservation_->simType_, kind);
+            EXPECT_EQ(effects.simObservation_->simRaw_, raw);
+            EXPECT_EQ(effects.simObservation_->simState_,
+                raw == Raw::Ready ? SimPublicCardState::Ready : SimPublicCardState::Locked);
+            EXPECT_EQ(driver.simSessions_.ReadLockState(*current),
+                raw == Raw::Ready ? SimCardLockState::Unknown : SimCardLockState::Locked);
+            EXPECT_TRUE(effects.simPublishedIccid_.empty());
+            EXPECT_EQ(effects.simEvents_, kind == Kind::Usim ? std::vector<Event> {} :
+                std::vector<Event> {Event::TYPE_CHANGED});
+        }
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery
+// business: 感知切换期间不发送查询，既有回包只结清原责任
+// preconditions: 两槽就绪，槽一保留两张状态票
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimCardStatusProtocol::BeginStatusRead
+// production_source: card/state/card_status_protocol.cpp
+// call_chain: SimCardStatusProtocol::BeginStatusRead ⇢ SimCardStatusProtocol::CompleteStatusRead
+// test_doubles: FaultInjectingMappingTable → SimAccountStore
+// assertions: 切换槽不创建请求，不应用缺卡或推进水位，邻槽独立接纳，解除后恢复
+// breakpoints: card/state/card_status_protocol.cpp#SimCardStatusProtocol::BeginStatusRead
+// coverage_boundary: 显式切换事实，不含设备切换控制
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP21T02, SenseSwitchFiltersAdmissionAndDelivery)
+{
+    MappingTestDriver driver;
+    ASSERT_TRUE(driver.Insert(0, 1, NEIGHBOR));
+    ASSERT_TRUE(driver.Insert(1, 1, ORIGINAL));
+    driver.Observe(0, Raw::Ready, NEIGHBOR);
+    driver.Observe(1, Raw::Ready, ORIGINAL);
+    const auto main = driver.simTopology_.FindBinding({1});
+    const auto neighbor = driver.simTopology_.FindBinding({0});
+    const auto session = driver.simSessions_.PhysicalSource({1});
+    const auto earlier = driver.Hold(1);
+    const auto held = driver.Hold(1);
+    driver.simSwitchingSlot_ = SimSlotId {1};
+    bool prepared = false;
+    EXPECT_FALSE(driver.simProtocol_.BeginStatusRead({1}, [&](SimSlotId slot) {
+        prepared = true;
+        return driver.simRuntime_.PrepareStatusRead(slot);
+    }));
+    EXPECT_FALSE(prepared);
+    const SimCardStatusReply absent {Raw::Absent, Kind::Unknown, {}};
+    const auto filtered = driver.simProtocol_.CompleteStatusRead(held, absent);
+    EXPECT_FALSE(filtered.simObservation_);
+    EXPECT_TRUE(filtered.simEvents_.empty());
+    EXPECT_EQ(driver.simProtocol_.PendingReads(), 1u);
+    EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({1}), SimPublicCardState::Ready);
+    EXPECT_EQ(driver.simSessions_.PhysicalSource({1}), session);
+    EXPECT_EQ(driver.simTopology_.FindBinding({1}), main);
+    EXPECT_EQ(driver.simTopology_.FindBinding({0}), neighbor);
+    EXPECT_TRUE(driver.Observe(0, Raw::Pin, NEIGHBOR).simObservation_);
+    driver.simSwitchingSlot_.reset();
+    EXPECT_FALSE(driver.simProtocol_.CompleteStatusRead(held, absent).simObservation_);
+    // The filtered newer reply must not suppress this earlier valid device result.
+    const auto resumed = driver.simProtocol_.CompleteStatusRead(earlier,
+        SimCardStatusReply {Raw::Puk, Kind::Usim, ORIGINAL});
+    ASSERT_TRUE(resumed.simObservation_);
+    EXPECT_EQ(resumed.simObservation_->simReason_, SimPhysicalLockReason::Puk);
+    EXPECT_TRUE(driver.Observe(1, Raw::Ready, ORIGINAL).simObservation_);
+    EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({1}), SimPublicCardState::Ready);
+    EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({0}), SimPublicCardState::Locked);
+    EXPECT_EQ(driver.simTopology_.FindBinding({0}), neighbor);
+    EXPECT_EQ(driver.simTopology_.FindBinding({1}), main);
+    EXPECT_EQ(driver.simProtocol_.PendingReads(), 0u);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

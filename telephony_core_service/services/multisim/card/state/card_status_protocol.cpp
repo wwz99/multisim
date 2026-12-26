@@ -20,25 +20,19 @@
 #include <utility>
 
 namespace OHOS::Telephony::MultiSim {
-namespace {
-/**
- * @brief Projects type and raw-state transitions independently, in Legacy publication order.
- * @param[in] before Previous physical projection, absent before first observation.
- * @param[in] after Physical projection read back after the runtime commit.
- * @param[in] iccid Identity supplied by the accepted observation, empty for software absence.
- * @return Requests for changed fields only. State consumers receive the same accepted identity.
- */
-SimCardStatusEffects ProjectChanges(const std::optional<SimPhysicalCardStatus> &before,
+SimCardStatusEffects SimCardStatusProtocol::ProjectChanges(SimSlotId slot,
     const SimPhysicalCardStatus &after, const std::string &iccid)
 {
+    // A direct replacement hides the expired snapshot but does not reset slot notification history.
+    const auto before = std::exchange(simPublished_[slot], Published {after.simRaw_, after.simType_});
     using Event = SimCardStatusEvent;
     SimCardStatusEffects effects;
     effects.simObservation_ = after;
     auto &events = effects.simEvents_;
-    if (after.simType_ != (before ? before->simType_ : SimPhysicalCardType::Unknown)) {
+    if (after.simType_ != before.simType_) {
         events.push_back(Event::TYPE_CHANGED);
     }
-    if (after.simRaw_ == (before ? before->simRaw_ : SimPhysicalIccStatus::Unknown)) {
+    if (after.simRaw_ == before.simRaw_) {
         return effects;
     }
     if (after.simState_ == SimPublicCardState::Ready) {
@@ -58,10 +52,10 @@ SimCardStatusEffects ProjectChanges(const std::optional<SimPhysicalCardStatus> &
     events.push_back(Event::REGISTRY);
     return effects;
 }
-} // namespace
 
 SimCardStatusProtocol::SimCardStatusProtocol(const SimSlotCatalog &catalog, const SimSessionRegistry &sessions,
-    SimRuntimeEpoch epoch) : simCatalog_(catalog), simSessions_(sessions), simEpoch_(epoch)
+    SimRuntimeEpoch epoch, SenseSwitch senseSwitch)
+    : simCatalog_(catalog), simSessions_(sessions), simEpoch_(epoch), simSenseSwitch_(std::move(senseSwitch))
 {}
 
 std::optional<SimCardStatusProtocol::ReadTicket> SimCardStatusProtocol::BeginStatusRead(
@@ -69,7 +63,7 @@ std::optional<SimCardStatusProtocol::ReadTicket> SimCardStatusProtocol::BeginSta
 {
     const auto *endpoint = simCatalog_.Find(slot);
     if (simStopped_ || !endpoint || endpoint->simKind_ != SimEndpointKind::Physical || !prepare ||
-        simLastRequest_ == std::numeric_limits<uint64_t>::max()) {
+        !simSenseSwitch_ || simSenseSwitch_(slot) || simLastRequest_ == std::numeric_limits<uint64_t>::max()) {
         return std::nullopt;
     }
     const auto source = simSessions_.PhysicalSource(slot);
@@ -90,7 +84,7 @@ SimCardStatusEffects SimCardStatusProtocol::CompleteStatusRead(ReadTicket reques
         return {};
     }
     auto pending = simReads_.extract(request.simValue_);
-    if (pending.empty() || simStopped_ || !reply) {
+    if (pending.empty() || simStopped_) {
         return {};
     }
     const auto &read = pending.mapped();
@@ -100,21 +94,20 @@ SimCardStatusEffects SimCardStatusProtocol::CompleteStatusRead(ReadTicket reques
     if (request.simValue_ <= applied || !(read.simSource_ == simSessions_.PhysicalSource(slot))) {
         return {};
     }
-    if ((!specifiedIccid.empty() && specifiedIccid != reply->simIccid_) ||
+    if (simSenseSwitch_(slot) || !reply || (!specifiedIccid.empty() && specifiedIccid != reply->simIccid_) ||
         (!read.simSource_ && (reply->simRaw_ != SimPhysicalIccStatus::Absent ||
             reply->simType_ != SimPhysicalCardType::Unknown || simSessions_.HasVerifiedSession(slot)))) {
         return {};
     }
 
     // The runtime owns the accepted projection. A filtered reply must not advance the device watermark.
-    const auto before = simSessions_.ReadPhysicalCard(slot);
     read.simDeliver_(reply->simRaw_, reply->simType_);
     const auto after = simSessions_.ReadPhysicalCard(slot);
     if (!after || after->simRaw_ != reply->simRaw_ || after->simType_ != reply->simType_) {
         return {};
     }
     applied = request.simValue_;
-    return ProjectChanges(before, *after, reply->simIccid_);
+    return ProjectChanges(slot, *after, reply->simIccid_);
 }
 
 std::optional<SimCardStatusEffects> SimCardStatusProtocol::NotifySimSlotsMapping(SimSlotId slot, const Remap &remap)
@@ -123,7 +116,6 @@ std::optional<SimCardStatusEffects> SimCardStatusProtocol::NotifySimSlotsMapping
     if (simStopped_ || !source || !simCatalog_.Find(slot)) {
         return std::nullopt;
     }
-    const auto before = simSessions_.ReadPhysicalCard(slot);
     // Mark the source before software absence. A missing downstream handler leaves the mark intact.
     simMappings_.insert_or_assign(slot, Mapping {*source, std::nullopt});
     const auto sequence = remap ? remap(slot) : std::nullopt;
@@ -131,7 +123,7 @@ std::optional<SimCardStatusEffects> SimCardStatusProtocol::NotifySimSlotsMapping
     if (!sequence || !after || after->Present() || simSessions_.StillCurrent(*source)) {
         return SimCardStatusEffects {};
     }
-    auto effects = ProjectChanges(before, *after, {});
+    auto effects = ProjectChanges(slot, *after, {});
     auto mapping = simMappings_.find(slot);
     if (mapping != simMappings_.end() && mapping->second.simSource_ == *source) {
         mapping->second.simSequence_ = sequence;
@@ -150,7 +142,8 @@ std::optional<SimCardStatusProtocol::CleanupResult> SimCardStatusProtocol::Consu
     SimSlotId slot, uint64_t sequence, const Cleanup &cleanup)
 {
     const auto mapping = simMappings_.find(slot);
-    if (!cleanup || mapping == simMappings_.end() || mapping->second.simSequence_ != sequence) {
+    if (!cleanup.simForget_ || !cleanup.simReloadCurrent_ || !cleanup.simReloadHistorical_ ||
+        mapping == simMappings_.end() || mapping->second.simSequence_ != sequence) {
         return std::nullopt;
     }
     // Consume before Provider I/O. Failure cannot roll back absence or rearm this ticket.
@@ -159,7 +152,14 @@ std::optional<SimCardStatusProtocol::CleanupResult> SimCardStatusProtocol::Consu
     if (simSessions_.HasVerifiedSession(originalSlot)) {
         return std::nullopt;
     }
-    const bool succeeded = cleanup(originalSlot, sequence);
-    return CleanupResult {succeeded, SimCardStatusEvent::ACCOUNT_CHANGED};
+    const auto removal = cleanup.simForget_(originalSlot, sequence);
+    CleanupResult result {removal.simSucceeded_, SimCardStatusEvent::ACCOUNT_CHANGED, removal.simWrite_, {}, {}};
+    if (removal.simWrite_ == RemovalWrite::REJECTED) {
+        // A failed refresh after a confirmed write shares the same false return but must never be retried here.
+        result.simSucceeded_ = false;
+        result.simCurrentReload_ = cleanup.simReloadCurrent_();
+        result.simHistoricalReload_ = cleanup.simReloadHistorical_();
+    }
+    return result;
 }
 } // namespace OHOS::Telephony::MultiSim

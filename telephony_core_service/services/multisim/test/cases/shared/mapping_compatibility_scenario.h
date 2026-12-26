@@ -61,24 +61,37 @@ inline constexpr MappingCleanupStep g_simMappingCleanup[] = {
 /** @brief Digest of the reviewed mapping operations. */
 inline constexpr uint64_t MAPPING_CLEANUP_INPUTS = 2999353182454445864ULL;
 
+/** @brief The independent cleanup case also measures reload order and both cached slot positions. */
+enum class MappingChecks { Flag, Store };
+
 /**
  * @brief Runs the mapping flag order through one backend and compares every checkpoint.
  *
  * The driver provides CleanupPhase(action), returning the store writes, probe
  * attempts and compared row columns through the real production entry.
  *
+ * @tparam checks Store also checks the order of refreshes and cached positions.
+ * @tparam Driver Backend adapter for the mapping checkpoints.
  * @param[in] side Backend that owns @p driver.
  * @param[in,out] driver Backend adapter; keeps its production objects alive for the whole scenario.
  */
-template<class Driver>
+template<MappingChecks checks = MappingChecks::Flag, class Driver>
 void ExerciseMappingCleanupCompatibility(BehaviorSide side, Driver &driver)
 {
     BehaviorTrace trace(side);
     std::string operations;
     for (const auto &step : g_simMappingCleanup) {
         operations += (operations.empty() ? "" : " > ") + std::string(step.simName_);
-        trace.Check("CleanupPhase", std::string(step.simName_) + "/effect", operations, step.simExpected_,
-            driver.CleanupPhase(step.simAction_));
+        std::string expected = step.simExpected_;
+        auto observed = driver.CleanupPhase(step.simAction_);
+        if constexpr (checks == MappingChecks::Store) {
+            if (step.simAction_ == MappingCleanupAction::FailSlot1Write ||
+                step.simAction_ == MappingCleanupAction::ClearSlot0Write) {
+                expected += " order=write,current,historical,notify history=1,0";
+                observed += driver.RefreshTrace();
+            }
+        }
+        trace.Check("CleanupPhase", std::string(step.simName_) + "/effect", operations, expected, observed);
     }
     trace.Publish(0, MAPPING_CLEANUP_INPUTS);
 }

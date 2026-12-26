@@ -2,9 +2,9 @@
 
 被测提交为 `387a15e9f0c6c441c06beb657e5ff3a4b29689e1`。交付范围为 `COMPONENT`，产品接线为 `NOT_WIRED`，产品和 T4 均为 `NOT_RUN`。
 
-本轮由 sim-task 交接。基线的 [002.json](002.json) 仍无审核回执，任务板不允许在它之后登记第二张待审交接单。本轮完整交接数据保存在[变更报告](../../SIM_Migration_Change_Report.md)所列报告目录的 `t3-handoff.json`。
+本轮由 sim-task 交接。基线的 [002.json](002.json) 仍无审核回执，任务板不允许在它之后登记第二张待审交接单。本轮完整交接数据保存在[组件验证记录](evidence.md)所列报告目录的 `t3-handoff.json`。
 
-通用交付规则的路径核对将 `docs/SIM_Migration_Change_Report.md` 列为未登记路径。本轮按 sim-task 明确要求追加该报告，未扩展任务许可或修改门禁。共享场景及配置、三项缺口关闭对应的 AUTH-05 和 AUTH-04 仍由独立审核核对。
+本卡的验证记录集中在本交付目录。原始 LD-04 报告中的汇总链接按验证提交保留，其所指本卡内容现见[组件验证记录](evidence.md)。共享场景及配置、三项缺口关闭对应的 AUTH-05 和 AUTH-04 仍由独立审核核对。
 
 ## 本轮已核实的行为
 
