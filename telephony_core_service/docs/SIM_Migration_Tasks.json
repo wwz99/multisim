@@ -35752,6 +35752,28 @@
           "telephony_core_service/services/multisim/test/framework/internal/host/gn/BUILDCONFIG.gn"
         ]
       }
+    },
+    "FO-02": {
+      "status": "OPEN",
+      "tasks": [
+        "P2.1-T02"
+      ],
+      "rule": "T4 就是独立审核（INDEPENDENT_SESSION），T4、COMPONENT/HOST 和完成状态只能由回执推导，台账不得手工填写；声明 T3、T4、COMPONENT 或 HOST 前已登记的行为须双端通过；行为行的 task_id、scenario_id、verification_mode 相对可信基线不得变更",
+      "source": "docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md §独立审核（保留事项、T4 就是这次独立审核）；services/multisim/test/scripts/behavior_evidence.py progress_problems、removal_problems、migration_problems；services/multisim/test/scripts/delivery_rules.py ledger_problems（DLV-RECEIPT）",
+      "scenario": "P2.1-T02 已登记的三条映射行为 SIM-006.LATE-READY-GUARD、SIM-031.MAPPING-FLAG-ORDER、SIM-031.MAPPING-CLEANUP-SCOPE 只有 Legacy 刻画，Target 尚无映射生产入口，判 DECISION_OPEN 并登记 LD-04 待裁决。下游 P5.1-T01、P1.2-T01 的 Target 侧因此被判 blocked。2026-12-26 按“先完成 T4 解锁下游”的要求试验：把三条行迁到 P7.3 并登记 COMPONENT 回执，behavior_evidence.py check 报 12 条违规（task_id 由 P2.1-T02 改为 P7.3 ×3、记录 verdict 与 TARGET_NOT_IMPLEMENTED 不符 ×3、P7.3 未列 required_behaviors ×3、P7.3 有行为行不得留在 pending_tasks、P2.1-T02 既无行为行也无迁移条目）；cases/internal/infrastructure/test_behavior_guardrail.py test_current_register_is_consistent 随之失败。试验补丁已回滚，未推送",
+      "impact": "两位同事的 Target 侧工作等待 LD-04 裁决和一次独立审核；LD-04 目前无裁决时间表，P2.1-T02 的 T4 无法按现行规则先行完成",
+      "compliant_path": {
+        "available": true,
+        "plan": "按现行规则：等待 LD-04 两点裁决（旧设备 READY 晚回是否重新写入 READY；Target 何时接管映射写权）→ 编写会话实现 Target 映射入口并双端比对使三行 BOTH_PASS → 独立审核 T4",
+        "cost": "完成时间取决于架构负责人的裁决和审核排期；同事期间只能先做 T1 与 Legacy 刻画"
+      },
+      "proposal": "允许 P2.1-T02 以 COMPONENT 范围先行登记 T4：三条行为行保留在 P2.1-T02、维持 DECISION_OPEN 且 open_decision=LD-04，并在 admission.decision_exclusions 登记 LD-04（与 P2.1-T01 的 LD-03 先例同形）；progress_problems 对“回执范围 COMPONENT 且行有已登记开放裁决”的情况放行，removal_problems 不变",
+      "alternatives": "架构负责人直接裁决 LD-04 两点，编写会话随即实现 Target 映射入口（仅 Linux Host，不需真机）、双端比对后独立审核；或把三条行迁到 P7.3（需放宽 removal_problems 的 task_id 约束并保留来源记录）",
+      "scope_and_risk": "只改 behavior_evidence.py progress_problems 的一个分支及其自测（补正例，保留现有负控），不改 Legacy、Oracle、正式批准记录和验收断言。风险：下游在映射口径未定前实现 Target 侧可能返工；回退：恢复检查器原样，下游改动按 LD-04 结论修正",
+      "meanwhile": "不推送任何完成态或回执；P2.1-T02 维持 T1_T2_READY、T4 NOT_RUN；同事先做 T1 与 Legacy 刻画；编写会话可先行实现 Target 映射入口（Linux Host）但不声明 T4",
+      "question": "是否允许 P2.1-T02 在三条行为 DECISION_OPEN（LD-04 待裁决）的情况下凭 COMPONENT 范围的独立审核回执登记 T4 并解锁 P5.1-T01、P1.2-T01；是否同步裁决 LD-04 两点",
+      "raised_on": "2026-12-26",
+      "approval": null
     }
   }
 }
