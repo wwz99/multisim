@@ -26,8 +26,10 @@
 #include <future>
 #include <map>
 #include <optional>
+#include <type_traits>
 
 #include "../shared/account_compatibility_scenario.h"
+#include "../shared/identity_compatibility_scenario.h"
 #include "../shared/output_compatibility_scenario.h"
 #include "ffrt_runtime.h"
 #include "internal/host/primary/primary_environment.h"
@@ -530,6 +532,30 @@ private:
     /** Keeps the card report receiver alive for one late report. */
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> simLateReceiver_;
 };
+
+// Compile the exact signed member signatures consumed by Core and its manager interface.
+static_assert(std::is_same_v<decltype(&ISimManager::GetSlotId), int32_t (ISimManager::*)(int32_t)>);
+static_assert(std::is_same_v<decltype(&ISimManager::GetSimId), int32_t (ISimManager::*)(int32_t)>);
+static_assert(std::is_same_v<decltype(&CoreServiceSim::GetSlotId), int32_t (CoreServiceSim::*)(int32_t)>);
+static_assert(std::is_same_v<decltype(&CoreServiceSim::GetSimId), int32_t (CoreServiceSim::*)(int32_t)>);
+
+TEST(LegacyAccountCompatibility, SparseAccountReturnsSlot)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t {SimGuard::SPARSE_ACCOUNT_ID};
+    ASSERT_TRUE(rig.StartLockedCard());
+    SimGuard::CheckSparseSlotLookup(SimGuard::BehaviorSide::Legacy,
+        [&rig](int32_t simId) { return rig.simCore_.GetSlotId(simId); });
+}
+
+TEST(LegacyAccountCompatibility, SignedSlotReturnsAccount)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t {SimGuard::SPARSE_ACCOUNT_ID};
+    ASSERT_TRUE(rig.StartLockedCard());
+    SimGuard::CheckSignedSlotLookup(SimGuard::BehaviorSide::Legacy,
+        [&rig](int32_t slotId) { return rig.simCore_.GetSimId(slotId); });
+}
 
 TEST(LegacyAccountCompatibility, RemovalReplacementAndReload)
 {

@@ -528,7 +528,7 @@
       "label": "槽清单、最大/真实容量、配置合法性",
       "legacy_entry_inventory": "SimManager::IsValidSlotId/GetMaxSimCount/GetRealSimCount",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "Manager 缺失时用配置值，存在时沿 Manager/EXT 结果；仅值为 3 时受第三槽能力约束。0、2、非 3 厂商值按原值返回，不能将所有较大值钳制到 2。查询不改变槽配置。GetMaxSimCount 在 SIM_SLOT_COUNT 大于 0 时返回该值，否则在分布式通信已连接时返回 DC_MAX。真实槽数可被 EXT 的 getRealSimCountExt 改写。",
+      "confirmed_behavior": "Manager 缺失时用配置值，存在时沿 Manager/EXT 结果；仅值为 3 时受第三槽能力约束。0、2、非 3 厂商值按原值返回，不能将所有较大值钳制到 2。查询不改变槽配置。GetMaxSimCount 在 SIM_SLOT_COUNT 大于 0 时返回该值，否则在分布式通信已连接时返回 DC_MAX。真实槽数可被 EXT 的 getRealSimCountExt 改写。 OnInit 记录 slotCount_，IsValidSlotId 只接纳 [0, slotCount_)。Manager 读租约失败返回 LOCAL_PTR_NULL。Core 仅在结果为 3 时检查 native、shell 或系统应用权限，逐调用者投影。",
       "legacy_current_definitions": [
         {
           "path": "services/core/src/core_service_sim.cpp",
@@ -554,6 +554,16 @@
           "path": "services/sim/src/sim_manager.cpp",
           "line": 70,
           "symbol": "SimManager::OnInit"
+        },
+        {
+          "path": "common/capability_mgr/src/multi_sims_capability_manager.cpp",
+          "line": 28,
+          "symbol": "MultiSimsCapabilityMgr::IsMultiSimsCapabilitySupported"
+        },
+        {
+          "path": "services/telephony_ext_wrapper/src/telephony_ext_wrapper.cpp",
+          "line": 421,
+          "symbol": "TelephonyExtWrapper::GetRealSimCountExt"
         }
       ],
       "legacy_reference_history": [
@@ -668,6 +678,39 @@
               "environment_index": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_results.md"
             }
           ]
+        },
+        {
+          "case": "PrimaryEntry.SignedCountIsProjectedPerCaller",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_entry_test.cpp",
+              "line": 21
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP66T01.SignedCountIsProjectedPerCaller",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
+              "line": 135
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP66T01.SparseRoutesKeepBindingAndSessionVersions",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
+              "line": 164
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
@@ -719,7 +762,32 @@
           "follow_up": "P7.1、P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-004.IDENTITY-CALLER-COUNT",
+          "task_id": "P6.6-T01",
+          "scenario_id": "SIM-IDENTITY-CALLER-COUNT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/core/src/core_service_sim.cpp#CoreServiceSim::GetRealSimCount",
+          "target_entry": "services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp#SimRealCountQuery::ReadForCaller",
+          "observable_effects": [
+            "原值 3 在普通、特权、普通调用者之间依次返回 2、3、2",
+            "0、2、5 和负错误值透传",
+            "每次查询独立读取宿主"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
+          "mutations": [
+            "BV-IDENTITY-CLAMPS-VENDOR-COUNT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "注入 Manager 原值和调用者权限。真实配置、EXT、Manager 缺失的产品配置回退与设备鉴权未联验。",
+          "human_review": "核对仅 3 触发裁剪，未推导槽集合、配置或激活上限。"
+        }
+      ]
     },
     "SIM-005": {
       "label": "有卡、公开状态、卡类型、Modem 初始化查询",
@@ -3736,7 +3804,7 @@
       "label": "simId↔slot 查询与目标解析",
       "legacy_entry_inventory": "MultiSimController::GetSlotId/GetSimId/GetTargetSimId",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "GetSlotId 在 EXT 回退时从 Current 缓存按顺序取首个 active 且 ID 匹配的 slotIndex。公开 GetSimId 的 Manager 回退调用 GetSimAccountInfo(slotId,false,...)；Controller 独立同名方法传 true，已加载 inactive 仍取 ID。私有 GetTargetSimId 先置 out=0，再照无符号槽边界检验，只读缓存 ID；纯占位的 simId 无确定值。",
+      "confirmed_behavior": "GetSlotId 在 EXT 回退时从 Current 缓存按顺序取首个 active 且 ID 匹配的 slotIndex。公开 GetSimId 的 Manager 回退调用 GetSimAccountInfo(slotId,false,...)；Controller 独立同名方法传 true，已加载 inactive 仍取 ID。私有 GetTargetSimId 先置 out=0，再照无符号槽边界检验，只读缓存 ID；纯占位的 simId 无确定值。 Proxy 先拒绝非正 simId 或超出当前上限的槽（含负数），Stub 以 int32_t 读写，回复写失败报 ERR_FLATTEN_OBJECT。CoreServiceSim 无 Manager 时查槽返回 LOCAL_PTR_NULL，查账户返回 TELEPHONY_ERROR。Manager 读租约失败优先返回 LOCAL_PTR_NULL，EXT 命中直返。回退查槽在 Controller 缺失时返回 TELEPHONY_ERROR，回退查账户将非法槽、缺卡、未加载等失败折为 TELEPHONY_ERROR。查询无写库或通知。",
       "legacy_current_definitions": [
         {
           "path": "services/core/src/core_service_stub.cpp",
@@ -3847,6 +3915,26 @@
           "path": "services/sim/src/multi_sim_controller.cpp",
           "line": 1836,
           "symbol": "MultiSimController::SetShowName"
+        },
+        {
+          "path": "frameworks/native/src/core_service_client.cpp",
+          "line": 530,
+          "symbol": "CoreServiceClient::GetSlotId"
+        },
+        {
+          "path": "frameworks/native/src/core_service_client.cpp",
+          "line": 540,
+          "symbol": "CoreServiceClient::GetSimId"
+        },
+        {
+          "path": "frameworks/native/src/core_service_proxy.cpp",
+          "line": 1490,
+          "symbol": "CoreServiceProxy::IsValidSlotId"
+        },
+        {
+          "path": "frameworks/native/src/core_manager_inner.cpp",
+          "line": 2267,
+          "symbol": "CoreManagerInner::GetSlotId"
         }
       ],
       "legacy_reference_history": [
@@ -4020,6 +4108,61 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.SparseAccountReturnsSlot",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 542
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.SignedSlotReturnsAccount",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 551
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP66T01.SparseAccountReturnsSlot",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
+              "line": 74
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP66T01.SignedSlotReturnsAccount",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
+              "line": 99
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP66T01.SparseRoutesKeepBindingAndSessionVersions",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
+              "line": 164
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -4085,16 +4228,6 @@
             "P6.6-T01"
           ],
           "follow_up": "P6.3-T02、P7.3"
-        },
-        {
-          "kind": "test",
-          "aspect": "sparse_slot",
-          "item": "稀疏 simId 和负槽位经旧接口传入、传出的取值没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.6-T01"
-          ],
-          "follow_up": "P6.6-T01"
         }
       ],
       "decisions": [
@@ -4167,6 +4300,52 @@
           ],
           "coverage_boundary": "两个槽位始终已装配，只改变卡和账户。Target 的 HasVerifiedCard 要求身份已验证，与 Legacy 的物理有卡不是同一判断。",
           "human_review": "确认 Target 账户查询使用哪个有卡事实。现有接口不足时先登记设计缺口，不用槽位装配状态代替。"
+        },
+        {
+          "behavior_id": "SIM-022.IDENTITY-SPARSE-ACCOUNT",
+          "task_id": "P6.6-T01",
+          "scenario_id": "SIM-IDENTITY-SPARSE-ACCOUNT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/core/src/core_service_sim.cpp#CoreServiceSim::GetSlotId",
+          "target_entry": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSlotId",
+          "observable_effects": [
+            "账户 100003 返回槽 1",
+            "槽号、低 16 位和负数均未命中",
+            "失败后重查仍命中原槽"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
+          "mutations": [
+            "BV-IDENTITY-NARROWS-ACCOUNT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单张已激活实体卡，EXT 未接管。未覆盖异常重复行、占位行、IPC 和硬件切换。",
+          "human_review": "核对查槽过程按完整订阅键匹配，未使用槽号或截断值。"
+        },
+        {
+          "behavior_id": "SIM-022.IDENTITY-SIGNED-SLOT",
+          "task_id": "P6.6-T01",
+          "scenario_id": "SIM-IDENTITY-SIGNED-SLOT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/core/src/core_service_sim.cpp#CoreServiceSim::GetSimId",
+          "target_entry": "services/multisim/account/topology_service.cpp#SimLegacyAccountQuery::GetSimId",
+          "observable_effects": [
+            "槽 1 返回完整账户号 100003",
+            "负槽和 INT32_MIN、空槽、越界槽均返回 -1",
+            "查询错误不改变再次读取的账户号"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
+          "mutations": [
+            "BV-IDENTITY-RETURNS-INTERNAL-ZERO"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "从 CoreServiceSim 到 Manager 回退路径与 Target Account 组件比较。未覆盖 EXT、原生 IPC，内部解析清零另由组件测试覆盖。",
+          "human_review": "核对负槽保留有符号错误，内部目标清零未替代公开错误值。"
         }
       ]
     },
@@ -25775,20 +25954,32 @@
       ],
       "mechanism": "`infrastructure/` 根部：sim_identity.h 等必要纯类型",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",
         "TargetRealSimCount.ThirdSlotVisibilityFollowsCaller",
         "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
         "AF2Reload.SparseAccountsRebindToTheObservedApplications",
-        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding"
+        "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+        "PrimaryEntry.SignedCountIsProjectedPerCaller",
+        "LegacyAccountCompatibility.SparseAccountReturnsSlot",
+        "LegacyAccountCompatibility.SignedSlotReturnsAccount",
+        "RealSimPrimary.MigrationP11T01IdentitySlotQueries",
+        "RealSimPrimary.MigrationP11T01InternalTargetResolution",
+        "MigrationP66T01.SparseAccountReturnsSlot",
+        "MigrationP66T01.SignedSlotReturnsAccount",
+        "MigrationP66T01.SignedCountIsProjectedPerCaller",
+        "MigrationP66T01.SparseRoutesKeepBindingAndSessionVersions"
       ],
       "existing_both": [
-        "SIM-GET-REAL-COUNT-CALLER-VISIBILITY"
+        "SIM-GET-REAL-COUNT-CALLER-VISIBILITY",
+        "SIM-IDENTITY-SPARSE-ACCOUNT",
+        "SIM-IDENTITY-SIGNED-SLOT",
+        "SIM-IDENTITY-CALLER-COUNT"
       ],
-      "suggested_target_case": "MigrationP66T01.PreservesCharacterizedBehavior",
+      "suggested_target_case": "MigrationP66T01.SignedSlotReturnsAccount",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_BOTH_PASS_3_SCENARIOS; COUNT_ORACLE_PASS; MUTATION_3_DETECTED; TSAN_PASS; PRODUCT_NOT_RUN",
       "product_gate": "兼容 ABI 与原调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25828,14 +26019,24 @@
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetRealSimCount.ThirdSlotVisibilityFollowsCaller\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.SparseAccountsRebindToTheObservedApplications\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.SparseAccountReturnsSlot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.SignedSlotReturnsAccount\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.SignedCountIsProjectedPerCaller\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.SparseRoutesKeepBindingAndSessionVersions\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"PrimaryEntry.ThirdSlotVisibilityFollowsCaller\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"PrimaryEntry.SignedCountIsProjectedPerCaller\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"LegacyAccountCompatibility.SparseAccountReturnsSlot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"LegacyAccountCompatibility.SignedSlotReturnsAccount\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-GET-REAL-COUNT-CALLER-VISIBILITY\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-GET-REAL-COUNT-CALLER-VISIBILITY\" --compare-with-oracle --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-IDENTITY-SPARSE-ACCOUNT\" --compare-with-oracle --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-IDENTITY-SIGNED-SLOT\" --compare-with-oracle --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-IDENTITY-CALLER-COUNT\" --compare-with-oracle --full-evidence"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"TargetRealSimCount.ThirdSlotVisibilityFollowsCaller\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -25851,12 +26052,42 @@
         "T4": "P6.6-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P6.6-T01 --prompt 按当前准入执行。"
       },
       "task_kind": "CROSS_CUTTING",
-      "proposal_commands": {
-        "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\"",
-        "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\" --full-evidence",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP66T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      "stage_status": {
+        "T1": "SOURCE_CONFIRMED_PARTIAL",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_EVIDENCE_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-022.IDENTITY-SPARSE-ACCOUNT",
+          "SIM-022.IDENTITY-SIGNED-SLOT",
+          "SIM-004.IDENTITY-CALLER-COUNT"
+        ],
+        "counterexamples": [
+          "BV-IDENTITY-NARROWS-ACCOUNT Truncating the provider ID loses the active account and aliases a different key.",
+          "BV-IDENTITY-RETURNS-INTERNAL-ZERO Returning the internal zero output leaks target resolution semantics into public negative-slot errors.",
+          "BV-IDENTITY-CLAMPS-VENDOR-COUNT Clipping every count above two destroys vendor values outside the three-slot rule."
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-IDENTITY-SPARSE-ACCOUNT\" --compare-with-oracle --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-IDENTITY-SIGNED-SLOT\" --compare-with-oracle --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-IDENTITY-CALLER-COUNT\" --compare-with-oracle --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter \"BV-IDENTITY-NARROWS-ACCOUNT:BV-IDENTITY-RETURNS-INTERNAL-ZERO:BV-IDENTITY-CLAMPS-VENDOR-COUNT\"",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.6-T01 --report <Both result.json> --report <Mutation result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "全部登记行为在同一被测提交通过 Both、命中变体并经 behavior_evidence.py admit 准入，产品与接线另验。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "4bc1e65106371339989dbd7695a49d8fbfd8e5d6",
+          "t3_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590"
+        }
+      },
+      "claim_notes": "复用 sim_values 和 Account 的只读兼容投影，验证公开整数签名、稀疏账户双向查询、负槽错误、调用者可见数和代次隔离。现有 Host 替换适配器的两项身份查询尚未接线。未改生产接口或写权。正式接线、原生 IPC、EXT 和产品 ABI 待 P6.3-T02、P7.1、P7.3 验证。"
     },
     "P7.1": {
       "title": "核对全配置能力和未装配源",
@@ -32526,7 +32757,6 @@
         "P6.3-T01",
         "P6.3-T02",
         "P6.4-T02",
-        "P6.6-T01",
         "P7.1",
         "P7.2",
         "P7.3",
