@@ -564,31 +564,45 @@
       ]
     },
     {
-      "id": "BV-NUMBER-ENCODE-PADDING-LOST",
-      "risk": "An odd-length number is written without its 0xF filler nibble.",
+      "id": "BV-MAPPING-FLAG-NOT-SET",
+      "risk": "The per-slot manual-mapping flag is not set before the synthesized ABSENT cleanup, so the cleanup also clears the stored label.",
       "backend": "legacy",
       "target": "sim_primary_slot_real_test",
-      "file": "services/sim/src/sim_number_decode.cpp",
-      "original": "        bcdCodes.back() |= HI_FOUR;",
-      "variant": "        bcdCodes.back() |= 0;",
-      "case": "LegacyCodecCompatibility.NumberEncode",
-      "expected_failure": "encode(\"12345\", false",
+      "file": "services/sim/src/sim_manager.cpp",
+      "original": "multiSimController_->isSimSlotsMapping_[slotId] = true;",
+      "variant": "(void)slotId; // P2.1-T02 BV-MAPPING-FLAG-NOT-SET: per-slot manual-mapping flag deliberately left unset",
+      "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+      "expected_failure": "BEHAVIOR_MISMATCH row=mapping-cleanup-label-excluded ",
       "guards": [
-        "number encoding filler nibble"
+        "manual-mapping flag set before cleanup"
       ]
     },
     {
-      "id": "BV-TARGET-UCS81-MISSING-BASE-FALLS-BACK",
-      "risk": "A counted 0x81 prefix without its base byte reaches CPHS instead of the Legacy U+FF00 name.",
-      "backend": "target",
-      "target": "sim_test_target_host",
-      "file": "services/multisim/card/records/codec/gsm_ucs_name_codec.cpp",
-      "original": "remaining >= UCS2_COUNTED_PREFIX_BYTES && remaining <= UCS2_81_HEADER_BYTES;",
-      "variant": "remaining > UCS2_COUNTED_PREFIX_BYTES && remaining <= UCS2_81_HEADER_BYTES;",
-      "case": "MigrationP24T01.PreservesUcs81ResultWhenBaseByteIsMissing",
-      "expected_failure": "countedPrefix",
+      "id": "BV-MAPPING-CLEANUP-UNFILTERED",
+      "risk": "The mapping cleanup resets every account row instead of only the mapped slot.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_rdb_helper.cpp",
+      "original": "    predicates.EqualTo(SimData::SLOT_INDEX, std::to_string(slotId));\n",
+      "variant": "",
+      "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+      "expected_failure": "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ",
       "guards": [
-        "name field with a missing 0x81 base"
+        "manual-mapping cleanup filters the mapped slot"
+      ]
+    },
+    {
+      "id": "BV-MAPPING-LATE-REPLY-UNGARDED",
+      "risk": "A stale card-status reply resolves again after a newer device reply applied.",
+      "backend": "legacy",
+      "target": "sim_test_host",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "    if (sequence > 0 && sequence < appliedStatus_) {\n        return;\n    }\n",
+      "variant": "",
+      "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+      "expected_failure": "BEHAVIOR_MISMATCH row=newer-late-ready-ignored/track ",
+      "guards": [
+        "held card-status replies stay behind the applied newer result"
       ]
     },
     {
@@ -645,6 +659,48 @@
       "expected_failure": "HISTORICAL_ERROR_LOST",
       "guards": [
         "name write without a Historical entry"
+      ]
+    },
+    {
+      "id": "BV-TARGET-MAPPING-FLAG-NOT-SET",
+      "risk": "The mapping handoff loses its original source before software absence.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/card_status_protocol.cpp",
+      "original": "simMappings_.insert_or_assign(slot, Mapping {*source, std::nullopt});",
+      "variant": "simMappings_.erase(slot);",
+      "case": "MigrationP21T02.MappingFlagAndCleanup",
+      "expected_failure": "MAPPING_SOURCE_NOT_MARKED",
+      "guards": [
+        "SIM-MAPPING-FLAG-ORDER"
+      ]
+    },
+    {
+      "id": "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT",
+      "risk": "The removal patch targets the neighboring physical slot.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "const SimAccountRemovalPatch patch {slot,",
+      "variant": "const SimAccountRemovalPatch patch {SimSlotId {slot.simLegacySlotId_ ^ 1},",
+      "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
+      "expected_failure": "MAPPING_WRONG_SLOT",
+      "guards": [
+        "SIM-MAPPING-CLEANUP-SCOPE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST",
+      "risk": "A retired status reply still requests a state broadcast.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/card_status_protocol.cpp",
+      "original": "if (request.simValue_ <= applied || !(read.simSource_ == simSessions_.PhysicalSource(slot))) {\n        return {};",
+      "variant": "if (request.simValue_ <= applied || !(read.simSource_ == simSessions_.PhysicalSource(slot))) {\n        return {{SimCardStatusEvent::BROADCAST}};",
+      "case": "MigrationP21T02.DualSlotMappingReplies",
+      "expected_failure": "BEHAVIOR_MISMATCH row=newer-late-ready-ignored/track ",
+      "guards": [
+        "SIM-STATE-LATE-READY-GUARD"
       ]
     }
   ]

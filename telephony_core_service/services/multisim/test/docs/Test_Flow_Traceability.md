@@ -5,9 +5,9 @@
 | 测试层级 | 用例 |
 | --- | ---: |
 | `component_integration` | 80 |
-| `object_graph_integration` | 173 |
+| `object_graph_integration` | 174 |
 | `production_function_unit` | 12 |
-| `service_integration` | 170 |
+| `service_integration` | 179 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2277,6 +2277,61 @@
 - 边界　产品可信观察、查询/通知接线
 - 断点　[`SimPinUnlockRuntime::Unlock`](../../card/security/pin_unlock_runtime.cpp)
 
+### `MigrationP21T02.DualSlotMappingReplies`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L620) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　双槽软件缺卡后先收新设备缺卡再收旧就绪，最后各自恢复。两槽都已就绪，按原票持有各自的旧设备回复
+- 生产路径　SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　已结清回复数正确，旧票没有状态或通知输出，新观察各恢复一次
+- 边界　双槽物理卡 Host 时序，不含真实调制解调器和广播投递
+- 断点　[`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L765) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　映射后置失败、过滤和关闭时的在途责任。当前卡已就绪，旧请求先发，后续输入含失败与异身份回包
+- 生产路径　SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard ⇢ SimCardStatusProtocol::Stop
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　失败保留原标志，过滤不推进序号，重复状态无多发，关闭后原票恰好结清
+- 边界　测试串行 Card 观察域中的回执，不含真实设备排空
+- 断点　[`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.MappingAloneRetiresHeldReady`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L646) · [`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　映射本身隔离旧就绪，不依赖后续设备缺卡。持有两张原槽旧票，邻槽有独立绑定
+- 生产路径　SimCardStatusProtocol::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping ⇢ SimCardStatusProtocol::CompleteStatusRead
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　新缺卡回包之前和新卡恢复之后旧票只结清，邻槽和后继绑定完整，通知偏序稳定
+- 边界　LD-04 的 Target 专项，Legacy 早到旧就绪另行刻画
+- 断点　[`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) → [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.MappingCleanupIsSlotScoped`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L535) · [`SimTopologyService::ForgetRemappedSlot`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　双槽映射失败和成功时分别核对 Provider 写入范围。两槽身份不同，先拒绝槽一写入，再接受槽零写入，两种视图均拒绝重载
+- 生产路径　SimTopologyService::ForgetRemappedSlot → SimTopologyService::RemoveSlotAccounts
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　按槽写入不碰标签，每次写后依次查询当前与历史视图再通知，查询失败保留缓存位置
+- 边界　受控 Provider，不含产品数据库和平台投递
+- 断点　[`SimTopologyService::ForgetRemappedSlot`](../../account/topology_service.cpp) → [`SimTopologyService::RemoveSlotAccounts`](../../account/topology_service.cpp)
+
+### `MigrationP21T02.MappingFlagAndCleanup`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L500) · [`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　映射来源先置，清理失败和成功时按原槽写入。两个物理槽各有独立身份，原槽锁定，邻槽就绪
+- 生产路径　SimCardStatusProtocol::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping → SimTopologyService::AcceptCardSessionInvalidation ⇢ SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　写前已缺卡且标志已消费，首写失败保留两行，邻槽成功仅清其位置，重入无额外效果
+- 边界　Host 观察通知请求，不验证真实 Provider 和 IPC
+- 断点　[`SimCardStatusProtocol::NotifySimSlotsMapping`](../../card/state/card_status_protocol.cpp) → [`SimTopologyService::RemoveSlotAccounts`](../../account/topology_service.cpp)
+
 ### `MigrationP21T02.PreservesCharacterizedBehavior`
 
 [测试源码](../cases/target/account/discovery/topology_service_test.cpp#L130) · [`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp) · component_integration · sim_test_target_host
@@ -2287,6 +2342,50 @@
 - 断言　EXPECT_EQ(f.graph.accountStore.writes, 3u) | EXPECT_EQ(f.graph.accountStore.otherWrites.load(), 0u) | EXPECT_EQ(f.graph.accountStore.inserts, 0u)
 - 边界　Factory/SimModule、真实卡观察来源和 Provider
 - 断点　[`SimCardObservationRuntime::ObserveVerifiedCard`](../../card/runtime/card_observation_runtime.cpp)
+
+### `MigrationP21T02.ReplacementDeduplicatesBySlot`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L825) · [`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　同一槽直接换代时按原始状态和卡型独立去重。原卡已就绪或 PIN、PUK 解锁后未就绪，未经过缺卡直接换卡
+- 生产路径　SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　新代独立投影锁态，相同原始状态不广播，仅卡型不同时通知卡型
+- 边界　串行 Card 观察域，未接入平台通知服务
+- 断点　[`SimCardStatusProtocol::CompleteStatusRead`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L711) · [`SimCardStatusProtocol::ConsumeMapping`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　新代绑定后再拔卡，旧映射清理票仍然失效。双槽分别绑定，原槽映射后保留清理票，同卡或异卡重新接入后设备报告缺卡
+- 生产路径　SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　原票和重复交付均无结果、账户通知、写入或查询，邻槽绑定与锁态不变
+- 边界　真实 Account 序号校验，受控设备与 Provider，不含平台投递
+- 断点　[`SimCardStatusProtocol::ConsumeMapping`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L877) · [`SimCardStatusProtocol::BeginStatusRead`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　感知切换期间不发送查询，既有回包只结清原责任。两槽就绪，槽一保留两张状态票
+- 生产路径　SimCardStatusProtocol::BeginStatusRead ⇢ SimCardStatusProtocol::CompleteStatusRead
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　切换槽不创建请求，不应用缺卡或推进水位，邻槽独立接纳，解除后恢复
+- 边界　显式切换事实，不含设备切换控制
+- 断点　[`SimCardStatusProtocol::BeginStatusRead`](../../card/state/card_status_protocol.cpp)
+
+### `MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome`
+
+[测试源码](../cases/target/migration/p2_1_t02_test.cpp#L569) · [`SimCardStatusProtocol::ConsumeMapping`](../../card/state/card_status_protocol.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　拒写或成功写入后两视图均可读，刷新不改变原写入结果。双槽已就绪，原槽映射后清理，邻槽保持绑定
+- 生产路径　SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot
+- 替身　FaultInjectingMappingTable → SimAccountStore
+- 断言　各查询一次且先当前后历史，拒写仍为失败，写入成功不重复刷新，通知一次
+- 边界　Host 可读 Provider，不含产品数据库和 IPC
+- 断点　[`SimCardStatusProtocol::ConsumeMapping`](../../card/state/card_status_protocol.cpp)
 
 ### `MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding`
 
@@ -2653,7 +2752,7 @@
 
 ### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L653) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L660) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 早回保留结果与晚回仅结算原票不唤醒后一命令（LD-20 Target 契约）。使用两个独立 SimLegacyCompletion 等待槽与 SimRuntimeOperationStore 构造超时后继请求交错
 - 生产路径　SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::AdvanceReconciliationStep → SimRuntimeOperationStore::ReadLateEvidence → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult
@@ -2662,9 +2761,20 @@
 - 边界　受控 Host WaitPort 多线程验证 LD-20 晚回隔离；真实 Binder 回调归 P7.3
 - 断点　[`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimRuntimeOperationStore::AdvanceReconciliationStep`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::CompleteLegacyInt`](../../infrastructure/compatibility/events/legacy_completion.cpp)
 
+### `MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1252) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 真实 PIN 入口的等待单位、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-20）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行
+- 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBoxScheduler、FakeBlackBoxRadioPlatformPort、FakeBlackBoxAccountStore、RecordingBlackBoxOutputPort、RecordingBlackBoxCompletionPort
+- 断言　未答命令 3.5 s 内不交付且卡保持 Locked（入口无等待生产者）；同卡域第二条命令被资源准入拒绝、设备不收第二条；晚回只结清自身票据并交付 {0,-1,7}，另一卡域等待命令不被唤醒；重复回包被拒；释放的卡域接纳带独立票据的新命令；独立票据分别结清 {0,0,3}；Stop 后新提交被拒且无设备命令与回调
+- 边界　只验证 Target 真实 PIN 入口的请求与回执隔离；Legacy 侧对照由 RealSimPrimary.MigrationP65T01* 承担；真实 FFRT/Binder 与设备结束先后归 P7.3
+- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPinUnlockRuntime::UnlockCard`](../../card/security/pin_unlock_runtime.cpp) → [`SimCardCommandTransport::Submit`](../../card/runtime/card_command_transport.cpp) → [`SimCardCommandTransport::AcceptEvidence`](../../card/runtime/card_command_transport.cpp) → [`SimLegacyCompletion::CompletePin`](../../infrastructure/compatibility/events/legacy_completion.cpp)
+
 ### `MigrationP65T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L545) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L552) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 Target 请求存储与等待机制刻画（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）。使用受控 WaitPort、RadioPlatformPort 和共享 BehaviorTrace 场景驱动真实 Target 生产组件
 - 生产路径　SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::AwaitPrimaryResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
@@ -2675,7 +2785,7 @@
 
 ### `MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L776) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L783) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 拒绝重复、错步、错重试次数、跨 epoch 与跨 Owner 回包及非法状态跃迁。构造同代次不同 Owner 及跨代次的 SimRuntimeOperationStore 实例
 - 生产路径　SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AdvanceStep → SimRuntimeOperationStore::RecordSent → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::ClaimEarlyCompletion → SimRuntimeOperationStore::TryMarkTerminal
@@ -2686,7 +2796,7 @@
 
 ### `MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L876) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L883) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 RetireAfterEvidenceRetention 保留策略、Stop 封口及多线程 TSan 并发交付安全。在受控互斥域与 SimLegacyCompletion 上并发执行等待、交付、晚回结算与退休
 - 生产路径　SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult；SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
@@ -2697,7 +2807,7 @@
 
 ### `MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L566) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L573) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 投递拒绝与等待超时 EndWait 和业务终态严格分离。初始化 SimRuntimeOperationStore、SimCompletionCell和 SimLegacyCompletion
 - 生产路径　SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::TryMarkTerminal → SimCompletionCell::EndWait → SimLegacyCompletion::AwaitPrimaryResult

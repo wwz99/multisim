@@ -24,10 +24,12 @@
  */
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <future>
 #include <memory>
@@ -35,12 +37,17 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "../../shared/request_wait_receipt_compatibility_scenario.h"
+#include "../blackbox_learning/two_card_discovery_test_ports.h"
+#include "card/security/pin_requests.h"
+#include "card/security/pin_unlock_runtime.h"
 #include "device/resource/resource_barrier.h"
 #include "device/resource/resource_radio_runtime.h"
+#include "infrastructure/assembly/sim_module.h"
 #include "infrastructure/compatibility/events/completion_cell.h"
 #include "infrastructure/compatibility/events/legacy_completion.h"
 #include "infrastructure/request/request_context.h"
@@ -1025,5 +1032,317 @@ TEST(MigrationP65T01, StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree)
             EXPECT_FALSE(concurrentStore.Read(reqB).has_value());
         }
     }
+}
+
+/** @brief Deterministic PIN device for the real PIN entry: records every command and never answers by itself. */
+class RecordingPinIoPort final : public SimPinIoPort {
+public:
+    /** @brief Declares both card domains whose initial evidence the factory must observe. @see SimPinIoPort::InitialResources */
+    std::vector<SimResourceKey> InitialResources() const override
+    {
+        return {{"primary-shared"}, {"other-card-ef"}};
+    }
+
+    /** @brief Routes slot 0 to the primary shared domain and slot 1 to the independent second card domain. */
+    SimPinRouteResult ResolvePinRoute(SimSlotId slot) override
+    {
+        const SimResourceKey resource = slot == SimSlotId {1} ? SimResourceKey {"other-card-ef"} :
+            SimResourceKey {"primary-shared"};
+        return SimPinIoRoute {{slot, "USIM"}, {resource}};
+    }
+
+    /** @brief Records the accepted ticket and credential without answering. @return True: the device took the command. */
+    bool SubmitUnlockPin(const SimCardCommandTicket &ticket, const std::u16string &pin) override
+    {
+        simCommands_.emplace_back(ticket, pin);
+        return true;
+    }
+
+    /** @brief PUK commands are outside this characterization. @return Always false. */
+    bool SubmitUnlockPuk(const SimCardCommandTicket &, const std::u16string &, const std::u16string &) override
+    {
+        return false;
+    }
+
+    /**
+     * @brief Builds device evidence for one recorded command with its exact original ticket.
+     * @param[in] index Index into the recorded commands.
+     * @param[in] status Device reply status.
+     * @param[in] remaining Remaining attempts reported by the device.
+     * @return Evidence that ends the command and releases its resources unless the device timed out.
+     */
+    SimCardCommandEvidence Reply(size_t index, SimPinReplyStatus status, int32_t remaining) const
+    {
+        const SimEffectKnowledge effect = status == SimPinReplyStatus::Unlocked ? SimEffectKnowledge::ConfirmedApplied :
+            status == SimPinReplyStatus::TimedOut ? SimEffectKnowledge::Unknown : SimEffectKnowledge::ConfirmedNotApplied;
+        const bool ended = status != SimPinReplyStatus::TimedOut;
+        return {simCommands_.at(index).first, effect, ended, ended, ended, false, SimPinReply {status, remaining}};
+    }
+
+    /** Recorded commands in submission order with their credential. */
+    std::vector<std::pair<SimCardCommandTicket, std::u16string>> simCommands_;
+};
+
+/** @brief Records legacy PIN host deliveries and queues PIN entry tasks for stepwise execution. */
+class RecordingPinEntryHostPort final : public SimLegacyPinHostPort {
+public:
+    /** One original-API PIN result. */
+    struct Result {
+        uint64_t simCallback_;
+        int32_t simStatus_;
+        std::optional<int32_t> simUnlockResult_;
+        int32_t simRemaining_;
+    };
+
+    /** @brief Retains every non-null callback token. */
+    std::optional<SimCompletionId> RetainPinCallback(SimLegacyCallbackRef callback) override
+    {
+        if (callback.simToken_ == 0) {
+            return std::nullopt;
+        }
+        return SimCompletionId {{callback.simToken_}};
+    }
+
+    /** @brief Counts callback releases. */
+    void ReleasePinCallback(SimCompletionId) override
+    {
+        ++simReleased_;
+    }
+
+    /** @brief Queues the task instead of running it so every device step is observable. */
+    bool PostPinTask(std::function<void()> task) override
+    {
+        simTasks_.push_back(std::move(task));
+        return true;
+    }
+
+    /** @return Distinct negative code per PIN error; the exact telephony code is a product mapping. */
+    int32_t PinError(SimLegacyPinError error) const override
+    {
+        return -static_cast<int32_t>(error) - 1;
+    }
+
+    /** @brief Records one original-API PIN result. */
+    void TransferOriginalPinResult(SimCompletionId callback, int32_t status, std::optional<int32_t> unlockResult,
+        int32_t remaining) override
+    {
+        simResults_.push_back({callback.simValue_, status, unlockResult, remaining});
+    }
+
+    /** @brief Records one republished successful credential. */
+    void CacheSuccessfulPinCredential(const SimSessionRef &session, SimPinCredentialKind kind,
+        const std::u16string &credential) override
+    {
+        simCredentials_.emplace_back(session, kind, credential);
+    }
+
+    /** @brief Records one PIN state change notification. */
+    void NotifyPinStateChanged(const SimSessionRef &session) override
+    {
+        simChanged_.push_back(session);
+    }
+
+    /** @brief Runs the oldest queued task on the test thread. */
+    void RunNext()
+    {
+        ASSERT_FALSE(simTasks_.empty());
+        auto task = std::move(simTasks_.front());
+        simTasks_.pop_front();
+        task();
+    }
+
+    /** @return Snapshot of the recorded results in delivery order. */
+    std::vector<Result> Results() const
+    {
+        return simResults_;
+    }
+
+    /** @return Number of results delivered for @p callback token. */
+    size_t ResultCountFor(uint64_t callback) const
+    {
+        return static_cast<size_t>(std::count_if(simResults_.begin(), simResults_.end(),
+            [callback](const Result &result) { return result.simCallback_ == callback; }));
+    }
+
+    /** @return Number of credentials republished after unlock. */
+    size_t CredentialCount() const
+    {
+        return simCredentials_.size();
+    }
+
+    /** @return Number of PIN state change notifications. */
+    size_t ChangedCount() const
+    {
+        return simChanged_.size();
+    }
+
+private:
+    std::deque<std::function<void()>> simTasks_;
+    std::vector<Result> simResults_;
+    std::vector<std::tuple<SimSessionRef, SimPinCredentialKind, std::u16string>> simCredentials_;
+    std::vector<SimSessionRef> simChanged_;
+    size_t simReleased_ {0};
+};
+
+/** @brief Keeps the borrowed platform ports alive for the production Assignment Store adapter. */
+struct PinEntryAssignmentTestPorts {
+    FakeBlackBoxParameterPort simParameters_;
+    FakeBlackBoxRoleProviderPort simProvider_;
+    SimAssignmentStoreAdapter simAdapter_ {simParameters_, &simProvider_};
+};
+
+/** @brief Supplies the real module graph with the PIN device fake and the recording PIN host port. */
+struct PinEntryModuleTestPorts {
+    const std::shared_ptr<FakeBlackBoxAccountStore> simAccount_ = std::make_shared<FakeBlackBoxAccountStore>();
+    const std::shared_ptr<PinEntryAssignmentTestPorts> simAssignment_ = std::make_shared<PinEntryAssignmentTestPorts>();
+    const std::shared_ptr<FakeBlackBoxRadioPlatformPort> simRadio_ = std::make_shared<FakeBlackBoxRadioPlatformPort>();
+    const std::shared_ptr<RecordingBlackBoxOutputPort> simOutput_ = std::make_shared<RecordingBlackBoxOutputPort>();
+    const std::shared_ptr<RecordingBlackBoxCompletionPort> simCompletion_ =
+        std::make_shared<RecordingBlackBoxCompletionPort>();
+    const std::shared_ptr<FakeBlackBoxScheduler> simScheduler_ = std::make_shared<FakeBlackBoxScheduler>();
+    const std::shared_ptr<RecordingPrimaryHostPort> simPrimaryHost_ = std::make_shared<RecordingPrimaryHostPort>();
+    const std::shared_ptr<RecordingPinEntryHostPort> simPinHost_ = std::make_shared<RecordingPinEntryHostPort>();
+    const std::shared_ptr<RecordingPinIoPort> simPinIo_ = std::make_shared<RecordingPinIoPort>();
+
+    /** @return Factory ports whose two card domains start verified and available. */
+    SimCoreModulePorts MakePorts() const
+    {
+        SimCoreModulePorts ports;
+        ports.simPrimaryResources_ = {{"primary-shared"}, {"other-card-ef"}};
+        ports.simAccountStore_ = simAccount_;
+        ports.simAssignmentStore_ = std::shared_ptr<SimAssignmentStore>(simAssignment_, &simAssignment_->simAdapter_);
+        ports.simOutput_ = simOutput_;
+        ports.simCompletion_ = simCompletion_;
+        ports.simRadio_ = simRadio_;
+        ports.simScheduler_ = simScheduler_;
+        ports.simOwnerDispatch_ = simScheduler_;
+        ports.simPrimaryHost_ = simPrimaryHost_;
+        ports.simPinHost_ = simPinHost_;
+        ports.simPinIo_ = simPinIo_;
+        ports.simInitialEvidence_ = [](const SimResourceKey &, SimRuntimeEpoch epoch) ->
+            std::optional<SimInitialRecoveryEvidence> {
+            return SimInitialRecoveryEvidence {epoch, true, true};
+        };
+        return ports;
+    }
+
+    /** @return Two-slot catalog matching the two card domains. */
+    static std::shared_ptr<const SimSlotCatalog> MakeCatalog()
+    {
+        return std::make_shared<SimSlotCatalog>(MakeTwoCardTestSlots(), SimLegacyCapacityMeasures {2, 2, 2, 2, 2});
+    }
+};
+
+/** @brief Pins the Target PIN entry's wait unit, late-reply isolation, duplicate-reply rejection and Stop sealing. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
+// business: P6.5-T01 真实 PIN 入口的等待单位、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-20）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBoxScheduler、FakeBlackBoxRadioPlatformPort、FakeBlackBoxAccountStore、RecordingBlackBoxOutputPort、RecordingBlackBoxCompletionPort
+// assertions: 未答命令 3.5 s 内不交付且卡保持 Locked（入口无等待生产者）；同卡域第二条命令被资源准入拒绝、设备不收第二条；晚回只结清自身票据并交付 {0,-1,7}，另一卡域等待命令不被唤醒；重复回包被拒；释放的卡域接纳带独立票据的新命令；独立票据分别结清 {0,0,3}；Stop 后新提交被拒且无设备命令与回调
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::UnlockCard | card/runtime/card_command_transport.cpp#SimCardCommandTransport::Submit | card/runtime/card_command_transport.cpp#SimCardCommandTransport::AcceptEvidence | infrastructure/compatibility/events/legacy_completion.cpp#SimLegacyCompletion::CompletePin
+// coverage_boundary: 只验证 Target 真实 PIN 入口的请求与回执隔离；Legacy 侧对照由 RealSimPrimary.MigrationP65T01* 承担；真实 FFRT/Binder 与设备结束先后归 P7.3
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry)
+{
+    PinEntryModuleTestPorts host;
+    auto creation = CreateCoreSimModule(host.MakePorts(), PinEntryModuleTestPorts::MakeCatalog(), {});
+    ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(creation));
+    auto module = std::get<SimCoreModuleHandle>(std::move(creation));
+    ASSERT_NE(module, nullptr);
+    const SimCardApplicationTarget primaryApplication {{0}, "USIM"};
+    const SimCardApplicationTarget secondaryApplication {{1}, "USIM"};
+    const auto primary = module->ObserveCardApplication(primaryApplication, 1);
+    const auto secondary = module->ObserveCardApplication(secondaryApplication, 1);
+    ASSERT_TRUE(primary.has_value());
+    ASSERT_TRUE(secondary.has_value());
+    ASSERT_TRUE(module->ObservePinLocked(*primary));
+    ASSERT_TRUE(module->ObservePinLocked(*secondary));
+    ASSERT_EQ(module->ReadLockState(*primary), SimCardLockState::Locked);
+    const SimLegacyCallbackRef firstCallback {31};
+    const SimLegacyCallbackRef secondCallback {32};
+    const SimLegacyCallbackRef thirdCallback {33};
+    const SimLegacyCallbackRef fourthCallback {34};
+    const SimLegacyCallbackRef refusedCallback {35};
+
+    // 1. Wait unit: the Target PIN entry owns no wait producer. An unanswered command holds its card domain
+    //    and transfers no result inside the Legacy WAIT_TIME_SECOND window instead of inventing a timeout.
+    EXPECT_EQ(module->UnlockPin(0, u"1111", CALLER, firstCallback), 0);
+    host.simPinHost_->RunNext();
+    ASSERT_EQ(host.simPinIo_->simCommands_.size(), 1u);
+    std::this_thread::sleep_for(std::chrono::milliseconds(WAIT_BUDGET_THREE_SECONDS_MS + 500));
+    EXPECT_TRUE(host.simPinHost_->Results().empty());
+    EXPECT_EQ(module->ReadLockState(*primary), SimCardLockState::Locked);
+    RecordProperty("target_pin_entry_wait_producer", "NONE");
+
+    // 2. Late reply: a second command on the in-flight card domain is refused at resource admission, so the
+    //    device never sees it and the first command's late reply can only settle its own ticket. A command
+    //    waiting on the independent second domain is not woken by that reply either.
+    EXPECT_EQ(module->UnlockPin(0, u"2222", CALLER, secondCallback), 0);
+    host.simPinHost_->RunNext();
+    ASSERT_EQ(host.simPinIo_->simCommands_.size(), 1u);
+    ASSERT_EQ(host.simPinHost_->ResultCountFor(secondCallback.simToken_), 1u);
+    {
+        const auto refused = host.simPinHost_->Results().front();
+        EXPECT_NE(refused.simStatus_, 0);
+        EXPECT_FALSE(refused.simUnlockResult_.has_value());
+    }
+    EXPECT_EQ(module->UnlockPin(1, u"2222", CALLER, thirdCallback), 0);
+    host.simPinHost_->RunNext();
+    ASSERT_EQ(host.simPinIo_->simCommands_.size(), 2u);
+    EXPECT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 0u);
+    EXPECT_TRUE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(0, SimPinReplyStatus::Incorrect, 7)));
+    EXPECT_EQ(host.simPinHost_->ResultCountFor(firstCallback.simToken_), 1u);
+    EXPECT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 0u);
+    ASSERT_EQ(host.simPinHost_->Results().size(), 2u);
+    {
+        const auto late = host.simPinHost_->Results().at(1);
+        EXPECT_EQ(late.simCallback_, firstCallback.simToken_);
+        EXPECT_EQ(late.simStatus_, 0);
+        EXPECT_EQ(late.simUnlockResult_, std::optional<int32_t> {-1});
+        EXPECT_EQ(late.simRemaining_, 7);
+    }
+    EXPECT_EQ(module->ReadLockState(*primary), SimCardLockState::Locked);
+    EXPECT_EQ(module->ReadLockState(*secondary), SimCardLockState::Locked);
+    RecordProperty("target_late_wakeup_observed", "false");
+
+    // 3. Duplicate reply: replaying the first command's reply is rejected and settles nothing else, while the
+    //    domain it released admits a new command carrying its own ticket. The third command keeps waiting.
+    EXPECT_FALSE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(0, SimPinReplyStatus::Incorrect, 5)));
+    EXPECT_EQ(host.simPinHost_->Results().size(), 2u);
+    EXPECT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 0u);
+    RecordProperty("target_duplicate_wakeup_observed", "false");
+    EXPECT_EQ(module->UnlockPin(0, u"3333", CALLER, fourthCallback), 0);
+    host.simPinHost_->RunNext();
+    ASSERT_EQ(host.simPinIo_->simCommands_.size(), 3u);
+    EXPECT_EQ(host.simPinHost_->ResultCountFor(fourthCallback.simToken_), 0u);
+
+    // Each remaining command settles only from evidence that carries its own ticket.
+    EXPECT_TRUE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(1, SimPinReplyStatus::Unlocked, 3)));
+    ASSERT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 1u);
+    {
+        const auto settled = host.simPinHost_->Results().at(2);
+        EXPECT_EQ(settled.simCallback_, thirdCallback.simToken_);
+        EXPECT_EQ(settled.simStatus_, 0);
+        EXPECT_EQ(settled.simUnlockResult_, std::optional<int32_t> {0});
+        EXPECT_EQ(settled.simRemaining_, 3);
+    }
+    EXPECT_EQ(module->ReadLockState(*secondary), SimCardLockState::NotReady);
+    EXPECT_TRUE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(2, SimPinReplyStatus::Unlocked, 3)));
+    ASSERT_EQ(host.simPinHost_->ResultCountFor(fourthCallback.simToken_), 1u);
+    EXPECT_EQ(host.simPinHost_->CredentialCount(), 2u);
+    EXPECT_EQ(host.simPinHost_->ChangedCount(), 2u);
+
+    // 4. Stop seals the PIN entry: a later submission is refused without a device command or a callback result.
+    EXPECT_EQ(module->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_NE(module->UnlockPin(0, u"4444", CALLER, refusedCallback), 0);
+    EXPECT_EQ(host.simPinIo_->simCommands_.size(), 3u);
+    EXPECT_EQ(host.simPinHost_->Results().size(), 4u);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

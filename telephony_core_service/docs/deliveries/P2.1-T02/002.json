@@ -1,0 +1,43 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.1-T02",
+  "stages": [
+    "T3"
+  ],
+  "done": [
+    "为双卡映射家族的三条兼容事实补齐台账行与证据：SIM-031.MAPPING-FLAG-ORDER（映射标志先置后合成 ABSENT）、SIM-031.MAPPING-CLEANUP-SCOPE（失败写入保留原槽行与标签，成功清理只清映射槽）、SIM-006.LATE-READY-GUARD（两槽旧序号 READY 回包与设备 ABSENT 的隔离，拒收不发布公共事件），三条 open_decision 挂 LD-04，验证模式 DECISION_PENDING",
+    "新增 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot：锁定每槽标志先置、失败写入不回滚其他槽、成功清理只移除映射槽行且不刷新控制器内存视图",
+    "新增 SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot：锁定同一轨道两槽各自的旧序号 READY 回包恢复状态与较新 ABSENT 拒收",
+    "注册三个 Legacy 变异 BV-MAPPING-FLAG-NOT-SET、BV-MAPPING-CLEANUP-UNFILTERED、BV-MAPPING-LATE-REPLY-UNGARDED，变异门禁三个变体全部被用例检出且恢复运行，互不污染其他断言",
+    "登记 backend_capabilities.json 的 isSimSlotsMappingFlag（PRIMARY 厂商写 / MANUAL 显式写）与 cleanup_label_refresh（RDB Label 写回）白名单，行为证据检查 exit 0",
+    "T2 交接记录 001.json 未单独交付：其 T2 阶段交接内容并入本单与台账 （stage_status[T2]、design.json、ai_decisions 保留 T2 全部事实），本交付仅新增 002.json 一张交接单"
+  ],
+  "scope": "PARTIAL",
+  "tests": [
+    "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+    "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "目标 MultiSIM 侧 isSimSlotsMapping 写权接入与双端判定，按 LD-04 裁决（Target 是否保留短暂 READY 及写权归属）后实施，届时行转为双端对照或批准差异",
+      "task": "P2.1-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实设备上两槽映射标志置位次序、失败清理范围与迟到回包隔离的核对",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "映射写权接入待 LD-04 裁决后由后续任务实施；本记录以 PARTIAL 范围交付 Host 刻画完成结果。"
+}

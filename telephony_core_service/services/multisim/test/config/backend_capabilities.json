@@ -462,6 +462,111 @@
       "differential": "NOT_APPLICABLE"
     },
     {
+      "id": "SIM-MAPPING-FLAG-ORDER",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
+          "sites": {
+            "BV-MAPPING-FLAG-NOT-SET": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::NotifySimSlotsMapping",
+          "sites": {
+            "BV-TARGET-MAPPING-FLAG-NOT-SET": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::NotifySimSlotsMapping"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CleanupPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry with the real account Provider store."
+      },
+      "target": {
+        "test": "MigrationP21T02.MappingFlagAndCleanup",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-MAPPING-CLEANUP-SCOPE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
+          "sites": {
+            "BV-MAPPING-CLEANUP-UNFILTERED": "services/sim/src/sim_rdb_helper.cpp#SimRdbHelper::ForgetAllData"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ForgetRemappedSlot",
+          "sites": {
+            "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT": "services/multisim/account/topology_service.cpp#SimTopologyService::RemoveSlotAccounts"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CleanupPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry with the real account Provider store."
+      },
+      "target": {
+        "test": "MigrationP21T02.MappingCleanupIsSlotScoped",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-STATE-LATE-READY-GUARD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
+          "sites": {
+            "BV-MAPPING-LATE-REPLY-UNGARDED": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead",
+          "sites": {
+            "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ProtocolPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry on both slots with held older-sequence status replies."
+      },
+      "target": {
+        "test": "MigrationP21T02.DualSlotMappingReplies",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "SIM-CODEC-NUMBER-BCD-DECODE",
       "mutation_scope": {
         "legacy": {
