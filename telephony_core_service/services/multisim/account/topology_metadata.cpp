@@ -218,6 +218,13 @@ SimAccountMetadataOutcome SimTopologyService::StoreMetadata(const SimAccountMeta
  * The request and expected identity are fixed before the external call. The
  * service re-locks to validate Account facts, mark the request terminal, and
  * retain Unknown effects for later reconciliation. No lock spans provider I/O.
+ *
+ * @param[in] target Slot or ICCID supplied by the original entry.
+ * @param[in] value Single field and proposed value.
+ * @param[in] completion Original completion route and notification policy.
+ * @param[in] number Optional execution target borrowed for this call after a Card write.
+ * @param[in] parent Original Card step, when the write follows a Card result.
+ * @return Account acceptance and the store evidence, if a write was submitted.
  */
 SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(const MetadataTarget &target,
     const MetadataValue &value, const SimCompletionPlan &completion, const SimNumberExecutionTarget *number,
@@ -228,10 +235,14 @@ SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(const
     if (number ? !StillMatchesNumberTarget(*number) : !simIsAcceptingDiscovery_) {
         return {SimAccountMetadataResult::Conflict};
     }
+    const auto found = FindMetadataAccount(target);
+    // SetShowName checks the current identity before attempting the provider update.
+    if (!found && value.simField_ == SimAccountMetadataField::DisplayName) {
+        return {SimAccountMetadataResult::NoAccount};
+    }
     if (!simSupportsMetadata_) {
         return {SimAccountMetadataResult::DatabaseWriteFailed};
     }
-    const auto found = FindMetadataAccount(target);
     if (!found) {
         return {SimAccountMetadataResult::NoAccount};
     }
