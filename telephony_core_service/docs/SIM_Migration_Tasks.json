@@ -1117,6 +1117,16 @@
             "P2.1-T02"
           ],
           "follow_up": "P6.4-T01、P7.3"
+        },
+        {
+          "kind": "test",
+          "aspect": "tests",
+          "item": "SIM-006.LATE-READY-GUARD：Legacy 刻画用例 SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot 与变异 BV-MAPPING-LATE-REPLY-UNGARDED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。",
+          "blocks": "T3",
+          "tasks": [
+            "P2.1-T02"
+          ],
+          "follow_up": "P2.1-T02"
         }
       ],
       "decisions": [
@@ -6293,6 +6303,26 @@
             "P2.1-T02"
           ],
           "follow_up": "P7.3"
+        },
+        {
+          "kind": "test",
+          "aspect": "tests",
+          "item": "SIM-031.MAPPING-FLAG-ORDER：Legacy 刻画用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与变异 BV-MAPPING-FLAG-NOT-SET 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。",
+          "blocks": "T3",
+          "tasks": [
+            "P2.1-T02"
+          ],
+          "follow_up": "P2.1-T02"
+        },
+        {
+          "kind": "test",
+          "aspect": "tests",
+          "item": "SIM-031.MAPPING-CLEANUP-SCOPE：Legacy 刻画用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与变异 BV-MAPPING-CLEANUP-UNFILTERED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。",
+          "blocks": "T3",
+          "tasks": [
+            "P2.1-T02"
+          ],
+          "follow_up": "P2.1-T02"
         }
       ],
       "decisions": [
@@ -15831,18 +15861,18 @@
       ],
       "audit_gaps": [
         {
-          "status": "SOURCE_CONFIRMED; NOT_RUN",
+          "status": "LEGACY_CHARACTERIZED; TARGET_NOT_IMPLEMENTED; BOTH_NOT_RUN; DECISION_OPEN",
           "owner": "P2.1-T02",
           "scenario": "Mapping ABSENT 后序号 k 晚回",
-          "evidence": "SimStateHandle:640/697/1206。人工 ABSENT 不推进 appliedStatus_，未有更高序号与独立过滤时旧回复可再变 READY。",
-          "close": "受控回调确认顺序和通知，核实原生关联或重查，改变外部行为按兼容裁决。"
+          "evidence": "SimStateHandle:640/697/1206。人工 ABSENT 不推进 appliedStatus_，未有更高序号与独立过滤时旧回复可再变 READY。 Legacy 刻画与变异 BV-MAPPING-LATE-REPLY-UNGARDED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口，双端运行不调度本场景（diagnosis：EVIDENCE_MISSING, No legacy result was recorded）。",
+          "close": "受控回调确认顺序和通知，核实原生关联或重查，改变外部行为按兼容裁决。 Target 接入后补刻画用例并运行双端对照，使 SIM-006.LATE-READY-GUARD 行离开 DECISION_OPEN 后删除对应 open_item。"
         },
         {
-          "status": "SOURCE_CONFIRMED; PRODUCT_REACHABILITY_OPEN",
+          "status": "LEGACY_CHARACTERIZED; TARGET_NOT_IMPLEMENTED; BOTH_NOT_RUN; DECISION_OPEN; PRODUCT_REACHABILITY_OPEN",
           "owner": "P2.1-T02",
           "scenario": "映射标志先置的返回/副作用",
-          "evidence": "SimManager:1608/1619，SimStateManager:82/632/712；Rdb:600，Monitor:388。初始化未有 Handle 会先 NO_SIM_CARD；置标志后的空 Handle 依变更窗口。",
-          "close": "分别验准入失败无标志、后置失败标志保留、Provider 失败无事务回滚；产品生命周期单独证明。"
+          "evidence": "SimManager:1608/1619，SimStateManager:82/632/712；Rdb:600，Monitor:388。初始化未有 Handle 会先 NO_SIM_CARD；置标志后的空 Handle 依变更窗口。 Legacy 刻画与变异 BV-MAPPING-FLAG-NOT-SET、BV-MAPPING-CLEANUP-UNFILTERED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口，双端运行不调度这两个场景（diagnosis：EVIDENCE_MISSING, No legacy result was recorded）。",
+          "close": "分别验准入失败无标志、后置失败标志保留、Provider 失败无事务回滚；产品生命周期单独证明。 Target 接入后补刻画用例并运行双端对照，使 SIM-031.MAPPING-FLAG-ORDER、SIM-031.MAPPING-CLEANUP-SCOPE 行离开 DECISION_OPEN 后删除对应 open_item。"
         },
         {
           "status": "BLOCKED",

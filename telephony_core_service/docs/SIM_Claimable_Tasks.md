@@ -47,7 +47,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P1.1-T03](SIM_Development_Guide.md#p11-t03) | 身份未知的原票恢复 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 装配与 SO 接口维护人（只读）、Role Assignment 维护人（只读） |
 | [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | LD-03 个性化锁不在旧组件验收内，需单独取证 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
-| [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 可以开始 | — | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
+| [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 3 项 | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人（只读） |
 | [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
@@ -66,9 +66,12 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。
 
-**[P2.1-T02](SIM_Development_Guide.md#p21-t02) 可信拔卡与映射代次**：可以开始
+**[P2.1-T02](SIM_Development_Guide.md#p21-t02) 可信拔卡与映射代次**：部分可以开始
 
 - 本 T3 候选补齐三项刻画：SIM-006 两槽同轨人工 ABSENT、同批清理与旧序号晚回合成用例；SIM-031 映射标志先置、后续步骤失败时的保留效果用例；SIM-031 真实映射来源与当前会话关联（SetIccCardState 到 NotifySimSlotsMapping 生产链证实）
+- SIM-006 SIM-006.LATE-READY-GUARD：Legacy 刻画用例 SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot 与变异 BV-MAPPING-LATE-REPLY-UNGARDED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。（本任务补齐）
+- SIM-031 SIM-031.MAPPING-FLAG-ORDER：Legacy 刻画用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与变异 BV-MAPPING-FLAG-NOT-SET 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。（本任务补齐）
+- SIM-031 SIM-031.MAPPING-CLEANUP-SCOPE：Legacy 刻画用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与变异 BV-MAPPING-CLEANUP-UNFILTERED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。（本任务补齐）
 
 **[P2.3-T01](SIM_Development_Guide.md#p23-t01) PIN2/PUK2 与改 PIN/锁状态**：先完成本卡 T2
 
@@ -247,7 +250,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 可以开始 | 2 |
+| 可以开始 | 1 |
+| 部分可以开始 | 1 |
 | 先完成本卡 T2 | 7 |
 | 不能开始 | 33 |
 | Host 已实现 | 15 |
