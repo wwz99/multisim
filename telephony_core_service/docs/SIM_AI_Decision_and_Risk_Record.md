@@ -96,3 +96,25 @@
 - 撤销或纠正办法为若设备事实不可靠，停止选用替换图，核对原写计划与 Provider 记录后再修正事实映射
 - 验证依据为 `MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval 和 RemovalReplacementAndReload，正式验证记录待干净提交及复审`，提交 `未验证`
 - P1.1-T01 · LD-29 · 版本 2026-12-20.1 · 2026-12-23 · Codex · 记录 AI-P11T01-LD29-REINSERT-20261223 · 前一条 AI-P11T01-LD29-20261222
+
+### Host 的首次插入和已知 ICCID 重插写计划。产品 PROP、厂商标签及真实 Provider 联验待执行。 · VERIFIED
+
+选择了首次插入按设备事实写默认标签。混合布局第二位置重插省略标签列，其他已知分支按布局计算。另一个选项是以匹配时的旧标签回填省略列，可能覆盖在匹配和写入间已提交的标签。
+
+- 依据为可信规则 2026-12-20.1、Legacy 新建与更新写计划、Target Host 标签专项及双端回插。
+- 可能的误判为布局或 Provider 事实改变可能使标签覆盖错误。产品端仍须联验实际列掩码。
+- 反例与检验方法为匹配后将 Provider 标签从 5 改为 8。回插写计划没有标签列，落库和重载均维持 8。
+- 撤销或纠正办法为出现产品反例时追加 REOPENED，核对设备事实及 Provider 列掩码，再调整相关映射。
+- 验证依据为 `services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md`，提交 `ecf880afe9d85afba5213d3b61bb9d84aa471702`
+- P1.1-T01 · LD-29 · 版本 2026-12-20.1 · 2026-12-25 · Codex · 记录 AI-P11T01-LD29-HOST-20261225 · 前一条 AI-P11T01-LD29-REINSERT-20261223
+
+### Host 在位但尚无 ICCID 的查询及槽清理。原生 IPC、真实 Provider 和其他写入口另行取证。 · VERIFIED
+
+选择了无身份时拒绝公开及内部身份解析，内部目标输出 0。明确槽位的移除可按槽清理。另一个选项是用槽装配或占位值生成账户身份会污染旧行和邻槽。
+
+- 依据为可信规则 2026-12-20.1、真实 Account 与 Card 查询、两项双端 Oracle，以及旧报告适用的提交。
+- 可能的误判为有卡未读和无卡混淆，或把按槽清理错误归因于占位 ID。
+- 反例与检验方法为区分无卡、越界、在位未载入和恢复正常 ICCID；释放原槽时核对写入次数、历史身份及邻槽。
+- 撤销或纠正办法为出现反例时追加 REOPENED，复核有卡观察顺序、Account 绑定和旧行落盘。
+- 验证依据为 `services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md`，提交 `ecf880afe9d85afba5213d3b61bb9d84aa471702`
+- P1.1-T01 · LD-33 · 版本 2026-12-20.1 · 2026-12-25 · Codex · 记录 AI-P11T01-LD33-HOST-20261225 · 前一条 AI-P11T01-LD33-HOST-20261222

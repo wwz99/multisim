@@ -57,6 +57,8 @@ struct SimLegacyAccountInfo {
     std::u16string simDisplayNumber_;
     /** Optional legacy slot label stored for this account. */
     std::optional<int32_t> simLegacyLabel_;
+    /** Historical list ICCID, populated only for callers allowed to see private fields. */
+    std::string simIccid_;
 };
 
 /** @brief Result of a legacy per-slot account lookup separating status from payload. */
@@ -148,6 +150,9 @@ inline SimLegacyAccountRemovalOptions ResolveLegacyRemovalOptions(const SimLegac
 /** @brief Selects whether the legacy lookup includes private fields while resolving an account. */
 enum class SimLegacyAccountPrivacy { INCLUDE_PRIVATE_FIELDS, HIDE_PRIVATE_FIELDS };
 
+/** @brief Business disposition of the Historical list query, before IPC or product filtering. */
+enum class SimLegacyAccountListResult { SUCCESS, NO_SIM_CARD };
+
 /**
  * @brief Card-owned physical presence predicate for a legacy slot query.
  *
@@ -219,6 +224,17 @@ public:
      * @return Ordered list of active bound account snapshots; empty when no active account is bound.
      */
     std::vector<SimLegacyAccountInfo> GetActiveSimAccountInfoList(SimLegacyAccountPrivacy privacy) const;
+
+    /**
+     * @brief Lists the cached Historical rows, ordered by subscription ID, including inactive and unbound rows.
+     * @param[in] privacy Controls disclosure of both ICCID and display number.
+     * @param[out] accounts Replaced on success and preserved when the Historical cache is empty.
+     * @return Legacy business disposition of the Historical list read.
+     * @retval SimLegacyAccountListResult::SUCCESS The snapshot contained at least one row.
+     * @retval SimLegacyAccountListResult::NO_SIM_CARD The snapshot was empty.
+     */
+    SimLegacyAccountListResult GetAllSimAccountInfoList(SimLegacyAccountPrivacy privacy,
+        std::vector<SimLegacyAccountInfo> &accounts) const;
 
     /**
      * @brief Reads a sparse Historical account snapshot regardless of current slot binding.

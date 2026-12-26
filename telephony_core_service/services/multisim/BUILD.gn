@@ -238,6 +238,10 @@ source_set("compatibility_core") {
     "infrastructure/compatibility/events/legacy_output_adapter.cpp",
     "infrastructure/compatibility/events/legacy_output_adapter.h",
     "card/esim/legacy_profile_result.h",
+    "infrastructure/compatibility/events/account_callback_registry.cpp",
+    "infrastructure/compatibility/events/account_callback_registry.h",
+    "infrastructure/compatibility/events/legacy_notifications.cpp",
+    "infrastructure/compatibility/events/legacy_notifications.h",
   ]
   public = [
     "infrastructure/compatibility/api/legacy_sim_facade.h",

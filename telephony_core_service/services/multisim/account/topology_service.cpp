@@ -622,6 +622,12 @@ std::optional<SimAccountView> SimTopologyService::ReadAccount(SimSubscriptionId 
         projection->simActive_, record->simIdentityRevision_, projection->simRevisions_, projection->simLegacyLabel_};
 }
 
+std::vector<SimHistoricalAccountSnapshot> SimTopologyService::ReadHistoricalAccounts() const
+{
+    std::lock_guard<std::recursive_mutex> guard(simCommitMutex_);
+    return simAccounts_.ReadHistoricalAccounts();
+}
+
 SimAccountAcceptance SimTopologyService::AcceptActivationProjection(SimSubscriptionId subscription,
     SimAccountReadView view, uint64_t expectedActiveRevision, bool active)
 {
@@ -968,6 +974,27 @@ std::vector<SimLegacyAccountInfo> SimLegacyAccountQuery::GetActiveSimAccountInfo
         }
     }
     return activeAccounts;
+}
+
+SimLegacyAccountListResult SimLegacyAccountQuery::GetAllSimAccountInfoList(SimLegacyAccountPrivacy privacy,
+    std::vector<SimLegacyAccountInfo> &accounts) const
+{
+    const auto historical = simTopology_.ReadHistoricalAccounts();
+    if (historical.empty()) {
+        return SimLegacyAccountListResult::NO_SIM_CARD;
+    }
+
+    const bool includePrivate = privacy == SimLegacyAccountPrivacy::INCLUDE_PRIVATE_FIELDS;
+    accounts.clear();
+    accounts.reserve(historical.size());
+    for (const auto &row : historical) {
+        const auto &projection = row.simProjection_;
+        const auto slot = projection.simLegacyPosition_.value_or(SimSlotId {LEGACY_UNBOUND_SLOT});
+        accounts.push_back({row.simSubscription_.simLegacySimId_, slot.simLegacySlotId_, projection.simActive_,
+            projection.simDisplayName_, includePrivate ? projection.simDisplayNumber_ : std::u16string {},
+            projection.simLegacyLabel_, includePrivate ? row.simIccid_ : std::string {}});
+    }
+    return SimLegacyAccountListResult::SUCCESS;
 }
 
 std::optional<SimLegacyAccountInfo> SimLegacyAccountQuery::ReadHistoricalAccount(SimSubscriptionId subscription,

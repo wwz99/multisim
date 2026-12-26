@@ -22,6 +22,8 @@
 #include <gmock/gmock.h>
 
 #include <algorithm>
+#include <functional>
+#include <future>
 #include <map>
 #include <optional>
 
@@ -29,6 +31,7 @@
 #include "../shared/output_compatibility_scenario.h"
 #include "ffrt_runtime.h"
 #include "internal/host/primary/primary_environment.h"
+#include "multi_sim_monitor.h"
 #include "sim_account_callback.h"
 #include "str_convert.h"
 
@@ -42,7 +45,14 @@ namespace {
 class FakeAccountCallback final : public OHOS::Telephony::SimAccountCallback, public OHOS::IRemoteObject,
     public std::enable_shared_from_this<FakeAccountCallback> {
 public:
-    void OnSimAccountChanged() override { ++simCalls_; }
+    /** @brief Records the notification and runs an optional test action within the delivery. */
+    void OnSimAccountChanged() override
+    {
+        ++simCalls_;
+        if (simOnAccountChanged_) {
+            simOnAccountChanged_();
+        }
+    }
     /** @brief Delivers the death notification that the original code registered. */
     void Die()
     {
@@ -55,6 +65,9 @@ public:
 
     std::atomic<unsigned> simCalls_ {0};
     OHOS::sptr<OHOS::IRemoteObject::DeathRecipient> simRecipient_;
+    // Tests configure these controls before registration and leave them fixed during delivery.
+    bool simRejectDeathRecipient_ {false};
+    std::function<void()> simOnAccountChanged_;
 };
 } // namespace
 
@@ -69,7 +82,7 @@ sptr<IRemoteObject> IRemoteBroker::AsObject()
 bool IRemoteObject::AddDeathRecipient(const sptr<DeathRecipient> &recipient)
 {
     auto *callback = dynamic_cast<FakeAccountCallback *>(this);
-    if (callback == nullptr) {
+    if (callback == nullptr || callback->simRejectDeathRecipient_) {
         return false;
     }
     callback->simRecipient_ = recipient;
@@ -623,5 +636,169 @@ TEST(LegacyAccountCompatibility, AccountCallbacksFollowRegistrationAndStop)
 {
     LegacyCallbackTestDriver driver;
     SimGuard::ExerciseAccountCallbackCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+}
+
+TEST(LegacyAccountCompatibility, FailedDeathSubscriptionStillRegistersCallback)
+{
+    LegacyAccountTestDriver driver;
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
+    auto callback = std::make_shared<FakeAccountCallback>();
+    callback->simRejectDeathRecipient_ = true;
+    const OHOS::sptr<SimAccountCallback> registered(std::static_pointer_cast<SimAccountCallback>(callback));
+
+    ASSERT_EQ(driver.Manager().RegisterSimAccountCallback(0, registered), TELEPHONY_SUCCESS);
+    EXPECT_EQ(callback->simRecipient_, nullptr);
+    ASSERT_EQ(driver.WriteName(SimGuard::OBSERVED_SLOT, "changed"), "success");
+    EXPECT_EQ(callback->simCalls_.load(), 1u);
+    EXPECT_EQ(driver.Manager().UnregisterSimAccountCallback(registered), TELEPHONY_SUCCESS);
+    ASSERT_EQ(driver.WriteName(SimGuard::OBSERVED_SLOT, "changed again"), "success");
+    EXPECT_EQ(callback->simCalls_.load(), 1u);
+}
+
+TEST(LegacyAccountCompatibility, UnregisterDuringNotificationKeepsCurrentSnapshot)
+{
+    LegacyAccountTestDriver driver;
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
+    auto first = std::make_shared<FakeAccountCallback>();
+    auto second = std::make_shared<FakeAccountCallback>();
+    const OHOS::sptr<SimAccountCallback> firstRegistration(std::static_pointer_cast<SimAccountCallback>(first));
+    const OHOS::sptr<SimAccountCallback> secondRegistration(std::static_pointer_cast<SimAccountCallback>(second));
+    // Remove the second callback during the first delivery, before the snapshot reaches it.
+    first->simOnAccountChanged_ = [&driver, secondRegistration] {
+        EXPECT_EQ(driver.Manager().UnregisterSimAccountCallback(secondRegistration), TELEPHONY_SUCCESS);
+    };
+    ASSERT_EQ(driver.Manager().RegisterSimAccountCallback(0, firstRegistration), TELEPHONY_SUCCESS);
+    ASSERT_EQ(driver.Manager().RegisterSimAccountCallback(0, secondRegistration), TELEPHONY_SUCCESS);
+
+    ASSERT_EQ(driver.WriteName(SimGuard::OBSERVED_SLOT, "changed"), "success");
+    EXPECT_EQ(first->simCalls_.load(), 1u);
+    EXPECT_EQ(second->simCalls_.load(), 1u);
+    EXPECT_EQ(driver.Manager().UnregisterSimAccountCallback(firstRegistration), TELEPHONY_SUCCESS);
+    ASSERT_EQ(driver.WriteName(SimGuard::OBSERVED_SLOT, "changed again"), "success");
+    EXPECT_EQ(second->simCalls_.load(), 1u);
+}
+
+TEST(LegacyAccountCompatibility, InternalSubscriptionsKeepRoutingAndFirstReplay)
+{
+    /** @brief Collects event IDs and slot payloads from the original observer queues. */
+    struct Observer final : TelEventHandler {
+        /** @brief Creates an independent Host receiver for one registration identity. */
+        Observer() : TelEventHandler("notification-characterization") {}
+        /** @brief Captures the dispatched event so the test can read it after the scheduler drains. */
+        void ProcessEvent(const OHOS::AppExecFwk::InnerEvent::Pointer &event) override
+        {
+            simEvents_.emplace_back(event->GetInnerEventId(), event->GetParam());
+        }
+        std::vector<std::pair<int, int64_t>> simEvents_;
+    };
+
+    LegacyAccountTestDriver driver;
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
+    auto &manager = driver.Manager();
+    const int slot = SimGuard::OBSERVED_SLOT;
+    auto observer = std::make_shared<Observer>();
+    auto invalid = std::make_shared<Observer>();
+    auto records = std::make_shared<Observer>();
+    std::weak_ptr<Observer> recordRegistration = records;
+
+    manager.RegisterCoreNotify(slot, records, RadioEvent::RADIO_IMSI_LOADED_READY);
+    records.reset();
+    EXPECT_FALSE(recordRegistration.expired());
+    manager.UnRegisterCoreNotify(slot, recordRegistration.lock(), RadioEvent::RADIO_IMSI_LOADED_READY);
+    EXPECT_TRUE(recordRegistration.expired());
+
+    manager.RegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_STATE_LOCKED);
+    manager.RegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_STATE_LOCKED);
+    manager.RegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
+    manager.RegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_STATE_CHANGE);
+    manager.RegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_STATE_CHANGE);
+    manager.RegisterCoreNotify(-1, invalid, RadioEvent::RADIO_SIM_STATE_LOCKED);
+    manager.RegisterCoreNotify(-1, invalid, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    EXPECT_THAT(observer->simEvents_, testing::ElementsAre(
+        testing::Pair(RadioEvent::RADIO_SIM_STATE_LOCKED, slot),
+        testing::Pair(RadioEvent::RADIO_SIM_STATE_LOCKED, slot),
+        testing::Pair(RadioEvent::RADIO_SIM_ACCOUNT_LOADED, slot)));
+    EXPECT_TRUE(invalid->simEvents_.empty());
+
+    observer->simEvents_.clear();
+    ASSERT_TRUE(driver.SetPresence(slot, SimGuard::PresenceState::Absent));
+    EXPECT_THAT(observer->simEvents_, testing::ElementsAre(testing::Pair(RadioEvent::RADIO_SIM_STATE_CHANGE, slot)));
+    EXPECT_TRUE(invalid->simEvents_.empty());
+    manager.UnRegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_STATE_LOCKED);
+    manager.UnRegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_ACCOUNT_LOADED);
+    manager.UnRegisterCoreNotify(slot, observer, RadioEvent::RADIO_SIM_STATE_CHANGE);
+}
+
+TEST(LegacyAccountCompatibility, DataShareReconnectReplacesQueuedRegistrationRetry)
+{
+    using testing::_;
+    Sim028Host::PrimaryEnvironment environment;
+    std::atomic<bool> providerReady {false};
+    std::atomic<unsigned> registrationWrites {0};
+    EXPECT_CALL(*environment.simProvider_, Update(_, _, _)).WillRepeatedly(
+        [&](const auto &, const auto &, const auto &values) {
+            if (values.valuesMap.count(SimData::SIM_LABEL_INDEX)) {
+                ++registrationWrites;
+            }
+            return providerReady.load() ? 0 : -1;
+        });
+    auto controller = std::make_shared<MultiSimController>(nullptr,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    auto monitor = std::make_shared<MultiSimMonitor>(controller,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::weak_ptr<SimFileManager>> {});
+    monitor->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    EXPECT_EQ(registrationWrites.load(), 1u);
+    EXPECT_TRUE(monitor->HasInnerEvent(MultiSimMonitor::REGISTER_SIM_NOTIFY_RETRY_EVENT));
+
+    providerReady = true;
+    monitor->OnDataShareReady(100);
+    EXPECT_FALSE(monitor->HasInnerEvent(MultiSimMonitor::REGISTER_SIM_NOTIFY_RETRY_EVENT));
+    EXPECT_EQ(registrationWrites.load(), 2u);
+    monitor->OnDataShareReady(100);
+    EXPECT_EQ(registrationWrites.load(), 2u);
+    EXPECT_TRUE(monitor->Shutdown());
+    EXPECT_TRUE(controller->Shutdown());
+}
+
+TEST(LegacyAccountCompatibility, StopRejectsNewRegistrationWhileNotificationDrains)
+{
+    const auto budget = std::chrono::seconds(5);
+    LegacyAccountTestDriver driver;
+    ASSERT_NO_FATAL_FAILURE(InsertNeighborAndFirst(driver));
+    auto &manager = driver.Manager();
+    auto original = std::make_shared<FakeAccountCallback>();
+    auto late = std::make_shared<FakeAccountCallback>();
+    const OHOS::sptr<SimAccountCallback> registered(std::static_pointer_cast<SimAccountCallback>(original));
+    const OHOS::sptr<SimAccountCallback> lateRegistration(std::static_pointer_cast<SimAccountCallback>(late));
+    std::promise<void> delivering;
+    std::promise<void> release;
+    auto entered = delivering.get_future();
+    auto released = release.get_future();
+    // Hold the admitted notification so that Stop is observably in progress during the new registration.
+    original->simOnAccountChanged_ = [&] {
+        delivering.set_value();
+        EXPECT_EQ(released.wait_for(budget), std::future_status::ready);
+    };
+    ASSERT_EQ(manager.RegisterSimAccountCallback(0, registered), TELEPHONY_SUCCESS);
+    auto notification = std::async(std::launch::async, [&] {
+        return driver.WriteName(SimGuard::OBSERVED_SLOT, "change during stop");
+    });
+    EXPECT_EQ(entered.wait_for(budget), std::future_status::ready);
+    auto stopper = std::async(std::launch::async, [&] { return manager.Stop(); });
+    const auto deadline = std::chrono::steady_clock::now() + budget;
+    while (!manager.IsStopping() && !manager.IsStopped() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::yield();
+    }
+    EXPECT_TRUE(manager.IsStopping());
+    EXPECT_EQ(manager.RegisterSimAccountCallback(0, lateRegistration), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    release.set_value();
+    EXPECT_EQ(notification.get(), "success");
+    EXPECT_TRUE(stopper.get());
+    EXPECT_EQ(manager.RegisterSimAccountCallback(0, lateRegistration), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(original->simCalls_.load(), 1u);
+    EXPECT_EQ(late->simCalls_.load(), 0u);
 }
 } // namespace

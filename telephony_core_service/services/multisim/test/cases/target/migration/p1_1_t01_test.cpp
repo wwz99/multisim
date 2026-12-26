@@ -89,6 +89,12 @@ public:
     /** @brief Controls whether the next LoadAccounts call reports a provider read failure. */
     void FailLoads(bool fail) { simFailLoads_ = fail; }
 
+    /** @brief Makes subsequent loads return complete membership and field evidence for each image. */
+    void CertifyLoads() { simCertifyLoads_ = true; }
+
+    /** @brief Clears the Provider image without changing any accepted Account projection. */
+    void ClearRows() { simRows_.clear(); }
+
     /** @brief Makes the Provider reject removal writes while this flag is set. */
     void FailRemovals(bool fail) { simFailRemovals_ = fail; }
 
@@ -183,6 +189,9 @@ public:
             return {request, -1, false, false, {}, {}};
         }
         SimAccountLoadResult result {request, 0, true, true, {}, {}};
+        if (simCertifyLoads_) {
+            result.simImage_ = SimAccountLoadImage {request, {1, simLoadCount_}, ReloadAllFields, true, false};
+        }
         for (const auto &[iccid, row] : simRows_) {
             if (request.simView_ == SimAccountReadView::Historical || row.simLegacyPosition_) {
                 result.simRows_.push_back(row);
@@ -201,6 +210,7 @@ private:
     std::function<void()> simWriteProbe_;
     int32_t simNextIdentity_;
     bool simFailLoads_ {false};
+    bool simCertifyLoads_ {false};
     bool simFailRemovals_ {false};
     uint32_t simWriteCount_ {0};
     uint32_t simLoadCount_ {0};
@@ -503,6 +513,10 @@ TEST(MigrationP11T01, PreservesCharacterizedBehavior)
     const auto invalidTarget = query.GetTargetSimId(SimSlotId {-1});
     EXPECT_FALSE(invalidTarget.simValid_);
     EXPECT_EQ(invalidTarget.simSimId_, 0);
+    const auto pastLastSlot = query.GetTargetSimId(SimSlotId {2});
+    EXPECT_FALSE(pastLastSlot.simValid_);
+    EXPECT_EQ(pastLastSlot.simSimId_, 0);
+    EXPECT_EQ(cardWithoutAccountSlot.GetSimId(SimSlotId {9}, INCLUDE_PRIVATE), -1);
     const auto writesWithoutIdentity = driver.Table().WriteCount();
     const auto loadsWithoutIdentity = driver.Table().LoadCount();
 
@@ -1076,4 +1090,116 @@ TEST(MigrationP11T01, PresenceFollowsThePhysicalCard)
     ASSERT_TRUE(driver.InsertCard(SimGuard::NEIGHBOR_SLOT, SimGuard::g_simNeighborCard.simIccid_));
     SimGuard::ExerciseCardPresenceCompatibility(SimGuard::BehaviorSide::Target, driver);
 }
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.HistoricalListPreservesCacheAndRedactsPrivateFields
+// business: GET_ALL 从独立历史缓存读取稀疏身份、未绑定行和权限裁剪结果
+// preconditions: Provider 有两条不同身份的记录，一条已离槽且 inactive
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimLegacyAccountQuery::GetAllSimAccountInfoList
+// production_source: account/topology_service.cpp
+// call_chain: SimLegacyAccountQuery::GetAllSimAccountInfoList → SimTopologyService::ReadHistoricalAccounts → SimAccountRegistry::ReadHistoricalAccounts
+// test_doubles: FakeP11T01AccountTable → SimAccountStore
+// assertions: Current 单独重载不替换历史；GET_ALL 包含 inactive 行，denied 清除号码和 ICCID；失败读保留缓存，成功空图像清空
+// breakpoints: account/topology_service.cpp#SimLegacyAccountQuery::GetAllSimAccountInfoList | account/topology_service.cpp#SimTopologyService::ReadHistoricalAccounts
+// coverage_boundary: Host 业务返回和缓存投影；真实权限、Core 槽裁剪与原生 IPC 继续由产品验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, HistoricalListPreservesCacheAndRedactsPrivateFields)
+{
+    P11T01AccountTestDriver driver;
+    auto &table = driver.Table();
+    const auto &query = driver.Query();
+    using Result = SimLegacyAccountListResult;
+    table.CertifyLoads();
+    table.SeedRow({{101}, "89860000000000000001", std::nullopt, u"Removed", u"13800000101", false, 2, std::nullopt});
+    table.SeedRow({{7}, "89860000000000000007", SimSlotId {1}, u"Active", u"13800000007", true, 1, std::nullopt});
+
+    ASSERT_TRUE(driver.Topology().ReloadAccounts(SimAccountReadView::Current).simLegacyReturn_);
+    std::vector<SimLegacyAccountInfo> rows(1);
+    rows[0].simSimId_ = 42;
+    EXPECT_EQ(query.GetAllSimAccountInfoList(INCLUDE_PRIVATE, rows), Result::NO_SIM_CARD);
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_EQ(rows[0].simSimId_, 42);
+    ASSERT_TRUE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
+
+    ASSERT_EQ(query.GetAllSimAccountInfoList(HIDE_PRIVATE, rows), Result::SUCCESS);
+    ASSERT_EQ(rows.size(), 2u);
+    EXPECT_EQ(rows[0].simSimId_, 7);
+    EXPECT_EQ(rows[0].simSlotIndex_, 1);
+    EXPECT_TRUE(rows[0].simActive_);
+    EXPECT_EQ(rows[1].simSimId_, 101);
+    EXPECT_EQ(rows[1].simSlotIndex_, -1);
+    EXPECT_FALSE(rows[1].simActive_);
+    EXPECT_EQ(rows[1].simDisplayName_, u"Removed");
+    EXPECT_EQ(rows[1].simLegacyLabel_, 2);
+    for (const auto &row : rows) {
+        EXPECT_TRUE(row.simIccid_.empty());
+        EXPECT_TRUE(row.simDisplayNumber_.empty());
+    }
+    EXPECT_EQ(table.LoadCount(), 2u);
+
+    table.ClearRows();
+    table.FailLoads(true);
+    ASSERT_FALSE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
+    ASSERT_EQ(query.GetAllSimAccountInfoList(INCLUDE_PRIVATE, rows), Result::SUCCESS);
+    ASSERT_EQ(rows.size(), 2u);
+    EXPECT_EQ(rows[0].simIccid_, "89860000000000000007");
+    EXPECT_EQ(rows[1].simIccid_, "89860000000000000001");
+    EXPECT_EQ(rows[1].simDisplayNumber_, u"13800000101");
+
+    table.FailLoads(false);
+    ASSERT_TRUE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
+    std::vector<SimLegacyAccountInfo> empty;
+    EXPECT_EQ(query.GetAllSimAccountInfoList(INCLUDE_PRIVATE, empty), Result::NO_SIM_CARD);
+    EXPECT_TRUE(empty.empty());
+    ASSERT_EQ(query.GetAllSimAccountInfoList(HIDE_PRIVATE, rows), Result::NO_SIM_CARD);
+    ASSERT_EQ(rows.size(), 2u);
+    EXPECT_EQ(rows[1].simSimId_, 101);
+    EXPECT_TRUE(driver.Topology().ReadAccount({7}, SimAccountReadView::Current));
+    EXPECT_EQ(table.LoadCount(), 4u);
+    EXPECT_EQ(table.WriteCount(), 0u);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP11T01.ReinsertionPreservesLabelChangedAfterMatch
+// business: 混合布局第二位置回插保留匹配后由 Provider 确认的标签
+// preconditions: 已有账户保存在混合布局中，Provider 匹配后、写入前发生标签修改
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimTopologyService::DiscoverAccount
+// production_source: account/topology_service.cpp
+// call_chain: SimTopologyService::DiscoverAccount → SimAccountStoreAdapter::WriteDiscoveredAccount ⇢ SimTopologyService::ReloadAccounts
+// test_doubles: FakeP11T01AccountTable → SimAccountStore；注入混合布局事实
+// assertions: 写计划省略标签列，保留 Provider 的并发新标签，重载后历史快照读到新值
+// breakpoints: account/topology_service.cpp#SimTopologyService::DiscoverAccount | account/topology_service.cpp#SimTopologyService::ReloadAccounts
+// coverage_boundary: Host 同步交错和列掩码；真实 PROP 与厂商标签另行验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP11T01, ReinsertionPreservesLabelChangedAfterMatch)
+{
+    P11T01AccountTestDriver driver(1, [](SimSlotId) {
+        SimLegacyAccountSlotFacts facts {};
+        facts.simLayout_ = SimLegacyAccountSlotFacts::Layout::FirstPhysicalAndEsim;
+        facts.simLegacyPosition_ = SimLegacyAccountSlotFacts::Position::Second;
+        return std::make_optional(facts);
+    });
+    SimAccountStorageRow row {{41}, "89860000000000000041", std::nullopt, u"Reinserted", u"", false, 5, std::nullopt};
+    auto &table = driver.Table();
+    table.SeedRow(row);
+    // The fake applies the competing edit synchronously after matching and before updating its row.
+    table.OnNextWrite([&] {
+        row.simLegacyLabel_ = 8;
+        table.SeedRow(row);
+    });
+    ASSERT_TRUE(driver.InsertCard(1, row.simIccid_));
+    EXPECT_EQ(table.LastDiscoveryColumns() & DiscoveryLabel, 0u);
+    ASSERT_NE(table.Find(row.simIccid_), nullptr);
+    EXPECT_EQ(table.Find(row.simIccid_)->simLegacyLabel_, 8);
+    ASSERT_TRUE(driver.Topology().ReloadAccounts(SimAccountReadView::Historical).simLegacyReturn_);
+    const auto reloaded = driver.Query().ReadHistoricalAccount(row.simSubscription_, INCLUDE_PRIVATE);
+    ASSERT_TRUE(reloaded);
+    EXPECT_EQ(reloaded->simLegacyLabel_, 8);
+}
+
 } // namespace OHOS::Telephony::MultiSim::Test

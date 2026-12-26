@@ -884,6 +884,10 @@
           "sites": {
             "BV-REGISTRY-RETRY-REMOVED": "services/sim/src/sim_state_handle.cpp#SimStateHandle::ProcessIccCardState"
           }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/legacy_notifications.cpp#SimLegacyNotifications::PublishStateTransition",
+          "sites": {}
         }
       },
       "row_sources": {
@@ -898,13 +902,12 @@
         "reason": "Original state handler with a registry that rejects one update."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "MigrationP64T01.StatePublication",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Target notification adapter with an observed Registry connection failure."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-OUTPUT-ACCOUNT-CALLBACK",
@@ -924,6 +927,10 @@
               }
             }
           }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/account_callback_registry.cpp#SimAccountCallbackRegistry::Register",
+          "sites": {}
         }
       },
       "row_sources": {
@@ -940,13 +947,12 @@
         "reason": "Original monitor registration with local callbacks, death notification and stop."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "MigrationP64T01.AccountCallbacks",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Target account callback registry, controlled Binder death and sealed notification queue."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-RADIO-PROTOCOL-SHARED-MUTEX",

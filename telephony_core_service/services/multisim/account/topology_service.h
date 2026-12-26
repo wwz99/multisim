@@ -116,6 +116,11 @@ public:
      */
     std::optional<SimAccountView> ReadAccount(SimSubscriptionId subscription,
         SimAccountReadView view = SimAccountReadView::Current) const;
+    /**
+     * @brief Captures the complete accepted Historical view under the Account commit lock.
+     * @return Owned copies in subscription order, including rows with no Current binding.
+     */
+    std::vector<SimHistoricalAccountSnapshot> ReadHistoricalAccounts() const;
     /** @brief Returns the Current account bound to a slot, or no value when the slot has none. */
     std::optional<SimAccountView> ReadAccountAtSlot(SimSlotTarget origin) const;
     /**

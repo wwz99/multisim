@@ -3927,7 +3927,7 @@
       "test_id": "MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 835,
+      "test_line": 849,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3954,7 +3954,7 @@
       "test_id": "MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 696,
+      "test_line": 710,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -3981,7 +3981,7 @@
       "test_id": "MigrationP11T01.DiscoveryReadsStoredLabelWhenHistoryHasNoLabel",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 735,
+      "test_line": 749,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4005,10 +4005,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T01.HistoricalListPreservesCacheAndRedactsPrivateFields",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 1108,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyAccountQuery::GetAllSimAccountInfoList"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReadHistoricalAccounts"
+        }
+      ],
+      "business": "GET_ALL 从独立历史缓存读取稀疏身份、未绑定行和权限裁剪结果",
+      "preconditions": "Provider 有两条不同身份的记录，一条已离槽且 inactive",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimLegacyAccountQuery::GetAllSimAccountInfoList",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimLegacyAccountQuery::GetAllSimAccountInfoList → SimTopologyService::ReadHistoricalAccounts → SimAccountRegistry::ReadHistoricalAccounts",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore",
+      "assertions": "Current 单独重载不替换历史；GET_ALL 包含 inactive 行，denied 清除号码和 ICCID；失败读保留缓存，成功空图像清空",
+      "coverage_boundary": "Host 业务返回和缓存投影；真实权限、Core 槽裁剪与原生 IPC 继续由产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 667,
+      "test_line": 681,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4031,7 +4058,7 @@
       "test_id": "MigrationP11T01.PresenceFollowsThePhysicalCard",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 1073,
+      "test_line": 1087,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4058,7 +4085,7 @@
       "test_id": "MigrationP11T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 471,
+      "test_line": 481,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4089,7 +4116,7 @@
       "test_id": "MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 1009,
+      "test_line": 1023,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4113,10 +4140,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP11T01.ReinsertionPreservesLabelChangedAfterMatch",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_1_t01_test.cpp",
+      "test_line": 1179,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::ReloadAccounts"
+        }
+      ],
+      "business": "混合布局第二位置回插保留匹配后由 Provider 确认的标签",
+      "preconditions": "已有账户保存在混合布局中，Provider 匹配后、写入前发生标签修改",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → SimAccountStoreAdapter::WriteDiscoveredAccount ⇢ SimTopologyService::ReloadAccounts",
+      "test_doubles": "FakeP11T01AccountTable → SimAccountStore；注入混合布局事实",
+      "assertions": "写计划省略标签列，保留 Provider 的并发新标签，重载后历史快照读到新值",
+      "coverage_boundary": "Host 同步交错和列掩码；真实 PROP 与厂商标签另行验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP11T01.RemovalExcludesOnlySameSlotDiscovery",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 963,
+      "test_line": 977,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4147,7 +4201,7 @@
       "test_id": "MigrationP11T01.RemovalHonorsIndependentLabelAndActiveOptions",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 779,
+      "test_line": 793,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4174,7 +4228,7 @@
       "test_id": "MigrationP11T01.RemovalReplacementAndReload",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_1_t01_test.cpp",
-      "test_line": 1052,
+      "test_line": 1066,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -4970,6 +5024,190 @@
       "test_doubles": "Startup resource evidence provider and existing Store, Radio, Scheduler and output port models",
       "assertions": "Failure stage, evidence reads, no device handoffs, graph release and seven count results",
       "coverage_boundary": "Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.AccountCallbacks",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 346,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::Register"
+        }
+      ],
+      "business": "Binder deduplication, remote death, repeated unregister and event admission after Stop",
+      "preconditions": "Two independent remote callback objects and a controlled platform death listener",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::Register",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::Register → SimLegacyOutputAdapter::NotifyOriginalAccountChanged → SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::StopAcceptingAndDrain",
+      "test_doubles": "AccountCallbackTestDriver → FakeAccountNotificationHost",
+      "assertions": "Both trace observes matching operation results, callback counts and late report rejection",
+      "coverage_boundary": "Host delivery with controlled Binder death",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.DeathAndUnregisterDuringSnapshot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 625,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::NotifySimAccountChanged"
+        }
+      ],
+      "business": "Binder death and explicit removal during an admitted callback snapshot",
+      "preconditions": "Three registered callbacks with delivery paused in the first callback",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::NotifySimAccountChanged",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister → SimAccountCallbackRegistry::StopAcceptingAndDrain",
+      "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
+      "assertions": "Both removals complete during delivery and Stop waits for snapshot and Registry work to drain",
+      "coverage_boundary": "Host concurrency with controlled death delivery and a held callback",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.RegistrationFailureAndSnapshot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 533,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::NotifySimAccountChanged"
+        }
+      ],
+      "business": "Binder allocation and attachment failures with snapshot-preserving unregister",
+      "preconditions": "Three wrappers for two Binder identities, with ordered injected platform failures",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::NotifySimAccountChanged",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister",
+      "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
+      "assertions": "Allocation failure leaves no record, attachment failure notifies, and unregister affects only later rounds",
+      "coverage_boundary": "Host attachment faults and reentrant callback delivery",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.RoutesReplaysAndOrdersStateOutputs",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 367,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::RegisterObserver"
+        }
+      ],
+      "business": "Legacy radio routing, sparse slot boundaries, observer first frames and Registry reconnect",
+      "preconditions": "Two physical endpoints, a virtual endpoint and independently subscribed observers",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::RegisterObserver",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::QueueRegistryReconnect → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "Separate original event IDs, slot payloads, first frames and reconnect effects",
+      "coverage_boundary": "Observer enqueue and delivery with controlled Registry and EXT ports",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.SimLockReplaysLockedUntilStateChanges",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 449,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::PublishStateTransition"
+        }
+      ],
+      "business": "Legacy SIMLOCK delivery and locked-state first-frame lifetime",
+      "preconditions": "A known physical slot and one SIMLOCK observer registered before the transition",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::PublishStateTransition",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "SIMLOCK delivers zero once, late LOCKED receives the slot until the next unlocked state",
+      "coverage_boundary": "Owner-supplied SIMLOCK transition and first-frame delivery on the Legacy observer routes",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.StatePublication",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 325,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::PublishStateTransition"
+        }
+      ],
+      "business": "Same-state Registry retry after an IPC connection error",
+      "preconditions": "Sparse provisioned slot, one state observer and a controlled Registry connection error",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::PublishStateTransition",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::UpdateRegistry → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "StatePublicationTestDriver → RecordingNotificationHost",
+      "assertions": "Both trace counts Registry, CES and state-observer effects for every original report",
+      "coverage_boundary": "Host Registry and CES outputs, with platform delivery gated separately",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.StopDuringRegistration",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 580,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAccountCallbackRegistry::StopAcceptingAndDrain"
+        }
+      ],
+      "business": "Stop closes admission while an original death registration is still attaching",
+      "preconditions": "A deterministic platform attachment gate and a concurrent duplicate registration",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimAccountCallbackRegistry::StopAcceptingAndDrain",
+      "production_source": "infrastructure/compatibility/events/account_callback_registry.cpp",
+      "call_chain": "SimAccountCallbackRegistry::StopAcceptingAndDrain → SimAccountCallbackRegistry::Register",
+      "test_doubles": "FakeAccountNotificationHost; FakeRemoteAccountCallback",
+      "assertions": "Stop observes the attachment still active, denies racing registration and drains after attachment returns",
+      "coverage_boundary": "Deterministic Host interleaving with real registry mutex and platform handle ownership",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T01.UnregistersGlobalAccountLoadedWithUncatalogedSlot",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t01_test.cpp",
+      "test_line": 499,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyNotifications::UnregisterObserver"
+        }
+      ],
+      "business": "Legacy account-loaded observers unsubscribe from a global route regardless of slot",
+      "preconditions": "Two observers subscribe from distinct known physical slots",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLegacyNotifications::UnregisterObserver",
+      "production_source": "infrastructure/compatibility/events/legacy_notifications.cpp",
+      "call_chain": "SimLegacyNotifications::UnregisterObserver → SimLegacyNotifications::ReportAccountLoaded → SimLegacyNotifications::DispatchNext",
+      "test_doubles": "RecordingNotificationHost; RecordingLegacyEventObserver",
+      "assertions": "Unregister with an uncataloged slot removes only the specified observer from global delivery",
+      "coverage_boundary": "Global subscription identity and subsequent account-loaded observer delivery",
       "binary_target": "sim_test_target_host"
     },
     {

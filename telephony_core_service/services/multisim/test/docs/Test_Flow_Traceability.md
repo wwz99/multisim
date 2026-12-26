@@ -4,10 +4,10 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 68 |
+| `component_integration` | 76 |
 | `object_graph_integration` | 154 |
 | `production_function_unit` | 12 |
-| `service_integration` | 157 |
+| `service_integration` | 159 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -1795,7 +1795,7 @@
 
 ### `MigrationP11T01.DeviceFactsDriveLabelsAndSlotWideRemoval`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L835) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L849) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　设备 SIM 布局决定新卡标签；无当前 Binding 时按槽清理陈旧账户。双槽目录及可控 Device 事实，账户库能保存并区分多个同槽持久行
 - 生产路径　SimTopologyService::DiscoverAccount → SimAccountStoreAdapter::WriteDiscoveredAccount ⇢ SimTopologyService::ForgetSlotAccounts → SimTopologyService::RemoveSlotAccounts → SimAccountStoreAdapter::WriteRemoval
@@ -1806,7 +1806,7 @@
 
 ### `MigrationP11T01.DiscoveryOmitsUnspecifiedLabelFromProviderWrite`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L696) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L710) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　账户重插未提供标签时保留已有标签并省略持久化标签列。账户库含当前 ICCID 的历史行和标签，观察不提供标签
 - 生产路径　SimTopologyService::DiscoverAccount → SimAccountStore::WriteDiscoveredAccount → SimTopologyService::PublishDiscoveredAccount
@@ -1817,7 +1817,7 @@
 
 ### `MigrationP11T01.DiscoveryReadsStoredLabelWhenHistoryHasNoLabel`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L735) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L749) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　重插已有账户时，历史缓存未知的标签可从本次 Provider 匹配结果读取。历史先载入无标签行，随后存储端有明确标签，观察仍不要求写标签
 - 生产路径　SimTopologyService::DiscoverAccount → SimTopologyService::PublishDiscoveredAccount ⇢ 后续输入/回执：SimTopologyService::ReloadAccounts
@@ -1826,9 +1826,20 @@
 - 边界　Host 账户发现与重载，设备标签事实和真实 Provider 由产品联验
 - 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::PublishDiscoveredAccount`](../../account/topology_service.cpp)
 
+### `MigrationP11T01.HistoricalListPreservesCacheAndRedactsPrivateFields`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1108) · [`SimLegacyAccountQuery::GetAllSimAccountInfoList`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　GET_ALL 从独立历史缓存读取稀疏身份、未绑定行和权限裁剪结果。Provider 有两条不同身份的记录，一条已离槽且 inactive
+- 生产路径　SimLegacyAccountQuery::GetAllSimAccountInfoList → SimTopologyService::ReadHistoricalAccounts → SimAccountRegistry::ReadHistoricalAccounts
+- 替身　FakeP11T01AccountTable → SimAccountStore
+- 断言　Current 单独重载不替换历史；GET_ALL 包含 inactive 行，denied 清除号码和 ICCID；失败读保留缓存，成功空图像清空
+- 边界　Host 业务返回和缓存投影；真实权限、Core 槽裁剪与原生 IPC 继续由产品验证
+- 断点　[`SimLegacyAccountQuery::GetAllSimAccountInfoList`](../../account/topology_service.cpp) → [`SimTopologyService::ReadHistoricalAccounts`](../../account/topology_service.cpp)
+
 ### `MigrationP11T01.PhysicalLabelFallbackUsesCatalogOrderAcrossSparseSlots`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L667) · [`DefaultLegacyPhysicalSlotLabel`](../../account/topology_service.cpp) · production_function_unit · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L681) · [`DefaultLegacyPhysicalSlotLabel`](../../account/topology_service.cpp) · production_function_unit · sim_test_target_host
 
 - 业务与输入　默认物理标签的本地顺序计算使用配置顺序，跳过非物理端点。乱序稀疏槽号之间混有物理、受限物理及 eUICC 端点
 - 生产路径　DefaultLegacyPhysicalSlotLabel → SimSlotCatalog::Slots
@@ -1839,7 +1850,7 @@
 
 ### `MigrationP11T01.PresenceFollowsThePhysicalCard`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1073) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1087) · [`SimLegacyAccountQuery::IsValidData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　物理卡在位与槽位装配分离的 Legacy/Target 行为等价验证（SIM-ACCOUNT-CARD-PRESENCE）。两物理槽已装配且邻槽已加载账户；观测槽在无卡、无身份有卡、拔出、有账户有卡、再拔出五态间切换
 - 生产路径　SimLegacyAccountQuery::IsValidData → SimCardObservationRuntime::ReadPhysicalState → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetSimAccountInfo
@@ -1850,7 +1861,7 @@
 
 ### `MigrationP11T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L471) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L481) · [`SimLegacyAccountQuery::GetSlotId`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P1.1-T01 稀疏身份 7/101 的活动槽查询、首命中、历史无绑定保留（CD-04）、原槽被占与独立 Reload 视图。两物理槽装配完成，先验稀疏行 7 与 101 含名称/号码；Card 与 Account 实对象协同运行于受控内存表之上
 - 生产路径　SimLegacyAccountQuery::GetSlotId → SimTopologyService::FindBinding → SimTopologyService::ReadAccount → SimLegacyAccountQuery::GetSimId → SimLegacyAccountQuery::GetTargetSimId → SimLegacyAccountQuery::ReadHistoricalAccount → ForgetAllData
@@ -1861,7 +1872,7 @@
 
 ### `MigrationP11T01.ProviderRejectionPreservesBindingUntilRetrySucceeds`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1009) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1023) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　Provider 拒绝解绑写入后继续保留原绑定，重试成功后才刷新账户。已发现当前物理卡，底层账户库首次拒绝写入，随后恢复写入
 - 生产路径　ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
@@ -1870,9 +1881,20 @@
 - 边界　覆盖注入账户库的装配路径；真实 Provider 按槽谓词及产品接入需单独验证
 - 断点　[`ForgetAllData`](../../account/topology_service.cpp) → [`SimAccountStoreAdapter::WriteRemoval`](../../account/account_store_adapter.cpp)
 
+### `MigrationP11T01.ReinsertionPreservesLabelChangedAfterMatch`
+
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1179) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　混合布局第二位置回插保留匹配后由 Provider 确认的标签。已有账户保存在混合布局中，Provider 匹配后、写入前发生标签修改
+- 生产路径　SimTopologyService::DiscoverAccount → SimAccountStoreAdapter::WriteDiscoveredAccount ⇢ SimTopologyService::ReloadAccounts
+- 替身　FakeP11T01AccountTable → SimAccountStore；注入混合布局事实
+- 断言　写计划省略标签列，保留 Provider 的并发新标签，重载后历史快照读到新值
+- 边界　Host 同步交错和列掩码；真实 PROP 与厂商标签另行验证
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
+
 ### `MigrationP11T01.RemovalExcludesOnlySameSlotDiscovery`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L963) · [`SimTopologyService::ForgetSlotAccounts`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L977) · [`SimTopologyService::ForgetSlotAccounts`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　拔卡清理与同槽发现互斥，其他槽可独立发现。注册后尚未入库的发现与已进入 Provider 的发现分别遇到拔卡
 - 生产路径　SimTopologyService::ForgetSlotAccounts → SimTopologyService::RemoveSlotAccounts → SimAccountStoreAdapter::WriteRemoval
@@ -1883,7 +1905,7 @@
 
 ### `MigrationP11T01.RemovalHonorsIndependentLabelAndActiveOptions`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L779) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L793) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　拔卡写计划独立控制标签列和激活列，同时释放原绑定。双槽各有一个账户，被拔卡的账户行已设为 inactive 且标签为 5
 - 生产路径　ForgetAllData → SimAccountStoreAdapter::WriteRemoval → SimTopologyService::AcceptCardRemoval → SimTopologyService::ReloadAccounts
@@ -1894,7 +1916,7 @@
 
 ### `MigrationP11T01.RemovalReplacementAndReload`
 
-[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1052) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_1_t01_test.cpp#L1066) · [`ForgetAllData`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　拔卡解绑、同槽换卡、旧卡回归与视图重载的 Legacy/Target 行为等价验证（SIM-ACCOUNT-REMOVAL-REPLACEMENT）。两物理槽装配完成且表为空；依次通过 Card 观察、Account 发现与 ForgetAllData 执行共享生命周期脚本
 - 生产路径　ForgetAllData → SimTopologyService::RemoveSlotAccounts → SimAccountStore::WriteRemoval → SimTopologyService::ReloadAccounts → SimLegacyAccountQuery::GetSlotId → SimLegacyAccountQuery::GetSimAccountInfo
@@ -2221,6 +2243,94 @@
 - 断言　Failure stage, evidence reads, no device handoffs, graph release and seven count results
 - 边界　Core/CMI publication, eSIM Feature, RIL/NetworkSearch extra initialization, EXT and IPC identity
 - 断点　[`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp)
+
+### `MigrationP64T01.AccountCallbacks`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L346) · [`SimAccountCallbackRegistry::Register`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Binder deduplication, remote death, repeated unregister and event admission after Stop。Two independent remote callback objects and a controlled platform death listener
+- 生产路径　SimAccountCallbackRegistry::Register → SimLegacyOutputAdapter::NotifyOriginalAccountChanged → SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::StopAcceptingAndDrain
+- 替身　AccountCallbackTestDriver → FakeAccountNotificationHost
+- 断言　Both trace observes matching operation results, callback counts and late report rejection
+- 边界　Host delivery with controlled Binder death
+- 断点　[`SimAccountCallbackRegistry::Register`](../../infrastructure/compatibility/events/account_callback_registry.cpp)
+
+### `MigrationP64T01.DeathAndUnregisterDuringSnapshot`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L625) · [`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Binder death and explicit removal during an admitted callback snapshot。Three registered callbacks with delivery paused in the first callback
+- 生产路径　SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister → SimAccountCallbackRegistry::StopAcceptingAndDrain
+- 替身　FakeAccountNotificationHost; FakeRemoteAccountCallback
+- 断言　Both removals complete during delivery and Stop waits for snapshot and Registry work to drain
+- 边界　Host concurrency with controlled death delivery and a held callback
+- 断点　[`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp)
+
+### `MigrationP64T01.RegistrationFailureAndSnapshot`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L533) · [`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Binder allocation and attachment failures with snapshot-preserving unregister。Three wrappers for two Binder identities, with ordered injected platform failures
+- 生产路径　SimAccountCallbackRegistry::NotifySimAccountChanged → SimAccountCallbackRegistry::Unregister
+- 替身　FakeAccountNotificationHost; FakeRemoteAccountCallback
+- 断言　Allocation failure leaves no record, attachment failure notifies, and unregister affects only later rounds
+- 边界　Host attachment faults and reentrant callback delivery
+- 断点　[`SimAccountCallbackRegistry::NotifySimAccountChanged`](../../infrastructure/compatibility/events/account_callback_registry.cpp)
+
+### `MigrationP64T01.RoutesReplaysAndOrdersStateOutputs`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L367) · [`SimLegacyNotifications::RegisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Legacy radio routing, sparse slot boundaries, observer first frames and Registry reconnect。Two physical endpoints, a virtual endpoint and independently subscribed observers
+- 生产路径　SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::QueueRegistryReconnect → SimLegacyNotifications::DispatchNext
+- 替身　RecordingNotificationHost; RecordingLegacyEventObserver
+- 断言　Separate original event IDs, slot payloads, first frames and reconnect effects
+- 边界　Observer enqueue and delivery with controlled Registry and EXT ports
+- 断点　[`SimLegacyNotifications::RegisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
+
+### `MigrationP64T01.SimLockReplaysLockedUntilStateChanges`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L449) · [`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Legacy SIMLOCK delivery and locked-state first-frame lifetime。A known physical slot and one SIMLOCK observer registered before the transition
+- 生产路径　SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::RegisterObserver → SimLegacyNotifications::DispatchNext
+- 替身　RecordingNotificationHost; RecordingLegacyEventObserver
+- 断言　SIMLOCK delivers zero once, late LOCKED receives the slot until the next unlocked state
+- 边界　Owner-supplied SIMLOCK transition and first-frame delivery on the Legacy observer routes
+- 断点　[`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
+
+### `MigrationP64T01.StatePublication`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L325) · [`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Same-state Registry retry after an IPC connection error。Sparse provisioned slot, one state observer and a controlled Registry connection error
+- 生产路径　SimLegacyNotifications::PublishStateTransition → SimLegacyNotifications::UpdateRegistry → SimLegacyNotifications::DispatchNext
+- 替身　StatePublicationTestDriver → RecordingNotificationHost
+- 断言　Both trace counts Registry, CES and state-observer effects for every original report
+- 边界　Host Registry and CES outputs, with platform delivery gated separately
+- 断点　[`SimLegacyNotifications::PublishStateTransition`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
+
+### `MigrationP64T01.StopDuringRegistration`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L580) · [`SimAccountCallbackRegistry::StopAcceptingAndDrain`](../../infrastructure/compatibility/events/account_callback_registry.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Stop closes admission while an original death registration is still attaching。A deterministic platform attachment gate and a concurrent duplicate registration
+- 生产路径　SimAccountCallbackRegistry::StopAcceptingAndDrain → SimAccountCallbackRegistry::Register
+- 替身　FakeAccountNotificationHost; FakeRemoteAccountCallback
+- 断言　Stop observes the attachment still active, denies racing registration and drains after attachment returns
+- 边界　Deterministic Host interleaving with real registry mutex and platform handle ownership
+- 断点　[`SimAccountCallbackRegistry::StopAcceptingAndDrain`](../../infrastructure/compatibility/events/account_callback_registry.cpp)
+
+### `MigrationP64T01.UnregistersGlobalAccountLoadedWithUncatalogedSlot`
+
+[测试源码](../cases/target/migration/p6_4_t01_test.cpp#L499) · [`SimLegacyNotifications::UnregisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Legacy account-loaded observers unsubscribe from a global route regardless of slot。Two observers subscribe from distinct known physical slots
+- 生产路径　SimLegacyNotifications::UnregisterObserver → SimLegacyNotifications::ReportAccountLoaded → SimLegacyNotifications::DispatchNext
+- 替身　RecordingNotificationHost; RecordingLegacyEventObserver
+- 断言　Unregister with an uncataloged slot removes only the specified observer from global delivery
+- 边界　Global subscription identity and subsequent account-loaded observer delivery
+- 断点　[`SimLegacyNotifications::UnregisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
 
 ### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
 
