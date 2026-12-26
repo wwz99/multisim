@@ -47,6 +47,11 @@ bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObserv
         observation.simIccid_.empty()) {
         return false;
     }
+    // Direct verification publishes the identity once registration succeeds. Keep it retryable
+    // while another admission holds this ICCID, including the wait for the final role receipt.
+    if (simActiveIccids_.count(observation.simIccid_) != 0) {
+        return false;
+    }
     const auto &application = observation.simSession_.simApplication_;
     const auto current = simAccepted_.find(application);
     if (current != simAccepted_.end()) {
