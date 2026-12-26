@@ -1,0 +1,108 @@
+{
+  "format": "task_design/1",
+  "task": "P1.1-T03",
+  "stage": "T3",
+  "base": "8bd9cee710dd9dd61c42995ba3b162d65d9b0203",
+  "owner": "Account",
+  "goal": "从原请求恢复身份发现，防止重复写、旧代发布和由读回推断成功。区分缺证、矛盾与确认部分写入，保留原预留到处置确认。",
+  "compatibility_basis": [
+    "SIM-020.REINSERT-PERSISTED-IDENTITY",
+    "SIM-021 两视图",
+    "SIM-055 原返回与写效果分离",
+    "LD-02"
+  ],
+  "single_writer": "Account 在提交锁下独占接纳观察、原票证据与 Binding。Card 管理 Session，Role Assignment 持有原角色预留并确认收据。Store 仅提供同票列证据。",
+  "files": [
+    {
+      "path": "services/multisim/account/topology_service.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/topology_service.h",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/discovery/discovery_observation_ledger.cpp",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/account/discovery/discovery_observation_ledger.h",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p1_1_t03_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 两个独立 Legacy 测试，仅在末尾追加。检查失败后可见持久行和旧桥缺少原调用逐列归因。"
+    }
+  ],
+  "reuse": [
+    "SimDiscoveryObservationLedger",
+    "SimTopologyService::ReconcileDiscovery",
+    "SimAccountStore::ReadDiscoveryEvidence",
+    "SimAccountRolePlanningPort",
+    "SimModule::ReadCloseReceipt"
+  ],
+  "failure_and_concurrency": "同 ICCID 原票结清前暂缓新代登记，允许同代重报。原写直接返回的明确效果与确认位约束后续证据，缺列时不推断掩码、身份或结束事实。锁内核对 epoch、admission、计划、累计效果和身份。混合全列只接受独立完整更正，其他片段仍检查矛盾且不改可信掩码。新建票暂存 ID 已归邻卡时隔离并由原调用独立更正，已有行 ID 固定。锁外读取 Store 及移交角色，移交期间同 ID 不能越过原票。角色收据确认前保留责任，Stop 后只续结。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "Account 处理发现写入，沿用 Card 与角色端口。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用既有源组、依赖与槽目录。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P1.1-T03（task_board.py --task P1.1-T03 --focus contract）",
+      "how": "仅修改账户层及任务测试。P7.1/P7.2 核实 Provider 原调用与列归因。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen 说明新代重报及核对的离散结果。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "逐项核对锁外调用、收据与原票释放，检查引用、结构和全量执行。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "同票成功后只发布一次",
+      "同卡新代复用持久 ID",
+      "原票全未写后结清",
+      "同 ID 重入时先完成 41，再由另一原票独立更正为 42，两侧责任清零",
+      "模块核对途中另一票先发布，验证在飞、未结到实际排空",
+      "不同 ID 在角色移交中重入，后到的 42 可以先发布，41 返回后再完成"
+    ],
+    "negative": [
+      "错票、越计划、交叠、异身份、混合与无列证据",
+      "Reload 同值、换卡和 Stop 后晚回",
+      "未发或拒绝却全写，空掩码否认累计全写，确认位与未写冲突，Unknown 下独立交叠",
+      "暂存身份后邻卡占用，同票补证携带旧 ID、缺 ID 或直接提供完整更正",
+      "无列的原始返回明确未写，随后同票全写，或原始确认写入后全未写",
+      "混合全列后单独注入相反效果、跨次列反转和确认位矛盾",
+      "同 ID 在角色移交中重入，另一原票不得抢先发布",
+      "原始返回缺列且拒绝和确认位同时成立，回读前即保留冲突"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "按 41、101 持久行键核对，不使用行号。",
+    "slot": "按目录选择位置，两槽独立观察。",
+    "identity_generation": "同卡新代在原票释放后重新匹配。",
+    "card_swap": "不同 ICCID 在同槽独立发布，旧票仅入历史。",
+    "late_reply": "错 epoch、重复核对、失效后补证均不污染新绑定。",
+    "stop_drain": "核查帧、原票、列掩码和角色 token，等待实际结清再排空。"
+  },
+  "objections": []
+}
