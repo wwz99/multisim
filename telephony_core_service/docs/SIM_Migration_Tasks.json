@@ -3648,7 +3648,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 436
+              "line": 448
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3659,7 +3659,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 605
+              "line": 617
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -3759,7 +3759,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
+          "evidence_commit": "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4023,7 +4023,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 385
+              "line": 397
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4129,7 +4129,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
+          "evidence_commit": "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -4513,7 +4513,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 555
+              "line": 567
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -4715,7 +4715,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
+          "evidence_commit": "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -6857,7 +6857,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 336
+              "line": 348
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -7001,7 +7001,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
+          "evidence_commit": "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda",
           "mutations": [
             "BV-TARGET-DISPLAY-HIDE"
           ],
@@ -9946,7 +9946,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 385
+              "line": 397
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -9957,7 +9957,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 492
+              "line": 504
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -9968,7 +9968,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 647
+              "line": 701
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -9979,7 +9979,18 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
-              "line": 688
+              "line": 751
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T01.ReturnedAdapterFailureAttemptsOneInsert",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
+              "line": 659
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10040,7 +10051,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716",
+          "evidence_commit": "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda",
           "mutations": [
             "BV-TARGET-DETECTION-LABEL"
           ],
@@ -13449,7 +13460,8 @@
         "MigrationP12T01.DetectionColumnMaskAndFailure",
         "MigrationP12T01.UnconfirmedRowsNeverGrantBinding",
         "MigrationP12T01.PendingLookupCannotAuthorizeDetection",
-        "MigrationP12T01.DirectReadsNeverCreateDetectionRows"
+        "MigrationP12T01.DirectReadsNeverCreateDetectionRows",
+        "MigrationP12T01.ReturnedAdapterFailureAttemptsOneInsert"
       ],
       "existing_both": [
         "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
@@ -13538,7 +13550,7 @@
         "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "有行、无行、可信缺卡、回插、展示键与探测可见性已在 Host 验证。探测匹配未决时不写，已完成失败仍插入。成功和失败全查都不补建探测行。eSIM 既有行与非 eSIM 槽不匹配时的拒绝仅做 Legacy 取证，Target 留 P1.3-T01。T4 未运行，产品写权、设备和真实数据源未验。",
+      "claim_notes": "有行、无行、可信缺卡、回插、展示键与探测可见性已在 Host 验证。探测端口独立确认本次查询是否返回。未决时不写，Host 桥同步返回失败即使匹配标记为 false 仍尝试一次插入。成功和失败全查都不补建探测行。eSIM 既有行与非 eSIM 槽不匹配时的拒绝仅做 Legacy 取证，Target 留 P1.3-T01。T4 未运行，产品写权、设备和真实数据源未验。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-020.DISCOVERY-ABSENT-REINSERT",
@@ -13565,7 +13577,7 @@
       "admission": {
         "stage_evidence": {
           "t2_commit": "89c1c332c206aece7ccab44ef3fc16b11d5740cf",
-          "t3_commit": "c50acfdff00b3e161e6a68e216284ab6daa45716"
+          "t3_commit": "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda"
         }
       }
     },
@@ -33239,11 +33251,11 @@
         },
         {
           "symbol": "SimDiscoveryProjection::GetAllSimCardInfo",
-          "line": 75
+          "line": 77
         },
         {
           "symbol": "SimDiscoveryProjection::UpdateSimPresent",
-          "line": 89
+          "line": 91
         }
       ],
       "status": "FILE_LINKED"
