@@ -1,0 +1,34 @@
+# P2.1-T02 映射代次 T3 交接
+
+被测提交为 `387a15e9f0c6c441c06beb657e5ff3a4b29689e1`。交付范围为 `COMPONENT`，产品接线为 `NOT_WIRED`，产品和 T4 均为 `NOT_RUN`。
+
+本轮由 sim-task 交接。基线的 [002.json](002.json) 仍无审核回执，任务板不允许在它之后登记第二张待审交接单。本轮完整交接数据保存在[变更报告](../../SIM_Migration_Change_Report.md)所列报告目录的 `t3-handoff.json`。
+
+通用交付规则的路径核对将 `docs/SIM_Migration_Change_Report.md` 列为未登记路径。本轮按 sim-task 明确要求追加该报告，未扩展任务许可或修改门禁。共享场景及配置、三项缺口关闭对应的 AUTH-05 和 AUTH-04 仍由独立审核核对。
+
+## 本轮已核实的行为
+
+- 在 Card 串行观察域加入状态读取和映射的在途责任，借用现有会话、Card 运行时与 Account 清理入口。验证准入、标志先置、原槽清理和拒写后的局部结果。
+- 沿用 T2 的 Legacy 刻画与三变体。双槽共同比较较新设备缺卡后的静默拒收和逐槽恢复，Target 独立验证 LD-04 规定的映射即时失效。
+- 三项双端对照通过，六个变体均检出并恢复。TSan、两端全量回归、架构及静态检查通过。
+
+## 已执行的直接用例
+
+- `SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot`
+- `MigrationP21T02.DualSlotMappingReplies`
+- `MigrationP21T02.MappingAloneRetiresHeldReady`
+- `MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority`
+- `RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot`
+- `LegacyAccountCompatibility.MappingCleanupIsSlotScoped`
+- `MigrationP21T02.MappingCleanupIsSlotScoped`
+- `MigrationP21T02.MappingFlagAndCleanup`
+- `MigrationP21T02.PreservesCharacterizedBehavior`
+- `MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding`
+
+## 后续接入和验证
+
+- P6.3-T02 负责将真实映射来源和状态回包接入 Card 串行观察域，复核公开查询和跨代关联。
+- P6.4-T01 负责接入并检验实际 Registry、公共事件和观察者的投递顺序及生命周期。
+- P7.3 负责核实双槽热插拔、映射与 Profile 来源、标签写入和拒写、设备回包及通知次数。
+
+由独立 T4 核对三项兼容范围、LD-04 分端断言和干净提交证据。产品装配、设备证据和写权切换仍待后续阶段。
