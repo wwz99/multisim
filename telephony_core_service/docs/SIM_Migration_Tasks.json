@@ -16018,6 +16018,9 @@
             "remaining": "真实主卡切换 UNKNOWN、Monitor/Provider 全链、两槽并行消费和生产通知"
           }
         }
+      },
+      "admission": {
+        "t3_open_scope": "本 T3 候选补齐三项刻画：SIM-006 两槽同轨人工 ABSENT、同批清理与旧序号晚回合成用例；SIM-031 映射标志先置、后续步骤失败时的保留效果用例；SIM-031 真实映射来源与当前会话关联（SetIccCardState 到 NotifySimSlotsMapping 生产链证实）"
       }
     },
     "P2.2-T01": {
