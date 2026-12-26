@@ -327,3 +327,25 @@
 - 撤销或纠正办法为暂停入口，核对原调用返回和用户偏好，不重放拒绝的请求。
 - 验证依据为 `在原实现复现两项失败，以 22 项组件用例、并发、双端和变体复验。`，提交 `未验证`
 - P3.1-T01 · LD-33 · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P31T01-LD-33-04 · 前一条 P31T01-LD-33-03
+
+### 普通激活的内联重入与并发结束回执 · VERIFIED
+
+选择了复核期间合并同效果的内联重复，保留效果推进和并发结束信号。未结束保留原步骤隔离，确知未发的异常原租约按 NotSent 结算。按稀疏订阅保留部分效果，未知不补写，force 无额外写入。另一个选项是每次收到同一回执都重新取样，或在固定次数之后丢弃并发回执。
+
+- 依据为LD-32 与 MultiSimController::SetActiveSim 的分步写入。ReentrantEndSampling 复验未结束时的持续重入，EndDuringSecondSettlement 和 EndWithUnchangedEffect 复验不同效果下的并发结束。
+- 可能的误判为忽略真实结束会滞留租约，重复回执驱动取样会阻止排空。SimCardRuntime 与产品 Provider 未接入，真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。
+- 反例与检验方法为连续内联同一回执时三次以内退出，第二或第三次取样遇并发结束时释放一次。复验稀疏订阅、真缺行、库失败、换卡、异票和释放重试。
+- 撤销或纠正办法为停止接入，按设备请求核对尚未结束的步骤及 Assignment 租约，不补写或释放异票。
+- 验证依据为 `docs/deliveries/P3.1-T01/revision2.md`，提交 `af1569573d538467aa9d7757c82f7e57f056e7ee`
+- P3.1-T01 · LD-32 · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P31T01-LD-32-05 · 前一条 P31T01-LD-32-04
+
+### 普通入口的非法槽错误码和账户身份 · VERIFIED
+
+选择了公共普通入口在验槽前预写偏好，CMI 无此写入。两者非法槽均返回 LOCAL_PTR_NULL，内部 force 仍由 Controller 返回 NO_SIM_CARD。合法槽区分无卡和身份未读，恢复后只用原卡有效订阅。另一个选项是按是否公共入口判断错误码。
+
+- 依据为CoreManagerInner::SetActiveSim 经 SimManager::SetActiveSim 验槽，MultiSimController::InitActive 直接发起 force。IneligibleCommands 和 ManagerNotificationPlan 复验入口差异。
+- 可能的误判为用公共标记代替调用路径会将 CMI 非法槽误报无卡，或漏报成功通知。通知仅验证端口，未接产品系统。
+- 反例与检验方法为对照三种入口的返回、偏好与通知。CMI 非法槽无发令、进度或写库。无卡和 eSIM 未读均无发令，身份恢复后邻订阅不变。
+- 撤销或纠正办法为暂停入口，核对原调用返回和用户偏好，不重放拒绝的请求。
+- 验证依据为 `docs/deliveries/P3.1-T01/revision2.md`，提交 `af1569573d538467aa9d7757c82f7e57f056e7ee`
+- P3.1-T01 · LD-33 · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P31T01-LD-33-05 · 前一条 P31T01-LD-33-04

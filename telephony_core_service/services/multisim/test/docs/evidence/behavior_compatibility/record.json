@@ -751,6 +751,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "af1569573d538467aa9d7757c82f7e57f056e7ee": {
+      "SIM-ACTIVATION-ORDINARY-FORCE": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP31T01ActivationEffects",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "86109d1248599836605631cf9e829e56837351beb45eb902b17c7f68ec84b07f"
+        },
+        "target": {
+          "case": "MigrationP31T01.ActivationEffects",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "86109d1248599836605631cf9e829e56837351beb45eb902b17c7f68ec84b07f"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -990,12 +1007,12 @@
       "proves": "fa0fa14addd7a6e540bf3518278160ddadcfeec7db0c7db2c0cb6c3d7a042f91"
     },
     "BV-TARGET-ACTIVATION-DB-FAILURE": {
-      "commit": "754d3c9d3d78e2a519b0b0b1ddc33879ee311c06",
+      "commit": "af1569573d538467aa9d7757c82f7e57f056e7ee",
       "status": "DETECTED",
       "proves": "b947e6410a8d640df7eee7cefde0868029c21d99aa2c731f19bb59b7cbe3f6c6"
     },
     "BV-TARGET-ACTIVATION-FORCE-WRITES": {
-      "commit": "754d3c9d3d78e2a519b0b0b1ddc33879ee311c06",
+      "commit": "af1569573d538467aa9d7757c82f7e57f056e7ee",
       "status": "DETECTED",
       "proves": "d1da5404b1d803fd030a7ffcb8cb795dc4d45417982e74bbd3e467dc80491d75"
     }

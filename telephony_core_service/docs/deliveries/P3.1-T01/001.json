@@ -10,7 +10,8 @@
     "复核普通激活、停用、强制激活、主卡等待、钩子、部分写入与失败顺序。",
     "追加两项 Legacy Controller 刻画。在 Account 组件接入现有 Assignment、运行时、Store、回调契约，按发送时身份隔离并发与迟到结果。",
     "在 bf6357b52fb20193d46e8e586cea18481c5dada1 验证五行双端对照、两个负控、Target 内存与线程检查、两端全量及执行审计。",
-    "第一次修订复现七项失败，修正公共偏好、内部入口成功通知、异常租约和二次结算。干净提交 754d3c9d3d78e2a519b0b0b1ddc33879ee311c06 的 20 项 Target 用例、双端、两个变体、TSan、ASan、两端全量和执行审计均通过。"
+    "第一次修订复现七项失败，修正公共偏好、内部入口成功通知、异常租约和二次结算。干净提交 754d3c9d3d78e2a519b0b0b1ddc33879ee311c06 的 20 项 Target 用例、双端、两个变体、TSan、ASan、两端全量和执行审计均通过。",
+    "第二次修订复现 CMI 非法槽错误码和持续内联重入两项失败。修正入口分流，合并重复回执并保留并发结束信号。干净提交 af1569573d538467aa9d7757c82f7e57f056e7ee 通过 22 项 Target 用例、双端、两个变体、TSan、ASan、两端全量和执行审计。"
   ],
   "scope": "COMPONENT",
   "tests": [
@@ -35,7 +36,9 @@
     "MigrationP31T01.UnsettledNotSentLease",
     "MigrationP31T01.ForeignLease",
     "MigrationP31T01.EndDuringSecondSettlement",
-    "MigrationP31T01.RetainsEndProof"
+    "MigrationP31T01.RetainsEndProof",
+    "MigrationP31T01.ReentrantEndSampling",
+    "MigrationP31T01.EndWithUnchangedEffect"
   ],
   "wiring": {
     "state": "NOT_WIRED",
@@ -65,5 +68,5 @@
     }
   ],
   "dependency_changes": [],
-  "next_action": "由 sim-task 独立复核公共偏好、CMI 通知、异常租约和二次结算，执行 T4。真实设备与 Provider 接线、激活与主卡切换的产品策略仍待后续授权。"
+  "next_action": "由 sim-task 独立复核 CMI 与 force 非法槽、持续重入、并发结束及未结束隔离，执行 T4。设备与 Provider 接线、激活与主卡切换的产品策略仍待后续授权。"
 }

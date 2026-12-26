@@ -94,3 +94,11 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - `SIM-ACTIVATION-ORDINARY-FORCE` 五行双端输出一致，Oracle 通过，见 `r1-both/sim-qwqav_97/result.json`。两个变体 `BV-TARGET-ACTIVATION-FORCE-WRITES` 与 `BV-TARGET-ACTIVATION-DB-FAILURE` 命中对应断言，恢复后通过，见 `r1-mutation/sim-6r4kesr1/behavior-mutate/result.json`。未运行历史回放，保留原有证明。
 - Target TSan 与 ASan 各 45 项通过，见 `r1-tsan/sim-1yaurvyh/result.json`、`r1-asan/sim-1oudz6yl/result.json`。两端全量回归均通过，执行时未设筛选条件，未启用 Sanitizer。Target 481 项、8 项执行审计及 514 项技术自测见 `r1-target/sim-mwzfela9/result.json`。Legacy 238 项、9 项执行审计及 514 项技术自测见 `r1-legacy/sim-ojwa296z/result.json`。
 - 独立架构检查含 GN 和迁移检查、完整性与静态检查通过，见 `r1-arch.log`、`r1-integrity/sim-ied10kh1/result.json`、`r1-static.log`。复验范围为 Account Host 端口，未接入 SimCardRuntime、产品 Provider 或系统通知，未验证设备端到端。真实 Assignment 维持冲突拒绝，激活与主卡切换策略待产品确认。T4 留给 sim-task 独立审核。
+
+## 2026-12-27 P3.1-T01 第二次修订
+
+- 沿用 T2 提交 `a80c4d5a8774013d83fa4b1d051b3a7851bf33f7`。实现提交 `af1569573d538467aa9d7757c82f7e57f056e7ee` 修正 CMI 普通非法槽返回值，保留内部 force 的无卡分支。结算时合并同效果内联重入，未结束时保持隔离，效果推进或并发信号可触发复核。
+- [第二次修订记录](deliveries/P3.1-T01/revision2.md)列出旧实现复现的两项失败和验证边界。本任务 22 项 Target 与两项 Legacy 通过，覆盖连续内联重入以及第二、第三次取样期间的并发结束信号。以下 Host 报告都来自上述干净提交，根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-1-t01/`。定向报告见 `r2-focused-target/sim-oru4dqk8/result.json` 和 `r2-focused-legacy/sim-q839oc1s/result.json`。
+- `SIM-ACTIVATION-ORDINARY-FORCE` 五行双端一致，Oracle 通过，见 `r2-both/sim-64d31ece/result.json`。变体 `BV-TARGET-ACTIVATION-FORCE-WRITES` 和 `BV-TARGET-ACTIVATION-DB-FAILURE` 命中对应断言且恢复通过，见 `r2-mutation/sim-avedi1ax/behavior-mutate/result.json`。未运行历史回放，原有证明不变。
+- Target TSan 和 ASan 各 47 项通过，见 `r2-tsan/sim-0a18ib42/result.json`、`r2-asan/sim-fyk_5o0b/result.json`。两端全量回归均通过，未设筛选条件，未启用 Sanitizer。Target 483 项、8 项执行审计及 514 项技术自测见 `r2-target/sim-u7cqhxb1/result.json`。Legacy 238 项、9 项执行审计及 514 项技术自测见 `r2-legacy/sim-c7j7zti3/result.json`。
+- 独立架构检查含 GN 与迁移检查，完整性及静态检查均通过，见 `r2-arch.log`、`r2-integrity/sim-i12hrjkt/result.json`、`r2-static.log`。本次验证限于 Account Host，未接入 SimCardRuntime、产品 Provider 或系统通知，未验证设备端到端。真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。T4 留给 sim-task 独立审核。
