@@ -250,6 +250,53 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590": {
+      "SIM-IDENTITY-CALLER-COUNT": {
+        "legacy": {
+          "case": "PrimaryEntry.SignedCountIsProjectedPerCaller",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "c8e44787b7d50213224f4ee916c3df01c8bfaa5abaf15dc98a1ba57e4a2030e3"
+        },
+        "target": {
+          "case": "MigrationP66T01.SignedCountIsProjectedPerCaller",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "c8e44787b7d50213224f4ee916c3df01c8bfaa5abaf15dc98a1ba57e4a2030e3"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-IDENTITY-SIGNED-SLOT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.SignedSlotReturnsAccount",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "133c8cff2f56e4ef45ff71c83f1bea251a3f7d4692c182f51819e15080ba8ff4"
+        },
+        "target": {
+          "case": "MigrationP66T01.SignedSlotReturnsAccount",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "133c8cff2f56e4ef45ff71c83f1bea251a3f7d4692c182f51819e15080ba8ff4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-IDENTITY-SPARSE-ACCOUNT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.SparseAccountReturnsSlot",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "e5b700eff2ae2e5a312a67dd7cb821c6a64e5914e1bd9b89bd9e463e355986e6"
+        },
+        "target": {
+          "case": "MigrationP66T01.SparseAccountReturnsSlot",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "e5b700eff2ae2e5a312a67dd7cb821c6a64e5914e1bd9b89bd9e463e355986e6"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -437,6 +484,21 @@
       "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
       "status": "OPEN_DIFFERENCE_DETECTED",
       "proves": "fa0fa14addd7a6e540bf3518278160ddadcfeec7db0c7db2c0cb6c3d7a042f91"
+    },
+    "BV-IDENTITY-CLAMPS-VENDOR-COUNT": {
+      "commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
+      "status": "DETECTED",
+      "proves": "4c183cde14efb07981797572977dc256eabb5f40e1571b8bd7ff58d749614a49"
+    },
+    "BV-IDENTITY-NARROWS-ACCOUNT": {
+      "commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
+      "status": "DETECTED",
+      "proves": "08c297c1fdaeb5d603355f365a1298a7814b19a1b2c87a7258a5f83874231e83"
+    },
+    "BV-IDENTITY-RETURNS-INTERNAL-ZERO": {
+      "commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
+      "status": "DETECTED",
+      "proves": "eccf0b6c4666f5bb07ad087a17be327082c302d96ad425638595b1097f1b2c38"
     }
   }
 }

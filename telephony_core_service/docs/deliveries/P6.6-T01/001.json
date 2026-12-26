@@ -1,0 +1,56 @@
+{
+  "format": "delivery_note/1",
+  "task": "P6.6-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核实旧接口值的传输、EXT 回退顺序和 Controller 内部目标解析。",
+    "验证 Host 有符号整数签名、稀疏账户、负槽与可见数，检查内部身份和绑定、会话代次隔离。",
+    "完成三项双端逐行比较和独立的原槽数 Oracle，三个定点变体均检出并通过恢复复测。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "PrimaryEntry.ThirdSlotVisibilityFollowsCaller",
+    "TargetRealSimCount.ThirdSlotVisibilityFollowsCaller",
+    "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+    "AF2Reload.SparseAccountsRebindToTheObservedApplications",
+    "AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding",
+    "PrimaryEntry.SignedCountIsProjectedPerCaller",
+    "LegacyAccountCompatibility.SparseAccountReturnsSlot",
+    "LegacyAccountCompatibility.SignedSlotReturnsAccount",
+    "RealSimPrimary.MigrationP11T01IdentitySlotQueries",
+    "RealSimPrimary.MigrationP11T01InternalTargetResolution",
+    "MigrationP66T01.SparseAccountReturnsSlot",
+    "MigrationP66T01.SignedSlotReturnsAccount",
+    "MigrationP66T01.SignedCountIsProjectedPerCaller",
+    "MigrationP66T01.SparseRoutesKeepBindingAndSessionVersions"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P6.3-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "联验正式 ISimManager、Proxy/Stub 和厂商 EXT 查询路径。",
+      "task": "P6.3-T02",
+      "blocks": [
+        "P7.3"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "验证产品配置与可见数、设备 ABI 和外部消费者。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交由独立会话审核 T1 至 T3 的 Host 组件证据。保留 Legacy 生产写权和产品验收项。"
+}

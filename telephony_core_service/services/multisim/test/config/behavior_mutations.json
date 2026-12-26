@@ -590,6 +590,48 @@
       "guards": [
         "name field with a missing 0x81 base"
       ]
+    },
+    {
+      "id": "BV-IDENTITY-NARROWS-ACCOUNT",
+      "risk": "Truncating the provider ID loses the active account and aliases a different key.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "binding->simSubscription_.simLegacySimId_ != simId",
+      "variant": "static_cast<uint16_t>(binding->simSubscription_.simLegacySimId_) != simId",
+      "case": "MigrationP66T01.SparseAccountReturnsSlot",
+      "expected_failure": "BEHAVIOR_MISMATCH row=sparse ",
+      "guards": [
+        "SIM-022.IDENTITY-SPARSE-ACCOUNT"
+      ]
+    },
+    {
+      "id": "BV-IDENTITY-RETURNS-INTERNAL-ZERO",
+      "risk": "Returning the internal zero output leaks target resolution semantics into public negative-slot errors.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "if (result.simLookup_ != SimLegacyAccountLookup::SUCCESS || !result.simAccount_) {\n        return LEGACY_LOOKUP_UNAVAILABLE;",
+      "variant": "if (result.simLookup_ != SimLegacyAccountLookup::SUCCESS || !result.simAccount_) {\n        return slot.simLegacySlotId_ < 0 ? 0 : LEGACY_LOOKUP_UNAVAILABLE;",
+      "case": "MigrationP66T01.SignedSlotReturnsAccount",
+      "expected_failure": "BEHAVIOR_MISMATCH row=negative ",
+      "guards": [
+        "SIM-022.IDENTITY-SIGNED-SLOT"
+      ]
+    },
+    {
+      "id": "BV-IDENTITY-CLAMPS-VENDOR-COUNT",
+      "risk": "Clipping every count above two destroys vendor values outside the three-slot rule.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/api/real_sim_count_query.cpp",
+      "original": "return count == THREE_SLOT_COUNT && !mayAccessThirdSlot ? THREE_SLOT_COUNT - 1 : count;",
+      "variant": "return count >= THREE_SLOT_COUNT && !mayAccessThirdSlot ? THREE_SLOT_COUNT - 1 : count;",
+      "case": "MigrationP66T01.SignedCountIsProjectedPerCaller",
+      "expected_failure": "BEHAVIOR_MISMATCH row=vendor ",
+      "guards": [
+        "SIM-004.IDENTITY-CALLER-COUNT"
+      ]
     }
   ]
 }
