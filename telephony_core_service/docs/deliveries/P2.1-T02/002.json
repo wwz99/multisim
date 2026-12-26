@@ -12,7 +12,7 @@
     "登记 backend_capabilities.json 的 isSimSlotsMappingFlag（PRIMARY 厂商写 / MANUAL 显式写）与 cleanup_label_refresh（RDB Label 写回）白名单，行为证据检查 exit 0",
     "T2 交接记录 001.json 未单独交付：其 T2 阶段交接内容并入本单与台账 （stage_status[T2]、design.json、ai_decisions 保留 T2 全部事实），本交付仅新增 002.json 一张交接单"
   ],
-  "scope": "COMPONENT",
+  "scope": "PARTIAL",
   "tests": [
     "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
     "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot"
@@ -39,5 +39,5 @@
     }
   ],
   "dependency_changes": [],
-  "next_action": "LD-04 裁决后接入目标侧写权并补双端判定；真机行为核对由 P7.3 承接"
+  "next_action": "映射写权接入待 LD-04 裁决后由后续任务实施；本记录以 PARTIAL 范围交付 Host 刻画完成结果。"
 }
