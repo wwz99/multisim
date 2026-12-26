@@ -118,3 +118,36 @@
 - 撤销或纠正办法为出现反例时追加 REOPENED，复核有卡观察顺序、Account 绑定和旧行落盘。
 - 验证依据为 `services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md`，提交 `ecf880afe9d85afba5213d3b61bb9d84aa471702`
 - P1.1-T01 · LD-33 · 版本 2026-12-20.1 · 2026-12-25 · Codex · 记录 AI-P11T01-LD33-HOST-20261225 · 前一条 AI-P11T01-LD33-HOST-20261222
+
+### 名称写入确认后，按原绑定、身份和字段版本分别接纳两视图。 · VERIFIED
+
+选择了两视图齐全的稀疏账户按身份更新并通知。Historical 真缺行保留行与 Current，返回专门错误，不通知。。另一个选项是以 simId 减一作为下标会误拒合法的稀疏账户。补造历史行会掩盖缺失。。
+
+- 依据为LD-01 的 Host 分支验证和两个名称双端场景。Legacy 数组形态和 Target 按身份命中的差异单列。
+- 可能的误判为把 0 当作提交证据会掩盖未写行，部分成功可能导致错误通知或自动重试。
+- 反例与检验方法为101@1 与邻槽、真缺行、拒写和零行分开核对，重复请求各一张票，确认写入与未应用各自断言。
+- 撤销或纠正办法为发现反例时追加 REOPENED，暂停该入口切换，用原票、持久行及视图版本复核，不补写。
+- 验证依据为 `docs/deliveries/P1.1-T02/verification.md`，提交 `aabba18b1dd4ec691553a5c5ae622c3621d22d7e`
+- P1.1-T02 · LD-01 · 版本 2026-12-20.1 · 2026-12-26 · Codex · 记录 P11T02-LD-01-01 · 前一条 无
+
+### 只检查号码写卡结果进入 Account 后的写库、视图和完成顺序。 · VERIFIED
+
+选择了卡确认后按原会话写号码，真缺行保留 Current，回调越界且零通知。整单成功先通知后回调。。另一个选项是对卡或库作自动补偿会改动已生效的数据，重复回执不应重新提交。。
+
+- 依据为LD-32 和 NumberRetainsCurrentOnHistoricalFailure、SparseNumberNotifiesBeforeOneCallback 等 Host 路径。
+- 可能的误判为未知效果、迟到回执及显式重试若共享原票，可能重复落库或向新请求投递旧结果。
+- 反例与检验方法为两次独立请求各写一次并回调一次。重复确认、未知后晚回、库拒绝都检查行、两视图和通知次数。
+- 撤销或纠正办法为发现重复效果时追加 REOPENED，停止入口切换，按原卡步骤及库票排查。设备协议留给 P1.4。
+- 验证依据为 `docs/deliveries/P1.1-T02/verification.md`，提交 `aabba18b1dd4ec691553a5c5ae622c3621d22d7e`
+- P1.1-T02 · LD-32 · 版本 2026-12-20.1 · 2026-12-26 · Codex · 记录 P11T02-LD-32-01 · 前一条 无
+
+### 改名的物理卡态由测试端口给出，观察 Account 结果到达公开错误映射前的边界。 · VERIFIED
+
+选择了缺少 Current 身份时先返回 NoAccount，无库写和通知。恢复后只使用已绑定身份，端口不可用时报数据库错误。。另一个选项是先按存储能力报错会掩盖身份未读，使用占位身份可能误写邻行。。
+
+- 依据为LD-33、MissingIdentityPrecedesNameStoreCapability 的修复前后对照及 PreservesCharacterizedBehavior 的恢复验证。
+- 可能的误判为Assembly 的 HasVerifiedCard 和 Compatibility 的 NoCard 映射仍可能使公开入口提前报告无卡。
+- 反例与检验方法为分别注入无卡、有卡未绑定和绑定 101，检查 Account 结果、写入次数、待结请求、通知和邻槽。
+- 撤销或纠正办法为如出现占位写入则追加 REOPENED 并保留原票核查。P6.1 与 P6.3 分别复验物理卡态及参数无效映射。
+- 验证依据为 `docs/deliveries/P1.1-T02/verification.md`，提交 `aabba18b1dd4ec691553a5c5ae622c3621d22d7e`
+- P1.1-T02 · LD-33 · 版本 2026-12-20.1 · 2026-12-26 · Codex · 记录 P11T02-LD-33-01 · 前一条 无
