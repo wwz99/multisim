@@ -86,3 +86,11 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - 无筛选、无 Sanitizer 的全量回归退出码均为 0。Target 474 项及 8 项执行审计通过，见 `target/sim-blwfpn79/result.json`。Legacy 238 项及 9 项执行审计通过，见 `legacy/sim-pmouc2o3/result.json`。两端各通过 514 项技术自测。Target TSan 和 ASan 各 38 项通过，含本任务 13 项、容量和多卡用例，见 `tsan/sim-g1us5ubi/result.json`、`asan/sim-ya1vum5b/result.json`。测试入口仅支持 Target Sanitizer，Legacy 并发等待只验证普通 Host。
 - 独立架构检查含 GN 与迁移校验，完整性及静态检查通过，见 `architecture.log`、`integrity/sim-ar9cz0rq/result.json`、`static-checks.log`。仅向既有 topology_cases 登记本任务源文件，未新增依赖边。共享配置新增一项对照和两项反例。
 - [交接记录](deliveries/P3.1-T01/001.json)仅覆盖 Account Host。SimCardRuntime 与产品 Provider 未接入，激活与主卡切换的冲突策略待产品确认，真实 Assignment 仍拒绝准入。真实设备执行、平台通知、占用对账与端到端均未验，未切换写权。T4 留给 sim-task 独立审核。
+
+## 2026-12-27 P3.1-T01 第一次修订
+
+- 保留 T2 提交 `a80c4d5a8774013d83fa4b1d051b3a7851bf33f7`。新实现提交 `754d3c9d3d78e2a519b0b0b1ddc33879ee311c06` 恢复公共普通请求在 Manager 验槽前写偏好的顺序。CMI 和公共入口的普通激活成功后均按完成计划触发 Manager 通知。申请租约前核对 Radio Domain，本步骤的异常租约按 NotSent 结算，释放失败保留核对责任。锁外取样后逐次检查并发回执，已确认的结束事实不回退。
+- [修订验证记录](deliveries/P3.1-T01/revision.md)列出旧实现复现的七项失败。新实现上本任务 20 项 Target 与两项 Legacy 通过，覆盖第二次结算期间的结束信号和原租约重试。以下 Host 报告均来自上述干净提交，根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-1-t01/`。
+- `SIM-ACTIVATION-ORDINARY-FORCE` 五行双端输出一致，Oracle 通过，见 `r1-both/sim-qwqav_97/result.json`。两个变体 `BV-TARGET-ACTIVATION-FORCE-WRITES` 与 `BV-TARGET-ACTIVATION-DB-FAILURE` 命中对应断言，恢复后通过，见 `r1-mutation/sim-6r4kesr1/behavior-mutate/result.json`。未运行历史回放，保留原有证明。
+- Target TSan 与 ASan 各 45 项通过，见 `r1-tsan/sim-1yaurvyh/result.json`、`r1-asan/sim-1oudz6yl/result.json`。两端全量回归均通过，执行时未设筛选条件，未启用 Sanitizer。Target 481 项、8 项执行审计及 514 项技术自测见 `r1-target/sim-mwzfela9/result.json`。Legacy 238 项、9 项执行审计及 514 项技术自测见 `r1-legacy/sim-ojwa296z/result.json`。
+- 独立架构检查含 GN 和迁移检查、完整性与静态检查通过，见 `r1-arch.log`、`r1-integrity/sim-ied10kh1/result.json`、`r1-static.log`。复验范围为 Account Host 端口，未接入 SimCardRuntime、产品 Provider 或系统通知，未验证设备端到端。真实 Assignment 维持冲突拒绝，激活与主卡切换策略待产品确认。T4 留给 sim-task 独立审核。
