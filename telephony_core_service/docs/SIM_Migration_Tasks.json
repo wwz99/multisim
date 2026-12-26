@@ -26406,17 +26406,16 @@
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
       "existing_tests": [
-        {
-          "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
-          "source": [
-            {
-              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1537
-            }
-          ],
-          "status": "SOURCE_PRESENT",
-          "historical_results": []
-        }
+        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
+        "RealSimPrimary.RequestWaitAndReceiptIsolation",
+        "RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply",
+        "MigrationP65T01.PreservesCharacterizedBehavior",
+        "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
+        "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
+        "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
+        "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
+        "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+        "PinEntryRequestWaitReceiptIsolation"
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
