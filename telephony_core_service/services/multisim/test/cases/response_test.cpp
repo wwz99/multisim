@@ -106,26 +106,6 @@ void ExpectLatestRegistry(const StateCheckpoint &checkpoint, State state, CardKi
     EXPECT_EQ(last.simReason_, reason);
 }
 
-std::string KindName(CardKind kind)
-{
-    switch (kind) {
-        case CardKind::Sim: return "sim";
-        case CardKind::Usim: return "usim";
-        default: return "unknown";
-    }
-}
-
-std::string AcceptedName(int accepted)
-{
-    switch (accepted) {
-        case static_cast<int>(ObservedIccState::Absent): return "absent";
-        case static_cast<int>(ObservedIccState::Ready): return "ready";
-        case static_cast<int>(ObservedIccState::Pin): return "pin";
-        case static_cast<int>(ObservedIccState::Puk): return "puk";
-        default: return "unknown";
-    }
-}
-
 void RecordCheckpoint(const std::string &key, const StateCheckpoint &checkpoint)
 {
     testing::Test::RecordProperty(key, Describe(StateSnapshot{{checkpoint.simCard_}}) +
@@ -471,6 +451,26 @@ TEST_F(SimAdvancedTest, SameRawReplacementKeepsSlotOutputsDeduplicated)
         EXPECT_EQ(replacement.simCardTypeObserverCalls_, unlocked.simCardTypeObserverCalls_ + (pin ? 1 : 0));
         RecordCheckpoint(pin ? "replacement_pin" : "replacement_puk", replacement);
         protocol.Stop();
+    }
+}
+
+std::string KindName(CardKind kind)
+{
+    switch (kind) {
+        case CardKind::Sim: return "sim";
+        case CardKind::Usim: return "usim";
+        default: return "unknown";
+    }
+}
+
+std::string AcceptedName(int accepted)
+{
+    switch (accepted) {
+        case static_cast<int>(ObservedIccState::Absent): return "absent";
+        case static_cast<int>(ObservedIccState::Ready): return "ready";
+        case static_cast<int>(ObservedIccState::Pin): return "pin";
+        case static_cast<int>(ObservedIccState::Puk): return "puk";
+        default: return "unknown";
     }
 }
 
