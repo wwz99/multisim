@@ -14043,7 +14043,7 @@
       ],
       "mechanism": "`account/discovery/`，复用根部 Registry/Store 与 SimDiscoveryObservationLedger",
       "shared_interface": "P4.5 的运营商观察格式；Account 接纳与 Card 产出分别开发。",
-      "status": "T1_T2_AFTER_PREDECESSOR",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
         "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
@@ -14168,7 +14168,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "复用 Account、Store 和 Assignment。两视图分别验票，覆盖部分读、乱序、来源不匹配、发现写竞争和字段/角色独立接纳。按用户方案 2，同实例跨用户切换时两侧旧票共同失效尚未实现，由 P6.4-T02 在来源接入时跟进。保留 DataShare、权限及探测调用方产品门禁。",
       "compatibility_testing": {
