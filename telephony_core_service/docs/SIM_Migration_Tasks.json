@@ -21032,7 +21032,7 @@
       ],
       "mechanism": "`device/radio/`，复用 `device/resource/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
         "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
@@ -21128,7 +21128,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "T2 复跑四项 RealSimPrimary。T3 双槽 Both 的 13 行一致，三项变体检出且恢复后通过。Target 专项中五个端点、两个账户、三个原生成员独立计数。CHECK 后平台观察变化不替换原成员，逆序与重复回包不提前推进。CHECK 失败跳过 UPDATE，UPDATE 错误应答仍等全员 NOTIFY，失败 COMPLETE 使用原能力。LD-20 沿用原请求隔离。未改生产或共享接口，厂商私有端口仍未接入，真实映射与设备结束信号留给 P7.1/P7.3。",
       "compatibility_testing": {
