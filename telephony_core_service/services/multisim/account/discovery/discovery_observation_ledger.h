@@ -61,7 +61,7 @@ public:
     SimDiscoveryObservationLedger &operator=(SimDiscoveryObservationLedger &&) = delete;
     /**
      * @brief Records an observation as the latest one of its application.
-     * @param[in] observation Session, sequence and ICCID reported by Card.
+     * @param[in] observation Card session, sequence and ICCID. Display keys cannot identify a session.
      * @return True if Card may publish this identity. Invalid, stale or inconsistent inputs are refused.
      * @retval false An active store reservation also defers registration without consuming the new sequence.
      * @pre The Account commit lock protects the observation and ICCID indexes together.
