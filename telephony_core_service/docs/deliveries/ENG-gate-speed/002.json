@@ -1,0 +1,38 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "按 authorization.md 第 3 节第 2 条去掉交付中的重复检查：test.py all 的共同部分拆成 architecture、baseline、technical、integrity、legacy_mutation，一次交付各跑一次，手工运行 test.py all 的内容不变",
+    "新增 gate_inputs.py：每项检查只看自己真正读取的文件、命令和工具版本，全部未变时沿用 deliver.py 自己跑出的通过结果；失败、中断和手工运行的结果不沿用，未知文件影响全部检查",
+    "检查运行时记录实际打开的仓库文件，读到清单之外的文件时交付停止",
+    "用例按进程并行，每例有独立工作目录，慢的先开始；同一次运行的执行审计共用一次覆盖率导出；架构语法检查按文件并行",
+    "deliver.py 记录并打印各阶段耗时，写入回执的 timings 和 checks",
+    "新旧流程在同一份代码上的用例、审计方法和固定变异结论逐条相同，逐项证据见 002.evidence.md"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "验收构建去掉 LTO，按 FO-01 修改三个 GN 文件并为 Legacy 补测试桩",
+      "task": null
+    },
+    {
+      "kind": "host",
+      "item": "调整审核底稿、送审文字，以及 main 前进后沿用审核结论的条件，由架构负责人合入",
+      "task": null
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "按 FO-01 去掉验收构建的 LTO，并为 Legacy 补测试桩"
+}
