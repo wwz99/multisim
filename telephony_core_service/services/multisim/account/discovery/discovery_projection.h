@@ -185,7 +185,9 @@ public:
     /**
      * @brief Persist detection data once without a reload, notification or binding change.
      * @param[in] observation Original card fields. Empty optional text and zero MNC length omit those columns.
-     * @return Invalid argument for an empty ICCID, database error for -1, otherwise success.
+     * @return Invalid argument for an empty ICCID, database write failure for an unfinished lookup or
+     *     a write result of -1, otherwise success.
+     * @note Only a finished lookup may authorize a write. A finished lookup failure still selects insert.
      */
     int32_t SaveCardFileDetectData(const SimCardFileObservation &observation) const;
     /**

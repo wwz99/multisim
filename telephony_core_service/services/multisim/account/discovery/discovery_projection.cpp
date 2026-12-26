@@ -44,9 +44,13 @@ int32_t SimDiscoveryProjection::SaveCardFileDetectData(const SimCardFileObservat
     if (observation.simIccid_.empty()) {
         return simErrors_.simInvalidArgument_;
     }
-    // Detection alone treats a failed lookup as an insert. Normal session discovery has its own failure contract.
     const auto match = simAccounts_.MatchAccountByIccid(observation.simIccid_);
-    const bool existing = match.simLegacyResult_ == 0 && match.simCallFinished_ && match.simExisting_ &&
+    if (!match.simCallFinished_) {
+        // A provisional result cannot authorize either write. This synchronous call schedules no retry.
+        return simErrors_.simDatabaseWriteFailed_;
+    }
+    // A completed query failure selects insert, as in the legacy detection path.
+    const bool existing = match.simLegacyResult_ == 0 && match.simExisting_ &&
         match.simExisting_->simIccid_ == observation.simIccid_;
     const int32_t physicalCode = observation.simPhysicalCard_;
     const bool physical = physicalCode == 0 || physicalCode == 1;

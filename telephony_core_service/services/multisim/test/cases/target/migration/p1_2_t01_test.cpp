@@ -50,10 +50,10 @@ public:
     SimAccountIdentityMatch MatchAccountByIccid(const std::string &iccid) override
     {
         simCalls_.push_back("match/" + iccid);
-        const auto row = simRows_.find(iccid);
-        if (simFailMatch_) {
-            return {-1, false, std::nullopt};
+        if (simMatchOverride_) {
+            return *simMatchOverride_;
         }
+        const auto row = simRows_.find(iccid);
         return {0, true, row == simRows_.end() ? std::nullopt : std::make_optional(row->second)};
     }
 
@@ -136,11 +136,21 @@ public:
         return simWriteResult_;
     }
 
+    /**
+     * @brief Count stored detection records independently of the account table.
+     * @return Number of ICCIDs with a detection entry, including an accidentally defaulted record.
+     */
+    size_t DetectionRowCount() const
+    {
+        return simCards_.size();
+    }
+
     /** @brief Allow partial data on error. @see SimDiscoveryProvider::ReadDetectedCards */
     int32_t ReadDetectedCards(std::vector<SimDetectedCard> &cards) override
     {
         for (const auto &[key, row] : simRows_) {
-            auto card = simCards_[key];
+            const auto stored = simCards_.find(key);
+            auto card = stored == simCards_.end() ? SimDetectedCard {} : stored->second;
             card.simIccid_ = key;
             card.simLabel_ = row.simLegacyLabel_.value_or(-1);
             card.simIsEsim_ = row.simIsEsim_;
@@ -207,7 +217,7 @@ public:
     int32_t simInsertResult_ {203};
     int32_t simWriteResult_ {0};
     int32_t simQueryResult_ {0};
-    bool simFailMatch_ {false};
+    std::optional<SimAccountIdentityMatch> simMatchOverride_;
 
 private:
     SimAccountStoreWriteResult UnexpectedWrite()
@@ -483,7 +493,7 @@ TEST(MigrationP12T01, DetectionColumnMaskAndFailure)
 {
     ProjectionTestFixture rig;
     SimCardFileObservation data {"detected", 8, 7, 3, "ef", "imsi", "gid1", "gid2", "spn", "ehplmn"};
-    rig.simStore_.simFailMatch_ = true;
+    rig.simStore_.simMatchOverride_ = SimAccountIdentityMatch {-1, true, std::nullopt};
     rig.simStore_.simWriteResult_ = 101;
     EXPECT_EQ(rig.simProjection_.SaveCardFileDetectData(data), 0);
     ASSERT_EQ(rig.simStore_.simDetections_.size(), 1U);
@@ -499,7 +509,7 @@ TEST(MigrationP12T01, DetectionColumnMaskAndFailure)
     EXPECT_EQ(insert.simGid1_, data.simGid1_);
     EXPECT_EQ(insert.simGid2_, data.simGid2_);
     EXPECT_EQ(insert.simEhplmn_, data.simEhplmn_);
-    rig.simStore_.simFailMatch_ = false;
+    rig.simStore_.simMatchOverride_.reset();
     rig.simStore_.simWriteResult_ = 0;
     data = {};
     data.simIccid_ = "detected";
@@ -549,10 +559,13 @@ TEST(MigrationP12T01, DisplayKeysNeverGrantBinding)
     EXPECT_EQ(rig.simProjection_.UpdateSimPresent(DISPLAY, static_cast<SimDisplayAction>(9), rig),
         TELEPHONY_ERR_ARGUMENT_INVALID);
     EXPECT_TRUE(rig.simStore_.simCalls_.empty());
-    rig.simStore_.simFailMatch_ = true;
+    rig.simStore_.simMatchOverride_ = SimAccountIdentityMatch {-1, true, std::nullopt};
     EXPECT_EQ(rig.simProjection_.UpdateSimPresent(DISPLAY, SimDisplayAction::SHOW, rig), -1);
     EXPECT_TRUE(rig.simStore_.simDisplays_.empty());
-    rig.simStore_.simFailMatch_ = false;
+    rig.simStore_.simMatchOverride_ = SimAccountIdentityMatch {0, false, std::nullopt};
+    EXPECT_EQ(rig.simProjection_.UpdateSimPresent(DISPLAY, SimDisplayAction::SHOW, rig), -1);
+    EXPECT_TRUE(rig.simStore_.simDisplays_.empty());
+    rig.simStore_.simMatchOverride_.reset();
     rig.simStore_.simInsertResult_ = 0;
     EXPECT_EQ(rig.simProjection_.UpdateSimPresent(DISPLAY, SimDisplayAction::SHOW, rig), -1);
     EXPECT_EQ(rig.simNotifications_, 0U);
@@ -615,5 +628,89 @@ TEST(MigrationP12T01, UnconfirmedRowsNeverGrantBinding)
         EXPECT_EQ(rig.simStore_.simPlans_.size(), 1U);
     }
 }
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP12T01.PendingLookupCannotAuthorizeDetection
+// business: P1.2-T01 区分尚未结束的匹配与已完成失败
+// preconditions: 实际存储只有邻卡，查询端口分别给出未决错误、未决空行和未决已知行
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimDiscoveryProjection::SaveCardFileDetectData
+// production_source: account/discovery/discovery_projection.cpp
+// call_chain: SimDiscoveryProjection::SaveCardFileDetectData → MatchAccountByIccid
+// test_doubles: FakeProjectionProvider 独立控制查询结束标记、原始返回和暂存行
+// assertions: 未决查询返回失败，既不插入也不更新，不重载或通知，原行和绑定保持
+// breakpoints: account/discovery/discovery_projection.cpp#SimDiscoveryProjection::SaveCardFileDetectData
+// coverage_boundary: Host 合成尚未结束的查询，真实 Provider 生命周期留产品验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP12T01, PendingLookupCannotAuthorizeDetection)
+{
+    ProjectionTestFixture rig;
+    rig.Insert(NEIGHBOR, 1, "known");
+    auto &store = rig.simStore_;
+    const auto binding = rig.simTopology_.FindBinding(NEIGHBOR);
+    const auto row = store.simRows_.at("known");
+    SimCardFileObservation data {};
+    data.simPhysicalCard_ = 0;
+    for (const auto &match : std::vector<SimAccountIdentityMatch> {
+        {-1, false, std::nullopt}, {0, false, std::nullopt}, {0, false, row}}) {
+        data.simIccid_ = match.simExisting_ ? "known" : "new";
+        SCOPED_TRACE(data.simIccid_ + "/" + std::to_string(match.simLegacyResult_));
+        store.simMatchOverride_ = match;
+        store.simCalls_.clear();
+        EXPECT_EQ(rig.simProjection_.SaveCardFileDetectData(data), TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+        EXPECT_EQ(store.simCalls_, (std::vector<std::string> {"match/" + data.simIccid_}));
+        EXPECT_TRUE(store.simDetections_.empty());
+        EXPECT_EQ(store.DetectionRowCount(), 0U);
+        EXPECT_EQ(store.simRows_.size(), 1U);
+        EXPECT_EQ(store.simRows_.at("known").simLegacyLabel_, row.simLegacyLabel_);
+        EXPECT_EQ(rig.simTopology_.FindBinding(NEIGHBOR), binding);
+        EXPECT_EQ(rig.simNotifications_, 0U);
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP12T01.DirectReadsNeverCreateDetectionRows
+// business: P1.2-T01 无探测列时全查不补写记录
+// preconditions: 发现一张有账户行但未写探测数据的卡，调用方列表已有一项
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimDiscoveryProjection::GetAllSimCardInfo
+// production_source: account/discovery/discovery_projection.cpp
+// call_chain: SimDiscoveryProjection::GetAllSimCardInfo → ReadDetectedCards
+// test_doubles: FakeProjectionProvider 可在交付部分结果后报告失败，能观察探测表大小与写入请求
+// assertions: 失败不暴露局部结果，成功追加，无论返回值均不新增探测记录或触发写入
+// breakpoints: account/discovery/discovery_projection.cpp#SimDiscoveryProjection::GetAllSimCardInfo
+// coverage_boundary: Host 实测读路径，真实存储游标留产品验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP12T01, DirectReadsNeverCreateDetectionRows)
+{
+    ProjectionTestFixture rig;
+    rig.Insert(NEIGHBOR, 1, "known");
+    auto &store = rig.simStore_;
+    std::vector<SimDetectedCard> cards(1);
+    cards.front().simIccid_ = "prior";
+    for (int result : {-33, 0, -33}) {
+        SCOPED_TRACE(result);
+        store.simQueryResult_ = result;
+        const auto count = cards.size();
+        ASSERT_EQ(store.DetectionRowCount(), 0U);
+        ASSERT_TRUE(store.simDetections_.empty());
+        EXPECT_EQ(rig.simProjection_.GetAllSimCardInfo(cards), result);
+        EXPECT_EQ(store.DetectionRowCount(), 0U);
+        EXPECT_TRUE(store.simDetections_.empty());
+        EXPECT_EQ(store.simRows_.size(), 1U);
+        EXPECT_EQ(store.simPlans_.size(), 1U);
+        EXPECT_TRUE(store.simDisplays_.empty());
+        ASSERT_EQ(cards.size(), count + (result == 0 ? 1U : 0U));
+        EXPECT_EQ(cards.front().simIccid_, "prior");
+    }
+    EXPECT_EQ(cards.back().simIccid_, "known");
+    EXPECT_EQ(cards.back().simLabel_, 2);
+    EXPECT_TRUE(cards.back().simSpn_.empty());
+}
+
 } // namespace
 } // namespace OHOS::Telephony::MultiSim::Test

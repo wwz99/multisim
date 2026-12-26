@@ -5102,7 +5102,7 @@
       "test_id": "MigrationP12T01.DetectionColumnMaskAndFailure",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t01_test.cpp",
-      "test_line": 482,
+      "test_line": 492,
       "breakpoints": [
         {
           "source": "account/discovery/discovery_projection.cpp",
@@ -5125,7 +5125,7 @@
       "test_id": "MigrationP12T01.DetectionVisibility",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t01_test.cpp",
-      "test_line": 375,
+      "test_line": 385,
       "breakpoints": [
         {
           "source": "account/discovery/discovery_projection.cpp",
@@ -5145,10 +5145,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP12T01.DirectReadsNeverCreateDetectionRows",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 688,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::GetAllSimCardInfo"
+        }
+      ],
+      "business": "P1.2-T01 无探测列时全查不补写记录",
+      "preconditions": "发现一张有账户行但未写探测数据的卡，调用方列表已有一项",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::GetAllSimCardInfo",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::GetAllSimCardInfo → ReadDetectedCards",
+      "test_doubles": "FakeProjectionProvider 可在交付部分结果后报告失败，能观察探测表大小与写入请求",
+      "assertions": "失败不暴露局部结果，成功追加，无论返回值均不新增探测记录或触发写入",
+      "coverage_boundary": "Host 实测读路径，真实存储游标留产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP12T01.DisplayKeysNeverGrantBinding",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t01_test.cpp",
-      "test_line": 545,
+      "test_line": 555,
       "breakpoints": [
         {
           "source": "account/discovery/discovery_projection.cpp",
@@ -5168,10 +5191,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP12T01.PendingLookupCannotAuthorizeDetection",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 647,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::SaveCardFileDetectData"
+        }
+      ],
+      "business": "P1.2-T01 区分尚未结束的匹配与已完成失败",
+      "preconditions": "实际存储只有邻卡，查询端口分别给出未决错误、未决空行和未决已知行",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::SaveCardFileDetectData",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::SaveCardFileDetectData → MatchAccountByIccid",
+      "test_doubles": "FakeProjectionProvider 独立控制查询结束标记、原始返回和暂存行",
+      "assertions": "未决查询返回失败，既不插入也不更新，不重载或通知，原行和绑定保持",
+      "coverage_boundary": "Host 合成尚未结束的查询，真实 Provider 生命周期留产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP12T01.PlaceholderVisibility",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t01_test.cpp",
-      "test_line": 326,
+      "test_line": 336,
       "breakpoints": [
         {
           "source": "account/discovery/discovery_projection.cpp",
@@ -5194,7 +5240,7 @@
       "test_id": "MigrationP12T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t01_test.cpp",
-      "test_line": 426,
+      "test_line": 436,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5217,7 +5263,7 @@
       "test_id": "MigrationP12T01.UnconfirmedRowsNeverGrantBinding",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_2_t01_test.cpp",
-      "test_line": 592,
+      "test_line": 605,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",

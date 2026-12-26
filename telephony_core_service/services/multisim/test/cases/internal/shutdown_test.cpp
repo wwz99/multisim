@@ -1148,7 +1148,11 @@ TEST(AccountProviderHost, MigrationP12T01DiscoveryMatchAndNullCursor)
     EXPECT_TRUE(state->Shutdown());
 }
 
-/** @brief Compare unbound display rows, the broad hide predicate and success-only notification attempts. */
+/**
+ * @brief Compare unbound display rows, the broad hide predicate and success-only notification attempts.
+ * @note This test exceeds 50 lines to keep one trace over the same inserted row and cumulative notification probe.
+ * Splitting it would reset the row and counter between hide, re-show and rejection. LD-28 keeps all helpers local.
+ */
 TEST(AccountProviderHost, MigrationP12T01PlaceholderVisibility)
 {
     using OHOS::Telephony::IccAccountInfo;
@@ -1209,22 +1213,42 @@ TEST(AccountProviderHost, MigrationP12T01PlaceholderVisibility)
     };
     check("insert", "show slot=0", "0/-1/1/-1/1", snapshot(manager.UpdateSimPresent(0, true)));
     ASSERT_TRUE(rig.simCompanionRow_);
-    // Only this fixture's placeholder matches Contains. Keep the real card intact.
-    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(2).WillRepeatedly(
-        [&rig](auto &, const auto &where, const auto &values) {
-            const auto &predicate = where.Requests().at(0);
+    // Each synchronous call borrows the same table. The expected operation is fixed before the manager runs.
+    const auto update = [&rig](std::string kind, std::string key, std::string label, int result) {
+        return [&rig, kind, key, label, result](auto &, const auto &where, const auto &values) {
+            EXPECT_EQ(where.Requests().size(), 1U);
+            EXPECT_EQ(values.valuesMap.size(), 1U);
+            if (where.Requests().size() != 1 || values.valuesMap.count(SimData::SIM_LABEL_INDEX) != 1) {
+                ADD_FAILURE() << "Expected a single display label update";
+                return -1;
+            }
+            const auto &predicate = where.Requests().front();
+            const auto argument = ProviderRow::Text(predicate.value.value);
+            const auto &value = values.valuesMap.at(SimData::SIM_LABEL_INDEX);
             EXPECT_EQ(predicate.field, SimData::ICC_ID);
-            const bool hide = predicate.kind == "Contains";
-            EXPECT_EQ(predicate.kind, hide ? "Contains" : "EqualTo");
-            EXPECT_EQ(ProviderRow::Text(predicate.value.value), hide ? "INVALID_ICCID" : "INVALID_ICCID0");
-            EXPECT_EQ(values.valuesMap.size(), 1u);
-            const auto &label = values.valuesMap.at(SimData::SIM_LABEL_INDEX);
-            rig.simCompanionRow_->simCells_[SimData::SIM_LABEL_INDEX] = label;
-            return 0;
-        });
+            EXPECT_EQ(predicate.kind, kind);
+            EXPECT_EQ(argument, key);
+            EXPECT_EQ(ProviderRow::Text(value), label);
+            if (result != 0 || predicate.field != SimData::ICC_ID) {
+                return result;
+            }
+            // ProviderRow::Matches lacks Contains. Evaluate both actual operations against both stored ICCIDs.
+            for (auto *row : {&rig.simRow_, &*rig.simCompanionRow_}) {
+                const auto iccid = ProviderRow::Text(row->simCells_.at(SimData::ICC_ID));
+                if ((predicate.kind == "Contains" && iccid.find(argument) != std::string::npos) ||
+                    (predicate.kind == "EqualTo" && iccid == argument)) {
+                    row->simCells_[SimData::SIM_LABEL_INDEX] = value;
+                }
+            }
+            return result;
+        };
+    };
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _))
+        .WillOnce(update("Contains", "INVALID_ICCID", "-1", 0))
+        .WillOnce(update("EqualTo", "INVALID_ICCID0", "1", 0))
+        .WillOnce(update("Contains", "INVALID_ICCID", "-1", -1));
     check("hide", "hide slot=0", "0/-1/-1/-1/2", snapshot(manager.UpdateSimPresent(0, false)));
     check("existing", "show slot=0 again", "0/-1/1/-1/3", snapshot(manager.UpdateSimPresent(0, true)));
-    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillOnce(testing::Return(-1));
     check("rejected", "hide slot=0 write=-1", "-1/-1/1/-1/3", snapshot(manager.UpdateSimPresent(0, false)));
     EXPECT_EQ(rig.simRow_.simCells_, neighbor);
     constexpr uint64_t reviewed = 0xF7DDDCBA931C22EBULL;
@@ -1250,7 +1274,11 @@ TEST(AccountProviderHost, MigrationP12T01EmptyHistoryAfterLabelWrite)
     EXPECT_TRUE(controller->Shutdown());
 }
 
-/** @brief Direct detection reads observe storage before an explicit Historical reload touches account views. */
+/**
+ * @brief Direct reads observe detection storage before an independent Historical reload changes the account view.
+ * @note This test exceeds 50 lines because direct, Current and Historical reads must span a single write and reload
+ * on one live manager. Recreating the fixture would refresh the caches. LD-28 requires the trace helper to stay local.
+ */
 TEST(AccountProviderHost, MigrationP12T01DetectionVisibility)
 {
     using OHOS::Telephony::IccAccountInfo;
