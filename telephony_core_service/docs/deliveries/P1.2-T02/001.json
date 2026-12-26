@@ -1,0 +1,72 @@
+{
+  "format": "delivery_note/1",
+  "task": "P1.2-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核实 Legacy 两侧独立读、部分失败、成功空表与用户事件交错。",
+    "核验按视图原子接纳、过期票与非法图像拒收、重放、发现写竞争和新字段保护。逐次检查角色回执、双视图角色及版本，核对账户写和角色参数写计数。",
+    "四个双端场景 91 行一致。六个兼容变体和两个独立 Legacy 用户事件负控均命中并恢复。未更改产品实现。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
+    "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
+    "RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind",
+    "AF2Reload.FreshAccountReloadKeepsViewsIndependent",
+    "AF2Reload.SparseAccountReloadKeepsPersistedIdentity",
+    "AF2Reload.SparseAccountsRebindToTheObservedApplications",
+    "AF2Reload.LiveAccountsAndRolesSurviveStaleReload",
+    "AF2Reload.IndependentViewsValidateCompleteMembershipAndExactRoleIdentity",
+    "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
+    "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
+    "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
+    "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
+    "AccountProviderHost.MigrationP12T02PartialViews",
+    "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+    "MigrationP12T02.PartialViews",
+    "MigrationP12T02.LaterAttemptWinsInEachView",
+    "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
+    "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
+    "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
+    "MigrationP12T02.IncomparableStoreAndFailedSuccessor",
+    "MigrationP11T01.RemovalReplacementAndReload",
+    "LegacyAccountCompatibility.RemovalReplacementAndReload",
+    "MigrationP12T01.PlaceholderVisibility",
+    "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+    "MigrationP12T01.DetectionVisibility",
+    "AccountProviderHost.MigrationP12T01DetectionVisibility"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P7.2"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "task": "P6.4-T02",
+      "item": "同实例源用户切换时，两视图旧读和角色共同失效仍未实现。需在来源入口以及 topology_service.cpp、account_types.h 关联并复验。",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "task": "P7.2",
+      "item": "核验产品探测调用者和真实数据源接入，保持唯一写权。",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "task": "P7.3",
+      "item": "验证真实 DataShare 查询因果、权限、SA 和设备行为。",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交独立 T4 审核。P6.4-T02 在用户切换入口验证同一实例两视图在途票和角色批次共同失效。"
+}

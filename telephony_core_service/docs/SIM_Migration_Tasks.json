@@ -3771,6 +3771,32 @@
           ],
           "coverage_boundary": "复用真实拔插轨迹覆盖建行、重插与可信缺卡。错槽拒绝只在 Legacy 刻画，Target 留 P1.3-T01。展示与探测另验。",
           "human_review": "核对同槽换卡、原 ID 回插和邻槽不变。区分卡态失效与展示切换。"
+        },
+        {
+          "behavior_id": "SIM-020.RELOAD-REINSERT",
+          "task_id": "P1.2-T02",
+          "scenario_id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+          "target_entry": "services/multisim/account/topology_service.cpp#ForgetAllData",
+          "observable_effects": [
+            "重插及缺卡后，写库与重读的结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+          "mutations": [
+            "BV-REMOVAL-KEEPS-CACHE",
+            "BV-REPLACEMENT-KEEPS-MAPPING",
+            "BV-TARGET-REMOVAL-SKIPS-STORE"
+          ],
+          "historical_defects": [
+            "HD-ACCOUNT-REMOVAL",
+            "HD-ACCOUNT-REPLACEMENT"
+          ],
+          "coverage_boundary": "复用真实拔插轨迹覆盖建行、重插与可信缺卡。错槽拒绝只在 Legacy 刻画，Target 留 P1.3-T01。展示与探测另验。",
+          "human_review": "复核重插及缺卡后，写库与重读的结果，限既有 Host 轨迹。"
         }
       ]
     },
@@ -3778,7 +3804,7 @@
       "label": "当前/历史账户缓存、列表、缺卡失效",
       "legacy_entry_inventory": "MultiSimController::GetListFromDataBase/GetAllListFromDataBase/SortCache/ForgetAllData",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "Current 按有效槽从 Provider 独立读取，Historical 全读且 Legacy SortAllCache 按行数、simId-1 排列。GET_ALL 读取缓存、无 active 筛选，独占锁下重建 DTO、按 denied 清号码/ICCID；Core 第三槽过滤、Stub 业务非零到 Proxy IPC 错误的映射需独立验收。失败读保留旧缓存，成功空图像清空。CD-04 仅批准纠正 Historical 稀疏丢行。",
+      "confirmed_behavior": "Current 按有效槽从 Provider 独立读取，Historical 全读且 Legacy SortAllCache 按行数、simId-1 排列。GET_ALL 读取缓存、无 active 筛选，独占锁下重建 DTO、按 denied 清号码/ICCID；Core 第三槽过滤、Stub 业务非零到 Proxy IPC 错误的映射需独立验收。失败读保留旧缓存，成功空图像清空。CD-04 仅批准纠正 Historical 稀疏丢行。 两次查询各自成功后才持锁替换。Current 失败会中止 InitData，后续 Historical 失败不回滚成功的 Current。两入口返回 result != -1，保护性重试分别计数。Host 在取出 Current 游标后触发 OnUserSwitched(101)，旧游标仍发布，后读 Historical 可见变更行。Host 固定 user=100 URI，不能据此判定产品的跨用户路由。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -3864,6 +3890,11 @@
           "path": "services/sim/src/sim_rdb_helper.cpp",
           "line": 492,
           "symbol": "SimRdbHelper::QueryAllValidData"
+        },
+        {
+          "path": "services/sim/src/multi_sim_monitor.cpp",
+          "line": 645,
+          "symbol": "MultiSimMonitor::OnUserSwitched"
         }
       ],
       "legacy_reference_history": [
@@ -4028,6 +4059,94 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "AccountProviderHost.MigrationP12T02PartialViews",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+              "line": 1394
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+              "line": 1457
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.PartialViews",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 88
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.LaterAttemptWinsInEachView",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 166
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 243
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 320
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 387
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP12T02.IncomparableStoreAndFailedSuccessor",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+              "line": 444
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -4040,7 +4159,7 @@
         "WU-01"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "真实 Provider/权限/SA 与列表返回、失读/空结果下旧缓存、7/101 历史无绑定且原槽被其他账户占用。CD-04 的既有 41/49 丢行及 Target 保留已复跑。",
+      "remaining": "真实 Provider、权限、SA 的列表结果与重试，历史无绑定且原槽被其他账户占用。Host 已验证两侧交替失败、成功空 Current、乱序与发现写竞争。按方案 2，Target 同实例跨用户双视图失效仍留 P6.4-T02。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -4091,17 +4210,31 @@
         "report": "reference_archive/execution/SIM_Refactor_Execution_History_20261130.md#batch-2d-p2-1-t02",
         "scope_note": "跨任务证据。ABSENT 复位 loaded 后 Monitor 另行清卡文件、按槽 ForgetAllData 后重读两视图；Target 源撤销只撤 Binding，历史仍可读。不改 P1.1 归属。"
       },
+      "legacy_user_event_evidence": {
+        "task": "P1.2-T02",
+        "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+        "backend": "legacy",
+        "execution_sha": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+        "negative_controls": [
+          {
+            "id": "BV-RELOAD-USER-EVENT-SKIPPED",
+            "expected_failure": "Value of: recorded",
+            "status": "DETECTED",
+            "recovered": true,
+            "proves": "1ccd699e68b49cec5031b5b31a4a11e2e91037b1fff44680582961bf6f5d58c4"
+          },
+          {
+            "id": "BV-RELOAD-USER-CURSOR-RESAMPLED",
+            "expected_failure": "current.front().showName",
+            "status": "DETECTED",
+            "recovered": true,
+            "proves": "be05eb939102d715996075c5a32e9c7375fbb7acb447a9d1afba2152d5aa534f"
+          }
+        ],
+        "report": "docs/deliveries/P1.2-T02/verification.md#user-event-controls",
+        "scope_note": "独立检验旧端用户事件与原游标。两项均有基准通过、指定断言失败和恢复通过的报告。未计入 Both，Target 同实例用户切换时双视图共同失效仍留 P6.4-T02。"
+      },
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "order",
-          "item": "重载期间的部分读取和用户切换交错没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.2-T02"
-          ],
-          "follow_up": "P1.2-T02"
-        },
         {
           "kind": "external",
           "aspect": "persistence",
@@ -4141,6 +4274,28 @@
           ],
           "coverage_boundary": "复用真实拔插轨迹覆盖建行、重插与可信缺卡。错槽拒绝只在 Legacy 刻画，Target 留 P1.3-T01。展示与探测另验。",
           "human_review": "数据重载后两个槽的已加载行、原卡恢复和持久行。核对原始存储行与账户查询并行观察。"
+        },
+        {
+          "behavior_id": "SIM-021.RELOAD-PARTIAL-VIEWS",
+          "task_id": "P1.2-T02",
+          "scenario_id": "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetListFromDataBase",
+          "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ReloadAccounts",
+          "observable_effects": [
+            "Current / Historical 查询返回、可见标签及 GetSlotId 反查",
+            "交替失败保留原侧、成功恢复、Current 成功空表"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+          "mutations": [
+            "BV-TARGET-RELOAD-DROPS-EMPTY"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "同一来源的两次独立读取。旧端用户事件只刻画。Target 同实例跨用户双视图失效留 P6.4-T02。乱序、竞争、字段与角色版本单独在 Target 验证。",
+          "human_review": "逐行比较同一控制器上的独立读取。核对两次返回、当前与历史标签和反查，区分失败与成功空表。"
         }
       ]
     },
@@ -4727,6 +4882,32 @@
           ],
           "coverage_boundary": "复用真实拔插轨迹覆盖建行、重插与可信缺卡。错槽拒绝只在 Legacy 刻画，Target 留 P1.3-T01。展示与探测另验。",
           "human_review": "邻槽、缺卡、换卡及重插后的 simId 查询与按槽反查。核对原始存储行与账户查询并行观察。"
+        },
+        {
+          "behavior_id": "SIM-022.RELOAD-LOOKUP",
+          "task_id": "P1.2-T02",
+          "scenario_id": "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::RefreshData",
+          "target_entry": "services/multisim/account/topology_service.cpp#ForgetAllData",
+          "observable_effects": [
+            "换卡重读后旧身份反查失效，邻槽保持"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+          "mutations": [
+            "BV-REMOVAL-KEEPS-CACHE",
+            "BV-REPLACEMENT-KEEPS-MAPPING",
+            "BV-TARGET-REMOVAL-SKIPS-STORE"
+          ],
+          "historical_defects": [
+            "HD-ACCOUNT-REMOVAL",
+            "HD-ACCOUNT-REPLACEMENT"
+          ],
+          "coverage_boundary": "复用真实拔插轨迹覆盖建行、重插与可信缺卡。错槽拒绝只在 Legacy 刻画，Target 留 P1.3-T01。展示与探测另验。",
+          "human_review": "复核换卡重读后旧身份反查失效，邻槽保持，限既有 Host 轨迹。"
         }
       ]
     },
@@ -7048,6 +7229,27 @@
           "historical_defects": [],
           "coverage_boundary": "Host 真实服务与受控表。设备、真实 Provider、产品写权及 IPC 未验证。",
           "human_review": "逐行核对越界码、无行插入与已有行重显、隐藏清标签，展示行反查无槽、拒写保留标签且不通知。"
+        },
+        {
+          "behavior_id": "SIM-031.RELOAD-DISPLAY",
+          "task_id": "P1.2-T02",
+          "scenario_id": "SIM-DISCOVERY-PLACEHOLDER",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::UpdateSimPresent",
+          "target_entry": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::UpdateSimPresent",
+          "observable_effects": [
+            "占位写和拒写后独立重读 Historical 的结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+          "mutations": [
+            "BV-TARGET-DISPLAY-HIDE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 真实服务与受控表。设备、真实 Provider、产品写权及 IPC 未验证。",
+          "human_review": "复核占位写和拒写后独立重读 Historical 的结果，限既有 Host 轨迹。"
         }
       ]
     },
@@ -10098,6 +10300,27 @@
           "historical_defects": [],
           "coverage_boundary": "Host 真实服务与受控表。设备、真实 Provider、产品写权及 IPC 未验证。",
           "human_review": "逐行核对空 ICCID 拒绝和已知行保存返回码、直接读取先看到写入，Current 和 Historical 暂保留旧值，无通知、后续展示操作只刷新 Historical。"
+        },
+        {
+          "behavior_id": "SIM-056.RELOAD-DETECTION",
+          "task_id": "P1.2-T02",
+          "scenario_id": "SIM-DISCOVERY-DETECTION",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/card_file_detect_manager.cpp#CardFileDetectManager::SaveCardFileDetectData",
+          "target_entry": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::SaveCardFileDetectData",
+          "observable_effects": [
+            "探测写后直接读、Current、Historical 的标签和通知次数"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+          "mutations": [
+            "BV-TARGET-DETECTION-LABEL"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 真实服务与受控表。设备、真实 Provider、产品写权及 IPC 未验证。",
+          "human_review": "复核探测写后直接读、Current、Historical 的标签和通知次数，限既有 Host 轨迹。"
         }
       ]
     },
@@ -13820,7 +14043,7 @@
       ],
       "mechanism": "`account/discovery/`，复用根部 Registry/Store 与 SimDiscoveryObservationLedger",
       "shared_interface": "P4.5 的运营商观察格式；Account 接纳与 Card 产出分别开发。",
-      "status": "T1_T2_AFTER_PREDECESSOR",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.FreshAccountReloadKeepsViewsIndependent",
         "RealSimPrimary.SparseAccountReloadPreservesLegacyObservation",
@@ -13833,12 +14056,25 @@
         "AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance",
         "AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing",
         "AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying",
-        "AF2Reload.ReadWhileMetadataWriteIsUnresolved"
+        "AF2Reload.ReadWhileMetadataWriteIsUnresolved",
+        "AccountProviderHost.MigrationP12T02PartialViews",
+        "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+        "MigrationP12T02.PartialViews",
+        "MigrationP12T02.LaterAttemptWinsInEachView",
+        "MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket",
+        "MigrationP12T02.DiscoveryCompetesWithBothSnapshots",
+        "MigrationP12T02.FieldAndRoleCoverageAreIndependent",
+        "MigrationP12T02.IncomparableStoreAndFailedSuccessor"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-ACCOUNT-REMOVAL-REPLACEMENT",
+        "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS",
+        "SIM-DISCOVERY-PLACEHOLDER",
+        "SIM-DISCOVERY-DETECTION"
+      ],
       "suggested_target_case": "MigrationP12T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
-      "test_status": "HOST_SAMPLE_PASS; LEGACY_PARTIAL_READ_AND_USER_SWITCH_OPEN; BOTH_NOT_RUN; PROPOSAL_NOT_RUN",
+      "test_status": "HOST_PER_VIEW_RELOAD_PASS; BOTH_PASS; MUTATION_PASS; TSAN_PASS; SAME_INSTANCE_USER_INVALIDATION_OPEN_P6.4-T02; PRODUCT_NOT_RUN",
       "product_gate": "DataShare 查询因果、探测调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -13884,14 +14120,27 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.AbsentMembershipRequiresCoverageAndTombstoneRejectsReappearance\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.LaterAttemptAndStopPreventAnInFlightReadFromPublishing\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.RoleReceiptCanBeReadAgainWithoutReapplying\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.ReadWhileMetadataWriteIsUnresolved\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Reload.ReadWhileMetadataWriteIsUnresolved\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.PartialViews\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.LaterAttemptWinsInEachView\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.DiscoveryCompetesWithBothSnapshots\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.FieldAndRoleCoverageAreIndependent\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP12T02.IncomparableStoreAndFailedSuccessor\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.FreshAccountReloadKeepsViewsIndependent\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountReloadPreservesLegacyObservation\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.SparseAccountsKeepTheirIdentityAfterProviderSlotRebind\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP12T02PartialViews\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP12T02UserSwitchDuringQuery\" --full-evidence"
         ],
-        "both": [],
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-PLACEHOLDER --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS --full-evidence"
+        ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2Discovery.LiveCardDiscoveryCreatesAccountAndBinding\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -13916,12 +14165,44 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP12T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
-        "T4": "NOT_RUN"
+        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_EVIDENCE_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "可先盘点 Legacy 两次读及失败重试。正式实施等 P1.1-T01、P2.1-T02 和 P1.2-T01。复用独立视图、原 LoadAttempt、字段版本与 SimRoleReloadDelivery。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
+      "claim_notes": "复用 Account、Store 和 Assignment。两视图分别验票，覆盖部分读、乱序、来源不匹配、发现写竞争和字段/角色独立接纳。按用户方案 2，同实例跨用户切换时两侧旧票共同失效尚未实现，由 P6.4-T02 在来源接入时跟进。保留 DataShare、权限及探测调用方产品门禁。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-020.RELOAD-REINSERT",
+          "SIM-021.RELOAD-PARTIAL-VIEWS",
+          "SIM-022.RELOAD-LOOKUP",
+          "SIM-031.RELOAD-DISPLAY",
+          "SIM-056.RELOAD-DETECTION"
+        ],
+        "counterexamples": [
+          "失败游标误清旧缓存、用后发读覆盖另一视图、旧快照回滚发现写列或新角色。",
+          "Legacy 单独负控。切换事件漏记用户 101，或重复查询替换了切换前的 Current 游标。两者分别由用户登记与 Current 名称断言检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-REMOVAL-REPLACEMENT --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-PLACEHOLDER --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-DISCOVERY-DETECTION --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-REMOVAL-KEEPS-CACHE:BV-REPLACEMENT-KEEPS-MAPPING:BV-TARGET-REMOVAL-SKIPS-STORE:BV-TARGET-DISPLAY-HIDE:BV-TARGET-DETECTION-LABEL:BV-TARGET-RELOAD-DROPS-EMPTY",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.2-T02 --report <Reload result.json> --report <Discovery result.json> --report <Removal result.json> --report <Legacy behavior-mutate/result.json> --report <Target behavior-mutate/result.json>",
+          "legacy_user_event_mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-RELOAD-USER-EVENT-SKIPPED:BV-RELOAD-USER-CURSOR-RESAMPLED"
+        },
+        "missing_evidence": [],
+        "completion_rule": "以 Both、变体和 admit 核实登记行为。同实例跨用户双视图失效由 P6.4-T02 跟进，产品待实测。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "7f64c7105346c6c46da9dd3b4bb43bfbd6221727",
+          "t3_commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff"
+        }
+      }
     },
     "P1.3-T01": {
       "title": "在位、历史标签和 eSIM 资料",
@@ -33973,7 +34254,6 @@
       "retired_behaviors": {},
       "trigger_changes": {},
       "pending_tasks": [
-        "P1.2-T02",
         "P1.3-T01",
         "P1.3-T02",
         "P1.4-T01",
@@ -36790,6 +37070,25 @@
       "rollback": "若产品装配能触发更早刷新，保留原始回包与账户版本，重开 LD-13 并撤回本次时序声明，重跑三条双端轨迹。",
       "evidence": "docs/deliveries/P1.2-T01/visibility.md",
       "commit": "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7"
+    },
+    {
+      "id": "P12T02-LOCAL-01",
+      "previous": null,
+      "task": "P1.2-T02",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-27",
+      "context": "Current 查询途中收到用户切换事件，随后独立读取 Historical",
+      "choice": "保留每个视图独立的 LoadAttempt 接纳，仅将用户事件的交错作为 Legacy 观察。同实例跨用户切换时撤销 Current 和 Historical 在途旧票仍未实现，按用户方案 2 留给 P6.4-T02（用户切换、重连和诊断）",
+      "alternative": "在来源入口、拓扑服务和读取契约共同传递用户代次，需要另行接入和验证",
+      "basis": "MultiSimMonitor::OnUserSwitched 不为两个 Controller 查询附用户票。account_types.h 第 35–40 行与 topology_service.cpp 第 783–824 行只核对视图、尝试号与运行代次。Host 固定 URI 的结果见用户事件报告",
+      "risk": "将运行代次、Store 来源位置或单侧后发票误作两张视图的用户代次，旧数据和角色可能跨用户可见",
+      "counterexample": "旧 Current 游标采样后切换用户，先更新 Historical，再让旧 Current 返回。Legacy 已观察到两侧内容不同，P6.4-T02 仍需验证 Target 同实例下两个方向的旧票及角色失效",
+      "rollback": "撤回超出同来源读的兼容推断，保留原始报告和生产写权。由 P6.4-T02 在切换入口补来源关联和交错回归",
+      "evidence": "docs/deliveries/P1.2-T02/user_event.md",
+      "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed"
     }
   ],
   "legacy_test_claims": [
@@ -36896,6 +37195,22 @@
       "source": "cospan sim-task P1.2-T01 T1–T3 delegation, feat/b-p1-2-t01, USER_DECISION_OPTION_2, 66948925b359",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP12T01DetectionColumnMaskAndFailure"
+    },
+    {
+      "task": "P1.2-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.2-T02 T1–T3 delegation, feat/b-p1-2-t02, USER_DECISION_OPTION_2, 421da59dfde0",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP12T02PartialViews"
+    },
+    {
+      "task": "P1.2-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.2-T02 T1–T3 delegation, feat/b-p1-2-t02, USER_DECISION_OPTION_2, 421da59dfde0",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery"
     }
   ],
   "fence_objections": {
