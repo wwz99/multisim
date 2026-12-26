@@ -173,3 +173,7 @@ SIM_GOVERNANCE_TRUSTED_BASE="$BASE" python3 -B "$S/task_board.py" --check-change
 - 剩余未闭合项：整卡状态保持 `T1_T2_READY`，待非实现人的独立审查人完成 T4 审查，并由 `P7.3` 补齐原生 OpenHarmony 编译与平台差异证据。
 
 2026-12-17，建立增量业务兼容性测试防护网。只改测试工程、任务台账和指导，未改 Legacy 和 Target 生产代码，没有放宽已有断言和 Oracle。共享场景的头文件检查多允许了同目录受检头文件和三个标准库头文件（`cstdlib`、`optional`、`utility`），并有反例自检。
+
+## 2026-12-25 P1.1-T01 Host T2/T3
+
+T2 在 `5b2a9cd795e6519865da71c4d01f48dd302840b1` 复跑基线 Legacy 查询刻画。T3 候选 `d25ddd47714b192d5f4ff914a13a6886e63d89d1` 增加 Account 历史列表快照和读路径脱敏，验证失败读保留、完整空图像清空和并发改标时的写掩码。两项双端 Oracle 对照、五项变体、两端全量、Target 执行审计、架构与完整性检查均通过。真实 Provider、权限、第三槽裁剪、原生 IPC、PROP 和厂商联验继续由产品门禁承接。详见 [Host 账户查询验证](../../../services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md)。

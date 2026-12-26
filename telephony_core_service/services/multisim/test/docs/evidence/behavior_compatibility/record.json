@@ -123,24 +123,6 @@
           "outputs_sha256": "69e0889be1223f027eab50b6c9e8b17482b2107b659a08a0cb2a8acd92d2052c"
         },
         "verdict": "DECISION_OPEN"
-      },
-      "SIM-OUTPUT-STATE-PUBLICATION": {
-        "legacy": {
-          "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "dfc2f9dfc2278cd602f7e4edbc8aa96aabfbc99df94a9676303dfbe606249335"
-        },
-        "verdict": "TARGET_NOT_IMPLEMENTED"
-      },
-      "SIM-OUTPUT-ACCOUNT-CALLBACK": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
-          "status": "PASS",
-          "rows": 19,
-          "outputs_sha256": "0a20a574ee3e41ac0aa8e5d91d483c7d79aafbb79f2c009c4f08c5a3c3849abf"
-        },
-        "verdict": "TARGET_NOT_IMPLEMENTED"
       }
     },
     "1fa9c3072de9eee523f09022619255c3c910d632": {
@@ -204,11 +186,75 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "d25ddd47714b192d5f4ff914a13a6886e63d89d1": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-ACCOUNT-CARD-PRESENCE": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+          "status": "PASS",
+          "rows": 15,
+          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
+        },
+        "target": {
+          "case": "MigrationP11T01.PresenceFollowsThePhysicalCard",
+          "status": "PASS",
+          "rows": 15,
+          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "d0af62686943c1e42796daf5967246f7b2c0896c": {
+      "SIM-OUTPUT-STATE-PUBLICATION": {
+        "legacy": {
+          "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "dfc2f9dfc2278cd602f7e4edbc8aa96aabfbc99df94a9676303dfbe606249335"
+        },
+        "target": {
+          "case": "MigrationP64T01.StatePublication",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "dfc2f9dfc2278cd602f7e4edbc8aa96aabfbc99df94a9676303dfbe606249335"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-OUTPUT-ACCOUNT-CALLBACK": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
+          "status": "PASS",
+          "rows": 19,
+          "outputs_sha256": "0a20a574ee3e41ac0aa8e5d91d483c7d79aafbb79f2c009c4f08c5a3c3849abf"
+        },
+        "target": {
+          "case": "MigrationP64T01.AccountCallbacks",
+          "status": "PASS",
+          "rows": 19,
+          "outputs_sha256": "0a20a574ee3e41ac0aa8e5d91d483c7d79aafbb79f2c009c4f08c5a3c3849abf"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
     "BV-CALLBACK-DUPLICATED": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "f23b83a7021c2e16db9de6f10507726eebe87ec508b6a111dbaf194a13827c10"
     },
@@ -248,7 +294,7 @@
       "proves": "75c48bfd2aa7c1af703cf41fcdae56eaff4ed18f4825c88fa302cf669761e36c"
     },
     "BV-PRESENCE-FROM-ASSEMBLY": {
-      "commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
       "proves": "26883c743062d6a7e87140ddadf0f93cc6f30abe6275466aacd90ca1eed077f7"
     },
@@ -278,7 +324,7 @@
       "proves": "f483e68ae8c5465990768e9726e49c7f3d7aad73041eca55b58d6e4f342c47cf"
     },
     "BV-REGISTRY-RETRY-REMOVED": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "b43edc5551b73ae6118971c54b44a02fe9aca3c42652bc6c341b630fcd4d9863"
     },
@@ -288,12 +334,12 @@
       "proves": "bd7c8022db57508a914054f638a45de35b34c462b40d5d51a1ed15d290efb6e6"
     },
     "BV-REMOVAL-KEEPS-CACHE": {
-      "commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
       "proves": "7c0cf005fe7a8f08c606cfa8c9a3fa9f6e825ca72220b82c14e5e3a2febffb6a"
     },
     "BV-REPLACEMENT-KEEPS-MAPPING": {
-      "commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
       "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
     },
@@ -323,17 +369,17 @@
       "proves": "d3abfb0a13b18b36eb79e1913707e5261328b3d3ff13e1b766a5b5d8aadbd1cc"
     },
     "BV-STOP-KEEPS-EVENTS": {
-      "commit": "3e2703c0097575dc7204c81508f56f60b10cb576",
+      "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "ff35bc1918675b9b7cc72637763895f13359547f97656243a6d290359a400580"
     },
     "BV-TARGET-PRESENCE-FROM-CATALOG": {
-      "commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
       "proves": "62a60a999160d6ae837910658f36b300986acb7057596bb80e5c051f4f661aa4"
     },
     "BV-TARGET-REMOVAL-SKIPS-STORE": {
-      "commit": "42126cf35b5ac9600059bfc4fa4f76c7c125e41e",
+      "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
