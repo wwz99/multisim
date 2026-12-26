@@ -14,6 +14,7 @@
 #include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
 #include "../shared/request_wait_receipt_compatibility_scenario.h"
 #include "../shared/radio_protocol_member_route_freeze_compatibility_scenario.h"
+#include "../shared/mapping_compatibility_scenario.h"
 #include "sim_file.h"
 #include "sim_utils.h"
 #include "sim_manager.h"
@@ -2654,4 +2655,206 @@ TEST_F(RealSimPrimary, MigrationP11T01NativeStorePreservesHostDeviceFacts)
     EXPECT_FALSE(ports.simReadLegacyAccountSlotFacts_({9}));
     ports.simAccountStore_.reset();
     EXPECT_TRUE(lifetime.expired());
+}
+
+// Legacy characterization (SIM-005/SIM-006/SIM-012/SIM-031, P2.1-T02): the manual-mapping flag is
+// set per slot before the synthesized ABSENT cleanup consumes it, a failed cleanup write leaves the
+// consumption in place without rollback, and re-entering NotifySimSlotsMapping on an already
+// software-absent slot is rejected because HasSimCard observes the synthesized state. The per-slot
+// slot filter is shared by the boot-time absent-slot cleanup, so an unscoped cleanup also fails the
+// locked-card precondition before the mapping phases begin.
+
+/** @brief Drives the Legacy NotifySimSlotsMapping entry over the primary account rows. */
+struct MappingCleanupDriver {
+    Sim028Host::PrimaryEnvironment &simRig_;
+    SimManager &simManager_;
+    IccAccountInfo simOriginal_ {};
+    IccAccountInfo simNeighborOriginal_ {};
+    std::shared_ptr<std::atomic<unsigned>> simAttempts_;
+    std::string simRowSlotBefore_;
+    std::string simRowLabelBefore_;
+    std::string simNeighborSlotBefore_;
+    unsigned simMappingUpdates_ {0};
+
+    ~MappingCleanupDriver() { Sim028Host::SetInitializationAccountProbe({}); }
+
+    /** @brief Reads both account identities and arms the store probe that counts notification attempts. */
+    int32_t Init()
+    {
+        const int32_t originalResult = simManager_.GetSimAccountInfo(1, false, simOriginal_);
+        EXPECT_EQ(originalResult, TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(simManager_.GetSlotId(simOriginal_.simId), 1);
+        const int32_t neighborResult = simManager_.GetSimAccountInfo(0, false, simNeighborOriginal_);
+        EXPECT_EQ(neighborResult, TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(simManager_.GetSlotId(simNeighborOriginal_.simId), 0);
+        simAttempts_ = std::make_shared<std::atomic<unsigned>>(0);
+        Sim028Host::SetInitializationAccountProbe([attempts = simAttempts_] { ++(*attempts); });
+        return originalResult != TELEPHONY_ERR_SUCCESS ? originalResult : neighborResult;
+    }
+
+    /** @brief Runs one mapping operation through the real manager entry and reports its effect. */
+    std::string CleanupPhase(SimGuard::MappingCleanupAction action)
+    {
+        switch (action) {
+            case SimGuard::MappingCleanupAction::LockCard:
+                return LockCard();
+            case SimGuard::MappingCleanupAction::FailSlot1Write:
+                return DeliverCleanup(1, -1);
+            case SimGuard::MappingCleanupAction::ClearSlot0Write:
+                return DeliverCleanup(0, 0);
+            case SimGuard::MappingCleanupAction::ReenterBoth:
+                return ReenterBoth();
+        }
+        return {};
+    }
+
+private:
+    std::string LockCard()
+    {
+        simRowSlotBefore_ = Sim028Host::ProviderRow::Text(simRig_.simRow_.simCells_.at(SimData::SLOT_INDEX));
+        simRowLabelBefore_ =
+            Sim028Host::ProviderRow::Text(simRig_.simRow_.simCells_.at(SimData::SIM_LABEL_INDEX));
+        simNeighborSlotBefore_ =
+            Sim028Host::ProviderRow::Text(simRig_.simCompanionRow_->simCells_.at(SimData::SLOT_INDEX));
+        return "main-slot=" + std::to_string(simManager_.GetSlotId(simOriginal_.simId)) +
+            " neighbor-slot=" + std::to_string(simManager_.GetSlotId(simNeighborOriginal_.simId));
+    }
+
+    std::string DeliverCleanup(int slot, int writeResult)
+    {
+        using testing::_;
+        const unsigned writesBefore = simMappingUpdates_;
+        const unsigned attemptsBefore = simAttempts_->load();
+        EXPECT_CALL(*simRig_.simProvider_, Update(_, _, _)).WillOnce(
+            [this, slot, writeResult, attemptsBefore](auto &uri, const auto &predicate, const auto &bucket) {
+            EXPECT_EQ(uri.ToString(), "datashare:///com.ohos.simability/sim/sim_info");
+            const bool mainMatches = simRig_.simRow_.Matches(predicate);
+            const bool neighborMatches = simRig_.simCompanionRow_->Matches(predicate);
+            EXPECT_EQ(mainMatches, slot == 1)
+                << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
+            EXPECT_EQ(bucket.valuesMap.count(SimData::SIM_LABEL_INDEX), 0u)
+                << "BEHAVIOR_MISMATCH row=mapping-cleanup-label-excluded ";
+            EXPECT_EQ(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::SLOT_INDEX)), "-1");
+            EXPECT_EQ(Sim028Host::ProviderRow::Text(bucket.valuesMap.at(SimData::IS_ACTIVE)), "1");
+            SimState stateAtStore = SimState::SIM_STATE_UNKNOWN;
+            EXPECT_EQ(simManager_.GetSimState(slot, stateAtStore), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(stateAtStore, SimState::SIM_STATE_NOT_PRESENT);
+            EXPECT_EQ(simAttempts_->load(), attemptsBefore);
+            std::lock_guard<std::mutex> guard(simRig_.simMutex_);
+            ++simMappingUpdates_;
+            if (writeResult == 0) {
+                if (mainMatches) {
+                    for (const auto &[key, value] : bucket.valuesMap) {
+                        simRig_.simRow_.simCells_[key] = value;
+                    }
+                }
+                if (neighborMatches) {
+                    for (const auto &[key, value] : bucket.valuesMap) {
+                        simRig_.simCompanionRow_->simCells_[key] = value;
+                    }
+                }
+            }
+            return writeResult;
+        }).RetiresOnSaturation();
+        EXPECT_CALL(*simRig_.simProvider_, Query(_, _, _, _)).Times(2)
+            .WillRepeatedly([](auto &, const auto &, auto &, auto *) {
+                return std::shared_ptr<OHOS::DataShare::DataShareResultSet>();
+            }).RetiresOnSaturation();
+        EXPECT_EQ(simManager_.NotifySimSlotsMapping(slot), TELEPHONY_ERR_SUCCESS);
+        if (!SimHost::AwaitSchedulerReadyIdle(3s)) {
+            ADD_FAILURE() << "BEHAVIOR_MISMATCH row=scheduler-idle ";
+        }
+        EXPECT_EQ(simMappingUpdates_, writesBefore + 1);
+        EXPECT_EQ(simAttempts_->load(), attemptsBefore + 1);
+        SimState state = SimState::SIM_STATE_UNKNOWN;
+        IccSimStatus icc = IccSimStatus::ICC_CONTENT_UNKNOWN;
+        EXPECT_EQ(simManager_.GetSimState(slot, state), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(simManager_.GetSimIccStatus(slot, icc), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(state, SimState::SIM_STATE_NOT_PRESENT);
+        EXPECT_EQ(icc, IccSimStatus::ICC_CARD_ABSENT);
+        const auto mainSlot = Sim028Host::ProviderRow::Text(simRig_.simRow_.simCells_.at(SimData::SLOT_INDEX));
+        const auto mainLabel =
+            Sim028Host::ProviderRow::Text(simRig_.simRow_.simCells_.at(SimData::SIM_LABEL_INDEX));
+        const auto neighborSlot =
+            Sim028Host::ProviderRow::Text(simRig_.simCompanionRow_->simCells_.at(SimData::SLOT_INDEX));
+        SimState neighborState = SimState::SIM_STATE_UNKNOWN;
+        EXPECT_EQ(simManager_.GetSimState(0, neighborState), TELEPHONY_ERR_SUCCESS);
+        if (slot == 1) {
+            EXPECT_EQ(mainSlot, simRowSlotBefore_);
+            EXPECT_EQ(mainLabel, simRowLabelBefore_);
+            EXPECT_EQ(neighborSlot, simNeighborSlotBefore_);
+            EXPECT_EQ(simManager_.GetSlotId(simOriginal_.simId), 1);
+            EXPECT_NE(neighborState, SimState::SIM_STATE_NOT_PRESENT);
+            return "writes=" + std::to_string(simMappingUpdates_) +
+                " attempts=" + std::to_string(simAttempts_->load()) +
+                " row=" + (mainSlot == simRowSlotBefore_ ? "untouched" : "changed") +
+                " label=" + (mainLabel == simRowLabelBefore_ ? "kept" : "written") +
+                " neighbor=" + (neighborSlot == simNeighborSlotBefore_ &&
+                    neighborState != SimState::SIM_STATE_NOT_PRESENT ? "kept" : "cleared");
+        }
+        EXPECT_EQ(neighborSlot, "-1");
+        // Legacy mapping cleanup only rewrites the provider row. The controller's current
+        // identity view keeps resolving the cleared identity to slot 0 until a reload.
+        EXPECT_EQ(simManager_.GetSlotId(simNeighborOriginal_.simId), 0);
+        EXPECT_EQ(simManager_.GetSlotId(simOriginal_.simId), 1);
+        EXPECT_EQ(mainSlot, simRowSlotBefore_);
+        return "writes=" + std::to_string(simMappingUpdates_) +
+            " attempts=" + std::to_string(simAttempts_->load()) +
+            " row=" + (neighborSlot == "-1" ? "cleared" : "kept") +
+            " other=" + (mainSlot == simRowSlotBefore_ ? "untouched" : "changed");
+    }
+
+    std::string ReenterBoth()
+    {
+        const unsigned writesBefore = simMappingUpdates_;
+        const unsigned attemptsBefore = simAttempts_->load();
+        const int32_t firstResult = simManager_.NotifySimSlotsMapping(1);
+        const int32_t secondResult = simManager_.NotifySimSlotsMapping(0);
+        EXPECT_EQ(firstResult, TELEPHONY_ERR_NO_SIM_CARD);
+        EXPECT_EQ(secondResult, TELEPHONY_ERR_NO_SIM_CARD);
+        if (!SimHost::AwaitSchedulerReadyIdle(3s)) {
+            ADD_FAILURE() << "BEHAVIOR_MISMATCH row=scheduler-idle ";
+        }
+        EXPECT_EQ(Sim028Host::ProviderRow::Text(simRig_.simRow_.simCells_.at(SimData::SLOT_INDEX)),
+            simRowSlotBefore_);
+        EXPECT_EQ(Sim028Host::ProviderRow::Text(simRig_.simCompanionRow_->simCells_.at(SimData::SLOT_INDEX)),
+            "-1");
+        std::vector<IccAccountInfo> historical;
+        EXPECT_EQ(simManager_.GetAllSimAccountInfoList(false, historical), TELEPHONY_ERR_SUCCESS);
+        const auto historyOriginal = std::find_if(historical.begin(), historical.end(),
+            [&](const auto &entry) { return entry.simId == simOriginal_.simId; });
+        EXPECT_NE(historyOriginal, historical.end());
+        if (historyOriginal != historical.end()) {
+            EXPECT_EQ(historyOriginal->iccId, simOriginal_.iccId);
+            EXPECT_EQ(historyOriginal->simLabelIndex, simOriginal_.simLabelIndex);
+            EXPECT_EQ(historyOriginal->slotIndex, simOriginal_.slotIndex);
+        }
+        const auto historyNeighbor = std::find_if(historical.begin(), historical.end(),
+            [&](const auto &entry) { return entry.simId == simNeighborOriginal_.simId; });
+        EXPECT_NE(historyNeighbor, historical.end());
+        if (historyNeighbor != historical.end()) {
+            EXPECT_EQ(historyNeighbor->iccId, simNeighborOriginal_.iccId);
+            EXPECT_EQ(historyNeighbor->simLabelIndex, simNeighborOriginal_.simLabelIndex);
+            // The mapping cleanup writes the provider row but does not refresh the
+            // controller's historical view: the entry keeps the pre-cleanup slot.
+            EXPECT_EQ(historyNeighbor->slotIndex, simNeighborOriginal_.slotIndex);
+        }
+        return "reentry=" + std::string(firstResult == TELEPHONY_ERR_NO_SIM_CARD &&
+            secondResult == TELEPHONY_ERR_NO_SIM_CARD ? "no-sim-card" : "accepted") +
+            " writes=+" + std::to_string(simMappingUpdates_ - writesBefore) +
+            " attempts=+" + std::to_string(simAttempts_->load() - attemptsBefore);
+    }
+};
+
+TEST_F(RealSimPrimary, MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, true);
+    // The boot-time absent-slot cleanup shares the per-slot slot filter, so an unscoped cleanup
+    // unbinds every account row and this precondition failure is the same contract violation.
+    ASSERT_TRUE(rig.StartLockedCard())
+        << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
+    ASSERT_TRUE(rig.simCompanionRow_);
+    MappingCleanupDriver driver {rig, *rig.simManager_};
+    ASSERT_EQ(driver.Init(), TELEPHONY_ERR_SUCCESS);
+    SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Legacy, driver);
 }
