@@ -35,6 +35,8 @@ compare_runs.py --old <target> <legacy> <both> --new <target> <legacy> <legacy_m
 | 固定变异的步骤 | 12 | 12 | 0 |
 | 其余命名检查 | 41 | 39 | 0。`technical` 改由自己的报告给出通过，`device-static` 并入 `integrity` |
 
+以上数字在提交 `5395381f0` 的 C++ 代码上测得。之后 `main` 合入了新的业务卡，用例和变异数量随之增加。
+
 执行审计改为同一次运行只合并和导出一次覆盖率。用旧流程保留的覆盖率数据重算 17 个切片，`execution.json` 与旧文件逐字节相同。
 
 ## 该重跑时重跑，不该重跑时复用
@@ -109,5 +111,5 @@ compare_runs.py --old <target> <legacy> <both> --new <target> <legacy> <legacy_m
 
 ## 没有执行
 
-- 全部 42 个变异和 8 个历史缺陷：本次没有改构建配置和用例，随去掉 LTO 的交付执行。
+- 全部已登记的变异（授权时 42 个，之后随业务卡增加）和 8 个历史缺陷：本次没有改构建配置和用例，随去掉 LTO 的交付执行。
 - 审核会话的改动不在本次范围内。

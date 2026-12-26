@@ -18,6 +18,7 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[3] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
+import build_replacement as build  # noqa: E402
 import deliver  # noqa: E402
 import delivery_rules as rules  # noqa: E402
 import gate_inputs as inputs  # noqa: E402
@@ -50,6 +51,11 @@ class ListTest(unittest.TestCase):
         self.assertLessEqual(set(inputs.READS), set(planned))
         self.assertLessEqual({name for row in inputs.READS.values() for name in row}, set(inputs.AREAS))
         self.assertEqual({'plain files'}, set(inputs.AREAS) - {name for row in inputs.READS.values() for name in row})
+
+    def test_every_program_that_is_built_is_an_input(self):
+        """The sources of a program that this list omits would count as unused, and a change of them as harmless."""
+        self.assertEqual(sorted(build.TARGET), sorted(inputs.BUILDS['target']))
+        self.assertEqual(sorted([*build.LEGACY, build.PROBE]), sorted(inputs.BUILDS['legacy']))
 
     def test_file_of_an_unknown_kind_counts_for_every_check(self):
         for name in ('new_directory/x.cpp', rules.PREFIX + 'new.gni', TEST + 'scripts/new_tool.py', TEST + 'config/new.yaml'):
