@@ -138,6 +138,8 @@ private:
         std::optional<SimActivationConflictLease> simLease_ {};
         // A returned Provider error need not be the end of the original write.
         bool simStorePending_ {false};
+        // Once observed for this step, physical termination survives a refused Assignment release.
+        bool simEndProven_ {false};
         bool simTransferred_ {false};
         bool simProgressCleared_ {false};
     };
@@ -149,6 +151,7 @@ private:
         bool simCompleted_ {false};
         // The first definitive effect is immutable. A racing reply can still supply end proof.
         SimEffectKnowledge simKnown_ {SimEffectKnowledge::Unknown};
+        // Set under simRequestsMutex_ by a competing callback, consumed by the active settlement.
         bool simEndPending_ {false};
     };
 
@@ -160,7 +163,7 @@ private:
     int32_t ApplyDeviceSuccess(Pending &pending);
     std::optional<Pending> ClaimResult(const SimActivationDeviceResult &result, bool &late);
     void ClearProgress(Pending &pending);
-    void SettleConflict(Pending &pending, SimEffectKnowledge effect);
+    void SettleConflict(Pending &pending, SimEffectKnowledge effect, bool allowTransfer);
     void Complete(SimRequestId request, int32_t code, const Pending *pending);
     void Finish(Pending &pending, SimEffectKnowledge effect);
 

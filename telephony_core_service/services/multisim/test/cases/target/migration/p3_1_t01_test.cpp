@@ -17,6 +17,7 @@
 
 #include <gtest/gtest.h>
 #include <functional>
+#include <optional>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -79,8 +80,13 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
     SimActivationHookPort, SimLegacyIntCompletionPort {
     /** @brief Assembles sparse endpoints with an independent configured count.
      * @param[in] first First subscription allocated by the Provider.
+     * @param[in] domain Original slot routing domain, absent when assembly supplied no route.
      */
-    explicit RecordingActivationPorts(int first = 1) : simStore_(first)
+    explicit RecordingActivationPorts(int first = 1,
+        std::optional<SimRadioDomainId> domain = SimRadioDomainId {"radio"})
+        : simCatalog_({{{0}, SimEndpointKind::Physical, 4, domain, SimVisibilityClass::Ordinary, false},
+            {{17}, SimEndpointKind::EuiccCapable, 7, SimRadioDomainId {"radio"}, SimVisibilityClass::Ordinary, false}},
+            {6, 2, 2, 2, 1}), simStore_(first)
     {
         EXPECT_TRUE(simTopology_.AcceptSlotAssembly({0}, true));
         EXPECT_TRUE(simTopology_.AcceptSlotAssembly({17}, true));
@@ -146,6 +152,9 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
             return std::nullopt;
         }
         simLease_ = {request.simStep_, request.simSentSession_, {"radio"}, 41};
+        if (simOnAdmit_) {
+            simOnAdmit_(simLease_);
+        }
         return simLease_;
     }
 
@@ -155,17 +164,22 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
     {
         EXPECT_EQ(lease, simLease_);
         EXPECT_TRUE(MayReleaseActivationConflict(evidence));
+        simReleaseEvidence_.push_back(evidence);
+        if (!simReleaseAccepted_) {
+            return false;
+        }
         ++simReleases_;
         return true;
     }
 
     /** @brief Records unresolved original ownership. @see SimActivationAssignmentPort */
     bool TransferActivationConflictToReconciliation(const SimActivationConflictLease &lease,
-        SimEffectKnowledge) override
+        SimEffectKnowledge effect) override
     {
         EXPECT_EQ(lease, simLease_);
+        simTransferEffects_.push_back(effect);
         ++simTransfers_;
-        return true;
+        return simTransferAccepted_;
     }
 
     /** @brief Captures the entry preference before card validation. @see SimActivationAssignmentPort */
@@ -253,15 +267,19 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
     }
 
     SimSlotId simSlot_ {0};
-    SimSlotCatalog simCatalog_ {{{{0}, SimEndpointKind::Physical, 4, SimRadioDomainId {"radio"},
-        SimVisibilityClass::Ordinary, false}, {{17}, SimEndpointKind::EuiccCapable, 7, SimRadioDomainId {"radio"},
-        SimVisibilityClass::Ordinary, false}}, {6, 2, 2, 2, 1}};
+    SimSlotCatalog simCatalog_;
     FakeActivationStore simStore_;
     SimTopologyService simTopology_ {simCatalog_, simStore_, EPOCH};
     SimActivationPresence simPresence_ {true, false};
     SimLegacyActivationWaitResult simWait_ {false, false};
     bool simAdmit_ {true};
     bool simEnded_ {true};
+    bool simReleaseAccepted_ {true};
+    bool simTransferAccepted_ {true};
+    std::vector<SimActivationConflictEndEvidence> simReleaseEvidence_;
+    std::vector<SimEffectKnowledge> simTransferEffects_;
+    std::function<void(SimActivationConflictLease &)> simOnAdmit_;
+    std::function<void()> simAfterEndSample_;
     SimActivationConflictLease simLease_ {};
     unsigned simReleases_ {0};
     unsigned simTransfers_ {0};
@@ -277,7 +295,11 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
         {simCatalog_, &simStore_, ERRORS, [this](SimSlotId) { return simPresence_; },
         [this](const auto &device) {
             EXPECT_EQ(device.simStep_, simLease_.simOwner_);
-            return simEnded_;
+            const bool ended = simEnded_;
+            if (simAfterEndSample_) {
+                simAfterEndSample_();
+            }
+            return ended;
         },
         [this](SimSlotId) { simEvents_ += "fault "; },
         [this] { simEvents_ += "accounts "; },
@@ -823,7 +845,7 @@ TEST(MigrationP31T01, MissingStoreAfterProjection)
 // production_source: account/activation/ordinary_activation.cpp
 // call_chain: SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult
 // test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
-// assertions: 非法输入无发令，未发送保留原返回，无额外写入和通知
+// assertions: 公共请求先记录偏好再验槽，非法输入无发令，未发送保留原返回，无额外写入和通知
 // breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::StartOrdinaryActivation | account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult
 // coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
 // binary_target: sim_test_target_host
@@ -845,7 +867,7 @@ TEST(MigrationP31T01, IneligibleCommands)
     ports.simUseCase_.AcceptDeviceResult(ports.Reply(SimEffectKnowledge::NotSent, ERRORS.simRefused_));
     EXPECT_EQ(ports.simResults_, (std::vector<int32_t> {ERRORS.simUnavailable_, ERRORS.simNoCard_,
         ERRORS.simInvalidArgument_, ERRORS.simInvalidArgument_, ERRORS.simRefused_}));
-    EXPECT_EQ(ports.simEvents_, "return return return return preference wait admit device return ");
+    EXPECT_EQ(ports.simEvents_, "preference return return return return preference wait admit device return ");
     EXPECT_EQ(ports.simReleases_, 1u);
     EXPECT_EQ(ports.Snapshot(), "110");
     EXPECT_TRUE(ports.simStore_.simPatches_.empty());
@@ -888,6 +910,271 @@ TEST(MigrationP31T01, SecondPassStaleHistory)
     EXPECT_EQ(ports.simTopology_.ReadAccount(id)->simFields_.simActive_, before + 2);
     EXPECT_EQ(ports.simStore_.simPatches_.size(), 1u);
     EXPECT_FALSE(ports.simStore_.simStoredActive_);
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.ManagerNotificationPlan
+// business: 账户激活 / CMI 和公共入口的成功通知
+// preconditions: 同一 Manager 计划分别从公共和内部入口发起，逐次开关通知
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::StartOrdinaryActivation
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::Complete
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 仅公共入口预写偏好，成功时依计划先通知账户再通知激活状态，原等待者只收到一次结果
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::StartOrdinaryActivation | account/activation/ordinary_activation.cpp#SimActivateUseCase::Complete
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, ManagerNotificationPlan)
+{
+    for (bool fromPublic : {false, true}) {
+        for (bool notify : {false, true}) {
+            RecordingActivationPorts ports;
+            ports.Insert();
+            const SimActivateCommand command {{ports.simSlot_}, false, SimActivationKind::Ordinary, fromPublic,
+                {SimSynchronousCompletionRoute {{73}}, notify}};
+            ports.simUseCase_.StartOrdinaryActivation(command);
+            ASSERT_EQ(ports.simCommands_.size(), 1u);
+            ports.simUseCase_.AcceptDeviceResult(ports.Reply());
+            ports.simUseCase_.AcceptDeviceResult(ports.Reply());
+            std::string expected = fromPublic ? "preference " : "";
+            expected += "wait admit device sub-busy write sub-idle primary hook ";
+            expected += notify ? "accounts active return " : "return ";
+            EXPECT_EQ(ports.simEvents_, expected);
+            EXPECT_EQ(ports.simResults_, std::vector<int32_t> {0});
+            EXPECT_EQ(ports.simStore_.simPatches_.size(), 1u);
+            EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+        }
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.MissingRadioDomain
+// business: 账户激活 / 缺少设备冲突域
+// preconditions: 目录存在目标槽和订阅但域缺失或为空
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::StartOrdinaryActivation
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::Dispatch
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 申请前拒绝，不取得租约，不发设备指令，不滞留进度
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::StartOrdinaryActivation | account/activation/ordinary_activation.cpp#SimActivateUseCase::Dispatch
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, MissingRadioDomain)
+{
+    for (const auto &domain : std::vector<std::optional<SimRadioDomainId>> {std::nullopt, SimRadioDomainId {""}}) {
+        RecordingActivationPorts ports(1, domain);
+        ports.Insert();
+        ports.Start(false);
+        EXPECT_EQ(ports.simEvents_.find("admit "), std::string::npos);
+        EXPECT_TRUE(ports.simCommands_.empty());
+        EXPECT_TRUE(ports.simReleaseEvidence_.empty());
+        EXPECT_TRUE(ports.simTransferEffects_.empty());
+        EXPECT_EQ(ports.simResults_, std::vector<int32_t> {ERRORS.simRefused_});
+        EXPECT_EQ(ports.Snapshot(), "110");
+        EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.MalformedOwnedLease
+// business: 账户激活 / 本步骤收到异常租约
+// preconditions: Assignment 返回原步骤对应的错误域、零令牌或错误会话
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::StartOrdinaryActivation
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::SettleConflict
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 原租约按确知未发结算一次，禁止发令和写库
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::StartOrdinaryActivation | account/activation/ordinary_activation.cpp#SimActivateUseCase::SettleConflict
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, MalformedOwnedLease)
+{
+    const std::vector<std::function<void(SimActivationConflictLease &)>> faults {
+        [](auto &lease) { lease.simDomain_ = {"other"}; },
+        [](auto &lease) { lease.simToken_ = 0; },
+        [](auto &lease) { ++lease.simSentSession_.simSessionGeneration_; }};
+    for (const auto &fault : faults) {
+        RecordingActivationPorts ports;
+        ports.Insert();
+        ports.simOnAdmit_ = fault;
+        ports.simEnded_ = false;
+        ports.Start(false);
+        EXPECT_EQ(ports.simEvents_, "preference wait admit return ");
+        EXPECT_EQ(ports.simResults_, std::vector<int32_t> {ERRORS.simRefused_});
+        EXPECT_TRUE(ports.simCommands_.empty());
+        EXPECT_TRUE(ports.simStore_.simPatches_.empty());
+        EXPECT_EQ(ports.Snapshot(), "110");
+        ASSERT_EQ(ports.simReleaseEvidence_.size(), 1u);
+        EXPECT_EQ(ports.simReleaseEvidence_[0].simEffect_, SimEffectKnowledge::NotSent);
+        EXPECT_TRUE(ports.simReleaseEvidence_[0].simDeviceStepEnded_);
+        EXPECT_EQ(ports.simReleases_, 1u);
+        EXPECT_EQ(ports.simTransfers_, 0u);
+        EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.UnsettledNotSentLease
+// business: 账户激活 / 未发租约释放被拒
+// preconditions: 原租约域不符且首次释放、转交均未获确认
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::StartOrdinaryActivation
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::Finish
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 保持隔离并拒绝排空，异票无效，原票补证只结算租约
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::StartOrdinaryActivation | account/activation/ordinary_activation.cpp#SimActivateUseCase::Finish
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, UnsettledNotSentLease)
+{
+    RecordingActivationPorts ports;
+    ports.Insert();
+    ports.simOnAdmit_ = [](auto &lease) { lease.simDomain_ = {"unroutable"}; };
+    ports.simReleaseAccepted_ = false;
+    ports.simTransferAccepted_ = false;
+    ports.Start(false);
+    const auto held = ports.simLease_;
+    EXPECT_EQ(ports.simTransferEffects_, std::vector<SimEffectKnowledge> {SimEffectKnowledge::NotSent});
+    ports.Start(true, SimActivationKind::Force);
+    EXPECT_EQ(ports.simEvents_, "preference wait admit return return ");
+    EXPECT_FALSE(ports.simUseCase_.StopAndDrain());
+    ports.simReleaseAccepted_ = true;
+    const SimActivationDeviceResult original {held.simOwner_, held.simSentSession_, SimEffectKnowledge::NotSent,
+        ERRORS.simRefused_};
+    auto foreign = original;
+    ++foreign.simStep_.simAttempt_;
+    ports.simUseCase_.AcceptDeviceResult(foreign);
+    EXPECT_FALSE(ports.simUseCase_.StopAndDrain());
+    ports.simUseCase_.AcceptDeviceResult(original);
+    EXPECT_EQ(ports.simReleases_, 1u);
+    EXPECT_EQ(ports.simReleaseEvidence_.size(), 2u);
+    EXPECT_EQ(ports.simResults_, std::vector<int32_t>(2, ERRORS.simRefused_));
+    EXPECT_TRUE(ports.simCommands_.empty());
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.ForeignLease
+// business: 账户激活 / 其他步骤的租约
+// preconditions: Assignment 回传另一尝试的所有权
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::StartOrdinaryActivation
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::Dispatch
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 不可使用、释放或转交其他步骤的租约，原请求正常拒绝
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::StartOrdinaryActivation | account/activation/ordinary_activation.cpp#SimActivateUseCase::Dispatch
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, ForeignLease)
+{
+    RecordingActivationPorts ports;
+    ports.Insert();
+    ports.simOnAdmit_ = [](auto &lease) { ++lease.simOwner_.simAttempt_; };
+    ports.Start(false);
+    EXPECT_EQ(ports.simResults_, std::vector<int32_t> {ERRORS.simRefused_});
+    EXPECT_EQ(ports.Snapshot(), "110");
+    EXPECT_TRUE(ports.simCommands_.empty());
+    EXPECT_TRUE(ports.simReleaseEvidence_.empty());
+    EXPECT_TRUE(ports.simTransferEffects_.empty());
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.EndDuringSecondSettlement
+// business: 账户激活 / 第二轮结算期间到达结束回执
+// preconditions: 首次效果未知，首轮取样后收到确定效果，第二轮取样后另一个线程送达结束信号
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::AcceptDeviceResult
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 不依赖第三次外部回执即可释放一次并排空，调用方仍收到原失败，缓存和库不补写
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult | account/activation/ordinary_activation.cpp#SimActivateUseCase::Finish
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, EndDuringSecondSettlement)
+{
+    RecordingActivationPorts ports;
+    ports.Insert();
+    ports.Start(false);
+    ASSERT_EQ(ports.simCommands_.size(), 1u);
+    ports.simEnded_ = false;
+    const auto applied = ports.Reply();
+    unsigned samples = 0;
+    // Each observation has already copied its answer. Join the competing callback before returning
+    // that stale answer, so no sleeps or scheduler ordering determine the interleaving.
+    ports.simAfterEndSample_ = [&ports, &samples, applied] {
+        ++samples;
+        if (samples == 1) {
+            ports.simUseCase_.AcceptDeviceResult(applied);
+        } else if (samples == 2) {
+            EXPECT_FALSE(ports.simUseCase_.StopAndDrain());
+            ports.simEnded_ = true;
+            std::thread completion([&ports, applied] { ports.simUseCase_.AcceptDeviceResult(applied); });
+            completion.join();
+        }
+    };
+    ports.simUseCase_.AcceptDeviceResult(ports.Reply(SimEffectKnowledge::Unknown, ERRORS.simRadioFailure_));
+    EXPECT_GE(samples, 2u);
+    EXPECT_EQ(ports.simReleases_, 1u);
+    EXPECT_EQ(ports.simTransfers_, 1u);
+    EXPECT_EQ(ports.simResults_, std::vector<int32_t> {ERRORS.simRadioFailure_});
+    EXPECT_TRUE(ports.simStore_.simPatches_.empty());
+    EXPECT_EQ(ports.Snapshot(), "110");
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.RetainsEndProof
+// business: 账户激活 / 已确认结束后释放失败
+// preconditions: 设备已结束，Assignment 首次不接收释放，后续不再提供结束快照
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::AcceptDeviceResult
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::SettleConflict
+// test_doubles: RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+// assertions: 已确认的原步骤结束事实不回退，不重放写入或交付
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult | account/activation/ordinary_activation.cpp#SimActivateUseCase::SettleConflict
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, RetainsEndProof)
+{
+    RecordingActivationPorts ports;
+    ports.Insert();
+    ports.Start(false);
+    ASSERT_EQ(ports.simCommands_.size(), 1u);
+    ports.simReleaseAccepted_ = false;
+    const auto applied = ports.Reply();
+    ports.simUseCase_.AcceptDeviceResult(applied);
+    EXPECT_FALSE(ports.simUseCase_.StopAndDrain());
+    ports.simEnded_ = false;
+    ports.simReleaseAccepted_ = true;
+    ports.simUseCase_.AcceptDeviceResult(applied);
+    EXPECT_EQ(ports.simReleases_, 1u);
+    EXPECT_EQ(ports.simTransfers_, 1u);
+    EXPECT_EQ(ports.simReleaseEvidence_.size(), 2u);
+    EXPECT_EQ(ports.simResults_, std::vector<int32_t> {0});
+    EXPECT_EQ(ports.simStore_.simPatches_.size(), 1u);
     EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
 }
 } // namespace

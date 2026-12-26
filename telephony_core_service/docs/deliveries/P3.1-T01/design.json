@@ -8,7 +8,8 @@
   "compatibility_basis": [
     "SIM-024 MultiSimController::SetActiveSim、SetActiveCommonSim、UpdateSubState 与 SimManager::SetActiveSim",
     "SIM-057 无钩子及成功调用点",
-    "LD-20、LD-32、LD-33"
+    "LD-20、LD-32、LD-33",
+    "CoreServiceSim::SetActiveSim 在 Manager 验槽前预写偏好。CoreManagerInner::SetActiveSim 也经 Manager，成功通知由完成计划独立控制。"
   ],
   "single_writer": "Account 经 SimTopologyService 接纳进度和双视图，原账户 Store 按订阅写一次。Assignment 决定冲突租约与主卡复查，Card 负责执行、容量和真实结束。",
   "files": [
@@ -69,7 +70,7 @@
     "SimAccountStore::WriteActiveProjection",
     "SimLegacyIntCompletionPort"
   ],
-  "failure_and_concurrency": "登记原 Step、Session、Binding 与 active 版本。进度单独同步，外部调用均在锁外。按原票只回一次，未知设备效果交原租约对账，未完库调用保持保留，换卡、重复、晚回不补写。force 不触碰缓存、库或主卡复查。",
+  "failure_and_concurrency": "登记原 Step、Session、Binding 与 active 版本。进度单独同步，外部调用均在锁外。按原票只回一次，未知设备效果交原租约对账，未完库调用保持保留，换卡、重复、晚回不补写。force 不触碰缓存、库或主卡复查。 先核对目录域再准入。原步骤下不可执行的租约按未发结算，原票未释放时保留核对责任。仅一条回执执行链可交付结果与结算，实际结束证据单调保留，锁外观察期间的后续信号参与下一次核对。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -101,12 +102,20 @@
     "positive": [
       "AccountProviderHost.MigrationP31T01ActivationEffects",
       "MigrationP31T01.ActivationEffects",
-      "MigrationP31T01.SparseIdentityAndHooks"
+      "MigrationP31T01.SparseIdentityAndHooks",
+      "MigrationP31T01.ManagerNotificationPlan",
+      "MigrationP31T01.EndDuringSecondSettlement"
     ],
     "negative": [
       "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
       "MigrationP31T01.RejectsConflict",
-      "MigrationP31T01.LateAndForeignResults"
+      "MigrationP31T01.LateAndForeignResults",
+      "MigrationP31T01.IneligibleCommands",
+      "MigrationP31T01.MissingRadioDomain",
+      "MigrationP31T01.MalformedOwnedLease",
+      "MigrationP31T01.UnsettledNotSentLease",
+      "MigrationP31T01.ForeignLease",
+      "MigrationP31T01.RetainsEndProof"
     ]
   },
   "multi_card": {

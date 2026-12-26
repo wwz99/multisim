@@ -45,8 +45,8 @@ SimRequestId SimActivateUseCase::StartOrdinaryActivation(const SimActivateComman
         std::lock_guard<std::mutex> guard(simRequestsMutex_);
         ++simStarting_;
         stopped = simStopped_;
-        request = simRuntimeOperationStore_.Begin(command.simOrigin_, {command.simCompletion_.simRoute_,
-            command.simFromPublicEntry_ && command.simCompletion_.simAccountNotificationOnWholeSuccess_});
+        // CoreManagerInner also goes through Manager. Its notification plan is independent of public entry.
+        request = simRuntimeOperationStore_.Begin(command.simOrigin_, command.simCompletion_);
     }
     const auto code = stopped ? simEnvironment_.simErrors_.simUnavailable_ : Prepare(command, request);
     if (code != 0) {
@@ -71,14 +71,15 @@ int32_t SimActivateUseCase::Prepare(const SimActivateCommand &command, SimReques
     if (!force && command.simKind_ != SimActivationKind::Ordinary) {
         return errors.simInvalidArgument_;
     }
+    // Public callers have passed the Core capability gate. The preference precedes Manager slot validation.
+    if (command.simFromPublicEntry_ && !force) {
+        simAssignmentService_.AcceptEntryPrimaryPreference(true);
+    }
     if (!simEnvironment_.simReadPresence_ || !simEnvironment_.simDeviceEnded_) {
         return errors.simUnavailable_;
     }
     if (!simEnvironment_.simCatalog_.Find(slot)) {
         return command.simFromPublicEntry_ ? errors.simUnavailable_ : errors.simNoCard_;
-    }
-    if (command.simFromPublicEntry_ && !force) {
-        simAssignmentService_.AcceptEntryPrimaryPreference(true);
     }
     const auto presence = simEnvironment_.simReadPresence_(slot);
     if (!presence.simHasCard_ && !presence.simIsEsim_) {
@@ -127,25 +128,33 @@ int32_t SimActivateUseCase::Dispatch(Pending &pending)
         }
     }
     const auto wait = simAssignmentService_.WaitForLegacyPrimaryBeforeActivation(binding.simSlot_);
-    if (!wait.simPrimaryStillInProgress_ && Current(pending)) {
-        pending.simLease_ = simAssignmentService_.AdmitActivationBeforeDevice({device.simStep_, device.simSession_});
-    }
     const auto &domain = simEnvironment_.simCatalog_.Find(binding.simSlot_)->simRadioDomain_;
-    if (!pending.simLease_ || !domain || domain->simKey_ != pending.simLease_->simDomain_.simKey_ ||
-        !(pending.simLease_->simOwner_ == device.simStep_) ||
-        !(pending.simLease_->simSentSession_ == device.simSession_) || pending.simLease_->simToken_ == 0) {
+    if (!domain || domain->simKey_.empty() || wait.simPrimaryStillInProgress_ || !Current(pending)) {
         ClearProgress(pending);
         return refused;
     }
+    pending.simLease_ = simAssignmentService_.AdmitActivationBeforeDevice({device.simStep_, device.simSession_});
+    if (!pending.simLease_ || !(pending.simLease_->simOwner_ == device.simStep_)) {
+        // A foreign step grants no authority to send, release or transfer its lease.
+        ClearProgress(pending);
+        return refused;
+    }
+    // Keep the returned lease intact. Any failure after acquisition must settle this step as not sent.
+    const auto &lease = *pending.simLease_;
+    const bool canSend = lease.simToken_ != 0 && lease.simDomain_.simKey_ == domain->simKey_ &&
+        lease.simSentSession_ == device.simSession_ && Current(pending);
     // Publish the original step and session before allowing even an inline reply.
     const auto request = device.simStep_.simRequest_;
     {
         std::lock_guard<std::mutex> guard(simRequestsMutex_);
         simRuntimeOperationStore_.AdvanceStep({request, 0, 0}, device.simStep_.simStep_,
             device.simStep_.simAttempt_, device.simSession_);
-        simOperations_.emplace(request, Operation {pending});
+        auto &operation = simOperations_.emplace(request, Operation {pending}).first->second;
+        if (!canSend) {
+            operation.simKnown_ = SimEffectKnowledge::NotSent;
+        }
     }
-    if (Current(pending)) {
+    if (canSend) {
         simRuntimePort_.SetOrdinarySimActive(device);
     } else {
         AcceptDeviceResult({device.simStep_, device.simSession_, SimEffectKnowledge::NotSent, refused});
@@ -295,15 +304,18 @@ int32_t SimActivateUseCase::ApplyDeviceSuccess(Pending &pending)
  * @brief Uses separate runtime end proof to settle the Assignment lease.
  * @param[in,out] pending Retains the lease until Assignment acknowledges its release.
  * @param[in] effect Knowledge for this device step only.
+ * @param[in] allowTransfer Only the first pass may call the potentially reentrant transfer port.
  */
-void SimActivateUseCase::SettleConflict(Pending &pending, SimEffectKnowledge effect)
+void SimActivateUseCase::SettleConflict(Pending &pending, SimEffectKnowledge effect, bool allowTransfer)
 {
-    const bool ended = effect == SimEffectKnowledge::NotSent || simEnvironment_.simDeviceEnded_(pending.simDevice_);
-    const SimActivationConflictEndEvidence evidence {effect, ended};
+    // Termination is monotonic. Assignment may need the proof again after a refused release.
+    pending.simEndProven_ = pending.simEndProven_ || effect == SimEffectKnowledge::NotSent ||
+        simEnvironment_.simDeviceEnded_(pending.simDevice_);
+    const SimActivationConflictEndEvidence evidence {effect, pending.simEndProven_};
     if (MayReleaseActivationConflict(evidence) &&
         simAssignmentService_.ReleaseActivationConflict(*pending.simLease_, evidence)) {
         pending.simLease_.reset();
-    } else if (!pending.simTransferred_) {
+    } else if (allowTransfer && !pending.simTransferred_) {
         pending.simTransferred_ =
             simAssignmentService_.TransferActivationConflictToReconciliation(*pending.simLease_, effect);
     }
@@ -371,7 +383,7 @@ std::optional<SimActivateUseCase::Pending> SimActivateUseCase::ClaimResult(
     }
     operation.simKnown_ = result.simEffect_;
     if (operation.simProcessing_) {
-        operation.simEndPending_ = result.simEffect_ != SimEffectKnowledge::Unknown;
+        operation.simEndPending_ = true;
         return std::nullopt;
     }
     late = operation.simCompleted_;
@@ -420,9 +432,10 @@ void SimActivateUseCase::AcceptDeviceResult(const SimActivationDeviceResult &res
 void SimActivateUseCase::Finish(Pending &pending, SimEffectKnowledge effect)
 {
     const auto &step = pending.simDevice_.simStep_;
-    bool retried = false;
+    bool allowTransfer = true;
     for (;;) {
-        SettleConflict(pending, effect);
+        SettleConflict(pending, effect, allowTransfer);
+        allowTransfer = false;
         std::lock_guard<std::mutex> guard(simRequestsMutex_);
         auto entry = simOperations_.find(step.simRequest_);
         auto &operation = entry->second;
@@ -435,14 +448,14 @@ void SimActivateUseCase::Finish(Pending &pending, SimEffectKnowledge effect)
             simOperations_.erase(entry);
             return;
         }
-        // Coalesce concurrent end signals. A port reentering on every settlement must not spin.
-        if (pending.simLease_ && operation.simEndPending_ && !retried) {
-            retried = true;
+        // Consume the signal under the same lock as ClaimResult. A callback arriving during any
+        // lock-external observation schedules another sample. Once both facts are proven, duplicates
+        // cannot trigger a release loop. A rejected lease stays available to the next caller.
+        const bool signalled = std::exchange(operation.simEndPending_, false);
+        if (pending.simLease_ && signalled && (!pending.simEndProven_ || operation.simKnown_ != effect)) {
             effect = operation.simKnown_;
-            operation.simEndPending_ = false;
             continue;
         }
-        operation.simEndPending_ = false;
         operation.simPending_ = pending;
         operation.simProcessing_ = false;
         return;

@@ -50,7 +50,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人（只读） |
 | [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
-| [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 可以开始 | 组件已实现 | — | Device 资源维护人（只读） |
+| [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 可以开始 | 可以开始 | — | Device 资源维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
 | [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
@@ -85,9 +85,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 - SIM-012 逐卡型、逐 EF 的路径表没有 Legacy 用例，空路径分支也未固定。（本任务补齐）
 - SIM-016 GID2、IST、MSISDN 等读视图的空值和卡型差异没有 Legacy 用例。（本任务补齐）
 
-**[P3.1-T01](SIM_Development_Guide.md#p31-t01) 普通激活与 force**：组件已实现
+**[P3.1-T01](SIM_Development_Guide.md#p31-t01) 普通激活与 force**：可以开始
 
-- 只验证 Account Host。普通与 force 入口按原步骤、会话与绑定处理设备结果、双视图、一次写库、钩子、冲突及完成。force 不增加写入。真实 SimCardRuntime、Provider、冲突策略、平台通知、厂商和端到端待产品集成。
 
 **[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：不能开始
 
@@ -255,11 +254,12 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
+| 可以开始 | 1 |
 | 先完成本卡 T2 | 8 |
 | 不能开始 | 30 |
 | Host 已实现 | 18 |
 | Host 部分实现 | 1 |
-| 组件已实现 | 2 |
+| 组件已实现 | 1 |
 | 仅限产品验证 | 8 |
 
 **阶段记录。** 各阶段分别统计台账登记值，同一任务会出现在多个阶段。有记录不等于该阶段完成。
@@ -268,7 +268,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | ---: | --- |
 | T1 | 23 | `SOURCE_AUDIT_STARTED` 12、`BASELINE_CAPTURED_WITH_GAPS` 7、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
 | T2 | 23 | `HOST_EVIDENCE_CAPTURED` 16、`HOST_EXECUTED_WITH_OPEN_GAPS` 5、`NOT_RUN` 2 |
-| T3 | 32 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_EVIDENCE_VERIFIED` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`NOT_STARTED` 3、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_COMPONENT_VERIFIED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1 |
+| T3 | 32 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_EVIDENCE_VERIFIED` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`NOT_STARTED` 3、`AWAIT_HOST_REVERIFICATION` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1 |
 | T4 | 17 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 7、`NOT_RUN` 7、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
