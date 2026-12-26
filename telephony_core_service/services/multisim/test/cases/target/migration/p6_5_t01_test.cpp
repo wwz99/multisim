@@ -1355,10 +1355,10 @@ TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
 
 
 /** @brief Adapts the real Target PIN entry to the shared wait and receipt scenario (SIM-058 / P6.5-T01). */
-class TargetPinEntryWaitReceiptDriver final : public SimGuard::RequestWaitReceiptScenarioDriver {
+class TargetPinEntryWaitReceiptTestFixture final : public SimGuard::RequestWaitReceiptScenarioDriver {
 public:
     /** @brief Keeps the module graph uncreated until Start() so assertion failures stay inside the test body. */
-    TargetPinEntryWaitReceiptDriver() = default;
+    TargetPinEntryWaitReceiptTestFixture() = default;
 
     /** @brief Creates the real module graph and publishes both locked card sessions. */
     void Start()
@@ -1536,7 +1536,7 @@ private:
 // SIM_TEST_FLOW_END
 TEST(MigrationP65T01, PinEntryRequestWaitReceiptIsolation)
 {
-    TargetPinEntryWaitReceiptDriver driver;
+    TargetPinEntryWaitReceiptTestFixture driver;
     driver.Start();
     ASSERT_TRUE(driver.Ready());
     SimGuard::ExerciseRequestWaitReceiptCompatibility(SimGuard::BehaviorSide::Target, driver);

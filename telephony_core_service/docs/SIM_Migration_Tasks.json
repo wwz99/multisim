@@ -10107,8 +10107,8 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "wait_timeout",
-          "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy PIN 等待 3 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。待 LD-35 裁决后按批准差异登记，或补 Target 等待预算后改为双端断言。",
+          "aspect": "retry_timeout",
+          "item": "原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。",
           "blocks": "T3",
           "tasks": [
             "P6.5-T01"
@@ -10135,16 +10135,56 @@
             "P2.7-T01"
           ],
           "follow_up": "P2.7-T01"
+        },
+        {
+          "kind": "test",
+          "aspect": "retry_timeout",
+          "item": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy PIN 等待 3 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。待 LD-35 裁决后按批准差异登记，或补 Target 等待预算后改为双端断言。",
+          "blocks": "T3",
+          "tasks": [
+            "P6.5-T01"
+          ],
+          "follow_up": "P6.5-T01"
         }
       ],
       "decisions": [
-        "LD-20"
+        "LD-20",
+        "LD-35"
       ],
       "compatibility_evidence": [
         {
           "behavior_id": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
           "task_id": "P6.5-T01",
           "scenario_id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "target_entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
+          "observable_effects": [
+            "同步/早回响应按原等待槽单次交付并保留载荷，不因提前到达丢失结果",
+            "跨 cardEpoch / RuntimeEpoch 的旧代次应答被拒绝，当前状态保持不变",
+            "无应答同步等待遵循真实秒级预算并返回超时，等待结束与业务终态分离",
+            "重复与迟到应答被拒绝或仅结清原票，不唤醒后继命令且不污染邻近等待者",
+            "Stop 排空完成后立即封口拒绝新请求入队"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+            "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET",
+            "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET",
+            "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Legacy PIN 等待与 Target 请求存储各有 Host 专项证据。两侧当前场景各自驱动不同入口，同一业务的双端结果待验证。真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
+          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
+        },
+        {
+          "behavior_id": "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
+          "task_id": "P6.5-T01",
+          "scenario_id": "SIM-PIN-ENTRY-WAIT-RECEIPT",
           "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
           "target_entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
@@ -10162,20 +10202,13 @@
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
             "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
-            "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET",
-            "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET",
-            "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
+            "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET",
+            "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET",
+            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 下真实 SimModule::UnlockPin 经 SimPinUnlockRuntime、SimCardCommandTransport 与 SimLegacyCompletion：同步回包一次送达、作废会话回包拒绝解锁、Legacy 等待窗口内无等待生产者、重复与晚回隔离、Stop 后拒绝新接纳。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
-          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。",
-          "target_current_definitions": [
-            {
-              "path": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
-              "line": 461,
-              "symbol": "SimModule::UnlockPin"
-            }
-          ]
+          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
         }
       ]
     },
@@ -26373,15 +26406,17 @@
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
       "existing_tests": [
-        "TargetRadioReceipt.EarlyDeliveryCannotOverwriteOriginalSubmitResult",
-        "RealSimPrimary.RequestWaitAndReceiptIsolation",
-        "RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply",
-        "MigrationP65T01.PreservesCharacterizedBehavior",
-        "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
-        "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
-        "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
-        "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
-        "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry"
+        {
+          "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1537
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        }
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
@@ -26567,14 +26602,18 @@
       "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。",
       "compatibility_testing": {
         "required_behaviors": [
-          "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"
+          "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
+          "SIM-058.PIN-ENTRY-WAIT-RECEIPT"
         ],
         "counterexamples": [
           "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY：SimStateHandle::GetUnlockResult 忽略 cardEpoch 校验错误放行旧代次 PIN 回包。",
           "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPin2 等待超时后误返回 TELEPHONY_SUCCESS。",
           "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET：SimRuntimeOperationStore::IssuedHere 忽略 runtime epoch 误接纳旧代次回包。",
           "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptResult 未拒绝同步重复回包。",
-          "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptLateEvidence 误接纳 Unknown 迟到证据导致提前退休。"
+          "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptLateEvidence 误接纳 Unknown 迟到证据导致提前退休。",
+          "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET：SimPinUnlockRuntime::AcceptReply 把已作废卡会话的 Unlocked 回包当作当前卡解锁成功。",
+          "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET：SimCardCommandTransport::AcceptEvidence 接受已结束命令票据的回包证据。",
+          "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET：SimModule::AdmitLegacyEntry 在 StopAcceptingAndDrain 报告 Drained 后仍接纳新的 UnlockPin 入口。"
         ],
         "commands": {
           "both": [

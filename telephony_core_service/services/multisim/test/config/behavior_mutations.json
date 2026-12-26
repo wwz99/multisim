@@ -702,6 +702,48 @@
       "guards": [
         "SIM-STATE-LATE-READY-GUARD"
       ]
+    },
+    {
+      "id": "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET",
+      "risk": "SimPinUnlockRuntime::AcceptReply treats an Unlocked reply for a retired card session as a successful unlock of the current card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "    const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session);\n",
+      "variant": "    const auto changed = std::optional<bool> {true};\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "PIN unlock reply for a retired card session is rejected"
+      ]
+    },
+    {
+      "id": "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET",
+      "risk": "SimCardCommandTransport::AcceptEvidence accepts evidence for a ticket whose command already ended.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/runtime/card_command_transport.cpp",
+      "original": "        if (found == simPending_.end() || !(found->second.simTicket_ == evidence.simTicket_) ||\n            evidence.simEffect_ == SimEffectKnowledge::NotSent) {\n            return false;\n        }\n",
+      "variant": "        if (found == simPending_.end()) {\n            return true;\n        }\n        if (!(found->second.simTicket_ == evidence.simTicket_) || evidence.simEffect_ == SimEffectKnowledge::NotSent) {\n            return false;\n        }\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/duplicate-rejected ",
+      "guards": [
+        "duplicate and late PIN replies are rejected after the command ended"
+      ]
+    },
+    {
+      "id": "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET",
+      "risk": "SimModule::AdmitLegacyEntry admits a new UnlockPin entry after StopAcceptingAndDrain reported Drained.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "original": "    return simModulePorts_.simPrimaryHost_ ? AdmitModuleCall(SimModuleCallAdmission::NEW_REQUEST) : std::nullopt;\n",
+      "variant": "    if (!simModulePorts_.simPrimaryHost_) {\n        return std::nullopt;\n    }\n    return SimModuleCallLease {shared_from_this(), 0, false};\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stop-seals-admission/post-stop-rejected ",
+      "guards": [
+        "UnlockPin is refused after Stop drained the module"
+      ]
     }
   ]
 }
