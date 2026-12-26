@@ -10909,7 +10909,7 @@
       ],
       "mechanism": "`account/`：SimAccountRegistry、SimBindingIndex、SimTopologyService、SimAccountStoreAdapter",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "AccountProviderHost.AdapterFailedWriteWithMatchingReadBackStaysUnknown",
         "AccountProviderHost.AdapterDoesNotTurnUnknownReadBackIntoSuccess",
@@ -11034,7 +11034,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "USER_DECISION_OPTION_3 限于 Account。Host 验证 LD-01、LD-32、LD-33，见 docs/deliveries/P1.1-T02/verification.md。P6.1 Assembly 跟进 services/multisim/infrastructure/assembly/sim_module_factory.cpp:1119，SimModule::CardPresenceCheck 使用 HasVerifiedCard，需按 LD-30 区分物理有卡与身份未读。P6.3 Compatibility 跟进 services/multisim/infrastructure/compatibility/api/legacy_account_entry.cpp:129，SimLegacyFacade::SetShowName 将 NoAccount 映射为 NoCard，有卡未读按 LD-33 应返回 ARGUMENT_INVALID。产品 Provider 状态与提交因果、实际权限和 IPC/JS 待验。建行 Unknown 转 P1.1-T03，号码设备和原目标交 P1.4。",
       "behavior_matrix": [
