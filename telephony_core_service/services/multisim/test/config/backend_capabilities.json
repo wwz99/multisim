@@ -469,35 +469,11 @@
           "sites": {
             "BV-MAPPING-FLAG-NOT-SET": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping"
           }
-        }
-      },
-      "row_sources": {
-        "*": "CleanupPhase"
-      },
-      "level": "L3",
-      "observation": "behavior_trace",
-      "legacy": {
-        "test": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
-        "host": "SUPPORTED",
-        "device": "BLOCKED",
-        "reason": "Original manager mapping entry with the real account Provider store."
-      },
-      "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
-      },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "DECISION_OPEN"
-    },
-    {
-      "id": "SIM-MAPPING-CLEANUP-SCOPE",
-      "mutation_scope": {
-        "legacy": {
-          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
+        },
+        "target": {
+          "entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::NotifySimSlotsMapping",
           "sites": {
-            "BV-MAPPING-CLEANUP-UNFILTERED": "services/sim/src/sim_rdb_helper.cpp#SimRdbHelper::ForgetAllData"
+            "BV-TARGET-MAPPING-FLAG-NOT-SET": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::NotifySimSlotsMapping"
           }
         }
       },
@@ -513,13 +489,47 @@
         "reason": "Original manager mapping entry with the real account Provider store."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "MigrationP21T02.MappingFlagAndCleanup",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "DECISION_OPEN"
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-MAPPING-CLEANUP-SCOPE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
+          "sites": {
+            "BV-MAPPING-CLEANUP-UNFILTERED": "services/sim/src/sim_rdb_helper.cpp#SimRdbHelper::ForgetAllData"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ForgetRemappedSlot",
+          "sites": {
+            "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT": "services/multisim/account/topology_service.cpp#SimTopologyService::RemoveSlotAccounts"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CleanupPhase"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager mapping entry with the real account Provider store."
+      },
+      "target": {
+        "test": "MigrationP21T02.MappingFlagAndCleanup",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."
+      },
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-STATE-LATE-READY-GUARD",
@@ -528,6 +538,12 @@
           "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
           "sites": {
             "BV-MAPPING-LATE-REPLY-UNGARDED": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead",
+          "sites": {
+            "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead"
           }
         }
       },
@@ -543,13 +559,12 @@
         "reason": "Original manager mapping entry on both slots with held older-sequence status replies."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
-        "device": "NOT_APPLICABLE",
-        "reason": "No Target production entry. The evidence register requires this scenario on both backends as soon as one exists."
+        "test": "MigrationP21T02.DualSlotMappingReplies",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card observation and Account cleanup with controlled Host device and Provider boundaries."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "DECISION_OPEN"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CODEC-NUMBER-BCD-DECODE",

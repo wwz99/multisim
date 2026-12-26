@@ -5168,6 +5168,106 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP21T02.DualSlotMappingReplies",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 436,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::CompleteStatusRead"
+        }
+      ],
+      "business": "双槽软件缺卡后先收新设备缺卡再收旧就绪，最后各自恢复",
+      "preconditions": "两槽都已就绪，按原票持有各自的旧设备回复",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::CompleteStatusRead",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "已结清回复数正确，旧票没有状态或通知输出，新观察各恢复一次",
+      "coverage_boundary": "双槽物理卡 Host 时序，不含真实调制解调器和广播投递",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 527,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::CompleteStatusRead"
+        }
+      ],
+      "business": "映射后置失败、过滤和关闭时的在途责任",
+      "preconditions": "当前卡已就绪，旧请求先发，后续输入含失败与异身份回包",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::CompleteStatusRead",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::CompleteStatusRead → SimSessionRegistry::ReadPhysicalCard ⇢ SimCardStatusProtocol::Stop",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "失败保留原标志，过滤不推进序号，重复状态无多发，关闭后原票恰好结清",
+      "coverage_boundary": "测试串行 Card 观察域中的回执，不含真实设备排空",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP21T02.MappingAloneRetiresHeldReady",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 462,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::NotifySimSlotsMapping"
+        },
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::CompleteStatusRead"
+        }
+      ],
+      "business": "映射本身隔离旧就绪，不依赖后续设备缺卡",
+      "preconditions": "持有两张原槽旧票，邻槽有独立绑定",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::NotifySimSlotsMapping",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping ⇢ SimCardStatusProtocol::CompleteStatusRead",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "新缺卡回包之前和新卡恢复之后旧票只结清，邻槽和后继绑定完整，通知偏序稳定",
+      "coverage_boundary": "LD-04 的 Target 专项，Legacy 早到旧就绪另行刻画",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP21T02.MappingFlagAndCleanup",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 402,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::NotifySimSlotsMapping"
+        },
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::RemoveSlotAccounts"
+        }
+      ],
+      "business": "映射来源先置，清理失败和成功时按原槽写入",
+      "preconditions": "两个物理槽各有独立身份，原槽锁定，邻槽就绪",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::NotifySimSlotsMapping",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::NotifySimSlotsMapping → SimCardObservationRuntime::NotifySimSlotsMapping → SimTopologyService::AcceptCardSessionInvalidation ⇢ SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "写前已缺卡且标志已消费，首写失败保留两行，邻槽成功仅清其位置，重入无额外效果",
+      "coverage_boundary": "Host 观察通知请求，不验证真实 Provider 和 IPC",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T02.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/account/discovery/topology_service_test.cpp",

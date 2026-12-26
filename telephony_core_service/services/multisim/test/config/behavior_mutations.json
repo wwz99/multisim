@@ -660,6 +660,48 @@
       "guards": [
         "name write without a Historical entry"
       ]
+    },
+    {
+      "id": "BV-TARGET-MAPPING-FLAG-NOT-SET",
+      "risk": "The mapping handoff loses its original source before software absence.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/card_status_protocol.cpp",
+      "original": "simMappings_.insert_or_assign(slot, Mapping {*source, std::nullopt});",
+      "variant": "simMappings_.erase(slot);",
+      "case": "MigrationP21T02.MappingFlagAndCleanup",
+      "expected_failure": "MAPPING_SOURCE_NOT_MARKED",
+      "guards": [
+        "SIM-MAPPING-FLAG-ORDER"
+      ]
+    },
+    {
+      "id": "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT",
+      "risk": "The removal patch targets the neighboring physical slot.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "const SimAccountRemovalPatch patch {slot,",
+      "variant": "const SimAccountRemovalPatch patch {SimSlotId {slot.simLegacySlotId_ ^ 1},",
+      "case": "MigrationP21T02.MappingFlagAndCleanup",
+      "expected_failure": "MAPPING_WRONG_SLOT",
+      "guards": [
+        "SIM-MAPPING-CLEANUP-SCOPE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST",
+      "risk": "A retired status reply still requests a state broadcast.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/card_status_protocol.cpp",
+      "original": "if (request.simValue_ <= applied || !(read.simSource_ == simSessions_.PhysicalSource(slot))) {\n        return {};",
+      "variant": "if (request.simValue_ <= applied || !(read.simSource_ == simSessions_.PhysicalSource(slot))) {\n        return {{SimCardStatusEvent::BROADCAST}};",
+      "case": "MigrationP21T02.DualSlotMappingReplies",
+      "expected_failure": "BEHAVIOR_MISMATCH row=newer-late-ready-ignored/track ",
+      "guards": [
+        "SIM-STATE-LATE-READY-GUARD"
+      ]
     }
   ]
 }

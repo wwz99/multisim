@@ -1,116 +1,105 @@
 {
   "format": "task_design/1",
   "task": "P2.1-T02",
-  "stage": "T2",
-  "base": "96af6d6a2ac8a52e5139da08a3182436224c84ff",
+  "stage": "T3",
+  "base": "fdc6c4849a46c4e8a9a8d115b0987194a2512c6d",
   "owner": "Card",
-  "goal": "把双槽映射条目的三段已定义行为从源码阅读钉成可执行刻画证据：映射标志先置后合成 ABSENT 的次序（含软件缺失槽重入入口的返回值）、失败写入保留原槽身份行与标签而成功清理只移除映射槽的行且不刷新控制器内存视图、每槽旧序号 READY 回包在较新设备 ABSENT 应用后被拒收且账户公共事件保持不变。全部用例跑在 Legacy 真实生产入口 SimManager::NotifySimSlotsMapping、SimRdbHelper::ForgetAllData 与 SimStateHandle::GetSimCardData 上，配真实账户 Provider 存储替身；Target 尚无对应生产入口，行为行按 TARGET_NOT_IMPLEMENTED 登记，target_trigger 留作 Target 实现后的触发模式。",
+  "goal": "在 Card 观察域关联原槽、原会话和在途查询。映射先登记来源、合成缺卡并按原票交 Account 清理。按 LD-04 隔离旧 READY，新代有效观察独立恢复。",
   "compatibility_basis": [
-    "SIM-031.MAPPING-FLAG-ORDER",
+    "SIM-006.LATE-READY-GUARD",
     "SIM-031.MAPPING-CLEANUP-SCOPE",
-    "SIM-006.LATE-READY-GUARD"
+    "SIM-031.MAPPING-FLAG-ORDER"
   ],
-  "single_writer": "Card。双槽映射条目与映射标志只由 SimManager::NotifySimSlotsMapping 写入；槽身份行与标签只由 SimRdbHelper 的写入与 ForgetAllData 清理路径维护；每槽回包序号判界与恢复状态只由 SimStateHandle::GetSimCardData 维护。刻画用例只观察这些既有写者，不新增生产状态、不复制写权。",
+  "single_writer": "SimCardStatusProtocol 只持有查询与映射的在途责任，按既有 SimSessionRegistry 的物理快照产生有序通知请求。SimCardObservationRuntime 通过 SimCardObservationSink 传递会话失效，SimTopologyService 唯一维护 Binding、映射清理票和 Provider 写入。产品写权保持 Legacy。",
   "files": [
     {
-      "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-      "gn_target": null,
-      "change": "新增 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot：Phase A 对主槽调用 NotifySimSlotsMapping，Phase B 每槽一次失败写入后成功清理，共用 cases/shared/mapping_compatibility_scenario.h 的步骤表；既有用例与断言不变",
-      "impact": "共享文件『Legacy 刻画用例的公共文件』，P2.1-T02 在 editors 内。只追加新用例与新场景头引用，不改夹具行为"
+      "path": "services/multisim/card/state/card_status_protocol.cpp",
+      "gn_target": "runtime_mechanisms",
+      "change": "映射代次、设备回复结清和通知偏序",
+      "impact": "Card 内部复用 Session 及运行时回调，无新增依赖边"
     },
     {
-      "path": "services/multisim/test/cases/response_test.cpp",
-      "gn_target": null,
-      "change": "新增 SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot：两槽各自一份旧序号 READY 回包与一份设备 ABSENT，共用同一场景头的 ProtocolPhase 步骤表；既有用例与断言不变",
-      "impact": "共享文件『Legacy 刻画用例的公共文件』，P2.1-T02 在 editors 内。只追加新用例，不改夹具行为"
+      "path": "services/multisim/card/state/card_status_protocol.h",
+      "gn_target": "runtime_mechanisms",
+      "change": "映射代次、设备回复结清和通知偏序",
+      "impact": "Card 内部复用 Session 及运行时回调，无新增依赖边"
     },
     {
-      "path": "services/multisim/test/cases/shared/mapping_compatibility_scenario.h",
+      "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
       "gn_target": null,
-      "change": "新增共享场景头：MappingFlagScenario 常量、SIM_MAPPING_TRACE 观察辅助与 CleanupPhase/ProtocolPhase 步骤表，供两个用例引用同一份已定义行为",
-      "impact": "共享文件『测试公共框架、共享场景和流程目录』，业务任务向测试工程维护人提交新共享场景。只新增文件，不改既有共享场景"
+      "change": "双端驱动与 LD-04 反例",
+      "impact": "Host 实例隔离，复用真实 Card、Account"
     }
   ],
   "new_dependencies": [],
   "shared_files": [
     {
-      "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-      "reason": "共享行『Legacy 刻画用例的公共文件』：新刻画用例复用 RealSimPrimary 夹具与真实账户 Provider 存储，场景与断言只追加不修改"
-    },
-    {
-      "path": "services/multisim/test/cases/response_test.cpp",
-      "reason": "共享行『Legacy 刻画用例的公共文件』：新刻画用例复用 SimAdvancedTest 与 StateProtocol，只追加不修改"
-    },
-    {
       "path": "services/multisim/test/cases/shared/mapping_compatibility_scenario.h",
-      "reason": "共享行『测试公共框架、共享场景和流程目录』：两个用例引用同一份场景常量与步骤表，按共享场景向测试工程维护人提交"
+      "reason": "保留全部旧端检查，单列无新设备状态时的旧端恢复，双端增加新代恢复"
     },
     {
       "path": "services/multisim/test/config/backend_capabilities.json",
-      "reason": "共享行『共同 Scenario / backend_capabilities.json / 行为变体 / Oracle』：登记 SIM-MAPPING-FLAG-ORDER、SIM-MAPPING-CLEANUP-SCOPE、SIM-STATE-LATE-READY-GUARD 三个场景条目，只追加自己的条目"
+      "reason": "仅启用本卡三个 Both 场景"
     },
     {
       "path": "services/multisim/test/config/behavior_mutations.json",
-      "reason": "共享行『共同 Scenario / backend_capabilities.json / 行为变体 / Oracle』：登记 BV-MAPPING-FLAG-NOT-SET、BV-MAPPING-CLEANUP-UNFILTERED、BV-MAPPING-LATE-REPLY-UNGARDED 三个变体，只追加自己的条目，不改既有条目"
+      "reason": "保留既有变体，新增三个定点 Target 变体"
     }
   ],
   "reuse": [
-    "RealSimPrimary 夹具与 Sim028Host 环境的真实账户 Provider 存储路径",
-    "SimAdvancedTest 与 StateProtocol 的回包持有与派发替身",
-    "behavior_trace 的行观察与 digest 比对机制",
-    "test.py 的 legacy backend 执行与 mutation 变体注入"
+    "SimCardObservationRuntime::PrepareStatusRead / NotifySimSlotsMapping",
+    "SimSessionRegistry::PhysicalSource / ReadPhysicalCard",
+    "SimTopologyService::ForgetRemappedSlot、FakeAccountTable、BehaviorTrace"
   ],
-  "failure_and_concurrency": "刻画覆盖的失败维度：每槽一次失败写入后接成功清理，验证失败不回滚其他槽、成功清理只清映射槽；旧序号 READY 回包在较新设备 ABSENT 应用后到达，验证按槽序号判界拒收且公共事件不发布；清理不刷新控制器内存视图，GetSlotId 与历史列表保持清理前的槽值。用例内无并发注入，回包时序由 StateProtocol 按步骤表控制。",
+  "failure_and_concurrency": "沿用 Card 串行观察域，业务对象寿命覆盖原回执。映射先置来源，后置失败保留，清理前消费且拒写不回滚。按原票结清，验证重复、乱序、过滤、换卡和关闭期间晚回。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
       "source": "telephony_core_service/AGENTS.md",
-      "how": "只新增测试用例、共享场景头与配置登记，不新增生产代码、依赖或写者；行为行如实登记 Target 尚未实现"
+      "how": "Card 只转交带原槽与序号的清理，不写账户。"
     },
     {
       "rule": "源码分组、依赖边与多卡约束",
       "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
-      "how": "不改 GN 与 include 边；场景头放 cases/shared，由两个用例文件各自包含；不推断卡数、槽号连续性或 eSIM 类型"
+      "how": "只追加 runtime_mechanisms 源码，复用现有类型和回调，不新建依赖。"
     },
     {
       "rule": "任务范围、禁止项与验收",
       "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P2.1-T02（task_board.py --task P2.1-T02 --focus contract）",
-      "how": "对应验收『映射标志先置、清理槽过滤与每槽旧回包隔离』；不改 Legacy 生产代码、Oracle、Golden 与 Assembly"
+      "how": "三项 Host 双端及变体，不改 Legacy 源、批准差异、公共接口或写权。"
     },
     {
       "rule": "编码与函数注释",
       "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
-      "how": "场景头与用例的注释写明每个步骤对应的已定义行为来源，测试辅助命名按 Test_Naming_Convention"
+      "how": "英文 Doxygen 说明同步域、原会话和每种回执的效果。"
     },
     {
       "rule": "AI 注释围栏",
       "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
-      "how": "注释依据 sim_manager.cpp、sim_rdb_helper.cpp、sim_state_handle.cpp 的现有代码与已登记行为行，不写未验证的产品结论"
+      "how": "按实际代码核对失败及通知顺序，区分 Host 请求和产品投递。"
     }
   ],
   "cases": {
     "positive": [
-      "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
-      "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot"
+      "MigrationP21T02.MappingFlagAndCleanup",
+      "MigrationP21T02.DualSlotMappingReplies"
     ],
     "negative": [
-      "BV-MAPPING-FLAG-NOT-SET：跳过映射标志写入时，MappingFlagIsSetFirst 用例必须失败（合成 ABSENT 仍发生但保留原槽标签）",
-      "BV-MAPPING-CLEANUP-UNFILTERED：ForgetAllData 不按槽过滤时，清理步骤必须失败（其他槽的行与标签被误删）",
-      "BV-MAPPING-LATE-REPLY-UNGARDED：GetSimCardData 去掉序号判界时，旧序号 READY 回包必须被暴露为可污染新状态"
+      "三项 Legacy 变体及对应 Target 变体",
+      "预映射 READY、旧票重放、错槽和同槽替换"
     ]
   },
   "multi_card": {
-    "sparse_sim_id": "两槽使用稀疏 simId（主槽 0 与邻槽 1 的原始身份行、映射后身份行分开登记），不按稠密下标推导",
-    "slot": "主槽与邻槽各自独立调用 NotifySimSlotsMapping，映射后邻槽槽号与映射前标签分别核对；清理只作用于映射槽",
-    "identity_generation": "旧序号 READY 回包按槽隔离，较新设备 ABSENT 应用后旧回包拒收只结清原槽，不污染新状态",
-    "card_swap": "N/A。刻画的是映射入口与清理的既有行为，不涉及换卡会话换代",
-    "late_reply": "DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot 即该维度的专项刻画：两槽各自持旧序号回包再应用 ABSENT",
-    "stop_drain": "N/A。Host 刻画不触发模块 Stop/Drain 路径"
+    "sparse_sim_id": "FakeAccountTable 从 77 分配，逐身份查快照",
+    "slot": "按目录与原票匹配，分别操作两槽",
+    "identity_generation": "原 Session 与当前应用逐代比较",
+    "card_swap": "新卡接纳后拒绝旧票",
+    "late_reply": "分别在新设备 ABSENT 前后交付旧 READY",
+    "stop_drain": "停止后拒收新查询，在途票仅结清"
   },
   "objections": [],
   "known_limits": [
-    "设备侧 BLOCKED：场景条目已登记 device BLOCKED 与原因，产品证据由 P7 任务补充",
-    "Target 行 TARGET_NOT_IMPLEMENTED：三个行为行留 target_trigger 触发模式，Target 生产入口落地后由对应任务升级为双端证据",
-    "未覆盖真实产品映射触发方与 BeginRouteMapping 的关联，已在行为行 coverage_boundary 写明"
+    "只验证 Host 组件通知请求。真实触发、StateRegistry、EXT 和产品写权仍待 P6.3、P6.4 及 P7 取证。",
+    "Legacy 软件缺卡后立即恢复的路径单独保持原断言，双端只比较新设备 ABSENT 后的同轨契约。"
   ]
 }

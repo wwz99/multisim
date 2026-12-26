@@ -1140,9 +1140,9 @@
           "behavior_id": "SIM-006.LATE-READY-GUARD",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-STATE-LATE-READY-GUARD",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead",
           "target_trigger": [
             "services/multisim/card/state/**/*.[ch]*#*GetSimCardData"
           ],
@@ -1152,14 +1152,15 @@
             "拒收时账户公共事件保持不变"
           ],
           "approved_decision": null,
-          "open_decision": "LD-04",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
-            "BV-MAPPING-LATE-REPLY-UNGARDED"
+            "BV-MAPPING-LATE-REPLY-UNGARDED",
+            "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST"
           ],
           "historical_defects": [],
-          "coverage_boundary": "两槽各自一份旧序号 READY 回包与一份设备 ABSENT。未覆盖跨 modem 通道和产品双卡组合。",
+          "coverage_boundary": "双槽先软件缺卡再应用较新设备缺卡，旧 READY 静默结清，各槽新代重新观察恢复。较新设备缺卡前的旧 READY 按 LD-04 分端验证，Legacy 可短暂恢复，Target 拒收。真实跨 modem 和产品通知另验。",
           "human_review": "确认被拒的旧序号回包只结清原槽且不发布公共事件（每次映射清理本身会发布一次 SimAccountChanged）。"
         }
       ]
@@ -6353,9 +6354,9 @@
           "behavior_id": "SIM-031.MAPPING-FLAG-ORDER",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-MAPPING-FLAG-ORDER",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::NotifySimSlotsMapping",
           "target_trigger": [
             "services/multisim/card/state/**/*.[ch]*#NotifySimSlotsMapping",
             "services/multisim/card/state/**/*.[ch]*#*MappingFlag*"
@@ -6365,11 +6366,12 @@
             "软件缺失槽重入映射入口的返回值"
           ],
           "approved_decision": null,
-          "open_decision": "LD-04",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
-            "BV-MAPPING-FLAG-NOT-SET"
+            "BV-MAPPING-FLAG-NOT-SET",
+            "BV-TARGET-MAPPING-FLAG-NOT-SET"
           ],
           "historical_defects": [],
           "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
@@ -6379,9 +6381,9 @@
           "behavior_id": "SIM-031.MAPPING-CLEANUP-SCOPE",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-MAPPING-CLEANUP-SCOPE",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
-          "target_entry": null,
+          "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ForgetRemappedSlot",
           "target_trigger": [
             "services/multisim/card/state/**/*.[ch]*#ForgetAllData"
           ],
@@ -6391,14 +6393,15 @@
             "其他槽的行与标签保持不变"
           ],
           "approved_decision": null,
-          "open_decision": "LD-04",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
-            "BV-MAPPING-CLEANUP-UNFILTERED"
+            "BV-MAPPING-CLEANUP-UNFILTERED",
+            "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT"
           ],
           "historical_defects": [],
-          "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
+          "coverage_boundary": "比较实际 Provider 写入范围、拒写后保留、标签、邻槽与通知尝试。刷新失败时两视图资料保留。Legacy 单独断言旧槽查询，Target 按原会话立即撤销 Binding。真实映射来源待接。",
           "human_review": "确认失败写入不回滚其他槽，成功清理只清映射槽的行，且清理不刷新控制器内存视图（GetSlotId 与历史列表保持清理前的槽值）。"
         }
       ]
@@ -15741,7 +15744,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T3": "AWAIT_BOTH_AND_MUTATION_EVIDENCE",
         "T4": "NOT_RUN"
       },
       "test_observations": {
