@@ -180,7 +180,7 @@ python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host \
 
 ## 在独立工作区开发
 
-给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)
+给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用 `-O0` 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)
 
 以下命令假定 `SIM_HOST_DEPENDENCY_CONFIG` 已指向验证过的 `replacement.json`。
 
@@ -206,9 +206,25 @@ VS Code Remote WSL 的人工验证顺序为打开当前 worktree，执行 Prepar
 增量任务，刷新 Testing 面板，核对新用例源码位置。Legacy C0 的人工确认和
 Target Primary 的 GUI 实测记录见[Host 使用说明](docs/Host_Usage.md)。
 
-Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF。独立工作区实测无 LTO 的 Legacy
-全闭包会保留部分只在真实产品中定义的符号，如 Parcel、OS Account、TelProfileUtil 和 Registry。
-当前 Legacy 完整调试入口使用普通构建配置；Target 可使用独立的 `--debug-build`。
+Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF，入口使用普通构建配置；Target 可使用独立的 `--debug-build`。
+
+<a id="host-lto"></a>
+### 链接方式和 Host 缺少的产品函数
+
+验收构建使用 `-O1 -g`，不带 LTO，改一个源文件只需重编该文件并链接一次。里程碑或发布前加 `--lto`，在构建根的 `lto/`
+下用 full LTO 另建一份并跑两端全量，再与默认构建逐条比对：
+
+```sh
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$SIM_BUILD"
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$SIM_BUILD" --lto
+python3 -B "$TEST/scripts/compare_runs.py" --old <LTO 的 result.json> --new <默认构建的 result.json>
+```
+
+Legacy 源码引用了一些只有真实产品才实现的函数，如 Parcel、OS Account、TelProfileUtil 和 Registry。full LTO 会删掉这些没人
+调用的引用，默认构建会保留，因此每个 Legacy 程序链接 `stubs/absent_product_functions.cpp` 中自己缺少的几组。用例一旦调用
+其中的函数，程序立即中止，日志写出 `ABSENT_PRODUCT_FUNCTION` 和函数名。遇到时先确认用例是否走错了路径；确需该行为时，在 Host
+中实现受控替身并删去对应条目，不要让条目返回默认值。链接报 `undefined reference` 时，用 `-Wl,--no-demangle` 取得链接名，
+加入所属的组。Target 程序不允许链接这个文件。
 
 <a id="document-references"></a>
 

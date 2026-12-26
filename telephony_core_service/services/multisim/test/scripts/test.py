@@ -114,7 +114,9 @@ def main():
                              'part as a check of its own, so that no part runs twice in one delivery')
     parser.add_argument('--workers', type=int, help='Cases that run side by side; 1 runs them one by one')
     parser.add_argument('--full-evidence', action='store_true', help='Hash sources and binaries for a local run')
-    parser.add_argument('--debug-build', action='store_true', help='Use a separate -O0, no-LTO Host build')
+    parser.add_argument('--debug-build', action='store_true', help='Use a separate -O0 Host build')
+    parser.add_argument('--lto', action='store_true',
+                        help='Use a separate Host build with full LTO, for a milestone or release run beside the default build')
     parser.add_argument('--sanitizer', choices=['asan', 'tsan'], help='Use a separate instrumented Target Host build')
     parser.add_argument('--compare-with-oracle', action=argparse.BooleanOptionalAction)
     parser.add_argument('--target', nargs='+', choices=LEGACY+TARGET)
@@ -184,6 +186,11 @@ def main():
     args.output = args.output or (REPO/config['output_dir']/'results')
     args.out = (args.out or REPO/config['output_dir']).resolve()
     build_options = ['--out', args.out, '--jobs', args.jobs]
+    if args.lto and (args.debug_build or args.sanitizer or args.action not in ('build', 'all', 'run', 'list')):
+        parser.error('--lto belongs to build, all, run or list of the standard profile')
+    if args.lto:
+        build_options += ['--lto']
+        args.out /= 'lto'
     if args.debug_build:
         build_options += ['--debug-build']
         args.out /= 'debug'

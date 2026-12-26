@@ -317,8 +317,8 @@ class DeliverTest(unittest.TestCase):
         self.assertNotIn('SECRET-OPINION', prompt)
 
     def test_builds_fit_into_the_memory_of_the_machine(self):
-        """Linking one test program takes about 2.5 GB; three links at once stop a machine with 8 GB."""
-        for cpus, gigabytes, jobs in ((8, 7.7, 3), (16, 64, 5), (2, 64, 2), (8, 2, 1)):
+        """Six steps at once stay well inside the memory of the usual machine, as measured on a cold build."""
+        for cpus, gigabytes, jobs in ((8, 7.7, 6), (16, 64, 8), (2, 64, 2), (8, 2, 1)):
             self.assertEqual(jobs, deliver.build_jobs(cpus, gigabytes * 2 ** 30))
         delivery = self.claimed('ben', FIRST, 'T3')
         self.production(delivery)

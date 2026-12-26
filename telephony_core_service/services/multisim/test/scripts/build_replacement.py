@@ -337,6 +337,7 @@ def main():
                         help='Explicit seed for a new output using prepared pinned dependencies')
     parser.add_argument('--debug-build', action='store_true')
     parser.add_argument('--sanitizer', choices=['asan', 'tsan'])
+    parser.add_argument('--lto', action='store_true', help='Link with full LTO in a separate output')
     parser.add_argument('--incremental', action='store_true', help='Reuse verified dependency identities')
     parser.add_argument('--route', type=json.loads, help=argparse.SUPPRESS)
     parser.add_argument('--result', type=Path, help=argparse.SUPPRESS)
@@ -348,12 +349,12 @@ def main():
     output = args.out.resolve()
     if output == REPO or output in REPO.parents or output == TEST or TEST in output.parents:
         parser.error('Choose a dedicated build directory outside the test source')
-    if args.debug_build and args.sanitizer:
-        parser.error('Choose either the Debug or a sanitizer profile')
+    if args.debug_build + bool(args.sanitizer) + args.lto > 1:
+        parser.error('Choose one of the Debug, sanitizer and full LTO profiles')
     if args.sanitizer and set(args.target) - set(TARGET):
         parser.error('Sanitizer profiles support the Target Host test executables')
-    if args.debug_build or args.sanitizer:
-        output /= args.sanitizer or 'debug'
+    if args.debug_build or args.sanitizer or args.lto:
+        output /= args.sanitizer or ('lto' if args.lto else 'debug')
     output.mkdir(parents=True, exist_ok=True)
     trace = {'requested_targets': args.target, 'dependencies': {}}
     with (output / '.build.lock').open('a') as build_lock:
@@ -381,7 +382,7 @@ def build(args, output, trace):
     if not isinstance(previous, dict):
         previous = {}
     roots = dict(previous)
-    if (args.debug_build or args.sanitizer) and not previous:
+    if (args.debug_build or args.sanitizer or args.lto) and not previous:
         inherited = read_json(output.parent / 'replacement.json', {})
         if isinstance(inherited, dict):
             roots = inherited
@@ -400,6 +401,8 @@ def build(args, output, trace):
               'sim028_runtime_root': str(args.runtime_root.resolve()) if args.runtime_root else roots.get('sim028_runtime_root', '')}
     if args.debug_build:
         values['host_step_debug'] = True
+    if args.lto:
+        values['host_lto'] = True
     if args.sanitizer:
         values['host_' + args.sanitizer] = True
         runtime = subprocess.check_output(

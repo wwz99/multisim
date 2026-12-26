@@ -112,8 +112,12 @@ def now():
 
 
 def build_jobs(cpus, memory):
-    """Limits the side by side steps of one build by processors and by memory in bytes; one link takes about 2.5 GB."""
-    return max(1, min(cpus, 5, int(memory / (2.5 * 2 ** 30))))
+    """
+    Limits the side by side steps of one build by processors and by memory in bytes.
+
+    The largest compiler step takes 1.5 GB, a link 0.7 GB, most steps far less. Six at once left 3 GB of 7.7 GB free.
+    """
+    return max(1, min(cpus, 8, int(memory / (1.2 * 2 ** 30))))
 
 
 class Delivery:
@@ -924,7 +928,7 @@ class Delivery:
                 facts.append(f'任务材料：python3 -B {SCRIPTS}task_board.py --task {key} --json。范围和验收以 B 中的台账为准。')
             if level == 'full':
                 facts.append('本机构建参数：' + ' '.join(map(str, self.options('review')))
-                             + '。一次只运行一个构建或变异命令，链接一个测试程序约占 2.5 GB 内存。')
+                             + '。一次只运行一个构建或变异命令，一个编译步骤最多约占 1.5 GB 内存。')
             else:
                 facts.append('只有状态或文档改动。只检查实际涉及的字段、状态转换、引用和范围，不需要跑业务全量。')
             receipt = self.carried(key, accepted, binding, level, context['items'], returned) if accepted else None

@@ -17,6 +17,8 @@ SHARED_TEST = '//:sim_test_target_shared_host'
 REPLACEMENT_LEGACY = '//:sim_test_replacement_legacy_host'
 REPLACEMENT_TARGET = '//:sim_test_replacement_target_host'
 REPLACEMENT_CMI = '//:replacement_cmi'
+# Only Legacy programs may end at an absent product function; a Target program must not refer to one at all.
+ABSENT_FUNCTIONS = 'absent_product_functions.cpp'
 LANGUAGE_FLAGS = ('exceptions', 'rtti')
 CMI_HOST_ONLY_TOKENS = (
     'SimManagerPublicationRegistry',
@@ -121,6 +123,9 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
         if row['type'] != 'executable':
             continue
         closure = dependency_closure(graph, label)
+        linked = {Path(source).name for dep in closure | {label} for source in graph[dep].get('sources', [])}
+        if ABSENT_FUNCTIONS in linked and (label == TARGET_TEST or {TARGET_ARCHIVE, SHARED_LIBRARY} & closure):
+            raise ValueError(f'Target program links stand-ins for product functions that the Host lacks: {label}')
         if label == TARGET_TEST:
             if TARGET_ARCHIVE not in closure or any(
                 cpp_under(graph[dep].get('sources', []), old_root) for dep in closure | {label}

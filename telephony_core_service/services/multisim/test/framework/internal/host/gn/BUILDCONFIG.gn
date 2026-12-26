@@ -1,6 +1,7 @@
 declare_args() {
   host_debug = false  # IDE host builds keep DWARF; legacy runners retain their profile.
-  host_step_debug = false  # Separate local -O0, no-LTO build for source-level stepping.
+  host_step_debug = false  # Separate local -O0 build for source-level stepping.
+  host_lto = false    # Full LTO for a milestone or release run; it relinks a whole program for every changed line.
   host_tsan = false   # Optional Host-only ThreadSanitizer execution; product ABI is verified separately.
   host_sanitizer_runtime_dir = ""  # Shared Clang runtime used by both ELF images.
   host_asan = false   # Optional Host-only AddressSanitizer execution; product ABI is verified separately.
