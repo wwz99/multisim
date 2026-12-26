@@ -19,6 +19,7 @@ sim_target_core_sources = [
   "$sim_target_root/account/activation/activation_progress.cpp",
   "$sim_target_root/account/binding_index.cpp",
   "$sim_target_root/account/discovery/discovery_observation_ledger.cpp",
+  "$sim_target_root/account/discovery/discovery_projection.cpp",
   "$sim_target_root/account/number/set_show_number_use_case.cpp",
   "$sim_target_root/account/number/show_number_query.cpp",
   "$sim_target_root/account/topology_metadata.cpp",
