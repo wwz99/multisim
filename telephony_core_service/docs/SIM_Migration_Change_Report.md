@@ -36,3 +36,15 @@ T2 刻画提交为 `5efd6705be325c71568ee4569c18edb0b6a51570`，T3 被测提交�
 - 干净 T3 提交上，Target 423 项、Legacy 227 项的未筛选全量命令均退出 0，含执行审计、各 514 项技术自测。另跑 TSan 33 项、带 GN 与迁移核验的独立架构检查、完整性和八项静态检查，均通过。首轮 Target 技术自测临时空间不足，重新指定工作树内 TMPDIR。首轮 Legacy 的 `LegacyAccountCompatibility.RemovalReplacementAndReload` 发生一次进程崩溃，保留日志，同一二进制隔离三跑和全量复跑均通过，原因尚未定位。
 - 原始报告根目录为 `/tmp/sim-reports-p1-1-t02/`，有效运行见 `both-account`、`both-dual`、`mutate-target`、`mutate-legacy`、`replay`、`tsan`、`full-target-recheck`、`full-legacy-recheck` 和 `integrity`。独立检查日志为 `architecture.log` 与 `static-checks.log`。
 - 按 USER_DECISION_OPTION_3 只交付 Account。P6.1 跟进 CardPresenceCheck 使用 HasVerifiedCard，P6.3 跟进 SetShowName 将 NoAccount 映射为 NoCard。产品权限、Provider 提交因果、IPC/JS 与设备投递待验。T4 保持 NOT_RUN。
+
+## 2026-12-26 P1.1-T03 身份未知的原票恢复
+
+Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提交为 `24b180ddb912fa660b08e909e3cddd481954e4d0`。详细对照见[原票恢复 Host 验证](deliveries/P1.1-T03/verification.md)。以下报告路径相对于 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p1-1-t03/`，正式验证报告的工作树变更列表均为空。
+
+- T2 的两个 LD-28 用例分别验证失败插入后仍可见 101 和旧桥同值回读缺少列归因。T3 复跑 Legacy 合集 24 项、Target 专项 8 项通过，见 `t3-legacy/sim-vzrlwhbz` 和 `t3-target/sim-r519iuiz`。对应 ELF 的 SHA-256 前 12 位为 `40d6a45d8e32` 和 `95fa4421aaca`，完整散列见各自 GTest 报告。
+- Unknown 期间重复观察只有一次写入。旧代占用 ICCID 时暂缓新代登记，旧票按历史结清后同一新代可重报，复用 41。LD-02 记录 `P11T03-LD-02-01` 区分矛盾与完整混合。原票、已证实的列和角色预留持续可查，Drain 报告未结。仅同一次调用的明确完整更正可解除隔离。未补写，未把新身份覆盖为过期身份。
+- `both/sim-_hc95pdi/result.json` 记录 `SIM-ACCOUNT-REMOVAL-REPLACEMENT` 两端 77 行一致。`mutations/sim-_x0gi3fz/behavior-mutate/result.json` 记录 `BV-REMOVAL-KEEPS-CACHE`、`BV-REPLACEMENT-KEEPS-MAPPING`、`BV-TARGET-REMOVAL-SKIPS-STORE` 均命中指定断言，两个后端恢复后均通过。
+- 另用 `--backend both --full-evidence` 逐项复跑相邻场景。物理在位、稀疏账户、带符号槽号、改名和无历史行分别为 15、5、6、35、15 行，两端一致。报告目录以 `neighbor-SIM-` 开头。首次合并筛选未选中场景，改为每次传入单个场景 ID。其他任务的证据提交保持原样。
+- `test.py all` 未加筛选或 Sanitizer。Target 435 项和 Legacy 232 项均退出 0，含执行审计和两端各 514 项技术自测，见 `target-all/sim-bg5ymqfr`、`legacy-all/sim-km3f00e6`。TSan 72 项与 ASan 72 项通过，见 `tsan/sim-mtlzqb6o`、`asan/sim-a8wd8ipw`。独立架构检查含 GN 与迁移，完整性和八项静态检查通过，见 `architecture.log`、`integrity/sim-i3k6yiim` 和 `static-checks.log`。
+- 历史缺陷回放本次未通过。针对 `a9bef03500fe` 的清单遗漏 `identity_compatibility_scenario.h`，见 `replay/sim-lblsf1vw`。仅为回放增加指向当前 `cases/internal` 的 CPLUS_INCLUDE_PATH 后可构建。两次均在旧 Legacy 的 `first-returned/slot-of-identity` 读到 -1，预期为 1，见 `replay-headers/sim-ti9olk73` 和 `replay-recheck/sim-p3wjz1ze`。旧框架缺少 `42126cf35` 对布尔列读取的修复，尚未隔离确认根因。保留 `3e2703c00975` 的 `HD-ACCOUNT-REMOVAL`、`HD-ACCOUNT-REPLACEMENT` 原证明，本轮不新增回放结论。
+- 按 USER_DECISION_OPTION_2 限定 Account 生产改动。缺少原调用列归因时未生成 Binding，角色预留和关闭责任仍在。audit_gaps[1] 保持 SOURCE_CONFIRMED_PRODUCT_NOT_RUN。P7.1/P7.2 在真实 DataShare Provider 验证 Rdb 桥、SimAccountStoreAdapter、权限和逐列归因。P7.3 保留零行、约束、提交和生命周期验证。T4 保持 NOT_RUN，SIM-020 测试缺口关闭和 LD-28 追加用例待独立复核。
