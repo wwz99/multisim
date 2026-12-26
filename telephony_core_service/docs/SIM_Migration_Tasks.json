@@ -778,8 +778,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
           "mutations": [
             "BV-IDENTITY-CLAMPS-VENDOR-COUNT"
           ],
@@ -4315,8 +4315,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
           "mutations": [
             "BV-IDENTITY-NARROWS-ACCOUNT"
           ],
@@ -4338,8 +4338,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590",
           "mutations": [
             "BV-IDENTITY-RETURNS-INTERNAL-ZERO"
           ],
@@ -25979,7 +25979,7 @@
       ],
       "suggested_target_case": "MigrationP66T01.SignedSlotReturnsAccount",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
-      "test_status": "T2 Host 已通过有符号双向查询、可见数、稀疏换槽及 Controller 内部目标解析，待 T3 双端和变体验证。",
+      "test_status": "HOST_BOTH_PASS_3_SCENARIOS; COUNT_ORACLE_PASS; MUTATION_3_DETECTED; TSAN_PASS; PRODUCT_NOT_RUN",
       "product_gate": "兼容 ABI 与原调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26055,7 +26055,7 @@
       "stage_status": {
         "T1": "SOURCE_CONFIRMED_PARTIAL",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
+        "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
       "compatibility_testing": {
@@ -26078,11 +26078,16 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter \"BV-IDENTITY-NARROWS-ACCOUNT:BV-IDENTITY-RETURNS-INTERNAL-ZERO:BV-IDENTITY-CLAMPS-VENDOR-COUNT\"",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.6-T01 --report <Both result.json> --report <Mutation result.json>"
         },
-        "missing_evidence": [
-          "待执行本次双端逐行比较与定点变体。"
-        ],
+        "missing_evidence": [],
         "completion_rule": "全部登记行为在同一被测提交通过 Both、命中变体并经 behavior_evidence.py admit 准入，产品与接线另验。"
-      }
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "4bc1e65106371339989dbd7695a49d8fbfd8e5d6",
+          "t3_commit": "f67e3f33cf2ccc36d6b6cb12e0ee20ec0816b590"
+        }
+      },
+      "claim_notes": "复用 sim_values 和 Account 的只读兼容投影，验证公开整数签名、稀疏账户双向查询、负槽错误、调用者可见数和代次隔离。现有 Host 替换适配器的两项身份查询尚未接线。未改生产接口或写权。正式接线、原生 IPC、EXT 和产品 ABI 待 P6.3-T02、P7.1、P7.3 验证。"
     },
     "P7.1": {
       "title": "核对全配置能力和未装配源",
