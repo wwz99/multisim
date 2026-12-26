@@ -5426,7 +5426,7 @@
       "test_id": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 660,
+      "test_line": 666,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5454,10 +5454,41 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1537,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::UnlockPin"
+        },
+        {
+          "source": "card/security/pin_unlock_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPinUnlockRuntime::AcceptReply"
+        },
+        {
+          "source": "card/runtime/card_command_transport.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardCommandTransport::AcceptEvidence"
+        }
+      ],
+      "business": "P6.5-T01 真实 PIN 入口的等待、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::UnlockPin",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBox* 平台端口",
+      "assertions": "同步回包只交付原调用者一次且标签 incorrect、remain=2；会话作废后旧票据回包只结清原命令、原调用者得到失败且当前卡保持 Locked；未答命令在 Legacy 等待窗口内不结束（DecisionOpen，LD-35）；重复与晚回包被拒且不唤醒在途命令；Stop 排空后新命令被拒",
+      "coverage_boundary": "等待超时两行按 DecisionOpen 记录，由双端比对与 LD-35 裁决，其余八行双端断言；Legacy 侧对照由 RealSimPrimary.RequestWaitAndReceiptIsolation 承担",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1252,
+      "test_line": 1258,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -5496,7 +5527,7 @@
       "test_id": "MigrationP65T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 552,
+      "test_line": 558,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5527,7 +5558,7 @@
       "test_id": "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 783,
+      "test_line": 789,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5558,7 +5589,7 @@
       "test_id": "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 883,
+      "test_line": 889,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5589,7 +5620,7 @@
       "test_id": "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 573,
+      "test_line": 579,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",

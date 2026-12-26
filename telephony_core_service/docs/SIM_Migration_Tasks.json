@@ -9632,6 +9632,17 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1537
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -9661,8 +9672,8 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。",
+          "aspect": "wait_timeout",
+          "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy PIN 等待 3 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。待 LD-35 裁决后按批准差异登记，或补 Target 等待预算后改为双端断言。",
           "blocks": "T3",
           "tasks": [
             "P6.5-T01"
@@ -9699,9 +9710,9 @@
           "behavior_id": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
           "task_id": "P6.5-T01",
           "scenario_id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
-          "verification_mode": "LEGACY_COMPATIBLE",
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
-          "target_entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
+          "target_entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
           "observable_effects": [
             "同步/早回响应按原等待槽单次交付并保留载荷，不因提前到达丢失结果",
             "跨 cardEpoch / RuntimeEpoch 的旧代次应答被拒绝，当前状态保持不变",
@@ -9710,7 +9721,7 @@
             "Stop 排空完成后立即封口拒绝新请求入队"
           ],
           "approved_decision": null,
-          "open_decision": null,
+          "open_decision": "LD-35",
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
@@ -9721,8 +9732,15 @@
             "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "Legacy PIN 等待与 Target 请求存储各有 Host 专项证据。两侧当前场景各自驱动不同入口，同一业务的双端结果待验证。真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
-          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
+          "coverage_boundary": "Host 下真实 SimModule::UnlockPin 经 SimPinUnlockRuntime、SimCardCommandTransport 与 SimLegacyCompletion：同步回包一次送达、作废会话回包拒绝解锁、Legacy 等待窗口内无等待生产者、重复与晚回隔离、Stop 后拒绝新接纳。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
+          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。",
+          "target_current_definitions": [
+            {
+              "path": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+              "line": 461,
+              "symbol": "SimModule::UnlockPin"
+            }
+          ]
         }
       ]
     },
@@ -34021,6 +34039,54 @@
           "C": "按字段读取失败上报，由调用方沿用旧值。"
         },
         "target_status": "Target 未实现编解码。"
+      },
+      "LD-35": {
+        "title": "PIN 等待设备应答的超时回执",
+        "handling": "DECISION_REQUIRED",
+        "tasks": [
+          "P6.5-T01"
+        ],
+        "facts": [
+          "SIM-058"
+        ],
+        "legacy_anchors": [
+          {
+            "path": "services/sim/src/sim_state_manager.cpp",
+            "line": 199,
+            "symbol": "SimStateManager::UnlockPin"
+          },
+          {
+            "path": "services/sim/src/sim_state_manager.cpp",
+            "line": 408,
+            "symbol": "SimStateManager::UnlockPin2"
+          },
+          {
+            "path": "services/sim/src/sim_state_handle.cpp",
+            "line": 205,
+            "symbol": "SimStateHandle::UnlockPin"
+          }
+        ],
+        "finding": "Legacy PIN 解锁等待设备应答有 3 秒预算：超时向原调用者返回 CORE_ERR_SIM_CARD_UPDATE_FAILED，等待结束与业务终态分离。Target SimModule::UnlockPin 经 SimPinUnlockRuntime 与 SimCardCommandTransport 等待设备回执，没有等待生产者；无应答时原调用者在 Legacy 等待窗口内收不到回执，已接纳命令保持未结束。",
+        "question": "Target PIN 入口无设备应答时，是否需要与 Legacy 相同的秒级超时回执？等待预算由哪个 Owner 提供？",
+        "recommendation": "不复制 Legacy 的共用应答标志。若产品需要超时回执，由 PIN 业务 Owner 以明确的等待预算向原调用者交付超时结果，只结清原票据，设备侧命令仍可被晚回收据结清；按批准差异登记后，再把两行 DecisionOpen 改为双端断言。",
+        "decider_role": "架构负责人与业务负责人",
+        "blocks": "P6.5-T01 的等待超时分支",
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ],
+        "evidence": [
+          "源码：services/sim/src/sim_state_manager.cpp:199（SimStateManager::UnlockPin）、:408（SimStateManager::UnlockPin2）的 3 秒等待；Target services/multisim/card/security/pin_unlock_runtime.cpp 与 card/runtime/card_command_transport.cpp 没有等待生产者。",
+          "双端报告 sim-qpbuwfqj：八行双端一致，wait-timeout/outcome 与 wait-timeout/unit-seconds 两行 DecisionOpen；变异报告 sim-9maplnkh 五个变体 DETECTED。",
+          "评审证据：services/multisim/test/docs/evidence/p6_5_t01_ld35_review.md（提交 1ef931298bcdab7ff82ef3ea462ab2ebc0c4d04e）。"
+        ],
+        "options": {
+          "A": "按批准差异登记：Target 不提供等待超时回执，原调用者在无应答时不收到结果，两行改为双端断言。",
+          "B": "PIN 业务 Owner 提供与 Legacy 相同的秒级等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清。",
+          "C": "等待预算由请求基础设施统一提供，PIN 入口只配置预算值。"
+        },
+        "target_status": "Target 真实 SimModule::UnlockPin 无等待生产者，已接纳命令在无应答时保持未结束。"
       }
     },
     "formal_decisions": {
