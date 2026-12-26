@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "internal/host/primary_entry_fixture.h"
+#include "../shared/identity_compatibility_scenario.h"
 #include "../shared/real_sim_count_scenario.h"
 #include <future>
 namespace PrimarySlotHost {
@@ -9,6 +10,21 @@ TEST_F(PrimaryEntry, ThirdSlotVisibilityFollowsCaller)
         EXPECT_CALL(*simManager_, GetRealSimCount()).WillOnce(Return(count));
         if (count == SLOT_3_INDEX) {
             EXPECT_CALL(simIdentity_, TokenType(101)).WillOnce(Return(mayAccessThirdSlot ? TOKEN_NATIVE : TOKEN_HAP));
+            if (!mayAccessThirdSlot) {
+                EXPECT_CALL(simIdentity_, SystemApp(0x100000065ULL)).WillOnce(Return(false));
+            }
+        }
+        return simCore_.GetRealSimCount();
+    });
+}
+
+TEST_F(PrimaryEntry, SignedCountIsProjectedPerCaller)
+{
+    SimGuard::CheckVisibleCount(SimGuard::BehaviorSide::Legacy, [this](int32_t count, bool mayAccessThirdSlot) {
+        EXPECT_CALL(*simManager_, GetRealSimCount()).WillOnce(Return(count));
+        // A shell caller bypasses the HAP system-app check. Other counts must skip both checks.
+        if (count == SLOT_3_INDEX) {
+            EXPECT_CALL(simIdentity_, TokenType(101)).WillOnce(Return(mayAccessThirdSlot ? TOKEN_SHELL : TOKEN_HAP));
             if (!mayAccessThirdSlot) {
                 EXPECT_CALL(simIdentity_, SystemApp(0x100000065ULL)).WillOnce(Return(false));
             }

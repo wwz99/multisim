@@ -1,0 +1,103 @@
+{
+  "format": "task_design/1",
+  "task": "P6.6-T01",
+  "stage": "T3",
+  "base": "6c300031eb8089d05fa2765809724e2b1db1afc1",
+  "owner": "Infrastructure",
+  "goal": "通过 Host 真实查询固定有符号槽号、稀疏订阅号的往返和失败值，验证纯类型、旧接口签名和槽数投影。复用现有生产实现。",
+  "compatibility_basis": [
+    "SIM-004 CoreServiceSim::GetRealSimCount 仅在原值 3 时检查调用者能力，配置和 EXT 原值由宿主提供。",
+    "SIM-022 CoreServiceSim → SimManager 优先 EXT，回退到首个 active 匹配或 GetSimAccountInfo(false)，失败返回有符号错误值。Controller 同名查询用 true，内部目标先清零再校验。",
+    "ISimManager 和 CoreServiceSim 两个方向均为 int32_t(int32_t)，Proxy/Stub 传输有符号整数。私有 SO 和 Account 内部可用强类型。",
+    "CoreServiceClient 无 Proxy 时两向均返回 TELEPHONY_ERROR。Proxy 以正 simId、[0, GetCurMaxSimCount()) 过滤，写令牌失败、空远端、请求失败返回 ERROR。Stub 写回复失败报 ERR_FLATTEN_OBJECT。CoreManagerInner 无 Manager 时两向返回 TELEPHONY_ERROR。",
+    "MultiSimController::GetSimAccountInfo 先检查在位，再查缓存边界和 ICCID，已加载的 inactive 账户可按槽取号，但反查要求 active。GetTargetSimId 的负槽行为由 SetShowName(force) 和已登记的内部目标用例观察，不对占位行读取未定义字段。",
+    "SimManager::UnRegisterCoreNotify 的账户加载分支按观察者注销，不要求槽合法。文件、卡态分支分别检查槽与对应 Manager，eSIM 分支由 EXT 负责。本卡沿用 PrimaryEnvironment 的关闭和清理。",
+    "services/multisim/BUILD.gn 中 sim_values 向内部提供 sim_identity.h 与目录。interfaces/innerkits/include/telephony_types.h 的既有 SimSlotId 枚举与 MultiSim::SimSlotId 不同。旧接口不包含 MultiSIM 身份头，内部 SO 的 FindBinding 有独立类型契约。",
+    "检查范围为本部件接口、Core、SimManager、MultiSIM 生产使用方及 Host。Host replacement 中两项 ISimManager 查询仍未接线，真实 Proxy/Stub、厂商 EXT、产品 SO 和仓外消费者留给后续联验。"
+  ],
+  "single_writer": "Account 持有订阅与 Binding，Card 提供在位事实。基础设施只投影原值，测试不增加状态写者。",
+  "files": [
+    {
+      "path": "services/multisim/test/cases/target/migration/p6_6_t01_test.cpp",
+      "gn_target": "sim_test_target_host",
+      "change": "验证身份、稀疏槽目录和按调用者投影的兼容结果。"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+      "reason": "在未分配的现有 Legacy 用例文件新增真实 Core 双向查询和旧消费者签名断言，原场景不变。"
+    },
+    {
+      "path": "services/multisim/test/cases/internal/primary_entry_test.cpp",
+      "reason": "新增独立的调用者槽数观测，不改原 Oracle 用例。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/identity_compatibility_scenario.h",
+      "reason": "仅本卡双端共用的输入与逐行期望，不改变框架、公共 Fixture 或已冻结场景。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "新增本卡逐行场景与两端来源。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加本卡 Target 定点反例。"
+    }
+  ],
+  "reuse": [
+    "SimSubscriptionId / SimSlotId / SimBindingRef / SimSessionRef",
+    "SimSlotCatalog、SimRealCountQuery、SimLegacyAccountQuery",
+    "PrimaryEnvironment 和 PrimaryTopologyTestFixture、BehaviorTrace"
+  ],
+  "failure_and_concurrency": "只读查询，不发设备命令或通知。空槽、未知 ID、负槽和超上界后重查原映射。使用现有 fixture 的 Stop 与回收，按调用者重复查询，防止上次裁剪污染后续读取。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只读真实 Owner，不改生产声明、装配或写权。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "复用现有测试目标和头文件方向，不引入生产依赖边。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P6.6-T01（task_board.py --task P6.6-T01 --focus contract）",
+      "how": "保留冻结 Oracle，新增独立的逐行比较和定点变体。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "新增场景标注实际输入、观测点和同步借用期限。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "逐项复核英文契约、ABI 断言与真实入口，区分 Host 与产品。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "已加载的稀疏账户双向查询",
+      "仅 3 按权限投影，厂商值透传",
+      "多端点稀疏槽与激活容量分离"
+    ],
+    "negative": [
+      "负槽与 INT32_MIN 保留失败语义，未知账户不回落到槽号",
+      "订阅、槽、Binding 和 Session 不隐式转换为 ABI 整数",
+      "旧代次引用与当前代次不相等"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "采用超出 16 位的稀疏账户号，验证原值来回传递。",
+    "slot": "负槽、空槽、上界外及非连续合法槽，槽集合与可见数独立。",
+    "identity_generation": "相同账户和槽，相异 Binding 修订或 Session 代次应不相等。",
+    "card_swap": "复跑已有换槽与内部目标解析用例，换代由原 Owner 决定。",
+    "late_reply": "N/A 同步查询，无新异步回执。",
+    "stop_drain": "沿用 Legacy 真实环境析构排空，无新增生命周期。"
+  },
+  "objections": []
+}
