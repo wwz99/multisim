@@ -16,6 +16,7 @@
 /** @file Implements observation ordering, storage admission, and late-effect reconciliation. */
 
 #include "account/discovery/discovery_observation_ledger.h"
+#include "account/discovery/discovery_projection.h"
 #include <limits>
 
 namespace OHOS::Telephony::MultiSim {
@@ -44,7 +45,8 @@ void SimDiscoveryObservationLedger::InvalidateSlot(SimSlotId slot)
 bool SimDiscoveryObservationLedger::AcceptDiscovery(const SimCardDiscoveryObservation &observation)
 {
     if (observation.simSession_.simEpoch_ != simRuntimeEpoch_ || observation.simObservationSequence_ == 0 ||
-        observation.simIccid_.empty()) {
+        observation.simIccid_.empty() ||
+        observation.simIccid_.compare(0, sizeof(SIM_PRESENT_KEY) - 1, SIM_PRESENT_KEY) == 0) {
         return false;
     }
     // Direct verification publishes the identity once registration succeeds. Keep it retryable

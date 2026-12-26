@@ -45,7 +45,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [P1.2-T01](SIM_Development_Guide.md#p12-t01) | 探测与缺卡投影 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | — |
+| [P1.2-T02](SIM_Development_Guide.md#p12-t02) | 当前/历史 Reload 原子接纳 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | LD-03 个性化锁不在旧组件验收内，需单独取证 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人（只读） |
@@ -59,11 +59,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ### 可领取任务离 T3 还差什么
 
-**[P1.2-T01](SIM_Development_Guide.md#p12-t01) 探测与缺卡投影**：先完成本卡 T2
+**[P1.2-T02](SIM_Development_Guide.md#p12-t02) 当前/历史 Reload 原子接纳**：先完成本卡 T2
 
-- SIM-020 eSIM 行错槽、emptyiccid 和查询失败按新卡插入的分支没有 Legacy 用例。（本任务补齐）
-- SIM-031 占位行、隐藏标签和空 Historical 的返回没有 Legacy 用例。（本任务补齐）
-- SIM-056 空 ICCID、查询失败插入、标签和 eSIM 标志没有 Legacy 用例。（本任务补齐）
+- SIM-021 重载期间的部分读取和用户切换交错没有用例。（本任务补齐）
 
 **[P2.1-T01](SIM_Development_Guide.md#p21-t01) 卡状态、锁因与卡型查询**：组件已实现
 
@@ -112,13 +110,12 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 <a id="group-blocked"></a>
 
-## 前置未满足（29）
+## 前置未满足（28）
 
 现在可以做 T1 和 Legacy 刻画。Target 侧测试和生产代码要等列出的前置。
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [P1.2-T02](SIM_Development_Guide.md#p12-t02) | 当前/历史 Reload 原子接纳 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P1.2-T01；本卡刻画 1 项 | — |
 | [P1.4-T01](SIM_Development_Guide.md#p14-t01) | 初始化号码与顺序回退 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
 | [P1.4-T02](SIM_Development_Guide.md#p14-t02) | 后台号码回写 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
 | [P2.5-T02](SIM_Development_Guide.md#p25-t02) | 线性 EF 读写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 1 项 | — |
@@ -150,7 +147,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 <a id="group-host"></a>
 
-## Host 已实现，等待验收（19）
+## Host 已实现，等待验收（20）
 
 不重复开发已有部分。剩余工作是表中所列余项、前置收口后的复核、T4 独立审核和产品证据。
 
@@ -159,6 +156,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P1.1-T01](SIM_Development_Guide.md#p11-t01) | GetSlotId/GetSimId/GetTargetSimId 与历史查询 | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | — |
 | [P1.1-T02](SIM_Development_Guide.md#p11-t02) | 单字段 Store CRUD | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | — |
 | [P1.1-T03](SIM_Development_Guide.md#p11-t03) | 身份未知的原票恢复 | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | 装配与 SO 接口维护人（只读）、Role Assignment 维护人（只读） |
+| [P1.2-T01](SIM_Development_Guide.md#p12-t01) | 探测与缺卡投影 | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | — |
 | [P1.3-T01](SIM_Development_Guide.md#p13-t01) | 在位、历史标签和 eSIM 资料 | Account | Host 已实现 | Host 已实现 | Host 部分实现 | 占位行、未挂槽 eSIM 资料、产品标签键和角色列保真还没有 Target 实现，等 P1.1-T02 的写入边界和 P5.2 的 Profile 资料 | 架构与业务负责人（只读） |
 | [P1.3-T02](SIM_Development_Guide.md#p13-t02) | IMS 偏好接口回归 | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | 架构与业务负责人（只读） |
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | Host 已实现 | Host 已实现 | Host 已实现 | 目标 MultiSIM 侧 isSimSlotsMapping 写权接入与双端判定，按 LD-04 裁决（Target 是否保留短暂 READY 及写权归属）后实施，届时三行由双端对照或批准差异替换 DECISION_PENDING（P2.1-T02）；真实设备上双卡映射标志置位次序、失败清理范围与迟到回包隔离的核对（P7.3） | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
@@ -246,8 +244,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | 分组 | 任务数 |
 | --- | ---: |
 | 可以领取，没有未满足的前置 | 11 |
-| 前置未满足 | 29 |
-| Host 已实现，等待验收 | 19 |
+| 前置未满足 | 28 |
+| Host 已实现，等待验收 | 20 |
 | 受产品门禁约束 | 8 |
 | 整卡已验收 | 0 |
 
@@ -256,8 +254,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | T3 状态 | 任务数 |
 | --- | ---: |
 | 先完成本卡 T2 | 9 |
-| 不能开始 | 30 |
-| Host 已实现 | 18 |
+| 不能开始 | 29 |
+| Host 已实现 | 19 |
 | Host 部分实现 | 1 |
 | 组件已实现 | 1 |
 | 仅限产品验证 | 8 |
@@ -266,10 +264,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 22 | `SOURCE_AUDIT_STARTED` 12、`BASELINE_CAPTURED_WITH_GAPS` 6、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
-| T2 | 22 | `HOST_EVIDENCE_CAPTURED` 15、`HOST_EXECUTED_WITH_OPEN_GAPS` 5、`NOT_RUN` 2 |
-| T3 | 32 | `AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 6、`HOST_EVIDENCE_VERIFIED` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`NOT_STARTED` 3、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
-| T4 | 16 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 7、`NOT_RUN` 6、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1 |
+| T1 | 22 | `SOURCE_AUDIT_STARTED` 11、`BASELINE_CAPTURED_WITH_GAPS` 7、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
+| T2 | 22 | `HOST_EVIDENCE_CAPTURED` 16、`HOST_EXECUTED_WITH_OPEN_GAPS` 4、`NOT_RUN` 2 |
+| T3 | 32 | `HOST_EVIDENCE_VERIFIED` 7、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 5、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`NOT_STARTED` 3、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
+| T4 | 16 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 8、`NOT_RUN` 5、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 
@@ -305,7 +303,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 领域 | 任务数 | 可以领取 | 前置未满足 | Host 已实现 | 产品门禁 | 已验收 | 有阶段记录 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 1 | 3 | 5 | 0 | 0 | 9 |
+| [账户、绑定、资料与 IMS 偏好](SIM_Development_Guide.md#account-tasks) | 9 | 1 | 2 | 6 | 0 | 0 | 9 |
 | [卡状态、安全、EF 与 Records](SIM_Development_Guide.md#card-tasks) | 13 | 4 | 6 | 3 | 0 | 0 | 10 |
 | [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 0 | 0 | 4 | 0 | 0 | 4 |
 | [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 2 | 2 | 2 | 0 | 0 | 5 |

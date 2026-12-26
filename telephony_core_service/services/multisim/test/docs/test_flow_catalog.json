@@ -5099,6 +5099,213 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP12T01.DetectionColumnMaskAndFailure",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 504,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::SaveCardFileDetectData"
+        }
+      ],
+      "business": "P1.2-T01 新建和已知探测行的列掩码与错误折叠",
+      "preconditions": "双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::SaveCardFileDetectData",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → FindBinding",
+      "test_doubles": "FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供",
+      "assertions": "空列保留，物理卡写标签，eSIM 更新不写标签，失败查询不暴露部分结果",
+      "coverage_boundary": "仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.DetectionVisibility",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 397,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::SaveCardFileDetectData"
+        }
+      ],
+      "business": "P1.2-T01 LD-13 探测保存与账户刷新时序",
+      "preconditions": "双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::SaveCardFileDetectData",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → ReadAccount → UpdateSimPresent",
+      "test_doubles": "FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供",
+      "assertions": "探测直读立即可见，账户双视图保留旧值，后续展示写仅刷新历史",
+      "coverage_boundary": "仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.DirectReadsNeverCreateDetectionRows",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 751,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::GetAllSimCardInfo"
+        }
+      ],
+      "business": "P1.2-T01 无探测列时全查不补写记录",
+      "preconditions": "发现一张有账户行但未写探测数据的卡，调用方列表已有一项",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::GetAllSimCardInfo",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::GetAllSimCardInfo → ReadDetectedCards",
+      "test_doubles": "FakeProjectionProvider 可在交付部分结果后报告失败，能观察探测表大小与写入请求",
+      "assertions": "失败不暴露局部结果，成功追加，无论返回值均不新增探测记录或触发写入",
+      "coverage_boundary": "Host 实测读路径，真实存储游标留产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.DisplayKeysNeverGrantBinding",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 567,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::UpdateSimPresent"
+        }
+      ],
+      "business": "P1.2-T01 稀疏展示键、全族隐藏和入口隔离",
+      "preconditions": "双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::UpdateSimPresent",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::UpdateSimPresent → DiscoverAccount → AcceptStoredDiscovery",
+      "test_doubles": "FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供",
+      "assertions": "槽洞和失败不通知，占位无法经普通发现或持久回执形成绑定，隐藏清除所有匹配标签",
+      "coverage_boundary": "仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.PendingLookupCannotAuthorizeDetection",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 701,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::SaveCardFileDetectData"
+        }
+      ],
+      "business": "P1.2-T01 区分尚未结束的匹配与已完成失败",
+      "preconditions": "实际存储只有邻卡，查询端口分别给出未决错误、未决空行和未决已知行",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::SaveCardFileDetectData",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → MatchAccountByIccid",
+      "test_doubles": "FakeProjectionProvider 独立控制查询结束标记、原始返回和暂存行",
+      "assertions": "未决查询返回失败，既不插入也不更新，不重载或通知，原行和绑定保持",
+      "coverage_boundary": "Host 合成尚未结束的查询，真实 Provider 生命周期留产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.PlaceholderVisibility",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 348,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::UpdateSimPresent"
+        }
+      ],
+      "business": "P1.2-T01 缺卡占位行插入、隐藏、重显和拒写",
+      "preconditions": "双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::UpdateSimPresent",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::UpdateSimPresent → ReloadAccounts → GetSlotId",
+      "test_doubles": "FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供",
+      "assertions": "逐行比较返回码、槽、标签、反查和通知，拒写仍触发双读",
+      "coverage_boundary": "仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 448,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        }
+      ],
+      "business": "P1.2-T01 可信缺卡、同槽换卡与按行恢复",
+      "preconditions": "双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → FindBinding → ForgetSlotAccounts → GetSlotId",
+      "test_doubles": "FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供",
+      "assertions": "解绑早于持久清理，历史可查，旧回包不影响新卡，邻卡不变，重插沿用原标识",
+      "coverage_boundary": "仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.ReturnedAdapterFailureAttemptsOneInsert",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 659,
+      "breakpoints": [
+        {
+          "source": "account/discovery/discovery_projection.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDiscoveryProjection::SaveCardFileDetectData"
+        }
+      ],
+      "business": "P1.2-T01 探测查询已返回失败时沿用插入路径",
+      "preconditions": "Host 同步查询失败返回的账户匹配标记为 false，插入分别成功和被拒",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimDiscoveryProjection::SaveCardFileDetectData",
+      "production_source": "account/discovery/discovery_projection.cpp",
+      "call_chain": "SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → WriteDetection",
+      "test_doubles": "FakeProjectionProvider 通过真实账户适配器透传 Host 桥的错误三元组并记录每次写入",
+      "assertions": "同步失败时只匹配一次并插入一次，拒写返回数据库失败，无重试、重载或通知",
+      "coverage_boundary": "Host 桥的实际返回由独立 Legacy 用例验证，Target 复用适配器的委托入口",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP12T01.UnconfirmedRowsNeverGrantBinding",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_2_t01_test.cpp",
+      "test_line": 617,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        }
+      ],
+      "business": "P1.2-T01 无行插入和有行更新未获存储确认",
+      "preconditions": "双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → FindBinding → SealDiscovery",
+      "test_doubles": "FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供",
+      "assertions": "两条路径均写无默认标签，拒写后无绑定且可排空，封口后不再写表",
+      "coverage_boundary": "仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PhysicalCardStateProjection",
       "macro": "TEST",
       "test_source": "cases/target/card/runtime/physical_card_state_test.cpp",
