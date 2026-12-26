@@ -25681,14 +25681,15 @@
         "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
         "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
         "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
-        "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree"
+        "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
+        "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry"
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_8_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_BOTH_PASS_E8697548D; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
