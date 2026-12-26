@@ -15607,7 +15607,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "PARTIAL_T3_HOST_CHARACTERIZATION_TARGET_PENDING",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
         "T4": "NOT_RUN"
       },
       "test_observations": {
