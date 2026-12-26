@@ -16,53 +16,167 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATE_SIM_USE_CASE_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATE_SIM_USE_CASE_H
 
+#include <functional>
+#include <map>
+#include <mutex>
+#include <optional>
 #include "account/topology_service.h"
 #include "account/activation/activation_runtime_port.h"
 #include "account/activation/activation_assignment_port.h"
 #include "infrastructure/request/runtime_operation_store.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Legacy codes supplied by the compatibility boundary, including its refusal result. */
+struct SimActivationErrors {
+    int32_t simUnavailable_;
+    int32_t simNoCard_;
+    int32_t simInvalidArgument_;
+    int32_t simRadioFailure_;
+    int32_t simDatabaseFailure_;
+    int32_t simMissingHistory_;
+    int32_t simRefused_;
+};
+
+/** @brief Observed card facts. Endpoint capability alone does not identify an eSIM. */
+struct SimActivationPresence {
+    bool simHasCard_;
+    bool simIsEsim_;
+};
+
 /**
- * @brief Coordinates ordinary SIM activation across Account, Assignment, and Runtime ports.
+ * @brief Account-local inputs and synchronous effects at the legacy activation boundary.
  *
- * Account owns activation progress and active projections. Role Assignment owns
- * conflict admission and primary recheck, while the runtime owns the device call.
+ * Catalog and Store are borrowed from the topology graph. A null Store models
+ * a missing legacy DB helper at the write node, after the first projection. The host supplies
+ * card observations and proof of physical termination for the exact device request.
+ * Optional monitor callbacks are installed as a pair. They run before waiter delivery.
+ * @note Captured objects must survive drain. All calls run outside Account locks.
+ */
+struct SimActivationEnvironment {
+    const SimSlotCatalog &simCatalog_;
+    SimAccountStore *simStore_;
+    SimActivationErrors simErrors_;
+    std::function<SimActivationPresence(SimSlotId)> simReadPresence_;
+    std::function<bool(const SimActivationDeviceRequest &)> simDeviceEnded_;
+    std::function<void(SimSlotId)> simReportRadioFault_;
+    std::function<void()> simNotifyAccounts_;
+    std::function<void(SimSlotId, bool)> simNotifyActive_;
+};
+
+/**
+ * @brief Owns ordinary activation requests, progress and ordered Account effects.
+ *
+ * Assignment owns the Primary conflict lease. The runtime serializes device commands
+ * and retains its own capacity and transport obligations through actual termination.
+ * @note The host must close ingress and drain this object and its collaborating ports
+ * before destroying them. A caller reply alone cannot establish quiescence.
  */
 class SimActivateUseCase final : public SimActivationResultSink {
 public:
-    /** @brief Constructs a use case over borrowed owner and adapter ports. */
+    /**
+     * @brief Connects the activation owner to one module graph.
+     * @param[in,out] topology Borrowed binding, session and account projections.
+     * @param[in,out] assignment Borrowed conflict and role owner.
+     * @param[in,out] runtime Borrowed sender, which may report a result inline.
+     * @param[in,out] hooks Borrowed vendor hook adapter.
+     * @param[in,out] completion Borrowed original result delivery port.
+     * @param[in] epoch Instance shared by requests and Card sessions.
+     * @param[in] environment Borrowed graph dependencies and copied compatibility callbacks.
+     */
     SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
         SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion,
-        SimRuntimeEpoch epoch);
+        SimRuntimeEpoch epoch, SimActivationEnvironment environment);
+    SimActivateUseCase(const SimActivateUseCase &) = delete;
+    SimActivateUseCase &operator=(const SimActivateUseCase &) = delete;
+    SimActivateUseCase(SimActivateUseCase &&) = delete;
+    SimActivateUseCase &operator=(SimActivateUseCase &&) = delete;
+
     /**
-     * @brief Starts the legacy ordinary activation path.
-     * @param[in] command Origin, target state, mode, and completion routing.
-     * @return The request identity issued by the use case.
+     * @brief Starts a non-satellite request, preserving the supplied ordinary or force mode.
+     * @param[in] command Slot, state and original completion route, copied before dispatch.
+     * @return Original request identity, also issued for synchronous errors.
+     * @warning A failed result can leave the device and both cache projections changed.
      */
     SimRequestId StartOrdinaryActivation(const SimActivateCommand &command);
     /**
-     * @brief Accepts a correlated device result for an activation step.
-     * @param[in] result Original step/session plus legacy and effect facts.
+     * @brief Issues the internal force route with no account writes or public notifications.
+     * @param[in] command Original force request. Satellite modes are rejected.
+     * @return Request identity used for the device and the one caller completion.
+     */
+    SimRequestId StartForceActivation(const SimActivateCommand &command);
+    /**
+     * @brief Consumes only the original device result or later termination evidence.
+     * @param[in] result Step, sent session, caller code and independent device effect.
+     * @note Unknown effects keep the request. Late evidence never repeats the Account workflow.
      */
     void AcceptDeviceResult(const SimActivationDeviceResult &result) override;
-    // Force and satellite activation are declaration-only here and require separate legacy ordering.
-    /** @brief Starts the forced activation route and returns its request identity. */
-    SimRequestId StartForceActivation(const SimActivateCommand &command);
-    /** @brief Starts the satellite activation route and returns its request identity. */
+    /**
+     * @brief Retires an unfinished Provider call after the host reconciles its original write.
+     * @param[in] step Exact activation step that issued the patch.
+     * @param[in] subscription Original sparse Provider key.
+     * @pre The host has established the final disposition of this specific call.
+     * @return False for foreign, duplicate or still executing requests.
+     */
+    bool ConfirmStoreEnd(SimStepRef step, SimSubscriptionId subscription);
+    /**
+     * @brief Seals ordinary ingress while allowing completion and reconciliation.
+     * @return True once no activation start, callback or unresolved responsibility remains.
+     * @note The host must also drain the execution ports and stop external calls before destruction.
+     */
+    bool StopAndDrain();
+    /** @brief Satellite ordering belongs to a separate, currently unimplemented route. */
     SimRequestId StartSatelliteActivation(const SimActivateCommand &command);
+
 private:
-    /** @brief Borrowed Account owner for binding, progress, and active acceptance. */
+    /** @brief Captures the account before waiting. Missing Historical is checked only after Current changes. */
+    struct Pending {
+        SimActivationDeviceRequest simDevice_;
+        SimPrimaryTargetFacts simTarget_;
+        uint64_t simCurrentRevision_;
+        std::optional<uint64_t> simHistoryRevision_;
+        bool simForce_;
+        std::optional<SimActivationConflictLease> simLease_ {};
+        // A returned Provider error need not be the end of the original write.
+        bool simStorePending_ {false};
+        bool simTransferred_ {false};
+        bool simProgressCleared_ {false};
+    };
+    /** @brief Keeps the original qualification available until both the caller and external work finish. */
+    struct Operation {
+        Pending simPending_;
+        // One lock-external callback owns the working copy until Finish publishes it here.
+        bool simProcessing_ {false};
+        bool simCompleted_ {false};
+        // The first definitive effect is immutable. A racing reply can still supply end proof.
+        SimEffectKnowledge simKnown_ {SimEffectKnowledge::Unknown};
+        bool simEndPending_ {false};
+    };
+
+    int32_t Prepare(const SimActivateCommand &command, SimRequestId request);
+    int32_t Dispatch(Pending &pending);
+    bool Current(const Pending &pending) const;
+    int32_t Project(Pending &pending);
+    int32_t PersistActive(Pending &pending);
+    int32_t ApplyDeviceSuccess(Pending &pending);
+    std::optional<Pending> ClaimResult(const SimActivationDeviceResult &result, bool &late);
+    void ClearProgress(Pending &pending);
+    void SettleConflict(Pending &pending, SimEffectKnowledge effect);
+    void Complete(SimRequestId request, int32_t code, const Pending *pending);
+    void Finish(Pending &pending, SimEffectKnowledge effect);
+
     SimTopologyService &simTopologyService_;
-    /** @brief Borrowed Role Assignment port for conflict and primary responsibilities. */
     SimActivationAssignmentPort &simAssignmentService_;
-    /** @brief Borrowed Card/Device execution port. */
     SimActivationRuntimePort &simRuntimePort_;
-    /** @brief Borrowed vendor hook port used only at original compatibility nodes. */
     SimActivationHookPort &simHooks_;
-    /** @brief Borrowed legacy completion delivery port. */
     SimLegacyIntCompletionPort &simCompletionPort_;
-    /** @brief Correlates activation requests and late device evidence. */
+    const SimActivationEnvironment simEnvironment_;
+    // Protects operation correlation, start frames and stop. Never held across a port call.
+    std::mutex simRequestsMutex_;
     SimRuntimeOperationStore simRuntimeOperationStore_;
+    std::map<SimRequestId, Operation> simOperations_;
+    // Includes the returning runtime frame after synchronous delivery retired its operation.
+    size_t simStarting_ {0};
+    bool simStopped_ {false};
 };
 } // namespace OHOS::Telephony::MultiSim
 

@@ -5093,9 +5093,22 @@
       "evidence_label_historical": null,
       "existing_tests": [
         "AccountProviderHost.MigrationP31T01ActivationEffects",
-        "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
+        "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
+        "MigrationP31T01.ActivationEffects",
+        "MigrationP31T01.SparseIdentityAndHooks",
+        "MigrationP31T01.RejectsConflict",
+        "MigrationP31T01.LateAndForeignResults",
+        "MigrationP31T01.StoreEndAndReentry",
+        "MigrationP31T01.ReplacementBeforeWrite",
+        "MigrationP31T01.ProtectedHistoryDuringWrite",
+        "MigrationP31T01.DuplicateDelivery",
+        "MigrationP31T01.InlineFailureAndDrain",
+        "MigrationP31T01.RuntimeCapacityContract",
+        "MigrationP31T01.MissingStoreAfterProjection",
+        "MigrationP31T01.IneligibleCommands",
+        "MigrationP31T01.SecondPassStaleHistory"
       ],
-      "existing_scenario": null,
+      "existing_scenario": "SIM-ACTIVATION-ORDINARY-FORCE",
       "current_capability": null,
       "task_packages": [
         "P3.1",
@@ -5107,7 +5120,7 @@
         "WU-07"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "P3.1-T02 补卫星和相关失败路径。设备接线、Provider、厂商、启动占用对账、冲突策略及端到端另验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -5147,6 +5160,35 @@
         "LD-23",
         "LD-32",
         "LD-33"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-024.ORDINARY-FORCE",
+          "task_id": "P3.1-T01",
+          "scenario_id": "SIM-ACTIVATION-ORDINARY-FORCE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetActiveSim",
+          "target_entry": "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult",
+          "target_trigger": [],
+          "observable_effects": [
+            "请求使能值、发令时双缓存及进度",
+            "首次修改 Current 后真缺行中断，恢复后两视图更新",
+            "清进度后按订阅写一次，失败保留先前效果",
+            "force 无缓存、库写入，RIL 失败无持久化",
+            "最终错误码、进度、双缓存及持久状态"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-ACTIVATION-FORCE-WRITES",
+            "BV-TARGET-ACTIVATION-DB-FAILURE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Legacy Controller 和 Target Account Host 五行对照。钩子、冲突、生命周期和容量契约另作组件测试。真实设备、产品冲突决策、系统通知与卫星均未验。",
+          "human_review": "复核真实 Controller 的写点、钩子顺序、部分失败和换卡时的原请求隔离。"
+        }
       ]
     },
     "SIM-025": {
@@ -19853,6 +19895,7 @@
       "target_directory": "services/multisim/account/activation",
       "target_existing_files": [
         "services/multisim/account/activation/activate_sim_use_case.cpp",
+        "services/multisim/account/activation/ordinary_activation.cpp",
         "services/multisim/account/activation/activation_progress.cpp",
         "services/multisim/account/topology_service.cpp",
         "services/multisim/device/resource/activation_capacity_admission.cpp",
@@ -19868,10 +19911,25 @@
       "existing_tests": [
         "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt",
         "AccountProviderHost.MigrationP31T01ActivationEffects",
-        "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
+        "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
+        "MigrationP31T01.ActivationEffects",
+        "MigrationP31T01.SparseIdentityAndHooks",
+        "MigrationP31T01.RejectsConflict",
+        "MigrationP31T01.LateAndForeignResults",
+        "MigrationP31T01.StoreEndAndReentry",
+        "MigrationP31T01.ReplacementBeforeWrite",
+        "MigrationP31T01.ProtectedHistoryDuringWrite",
+        "MigrationP31T01.DuplicateDelivery",
+        "MigrationP31T01.InlineFailureAndDrain",
+        "MigrationP31T01.RuntimeCapacityContract",
+        "MigrationP31T01.MissingStoreAfterProjection",
+        "MigrationP31T01.IneligibleCommands",
+        "MigrationP31T01.SecondPassStaleHistory"
       ],
-      "existing_both": [],
-      "suggested_target_case": "MigrationP31T01.PreservesCharacterizedBehavior",
+      "existing_both": [
+        "SIM-ACTIVATION-ORDINARY-FORCE"
+      ],
+      "suggested_target_case": "MigrationP31T01.ActivationEffects",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t01_test.cpp",
       "test_status": "Legacy Host 已单跑、合跑，实测普通、force、RIL 失败、真缺行、恢复、写库失败和主卡等待。设备产品未验。",
       "product_gate": "真设备激活/卫星/厂商",
@@ -19906,13 +19964,15 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP31T01.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP31T01.*\" --full-evidence"
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP31T01*\" --full-evidence"
         ],
-        "both": "",
-        "debug": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACTIVATION-ORDINARY-FORCE --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP31T01.ActivationEffects\" --debug-build --breakpoint \"SimActivateUseCase::AcceptDeviceResult\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -19926,19 +19986,32 @@
         "T4": "P3.1-T01 T4 仅为索引。仓库根执行 python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --task P3.1-T01 --prompt 按当前准入执行。"
       },
       "task_kind": "BUSINESS_MIGRATION",
-      "proposal_commands": {
-        "status": "RUN_AFTER_IMPLEMENTATION_AND_REGISTRATION",
-        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP31T01.PreservesCharacterizedBehavior\"",
-        "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP31T01.PreservesCharacterizedBehavior\" --full-evidence",
-        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP31T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      },
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "PARTIAL_HOST_OWNER_STATE_ONLY"
+        "T3": "AWAIT_HOST_EVIDENCE",
+        "T4": "NOT_RUN"
       },
-      "claim_notes": "已实现：SimTopologyService 激活进度与激活投影接纳（BeginActivationProgress、AcceptActivationProjection）。剩余：SetActiveSim/force Legacy 入口、设备执行与 active 持久化分离均未实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) Device 已实现 SimActivationCapacityAdmission 与 SimResourceBarrier 的容量准入。SimActivateUseCase::StartOrdinaryActivation 和 AcceptDeviceResult 仍只有声明。",
-      "multi_card_contract": "Card 激活运行时（实现 SimActivationRuntimePort）在发令前调用 SimActivationCapacityAdmission::Admit，并与命令租约一起持有；提交平台前 MarkCapacitySent，按设备结果 SettleCapacity，确知未发送时 CancelCapacityNotSent。Account 在设备效果确认后才提交 active 投影，不保存上限、不另建资源表；P3.1 需定义启动占用证据与已接纳 active 账户的对账规则；AdmitActivationBeforeDevice 在产品策略确定前保持不准入。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
+      "claim_notes": "Account 在原订阅与会话上处理普通与 force，分开设备回执、两轮 active 投影、一次 Store 调用和原返回。SimCardRuntime 与产品 Provider 尚未接入，真实 Assignment 仍不准入，冲突策略待产品确认。",
+      "multi_card_contract": "Card 激活运行时（实现 SimActivationRuntimePort）在发令前调用 SimActivationCapacityAdmission::Admit，并与命令租约一起持有；提交平台前 MarkCapacitySent，按设备结果 SettleCapacity，确知未发送时 CancelCapacityNotSent。Account 在设备效果确认后才提交 active 投影，不保存上限、不另建资源表；P3.1 需定义启动占用证据与已接纳 active 账户的对账规则；AdmitActivationBeforeDevice 在产品策略确定前保持不准入。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-024.ORDINARY-FORCE"
+        ],
+        "counterexamples": [
+          "force 错走普通写入",
+          "忽略 Provider 的 -1 错误"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACTIVATION-ORDINARY-FORCE --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-ACTIVATION-FORCE-WRITES:BV-TARGET-ACTIVATION-DB-FAILURE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.1-T01 --report \"$BOTH_REPORT\" --report \"$MUTATION_REPORT\""
+        },
+        "missing_evidence": [],
+        "completion_rule": "同一干净实现提交的五行双端对照、两个变体、并发和双后端全量通过，独立 T4 另验。"
+      }
     },
     "P3.1-T02": {
       "title": "卫星/厂商与失败恢复",
@@ -28045,7 +28118,7 @@
       "gn": [
         {
           "target": "topology_cases",
-          "line": 477
+          "line": 495
         }
       ],
       "owner": "Account",
@@ -28063,10 +28136,6 @@
         {
           "symbol": "StartLegacyOrdinaryActivation",
           "line": 22
-        },
-        {
-          "symbol": "SimActivateUseCase::SimActivateUseCase",
-          "line": 27
         }
       ],
       "status": "FILE_LINKED"
@@ -32937,6 +33006,92 @@
         }
       ],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/account/activation/ordinary_activation.cpp": {
+      "gn": [
+        {
+          "target": "topology_cases",
+          "line": 496
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-024",
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P3.1-T01"
+      ],
+      "candidate_packages": [
+        "P3.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimActivateUseCase::SimActivateUseCase",
+          "line": 22
+        },
+        {
+          "symbol": "SimActivateUseCase::StartForceActivation",
+          "line": 30
+        },
+        {
+          "symbol": "SimActivateUseCase::StartOrdinaryActivation",
+          "line": 39
+        },
+        {
+          "symbol": "SimActivateUseCase::Prepare",
+          "line": 66
+        },
+        {
+          "symbol": "SimActivateUseCase::Dispatch",
+          "line": 109
+        },
+        {
+          "symbol": "SimActivateUseCase::Current",
+          "line": 161
+        },
+        {
+          "symbol": "SimActivateUseCase::Project",
+          "line": 179
+        },
+        {
+          "symbol": "SimActivateUseCase::PersistActive",
+          "line": 216
+        },
+        {
+          "symbol": "SimActivateUseCase::ClearProgress",
+          "line": 238
+        },
+        {
+          "symbol": "SimActivateUseCase::ApplyDeviceSuccess",
+          "line": 254
+        },
+        {
+          "symbol": "SimActivateUseCase::SettleConflict",
+          "line": 299
+        },
+        {
+          "symbol": "SimActivateUseCase::Complete",
+          "line": 318
+        },
+        {
+          "symbol": "SimActivateUseCase::AcceptDeviceResult",
+          "line": 386
+        },
+        {
+          "symbol": "SimActivateUseCase::Finish",
+          "line": 420
+        },
+        {
+          "symbol": "SimActivateUseCase::ConfirmStoreEnd",
+          "line": 452
+        },
+        {
+          "symbol": "SimActivateUseCase::StopAndDrain",
+          "line": 473
+        }
+      ],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -33588,7 +33743,6 @@
         "P2.6-T03",
         "P2.6-T04",
         "P2.7-T01",
-        "P3.1-T01",
         "P3.1-T02",
         "P3.2-T01",
         "P3.2-T02",

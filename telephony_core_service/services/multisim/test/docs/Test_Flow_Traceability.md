@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 80 |
+| `component_integration` | 93 |
 | `object_graph_integration` | 174 |
 | `production_function_unit` | 12 |
 | `service_integration` | 182 |
@@ -2595,6 +2595,149 @@
 - 断言　核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值
 - 边界　仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务
 - 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP31T01.ActivationEffects`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L306) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 普通与强制路径逐步对照。已绑定活动账户，起始无 Historical
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　真实设备端口参数、缓存、进度、写库与返回五行相同
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.DuplicateDelivery`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L651) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 并发回执与后继请求。两个线程提交相同设备成功，随后新请求收到前一回执
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　只首个回执写入和通知，旧代不清后继进度，库返回零且确证成功时按成功处理
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.IneligibleCommands`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L831) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 非法槽、卫星和发送前拒绝。目录含稀疏合法槽，设备拒绝未发送的合法原请求
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　非法输入无发令，未发送保留原返回，无额外写入和通知
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.InlineFailureAndDrain`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L697) · [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 内联回执及停机。设备已应用但原调用报错且步骤尚未结束
+- 生产路径　SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::StopAndDrain
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　保留原错且不写入，发令栈退出和真实结束前不可排空
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::StopAndDrain`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.LateAndForeignResults`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L469) · [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 晚回与原票核对。设备超时，原会话未结束
+- 生产路径　SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::StopAndDrain
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　拒绝伪回执和重入，晚回只结算原租约
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::StopAndDrain`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.MissingStoreAfterProjection`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L792) · [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 无数据库 Helper。原卡在位且设备成功，数据库 Helper 缺失
+- 生产路径　SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::PersistActive
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　首次投影和子状态保留，普通请求报空指针，force 无需数据库
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::PersistActive`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.ProtectedHistoryDuringWrite`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L612) · [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 库写入期间的重载保护。写库时收到无覆盖证据的空 Historical 重载
+- 生产路径　SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Project
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　保护新改的历史行，不让无覆盖证据的空重载删除它，两轮顺序不变
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::Project`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.RejectsConflict`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L418) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 主卡等待和独立冲突资格。先有主卡冲突，再注入超时、拒绝和真实 Assignment 服务
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::Dispatch
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　等待不能替代租约，拒绝时清进度且不发设备命令
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::Dispatch`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.ReplacementBeforeWrite`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L569) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 回执及钩子期间换卡。分别在发令后、钩子中换入同槽新代
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　旧请求不触及新卡，清原进度，不写库、不复查和通知
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.RuntimeCapacityContract`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L735) · [`SimActivateUseCase::StartForceActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 运行时端口的容量责任。单份设备容量，force 命令超时后收到已应用证据
+- 生产路径　SimActivateUseCase::StartForceActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　发令前准入，效果未知占用不释放，晚回恢复后设备已占用但账户没有补写
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartForceActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.SecondPassStaleHistory`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L870) · [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 第二轮历史行版本变化。在写库时，另一条已确认的更新改变同一历史行
+- 生产路径　SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Project
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　不覆盖新历史值，保留 Provider 写入和第二次 Current 投影，停止复查和通知
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::Project`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.SparseIdentityAndHooks`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L358) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 身份恢复、稀疏邻槽和钩子顺序。两个非连续槽，目标初始有卡未读，恢复后订阅从 101 起
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　无卡和未读错误分流，恢复后只更新原订阅，force 无额外写入
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T01.StoreEndAndReentry`
+
+[测试源码](../cases/target/migration/p3_1_t01_test.cpp#L526) · [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 写库未结束及重入。写库过程中进度已清，Provider 未证明调用已结束
+- 生产路径　SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::ConfirmStoreEnd
+- 替身　RecordingActivationPorts 记录冲突、发令、钩子和返回，FakeActivationStore 记录 Provider 补丁
+- 断言　同一订阅拒绝重入，原票单次写入，原订阅和原步骤均匹配才允许排空
+- 边界　Account Host 端口，未接真实设备、Provider 或厂商库
+- 断点　[`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::ConfirmStoreEnd`](../../account/activation/ordinary_activation.cpp)
 
 ### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
 

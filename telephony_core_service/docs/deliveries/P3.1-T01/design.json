@@ -1,0 +1,121 @@
+{
+  "format": "task_design/1",
+  "task": "P3.1-T01",
+  "stage": "T3",
+  "base": "015c6f892a80b091f4175c09e9c2fc51924b37be",
+  "owner": "Account",
+  "goal": "在 Account Host 入口恢复普通激活、停用及 force，分离调用结果、设备证据和 active 写入。",
+  "compatibility_basis": [
+    "SIM-024 MultiSimController::SetActiveSim、SetActiveCommonSim、UpdateSubState 与 SimManager::SetActiveSim",
+    "SIM-057 无钩子及成功调用点",
+    "LD-20、LD-32、LD-33"
+  ],
+  "single_writer": "Account 经 SimTopologyService 接纳进度和双视图，原账户 Store 按订阅写一次。Assignment 决定冲突租约与主卡复查，Card 负责执行、容量和真实结束。",
+  "files": [
+    {
+      "path": "services/multisim/account/activation/activate_sim_use_case.h",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/activation/ordinary_activation.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/activation/activate_sim_use_case.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/activation/activation_progress.h",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/account/activation/activation_progress.cpp",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p3_1_t01_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 只追加两例，分别核对双端时序和主卡等待。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "登记本任务五行 Both 差分，不改已有场景。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "只追加 force 和数据库反例，旧变体不动。"
+    },
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "只在 topology_cases 追加普通激活实现，原门面委托仍为逻辑专用。"
+    },
+    {
+      "path": "sim_target_sources.gni",
+      "reason": "脚本生成新增的 Account Host 源，不改逻辑专用清单。"
+    }
+  ],
+  "reuse": [
+    "SimRuntimeOperationStore",
+    "SimTopologyService",
+    "SimActivationProgress",
+    "SimActivationAssignmentPort",
+    "SimActivationRuntimePort",
+    "SimAccountStore::WriteActiveProjection",
+    "SimLegacyIntCompletionPort"
+  ],
+  "failure_and_concurrency": "登记原 Step、Session、Binding 与 active 版本。进度单独同步，外部调用均在锁外。按原票只回一次，未知设备效果交原租约对账，未完库调用保持保留，换卡、重复、晚回不补写。force 不触碰缓存、库或主卡复查。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只调用已有 Owner 端口，产品 Assignment 维持不准入。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用既有 GN 组与 Host 用例登记。按槽集合、原票与稀疏订阅处理，不引入设备容量状态。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P3.1-T01（task_board.py --task P3.1-T01 --focus contract）",
+      "how": "执行方案 2，只交付 Account 组件，卫星、厂商、设备接线及产品冲突策略另验。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "契约说明借用期限、原票、错误顺序与反馈。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "英文注释记录锁、重入、部分效果与结束条件。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "AccountProviderHost.MigrationP31T01ActivationEffects",
+      "MigrationP31T01.ActivationEffects",
+      "MigrationP31T01.SparseIdentityAndHooks"
+    ],
+    "negative": [
+      "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
+      "MigrationP31T01.RejectsConflict",
+      "MigrationP31T01.LateAndForeignResults"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "按订阅查两视图，缺行保留 Current 并停止。",
+    "slot": "按目录判合法槽，独立注入卡在位和 eSIM 事实。",
+    "identity_generation": "登记 Epoch、Request、Step、Session 和 Binding 版本。",
+    "card_swap": "设备回执及写后重查原关系和 active 版本，禁止污染新卡。",
+    "late_reply": "迟到只结清原票，不重放写入和通知。",
+    "stop_drain": "封口后仅收在途回执，检查执行栈和待核对责任，平台与设备排空由各自 Owner 证明。"
+  },
+  "objections": []
+}
