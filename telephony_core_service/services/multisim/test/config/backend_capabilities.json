@@ -1210,13 +1210,13 @@
         "reason": "Original SimManager/SimStateManager/SimStateHandle/RadioProtocolController synchronous delivery, cardEpoch stale rejection, real seconds wait timeout, duplicate/late isolation, and post-Stop admission seal."
       },
       "target": {
-        "test": "MigrationP65T01.PreservesCharacterizedBehavior",
+        "test": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
         "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Real SimRuntimeOperationStore, SimCompletionCell, SimLegacyCompletion, and SimResourceRadioRuntime early delivery, stale-epoch rejection, seconds-budget timeout separation, duplicate/late isolation, and post-Stop admission seal."
+        "reason": "Real SimModule::UnlockPin through SimPinUnlockRuntime and SimCardCommandTransport: synchronous delivery once, retired-session reply rejection, no wait producer inside the Legacy window, duplicate and late reply isolation, and post-Stop admission seal."
       },
-      "differential": "NOT_APPLICABLE",
-      "comparison_boundary": "Legacy PIN and Target request storage exercise different operations. Run both cases independently until their business entries and effects match."
+      "differential": "SUPPORTED",
+      "comparison_boundary": "Legacy SimManager::UnlockPin/UnlockPin2 and the Target SimModule::UnlockPin run the same PIN unlock business. wait-timeout/outcome and wait-timeout/unit-seconds are DecisionOpen rows for LD-20: the Target PIN entry owns no wait producer and its host port transfers a result code with the retry count. The request-store driver MigrationP65T01.PreservesCharacterizedBehavior characterizes the wait/receipt component alone and is not the dual comparison partner."
     },
     {
       "id": "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE",

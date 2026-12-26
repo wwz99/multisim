@@ -349,6 +349,12 @@ public:
         simRadioRuntime_.BindOwnerDispatch(simDispatch_);
     }
 
+    /** @brief The request store serves a generic integer waiter, which carries no PIN outcome label. */
+    bool ModelsPinOutcomeLabel() const override
+    {
+        return false;
+    }
+
     /** @brief Exercises early delivery before AwaitPrimaryResult and verifies single delivery. */
     SimGuard::RequestSyncDeliveryObservation DeliverEarlyOrSyncReply() override
     {
@@ -1345,4 +1351,196 @@ TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
     EXPECT_EQ(host.simPinIo_->simCommands_.size(), 3u);
     EXPECT_EQ(host.simPinHost_->Results().size(), 4u);
 }
+
+
+
+/** @brief Adapts the real Target PIN entry to the shared wait and receipt scenario (SIM-058 / P6.5-T01). */
+class TargetPinEntryWaitReceiptDriver final : public SimGuard::RequestWaitReceiptScenarioDriver {
+public:
+    /** @brief Keeps the module graph uncreated until Start() so assertion failures stay inside the test body. */
+    TargetPinEntryWaitReceiptDriver() = default;
+
+    /** @brief Creates the real module graph and publishes both locked card sessions. */
+    void Start()
+    {
+        auto creation = CreateCoreSimModule(simPorts_.MakePorts(), PinEntryModuleTestPorts::MakeCatalog(), {});
+        ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(creation));
+        simModule_ = std::get<SimCoreModuleHandle>(std::move(creation));
+        ASSERT_NE(simModule_, nullptr);
+        simPrimary_ = simModule_->ObserveCardApplication(simPrimaryApplication_, 1);
+        ASSERT_TRUE(simPrimary_.has_value());
+        ASSERT_TRUE(simModule_->ObservePinLocked(*simPrimary_));
+        const auto secondary = simModule_->ObserveCardApplication(simSecondaryApplication_, 1);
+        ASSERT_TRUE(secondary.has_value());
+        ASSERT_TRUE(simModule_->ObservePinLocked(*secondary));
+        EXPECT_EQ(simModule_->ReadLockState(*simPrimary_), std::optional<SimCardLockState> {SimCardLockState::Locked});
+    }
+
+    /** @return True when Start() created the module graph and the primary session. */
+    bool Ready() const
+    {
+        return simModule_ != nullptr && simPrimary_.has_value();
+    }
+
+    /** @brief Submits one PIN unlock through the real entry and lets the device take the command. */
+    void SubmitUnlockPin(int32_t slot, const char16_t *pin, SimLegacyCallbackRef callback)
+    {
+        EXPECT_EQ(simModule_->UnlockPin(slot, pin, CALLER, callback), 0);
+        simPorts_.simPinHost_->RunNext();
+    }
+
+    /** @brief Delivers the device reply for an earlier command through the real evidence entry.
+     * @return True when the transport consumed the reply for its own ticket. */
+    bool DeliverReply(size_t commandIndex, SimPinReplyStatus status, int32_t remaining)
+    {
+        return simModule_->AcceptPinIoEvidence(simPorts_.simPinIo_->Reply(commandIndex, status, remaining));
+    }
+
+    /** @brief Reads the lock state of the current primary session. */
+    std::optional<SimCardLockState> PrimaryLockState() const
+    {
+        return simModule_->ReadLockState(*simPrimary_);
+    }
+
+    /** @brief Delivers a synchronous device reply and checks the original caller receives it once. */
+    SimGuard::RequestSyncDeliveryObservation DeliverEarlyOrSyncReply() override
+    {
+        SubmitUnlockPin(0, u"1111", simFirstCallback_);
+        EXPECT_EQ(simPorts_.simPinIo_->simCommands_.size(), 1u);
+        if (simPorts_.simPinIo_->simCommands_.size() != 1u) {
+            return {false, "", -1};
+        }
+        EXPECT_TRUE(DeliverReply(0, SimPinReplyStatus::Incorrect, 2));
+        const auto results = simPorts_.simPinHost_->Results();
+        const bool delivered = results.size() == 1u && results.front().simCallback_ == simFirstCallback_.simToken_ &&
+            results.front().simStatus_ == 0;
+        int32_t remaining = -1;
+        std::string label;
+        if (delivered) {
+            // The host port transfers the Legacy outcome as a result code (0 unlocked, -1 incorrect) plus the retry
+            // count, so the label is derived the same way the Legacy driver derives it from LockStatus.
+            const auto outcome = results.front().simUnlockResult_;
+            EXPECT_TRUE(outcome.has_value());
+            if (outcome.has_value()) {
+                label = *outcome == 0 ? "unlocked" : *outcome == -1 ? "incorrect" : "failed";
+            }
+            remaining = results.front().simRemaining_;
+        }
+        EXPECT_EQ(simPorts_.simPinHost_->ResultCountFor(simFirstCallback_.simToken_), 1u);
+        return {delivered, label, remaining};
+    }
+
+    /** @brief Retires the current card session while a command is in flight, then delivers the stale reply. */
+    SimGuard::RequestStaleEpochObservation DeliverStaleEpochReply() override
+    {
+        SubmitUnlockPin(0, u"2222", simSecondCallback_);
+        EXPECT_EQ(simPorts_.simPinIo_->simCommands_.size(), 2u);
+        if (simPorts_.simPinIo_->simCommands_.size() != 2u || !Ready()) {
+            return {false, false};
+        }
+        EXPECT_TRUE(simModule_->InvalidateVerifiedCard(*simPrimary_));
+        simPrimary_ = simModule_->ObserveCardApplication(simPrimaryApplication_, 2);
+        EXPECT_TRUE(simPrimary_.has_value());
+        EXPECT_TRUE(simPrimary_ && simModule_->ObservePinLocked(*simPrimary_));
+        // The reply still carries the retired session's ticket and claims success. The transport consumes the
+        // genuine device reply of its own ticket (settles the original command only); the retired session must
+        // refuse the unlock, so the original caller receives a failure and the current session stays Locked.
+        const bool consumed = DeliverReply(1, SimPinReplyStatus::Unlocked, 3);
+        EXPECT_TRUE(consumed);
+        const auto settled = simPorts_.simPinHost_->Results();
+        const size_t settledCount = simPorts_.simPinHost_->ResultCountFor(simSecondCallback_.simToken_);
+        testing::Test::RecordProperty("target_stale_reply_settled_caller", std::to_string(settledCount));
+        const auto *own = settledCount == 1 ? &settled.back() : nullptr;
+        const bool acceptedAsSuccess = own && own->simCallback_ == simSecondCallback_.simToken_ &&
+            own->simUnlockResult_.has_value() && *own->simUnlockResult_ == 0;
+        return {!acceptedAsSuccess, PrimaryLockState() == std::optional<SimCardLockState> {SimCardLockState::Locked}};
+    }
+
+    /** @brief Leaves one command unanswered for the whole Legacy wait window and reports whether the Target ended it. */
+    SimGuard::RequestWaitTimeoutObservation RunWaitTimeout() override
+    {
+        const size_t commandsBefore = simPorts_.simPinIo_->simCommands_.size();
+        SubmitUnlockPin(1, u"3333", simThirdCallback_);
+        EXPECT_EQ(simPorts_.simPinIo_->simCommands_.size(), commandsBefore + 1);
+        if (simPorts_.simPinIo_->simCommands_.size() != commandsBefore + 1) {
+            return {false, false};
+        }
+        const auto start = std::chrono::steady_clock::now();
+        std::this_thread::sleep_for(std::chrono::milliseconds(WAIT_BUDGET_THREE_SECONDS_MS + 500));
+        const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - start).count();
+        // The Target PIN entry owns no wait producer; a result inside the window would come from the device only.
+        const bool ended = simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_) > 0;
+        testing::Test::RecordProperty("target_pin_entry_wait_ended_inside_window", ended ? "true" : "false");
+        return {ended, ended && elapsedMs >= 2500 && elapsedMs < 8000};
+    }
+
+    /** @brief Replays a settled command's reply twice and checks the waiting command is not woken. */
+    SimGuard::RequestDuplicateAndLateObservation DeliverDuplicateAndLateReplies() override
+    {
+        const size_t resultsBefore = simPorts_.simPinHost_->Results().size();
+        const size_t commandsBefore = simPorts_.simPinIo_->simCommands_.size();
+        const bool duplicateAccepted = DeliverReply(0, SimPinReplyStatus::Incorrect, 5);
+        EXPECT_FALSE(duplicateAccepted);
+        const bool lateAccepted = DeliverReply(0, SimPinReplyStatus::Unlocked, 5);
+        EXPECT_FALSE(lateAccepted);
+        EXPECT_EQ(simModule_->ReadLockState(*simPrimary_),
+            std::optional<SimCardLockState> {SimCardLockState::Locked});
+        const bool lateIsolated = !lateAccepted &&
+            simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_) == 0 &&
+            simPorts_.simPinHost_->Results().size() == resultsBefore &&
+            simPorts_.simPinIo_->simCommands_.size() == commandsBefore;
+        return {!duplicateAccepted, lateIsolated};
+    }
+
+    /** @brief Ends the admitted command the way the device would, then Stops and submits again. */
+    SimGuard::RequestStopAdmissionObservation StopAndRejectNewAdmission() override
+    {
+        // The third command is still admitted on the second card domain; only its own ticket may end it.
+        EXPECT_TRUE(DeliverReply(2, SimPinReplyStatus::Unlocked, 3));
+        EXPECT_EQ(simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_), 1u);
+        const auto drained = simModule_->StopAcceptingAndDrain();
+        testing::Test::RecordProperty("target_stop_drain_result", std::to_string(static_cast<int32_t>(drained)));
+        const int32_t postStop = simModule_->UnlockPin(1, u"4444", CALLER, simRefusedCallback_);
+        EXPECT_NE(postStop, 0);
+        return {drained == SimModule::DrainResult::Drained, postStop != 0};
+    }
+
+private:
+    PinEntryModuleTestPorts simPorts_;
+    SimCoreModuleHandle simModule_ {nullptr};
+    const SimCardApplicationTarget simPrimaryApplication_ {{0}, "USIM"};
+    const SimCardApplicationTarget simSecondaryApplication_ {{1}, "USIM"};
+    std::optional<SimSessionRef> simPrimary_;
+    const SimLegacyCallbackRef simFirstCallback_ {41};
+    const SimLegacyCallbackRef simSecondCallback_ {42};
+    const SimLegacyCallbackRef simThirdCallback_ {43};
+    const SimLegacyCallbackRef simRefusedCallback_ {44};
+};
+
+/** @brief Compares the real Target PIN entry with the Legacy PIN wait and receipt flow through the shared scenario. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryRequestWaitReceiptIsolation
+// business: P6.5-T01 真实 PIN 入口的等待、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBox* 平台端口
+// assertions: 同步回包只交付原调用者一次且标签 incorrect、remain=2；会话作废后旧票据回包只结清原命令、原调用者得到失败且当前卡保持 Locked；未答命令在 Legacy 等待窗口内不结束（DecisionOpen，LD-35）；重复与晚回包被拒且不唤醒在途命令；Stop 排空后新命令被拒
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptReply | card/runtime/card_command_transport.cpp#SimCardCommandTransport::AcceptEvidence
+// coverage_boundary: 等待超时两行按 DecisionOpen 记录，由双端比对与 LD-35 裁决，其余八行双端断言；Legacy 侧对照由 RealSimPrimary.RequestWaitAndReceiptIsolation 承担
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryRequestWaitReceiptIsolation)
+{
+    TargetPinEntryWaitReceiptDriver driver;
+    driver.Start();
+    ASSERT_TRUE(driver.Ready());
+    SimGuard::ExerciseRequestWaitReceiptCompatibility(SimGuard::BehaviorSide::Target, driver);
+    RecordProperty("target_pin_entry_request_wait_receipt_isolation", "PASS");
+}
+
 } // namespace OHOS::Telephony::MultiSim::Test
