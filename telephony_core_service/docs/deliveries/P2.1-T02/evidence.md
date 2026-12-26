@@ -25,3 +25,26 @@
 - 独立 `run_architecture.py --with-gn --migration`、八项静态检查及 `test.py integrity` 通过，见 `code-architecture.log`、`code-static-checks.log` 和 `code-integrity/sim-bl9alxqg/result.json`。复核了 Doxygen、借用寿命、过滤和失败返回、回执结清、观察顺序与 Provider 访问。未增加 GN 依赖、写权或对外接口。
 
 组件采用串行观察域，Host 以真实 Card 和 Account 入口配合受控设备及 Provider。产品入口接线、跨线程调度、真实平台事件和 Registry 投递、热插拔与持久化仍由 P6.3-T02、P6.4-T01、P7.3 联验。产品写权继续由 Legacy 持有。详见[组件交接说明](handoff.md)。
+
+## 2026-12-26 首轮修订
+
+本轮被测提交 `19f2b16e105f078a1df501e302d5389b630ccc58`，T2 和原始 Legacy 证据不变。正式报告均核对提交号和 `uncommitted_files == []`，路径沿用上节报告根目录。对照修复前的三项失败见[定向复核](refine.md)。
+
+### 关键观察
+
+- 同槽直接换卡时，PIN、PUK、READY 各核对两种卡型。同型无事件，异型只有 TYPE_CHANGED。新会话锁态独立。切换期不准备新查询，旧 ABSENT 只结清原票。解除后较早的有效回复可接纳，邻槽不受影响。
+- 拒写与写后刷新失败的共同轨迹均为 `write,current,historical,notify`，各有一次通知，两槽历史位置为 `1,0`。单独核对当前视图与邻槽，查询失败不更改缓存位置或标签。持久行只在确认写入后清除映射槽位置。查询成功也不掩盖拒写。
+- Legacy 的 Provider 回调借用负责排空的环境，独立持有计数和顺序状态。驱动提前销毁后，回调仍完成指定行清理，邻槽原样保留。
+- Target 仅在明确拒写时通过已有 Account 入口依次刷新两视图。已写后的刷新由原入口完成。产品接入仍需提供与本次清理对应的写回执和按槽读取的切换事实，产品写权未迁移。
+
+### 干净提交结果
+
+- `run --backend target` 的 `MigrationP21T02.*` 通过 10 项，见 `r1-target-focus/sim-enb3ced5/result.json`。Legacy 的 `LegacyAccountCompatibility.Mapping*` 通过 2 项，见 `r1-legacy-focus/sim-q0vnf62l/result.json`。
+- `run --backend both --full-evidence` 的两项映射和一项旧回复场景均通过，见 `r1-both-map/sim-sxi1g2yg/result.json` 和 `r1-both-late/sim-u3frk5hz/result.json`。无过滤 Both 通过 45 个场景，见 `r1-both-all/sim-htzzijph/result.json`。
+- Legacy 和 Target 各三个变体均检出并恢复，见 `r1-mutation-legacy/sim-npm7f8p2/behavior-mutate/result.json` 与 `r1-mutation-target/sim-sa2v24wz/behavior-mutate/result.json`。未重放历史缺陷，保留既有重放证据。
+- Target TSan 通过 134 项，ASan 通过 134 项，覆盖本卡、发现、身份、重载、并发、回调及停止路径。见 `r1-tsan/sim-91gsk2v1/result.json`、`r1-asan/sim-novt4xnn/result.json`。
+- `all --backend target` 无过滤、无消毒器，退出码为 0。457 项用例通过，8 组执行审计共 116 个方法计数均为正，514 项技术自测通过，见 `r1-all-target/sim-r6u330jh/result.json`。
+- `all --backend legacy` 无过滤、无消毒器，退出码为 0。236 项用例通过，9 组执行审计共 80 个方法计数均为正，514 项技术自测通过，见 `r1-all-legacy/sim-fxlf3mno/result.json`。
+- 独立架构与 GN、八项静态检查及完整性通过，见 `r1-architecture.log`、`r1-static-checks.log` 与 `r1-integrity/sim-juszje91/result.json`。
+
+原汇总报告已恢复为可信基线内容，交付范围和台账检查均为零问题。共享头变动触发的其他 17 项行为提醒均已在无过滤 Both 中复跑通过，保留各自任务原有台账。交接见[组件交接说明](handoff.md)。既有 002 交接单的审核回执由正式流程处理。本记录只覆盖 T3 Host。
