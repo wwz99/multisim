@@ -5426,7 +5426,7 @@
       "test_id": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 653,
+      "test_line": 660,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5454,10 +5454,49 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1252,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::UnlockPin"
+        },
+        {
+          "source": "card/security/pin_unlock_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPinUnlockRuntime::UnlockCard"
+        },
+        {
+          "source": "card/runtime/card_command_transport.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardCommandTransport::Submit"
+        },
+        {
+          "source": "card/runtime/card_command_transport.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardCommandTransport::AcceptEvidence"
+        },
+        {
+          "source": "infrastructure/compatibility/events/legacy_completion.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyCompletion::CompletePin"
+        }
+      ],
+      "business": "P6.5-T01 真实 PIN 入口的等待单位、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-20）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::UnlockPin",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBoxScheduler、FakeBlackBoxRadioPlatformPort、FakeBlackBoxAccountStore、RecordingBlackBoxOutputPort、RecordingBlackBoxCompletionPort",
+      "assertions": "未答命令 3.5 s 内不交付且卡保持 Locked（入口无等待生产者）；同卡域第二条命令被资源准入拒绝、设备不收第二条；晚回只结清自身票据并交付 {0,-1,7}，另一卡域等待命令不被唤醒；重复回包被拒；释放的卡域接纳带独立票据的新命令；独立票据分别结清 {0,0,3}；Stop 后新提交被拒且无设备命令与回调",
+      "coverage_boundary": "只验证 Target 真实 PIN 入口的请求与回执隔离；Legacy 侧对照由 RealSimPrimary.MigrationP65T01* 承担；真实 FFRT/Binder 与设备结束先后归 P7.3",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP65T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 545,
+      "test_line": 552,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5488,7 +5527,7 @@
       "test_id": "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 776,
+      "test_line": 783,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5519,7 +5558,7 @@
       "test_id": "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 876,
+      "test_line": 883,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -5550,7 +5589,7 @@
       "test_id": "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 566,
+      "test_line": 573,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
