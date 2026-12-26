@@ -34,6 +34,35 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 action。Target 的 `--debug-build` 仅用于本地构建、编辑器、运行、列表和调试；
 Legacy 调试使用普通 Verify 构建保留的 DWARF。
 
+用例各用一个进程和一个工作目录，默认有几个处理器就同时跑几个，最多 8 个。`--workers 1` 改为逐个运行，用来排查只在并行时
+出现的失败。长时间等待的用例列在 `run_gtest.py` 的 `SLOW` 中，先开始。对时间敏感、与其他用例同时运行就不稳定的用例写入
+`ALONE`，在其余用例结束后逐个运行。
+
+<a id="gate-inputs"></a>
+## 交付时的检查怎样拆分和复用
+
+`test.py all` 手工运行时仍是一个后端的全部检查。`deliver.py submit` 把同样的内容拆成独立检查，一次交付中各跑一次：
+
+| 检查 | 内容 |
+| --- | --- |
+| `target`、`legacy` | `test.py all --backend <后端> --own-checks`：构建、用例、执行审计和本端的二进制检查 |
+| `legacy_mutation` | `test.py legacy-mutation`：改坏固定的 Legacy 代码，确认状态用例能发现 |
+| `architecture` | `test.py architecture --own-checks`：结构、语法、GN 和负控，以及冻结文件的核对 |
+| `baseline` | `run_architecture.py --replay-only`：在固定提交上回放已结束的迁移历史 |
+| `technical` | `technical.py`：检查脚本和交付工具的自测 |
+| `integrity` | 台账、清单、设备端静态检查和文档引用 |
+| `both`、`mutation`、`admit` | 双端比较、本卡的错误改法和证据准入 |
+
+每项检查读哪些文件写在 `scripts/gate_inputs.py`。这些文件、命令、工具版本和清单本身都没有变化时，沿用上次通过的结果，并打印
+它是在哪个提交上、什么时候得到的。`target`、`legacy` 和 `legacy_mutation` 的 C++ 输入取自上次构建的 Ninja 依赖，间接包含的
+头文件和仓库外的库也在内。失败、中断和手工运行的结果不会沿用。`both`、`mutation` 只在除记录之外的内容完全相同时沿用。
+
+新增脚本、配置或目录时，把它加入 `gate_inputs.py` 中对应的 `AREAS`。没有归类的文件算作所有检查的输入。检查运行时会记录 Python
+进程实际读取的文件，读到清单之外的文件时交付停止，并列出要补充的文件。
+
+`submit` 结束时打印各阶段的耗时：排队、编译、链接、用例、架构检查各部分、自测文件、每个变异、审核和重做轮数。同样的数据写入
+回执的 `timings` 和 `checks`。
+
 ## 代码在哪里
 
 | 位置 | 内容 |

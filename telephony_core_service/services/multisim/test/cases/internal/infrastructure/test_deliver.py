@@ -1055,6 +1055,33 @@ class DeliverTest(unittest.TestCase):
         self.assertEqual((1, before, count), (code, self.main(), len(self.reviews)))
         self.assertIn('target 未通过，退出码 1', text)
 
+    def test_failure_of_one_split_check_stops_before_the_review(self):
+        """A shared scenario runs on both backends: a failure that only Legacy shows is enough, like one of any other part."""
+        shared, key = COMPONENT + 'services/multisim/test/cases/shared/replacement_scenario.h', 'ENG-shared'
+        delivery = self.developer('ann')
+        self.assertEqual(0, self.quiet(delivery.claim, key, 'T1', 24, [shared.removeprefix(COMPONENT)])[0])
+        self.work(delivery, key, files={shared: '// scenario\n'}, message='test(multisim): scenario [ENG-shared]')
+        before, count = self.main(), len(self.reviews)
+        for name in ('legacy', 'legacy_mutation', 'architecture', 'baseline', 'technical', 'both'):
+            self.exits = {name: 1}
+            code, text = self.quiet(delivery.submit, key)
+            self.assertEqual((1, before, count), (code, self.main(), len(self.reviews)), text)
+            self.assertIn(f'{name} 未通过，退出码 1', text)
+        self.exits, self.ran = {}, []
+        code, text = self.quiet(delivery.submit, key)
+        self.assertEqual(0, code, text)
+        self.assertEqual(sorted(set(self.ran)), sorted(self.ran), 'no check runs twice in one delivery')
+
+    def test_receipt_and_output_state_where_the_time_went(self):
+        delivery = self.claimed('ann', FIRST)
+        self.work(delivery, FIRST)
+        code, text = self.quiet(delivery.submit, FIRST)
+        self.assertEqual(0, code, text)
+        self.assertRegex(text, r'耗时：共 \d+:\d\d，第 1 轮完成')
+        receipt = json.loads(git(self.remote, 'show', f'main:{rules.NOTES}{FIRST}/001.review.json'))
+        self.assertEqual(1, receipt['timings']['rounds'])
+        self.assertIn('审核会话', [row['stage'] for row in receipt['timings']['stages']])
+
     def test_weakened_expectation_has_to_be_confirmed(self):
         delivery = self.claimed('ann', FIRST)
         case = COMPONENT + 'services/multisim/test/cases/target/migration/p2_4_t01_test.cpp'

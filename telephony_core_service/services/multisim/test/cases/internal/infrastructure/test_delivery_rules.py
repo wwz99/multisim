@@ -2,6 +2,7 @@
 import copy
 import datetime
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -307,16 +308,25 @@ class CheckPlanTest(unittest.TestCase):
             self.assertEqual('full', rules.review_level([path]), path)
 
     def test_checks_follow_the_affected_backends(self):
-        # Results of a full run are reused when only records change, so the record checks always run on their own.
-        first = ['board', 'changes', 'integrity']
-        self.assertEqual([*first, 'target', 'both'], rules.checks_for([CODEC + 'x.cpp']))
-        self.assertEqual([*first, 'target'], rules.checks_for([OWN_TEST]))
-        self.assertEqual([*first, 'documents', 'target'], rules.checks_for([OWN_TEST, rules.LEDGER]))
-        self.assertEqual([*first, 'architecture', 'technical'],
+        # A complete run of one backend is its own part and the shared checks, each listed once.
+        first, shared_checks = ['board', 'changes', 'integrity'], ['architecture', 'baseline', 'technical']
+        self.assertEqual([*first, *shared_checks, 'target', 'both'], rules.checks_for([CODEC + 'x.cpp']))
+        self.assertEqual([*first, *shared_checks, 'target'], rules.checks_for([OWN_TEST]))
+        self.assertEqual([*first, *shared_checks, 'target'], rules.checks_for([OWN_TEST, rules.LEDGER]))
+        self.assertEqual([*first, *shared_checks],
                          rules.checks_for([rules.PREFIX + 'services/multisim/test/scripts/deliver.py']))
         shared = rules.PREFIX + 'services/multisim/test/cases/shared/x.h'
-        self.assertEqual([*first, 'target', 'legacy', 'both'], rules.checks_for([shared]))
-        self.assertEqual([*first, 'target', 'legacy', 'both'], rules.checks_for(['unknown/file.txt']))
+        everything = [*first, *shared_checks, 'target', 'legacy', 'legacy_mutation', 'both']
+        self.assertEqual(everything, rules.checks_for([shared]))
+        self.assertEqual(everything, rules.checks_for(['unknown/file.txt']))
+
+    def test_split_run_leaves_no_part_of_the_complete_run_out(self):
+        """Whatever test.py all does for a backend is still done: by its own part or by a check of its own."""
+        text = (Path(rules.__file__).parent / 'test.py').read_text(encoding='utf-8')
+        stages = {'document-references', 'integrity', 'technical', 'device-static', 'mutation'}
+        self.assertLessEqual(stages, set(re.findall(r"run\('([\w-]+)'", text)))
+        for path, extra in ((OWN_TEST, set()), (rules.PREFIX + 'services/multisim/test/cases/shared/x.h', {'legacy', 'legacy_mutation'})):
+            self.assertLessEqual({'integrity', 'technical', 'architecture', 'baseline', 'target'} | extra, set(rules.checks_for([path])))
 
     def test_registers_that_gates_read_are_no_plain_documents(self):
         data = rules.PREFIX + 'services/multisim/test/docs/Full_Replacement_Coverage.json'

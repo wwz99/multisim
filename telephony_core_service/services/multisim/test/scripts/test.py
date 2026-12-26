@@ -78,10 +78,10 @@ def write_diagnosis(session, result, args):
         print(f"{item['type']}: {item['scenario']}; see {session / 'diagnosis.json'}", flush=True)
 
 
-def run_architecture_stage(session, run):
+def run_architecture_stage(session, run, history='--migration'):
     """Run outside the source repository and retain artifacts in this report."""
     destination = session / 'architecture'
-    options = ['--with-gn', '--migration', '--output']
+    options = ['--with-gn', history, '--output']
     if not destination.resolve().is_relative_to(REPO.resolve()):
         return run('architecture', 'run_architecture.py', [*options, destination])
     with tempfile.TemporaryDirectory(prefix='sim-architecture-') as temporary:
@@ -99,7 +99,7 @@ def run_architecture_stage(session, run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['all','build','editor','run','list','debug','technical','architecture','integrity','mutation','replay','device'], nargs='?', default='all')
+    parser.add_argument('action', choices=['all','build','editor','run','list','debug','technical','architecture','integrity','mutation','legacy-mutation','replay','device'], nargs='?', default='all')
     parser.add_argument('--out', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--backend', choices=['legacy','target','both'])
@@ -108,6 +108,11 @@ def main():
     parser.add_argument('--build-if-missing', '--incremental-build', dest='build_if_missing',
                         action=argparse.BooleanOptionalAction,
                         help='Check and update selected binaries every run; disabling explicitly reuses existing binaries')
+    parser.add_argument('--own-checks', action='store_true',
+                        help='With all: only the build, the cases, the execution audits and the binary checks of the backend. '
+                             'With architecture: without the replay of the closed history. deliver.py runs each omitted '
+                             'part as a check of its own, so that no part runs twice in one delivery')
+    parser.add_argument('--workers', type=int, help='Cases that run side by side; 1 runs them one by one')
     parser.add_argument('--full-evidence', action='store_true', help='Hash sources and binaries for a local run')
     parser.add_argument('--debug-build', action='store_true', help='Use a separate -O0, no-LTO Host build')
     parser.add_argument('--sanitizer', choices=['asan', 'tsan'], help='Use a separate instrumented Target Host build')
@@ -151,6 +156,8 @@ def main():
                   and args.action in ('run', 'list', 'debug') and exact_case(args.filter))
     if args.ci and (args.action != 'all' or config['backend'] != 'legacy' or args.target or args.filter != '*'):
         parser.error('--ci requires the complete Legacy admission: all --backend legacy --ci')
+    if args.own_checks and (args.action not in ('all', 'architecture') or args.ci or args.sanitizer or args.backend == 'both'):
+        parser.error('--own-checks belongs to architecture and to the full run of one backend')
     if args.target:
         allowed = {target for backend in expanded_backends(config['backend']) for target in BACKEND_TARGETS[backend]}
         if set(args.target) - allowed:
@@ -226,7 +233,7 @@ def main():
             print(''.join((session / (name + '.log')).read_text(errors='replace').splitlines(keepends=True)[-15:]), flush=True)
         return code
     try:
-        if args.action in ['all','build','editor','run','list','debug']:
+        if args.action in ['all','build','editor','run','list','debug','legacy-mutation']:
             if args.platform == 'device' and args.action != 'device':
                 result['commands'].append({'name':'device-routing','status':'BLOCKED','exit_code':2,
                     'reason':'Use action=device; Host binaries are not OpenHarmony product binaries'});save()
@@ -239,14 +246,17 @@ def main():
                 if not auto_route and not set(selected_targets).intersection(BACKEND_TARGETS[backend]):
                     result['commands'].append({'name':backend+'-target-selection','status':'BLOCKED','exit_code':2,
                         'reason':'requested target does not belong to this backend'})
-            must_build = args.action in ('build','editor','all') or args.build_if_missing
+            if args.action == 'legacy-mutation':
+                # The controlled Legacy defects need the current state suite and the configuration of its build.
+                selected_targets = ['sim_test_host']
+            must_build = args.action in ('build','editor','all','legacy-mutation') or args.build_if_missing
             if selected_targets and must_build:
                 build_targets = selected_targets[:]
                 if args.action == 'all' and 'legacy' in active_backends:
                     build_targets.append(PROBE)
                 trace = session/'build.json'
                 options = [*build_options, '--target', *build_targets, '--result', trace]
-                if args.action not in ('all','editor') and not args.full_evidence and args.backend != 'both':
+                if args.action not in ('all','editor','legacy-mutation') and not args.full_evidence and args.backend != 'both':
                     options += ['--incremental']
                 if route:
                     options += ['--route', json.dumps(route)]
@@ -348,12 +358,14 @@ def main():
                     return 2
             for backend in active_backends:
                 for target in selected_targets:
-                    if target not in BACKEND_TARGETS[backend] or args.action in ('build','editor'):
+                    if target not in BACKEND_TARGETS[backend] or args.action in ('build','editor','legacy-mutation'):
                         continue
                     binary = args.out/'build'/target
                     report_dir = session/backend/target
                     pattern = backend_filter(args, backend)
                     options = ['--binary',binary,'--output',report_dir,'--filter',pattern]
+                    if args.workers and args.action in ('all','run'):
+                        options += ['--workers',args.workers]
                     if target in REAL:
                         init_model = 'single-active' if target == 'sim_test_replacement_legacy_host' else args.init_model
                         options += ['--env','SIM_HOST_BOOT_SLOT_COUNT=2','--env','SIM028_INIT_MODEL='+init_model]
@@ -461,24 +473,27 @@ def main():
         if execution_lock:
             execution_lock.close()
             execution_lock = None
-        if not args.sanitizer and args.action in ['all', 'integrity', 'technical']:
+        # With --own-checks these stay out here; integrity includes the static device check as well.
+        alone = args.action == 'all' and args.own_checks
+        if not alone and not args.sanitizer and args.action in ['all', 'integrity', 'technical']:
             run('document-references', 'check_document_references.py', ['--json', session/'document-references.json'])
-        if not args.sanitizer and args.action in ['all','integrity']:
+        if not alone and not args.sanitizer and args.action in ['all','integrity']:
             run('integrity','check_test_integrity.py')
-        if not args.sanitizer and args.action in ['all','architecture']:
-            run_architecture_stage(session, run)
-        if not args.sanitizer and args.action in ['all','technical']:
+        if not alone and not args.sanitizer and args.action in ['all','architecture']:
+            run_architecture_stage(session, run, '--frozen' if args.own_checks else '--migration')
+        if not alone and not args.sanitizer and args.action in ['all','technical']:
             run('technical','technical.py',['--output',session/'technical'])
         if args.action=='all' and 'legacy' in expanded_backends(args.backend):
-            run('device-static','check_device.py')
+            if not alone:
+                run('device-static','check_device.py')
             # The frozen migration baseline contains only Legacy observations. Both legitimately reuses test IDs.
             legacy_migration = session / 'legacy-migration-input.json'
             legacy_report = result.get('backend_reports', {}).get('legacy', {'cases': []})
             legacy_migration.write_text(json.dumps(legacy_report, ensure_ascii=False, indent=2) + '\n')
             run('migration-equivalence', 'verify_migration.py',
                 ['--reports', legacy_migration, '--output', session / 'comparison.json'])
-        if (args.action == 'mutation' and args.filter == '*') or (
-                args.action == 'all' and 'legacy' in expanded_backends(args.backend)):
+        if args.action == 'legacy-mutation' or (args.action == 'mutation' and args.filter == '*') or (
+                args.action == 'all' and not args.own_checks and 'legacy' in expanded_backends(args.backend)):
             run('mutation','mutations.py',['--out',args.out,'--output',session/'mutation'])
         if args.action in ('mutation', 'replay'):
             # Both proofs build private checkouts and leave this source tree untouched.

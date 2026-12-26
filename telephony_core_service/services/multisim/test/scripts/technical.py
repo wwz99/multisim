@@ -7,6 +7,7 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from time import perf_counter
 
 from _paths import REPO, TEST
 
@@ -63,11 +64,15 @@ def main():
         index, (name, command) = entry
         log = output / f'{index}.log'
         profile = str(output / f'technical-{index}-%p.profraw')
+        started = perf_counter()
+        # A caller that records the files read by every process hands its module down on the same path.
+        modules = os.pathsep.join(filter(None, [str(SUITE), os.environ.get('PYTHONPATH')]))
         with log.open('w') as stream:
             code = subprocess.run(command, cwd=REPO, stdout=stream, stderr=subprocess.STDOUT,
-                                  env=dict(os.environ, LLVM_PROFILE_FILE=profile, PYTHONPATH=str(SUITE))).returncode
+                                  env=dict(os.environ, LLVM_PROFILE_FILE=profile, PYTHONPATH=modules)).returncode
         code = exit_code(code, log.read_text(errors='replace'))
-        return {'file': name, 'command': command, 'exit_code': code, 'status': 'FAIL' if code else 'PASS', 'log': log.name}
+        return {'file': name, 'command': command, 'exit_code': code, 'status': 'FAIL' if code else 'PASS', 'log': log.name,
+                'seconds': perf_counter() - started}
 
     with ThreadPoolExecutor(min(os.cpu_count() or 1, 6)) as pool:
         rows = list(pool.map(run, enumerate(commands)))
@@ -75,6 +80,7 @@ def main():
     for row in failed:
         print(f"{row['file']}: FAIL, {output / row['log']}")
     (output / 'result.json').write_text(json.dumps({'commands': rows, 'status': 'FAIL' if failed else 'PASS'}, indent=2) + '\n')
+    print(f"Report: {output / 'result.json'}", flush=True)
     return 1 if failed else 0
 
 

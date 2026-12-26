@@ -34,7 +34,8 @@ EVIDENCE = PREFIX + TEST + 'docs/evidence/'
 ENGINEERING_SCOPE = ('AGENTS.md', '.gitignore', PREFIX + 'AGENTS.md', PREFIX + 'docs/', PREFIX + TEST)
 LEDGER_FREE_KEYS = {'date', 'ai_decisions', 'legacy_test_claims', 'fence_objections'}
 DELIVERY_TOOLS = {PREFIX + TEST + 'scripts/' + name for name in (
-    'deliver.py', 'delivery_rules.py', 'task_board.py', 'decision_governance.py')}
+    'deliver.py', 'delivery_rules.py', 'task_board.py', 'decision_governance.py', 'gate_inputs.py', 'delivery_times.py',
+    'read_record/sitecustomize.py')}
 RULE_DOCUMENTS = {'AGENTS.md', PREFIX + 'AGENTS.md'} | {PREFIX + 'docs/' + name for name in (
     'MultiSIM_CPP_Coding_Standard.md', 'SIM_Architecture_Decision_and_AI_Authority_Guide.md', 'SIM_Migration_Overview.md')}
 MULTI_CARD = ('sparse_sim_id', 'slot', 'identity_generation', 'card_swap', 'late_reply', 'stop_drain')
@@ -523,13 +524,17 @@ def checks_for(files, key=''):
             need.add('integrity')
         else:
             need |= {'target', 'legacy', 'both'}
-    # test.py all runs these too. Integrity stays: it reads records, which do not renew the result of a full run.
+    # A complete run of one backend consists of its own part and these. Each is a check of its own, so that none runs twice.
     if need & {'target', 'legacy'}:
-        need = need - {'architecture', 'technical'} | {'integrity'}
+        need |= {'architecture', 'technical', 'integrity'}
+    if 'legacy' in need:
+        need.add('legacy_mutation')
+    if 'architecture' in need:
+        need.add('baseline')
     if 'technical' in need:
         need.discard('documents')
-    return ['board', 'changes'] + [name for name in ('integrity', 'documents', 'architecture', 'technical', 'target', 'legacy', 'both')
-                                   if name in need]
+    return ['board', 'changes'] + [name for name in ('integrity', 'documents', 'architecture', 'baseline', 'technical', 'target',
+                                                            'legacy', 'legacy_mutation', 'both') if name in need]
 
 
 # --------------------------------------------------------------------------------------------------- claims

@@ -298,6 +298,31 @@ def route_cases(database, groups):
     return list(dict.fromkeys(selected))
 
 
+def ninja_log(build_dir):
+    """Returns {output: (start, end) in milliseconds} of the last run of every step."""
+    path = build_dir / '.ninja_log'
+    rows = (line.split('\t') for line in path.read_text().splitlines()[1:]) if path.is_file() else ()
+    return {row[3]: (int(row[0]), int(row[1]), row[2]) for row in rows if len(row) >= 5}
+
+
+def stage_seconds(before, after):
+    """Splits one build into compiling and linking: the time during which at least one such step ran."""
+    spans = {'compile': [], 'link': []}
+    for name, row in after.items():
+        if before.get(name) != row:
+            stage = 'compile' if name.endswith('.o') else 'link' if '/' not in name and not name.endswith(('.ninja', '.a')) else None
+            if stage:
+                spans[stage].append(row[:2])
+    stages = {}
+    for stage, rows in spans.items():
+        busy, reached = 0, 0
+        for start, end in sorted(rows):
+            busy, reached = busy + max(0, end - max(start, reached)), max(reached, end)
+        stages[stage] = {'seconds': round(busy / 1000, 1), 'steps': len(rows),
+                         'longest_step_seconds': round(max((end - start for start, end in rows), default=0) / 1000, 1)}
+    return stages
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=REPO / '.host-out')
@@ -421,6 +446,7 @@ def build(args, output, trace):
     start = perf_counter()
     counts = {'CXX': 0, 'LINK': 0, 'SOLINK': 0, 'AR': 0, 'Regenerating': 0}
     env = dict(os.environ, NINJA_STATUS='[%f/%t] ')
+    steps = ninja_log(build_dir)
     with subprocess.Popen(['ninja', '-C', str(build_dir), '-j', str(args.jobs), *targets],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env) as child:
         for line in child.stdout:
@@ -431,7 +457,8 @@ def build(args, output, trace):
                 if name in counts:
                     counts[name] += 1
         code = child.wait()
-    trace['ninja'] = {'seconds': perf_counter() - start, 'count': 1, 'actions': counts}
+    trace['ninja'] = {'seconds': perf_counter() - start, 'count': 1, 'actions': counts,
+                      'stages': stage_seconds(steps, ninja_log(build_dir))}
     if code:
         raise ValueError(f'Ninja exited with status {code}')
     if not args.incremental or reason:

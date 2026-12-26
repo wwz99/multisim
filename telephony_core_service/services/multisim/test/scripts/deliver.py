@@ -36,6 +36,8 @@ from pathlib import Path
 import behavior_evidence as evidence
 import check_document_references as documents
 import delivery_rules as rules
+import delivery_times as times
+import gate_inputs as inputs
 import task_board as board
 from _paths import CORE, REPO, TEST
 
@@ -91,6 +93,15 @@ def report_of(check, text):
     return path if path and path.is_file() else None
 
 
+def intact(row):
+    """Returns whether the log and the report of a stored result still have the recorded content."""
+    try:
+        return (rules.digest(Path(row['log']).read_text(errors='replace')) == row['log_sha256']
+                and ('report' not in row or rules.digest(Path(row['report']).read_bytes()) == row['report_sha256']))
+    except OSError:
+        return False
+
+
 def repository(url):
     """Names a repository independently of the protocol and the account in its address."""
     return re.sub(r'^(?:\w+://)?(?:[^@/]+@)?([^/:]+):(?!\d+/)', r'\1/', re.sub(r'^\w+://(?:[^@/]+@)?', '', url)).removesuffix('/').removesuffix('.git')
@@ -114,6 +125,9 @@ class Delivery:
         self.home = Path(home) if home else root / rules.digest(str(self.repo))[:12]
         self.home.mkdir(parents=True, exist_ok=True)
         self.machine_lock = root / 'build.lock' if not home else self.home / 'build.lock'
+        # Results that depend on nothing but their inputs serve every checkout of this machine.
+        self.results = (root if not home else self.home) / 'results'
+        self.times = times.Times()
         self.jobs = str(build_jobs(os.cpu_count() or 1, os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')))
 
     # ------------------------------------------------------------------------------------------ remote state
@@ -467,8 +481,17 @@ class Delivery:
         if check == 'documents':
             return [sys.executable, '-B', place / SCRIPTS / 'technical.py', '--only', *DOCUMENT_TESTS,
                     '--output', self.home / 'candidate' / 'results' / 'documents']
+        if check == 'technical':
+            return [sys.executable, '-B', place / SCRIPTS / 'technical.py', '--output', self.home / 'candidate' / 'results' / 'technical']
+        if check == 'architecture':
+            return [*test, 'architecture', '--own-checks', *self.options('candidate')]
+        if check == 'baseline':
+            return [sys.executable, '-B', place / SCRIPTS / 'run_architecture.py', '--replay-only',
+                    '--output', self.home / 'candidate' / 'results' / 'baseline']
+        if check == 'legacy_mutation':
+            return [*test, 'legacy-mutation', '--backend', 'legacy', *self.options('candidate')]
         if check in ('target', 'legacy'):
-            return [*test, 'all', '--backend', check, *self.options('candidate')]
+            return [*test, 'all', '--backend', check, '--own-checks', *self.options('candidate')]
         if check == 'both':
             return [*test, 'run', '--backend', 'both', '--compare-with-oracle', *self.options('candidate')]
         if check == 'mutation':
@@ -487,22 +510,59 @@ class Delivery:
         variants = context['variants'] if check == 'mutation' else []
         return rules.digest('\n'.join([check, base if check in ('changes', 'admit') else '', *variants, *kept]))
 
+    def earlier(self, name, mark, sources):
+        """Returns the newest passing result of the same inputs whose log and report are still what was recorded."""
+        for path in sorted(self.results.glob(f'{name}-{mark[:16]}-*.json'), key=lambda path: path.stat().st_mtime, reverse=True):
+            row = inputs.load(path)
+            if (row and row.get('mark') == mark and row.get('exit') == 0 and intact(row)
+                    and (name not in inputs.BUILDS or not inputs.changed(row['sources'], sources))):
+                return row
+        return None
+
+    def keep_result(self, row, mark, lines, place):
+        """Stores a passing result with its inputs. One whose inputs are not known completely is not stored."""
+        name, reads = row['name'], inputs.recorded(row['reads'], place)
+        listed = run([sys.executable, '-B', place / SCRIPTS / 'gate_inputs.py', '--check', name, '--reads', row['reads']], place)
+        if listed.returncode:
+            raise Stop(FAILED, f'{name} 的输入清单不完整，把这些文件加入 gate_inputs.py：\n{(listed.stdout + listed.stderr)[-1500:]}')
+        extra = inputs.undeclared(name, reads, {line.split('\t', 1)[1] for line in lines})
+        sources = inputs.sources_of(name, self.home / 'candidate/out/build', place, lines, reads) if name in inputs.BUILDS else {}
+        if extra or not reads or sources is None:
+            say(f'  {name}: 结果只用于本次，不供以后沿用。' + (f"读取了 gate_inputs.py 清单之外的文件：{'、'.join(extra[:5])}" if extra
+                                                 else '无法确定它的全部输入'))
+            return
+        remember(self.results / f"{name}-{mark[:16]}-{row['head'][:12]}.json", dict(row, mark=mark, sources=sources))
+
     def check(self, name, key, base, head, context):
         """Runs one gate on the candidate or returns the recorded result of the same content."""
         store = self.home / 'checks.json'
         known = json.loads(store.read_text()) if store.is_file() else {}
         mark = self.fingerprint(name, base, head, context)
         # Bound to the candidate, not to its content: these read the history or name the commit.
-        reusable = name not in ('board', 'changes', 'admit')
+        reusable = name not in ('board', 'changes', 'admit', *inputs.READS)
         if reusable and mark in known and Path(known[mark]['log']).is_file():
             say(f"  {name}: 内容未变，沿用 {known[mark]['head'][:12]} 的结果（退出码 {known[mark]['exit']}）")
+            self.times.book(name, 0, reused=True)
             return dict(known[mark], reused=True)
         command = self.command(name, context['place'], key, context)
+        lines = git(self.repo, 'ls-tree', '-r', head).splitlines() if name in inputs.READS else []
+        if lines:
+            mark = inputs.mark(name, public(command, self.home), lines)
+            kept = self.earlier(name, mark, inputs.split(name, lines)[1])
+            if kept:
+                say(f"  {name}: 输入未变，沿用 {kept['finished']} 在 {kept['head'][:12]} 上的通过结果，日志 {kept['log']}")
+                self.times.book(name, 0, reused=True)
+                return dict(kept, reused=True)
         log = self.home / 'logs' / f'{head[:12]}-{name}.log'
         log.parent.mkdir(exist_ok=True)
         environment = {key: value for key, value in os.environ.items() if not key.startswith('SIM_GOVERNANCE')}
         if name == 'changes':
             environment.update(SIM_GOVERNANCE_REPO=str(context['place']), SIM_GOVERNANCE_TRUSTED=base)
+        reads = self.home / 'candidate/reads' / name
+        if lines:
+            shutil.rmtree(reads, ignore_errors=True)
+            reads.mkdir(parents=True)
+            environment.update(SIM_READ_RECORD=str(reads), PYTHONPATH=str(REPO / SCRIPTS / 'read_record'))
         say(f'  {name}: 开始')
         start = time.monotonic()
         with log.open('w') as stream:
@@ -516,7 +576,11 @@ class Delivery:
                'seconds': round(time.monotonic() - start), 'log': str(log), 'log_sha256': rules.digest(text)}
         if report:
             row.update(report=str(report), report_sha256=rules.digest(report.read_bytes()))
+        row.update(finished=rules.stamp(now()), stages=times.parts_of(name, report or self.home / 'candidate/results' / name / 'none'))
+        self.times.book(name, row['seconds'], parts=row['stages'])
         say(f"  {name}: 退出码 {row['exit']}，{row['seconds']} 秒")
+        if lines and done.returncode == 0:
+            self.keep_result(dict(row, reads=str(reads)), mark, lines, context['place'])
         if reusable and done.returncode == 0:
             remember(store, dict(known, **{mark: row}))
         return row
@@ -531,7 +595,9 @@ class Delivery:
             except OSError:
                 waited = True
                 say('等待本机另一项交付完成')
+                start = time.monotonic()
                 fcntl.flock(lock, fcntl.LOCK_EX)
+                self.times.book('排队', time.monotonic() - start)
             yield waited
 
     @staticmethod
@@ -718,12 +784,14 @@ class Delivery:
     def submit(self, key, keep=False, session=None):
         """Delivers one card; a second delivery from this checkout waits for its turn."""
         with self.turn('submit'), contextlib.ExitStack() as machine:
+            machine.callback(lambda: say(self.times.render()))
             return self.deliver(key, keep, session, machine)
 
     def deliver(self, key, keep, session, machine):
         """The delivery path: hold the claim, build the candidate, check, review, seal, push, report."""
         placed = False
         for _ in range(6):
+            self.times.rounds += 1
             base = self.fetch()
             self.follow_rules(base)
             self.store_returns(key)
@@ -765,7 +833,9 @@ class Delivery:
                              + '。一次只运行一个构建或变异命令，链接一个测试程序约占 2.5 GB 内存。')
             else:
                 facts.append('只有状态或文档改动。只检查实际涉及的字段、状态转换、引用和范围，不需要跑业务全量。')
+            start = time.monotonic()
             receipt = self.review(binding, level, context['items'], facts, session=session)
+            self.times.book('审核会话', time.monotonic() - start)
             session = None
             if receipt['verdict'] != 'ACCEPT':
                 say('独立审核退回。修复、回归并提交后重新 submit：\n' + dump(receipt['blocking']) + '\n说明：' + receipt['summary'])
@@ -773,7 +843,9 @@ class Delivery:
                 return FAILED
             receipt['returned_before'] = returned
             receipt['checks'] = [{name: row[name] for name in ('name', 'command', 'exit', 'seconds', 'head', 'log_sha256',
-                                                               'report_sha256') if name in row} for row in checks]
+                                                               'report_sha256', 'finished', 'reused', 'stages') if name in row}
+                                 for row in checks]
+            receipt['timings'] = self.times.summary()
             sealed = self.seal(key, base, head, context, receipt)
             if self.fetch() != base:
                 say('审核期间远端 main 已前进，合并后重新检查和审核')
