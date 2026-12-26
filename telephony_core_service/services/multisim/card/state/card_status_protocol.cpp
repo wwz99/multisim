@@ -153,6 +153,11 @@ std::optional<SimCardStatusProtocol::CleanupResult> SimCardStatusProtocol::Consu
         return std::nullopt;
     }
     const auto removal = cleanup.simForget_(originalSlot, sequence);
+    // A replacement can retire the Account ticket and then leave the slot empty again.
+    // Without a completed Provider attempt there is no cleanup to refresh or announce.
+    if (removal.simWrite_ == RemovalWrite::UNCONFIRMED) {
+        return std::nullopt;
+    }
     CleanupResult result {removal.simSucceeded_, SimCardStatusEvent::ACCOUNT_CHANGED, removal.simWrite_, {}, {}};
     if (removal.simWrite_ == RemovalWrite::REJECTED) {
         // A failed refresh after a confirmed write shares the same false return but must never be retried here.

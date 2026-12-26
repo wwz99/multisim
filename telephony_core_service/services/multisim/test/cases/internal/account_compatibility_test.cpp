@@ -833,10 +833,15 @@ TEST(LegacyAccountCompatibility, StopRejectsNewRegistrationWhileNotificationDrai
 }
 
 /** @brief Measures both stored rows independently of the mapping flag test's controller cache checks. */
-class LegacyMappingStore final {
+class LegacyMappingTestDriver final {
 public:
-    /** @brief Borrows the locked pair and counts account notifications only after initialization. */
-    explicit LegacyMappingStore(Sim028Host::PrimaryEnvironment &rig) : simRig_(rig)
+    /**
+     * @brief Starts counting account notifications after initialization of the locked pair.
+     * @param[in,out] rig Borrowed, initialized environment whose Provider expectations and rows the driver updates.
+     * @note The caller keeps the environment alive beyond the driver. The environment stops and drains
+     *     scheduler callbacks before releasing its Provider and rows, including on early driver exit.
+     */
+    explicit LegacyMappingTestDriver(Sim028Host::PrimaryEnvironment &rig) : simRig_(rig)
     {
         // The scheduler may already own a copy when the probe is detached.
         Sim028Host::SetInitializationAccountProbe([audit = simAudit_] {
@@ -846,9 +851,9 @@ public:
     }
 
     /** @brief Detaches the probe while the Provider and its scheduler are still alive. */
-    ~LegacyMappingStore() { Sim028Host::SetInitializationAccountProbe({}); }
-    LegacyMappingStore(const LegacyMappingStore &) = delete;
-    LegacyMappingStore &operator=(const LegacyMappingStore &) = delete;
+    ~LegacyMappingTestDriver() { Sim028Host::SetInitializationAccountProbe({}); }
+    LegacyMappingTestDriver(const LegacyMappingTestDriver &) = delete;
+    LegacyMappingTestDriver &operator=(const LegacyMappingTestDriver &) = delete;
 
     /**
      * @brief Drives the real manager with one failed write and one confirmed write.
@@ -1015,9 +1020,9 @@ TEST(LegacyAccountCompatibility, MappingCleanupIsSlotScoped)
     // Boot cleanup uses the same predicate. Losing it may unbind the locked pair before the first map.
     ASSERT_TRUE(rig.StartLockedCard()) << "BEHAVIOR_MISMATCH row=mapping-cleanup-targets-mapped-slot ";
     ASSERT_TRUE(rig.simCompanionRow_);
-    LegacyMappingStore store(rig);
-    SimGuard::ExerciseMappingCleanupCompatibility<SimGuard::MappingChecks::Store>(
-        SimGuard::BehaviorSide::Legacy, store);
+    LegacyMappingTestDriver driver(rig);
+    SimGuard::ExerciseMappingCleanupCompatibility<SimGuard::MappingChecks::STORE>(
+        SimGuard::BehaviorSide::Legacy, driver);
 }
 
 TEST(LegacyAccountCompatibility, MappingProviderDrainsAfterDriverExit)
@@ -1026,9 +1031,9 @@ TEST(LegacyAccountCompatibility, MappingProviderDrainsAfterDriverExit)
     ASSERT_TRUE(rig.StartLockedCard());
     ASSERT_TRUE(rig.simCompanionRow_);
     {
-        LegacyMappingStore store(rig);
+        LegacyMappingTestDriver driver(rig);
         // Force the early-return lifetime ordering without relying on a scheduler timeout.
-        store.ExpectRemoval(0, false);
+        driver.ExpectRemoval(0, false);
     }
     ASSERT_EQ(rig.simManager_->NotifySimSlotsMapping(0), TELEPHONY_ERR_SUCCESS);
     ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));

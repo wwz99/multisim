@@ -231,6 +231,7 @@ public:
         [this](SimSlotId slot) { return simSwitchingSlot_ == slot; }};
 
 private:
+    std::vector<SimAccountView> SnapshotViews(SimSubscriptionId original, SimSubscriptionId neighbor) const;
     std::string DeliverCleanup(int slot);
     void CheckRefresh(int slot, const SimCardStatusProtocol::CleanupResult &result,
         const std::vector<SimAccountView> &before);
@@ -277,6 +278,28 @@ void MappingTestDriver::CheckRefresh(int slot, const SimCardStatusProtocol::Clea
 }
 
 /**
+ * @brief Captures both cached views of each account before a mapping attempt.
+ * @param[in] original Identity of the original account.
+ * @param[in] neighbor Identity of the adjacent account.
+ * @return All four projections, or an empty vector if any projection is missing.
+ */
+std::vector<SimAccountView> MappingTestDriver::SnapshotViews(SimSubscriptionId original,
+    SimSubscriptionId neighbor) const
+{
+    std::vector<SimAccountView> views;
+    for (const auto subscription : {original, neighbor}) {
+        for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
+            const auto cached = simTopology_.ReadAccount(subscription, view);
+            if (!cached) {
+                return {};
+            }
+            views.push_back(*cached);
+        }
+    }
+    return views;
+}
+
+/**
  * @brief Compares both Provider rows across the failing and successful writes.
  * @param[in] slot Slot to map. The first attempt fails, the second writes and then fails both reloads.
  * @return Actual changes to the stored position, label and neighbor.
@@ -288,15 +311,9 @@ std::string MappingTestDriver::DeliverCleanup(int slot)
     if (!main || !neighbor) {
         return "missing initial rows";
     }
-    std::vector<SimAccountView> before;
-    for (const auto *row : {main, neighbor}) {
-        for (const auto view : {SimAccountReadView::Current, SimAccountReadView::Historical}) {
-            const auto cached = simTopology_.ReadAccount(row->simSubscription_, view);
-            if (!cached) {
-                return "missing cached account";
-            }
-            before.push_back(*cached);
-        }
+    const auto before = SnapshotViews(main->simSubscription_, neighbor->simSubscription_);
+    if (before.empty()) {
+        return "missing cached account";
     }
     const auto mainBefore = *main;
     const auto neighborBefore = *neighbor;
@@ -518,7 +535,7 @@ TEST(MigrationP21T02, MappingFlagAndCleanup)
 TEST(MigrationP21T02, MappingCleanupIsSlotScoped)
 {
     MappingTestDriver driver;
-    SimGuard::ExerciseMappingCleanupCompatibility<SimGuard::MappingChecks::Store>(
+    SimGuard::ExerciseMappingCleanupCompatibility<SimGuard::MappingChecks::STORE>(
         SimGuard::BehaviorSide::Target, driver);
     const auto &patches = driver.simTable_.simPatches_;
     ASSERT_EQ(patches.size(), 2u);
@@ -673,6 +690,60 @@ TEST(MigrationP21T02, MappingAloneRetiresHeldReady)
         EXPECT_EQ(driver.simTopology_.FindBinding({0}), neighbor);
         EXPECT_EQ(driver.simTopology_.FindBinding({1}), current);
         EXPECT_TRUE(driver.Observe(1, Raw::Ready, replacement).simEvents_.empty());
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup
+// business: 新代绑定后再拔卡，旧映射清理票仍然失效
+// preconditions: 双槽分别绑定，原槽映射后保留清理票，同卡或异卡重新接入后设备报告缺卡
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimCardStatusProtocol::ConsumeMapping
+// production_source: card/state/card_status_protocol.cpp
+// call_chain: SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot
+// test_doubles: FaultInjectingMappingTable → SimAccountStore
+// assertions: 原票和重复交付均无结果、账户通知、写入或查询，邻槽绑定与锁态不变
+// breakpoints: card/state/card_status_protocol.cpp#SimCardStatusProtocol::ConsumeMapping
+// coverage_boundary: 真实 Account 序号校验，受控设备与 Provider，不含平台投递
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP21T02, ReplacementRemovalDoesNotReviveMappingCleanup)
+{
+    for (const auto *replacement : {ORIGINAL, "different-card"}) {
+        SCOPED_TRACE(replacement);
+        MappingTestDriver driver;
+        ASSERT_TRUE(driver.Insert(0, 1, NEIGHBOR));
+        ASSERT_TRUE(driver.Insert(1, 1, ORIGINAL));
+        ASSERT_TRUE(driver.Observe(0, Raw::Pin, NEIGHBOR).simObservation_);
+        ASSERT_TRUE(driver.Observe(1, Raw::Ready, ORIGINAL).simObservation_);
+        const auto neighbor = driver.simTopology_.FindBinding({0});
+        ASSERT_TRUE(neighbor);
+        const auto mapped = driver.Map(1);
+        ASSERT_TRUE(mapped && mapped->simCleanupSequence_);
+        const auto ticket = *mapped->simCleanupSequence_;
+
+        // Publishing the replacement retires the original Account ticket even for the same ICCID.
+        ASSERT_TRUE(driver.Insert(1, 2, replacement));
+        ASSERT_TRUE(driver.Observe(1, Raw::Ready, replacement).simObservation_);
+        ASSERT_TRUE(driver.simTopology_.FindBinding({1}));
+        ASSERT_TRUE(driver.Observe(1, Raw::Absent, {}).simObservation_);
+        ASSERT_FALSE(driver.simSessions_.HasVerifiedSession({1}));
+        ASSERT_FALSE(driver.simTopology_.FindBinding({1}));
+        ASSERT_TRUE(driver.simProtocol_.MappingSource({1}));
+
+        const auto stale = driver.Cleanup(1, ticket);
+        EXPECT_FALSE(stale);
+        EXPECT_FALSE(stale && stale->simNotification_ == Event::ACCOUNT_CHANGED);
+        EXPECT_FALSE(driver.simProtocol_.MappingSource({1}));
+        EXPECT_FALSE(driver.Cleanup(1, ticket));
+        EXPECT_TRUE(driver.simTable_.simPatches_.empty());
+        EXPECT_TRUE(driver.simTable_.simLoads_.empty());
+        EXPECT_FALSE(driver.simTable_.simRemoval_);
+        EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({1}), SimPublicCardState::Absent);
+        EXPECT_FALSE(driver.simTopology_.FindBinding({1}));
+        EXPECT_EQ(driver.simTopology_.FindBinding({0}), neighbor);
+        EXPECT_EQ(driver.simRuntime_.ReadPhysicalState({0}), SimPublicCardState::Locked);
     }
 }
 

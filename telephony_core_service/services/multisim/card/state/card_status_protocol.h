@@ -72,7 +72,12 @@ public:
     using Remap = std::function<std::optional<uint64_t>(SimSlotId)>;
     using SenseSwitch = std::function<bool(SimSlotId)>;
 
-    /** @brief Only an explicit rejection means the synchronous Account operation skipped both reloads. */
+    /**
+     * @brief Records the Provider outcome for this mapping sequence.
+     * UNCONFIRMED means there is no completed write receipt, including when Account rejected a stale
+     * sequence before I/O. REJECTED means the Provider returned failure. WRITTEN includes cases
+     * where Account subsequently failed to reload a view.
+     */
     enum class RemovalWrite { UNCONFIRMED, REJECTED, WRITTEN };
 
     /** @brief Keep this attempt's Provider fact separate from Account's combined write and reload result. */
@@ -156,8 +161,8 @@ public:
      *     disposition must come from the same removal, never from the aggregate return code.
      * @post After a rejected write, Current and Historical reloads precede notification. A confirmed
      *     write already triggers both reloads in Account even if either of them fails.
-     * @return No result for a stale or missing ticket. Otherwise the Account outcome, including
-     *         false for a failed write or reload. Either outcome requires an account change notification.
+     * @return No result or notification for a missing or stale ticket or an unconfirmed attempt.
+     *     A completed Provider attempt requests one notification even if the write or a reload failed.
      */
     std::optional<CleanupResult> ConsumeMapping(SimSlotId slot, uint64_t sequence, const Cleanup &cleanup);
 

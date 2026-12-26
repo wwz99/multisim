@@ -5171,7 +5171,7 @@
       "test_id": "MigrationP21T02.DualSlotMappingReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 603,
+      "test_line": 620,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5194,7 +5194,7 @@
       "test_id": "MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 694,
+      "test_line": 765,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5217,7 +5217,7 @@
       "test_id": "MigrationP21T02.MappingAloneRetiresHeldReady",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 629,
+      "test_line": 646,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5244,7 +5244,7 @@
       "test_id": "MigrationP21T02.MappingCleanupIsSlotScoped",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 518,
+      "test_line": 535,
       "breakpoints": [
         {
           "source": "account/topology_service.cpp",
@@ -5271,7 +5271,7 @@
       "test_id": "MigrationP21T02.MappingFlagAndCleanup",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 483,
+      "test_line": 500,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5321,7 +5321,7 @@
       "test_id": "MigrationP21T02.ReplacementDeduplicatesBySlot",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 754,
+      "test_line": 825,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5341,10 +5341,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_1_t02_test.cpp",
+      "test_line": 711,
+      "breakpoints": [
+        {
+          "source": "card/state/card_status_protocol.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardStatusProtocol::ConsumeMapping"
+        }
+      ],
+      "business": "新代绑定后再拔卡，旧映射清理票仍然失效",
+      "preconditions": "双槽分别绑定，原槽映射后保留清理票，同卡或异卡重新接入后设备报告缺卡",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimCardStatusProtocol::ConsumeMapping",
+      "production_source": "card/state/card_status_protocol.cpp",
+      "call_chain": "SimCardStatusProtocol::ConsumeMapping → SimTopologyService::ForgetRemappedSlot",
+      "test_doubles": "FaultInjectingMappingTable → SimAccountStore",
+      "assertions": "原票和重复交付均无结果、账户通知、写入或查询，邻槽绑定与锁态不变",
+      "coverage_boundary": "真实 Account 序号校验，受控设备与 Provider，不含平台投递",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 806,
+      "test_line": 877,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
@@ -5367,7 +5390,7 @@
       "test_id": "MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t02_test.cpp",
-      "test_line": 552,
+      "test_line": 569,
       "breakpoints": [
         {
           "source": "card/state/card_status_protocol.cpp",
