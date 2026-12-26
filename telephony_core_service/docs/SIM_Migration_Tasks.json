@@ -1002,7 +1002,8 @@
       "target_inventory_status": "HOST_SLICE",
       "target_source": [
         "card/runtime/card_observation_runtime.cpp",
-        "card/state/session_registry.cpp"
+        "card/state/session_registry.cpp",
+        "card/state/card_status_protocol.cpp"
       ],
       "target_current_definitions": [
         {
@@ -1014,6 +1015,31 @@
           "path": "services/multisim/card/state/session_registry.cpp",
           "line": 59,
           "symbol": "SimSessionRegistry::HasVerifiedSession"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 61,
+          "symbol": "SimCardStatusProtocol::BeginStatusRead"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 79,
+          "symbol": "SimCardStatusProtocol::CompleteStatusRead"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 113,
+          "symbol": "SimCardStatusProtocol::NotifySimSlotsMapping"
+        },
+        {
+          "path": "services/multisim/card/runtime/card_observation_runtime.cpp",
+          "line": 177,
+          "symbol": "SimCardObservationRuntime::PrepareStatusRead"
+        },
+        {
+          "path": "services/multisim/card/runtime/card_observation_runtime.cpp",
+          "line": 213,
+          "symbol": "SimCardObservationRuntime::NotifySimSlotsMapping"
         }
       ],
       "evidence_label_historical": "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
@@ -1069,6 +1095,190 @@
               "report": "services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md"
             }
           ]
+        },
+        {
+          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/response_test.cpp",
+              "line": 652
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.DualSlotMappingReplies",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 620
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.MappingAloneRetiresHeldReady",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 646
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 765
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.ReplacementDeduplicatesBySlot",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 825
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 877
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
         }
       ],
       "existing_scenario": "SIM-LEGACY-PHYSICAL-CARD-STATE",
@@ -1081,7 +1291,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "公开查询与通知接线归 P6.3-T02、P6.4-T01；两槽组合时轨归 P2.1-T02。",
+      "remaining": "双槽映射及迟到回复在 Card 组件已验证。公开查询与通知接线归 P6.3-T02、P6.4-T01，真实热插拔另验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -1117,16 +1327,6 @@
             "P2.1-T02"
           ],
           "follow_up": "P6.4-T01、P7.3"
-        },
-        {
-          "kind": "test",
-          "aspect": "tests",
-          "item": "SIM-006.LATE-READY-GUARD：Legacy 刻画用例 SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot 与变异 BV-MAPPING-LATE-REPLY-UNGARDED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
         }
       ],
       "decisions": [
@@ -1140,9 +1340,9 @@
           "behavior_id": "SIM-006.LATE-READY-GUARD",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-STATE-LATE-READY-GUARD",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetSimCardData",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::CompleteStatusRead",
           "target_trigger": [
             "services/multisim/card/state/**/*.[ch]*#*GetSimCardData"
           ],
@@ -1152,14 +1352,15 @@
             "拒收时账户公共事件保持不变"
           ],
           "approved_decision": null,
-          "open_decision": "LD-04",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
           "mutations": [
-            "BV-MAPPING-LATE-REPLY-UNGARDED"
+            "BV-MAPPING-LATE-REPLY-UNGARDED",
+            "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST"
           ],
           "historical_defects": [],
-          "coverage_boundary": "两槽各自一份旧序号 READY 回包与一份设备 ABSENT。未覆盖跨 modem 通道和产品双卡组合。",
+          "coverage_boundary": "双槽先软件缺卡再应用较新设备缺卡，旧 READY 静默结清，各槽新代重新观察恢复。较新设备缺卡前的旧 READY 按 LD-04 分端验证，Legacy 可短暂恢复，Target 拒收。真实跨 modem 和产品通知另验。",
           "human_review": "确认被拒的旧序号回包只结清原槽且不发布公共事件（每次映射清理本身会发布一次 SimAccountChanged）。"
         }
       ]
@@ -6220,13 +6421,41 @@
       "design_line": 440,
       "target_inventory_status": "HOST_SLICE",
       "target_source": [
-        "account/topology_metadata.cpp"
+        "account/topology_metadata.cpp",
+        "card/state/card_status_protocol.cpp",
+        "card/runtime/card_observation_runtime.cpp",
+        "account/topology_service.cpp"
       ],
       "target_current_definitions": [
         {
           "path": "services/multisim/account/topology_metadata.cpp",
           "line": 35,
           "symbol": "SimTopologyService::SetSimLabel"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 113,
+          "symbol": "SimCardStatusProtocol::NotifySimSlotsMapping"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 135,
+          "symbol": "SimCardStatusProtocol::MappingSource"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 141,
+          "symbol": "SimCardStatusProtocol::ConsumeMapping"
+        },
+        {
+          "path": "services/multisim/card/runtime/card_observation_runtime.cpp",
+          "line": 213,
+          "symbol": "SimCardObservationRuntime::NotifySimSlotsMapping"
+        },
+        {
+          "path": "services/multisim/account/topology_service.cpp",
+          "line": 1170,
+          "symbol": "SimTopologyService::ForgetRemappedSlot"
         }
       ],
       "evidence_label_historical": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
@@ -6248,6 +6477,209 @@
               "report": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_summary.json",
               "backend": "target",
               "environment_index": "services/multisim/test/docs/evidence/upstream_sync_20261202/test_results.md"
+            }
+          ]
+        },
+        {
+          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 2849
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            }
+          ]
+        },
+        {
+          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1017
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 535
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.MappingFlagAndCleanup",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 500
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 569
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
+            }
+          ]
+        },
+        {
+          "case": "LegacyAccountCompatibility.MappingProviderDrainsAfterDriverExit",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1028
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "19f2b16e105f078a1df501e302d5389b630ccc58",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            },
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-legacy",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "legacy"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p2_1_t02_test.cpp",
+              "line": 711
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
+              "group": "all-target",
+              "report": "docs/deliveries/P2.1-T02/evidence.md",
+              "backend": "target"
             }
           ]
         }
@@ -6323,26 +6755,6 @@
             "P2.1-T02"
           ],
           "follow_up": "P7.3"
-        },
-        {
-          "kind": "test",
-          "aspect": "tests",
-          "item": "SIM-031.MAPPING-FLAG-ORDER：Legacy 刻画用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与变异 BV-MAPPING-FLAG-NOT-SET 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
-        },
-        {
-          "kind": "test",
-          "aspect": "tests",
-          "item": "SIM-031.MAPPING-CLEANUP-SCOPE：Legacy 刻画用例 RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot 与变异 BV-MAPPING-CLEANUP-UNFILTERED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口与刻画用例，双端对照未运行，行保持 DECISION_OPEN，待 Target 实现并双端运行后补证据、删除本项。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.1-T02"
-          ],
-          "follow_up": "P2.1-T02"
         }
       ],
       "decisions": [
@@ -6353,9 +6765,9 @@
           "behavior_id": "SIM-031.MAPPING-FLAG-ORDER",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-MAPPING-FLAG-ORDER",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::NotifySimSlotsMapping",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/state/card_status_protocol.cpp#SimCardStatusProtocol::NotifySimSlotsMapping",
           "target_trigger": [
             "services/multisim/card/state/**/*.[ch]*#NotifySimSlotsMapping",
             "services/multisim/card/state/**/*.[ch]*#*MappingFlag*"
@@ -6365,11 +6777,12 @@
             "软件缺失槽重入映射入口的返回值"
           ],
           "approved_decision": null,
-          "open_decision": "LD-04",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
           "mutations": [
-            "BV-MAPPING-FLAG-NOT-SET"
+            "BV-MAPPING-FLAG-NOT-SET",
+            "BV-TARGET-MAPPING-FLAG-NOT-SET"
           ],
           "historical_defects": [],
           "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
@@ -6379,27 +6792,29 @@
           "behavior_id": "SIM-031.MAPPING-CLEANUP-SCOPE",
           "task_id": "P2.1-T02",
           "scenario_id": "SIM-MAPPING-CLEANUP-SCOPE",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::ForgetAllData",
-          "target_entry": null,
+          "target_entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ForgetRemappedSlot",
           "target_trigger": [
             "services/multisim/card/state/**/*.[ch]*#ForgetAllData"
           ],
           "observable_effects": [
             "失败写入保留原槽身份行与标签",
             "成功清理只移除映射槽的行",
-            "其他槽的行与标签保持不变"
+            "其他槽的行与标签保持不变",
+            "拒写和写入后刷新失败均先查 Current 再查 Historical，保留缓存位置，各通知一次"
           ],
           "approved_decision": null,
-          "open_decision": "LD-04",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "71daee2d3ede71318d41ddd6c326ce520f718859",
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
           "mutations": [
-            "BV-MAPPING-CLEANUP-UNFILTERED"
+            "BV-MAPPING-CLEANUP-UNFILTERED",
+            "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT"
           ],
           "historical_defects": [],
-          "coverage_boundary": "单槽失败写入与成功清理，两槽为独立入口调用。未覆盖真实产品映射触发方和 BeginRouteMapping 的关联。",
-          "human_review": "确认失败写入不回滚其他槽，成功清理只清映射槽的行，且清理不刷新控制器内存视图（GetSlotId 与历史列表保持清理前的槽值）。"
+          "coverage_boundary": "逐次比较两个槽的 Provider 谓词、行位置及标签、拒写与成功写后的查询顺序、次数、历史缓存槽号和通知。两视图查询均失败时，Legacy 核对当前缓存槽号，Target 核对当前位置修订号并撤销原 Binding。另验查询成功时保留原写入结果。Target 单验同卡、异卡新代重插再拔卡后旧映射票无结果、无写入、无查询、无通知。产品接线和持久化待验。",
+          "human_review": "确认两次操作都各查询两视图一次，失败保留原缓存位置。拒写不回滚缺卡，已写后查询失败不重复查询，成功清理只改映射槽。"
         }
       ]
     },
@@ -15534,7 +15949,9 @@
         "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
         "services/multisim/account/topology_requests.h",
         "services/multisim/card/runtime/card_runtime.cpp",
-        "services/multisim/device/resource/resource_radio_runtime.cpp"
+        "services/multisim/device/resource/resource_radio_runtime.cpp",
+        "services/multisim/card/state/card_status_protocol.cpp",
+        "services/multisim/card/state/card_status_protocol.h"
       ],
       "permitted_scope": [
         "services/multisim/card/state/",
@@ -15542,7 +15959,7 @@
       ],
       "mechanism": "SimCardObservationRuntime 持锁接纳并更新 SimSessionRegistry。Account 在自身提交域消费原 Session 与序号，SimBindingIndex 按原来源和 revision 撤销",
       "shared_interface": "复用 SimCardObservationSink。来源连续性或 MappingTransition 涉及 Card、Account 共同维护，P6.3-T02 接生产桥，P6.4-T01 接真实对外输出；现有写权不变。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
         "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
@@ -15558,12 +15975,29 @@
         "SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects",
         "RealSimPrimary.MappingFlagAndCleanupExposePartialEffects",
         "MigrationP21T02.PreservesCharacterizedBehavior",
-        "MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding"
+        "MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding",
+        "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+        "MigrationP21T02.DualSlotMappingReplies",
+        "MigrationP21T02.MappingAloneRetiresHeldReady",
+        "MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority",
+        "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+        "MigrationP21T02.MappingCleanupIsSlotScoped",
+        "MigrationP21T02.MappingFlagAndCleanup",
+        "MigrationP21T02.ReplacementDeduplicatesBySlot",
+        "MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery",
+        "MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome",
+        "LegacyAccountCompatibility.MappingProviderDrainsAfterDriverExit",
+        "MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-STATE-LATE-READY-GUARD",
+        "SIM-MAPPING-FLAG-ORDER",
+        "SIM-MAPPING-CLEANUP-SCOPE"
+      ],
       "suggested_target_case": null,
       "suggested_test_file": null,
-      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_CROSS_MODULE_NOT_RUN; BOTH_NOT_RUN; PRODUCT_BLOCKED; SHARED_TEST_INTEGRITY_PASS",
+      "test_status": "HOST_D1_D5_PASS; TWO_SLOT_CROSS_MODULE_PASS; BOTH_PASS; MUTATIONS_DETECTED; TSAN_PASS; PRODUCT_BLOCKED; SHARED_TEST_INTEGRITY_PASS",
       "product_gate": "真实卡态/映射协议的来源、发起关联与重查；实际公开状态、Registry/Observer、后置失败、产品卡型及参数。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15608,7 +16042,16 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2Module.AlreadyPrimaryUsesLiveModemMappingAfterEndpointRemap\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.PreservesCharacterizedBehavior\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.TrustedCurrentInvalidationClearsOnlyItsBinding\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.DualSlotMappingReplies\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.MappingAloneRetiresHeldReady\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.MappingCleanupIsSlotScoped\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.MappingFlagAndCleanup\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.ReplacementDeduplicatesBySlot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.DEFECT_001_StaleReadyAfterRemoval\" --full-evidence",
@@ -15618,9 +16061,17 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.MappingAbsentDoesNotAdvanceDeviceStatusWatermark\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.UnknownFilteredAndRepeatedAbsentKeepSeparateEffects\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MappingFlagAndCleanupExposePartialEffects\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MappingFlagAndCleanupExposePartialEffects\" --init-model dual-active-primary0 --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MappingFlagAndCleanupExposePartialEffects\" --init-model dual-active-primary0 --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_test_host --filter \"SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyAccountCompatibility.MappingCleanupIsSlotScoped\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyAccountCompatibility.MappingProviderDrainsAfterDriverExit\" --full-evidence"
         ],
-        "both": [],
+        "both": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-STATE-LATE-READY-GUARD\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-MAPPING-FLAG-ORDER\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-MAPPING-CLEANUP-SCOPE\" --full-evidence"
+        ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --target sim_test_target_host --filter \"AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource\" --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimCardObservationRuntime::InvalidateVerifiedCard\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -15735,14 +16186,54 @@
           "path": "services/multisim/device/resource/resource_radio_runtime.cpp",
           "line": 225,
           "symbol": "SimResourceRadioRuntime::ReadPrimaryRadioObservation"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 61,
+          "symbol": "SimCardStatusProtocol::BeginStatusRead"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 79,
+          "symbol": "SimCardStatusProtocol::CompleteStatusRead"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 113,
+          "symbol": "SimCardStatusProtocol::NotifySimSlotsMapping"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 135,
+          "symbol": "SimCardStatusProtocol::MappingSource"
+        },
+        {
+          "path": "services/multisim/card/state/card_status_protocol.cpp",
+          "line": 141,
+          "symbol": "SimCardStatusProtocol::ConsumeMapping"
+        },
+        {
+          "path": "services/multisim/card/runtime/card_observation_runtime.cpp",
+          "line": 177,
+          "symbol": "SimCardObservationRuntime::PrepareStatusRead"
+        },
+        {
+          "path": "services/multisim/card/runtime/card_observation_runtime.cpp",
+          "line": 213,
+          "symbol": "SimCardObservationRuntime::NotifySimSlotsMapping"
+        },
+        {
+          "path": "services/multisim/account/topology_service.cpp",
+          "line": 1170,
+          "symbol": "SimTopologyService::ForgetRemappedSlot"
         }
       ],
-      "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 共享状态测试头文件边界已修复，D3/D5 原断言继续复用。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination)",
+      "claim_notes": "D1～D5 均已注册。与 P6.4-T01 并行复用现有 Fixture，合成双槽同轨及 D3+D4 同次 Rx/清理；D2D-01/02 保留分端观察。该组合是 P1.2 的失效契约输入。 共享状态测试头文件边界已修复，D3/D5 原断言继续复用。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#combination) P2.1-T02 在 Card 串行观察域复用运行时与 Account 清理票。较新设备 ABSENT 之前的旧 READY 依 LD-04 分端断言，之后的双槽拒收和恢复以共同轨迹对照。 修订补验槽级通知去重、切换过滤、每次清理的双视图刷新次序及提前退出后的 Provider 回调。 新代绑定撤销旧清理票，设备再次报告缺卡后旧票仍无通知。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "test_observations": {
         "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource": {
@@ -15937,24 +16428,24 @@
       ],
       "audit_gaps": [
         {
-          "status": "LEGACY_CHARACTERIZED; TARGET_NOT_IMPLEMENTED; BOTH_NOT_RUN; DECISION_OPEN",
+          "status": "LEGACY_CHARACTERIZED; TARGET_VERIFIED; BOTH_PASS",
           "owner": "P2.1-T02",
           "scenario": "Mapping ABSENT 后序号 k 晚回",
-          "evidence": "SimStateHandle:640/697/1206。人工 ABSENT 不推进 appliedStatus_，未有更高序号与独立过滤时旧回复可再变 READY。 Legacy 刻画与变异 BV-MAPPING-LATE-REPLY-UNGARDED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口，双端运行不调度本场景（diagnosis：EVIDENCE_MISSING, No legacy result was recorded）。",
-          "close": "受控回调确认顺序和通知，核实原生关联或重查，改变外部行为按兼容裁决。 Target 接入后补刻画用例并运行双端对照，使 SIM-006.LATE-READY-GUARD 行离开 DECISION_OPEN 后删除对应 open_item。"
+          "evidence": "Legacy 71daee2d3 保留人工 ABSENT 不推进设备水位且旧 READY 可恢复的独立断言。387a15e9f 的 Target 以原会话失效为界。新设备 ABSENT 已应用时两端均拒旧回包、无新增事件，双槽各自新观察恢复。19f2b16e1 复验同 raw 直接换卡事件去重、新代锁态隔离和切换期原票结清。",
+          "close": "Host 共同行为由 SIM-STATE-LATE-READY-GUARD 和双端变体复核。设备 ABSENT 前由 MappingAloneRetiresHeldReady 单验 LD-04，真实来源留产品核验。"
         },
         {
-          "status": "LEGACY_CHARACTERIZED; TARGET_NOT_IMPLEMENTED; BOTH_NOT_RUN; DECISION_OPEN; PRODUCT_REACHABILITY_OPEN",
+          "status": "LEGACY_CHARACTERIZED; TARGET_VERIFIED; BOTH_PASS; PRODUCT_REACHABILITY_OPEN",
           "owner": "P2.1-T02",
           "scenario": "映射标志先置的返回/副作用",
-          "evidence": "SimManager:1608/1619，SimStateManager:82/632/712；Rdb:600，Monitor:388。初始化未有 Handle 会先 NO_SIM_CARD；置标志后的空 Handle 依变更窗口。 Legacy 刻画与变异 BV-MAPPING-FLAG-NOT-SET、BV-MAPPING-CLEANUP-UNFILTERED 检出已登记（证据提交 71daee2d3）；Target 尚无生产入口，双端运行不调度这两个场景（diagnosis：EVIDENCE_MISSING, No legacy result was recorded）。",
-          "close": "分别验准入失败无标志、后置失败标志保留、Provider 失败无事务回滚；产品生命周期单独证明。 Target 接入后补刻画用例并运行双端对照，使 SIM-031.MAPPING-FLAG-ORDER、SIM-031.MAPPING-CLEANUP-SCOPE 行离开 DECISION_OPEN 后删除对应 open_item。"
+          "evidence": "Legacy 71daee2d3 和双端 387a15e9f 验证标志先于合成缺卡、原槽拒写保留、成功清理范围与邻槽隔离。Target 另验未准入无标志和后置失败保留来源，Binding 随原会话撤销。19f2b16e1 逐次核对写、Current、Historical、通知，拒写补查且写后刷新失败不重查。65c665333 单验同卡及异卡新代接入再拔卡，原票与重复票均静默，无写入和刷新。",
+          "close": "两个 SIM-MAPPING 场景和四个变体验证 Host 标志与清理。产品触发方、生命周期和持久化另验。"
         },
         {
           "status": "BLOCKED",
           "owner": "P2.1-T02 / P6.3-T02 / P6.4-T01",
           "scenario": "真实映射来源、连续性与兼容输出",
-          "evidence": "SimCardSessionInvalidation 只有 Session+sequence；Topology::BeginRouteMapping 未接入；ReadLockState 只读 SimCardLockState。",
+          "evidence": "Card 组件已关联原来源、映射序号和 SlotRemapped 失效，Account 按原票清理。产品映射入口尚未接入有序通知请求，真实设备来源、公开查询和通知投递仍待联验。",
           "close": "接真实来源与会话关联并在最终写点复核；通过产品查询和 Registry/Observer 验证正反向与次数。"
         }
       ],
@@ -16322,16 +16813,29 @@
         }
       },
       "admission": {
-        "t3_open_scope": "本 T3 候选补齐三项刻画：SIM-006 两槽同轨人工 ABSENT、同批清理与旧序号晚回合成用例；SIM-031 映射标志先置、后续步骤失败时的保留效果用例；SIM-031 真实映射来源与当前会话关联（SetIccCardState 到 NotifySimSlotsMapping 生产链证实）",
         "t3_evidence": [
           "SimAdvancedTest.PhysicalCardStateProjection",
           "MigrationP21T01.PhysicalCardStateProjection",
-          "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding"
+          "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
+          "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
+          "MigrationP21T02.DualSlotMappingReplies",
+          "MigrationP21T02.MappingAloneRetiresHeldReady",
+          "MigrationP21T02.FailedMappingAndFilteredRepliesKeepOriginalAuthority",
+          "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+          "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+          "MigrationP21T02.MappingCleanupIsSlotScoped",
+          "MigrationP21T02.MappingFlagAndCleanup",
+          "MigrationP21T02.ReplacementDeduplicatesBySlot",
+          "MigrationP21T02.SenseSwitchFiltersAdmissionAndDelivery",
+          "MigrationP21T02.SuccessfulRefreshPreservesWriteOutcome",
+          "LegacyAccountCompatibility.MappingProviderDrainsAfterDriverExit",
+          "MigrationP21T02.ReplacementRemovalDoesNotReviveMappingCleanup"
         ],
         "stage_evidence": {
           "t2_commit": "bd93707ff01c7c6409ecdbc3a6898a76c787782c",
-          "t3_commit": "4a0ea86fe416c33fe021effe736d4693eda9a5ec"
-        }
+          "t3_commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b"
+        },
+        "t3_done_scope": "Card 组件及既有 Account 入口在 Host 验证了双槽映射、旧票结清与新代恢复、直接换卡去重、切换过滤、拒写和已写后的独立双视图刷新。验证新代接入再拔卡后旧映射清理票的静默结清。真实映射与切换来源、同次写回执及平台通知待产品接入。"
       }
     },
     "P2.2-T01": {
@@ -32275,6 +32779,82 @@
         }
       ],
       "status": "SYMBOL_REVERSE_AUDIT_REQUIRED"
+    },
+    "services/multisim/card/state/card_status_protocol.cpp": {
+      "gn": [
+        {
+          "target": "runtime_mechanisms",
+          "line": 426
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-006",
+        "SIM-031"
+      ],
+      "linked_tasks": [
+        "P2.1-T02"
+      ],
+      "candidate_packages": [
+        "P2.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimCardStatusProtocol::ProjectChanges",
+          "line": 23
+        },
+        {
+          "symbol": "SimCardStatusProtocol::SimCardStatusProtocol",
+          "line": 56
+        },
+        {
+          "symbol": "SimCardStatusProtocol::BeginStatusRead",
+          "line": 61
+        },
+        {
+          "symbol": "SimCardStatusProtocol::CompleteStatusRead",
+          "line": 79
+        },
+        {
+          "symbol": "SimCardStatusProtocol::NotifySimSlotsMapping",
+          "line": 113
+        },
+        {
+          "symbol": "SimCardStatusProtocol::MappingSource",
+          "line": 135
+        },
+        {
+          "symbol": "SimCardStatusProtocol::ConsumeMapping",
+          "line": 141
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/state/card_status_protocol.h": {
+      "gn": [
+        {
+          "target": "runtime_mechanisms",
+          "line": 427
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-006",
+        "SIM-031"
+      ],
+      "linked_tasks": [
+        "P2.1-T02"
+      ],
+      "candidate_packages": [
+        "P2.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimCardStatusProtocol::SimCardStatusProtocol",
+          "line": 104
+        }
+      ],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -35652,6 +36232,63 @@
       "rollback": "若发现误发布或提前结清，追加 REOPENED 并撤回完成声明。保留原调用及预留，核对实际写入、角色和绑定，禁止重发或合成缺失证据。",
       "evidence": "docs/deliveries/P1.1-T03/disposition.md",
       "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565"
+    },
+    {
+      "id": "P21T02-LD04-TARGET-01",
+      "previous": "AI-P21T02-LD04-HOST-20261226",
+      "task": "P2.1-T02",
+      "rule": "LD-04",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "人工 ABSENT 之后、较新设备 ABSENT 之前，Legacy 允许在途 READY 短暂恢复。Target 依 LD-04 保留原会话失效边界。",
+      "choice": "[LD-04/late] 有效映射使旧会话失效，原票只结清一次，不恢复 READY、不广播。[LD-04/fresh] 仅映射后新代有效观察恢复就绪，同态重报不重复通知。",
+      "alternative": "沿用设备序号作为唯一判据会让旧票跨越软件缺卡。把早到旧票的短暂恢复并入双端相同预期会遮盖这一差异。",
+      "basis": "沿用 LD-04 的 L2 授权。保留 Legacy 提前恢复的独立断言，双端比较较新设备 ABSENT 之后的拒收和恢复，另以 MappingAloneRetiresHeldReady 验证严格边界。",
+      "risk": "误把查询结清当作有效状态，或误把 Host 的通知请求和受控写入当成产品投递与写权切换。",
+      "counterexample": "两槽映射、两张旧票跨越同卡和异卡恢复、重复交付、后置失败、错误身份、跨 epoch 与停止后回包。验证事件次序、邻槽与完整 Binding，双端各三个变体均检出。",
+      "rollback": "发现反例时追加 REOPENED，撤回对应完成声明并重新取证。保持产品写权和既有 Legacy 断言。",
+      "evidence": "docs/deliveries/P2.1-T02/verification.md",
+      "commit": "387a15e9f0c6c441c06beb657e5ff3a4b29689e1"
+    },
+    {
+      "id": "P21T02-LD04-R1-02",
+      "previous": "P21T02-LD04-TARGET-01",
+      "task": "P2.1-T02",
+      "rule": "LD-04",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "修订槽级通知去重、切换过滤和映射清理的刷新顺序时，需复验持票跨越映射后的失效与新代恢复。",
+      "choice": "[LD-04/late] 原会话在合成 ABSENT 时失效，旧 READY 只结清原票且不广播。[LD-04/fresh] 仅新代有效观察可恢复 READY。直接换代独立投影锁态，按槽去重原始状态与卡型。",
+      "alternative": "把通知历史绑定到会话会在直接换代时重复发状态。仅按设备序号处理则会接纳映射前的旧票。",
+      "basis": "沿用 LD-04 的 L2 规则及原 Legacy 提前恢复断言。复核双槽共同回包轨迹和 MappingAloneRetiresHeldReady，覆盖原票、重复票及同卡异卡重插。",
+      "risk": "切换期的缺卡可能误撤当前绑定。单看清理汇总结果会漏查拒写或重复刷新已写入的行。",
+      "counterexample": "同 raw PIN、PUK、READY 各两种卡型，切换中 ABSENT 与解除后更早的 PUK，拒写与已写后刷新失败和查询成功，驱动销毁后 Provider 回调。六个变体均检出并恢复。",
+      "rollback": "发现反例时追加 REOPENED，撤回对应完成声明并重新取证。保持产品写权和既有 Legacy 断言。",
+      "evidence": "docs/deliveries/P2.1-T02/refine.md",
+      "commit": "19f2b16e105f078a1df501e302d5389b630ccc58"
+    },
+    {
+      "id": "P21T02-LD04-R2-03",
+      "previous": "P21T02-LD04-R1-02",
+      "task": "P2.1-T02",
+      "rule": "LD-04",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "新代绑定撤销旧清理票后再次拔卡，当前槽为空。仅检查当前会话会给过期票额外请求一次账户通知",
+      "choice": "[LD-04/late] 映射前旧 READY 仅结清原票。Account 未接纳的清理也不触发通知或刷新。[LD-04/fresh] 新代有效观察恢复 READY，随后再次拔卡不恢复旧清理资格",
+      "alternative": "仅以当前槽为空决定通知，会忽略两次缺卡之间的绑定。仅以清理汇总失败为准，又会漏掉真实拒写后的刷新和通知",
+      "basis": "沿用 LD-04 的代次隔离。Account 在发布新绑定时撤销旧映射票，清理时复核原序号。Card 依同次写回执区分未接纳与真实拒写",
+      "risk": "把真实拒写与未接纳混淆会遗漏双视图查询或误发账户通知。产品接入需要传递与清理匹配的回执",
+      "counterexample": "同卡和异卡各验证 g1 映射、g2 绑定就绪后设备拔卡、再消费 g1 清理票及重复票。核对无通知、无写入、无查询、邻槽不变，并复验拒写和写后刷新失败",
+      "rollback": "如发现跨代通知或漏刷，追加 REOPENED 并撤回受影响声明，保留之前的代码证据和 Legacy 断言",
+      "evidence": "docs/deliveries/P2.1-T02/stale.md",
+      "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b"
     }
   ],
   "legacy_test_claims": [
