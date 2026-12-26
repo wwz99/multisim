@@ -4174,7 +4174,7 @@
       "label": "显示名称、MSISDN 写卡与号码资料同步",
       "legacy_entry_inventory": "MultiSimController::SetShowName/SetShowNumber/SetShowNumberToDB/GetShowNumber；SimFile::UpdateMsisdnNumber",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "名称按 simId 单列写。写后 Current 变而 Historical 下标越界可回 ARRAY_OUT_OF_BOUNDS，无 Manager 通知；实际公开回包及产品可达性待证。号码同型但边界码不同，P1.4 接续。",
+      "confirmed_behavior": "名称先验系统应用、权限、指针、槽支持和任务受理。CoreServiceSim 回调传递最终业务结果，Inner 直接返回 Manager 结果。名称与号码按 simId 单列写，仅 -1 拒绝。复锁时 Current 越界分别返回 ARGUMENT_INVALID 和 NO_SIM_CARD。Current 已改后 Historical 越界均返回 ARRAY_OUT_OF_BOUNDS，Manager 不通知。号码先写卡，库入口初查 Current 越界直接返回 0。读号异步回写不发 Manager 通知。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -8734,7 +8734,7 @@
       "label": "账户 DataShare CRUD、连接/游标关闭、错误",
       "legacy_entry_inventory": "SimRdbHelper/TelephonyDataHelper；Insert/Query/Update/Delete",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "DataShare 单列写按 simId 或 ICCID；Provider 原始行数/状态及真实效果分离。Insert 返回原值，id& 无赋值，真实身份重载读回。ForgetAllData 为更新；ClearData 批删只找到测试消费者。",
+      "confirmed_behavior": "SimRdbHelper 按 simId 或 ICCID 更新单列，原始状态与行效果分开。InsertData 透传返回值，不赋 id 引用。QueryDataByIccId 在 null/空结果下返回成功，重复匹配保留最后读行。QueryAllValidData/QueryAllData 在 null 结果下返回 -1。结果非空时均先 Close 后 Release。ForgetAllData 是更新，ClearData 批删只找到测试消费者。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/sim_rdb_helper.cpp",
@@ -8805,6 +8805,16 @@
           "path": "services/sim/src/sim_rdb_helper.cpp",
           "line": 700,
           "symbol": "SimRdbHelper::ClearData"
+        },
+        {
+          "path": "services/sim/src/sim_rdb_helper.cpp",
+          "line": 465,
+          "symbol": "SimRdbHelper::QueryAllData"
+        },
+        {
+          "path": "services/sim/src/sim_rdb_helper.cpp",
+          "line": 492,
+          "symbol": "SimRdbHelper::QueryAllValidData"
         }
       ],
       "legacy_reference_history": [
@@ -8913,7 +8923,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "生产 Provider 真实零行/提交归因、重复游标/关闭、合法稀疏导入和产品生命周期。",
+      "remaining": "产品 Provider 真实零行状态、提交归因、游标与连接生命周期由 P7.3 验证。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -8938,16 +8948,6 @@
         "scope_note": "原 Store 返回和匹配读回必须与原票逐列证据分开。受控 Legacy Rdb Adapter 未提供逐列收据，产品接线前须验证正式 Module 的绑定与排空。"
       },
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "零行更新、重复关闭游标和合法稀疏导入没有完整用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.1-T02"
-          ],
-          "follow_up": "P1.1-T02"
-        },
         {
           "kind": "external",
           "aspect": "persistence",
@@ -10926,7 +10926,13 @@
         "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
         "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
         "LegacyAccountCompatibility.NameWriteNotifiesOnlyWholeSuccess",
-        "LegacyAccountCompatibility.NameWriteBeyondHistoricalRowsDoesNotNotify"
+        "LegacyAccountCompatibility.NameWriteBeyondHistoricalRowsDoesNotNotify",
+        "AccountProviderHost.MigrationP11T02SparseImportClosesEachCursorBeforeRelease",
+        "AccountProviderHost.MigrationP11T02InsertReadsIdentityAndClearUsesBatchPredicate",
+        "AccountProviderHost.MigrationP11T02NamePreflightAndZeroRows",
+        "AccountProviderHost.MigrationP11T02SparseNameReportsPartialWrite",
+        "AccountProviderHost.MigrationP11T02NumberRetainsCurrentOnHistoricalFailure",
+        "AccountProviderHost.MigrationP11T02NameCompletionAfterAdmission"
       ],
       "existing_both": [
         "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
@@ -10934,7 +10940,7 @@
       ],
       "suggested_target_case": "MigrationP11T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t02_test.cpp",
-      "test_status": "HOST_13_DISTINCT_PASS; REGISTERED_BOTH_2_PASS; SPARSE_NAME_LEGACY_PASS_TARGET_DECISION_OPEN; PROPOSALS_NOT_RUN",
+      "test_status": "Legacy Host 合跑 30 项通过，LD-28 新增六例均单跑通过。报告 /tmp/sim-reports-p1-1-t02/t2-recheck/sim-i0jv4par/result.json。",
       "product_gate": "产品 Provider 行数/状态及因果、稀疏形态与真实权限/IPC/JS，写后错误和通知逐入口联验",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -11014,7 +11020,7 @@
       },
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "READY_FOR_HOST_CHARACTERIZATION",
+        "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "AWAIT_CHARACTERIZATION_AND_COMPATIBILITY_EVIDENCE",
         "T4": "NOT_RUN"
       },
@@ -11029,7 +11035,7 @@
           "result": "Proxy 槽/参数错；CoreSim 系统/权限/指针/槽错误；Manager 停止或槽/Controller 缺失 LOCAL_PTR_NULL；Controller 无卡 NO_SIM_CARD、解析失败 ARGUMENT_INVALID；无 Manager 通知",
           "target": "Host 兼容入口已有权限、卡、Binding 拒绝；产品 IPC 门禁待验",
           "source": "Proxy:1380；Stub:1270；CoreSim:633；Manager:501；Controller:854/1270/1836",
-          "status": "SOURCE_CONFIRMED；Target 部分 TEST_CONFIRMED，Legacy 专项 NOT_RUN"
+          "status": "Host 权限拒绝、非法槽和无卡已测；Proxy 与 IPC 产品验证未跑。"
         },
         {
           "id": "M2",
@@ -11040,7 +11046,7 @@
           "result": "-1 为 DATABASE_WRITE_FAIL 无通知；成功为 0，Manager/Monitor 门禁满足才通知。重复名称再发一次",
           "target": "须准确的原票 ConfirmedApplied；源代码使用已接纳身份而非数组下标",
           "source": "Rdb:120/526；Controller:1836；Manager:501；Monitor:800",
-          "status": "SOURCE_CONFIRMED；TEST_CONFIRMED 普通 fixture 的 -1/0、Current 和通知；正数及真实提交 NOT_RUN"
+          "status": "Host 原始 -1、0 未改行、0 已提交、1 已提交及缓存和通知对照通过。"
         },
         {
           "id": "M3",
@@ -11051,7 +11057,7 @@
           "result": "Controller/Manager 为 ARRAY_OUT_OF_BOUNDS，零 Manager 通知；CoreSim 已受理为 0，回调正常才由 native 见同一值；JS 源码映射 8300999",
           "target": "若 101 两视图均存在则可成功/通知；缺 Historical 时 Current 可接纳后返回 HistoricalMissing",
           "source": "Controller:742/768/795/826；Rdb:465/492；primary_initialization_test.cpp:514/619；Controller:1854–1869；CoreSim:652；Client:765；Target topology_metadata.cpp:247",
-          "status": "SOURCE_CONFIRMED 分支；INFERRED 组合，NOT_RUN；LD-01 写后错误/通知待验证"
+          "status": "Host 101@1 与 7@-1 两行，重复两次各写一次并释放，Current 已变、两次均越界，邻行及其他列未变。另用 LegacyAccountCompatibility 验证稀疏零通知。"
         },
         {
           "id": "M4",
@@ -11084,7 +11090,7 @@
           "result": "Query 建连失败 -1，null/空结果保留空身份、SUCCESS；Insert 原始行索引/结果，普通仅拒绝 -1，eSIM/占位需 >0",
           "target": "Host Adapter 一次写后查询原 ICCID，>0 且原计划匹配才确证，0/无归因读回保留 Unknown",
           "source": "Controller:235/425/474/526/550/569/2191；Rdb:350/430/541；legacy_account_store_provider.cpp:58/66",
-          "status": "SOURCE_CONFIRMED；Adapter Mock TEST_CONFIRMED；产品唯一性和读因果待证"
+          "status": "Host Insert 返回 5、id 引用仍为 29、读回 101。四个游标在 Release 前已关闭，重复关闭仍不可读。产品归因未验。"
         },
         {
           "id": "M7",
@@ -11093,9 +11099,9 @@
           "provider": "ForgetAllData 更新槽和条件列；ClearData 的批删谓词 SIM_ID > -1，Release 并原样回传",
           "cache": "生产解绑保留行，按 Reload 重查；无本切片生产单账户 Delete 入口",
           "result": "ForgetAllData 按各调用者原返回处理；批删无生产通知验收",
-          "target": "WriteRemoval 未实现；不引入单账户删除能力",
+          "target": "WriteRemoval 通过既有桥接调用 ForgetAllData，拒绝无效槽或未授权列值。不引入单账户删除。",
           "source": "Monitor:388/813；Controller:136/151；Rdb:557/600/700；account_store_adapter.cpp:70",
-          "status": "SOURCE_CONFIRMED；产品删除语义 NOT_RUN"
+          "status": "Host 解绑和批删谓词已测，未增加生产删除入口。"
         },
         {
           "id": "M8",
@@ -11106,7 +11112,7 @@
           "result": "标签旧未知 0 可成功、Target CD-01 零写拒绝；号码前置槽越界 0，写后 Current 越界 NO_SIM_CARD",
           "target": "标签已知历史可写，号码按 CD-03 固定原目标，卡侧交 WU-06/P1.4",
           "source": "Controller:616/1785；Rdb:526/541；Manager:1589；Target topology_metadata.cpp:34/223",
-          "status": "SOURCE_CONFIRMED / TEST_CONFIRMED 标签分支；号码部分效果 NOT_RUN；CD-01/03 APPROVED_CONTRACT"
+          "status": "Host 号码库入口空 Current 返回 0，稀疏两次写后 Current 保留且返回越界；标签按 ICCID 返回和通知已有对照。"
         }
       ],
       "batch_2b_evidence": {
@@ -11301,6 +11307,14 @@
           "sha": "baf5e8f4cc94e8f5d83a6ac0d48e817089c0adc9",
           "report": "/tmp/sim-migration-b2b/receipts-results/sim-456c8jhg/result.json",
           "coverage": "M6/Reload，失读、不匹配的角色和图像不接纳；没有名称操作。"
+        },
+        "P1.1-T02-Legacy": {
+          "status": "TEST_CONFIRMED",
+          "result": "PASS",
+          "backend": "legacy",
+          "target": "sim_primary_slot_real_test",
+          "report": "/tmp/sim-reports-p1-1-t02/t2-recheck/sim-i0jv4par/result.json",
+          "coverage": "M1–M3、M6–M8。Host 只观察 Core 受理与一次回调到达，Parcel::WriteInt32 不支持，最终码用 Manager 独立取证。账户通知计数见 LegacyAccountCompatibility.NameWrite*。"
         }
       },
       "t2_proposals": [
@@ -35068,6 +35082,55 @@
       "commit": "ecf880afe9d85afba5213d3b61bb9d84aa471702"
     }
   ],
-  "legacy_test_claims": [],
+  "legacy_test_claims": [
+    {
+      "task": "P1.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T02SparseImportClosesEachCursorBeforeRelease"
+    },
+    {
+      "task": "P1.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T02InsertReadsIdentityAndClearUsesBatchPredicate"
+    },
+    {
+      "task": "P1.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T02NamePreflightAndZeroRows"
+    },
+    {
+      "task": "P1.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T02SparseNameReportsPartialWrite"
+    },
+    {
+      "task": "P1.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T02NumberRetainsCurrentOnHistoricalFailure"
+    },
+    {
+      "task": "P1.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.1-T02 T1–T3 delegation, feat/b-p1-1-t02, USER_DECISION_OPTION_3, 6c300031eb80",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP11T02NameCompletionAfterAdmission"
+    }
+  ],
   "fence_objections": {}
 }

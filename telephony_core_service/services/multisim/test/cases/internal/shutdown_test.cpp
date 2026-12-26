@@ -768,4 +768,260 @@ TEST(ShutdownExtra, OwnedTaskClosureDestructionIsPartOfStopBarrier)
         SimHost::StopCallingThreadTasks();EXPECT_TRUE(SimHost::AwaitSchedulerStopped(3s));
     }
 }
+
+/** @brief Verify that each real RDB query closes its own cursor before releasing the helper. */
+TEST(AccountProviderHost, MigrationP11T02SparseImportClosesEachCursorBeforeRelease)
+{
+    std::shared_ptr<DataShare::DataShareResultSet> cursor;
+    PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rig.simRow_.simCells_[SimData::IS_VOICE_CARD] = int64_t(1);
+    auto &previous = rig.simCompanionRow_.emplace();
+    previous.simCells_[SimData::SIM_ID] = int64_t(7);
+    previous.simCells_[SimData::ICC_ID] = std::string("prior");
+    SimRdbHelper helper;
+    SimAccountStoreAdapter adapter(helper);
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    // Keep a reference past Release to verify that repeated Close cannot revive a consumed cursor.
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).Times(4).WillRepeatedly(
+        [&rig, &cursor, &previous](auto &, const auto &predicate, auto &, auto *) {
+            EXPECT_FALSE(cursor);
+            cursor = rig.simRow_.Query(predicate, &previous);
+            return cursor;
+        });
+    EXPECT_CALL(*rig.simProvider_, Release()).Times(4).WillRepeatedly([&cursor] {
+        if (!cursor) {
+            ADD_FAILURE() << "Release without a query";
+            return false;
+        }
+        int count = 0;
+        EXPECT_NE(cursor->GetRowCount(count), 0);
+        EXPECT_EQ(cursor->Close(), 0);
+        EXPECT_NE(cursor->GoToFirstRow(), 0);
+        cursor.reset();
+        return true;
+    });
+    const auto current = adapter.LoadAccounts({SimAccountReadView::Current, 3});
+    ASSERT_TRUE(current.simComplete_);
+    ASSERT_EQ(current.simRows_.size(), 1u);
+    EXPECT_EQ(current.simRows_.front().simSubscription_.simLegacySimId_, 101);
+    ASSERT_EQ(current.simStoredRoles_.size(), 1u);
+    EXPECT_TRUE(current.simStoredRoles_.front().simVoice_);
+    const auto history = adapter.LoadAccounts({SimAccountReadView::Historical, 4});
+    ASSERT_TRUE(history.simComplete_);
+    ASSERT_EQ(history.simRows_.size(), 2u);
+    EXPECT_EQ(history.simRows_.back().simSubscription_.simLegacySimId_, 7);
+    EXPECT_FALSE(history.simRows_.back().simLegacyPosition_);
+    const auto match = adapter.MatchAccountByIccid("prior");
+    ASSERT_TRUE(match.simExisting_);
+    EXPECT_EQ(match.simExisting_->simSubscription_.simLegacySimId_, 7);
+    const auto empty = adapter.MatchAccountByIccid("missing");
+    EXPECT_TRUE(empty.simCallFinished_);
+    EXPECT_FALSE(empty.simExisting_);
+}
+
+/** @brief Check that Insert leaves the output untouched and only the test-only batch path deletes rows. */
+TEST(AccountProviderHost, MigrationP11T02InsertReadsIdentityAndClearUsesBatchPredicate)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    SimRdbHelper helper;
+    int64_t identity = 29;
+    DataShare::DataShareValuesBucket values;
+    values.Put(SimData::ICC_ID, DataShare::DataShareValueObject(std::string("inserted")));
+    ASSERT_TRUE(testing::Mock::VerifyAndClearExpectations(rig.simProvider_.get()));
+    testing::InSequence order;
+    EXPECT_CALL(*rig.simProvider_, Insert(_, _)).WillOnce([&rig](auto &, const auto &bucket) {
+        const auto iccid = bucket.valuesMap.find(SimData::ICC_ID);
+        if (iccid == bucket.valuesMap.end()) {
+            ADD_FAILURE() << "Insert lost the identity";
+            return -1;
+        }
+        rig.simRow_.simCells_[SimData::ICC_ID] = iccid->second;
+        rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+        return 5;
+    });
+    EXPECT_CALL(*rig.simProvider_, Release()).WillOnce(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillOnce(
+        [&rig](auto &, const auto &predicate, auto &, auto *) { return rig.simRow_.Query(predicate); });
+    EXPECT_CALL(*rig.simProvider_, Release()).WillOnce(testing::Return(true));
+    EXPECT_CALL(*rig.simProvider_, Delete(_, _)).WillOnce([](auto &, const auto &where) {
+        EXPECT_EQ(where.Requests().size(), 1u);
+        if (!where.Requests().empty()) {
+            const auto &request = where.Requests().front();
+            EXPECT_EQ(request.kind, "GreaterThan");
+            EXPECT_EQ(request.field, SimData::SIM_ID);
+            EXPECT_EQ(ProviderRow::Text(request.value.value), "-1");
+        }
+        return 2;
+    });
+    EXPECT_CALL(*rig.simProvider_, Release()).WillOnce(testing::Return(true));
+    EXPECT_EQ(helper.InsertData(identity, values), 5);
+    EXPECT_EQ(identity, 29);
+    SimRdbInfo row {};
+    EXPECT_EQ(helper.QueryDataByIccId("inserted", row), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(row.simId, 101);
+    EXPECT_EQ(helper.ClearData(), 2);
+}
+
+/** @brief Distinguish a zero-row name update from a zero status with an actual commit. */
+TEST(AccountProviderHost, MigrationP11T02NamePreflightAndZeroRows)
+{
+    using OHOS::Telephony::IccAccountInfo;
+    unsigned writes = 0;
+    PrimaryEnvironment rig(false, nullptr, false);
+    ASSERT_TRUE(rig.StartLockedCard());
+    auto &manager = *rig.simManager_;
+    const auto before = rig.simRow_.simCells_;
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(4).WillRepeatedly(
+        [&rig, &writes](auto &uri, const auto &predicate, const auto &bucket) {
+            EXPECT_EQ(uri.ToString(), "datashare:///com.ohos.simability/sim/sim_info");
+            EXPECT_EQ(predicate.Requests().size(), 1u);
+            EXPECT_EQ(bucket.valuesMap.size(), 1u);
+            if (predicate.Requests().empty() || !bucket.valuesMap.count(SimData::SHOW_NAME)) {
+                ADD_FAILURE() << "Missing name or selector";
+                return -1;
+            }
+            EXPECT_EQ(predicate.Requests().front().field, SimData::SIM_ID);
+            EXPECT_EQ(predicate.Requests().front().kind, "EqualTo");
+            EXPECT_TRUE(rig.simRow_.Matches(predicate));
+            ++writes;
+            if (writes >= 3) {
+                rig.simRow_.simCells_[SimData::SHOW_NAME] = bucket.valuesMap.begin()->second;
+            }
+            return writes == 1 ? -1 : (writes == 4 ? 1 : 0);
+        });
+    EXPECT_CALL(*rig.simProvider_, Release()).Times(4).WillRepeatedly(testing::Return(true));
+    EXPECT_EQ(manager.SetShowName(-1, u"invalid"), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(manager.SetShowName(0, u"absent"), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(writes, 0u);
+    EXPECT_EQ(manager.SetShowName(1, u"failed"), OHOS::Telephony::TELEPHONY_ERR_DATABASE_WRITE_FAIL);
+    IccAccountInfo rejected;
+    ASSERT_EQ(manager.GetSimAccountInfo(1, false, rejected), TELEPHONY_ERR_SUCCESS);
+    EXPECT_TRUE(rejected.showName.empty());
+    EXPECT_EQ(manager.SetShowName(1, u"cache"), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(rig.simRow_.simCells_, before);
+    IccAccountInfo current;
+    std::vector<IccAccountInfo> history;
+    ASSERT_EQ(manager.GetSimAccountInfo(1, false, current), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(current.showName, u"cache");
+    ASSERT_EQ(manager.GetAllSimAccountInfoList(false, history), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(history.size(), 1u);
+    EXPECT_EQ(history.front().showName, u"cache");
+    EXPECT_EQ(manager.SetShowName(1, u"stored"), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_[SimData::SHOW_NAME]), "stored");
+    EXPECT_EQ(manager.SetShowName(1, u"positive"), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_[SimData::SHOW_NAME]), "positive");
+}
+
+/** @brief Repeating the same name after a sparse Historical failure issues exactly one more update. */
+TEST(AccountProviderHost, MigrationP11T02SparseNameReportsPartialWrite)
+{
+    unsigned releases = 0;
+    PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+    auto &previous = rig.simCompanionRow_.emplace();
+    previous.simCells_[SimData::SIM_ID] = int64_t(7);
+    previous.simCells_[SimData::ICC_ID] = std::string("previous");
+    previous.simCells_[SimData::SHOW_NAME] = std::string("neighbor");
+    ASSERT_TRUE(rig.StartLockedCard());
+    OHOS::Telephony::IccAccountInfo current;
+    ASSERT_EQ(rig.simManager_->GetSimAccountInfo(1, false, current), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(current.simId, 101);
+    auto expected = rig.simRow_.simCells_;
+    expected[SimData::SHOW_NAME] = std::string("updated");
+    const auto neighbor = previous.simCells_;
+    // Begin measuring after initialization so bootstrap updates cannot hide a repeated business write.
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(2).WillRepeatedly(
+        [&rig, &previous](auto &, const auto &where, const auto &bucket) {
+            EXPECT_EQ(bucket.valuesMap.size(), 1u);
+            EXPECT_EQ(where.Requests().size(), 1u);
+            if (where.Requests().empty() || !rig.simRow_.Matches(where) || previous.Matches(where)) {
+                ADD_FAILURE() << "Wrong account";
+                return -1;
+            }
+            EXPECT_EQ(where.Requests().front().field, SimData::SIM_ID);
+            EXPECT_EQ(where.Requests().front().kind, "EqualTo");
+            for (const auto &[column, value] : bucket.valuesMap) {
+                rig.simRow_.simCells_[column] = value;
+            }
+            return 1;
+        });
+    EXPECT_CALL(*rig.simProvider_, Release()).Times(2).WillRepeatedly([&releases] {
+        ++releases;
+        return true;
+    });
+    for (unsigned attempt = 1; attempt <= 2; ++attempt) {
+        EXPECT_EQ(CoreManagerInner::GetInstance().SetShowName(1, u"updated"),
+            OHOS::Telephony::TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS);
+        EXPECT_EQ(releases, attempt);
+        EXPECT_EQ(rig.simRow_.simCells_, expected);
+        EXPECT_EQ(previous.simCells_, neighbor);
+        ASSERT_EQ(rig.simManager_->GetSimAccountInfo(1, false, current), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(current.showName, u"updated");
+    }
+}
+
+/** @brief Exercise only the database stage reached after a successful card write. */
+TEST(AccountProviderHost, MigrationP11T02NumberRetainsCurrentOnHistoricalFailure)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    rig.simRow_.simCells_[SimData::SIM_ID] = int64_t(101);
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    EXPECT_EQ(controller->SetShowNumberToDB(1, u"empty"), 0);
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(2).WillRepeatedly(
+        [&rig](auto &, const auto &where, const auto &bucket) {
+            EXPECT_EQ(where.Requests().size(), 1u);
+            EXPECT_EQ(bucket.valuesMap.size(), 1u);
+            if (where.Requests().empty() || !bucket.valuesMap.count(SimData::PHONE_NUMBER)) {
+                ADD_FAILURE() << "Missing number or predicate";
+                return -1;
+            }
+            EXPECT_EQ(where.Requests().front().field, SimData::SIM_ID);
+            EXPECT_TRUE(rig.simRow_.Matches(where));
+            rig.simRow_.simCells_[SimData::PHONE_NUMBER] = bucket.valuesMap.begin()->second;
+            return 1;
+        });
+    for (const auto &number : {std::u16string(u"121"), std::u16string(u"122")}) {
+        EXPECT_EQ(controller->SetShowNumberToDB(1, number), OHOS::Telephony::TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS);
+        std::vector<OHOS::Telephony::IccAccountInfo> active;
+        ASSERT_EQ(controller->GetActiveSimAccountInfoList(false, active), TELEPHONY_ERR_SUCCESS);
+        ASSERT_EQ(active.size(), 1u);
+        EXPECT_EQ(active.front().simId, 101);
+        EXPECT_EQ(active.front().showNumber, number);
+        EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_[SimData::PHONE_NUMBER]),
+            std::string(number.begin(), number.end()));
+    }
+    EXPECT_TRUE(controller->Shutdown());
+}
+
+/** @brief Distinguish Core admission from callback transfer and the Host transport limit. */
+TEST(AccountProviderHost, MigrationP11T02NameCompletionAfterAdmission)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    ASSERT_TRUE(rig.StartLockedCard());
+    auto callback = sptr<BlockingRawCallback>(new BlockingRawCallback());
+    // Release the gate before posting so a failed wait cannot strand the Core worker during teardown.
+    callback->simGo_.set_value();
+    using namespace OHOS::Security::AccessToken;
+    EXPECT_CALL(rig.simIdentity_, TokenType(101)).Times(2).WillRepeatedly(testing::Return(TOKEN_NATIVE));
+    EXPECT_CALL(rig.simIdentity_, Verify(101, Permission::SET_TELEPHONY_STATE))
+        .WillOnce(testing::Return(PERMISSION_DENIED));
+    EXPECT_EQ(rig.simCore_.SetShowName(1, u"denied", callback), OHOS::Telephony::TELEPHONY_ERR_PERMISSION_ERR);
+    EXPECT_EQ(callback->simTransfers_.load(), 0u);
+    EXPECT_TRUE(ProviderRow::Text(rig.simRow_.simCells_[SimData::SHOW_NAME]).empty());
+    rig.Permit();
+    EXPECT_EQ(rig.simCore_.SetShowName(1, u"accepted", callback), TELEPHONY_ERR_SUCCESS);
+    EXPECT_TRUE(rig.simCore_.WaitForAcceptedCallsDrained(3s));
+    EXPECT_EQ(callback->simTransfers_.load(), 1u);
+    // The primary Host transport rejects Parcel::WriteInt32. Check the committed row independently.
+    EXPECT_EQ(callback->simTransferErrors_.load(), 1u);
+    EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_[SimData::SHOW_NAME]), "accepted");
+}
 } // namespace
