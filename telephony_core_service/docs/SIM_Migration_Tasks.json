@@ -15959,7 +15959,7 @@
       ],
       "mechanism": "SimCardObservationRuntime 持锁接纳并更新 SimSessionRegistry。Account 在自身提交域消费原 Session 与序号，SimBindingIndex 按原来源和 revision 撤销",
       "shared_interface": "复用 SimCardObservationSink。来源连续性或 MappingTransition 涉及 Card、Account 共同维护，P6.3-T02 接生产桥，P6.4-T01 接真实对外输出；现有写权不变。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource",
         "AF2Discovery.ApplicationPrecedesIdentityAndStalePromotionCannotCreateBinding",
@@ -16233,7 +16233,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "test_observations": {
         "AF2Discovery.KnownCardReinsertKeepsIdentityAndRejectsDuplicateAndOldSource": {
