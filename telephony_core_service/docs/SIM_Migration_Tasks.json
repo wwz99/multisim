@@ -3474,7 +3474,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "24b180ddb912fa660b08e909e3cddd481954e4d0",
+          "evidence_commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565",
           "mutations": [
             "BV-REMOVAL-KEEPS-CACHE",
             "BV-REPLACEMENT-KEEPS-MAPPING",
@@ -11826,14 +11826,27 @@
         "MigrationP11T03.ConflictNeedsOneCompleteOriginalDisposition",
         "MigrationP11T03.ExpiredOriginalNeverBinds",
         "MigrationP11T03.AssignedNeighborCannotCaptureOriginalReservation",
-        "MigrationP11T03.FragmentConflictRequiresExplicitFinalNonApplication"
+        "MigrationP11T03.FragmentConflictRequiresExplicitFinalNonApplication",
+        "MigrationP11T03.UnsentAndRejectedWritesCannotProveApplied",
+        "MigrationP11T03.EmptyDenialCannotCompleteEarlierAppliedColumns",
+        "MigrationP11T03.ConfirmationCannotSettleUnwrittenColumns",
+        "MigrationP11T03.EarlierEffectConstrainsLaterColumns",
+        "MigrationP11T03.NeighborClaimInvalidatesTentativeIdentity",
+        "MigrationP11T03.OnlyProvenAliasAllowsIdentityCorrection",
+        "MigrationP11T03.RoleRetryRechecksCachedIdentity",
+        "MigrationP11T03.DirectWriteEffectSurvivesMissingColumns",
+        "MigrationP11T03.DirectConfirmationAndEffectEachConstrainEvidence",
+        "MigrationP11T03.PartialWriteStillDetectsContradictions",
+        "MigrationP11T03.SameIdentityCannotOvertakeRoleHandoff",
+        "MigrationP11T03.OverlappingEvidenceReadsDrainAfterIdentityCorrection",
+        "MigrationP11T03.IndependentIdentityCanFinishDuringRoleHandoff"
       ],
       "existing_both": [
         "SIM-ACCOUNT-REMOVAL-REPLACEMENT"
       ],
       "suggested_target_case": "MigrationP11T03.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_1_t03_test.cpp",
-      "test_status": "T2 Legacy 两例各自单跑通过，合跑 24 项通过。T3 被测 24b180ddb912fa660b08e909e3cddd481954e4d0，原票恢复专项 8 项通过。顺序重插双端逐行一致，三个变体均命中且恢复。全量 Target 435 项、Legacy 232 项、TSan 与 ASan 各 72 项通过。真实 Provider 未执行。",
+      "test_status": "T2 两例各自单跑及合跑 24 项通过。T3 修复提交 188bf15c25d00d33ba81657eabb1e96b1e5c5565，Target 原票专项 21 项、调试 105 项、全量 448 项、TSan 和 ASan 各 85 项、Legacy 定向 24 项通过。Both 顺序重插 77 行逐行一致，三个登记变体均检出且恢复。LD-02 复验见 docs/deliveries/P1.1-T03/recheck.md。产品未执行。",
       "product_gate": "Provider 读写归因与权限，核实真实原调用、逐列效果与实际返回、稀疏持久身份、关闭事实及矛盾或混合证据处置",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -12017,7 +12030,7 @@
           "symbol": "WriteLegacyDiscoveredAccount"
         }
       ],
-      "claim_notes": "Legacy 插入返回 -1 后按 ICCID 仍读到 101，id 引用未改。旧桥同值回读在返回 41 时给出确认，返回 -1 时为未知，两者均无原票逐列证据。复用顺序重插场景，原票和 LD-02 仅 Target 验证。复现重复观察写数 1、新代重报失败与矛盾、混合原票无法结清。取证见 red-confirm/sim-usci_hcg，修正及产品验证分开记录。旧票占用 ICCID 时暂缓新代登记，释放后同一新代可重报。矛盾和混合证据的原票处置见 docs/deliveries/P1.1-T03/verification.md。真实 Rdb 桥逐列归因留 P7.1/P7.2，P7.3 跟进提交与生命周期。",
+      "claim_notes": "Legacy 插入返回 -1 后可读到 101，旧桥返回 41、-1 均无逐列证据。原票责任由 Target 验证，顺序重插使用 Both。同卡新代在原票释放后重报。P11T03-LD-02-04 已关联实际修复提交。P7.1/P7.2 核实产品桥逐列归因，P7.3 跟进提交与生命周期。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
@@ -12072,7 +12085,7 @@
           "scenario": "回读不足、在飞、Reload 或 Stop",
           "assertions": "同值/错 call/缺列或身份保留票；冲突为 ambiguous，混合完整也挂账；ReadCloseReceipt 定位。帧在飞为 CallbacksStillInFlight、返回仍未结为 BusinessEffectsUnresolved，原责任结清后才 Drained",
           "source": "Topology:233/351/429/579，Registry:486/503/579，Module:620/665/706",
-          "status": "TEST_CONFIRMED Host。见 ReloadAndStopRetainOriginalProofDuty、RequireCausalStoreEvidenceForDiscoveryAdapter 及 P11T03-LD-02-01。产品桥归因另验。"
+          "status": "LD-02 已在修复提交核对无列原写约束、同次与跨次矛盾、混合后冲突、暂存身份、角色移交重入和实际 Drain。详见 docs/deliveries/P1.1-T03/recheck.md。"
         }
       ],
       "audit_gaps": [
@@ -12098,8 +12111,8 @@
           "owner_task": "P1.1-T03",
           "finding": "矛盾掩码/身份进入 ambiguous，普通核对不再受理；互斥但混合的全列证据不满足任何最终分支。",
           "exit": "定义能够追溯原责任的调查和处置，未完成时保留 T 原票、A 预留并在 Drain 报告。不能默认发布或重发。",
-          "evidence": "docs/deliveries/P1.1-T03/verification.md",
-          "resolution": "LD-02 将冲突与已返回的混合全列分别报告为 ConflictingEvidence 和 PartialWrite。保留原令牌、可信掩码和责任，拒绝重发及默认成功。仅凭原调用的独立完整最终更正结清。"
+          "evidence": "docs/deliveries/P1.1-T03/recheck.md",
+          "resolution": "P11T03-LD-02-04 在实际修复提交复验。原写缺列时保留效果与确认位，混合后继续核对相反效果、列反转与确认位。冲突保留可信掩码、原票及预留并向 Drain 报告。移交前复查归属，同 ID 重入保留待办。证实邻卡别名后仅以原票独立完整更正恢复，双方责任结清后排空。"
         }
       ],
       "test_observations": {
@@ -12423,7 +12436,7 @@
       "admission": {
         "stage_evidence": {
           "t2_commit": "8bd9cee710dd9dd61c42995ba3b162d65d9b0203",
-          "t3_commit": "24b180ddb912fa660b08e909e3cddd481954e4d0"
+          "t3_commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565"
         }
       }
     },
@@ -35462,6 +35475,63 @@
       "rollback": "出现无法独立归因的更正或误发布时追加 REOPENED，保留原票和角色预留并停止接纳该类更正，复查 Provider 原始结果。",
       "evidence": "docs/deliveries/P1.1-T03/verification.md",
       "commit": "24b180ddb912fa660b08e909e3cddd481954e4d0"
+    },
+    {
+      "id": "P11T03-LD-02-02",
+      "previous": "P11T03-LD-02-01",
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "REOPENED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "原票核对未交叉检查写入效果和累计列，且暂存身份可在角色接纳前归属邻卡",
+      "choice": "撤回原处置完成声明，复查原票、角色预留和关闭状态。完整更正前隔离矛盾",
+      "alternative": "只按最后片段判断，会误发布、提前清票或把角色预留绑定到邻卡",
+      "basis": "独立复审指出未发或拒绝与全写冲突、空掩码否认累计全写以及确认位与全未写冲突。该版本 LD-02 仅用于 P1.1-T03。",
+      "risk": "原票误结清或暂存的 41 已归邻卡，原预留无法接受正确的 42。",
+      "counterexample": "拆开效果和交叠掩码反例，调换邻卡发布与原票补证的次序，核对 Stop、Drain 和一次写入。",
+      "rollback": "保留原调用和预留，核查已发生的写入及绑定，不发补偿写。全量复验并登记新证据前保持未完成。",
+      "evidence": "独立复审退回。复验计划见 docs/deliveries/P1.1-T03/design.json。",
+      "commit": null
+    },
+    {
+      "id": "P11T03-LD-02-03",
+      "previous": "P11T03-LD-02-02",
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "原调用多次证据与角色暂缓期间变化的身份归属，覆盖 Account 和关闭回执，产品桥另验",
+      "choice": "核对累积效果、确认位与两组掩码。角色接纳前复查暂存 ID，已证实归属邻卡的新建票只接受独立完整更正。冲突和持续混合保留原票及角色预留，Drain 显示未结",
+      "alternative": "只看当前片段会忽略此前的相反结论，沿用已归邻卡的 ID 会锁住角色预留",
+      "basis": "LD-02 的本地复验已通过。两个单独撤去检查的反例均失败，恢复后通过。待在实际提交上复验和登记。",
+      "risk": "放宽身份替换可能把正常的已有行改为另一账户，同值行仍不能证明原调用。",
+      "counterexample": "未发送、拒绝、确认位、空掩码、列交叠和完整混合分别注入。调换邻卡占用和原票片段的次序，复核令牌、写数、历史与当前绑定、Stop 和实际排空。",
+      "rollback": "若复验发现误归属，继续隔离原票并核查实际写入及两侧预留，保留既有见证，禁止补发旧写。",
+      "evidence": "docs/deliveries/P1.1-T03/recheck.md",
+      "commit": null
+    },
+    {
+      "id": "P11T03-LD-02-04",
+      "previous": "P11T03-LD-02-03",
+      "task": "P1.1-T03",
+      "rule": "LD-02",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-26",
+      "context": "Account 原票恢复、逐列效果矛盾、角色移交重入与关闭。真实 Provider 归因仍属产品门禁。",
+      "choice": "原始写入即使缺列也保留明确效果和确认位。同票核对累计列及身份，混合后仍诊断矛盾。冲突或混合未结时保留原票、可信列与预留，独立完整更正后结清。移交前复核归属，同 ID 暂缓，只有已证实的新建票别名才允许更正身份。",
+      "alternative": "仅看最后一份掩码会漏掉相反的原写效果。沿用邻卡 ID 会把角色交给错误身份，而拒绝所有重入又会阻塞独立卡。",
+      "basis": "LD-02 及 P11T03-LD-02-04 原始处置报告。修复提交通过原票专项 21 项和 Target 全量 448 项，同 ID 重入拒绝和独立 ID 放行各命中一次。顺序重插另由 Both 和三个登记变体验证。",
+      "risk": "将同值回读或无列原写当作完整归因会提前发布或释放。真实桥能否提供独立原调用列证据仍待 P7.1/P7.2 验证。",
+      "counterexample": "注入错票、交叠与反转、空掩码否认、无列原写与相反列、混合后冲突、同 ID 重入及邻卡先占。核查保留令牌、单次写入、旧代只入历史、41 和 42 的归属与实际排空。",
+      "rollback": "若发现误发布或提前结清，追加 REOPENED 并撤回完成声明。保留原调用及预留，核对实际写入、角色和绑定，禁止重发或合成缺失证据。",
+      "evidence": "docs/deliveries/P1.1-T03/disposition.md",
+      "commit": "188bf15c25d00d33ba81657eabb1e96b1e5c5565"
     }
   ],
   "legacy_test_claims": [

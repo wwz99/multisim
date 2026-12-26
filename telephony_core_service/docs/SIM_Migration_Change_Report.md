@@ -48,3 +48,23 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - `test.py all` 未加筛选或 Sanitizer。Target 435 项和 Legacy 232 项均退出 0，含执行审计和两端各 514 项技术自测，见 `target-all/sim-bg5ymqfr`、`legacy-all/sim-km3f00e6`。TSan 72 项与 ASan 72 项通过，见 `tsan/sim-mtlzqb6o`、`asan/sim-a8wd8ipw`。独立架构检查含 GN 与迁移，完整性和八项静态检查通过，见 `architecture.log`、`integrity/sim-i3k6yiim` 和 `static-checks.log`。
 - 历史缺陷回放本次未通过。针对 `a9bef03500fe` 的清单遗漏 `identity_compatibility_scenario.h`，见 `replay/sim-lblsf1vw`。仅为回放增加指向当前 `cases/internal` 的 CPLUS_INCLUDE_PATH 后可构建。两次均在旧 Legacy 的 `first-returned/slot-of-identity` 读到 -1，预期为 1，见 `replay-headers/sim-ti9olk73` 和 `replay-recheck/sim-p3wjz1ze`。旧框架缺少 `42126cf35` 对布尔列读取的修复，尚未隔离确认根因。保留 `3e2703c00975` 的 `HD-ACCOUNT-REMOVAL`、`HD-ACCOUNT-REPLACEMENT` 原证明，本轮不新增回放结论。
 - 按 USER_DECISION_OPTION_2 限定 Account 生产改动。缺少原调用列归因时未生成 Binding，角色预留和关闭责任仍在。audit_gaps[1] 保持 SOURCE_CONFIRMED_PRODUCT_NOT_RUN。P7.1/P7.2 在真实 DataShare Provider 验证 Rdb 桥、SimAccountStoreAdapter、权限和逐列归因。P7.3 保留零行、约束、提交和生命周期验证。T4 保持 NOT_RUN，SIM-020 测试缺口关闭和 LD-28 追加用例待独立复核。
+
+## 2026-12-26 P1.1-T03 第一轮复验
+
+- 独立反例推翻了原 LD-02 处置结论，已在原记录后追加 REOPENED 和本地复验计划。暂时撤回 T3 完成声明，T4 保持 NOT_RUN。
+- Account 将确认位和明确效果与同次及累计列交叉核对。暂存的 41 已归邻卡时，不再交给原角色预留。只有独立、明确的全计划更正可恢复至 42。交叠掩码在 Unknown 且未确认时独立验证。
+- 当前工作树的 Target 全量 442 项、TSan 和 ASan 各 79 项通过，顺序重插 Both 77 行一致。两项定向反向验证均检出预期失败，恢复后通过。详情见[原票处置复验](deliveries/P1.1-T03/recheck.md)。
+- 当前报告尚未关联新提交，保留原有变体及回放记录。正式准入待复验。未更改真实 Provider 归因门禁或桥接实现。
+
+## 2026-12-26 P1.1-T03 第二轮复验
+
+- 原写无列时独立保留明确效果及确认位。相反列不再引发提前结清。完整混合后仍检查新矛盾，保留可信掩码与原预留。受控角色端口重入验证同 ID 被拒绝、不同 ID 可独立完成。模块用例验证更正为 42 后实际排空。
+- 未提交工作树新增 6 项。Target 全量 448 项、调试 105 项、TSan 和 ASan 各 85 项、Legacy 定向 24 项通过。Both 顺序重插 77 行一致。四项负控均检出预期失败，LLVM 全量与单跑均确认同 ID 拒绝 1 次。详见[第二轮复验](deliveries/P1.1-T03/recheck.md)。
+- 原 REOPENED 和 PLANNED 记录保留。实际提交对应的 VERIFIED、Both、变体和准入证据待获准提交后补齐。P7.1/P7.2 真实桥接归因门禁继续开放，T4 保持 NOT_RUN。
+
+## 2026-12-26 P1.1-T03 第三轮正式 Host 复跑
+
+- 已在干净的修复提交 `188bf15c25d00d33ba81657eabb1e96b1e5c5565` 复跑，保留原 T2 提交及 LD-02 历史，将 `P11T03-LD-02-04` 接续在 PLANNED 记录后。详见[原始处置报告](deliveries/P1.1-T03/disposition.md)和[复跑命令与报告](deliveries/P1.1-T03/recheck.md)。
+- 顺序重插 Both 77 行一致，Oracle 通过。三个登记变体均触发指定业务断言并恢复，修复提交上的 `admit` 通过，违规与未决项均为零。见 `r3-both/sim-yj57jymi/result.json` 和 `r3-mutation/sim-wtfx3m26/behavior-mutate/result.json`。原有两项历史回放证明未变。
+- Target 原票专项 21 项、调试 105 项、Legacy 定向 24 项、TSan 和 ASan 各 85 项通过。Target 全量 448 项、8 项执行审计及 514 项技术自测通过，见 `r3-target-all/sim-sq6_mehi/result.json`。独立架构与 GN、完整性及八项静态检查通过。
+- T3 仅登记 Host 证据。保留 T4 NOT_RUN 和产品逐列归因门禁。SIM-020 测试缺口关闭及 LD-28 追加用例留给独立审核。
