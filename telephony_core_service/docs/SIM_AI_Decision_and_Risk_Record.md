@@ -118,3 +118,14 @@
 - 撤销或纠正办法为出现反例时追加 REOPENED，复核有卡观察顺序、Account 绑定和旧行落盘。
 - 验证依据为 `services/multisim/test/docs/evidence/p1_1_t01_host_queries_20261225.md`，提交 `ecf880afe9d85afba5213d3b61bb9d84aa471702`
 - P1.1-T01 · LD-33 · 版本 2026-12-20.1 · 2026-12-25 · Codex · 记录 AI-P11T01-LD33-HOST-20261225 · 前一条 AI-P11T01-LD33-HOST-20261222
+
+### 双卡映射家族 Host 刻画完成：映射标志先置次序、失败写入与成功清理范围、旧序号 READY 回包拒收。真实 SimManager/MultiSimController/SimStateHandle 调用链，原生 IPC 与真机另行取证。 · VERIFIED
+
+选择了以三项 Legacy 场景的行为证据与变异门禁验证 LD-04 现行文本：旧序号回包只结清原责任，不恢复就绪不多发广播；仅新序号有效观察恢复就绪。映射写权保持 Legacy，Target 写权接入按裁决另行实施。。另一个选项是将 T3 标为 PARTIAL 回避验证登记，会掩盖已完成的刻画结论并误导后续任务排期。。
+
+- 依据为可信规则 2026-12-20.1、真实生产调用链、三项场景 trace 证据与三变体变异门禁，以及 72 项全量电池通过。
+- 可能的误判为把刻画完成误当作整卡完成，或用未验证的开放裁决冒充已定行为。
+- 反例与检验方法为交错旧回包、新卡、重复缺卡，核对代次和广播序列；核对失败写入与成功清理的落盘差异及邻槽保持。
+- 撤销或纠正办法为出现反例时追加 REOPENED，T3 状态改回 AWAIT_ 前值，恢复 open_decision 待裁决原状。
+- 验证依据为 `services/multisim/test/docs/evidence/p2_1_t02_ld04_review.md`，提交 `62812ab83cd6ef5326ed1f15e98b0cde2e0f1490`
+- P2.1-T02 · LD-04 · 版本 2026-12-20.1 · 2026-12-26 · GLM · 记录 AI-P21T02-LD04-HOST-20261226 · 前一条 无
