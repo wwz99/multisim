@@ -45,7 +45,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [P1.2-T02](SIM_Development_Guide.md#p12-t02) | 当前/历史 Reload 原子接纳 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
+| [P1.2-T02](SIM_Development_Guide.md#p12-t02) | 当前/历史 Reload 原子接纳 | Account | 可以开始 | 可以开始 | 可以开始 | — | — |
 | [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | 可以开始 | 可以开始 | 组件已实现 | LD-03 个性化锁不在旧组件验收内，需单独取证 | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人（只读） |
@@ -59,9 +59,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ### 可领取任务离 T3 还差什么
 
-**[P1.2-T02](SIM_Development_Guide.md#p12-t02) 当前/历史 Reload 原子接纳**：先完成本卡 T2
+**[P1.2-T02](SIM_Development_Guide.md#p12-t02) 当前/历史 Reload 原子接纳**：可以开始
 
-- SIM-021 重载期间的部分读取和用户切换交错没有用例。（本任务补齐）
 
 **[P2.1-T01](SIM_Development_Guide.md#p21-t01) 卡状态、锁因与卡型查询**：组件已实现
 
@@ -253,7 +252,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 先完成本卡 T2 | 9 |
+| 可以开始 | 1 |
+| 先完成本卡 T2 | 8 |
 | 不能开始 | 29 |
 | Host 已实现 | 19 |
 | Host 部分实现 | 1 |
@@ -264,8 +264,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 22 | `SOURCE_AUDIT_STARTED` 11、`BASELINE_CAPTURED_WITH_GAPS` 7、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
-| T2 | 22 | `HOST_EVIDENCE_CAPTURED` 16、`HOST_EXECUTED_WITH_OPEN_GAPS` 4、`NOT_RUN` 2 |
+| T1 | 22 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 8、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
+| T2 | 22 | `HOST_EVIDENCE_CAPTURED` 17、`HOST_EXECUTED_WITH_OPEN_GAPS` 3、`NOT_RUN` 2 |
 | T3 | 32 | `HOST_EVIDENCE_VERIFIED` 7、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 5、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`NOT_STARTED` 3、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
 | T4 | 16 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 8、`NOT_RUN` 5、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1 |
 

@@ -1,0 +1,93 @@
+{
+  "format": "task_design/1",
+  "task": "P1.2-T02",
+  "stage": "T3",
+  "base": "421da59dfde0f2918b0876a8695984ab57683769",
+  "owner": "Account",
+  "goal": "以现有 LoadAttempt、Store 和角色交付验证 Current 与 Historical 分别原子接纳，拒绝乱序或部分图像，并验证探测写竞争。按用户方案 2 将同实例跨用户失效留给 P6.4-T02。",
+  "compatibility_basis": [
+    "SIM-021 GetListFromDataBase / GetAllListFromDataBase 分别成功、失败、空图像及双读之间换源",
+    "SIM-020 发现写入和 SIM-022 反查",
+    "SIM-031 展示重载、SIM-056 探测写后直接与缓存可见性",
+    "CD-04 稀疏历史行"
+  ],
+  "single_writer": "SimTopologyService 在提交锁下委托原 SimAccountRegistry 核验单次票、成员和列。SimAssignmentService 接纳独立角色凭据。沿用现有实现，不新增状态或产品入口。",
+  "files": [
+    {
+      "path": "services/multisim/test/cases/target/migration/p1_2_t02_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 在末尾追加两个独立 Legacy 测试，观测部分失败和用户事件。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "只增加本任务双端输入及观测来源。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加隔离副本中的 Reload 错误变体，验证真实断言能检出。"
+    }
+  ],
+  "reuse": [
+    "SimTopologyService::ReloadAccounts",
+    "SimTopologyService::DiscoverAccount",
+    "SimDiscoveryObservationLedger",
+    "SimAccountRegistry::AcceptReload",
+    "SimRoleReloadDelivery",
+    "TopologyDiscoveryTestFixture",
+    "FakeDiscoveryAccountStore"
+  ],
+  "failure_and_concurrency": "按视图准备票并在 Store 返回后复验。部分读取消发布并消费本次票。相同视图后发先至时，迟到的旧票不能回滚新字段或角色。写入待决时只保护相应列和成员，回执后按镜像位置接纳。停止后只结清原调用。使用受控时序和既有并发用例，借用夹具直到调用退出。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "从 Account 与 Assignment 的实际入口读取结果，Store 只提供输入。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "复用 Host 测试目标和已登记源列表，稀疏键按身份观察。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P1.2-T02（task_board.py --task P1.2-T02 --focus contract）",
+      "how": "不改拓扑、类型、注册表和授权范围。Legacy 仅 LD-28 追加。同实例跨用户失效明确留 P6.4-T02。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "按规范命名测试辅助函数，使用英文 Doxygen 契约。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "记录各观察点时间、原票、拥有者和借用期限。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "双端成功、恢复、成功空 Current",
+      "探测期间独立的新字段可见，新角色由已覆盖镜像接纳"
+    ],
+    "negative": [
+      "任一侧失败，另一侧可成功",
+      "重复、错源、乱序及不完整票",
+      "待决发现不能提前发布角色或覆盖受保护的列"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "以 41 和其他非相邻订阅键验证成员与角色。",
+    "slot": "按已装配槽和原 Binding 反查，复跑多卡矩阵。",
+    "identity_generation": "不同 RuntimeEpoch 或 Store 来源不能替代原凭据，另记同实例用户切换缺口。",
+    "card_swap": "复跑换卡和旧会话隔离用例。",
+    "late_reply": "相同视图后发先到及前票重复交付，核验两视图。",
+    "stop_drain": "AF2Reload 在途读期间封口，待退出后再次 Drain。"
+  },
+  "objections": []
+}
