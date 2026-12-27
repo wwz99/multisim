@@ -1367,6 +1367,33 @@
           "historical_defects": [],
           "coverage_boundary": "双槽先软件缺卡再应用较新设备缺卡，旧 READY 静默结清，各槽新代重新观察恢复。较新设备缺卡前的旧 READY 按 LD-04 分端验证，Legacy 可短暂恢复，Target 拒收。真实跨 modem 和产品通知另验。",
           "human_review": "确认被拒的旧序号回包只结清原槽且不发布公共事件（每次映射清理本身会发布一次 SimAccountChanged）。"
+        },
+        {
+          "behavior_id": "SIM-006.PERSO-LOCK-REASON",
+          "task_id": "P2.1-T01",
+          "scenario_id": "SIM-PERSO-LOCK-REASON",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::SimLockStateEscape",
+          "target_entry": "services/multisim/card/state/session_registry.cpp#SimSessionRegistry::ObservePhysicalCard",
+          "target_trigger": [
+            "services/multisim/card/state/**/*.[ch]*#ObservePhysicalCard"
+          ],
+          "observable_effects": [
+            "每种个性化锁原始状态对应的公开态 LOCKED 与 Registry 锁因 3～8",
+            "同态重复不产生新的 Registry 输出",
+            "返回 READY 后锁因清为 SIM_NONE 且邻槽保持 READY"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "0bcd31ccc23834decaf19438b001401ec112e48c",
+          "mutations": [
+            "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY",
+            "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "双槽 READY 起步，观察槽依次经六种网络/网络子集/服务商个性化 PIN/PUK 锁，重复末态并返回 READY；每步读取两槽的同步 Registry 投影。PIN2/PUK2 原始状态（4、5）按 Legacy default 分支在两端单验为 UNKNOWN/无锁因（Legacy RealStateQueries.Pin2RawStatusKeepsUnknownProjection，Target MigrationP21T01.Pin2RawStatusKeepsUnknownPath）。个性化锁解锁入口交 P2.3-T02，真实 Registry/Observer 与产品上报范围交 P6.4-T01、P7.3。",
+          "human_review": "确认 Legacy 六种个性化锁均投影 LOCKED 且 Registry reason 与 SimLockStateEscape 赋值一致（3～8），Target session_registry 按同一数值接纳并投影；两端对同一期望行自检，变体分别去掉 Legacy 赋值与 Target 投影后均在 ph-net-pin/observed 行检出。"
         }
       ]
     },
@@ -16469,6 +16496,10 @@
         "component_review": {
           "T3": "CARD_OWNER_FIX_VERIFIED; LD03_PERSO_LOCK_HOST_VERIFIED",
           "T4": "CARD_COMPONENT_PASS; LD03_SELF_REVIEW_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "e65e061a6e6f3fa18a75d03367e039398ef62e64",
+          "t3_commit": "0bcd31ccc23834decaf19438b001401ec112e48c"
         }
       },
       "compatibility_testing": {
@@ -34381,7 +34412,6 @@
         "P1.3-T02",
         "P1.4-T01",
         "P1.4-T02",
-        "P2.1-T01",
         "P2.3-T01",
         "P2.3-T02",
         "P2.5-T01",
@@ -37260,6 +37290,25 @@
       "rollback": "撤回超出同来源读的兼容推断，保留原始报告和生产写权。由 P6.4-T02 在切换入口补来源关联和交错回归",
       "evidence": "docs/deliveries/P1.2-T02/user_event.md",
       "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed"
+    },
+    {
+      "id": "AI-P21T01-LD03-HOST-20261227",
+      "previous": null,
+      "task": "P2.1-T01",
+      "rule": "LD-03",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "cookie",
+      "date": "2026-12-27",
+      "context": "P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。",
+      "choice": "SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。",
+      "alternative": "对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。",
+      "basis": "可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape；验证见证据报告。",
+      "risk": "产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。",
+      "counterexample": "逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。",
+      "rollback": "出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。",
+      "evidence": "services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md",
+      "commit": null
     }
   ],
   "legacy_test_claims": [
