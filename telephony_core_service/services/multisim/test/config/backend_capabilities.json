@@ -482,6 +482,41 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-STK-COMMAND-RESULTS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/stk_controller.cpp#StkController::SendEnvelopeCmd",
+          "sites": {
+            "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY": "services/sim/src/stk_controller.cpp#StkController::SendEnvelopeCmd"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/stk/stk_command_runtime.cpp#SimStkCommandRuntime::Complete",
+          "sites": {
+            "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT": "services/multisim/card/stk/stk_command_runtime.cpp#SimStkCommandRuntime::Complete"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "SendStkCommand"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealStkCommands.ResultsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimManager/StkManager/StkController on the Host graph with the controlled RIL and vendor hook."
+      },
+      "target": {
+        "test": "MigrationP43T01.StkCommandResults",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimStkCommandRuntime with a controlled port; public wiring stays with P6.3-T02."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "TARGET-C0-PLAN-NO-DEVICE",
       "legacy": {
         "test": null,

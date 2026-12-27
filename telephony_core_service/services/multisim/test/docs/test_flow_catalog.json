@@ -6554,6 +6554,29 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP43T01.StkCommandResults",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_3_t01_test.cpp",
+      "test_line": 158,
+      "breakpoints": [
+        {
+          "source": "card/stk/stk_command_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimStkCommandRuntime::SubmitEnvelope"
+        }
+      ],
+      "business": "STK 命令结果契约 / STK Command Result Contract",
+      "preconditions": "受控调制解调器、在位卡与厂商钩子的 SimStkCommandPort",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimStkCommandRuntime::SubmitEnvelope",
+      "production_source": "card/stk/stk_command_runtime.cpp",
+      "call_chain": "SimStkCommandRuntime::SubmitEnvelope → SimStkCommandRuntime::Submit → SimStkCommandRuntime::Complete → SimStkCommandRuntime::ReadResult",
+      "test_doubles": "FakeStkCommandPort（同步回包、错误应答、无应答、钩子计数）",
+      "assertions": "trace.Check(envelope-ril-error) == \"SUCCESS ril=1 ext=0\" | trace.Check(call-setup-ril-error) == \"FAIL ril=1 ext=0\" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << \"STK_LATE_REPLY_SETTLED_NEXT\"",
+      "coverage_boundary": "真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",

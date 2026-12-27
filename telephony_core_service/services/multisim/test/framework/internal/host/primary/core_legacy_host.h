@@ -2,6 +2,8 @@
 #pragma once
 #include "core_service_sim.h"
 #include "sim_manager.h"
+// The vendor hook wrapper is reachable so LD-28 appends can observe the STK user-confirmation offer.
+#include "telephony_ext_wrapper.h"
 #include <chrono>
 #include <condition_variable>
 #include <mutex>

@@ -97,6 +97,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "0bcd31ccc23834decaf19438b001401ec112e48c": {
+      "SIM-PERSO-LOCK-REASON": {
+        "legacy": {
+          "case": "SimAdvancedTest.PersonalizedLockReasonProjection",
+          "status": "PASS",
+          "rows": 16,
+          "outputs_sha256": "8543e0773406d89bd589863347d046a72fbf23872e8f9db0c36f6927f54e5ab6"
+        },
+        "target": {
+          "case": "MigrationP21T01.PersonalizedLockReasonProjection",
+          "status": "PASS",
+          "rows": 16,
+          "outputs_sha256": "8543e0773406d89bd589863347d046a72fbf23872e8f9db0c36f6927f54e5ab6"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "1fa9c3072de9eee523f09022619255c3c910d632": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
@@ -447,19 +464,19 @@
         "verdict": "DECISION_OPEN"
       }
     },
-    "0bcd31ccc23834decaf19438b001401ec112e48c": {
-      "SIM-PERSO-LOCK-REASON": {
+    "0da18a489f54da7a50061b7a0bba2482585042e1": {
+      "SIM-STK-COMMAND-RESULTS": {
         "legacy": {
-          "case": "SimAdvancedTest.PersonalizedLockReasonProjection",
+          "case": "RealStkCommands.ResultsFollowLegacyContract",
           "status": "PASS",
           "rows": 16,
-          "outputs_sha256": "8543e0773406d89bd589863347d046a72fbf23872e8f9db0c36f6927f54e5ab6"
+          "outputs_sha256": "431418f4975b523b7609666a2ca0b88a49c36469bd3d1cf18b4e8fa44b4ef66d"
         },
         "target": {
-          "case": "MigrationP21T01.PersonalizedLockReasonProjection",
+          "case": "MigrationP43T01.StkCommandResults",
           "status": "PASS",
           "rows": 16,
-          "outputs_sha256": "8543e0773406d89bd589863347d046a72fbf23872e8f9db0c36f6927f54e5ab6"
+          "outputs_sha256": "431418f4975b523b7609666a2ca0b88a49c36469bd3d1cf18b4e8fa44b4ef66d"
         },
         "verdict": "BOTH_PASS"
       }
@@ -636,6 +653,11 @@
       "status": "DETECTED",
       "proves": "d3abfb0a13b18b36eb79e1913707e5261328b3d3ff13e1b766a5b5d8aadbd1cc"
     },
+    "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY": {
+      "commit": "0da18a489f54da7a50061b7a0bba2482585042e1",
+      "status": "DETECTED",
+      "proves": "e26f3f61859470e6382f6e297363c9df91d9a53e063f08a84dfb5d6f78160966"
+    },
     "BV-STOP-KEEPS-EVENTS": {
       "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
@@ -685,6 +707,11 @@
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
+    },
+    "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT": {
+      "commit": "0da18a489f54da7a50061b7a0bba2482585042e1",
+      "status": "DETECTED",
+      "proves": "67a91f04bae2f1c6babfcfe2b86d9e45fe9d456259bb083e19d7f8dfc92db9b0"
     },
     "BV-TARGET-TLV-END-TAG-ACCEPTED": {
       "commit": "7ddb51430b16ee4fb2cb65de761353c90c561e71",

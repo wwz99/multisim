@@ -842,6 +842,34 @@
       "guards": [
         "SIM-PERSO-LOCK-REASON"
       ]
+    },
+    {
+      "id": "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY",
+      "risk": "SendEnvelopeCmd returns the modem verdict instead of success once the modem answered.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/stk_controller.cpp",
+      "original": "            TELEPHONY_LOGE(\"StkController[%{public}d]::SendEnvelopeCmd() wait timeout\", slotId_);\n            break;\n        }\n    }\n    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return TELEPHONY_SUCCESS;",
+      "variant": "            TELEPHONY_LOGE(\"StkController[%{public}d]::SendEnvelopeCmd() wait timeout\", slotId_);\n            break;\n        }\n    }\n    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return envelopeResponseResult_ ? TELEPHONY_SUCCESS : TELEPHONY_ERR_FAIL;",
+      "case": "RealStkCommands.ResultsFollowLegacyContract",
+      "expected_failure": "BEHAVIOR_MISMATCH row=envelope-ril-error ",
+      "guards": [
+        "SIM-STK-COMMAND-RESULTS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT",
+      "risk": "A late reply for a retired STK command settles whichever command is waiting now.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/stk/stk_command_runtime.cpp",
+      "original": "    const auto found = simInFlight_.find(sequence);\n    // A reply for an unknown, settled, other-kind or other-slot record stays stale.\n    if (found == simInFlight_.end() || found->second.settled || !(found->second.slot == slot) ||\n        found->second.kind != kind) {\n        return;\n    }\n",
+      "variant": "    auto found = simInFlight_.find(sequence);\n    if (found == simInFlight_.end()) { found = simInFlight_.begin(); }\n    if (found == simInFlight_.end() || found->second.settled || !(found->second.slot == slot) ||\n        found->second.kind != kind) {\n        return;\n    }\n",
+      "case": "MigrationP43T01.StkCommandResults",
+      "expected_failure": "STK_LATE_REPLY_SETTLED_NEXT",
+      "guards": [
+        "SIM-STK-COMMAND-RESULTS"
+      ]
     }
   ]
 }

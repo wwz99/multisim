@@ -427,6 +427,8 @@ source_set("runtime_mechanisms") {
     "card/state/card_status_protocol.h",
     "card/state/session_registry.cpp",
     "card/state/session_registry.h",
+    "card/stk/stk_command_runtime.cpp",
+    "card/stk/stk_command_runtime.h",
   ]
   public = [
     "card/records/load_session.h",
@@ -434,6 +436,7 @@ source_set("runtime_mechanisms") {
     "device/resource/resource_barrier.h",
     "device/resource/resource_radio_runtime.h",
     "card/state/session_registry.h",
+    "card/stk/stk_command_runtime.h",
   ]
   public_deps = [
     ":assignment_contracts",
