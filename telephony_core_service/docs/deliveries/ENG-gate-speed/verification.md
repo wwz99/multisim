@@ -150,4 +150,4 @@ compare_runs.py --old <target> <legacy> <both> --new <target> <legacy> <legacy_m
 ## 没有执行
 
 - 全部已登记的变体和 8 个历史缺陷：这一步没有改构建配置和用例，随去掉 LTO 的改动执行，结果见 [linking.md](linking.md)。
-- 审核会话的改动见 `reviewing.md`。
+- 审核会话的改动不在这一步，证据见 [reviewing.md](reviewing.md)。
