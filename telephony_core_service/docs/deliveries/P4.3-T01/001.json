@@ -8,7 +8,7 @@
   "done": [
     "T1：SIM-039 已有三条命令的源码事实；legacy_current_definitions 补 StkController 三条命令入口；关闭“错误应答、超时和用户确认前缀没有 Legacy 用例”的 T2 缺口。",
     "T2：shutdown_test.cpp 追加 RealStkCommands.ResultsFollowLegacyContract（LD-28，真实图），16 行固定：Envelope/TR 错误应答仍 SUCCESS、超时 RIL_CMD_FAIL、CallSetup 按应答/超时 FAIL、用户确认前缀不下发且 SUCCESS（钩子有/无）、无卡 NO_SIM_CARD、非法槽 LOCAL_PTR_NULL/SLOTID_INVALID；单跑 sim-huefbtfq PASS。",
-    "T3：card/stk 新建收据式 SimStkCommandRuntime（Submit*/Complete/ReadResult/IsWaiting），Target 两用例；双端 sim-nvi5gocb PASS；变体 sim-rzjdhsly 两变体 DETECTED。"
+    "T3：card/stk 新建收据式 SimStkCommandRuntime（Submit*/Complete/ReadResult/IsWaiting），Target 两用例；双端 sim-sllxctiz PASS；变体 sim-rw0pqj7v 两变体 DETECTED。"
   ],
   "scope": "COMPONENT",
   "tests": [
