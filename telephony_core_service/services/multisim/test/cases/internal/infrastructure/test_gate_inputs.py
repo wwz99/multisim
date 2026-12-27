@@ -221,6 +221,24 @@ class ReuseTest(unittest.TestCase):
         self.code = 'print("another option")'
         self.assertEqual(2, self.run_check()[0])
 
+    def test_raw_coverage_is_removed_when_the_check_ends(self):
+        """Each case leaves about 2 MB, a delivery some thousand cases; only the audits of the same run read them."""
+        results = self.delivery.home / 'candidate/results'
+        for code in (0, 1):
+            session = results / f'sim-{code}/target/program/gtest-1'
+            self.code = (f"from pathlib import Path\nplace = Path({str(session)!r})\nplace.mkdir(parents=True)\n"
+                         f"for name in ('coverage-7.profraw', 'execution.profdata', 'result.json', '0001.log'):\n"
+                         f"    (place / name).write_text(name)\nsys.exit({code})")
+            self.assertEqual(code, self.run_check()[2])
+            self.assertEqual(['0001.log', 'execution.profdata', 'result.json'], sorted(path.name for path in session.iterdir()))
+
+    def test_the_recorder_is_an_input(self):
+        lines = self.git('ls-tree', '-r', 'HEAD').splitlines()
+        before = inputs.mark('target', 'command', lines)
+        with patch.object(inputs, 'OWN', inputs.OWN[:1]):
+            self.assertNotEqual(before, inputs.mark('target', 'command', lines))
+        self.assertEqual({'gate_inputs.py', 'sitecustomize.py'}, {path.name for path in inputs.OWN})
+
     def test_failed_or_interrupted_check_runs_again(self):
         self.code = 'raise SystemExit(1)'
         self.assertEqual((1, 1), self.run_check()[::2])

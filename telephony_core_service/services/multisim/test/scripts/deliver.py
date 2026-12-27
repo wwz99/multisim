@@ -568,6 +568,9 @@ class Delivery:
         with log.open('w') as stream:
             done = subprocess.run([str(part) for part in command], cwd=context['place'], stdout=stream,
                                   stderr=subprocess.STDOUT, env=environment)
+        # Only the audits of the same run read the raw coverage; the merged profile stays. A delivery leaves some 2 GB of it.
+        for path in self.home.glob('*/results/**/*.profraw'):
+            path.unlink(missing_ok=True)
         if not self.unmoved(context['place'], head):
             raise Stop(ENVIRONMENT, f"{name} 运行期间被检版本变了，结果不采用。重新运行同一命令。工作副本：{context['place']}")
         text = log.read_text(errors='replace')

@@ -91,7 +91,35 @@ compare_runs.py --old <target> <legacy> <both> --new <target> <legacy> <legacy_m
 | Target | 10 | 414 | 全部为 0 | 0 | 67～70 秒 |
 | Legacy | 10 | 221 | 全部为 0 | 0 | 50～53 秒 |
 
-没有用例需要单独运行，`run_gtest.py` 的 `ALONE` 为空，机制由自测覆盖。
+10 次不足以发现小概率失败。2026-12-26 又对全部短用例做了压力测试，8 个同时运行，程序取自提交 `069f63215`：
+
+| 范围 | 执行次数 | 失败 |
+| --- | --- | --- |
+| Target 的 475 个用例 | 28330 | 0 |
+| Legacy 的 210 个用例，不含 `LegacyAccountCompatibility` | 12719 | `ShutdownExtra.C1StopAtUpdate` 超时 1 次。逐个运行时也出现，845 次中 1 次 |
+| `LegacyAccountCompatibility` 的 16 个用例 | 6814 | 崩溃 48 次，见下 |
+
+### `LegacyAccountCompatibility` 的偶发崩溃
+
+这组用例在本次交付之前就会偶发段错误，不是并行引入的。用同一个程序交替执行，两种方式各 224 轮：
+
+| 方式 | 崩溃的用例 | 出现崩溃的轮次 |
+| --- | --- | --- |
+| 逐个运行（`--workers 1`） | 84 / 3584，2.34% | 35.3% |
+| 8 个同时运行 | 31 / 3584，0.86% | 12.9% |
+
+原因在 Legacy 生产代码：`SimManager::InitMultiSimObject` 先异步提交 `RefreshSimState`，`InitSingleSimObject` 之后才创建
+`multiSimMonitor_` 并在 `MultiSimMonitor::Init` 中分配数组。测试驱动立即回复 `GetSimStatus` 且卡不在位时，回调经
+`HandleSimAbsent` 进入 `ResetSimLoadAccount`，可能写入尚未分配的 `isSimAccountLoaded_`。崩溃地址 8 就是空数组的第 2 个槽。
+失败只出现在使用 `LegacyAccountTestDriver` 的 11 个用例上。
+
+单独运行会让崩溃更常见，所以没有把这组用例写入 `ALONE`，也没有加自动重试：失败仍会停止交付。Legacy 生产代码和这组用例的
+测试驱动不在本任务的授权内，处理方式由架构负责人决定。
+
+## 磁盘占用
+
+每个用例留下约 2 MB 的覆盖率原始文件，一次包含两端的交付约 2 GB，以前从不清理。现在 `deliver.py` 在每项检查结束后删除它们，
+无论通过与否；合并后的覆盖率、报告和日志保留。
 
 ## 耗时
 

@@ -82,6 +82,7 @@ BUILDS = {'target': ('sim_test_target_host', 'sim_test_target_shared_host', 'sim
                      'sim_upstream_query_test', 'sim_primary_slot_real_test', 'sim_bootstrap_characterization',
                      'sim_test_replacement_legacy_host', 'sim_capability_probe'),
           'legacy_mutation': ('sim_test_host',)}
+OWN = (Path(__file__), Path(__file__).parent / 'read_record/sitecustomize.py')
 TOOLS = (('clang++', '--version'), ('ld.gold', '--version'), ('gn', '--version'), ('ninja', '--version'),
          ('llvm-cov', '--version'), ('git', '--version'),
          # The compiler does not report system headers, so the versions of all installed packages stand for them.
@@ -131,9 +132,9 @@ def split(check, lines):
 
 
 def mark(check, command, lines):
-    """Digests everything but the C++ sources: the files, the command, the tools and this list itself."""
+    """Digests everything but the C++ sources: the files, the command, the tools, this list itself and the recorder."""
     fixed, _ = split(check, lines)
-    return rules.digest('\n'.join([check, command, tool_versions(), rules.digest(Path(__file__).read_bytes()), *fixed]))
+    return rules.digest('\n'.join([check, command, tool_versions(), *(rules.digest(path.read_bytes()) for path in OWN), *fixed]))
 
 
 def recorded(directory, place):
