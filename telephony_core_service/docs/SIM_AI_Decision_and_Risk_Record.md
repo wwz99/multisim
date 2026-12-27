@@ -261,3 +261,25 @@
 - 撤销或纠正办法为撤回超出同来源读的兼容推断，保留原始报告和生产写权。由 P6.4-T02 在切换入口补来源关联和交错回归
 - 验证依据为 `docs/deliveries/P1.2-T02/user_event.md`，提交 `26fa6a460346f7d1b606608485f0370de3fef5ed`
 - P1.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P12T02-LOCAL-01 · 前一条 无
+
+### P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。 · PLANNED
+
+选择了SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。。另一个选项是对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。。
+
+- 依据为可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape；验证见证据报告。
+- 可能的误判为产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。
+- 反例与检验方法为逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。
+- 验证依据为 `services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md`，提交 `未验证`
+- P2.1-T01 · LD-03 · 版本 2026-12-20.1 · 2026-12-27 · cookie · 记录 AI-P21T01-LD03-HOST-20261227 · 前一条 无
+
+### P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。 · VERIFIED
+
+选择了SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。。另一个选项是对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。。
+
+- 依据为可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape，双端报告 sim-ded_h4dd 与变体报告 sim-pivv2obo。
+- 可能的误判为产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。
+- 反例与检验方法为逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。
+- 验证依据为 `services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md`，提交 `b592ee0631374d5788d1671b0da90eb072c8b8f5`
+- P2.1-T01 · LD-03 · 版本 2026-12-20.1 · 2026-12-27 · cookie · 记录 AI-P21T01-LD03-HOST-VERIFIED-20261227 · 前一条 AI-P21T01-LD03-HOST-20261227
