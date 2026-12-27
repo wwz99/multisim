@@ -830,6 +830,12 @@ COMPLETE_RUN = re.compile(r'test\.py["\']?\s+(?:all\b|technical\b|architecture\b
                           r'|run_architecture\.py|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter)')
 
 
+def complete_run(command):
+    """Tells whether one of the commands in a shell text repeats a whole check. Asking for the help of a check does not."""
+    simple = re.split(r'[;&|\n]', re.sub(r'\\\n', ' ', command))
+    return any(COMPLETE_RUN.search(part) and not re.search(r'\s(?:--help|-h)\b', part) for part in simple)
+
+
 def spot_check(options, number):
     """Picks the small part of the finished checks that this reviewer repeats: first a check, then one of its parts."""
     chance = random.Random(str(number))
@@ -852,7 +858,7 @@ def own_work_problems(verdict, asked, executed, known_tests):
     listed = lambda name: [row for row in verdict.get(name) or [] if isinstance(row, dict)]
     ran, found = [' '.join(row['command'].split()) for row in executed], []
     complete = listed('full_runs')
-    if any(COMPLETE_RUN.search(command) for command in ran) and not any(str(row.get('doubt') or '').strip() for row in complete):
+    if any(complete_run(row['command']) for row in executed) and not any(str(row.get('doubt') or '').strip() for row in complete):
         found.append(bad('重跑了全量检查，没有写明怀疑什么', '在 full_runs 写明检查名和怀疑'))
     if verdict.get('verdict') != 'ACCEPT':
         return found

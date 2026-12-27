@@ -403,11 +403,14 @@ class SpotCheckTest(unittest.TestCase):
 
     def test_complete_runs_are_recognized(self):
         for command in ('test.py all --backend target', 'python3 -B S/technical.py --output x', 'test.py run --backend both --out x',
-                        'test.py mutation --out x', 'python3 run_architecture.py --with-gn'):
-            self.assertTrue(rules.COMPLETE_RUN.search(command), command)
+                        'test.py mutation --out x', 'python3 run_architecture.py --with-gn',
+                        "test.py run --backend both --out x\ntest.py run --backend both --filter 'A.b'",
+                        "test.py mutation --out x 2>&1 | tail; test.py mutation --filter BV-X"):
+            self.assertTrue(rules.complete_run(command), command)
         for command in ("test.py run --backend both --filter 'A.b'", 'technical.py --only test_x --output y', 'test.py integrity',
-                        'test.py mutation --filter BV-X', 'git diff B C'):
-            self.assertFalse(rules.COMPLETE_RUN.search(command), command)
+                        'test.py mutation --filter BV-X', 'git diff B C', 'test.py --help | head; test.py run --help | head -60',
+                        "test.py run --backend both \\\n  --filter 'A.b'"):
+            self.assertFalse(rules.complete_run(command), command)
 
 
 class ClaimTest(unittest.TestCase):
