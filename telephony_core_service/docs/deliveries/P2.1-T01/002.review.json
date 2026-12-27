@@ -1,0 +1,107 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.1-T01",
+  "stages": [
+    "T4"
+  ],
+  "level": "full",
+  "base": "1c7cb2f20c17d211f6c1a688857ccf1ad40b192b",
+  "candidate": "cd76eacd0ca68e27141f487f96f046b9f6dfbf01",
+  "verdict": "ACCEPT",
+  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示 T4 不需 B 组评审。候选 cd76eacd0 包含 T2 e65e061a6、T3 0bcd31ccc、证据 b592ee063 与本回执。核对范围（仅 card/state 生产改动、permitted_scope 内 Target 用例、LD-28 纯追加、夹具追加式扩展）、设计（design.json）、台账（证据行 BOTH_PASS@0bcd31ccc、stage_evidence、风险事件 VERIFIED→b592ee063）与报告（both sim-ded_h4dd、mutation sim-pivv2obo）一致；AUTH-04 对 decision_exclusions.LD-03 的修改按授权接受，AUTH-05 共享文件改动逐项说明于 items。",
+  "items": [
+    {
+      "digest": "58296f0212c87e7336ba5f8a95c3cb0428dedb6ea7de3872d798b67ba35433e3",
+      "result": "ACCEPT",
+      "reason": "[SimSessionRegistry（Card 运行时维护人）] services/multisim/card/state/session_registry.h：[impact] SimPhysicalIccStatus/SimPhysicalLockReason 按 HRilSimState 与 TelephonyLockReason 数值扩展 4～11 / 3～8，仓内无其他 switch 消费点；[editors] P2.1-T01 为登记编辑者；[approval] 会话接口冻结条目下按 LD-03 L2 分流与 Legacy 已定义行为扩展，不改来源会话、序号与重复同 raw 的规则；[gate] MigrationP21T01、AF2Discovery 用例及 Target 全量在 sim-ded_h4dd 与后续全量回归中通过"
+    },
+    {
+      "digest": "fe768371ec679743dfaf6318be95979abba23bc4f3af2bf878b52e72c1ee4a54",
+      "result": "ACCEPT",
+      "reason": "[SimSessionRegistry（Card 运行时维护人）] services/multisim/card/state/session_registry.cpp：[impact] ObservePhysicalCard 对 6～11 投影 Locked 与对应 reason，4、5 保持 Unknown/None，范围外值仍拒绝；解锁入口不变；[editors] P2.1-T01；[approval] 同上，生产注释不引用未批准裁决编号（GOV-12 PASS）；[gate] MigrationP21T01.* 与 SIM-PERSO-LOCK-REASON both PASS，两端变体在 ph-net-pin/observed 检出"
+    },
+    {
+      "digest": "a41e0222f132301c8ee7e07884eb4c5ef7c50e1f32315645746c5d42fc70560e",
+      "result": "ACCEPT",
+      "reason": "[新共享场景（测试工程维护人）] services/multisim/test/cases/shared/personalized_lock_scenario.h：[impact] 新文件，仅被 Target 用例 p2_1_t01_test.cpp 包含；BehaviorTrace 行与 Legacy 内联期望逐字一致（摘要 0x37A84931A7439295）；[editors] P2.1-T01；[approval] 新增共享场景属登记范围；[gate] both oracle 与 legacy_target PASS"
+    },
+    {
+      "digest": "7f0326c10664e6984973d022d43f607c167689c7856d71363bc5ef2e3a943ff4",
+      "result": "ACCEPT",
+      "reason": "[测试夹具 Lock 枚举（测试工程维护人）] services/multisim/test/framework/internal/common/sim_types.h：[impact] 仅追加 PnPin..PpPuk（3～8），既有 None/Pin/Puk 数值不变；[editors] P2.1-T01；[approval] 追加式夹具扩展；[gate] Legacy 全量未受影响（既有用例不使用新值）"
+    },
+    {
+      "digest": "f0145b03afbc5ad87b471a6c457c37adc9a2e6270fd9cb259701bc23d379a6a2",
+      "result": "ACCEPT",
+      "reason": "[测试夹具 WireState（测试工程维护人）] services/multisim/test/framework/internal/host/sim_test.cpp：[impact] 仅追加六种 Lock 到 ICC_CONTENT_PH_* 的投递映射，PIN/PUK 与异常路径不变；[editors] P2.1-T01；[approval] 追加式夹具扩展；[gate] Legacy 既有用例行为不变"
+    },
+    {
+      "digest": "3e2b3dcfb20cd0792db5ace3714f902eb8cbba4b536b20284f4fd372342a1b9c",
+      "result": "ACCEPT",
+      "reason": "[测试夹具 Registry spy（测试工程维护人）] services/multisim/test/framework/internal/host/state_platform_spy.cpp：[impact] LockReason 3～8 映射为 Lock 而不再抛出，其他非 SIM_NONE 值仍抛出；[editors] P2.1-T01；[approval] 追加式夹具扩展；[gate] Legacy 既有用例行为不变"
+    },
+    {
+      "digest": "2f9f25956eea92b2b08134e14c9595ec727a665d3d0aa20862f3c44d3ce439fb",
+      "result": "ACCEPT",
+      "reason": "[能力表（测试工程维护人）] services/multisim/test/config/backend_capabilities.json：[impact] 新增 SIM-PERSO-LOCK-REASON（behavior_trace，row_sources 绑定 ObservePersonalizedLock，mutation_scope 指向两端入口），不改既有场景；[editors] P2.1-T01；[approval] 场景登记；[gate] behavior_evidence check/admit PASS"
+    },
+    {
+      "digest": "79feadf929a95400150ba8647f2a7141695ec0c5606b6694c526af03161cff90",
+      "result": "ACCEPT",
+      "reason": "[变体清单（测试工程维护人）] services/multisim/test/config/behavior_mutations.json：[impact] 新增两个去锁因变体，不改既有变体；[editors] P2.1-T01；[approval] 变体登记；[gate] sim-pivv2obo 两变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "903e77044bf507572d0c8e580abeed301d8619bc0556693d00ff2ae001a40ee6",
+      "result": "ACCEPT",
+      "reason": "[任务台账] docs/SIM_Migration_Tasks.json：[impact] SIM-006 事实与证据行、P2.1-T01 阶段/状态/compatibility_testing/LD-28 领取、pending_tasks、风险事件；[editors] P2.1-T01；[approval] decision_exclusions.LD-03 由“未实现”改为已实现并保留产品证据分支（AUTH-04），依据 LD-03 L2 分流、Legacy 已定义行为与 架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示 T4 不需 B 组评审。；[gate] task_board --check/--check-decisions、behavior_evidence check/admit、test.py integrity 全部退出码 0"
+    },
+    {
+      "digest": "c44474038d459e40e4714afefa7bf8dae9f9834b22f5e8ec1dd434ecb62b512e",
+      "result": "ACCEPT",
+      "reason": "[stages] T2 提交 e65e061a6 仅含刻画（夹具、共享场景、两条 LD-28 追加、台账 T2），无本任务生产改动且先于 T3 提交 0bcd31ccc；stage_evidence 已登记"
+    },
+    {
+      "digest": "ee8250fb76e094b34b471f13a73dbbe51d1ae142e9df59d7c0d31ec20f0a0a8e",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-ded_h4dd PASS（oracle、legacy_target）、mutation sim-pivv2obo 两变体 DETECTED 且 recovered，均在 record.json；behavior_evidence admit PASS"
+    },
+    {
+      "digest": "ca2b6ee7872bdde3d14182cfd96137b662b19677f06f35d72c48bcbdd605f803",
+      "result": "ACCEPT",
+      "reason": "[LD-28] response_test.cpp 与 shutdown_test.cpp 相对可信基线为纯追加（GOV-14 PASS），legacy_test_claims 两条登记对应任务、T2、来源、路径与用例名"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-03 原始登记仍为 AWAITING_DECISION；若后续裁决改变 4～11 的对外呈现，按新裁决重开本卡 T4。",
+    "夹具 observer 计数为异步投递，后续场景不要把它作为同步 Oracle。"
+  ],
+  "evidence": [
+    "both sim-ded_h4dd（oracle PASS、legacy_target PASS、16 行）",
+    "mutation sim-pivv2obo（BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY、BV-TARGET-PERSO-NET-PIN-REASON-DROPPED 均 DETECTED）",
+    "record.json 登记上述报告；behavior_evidence admit PASS",
+    "task_board.py --check / --check-decisions / --check-changes（AUTH-04/05 项逐项接受）、test.py integrity PASS"
+  ],
+  "commands": [
+    {
+      "command": "python3 -B services/multisim/test/scripts/task_board.py --check; --check-decisions; --check-changes --base origin/main",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/behavior_evidence.py check; admit --task P2.1-T01 --report <both> --report <mutation>",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/test.py integrity",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived by the architecture owner on 2026-12-26; T4 needs no B-group review per user on 2026-12-27)",
+    "id": "cookie-p21t01-t4-selfreview-2026-12-27T04:43:59Z",
+    "reviewed_on": "2026-12-27T04:43:59Z",
+    "prompt_sha256": "d0dd32e6f1d77f8cf81ce6a1c0e7281626ced6fdadaf9ef47416b9d4a36721ba",
+    "record_sha256": "f80f842e75e70b04adb8a23309a5f0f58cf099be4e7c4cec45734889199d99a2"
+  },
+  "returned_before": []
+}

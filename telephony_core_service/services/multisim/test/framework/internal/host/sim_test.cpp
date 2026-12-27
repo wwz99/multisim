@@ -49,6 +49,12 @@ int WireState(const DeviceCard &card)
         case State::Locked:
             if (card.simReason_ == Lock::Pin) return ICC_CONTENT_PIN;
             if (card.simReason_ == Lock::Puk) return ICC_CONTENT_PUK;
+            if (card.simReason_ == Lock::PnPin) return ICC_CONTENT_PH_NET_PIN;
+            if (card.simReason_ == Lock::PnPuk) return ICC_CONTENT_PH_NET_PUK;
+            if (card.simReason_ == Lock::PuPin) return ICC_CONTENT_PH_NET_SUB_PIN;
+            if (card.simReason_ == Lock::PuPuk) return ICC_CONTENT_PH_NET_SUB_PUK;
+            if (card.simReason_ == Lock::PpPin) return ICC_CONTENT_PH_SP_PIN;
+            if (card.simReason_ == Lock::PpPuk) return ICC_CONTENT_PH_SP_PUK;
             throw std::invalid_argument("locked card requires device lock reason");
         default: throw std::invalid_argument("unsupported device input");
     }

@@ -1,0 +1,67 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.1-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "1c7cb2f20c17d211f6c1a688857ccf1ad40b192b",
+  "candidate": "0bcd31ccc23834decaf19438b001401ec112e48c",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话（用户 2026-12-27 指示 T4 不需 B 组评审）。候选 0bcd31ccc 实现个性化锁 6～11 的锁因投影与 PIN2/PUK2 未知路径，双端 SIM-PERSO-LOCK-REASON PASS，两端变体检出；LD-03 在登记册保持 AWAITING_DECISION，实现依据其 L2 分流与 Legacy 已定义行为，生产代码不引用该编号。",
+  "items": [
+    {
+      "digest": "a6fc28f5a651064836d3a92d9ed932c0d9315536992ab9010f8315b70f12d693",
+      "result": "ACCEPT",
+      "reason": "[scope] git diff --stat 1c7cb2f20c17d211f6c1a688857ccf1ad40b192b..0bcd31ccc23834decaf19438b001401ec112e48c 仅 services/multisim/card/state/session_registry.{h,cpp}、测试夹具三文件（追加）、两份 LD-28 用例文件（追加）、新共享场景与新 Target 用例、注册表/变体/生成文件；services/sim、Oracle、门禁脚本未改"
+    },
+    {
+      "digest": "b03cf427f2ab7a68be3302e67c3c3a2cf57df12a675f6a4e82ba18578108c5cb",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-006.PERSO-LOCK-REASON 行 BOTH_PASS@0bcd31ccc，required_behaviors、变体清单、capability 登记与 record.json 报告摘要一致"
+    },
+    {
+      "digest": "e72806f795c1ae6a31aa054801bce8f6be303e29f8630f0a8686436160b01802",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-ded_h4dd PASS、mutation sim-pivv2obo 两变体 DETECTED 且 recovered，均在 record.json 有摘要"
+    },
+    {
+      "digest": "0973fbf38a05271a3148f03dd9ca9082cccdffa8c5ec7949ecb08e1a3e560534",
+      "result": "ACCEPT",
+      "reason": "[governance] task_board.py --check / --check-decisions / --check-changes、behavior_evidence.py check/admit、test_flow_catalog.py --check、test.py integrity 全部退出码 0；生产代码无未批准裁决引用"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-03 原始登记仍为 AWAITING_DECISION；若后续裁决改变 4～11 的对外呈现，按新裁决重开本卡 T4。",
+    "夹具 observer 计数为异步投递，后续场景不要把它作为同步 Oracle。"
+  ],
+  "evidence": [
+    "both sim-ded_h4dd（oracle PASS、legacy_target PASS）",
+    "mutation sim-pivv2obo（BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY、BV-TARGET-PERSO-NET-PIN-REASON-DROPPED 均 DETECTED）",
+    "record.json 已登记上述报告"
+  ],
+  "commands": [
+    {
+      "command": "python3 -B services/multisim/test/scripts/test.py run --backend both --filter SIM-PERSO-LOCK-REASON --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/test.py mutation --filter BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY:BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+      "ok": true
+    },
+    {
+      "command": "python3 -B services/multisim/test/scripts/behavior_evidence.py record --report both --report mutation; check; admit --task P2.1-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived by the architecture owner on 2026-12-26; T4 needs no B-group review per user on 2026-12-27)",
+    "id": "cookie-p21t01-selfreview-2026-12-27T04:43:38Z",
+    "reviewed_on": "2026-12-27T04:43:38Z",
+    "prompt_sha256": "af4296872765e1613587605fca73090762c93783f8658cf90afb73e649ba8991",
+    "record_sha256": "b1b373e8eb217915d792a6e751e07ed361ed32bd24dbcffe275e0ffe73acd28d"
+  },
+  "returned_before": []
+}

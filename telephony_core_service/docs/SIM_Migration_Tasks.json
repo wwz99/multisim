@@ -944,7 +944,7 @@
       "label": "卡状态响应、缺卡/Unknown、锁态转换与发布",
       "legacy_entry_inventory": "SimStateHandle::GetSimCardData/ProcessIccCardState/HandleSimAbsent",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "GetSimCardData 丢弃序号更旧的回包、切换过渡阶段的回包、空载荷和 RIL 错误，也丢弃与指定 ICCID 不符的结果。ProcessIccCardState 在 ICCID 变化或缺卡时递增 cardEpoch_，再换算卡型。之后依次处理：锁态与状态通知（观察者先于粘性无序广播）、匹配计时、缺卡处理、SIM_STATE_CHANGE、ICCID 非空时的 ICCID_LOADED、StateRegistry、EXT 热插拔。状态不变时，只有上次 Registry 因 IPC_CONNECT_STUB_FAIL 失败才重发。Radio 不可用时清 modemInitDone，并在非缺卡时合成 UNKNOWN。",
+      "confirmed_behavior": "GetSimCardData 丢弃序号更旧的回包、切换过渡阶段的回包、空载荷和 RIL 错误，也丢弃与指定 ICCID 不符的结果。ProcessIccCardState 在 ICCID 变化或缺卡时递增 cardEpoch_，再换算卡型。之后依次处理：锁态与状态通知（观察者先于粘性无序广播）、匹配计时、缺卡处理、SIM_STATE_CHANGE、ICCID 非空时的 ICCID_LOADED、StateRegistry、EXT 热插拔。状态不变时，只有上次 Registry 因 IPC_CONNECT_STUB_FAIL 失败才重发。Radio 不可用时清 modemInitDone，并在非缺卡时合成 UNKNOWN。个性化锁原始状态 4～11 的锁因分支：SimStateEscape 只对 ABSENT/READY/PIN/PUK 直接换算，其余走 SimLockStateEscape；PH_NET_PIN/PH_NET_PUK/PH_NET_SUB_PIN/PH_NET_SUB_PUK/PH_SP_PIN/PH_SP_PUK（6～11）分别赋 LockReason SIM_PN_PIN、SIM_PN_PUK、SIM_PU_PIN、SIM_PU_PUK、SIM_PP_PIN、SIM_PP_PUK（3～8）并经 NotifySimLock 置公开态 LOCKED、发 RADIO_SIM_STATE_SIMLOCK（不带槽号）与 ICC_STATE_SIMLOCK 公共事件；PIN2/PUK2（4、5）及其他值落入 default，公开态 UNKNOWN、发 NOT_READY，reason 保持调用前的 SIM_NONE。ProcessIccCardState 仅在卡态变化时调用该分支并把 reason 送 StateRegistry；同态重复无新 Registry 输出。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/sim_state_handle.cpp",
@@ -970,6 +970,11 @@
           "path": "services/sim/src/sim_state_handle.cpp",
           "line": 923,
           "symbol": "SimStateHandle::SimStateEscape"
+        },
+        {
+          "path": "services/sim/src/sim_state_handle.cpp",
+          "line": 960,
+          "symbol": "SimStateHandle::SimLockStateEscape"
         }
       ],
       "legacy_reference_history": [
@@ -1362,6 +1367,33 @@
           "historical_defects": [],
           "coverage_boundary": "双槽先软件缺卡再应用较新设备缺卡，旧 READY 静默结清，各槽新代重新观察恢复。较新设备缺卡前的旧 READY 按 LD-04 分端验证，Legacy 可短暂恢复，Target 拒收。真实跨 modem 和产品通知另验。",
           "human_review": "确认被拒的旧序号回包只结清原槽且不发布公共事件（每次映射清理本身会发布一次 SimAccountChanged）。"
+        },
+        {
+          "behavior_id": "SIM-006.PERSO-LOCK-REASON",
+          "task_id": "P2.1-T01",
+          "scenario_id": "SIM-PERSO-LOCK-REASON",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::SimLockStateEscape",
+          "target_entry": "services/multisim/card/state/session_registry.cpp#SimSessionRegistry::ObservePhysicalCard",
+          "target_trigger": [
+            "services/multisim/card/state/**/*.[ch]*#ObservePhysicalCard"
+          ],
+          "observable_effects": [
+            "每种个性化锁原始状态对应的公开态 LOCKED 与 Registry 锁因 3～8",
+            "同态重复不产生新的 Registry 输出",
+            "返回 READY 后锁因清为 SIM_NONE 且邻槽保持 READY"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "0bcd31ccc23834decaf19438b001401ec112e48c",
+          "mutations": [
+            "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY",
+            "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "双槽 READY 起步，观察槽依次经六种网络/网络子集/服务商个性化 PIN/PUK 锁，重复末态并返回 READY；每步读取两槽的同步 Registry 投影。PIN2/PUK2 原始状态（4、5）按 Legacy default 分支在两端单验为 UNKNOWN/无锁因（Legacy RealStateQueries.Pin2RawStatusKeepsUnknownProjection，Target MigrationP21T01.Pin2RawStatusKeepsUnknownPath）。个性化锁解锁入口交 P2.3-T02，真实 Registry/Observer 与产品上报范围交 P6.4-T01、P7.3。",
+          "human_review": "确认 Legacy 六种个性化锁均投影 LOCKED 且 Registry reason 与 SimLockStateEscape 赋值一致（3～8），Target session_registry 按同一数值接纳并投影；两端对同一期望行自检，变体分别去掉 Legacy 赋值与 Target 投影后均在 ph-net-pin/observed 行检出。"
         }
       ]
     },
@@ -10631,6 +10663,28 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1537
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1258
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -10659,16 +10713,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.5-T01"
-          ],
-          "follow_up": "P6.5-T01"
-        },
-        {
           "kind": "external",
           "aspect": "lifecycle",
           "item": "真实 FFRT、Binder 与设备结束的先后。",
@@ -10688,10 +10732,21 @@
             "P2.7-T01"
           ],
           "follow_up": "P2.7-T01"
+        },
+        {
+          "kind": "test",
+          "aspect": "retry_timeout",
+          "item": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy PIN 等待 3 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。待 LD-35 裁决后按批准差异登记，或补 Target 等待预算后改为双端断言。",
+          "blocks": "T3",
+          "tasks": [
+            "P6.5-T01"
+          ],
+          "follow_up": "P6.5-T01"
         }
       ],
       "decisions": [
-        "LD-20"
+        "LD-20",
+        "LD-35"
       ],
       "compatibility_evidence": [
         {
@@ -10721,6 +10776,35 @@
           ],
           "historical_defects": [],
           "coverage_boundary": "Legacy PIN 等待与 Target 请求存储各有 Host 专项证据。两侧当前场景各自驱动不同入口，同一业务的双端结果待验证。真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
+          "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
+        },
+        {
+          "behavior_id": "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
+          "task_id": "P6.5-T01",
+          "scenario_id": "SIM-PIN-ENTRY-WAIT-RECEIPT",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "target_entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
+          "observable_effects": [
+            "同步/早回响应按原等待槽单次交付并保留载荷，不因提前到达丢失结果",
+            "跨 cardEpoch / RuntimeEpoch 的旧代次应答被拒绝，当前状态保持不变",
+            "无应答同步等待遵循真实秒级预算并返回超时，等待结束与业务终态分离",
+            "重复与迟到应答被拒绝或仅结清原票，不唤醒后继命令且不污染邻近等待者",
+            "Stop 排空完成后立即封口拒绝新请求入队"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-35",
+          "evidence_status": "DECISION_OPEN",
+          "evidence_commit": "1552975ca1b616d906d5fcb3cc45d9aa6e9a6ab6",
+          "mutations": [
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+            "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET",
+            "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET",
+            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 下真实 SimModule::UnlockPin 经 SimPinUnlockRuntime、SimCardCommandTransport 与 SimLegacyCompletion：同步回包一次送达、作废会话回包拒绝解锁、Legacy 等待窗口内无等待生产者、重复与晚回隔离、Stop 后拒绝新接纳。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
           "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
         }
       ]
@@ -15549,7 +15633,7 @@
       ],
       "mechanism": "SimSessionRegistry 接纳物理观察，以原 Session 和槽内序号拒绝旧结果，独立保存 raw ICC、公开态、卡型与锁因。绑定不参与物理在位判定。卡态接纳复用 PIN/PUK 原请求与测试工程。",
       "shared_interface": "复用现有 Card Session 与兼容边界。公开查询/Parcel 由 P6.3-T02、Registry/Observer 由 P6.4-T01 接续，原来源和映射失效由 P2.1-T02 核对。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "SimTest.LIFE_001",
         "SimTest.LIFE_002",
@@ -15570,14 +15654,19 @@
         "SimAdvancedTest.SameRawReplacementKeepsSlotOutputsDeduplicated",
         "MigrationP21T01.PhysicalCardStateProjection",
         "MigrationP21T01.SameRawReplacementInitializesNewSession",
-        "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential"
+        "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential",
+        "SimAdvancedTest.PersonalizedLockReasonProjection",
+        "RealStateQueries.Pin2RawStatusKeepsUnknownProjection",
+        "MigrationP21T01.PersonalizedLockReasonProjection",
+        "MigrationP21T01.Pin2RawStatusKeepsUnknownPath"
       ],
       "existing_both": [
-        "SIM-LEGACY-PHYSICAL-CARD-STATE"
+        "SIM-LEGACY-PHYSICAL-CARD-STATE",
+        "SIM-PERSO-LOCK-REASON"
       ],
       "suggested_target_case": "MigrationP21T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
-      "test_status": "HOST_FIX_REGRESSION_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH_WITH_PENDING_NEIGHBOR; INDEPENDENT_T4_CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN",
+      "test_status": "HOST_FIX_REGRESSION_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH_WITH_PENDING_NEIGHBOR; INDEPENDENT_T4_CARD_COMPONENT_PASS; LD03_PERSO_LOCK_BOTH_PASS_MUTATIONS_DETECTED; LD03_PIN2_PUK2_UNKNOWN_PATH_LEGACY_REAL_PASS_TARGET_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN",
       "product_gate": "真实 eSIM 能力、ATR、RIL 回包版本、公开 Parcel 和 Registry/Observer；个性化 raw 进入日志表的行为与适配裁决。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15725,12 +15814,12 @@
           "symbol": "SimLegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)",
+      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) [LD-03 T2] 按领导 2026-12-26 授权直接合入 main，T4 由交付会话自审。Legacy 刻画个性化锁 6～11 的公开态与 Registry 锁因：response_test.cpp 追加 SimAdvancedTest.PersonalizedLockReasonProjection（LD-28，内联期望行与 behavior_trace），shutdown_test.cpp 追加 RealStateQueries.Pin2RawStatusKeepsUnknownProjection（4、5 在真实图上为 UNKNOWN）。夹具 Lock/WireState/Registry spy 追加六种个性化锁映射；新共享场景 personalized_lock_scenario.h 供 T3 的 Target 用例使用。 [LD-03 T3] 生产改动仅 session_registry.h/.cpp：枚举按 HRilSimState 扩展 4～11，ObservePhysicalCard 对 6～11 投影 Locked 与对应 reason，4、5 接纳为 Unknown/None，其他值仍拒绝。Target 用例在新文件 p2_1_t01_test.cpp（permitted_scope），与 Legacy 内联期望行经共享场景摘要 0x37A84931A7439295 对齐。 [LD-03 T4] 自审回执 docs/deliveries/P2.1-T01/002.review.json（候选 cd76eacd0）：AUTH-04 对 decision_exclusions.LD-03 的修改与 AUTH-05 共享文件改动逐项接受；整卡 Host 范围完成，产品证据交 P6.4-T01、P7.3。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "PARTIAL_CARD_COMPONENT_ONLY",
-        "T4": "PARTIAL_CARD_COMPONENT_ONLY"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "test_observations": {
         "SimTest.LIFE_001": {
@@ -16402,12 +16491,35 @@
       "admission": {
         "t3_done_scope": "Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。",
         "decision_exclusions": {
-          "LD-03": "T3/T4 记录只覆盖 PIN、PUK 和就绪等已定义状态。个性化锁 4～11 未实现：Target 当前不接纳该观察，按 LD-03 单独实现并补测试，旧验收不覆盖。"
+          "LD-03": "LD-03 已按 L2 授权实现：个性化锁 6～11 在 SimSessionRegistry 投影 LOCKED 与对应锁因（TelephonyLockReason 3～8），PIN2/PUK2（4、5）按 Legacy default 分支保持 UNKNOWN/无锁因，范围外原始值仍拒绝接纳。双端 SIM-PERSO-LOCK-REASON 场景 BOTH_PASS，两端变体检出；证据见 SIM-006.PERSO-LOCK-REASON。产品是否上报这些原始值与真实 Registry 投递仍由 P6.4-T01、P7.3 取证。"
         },
         "component_review": {
-          "T3": "CARD_OWNER_FIX_VERIFIED",
-          "T4": "CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+          "T3": "CARD_OWNER_FIX_VERIFIED; LD03_PERSO_LOCK_HOST_VERIFIED",
+          "T4": "CARD_COMPONENT_PASS; LD03_SELF_REVIEW_ACCEPT; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "e65e061a6e6f3fa18a75d03367e039398ef62e64",
+          "t3_commit": "0bcd31ccc23834decaf19438b001401ec112e48c"
         }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-006.PERSO-LOCK-REASON"
+        ],
+        "counterexamples": [
+          "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY：SimStateHandle::SimLockStateEscape 不再给 PH_NET_PIN 赋 SIM_PN_PIN，Registry 收不到锁因。",
+          "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED：SimSessionRegistry::ObservePhysicalCard 把 PH_NET_PIN 留在未知路径，不投影 LOCKED 与 PnPin。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PERSO-LOCK-REASON --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY:BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.1-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
     },
     "P2.1-T02": {
@@ -16614,7 +16726,27 @@
           "SIM-006.LATE-READY-GUARD",
           "SIM-031.MAPPING-CLEANUP-SCOPE",
           "SIM-031.MAPPING-FLAG-ORDER"
-        ]
+        ],
+        "counterexamples": [
+          "BV-MAPPING-LATE-REPLY-UNGARDED：SimStateHandle::GetSimCardData 去掉 appliedStatus_ 水位守卫，较新设备回包应用后旧卡态回包再次生效。",
+          "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST：SimCardStatusProtocol 对已退休的状态回包仍返回广播请求。",
+          "BV-MAPPING-FLAG-NOT-SET：SimManager::NotifySimSlotsMapping 合成 ABSENT 清理前不置 isSimSlotsMapping_[slotId]，清理连存储标签一起清掉。",
+          "BV-TARGET-MAPPING-FLAG-NOT-SET：SimCardStatusProtocol 映射交接时擦除 simMappings_ 条目，软件缺卡前丢失原来源。",
+          "BV-MAPPING-CLEANUP-UNFILTERED：SimRdbHelper::ForgetAllData 去掉 SLOT_INDEX 谓词，映射清理重置全部账户行而非仅映射槽。",
+          "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT：SimTopologyService::ForgetRemappedSlot 的移除补丁指向相邻物理槽。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-STATE-LATE-READY-GUARD --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-MAPPING-FLAG-ORDER --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-MAPPING-CLEANUP-SCOPE --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-MAPPING-LATE-REPLY-UNGARDED:BV-TARGET-MAPPING-LATE-REPLY-BROADCAST:BV-MAPPING-FLAG-NOT-SET:BV-TARGET-MAPPING-FLAG-NOT-SET:BV-MAPPING-CLEANUP-UNFILTERED:BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.1-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
       "target_directory": "services/multisim/card/state",
       "target_existing_files": [
@@ -27058,14 +27190,15 @@
         "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
         "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
         "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
-        "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry"
+        "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+        "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_BOTH_PASS_E8697548D; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED; HOST_BOTH_sim-al7h77uy_8_ROWS_PASS_2_DECISION_OPEN_LD35; HOST_MUTATION_sim-hdns7d1p_5_DETECTED; HOST_TARGET_sim-g64tp16m_PASS",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27239,19 +27372,24 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS"
       },
       "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。",
       "compatibility_testing": {
         "required_behaviors": [
-          "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"
+          "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
+          "SIM-058.PIN-ENTRY-WAIT-RECEIPT"
         ],
         "counterexamples": [
           "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY：SimStateHandle::GetUnlockResult 忽略 cardEpoch 校验错误放行旧代次 PIN 回包。",
           "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPin2 等待超时后误返回 TELEPHONY_SUCCESS。",
           "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET：SimRuntimeOperationStore::IssuedHere 忽略 runtime epoch 误接纳旧代次回包。",
           "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptResult 未拒绝同步重复回包。",
-          "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptLateEvidence 误接纳 Unknown 迟到证据导致提前退休。"
+          "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptLateEvidence 误接纳 Unknown 迟到证据导致提前退休。",
+          "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET：SimPinUnlockRuntime::AcceptReply 把已作废卡会话的 Unlocked 回包当作当前卡解锁成功。",
+          "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET：SimCardCommandTransport::AcceptEvidence 接受已结束命令票据的回包证据。",
+          "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET：SimModule::AdmitLegacyEntry 在 StopAcceptingAndDrain 报告 Drained 后仍接纳新的 UnlockPin 入口。"
         ],
         "commands": {
           "both": [
@@ -27263,6 +27401,22 @@
         },
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "RealSimPrimary.RequestWaitAndReceiptIsolation",
+          "MigrationP65T01.PreservesCharacterizedBehavior",
+          "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+          "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
+        ],
+        "stage_evidence": {
+          "t2_commit": "cae0558660ed8482d99e1e14a3fb4f686cb60d63",
+          "t3_commit": "1326a30bf33a0d55e35051fb5a610b7e61cdf4bf"
+        },
+        "decision_exclusions": {
+          "LD-35": "T3 登记只覆盖双端断言一致的八行；wait-timeout/outcome 与 wait-timeout/unit-seconds 两行待 LD-35 裁决，不属于本次登记"
+        },
+        "t3_open_scope": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy PIN 等待 3 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；待 LD-35 裁决后按批准差异登记或补 Target 等待预算，再改为双端断言。"
       }
     },
     "P6.6-T01": {
@@ -34258,7 +34412,6 @@
         "P1.3-T02",
         "P1.4-T01",
         "P1.4-T02",
-        "P2.1-T01",
         "P2.3-T01",
         "P2.3-T02",
         "P2.5-T01",
@@ -35438,6 +35591,54 @@
           "C": "按字段读取失败上报，由调用方沿用旧值。"
         },
         "target_status": "Target 未实现编解码。"
+      },
+      "LD-35": {
+        "title": "PIN 等待设备应答的超时回执",
+        "handling": "DECISION_REQUIRED",
+        "tasks": [
+          "P6.5-T01"
+        ],
+        "facts": [
+          "SIM-058"
+        ],
+        "legacy_anchors": [
+          {
+            "path": "services/sim/src/sim_state_manager.cpp",
+            "line": 199,
+            "symbol": "SimStateManager::UnlockPin"
+          },
+          {
+            "path": "services/sim/src/sim_state_manager.cpp",
+            "line": 408,
+            "symbol": "SimStateManager::UnlockPin2"
+          },
+          {
+            "path": "services/sim/src/sim_state_handle.cpp",
+            "line": 205,
+            "symbol": "SimStateHandle::UnlockPin"
+          }
+        ],
+        "finding": "Legacy PIN 解锁等待设备应答有 3 秒预算：超时向原调用者返回 CORE_ERR_SIM_CARD_UPDATE_FAILED，等待结束与业务终态分离。Target SimModule::UnlockPin 经 SimPinUnlockRuntime 与 SimCardCommandTransport 等待设备回执，没有等待生产者；无应答时原调用者在 Legacy 等待窗口内收不到回执，已接纳命令保持未结束。",
+        "question": "Target PIN 入口无设备应答时，是否需要与 Legacy 相同的秒级超时回执？等待预算由哪个 Owner 提供？",
+        "recommendation": "不复制 Legacy 的共用应答标志。若产品需要超时回执，由 PIN 业务 Owner 以明确的等待预算向原调用者交付超时结果，只结清原票据，设备侧命令仍可被晚回收据结清；按批准差异登记后，再把两行 DecisionOpen 改为双端断言。",
+        "decider_role": "架构负责人与业务负责人",
+        "blocks": "P6.5-T01 的等待超时分支",
+        "resolution": null,
+        "blocked_stages": [
+          "T3",
+          "T4"
+        ],
+        "evidence": [
+          "源码：services/sim/src/sim_state_manager.cpp:199（SimStateManager::UnlockPin）、:408（SimStateManager::UnlockPin2）的 3 秒等待；Target services/multisim/card/security/pin_unlock_runtime.cpp 与 card/runtime/card_command_transport.cpp 没有等待生产者。",
+          "双端报告 sim-qpbuwfqj：八行双端一致，wait-timeout/outcome 与 wait-timeout/unit-seconds 两行 DecisionOpen；变异报告 sim-9maplnkh 五个变体 DETECTED。",
+          "评审证据：services/multisim/test/docs/evidence/p6_5_t01_ld35_review.md（提交 1ef931298bcdab7ff82ef3ea462ab2ebc0c4d04e）。"
+        ],
+        "options": {
+          "A": "按批准差异登记：Target 不提供等待超时回执，原调用者在无应答时不收到结果，两行改为双端断言。",
+          "B": "PIN 业务 Owner 提供与 Legacy 相同的秒级等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清。",
+          "C": "等待预算由请求基础设施统一提供，PIN 入口只配置预算值。"
+        },
+        "target_status": "Target 真实 SimModule::UnlockPin 无等待生产者，已接纳命令在无应答时保持未结束。"
       }
     },
     "formal_decisions": {
@@ -37089,6 +37290,44 @@
       "rollback": "撤回超出同来源读的兼容推断，保留原始报告和生产写权。由 P6.4-T02 在切换入口补来源关联和交错回归",
       "evidence": "docs/deliveries/P1.2-T02/user_event.md",
       "commit": "26fa6a460346f7d1b606608485f0370de3fef5ed"
+    },
+    {
+      "id": "AI-P21T01-LD03-HOST-20261227",
+      "previous": null,
+      "task": "P2.1-T01",
+      "rule": "LD-03",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "cookie",
+      "date": "2026-12-27",
+      "context": "P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。",
+      "choice": "SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。",
+      "alternative": "对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。",
+      "basis": "可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape；验证见证据报告。",
+      "risk": "产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。",
+      "counterexample": "逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。",
+      "rollback": "出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。",
+      "evidence": "services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md",
+      "commit": null
+    },
+    {
+      "id": "AI-P21T01-LD03-HOST-VERIFIED-20261227",
+      "previous": "AI-P21T01-LD03-HOST-20261227",
+      "task": "P2.1-T01",
+      "rule": "LD-03",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-27",
+      "context": "P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。",
+      "choice": "SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。",
+      "alternative": "对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。",
+      "basis": "可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape，双端报告 sim-ded_h4dd 与变体报告 sim-pivv2obo。",
+      "risk": "产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。",
+      "counterexample": "逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。",
+      "rollback": "出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。",
+      "evidence": "services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md",
+      "commit": "b592ee0631374d5788d1671b0da90eb072c8b8f5"
     }
   ],
   "legacy_test_claims": [
@@ -37211,6 +37450,22 @@
       "source": "cospan sim-task P1.2-T02 T1–T3 delegation, feat/b-p1-2-t02, USER_DECISION_OPTION_2, 421da59dfde0",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery"
+    },
+    {
+      "task": "P2.1-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-03 L2 authorization, 2026-12-27",
+      "path": "services/multisim/test/cases/response_test.cpp",
+      "case": "SimAdvancedTest.PersonalizedLockReasonProjection"
+    },
+    {
+      "task": "P2.1-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-03 L2 authorization, 2026-12-27",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealStateQueries.Pin2RawStatusKeepsUnknownProjection"
     }
   ],
   "fence_objections": {

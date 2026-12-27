@@ -704,6 +704,48 @@
       ]
     },
     {
+      "id": "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET",
+      "risk": "SimPinUnlockRuntime::AcceptReply treats an Unlocked reply for a retired card session as a successful unlock of the current card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "    const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session);\n",
+      "variant": "    const auto changed = std::optional<bool> {true};\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "PIN unlock reply for a retired card session is rejected"
+      ]
+    },
+    {
+      "id": "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET",
+      "risk": "SimCardCommandTransport::AcceptEvidence accepts evidence for a ticket whose command already ended.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/runtime/card_command_transport.cpp",
+      "original": "        if (found == simPending_.end() || !(found->second.simTicket_ == evidence.simTicket_) ||\n            evidence.simEffect_ == SimEffectKnowledge::NotSent) {\n            return false;\n        }\n",
+      "variant": "        if (found == simPending_.end()) {\n            return true;\n        }\n        if (!(found->second.simTicket_ == evidence.simTicket_) || evidence.simEffect_ == SimEffectKnowledge::NotSent) {\n            return false;\n        }\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/duplicate-rejected ",
+      "guards": [
+        "duplicate and late PIN replies are rejected after the command ended"
+      ]
+    },
+    {
+      "id": "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET",
+      "risk": "SimModule::AdmitModuleCall admits new module calls after StopAcceptingAndDrain reported Drained.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "original": "    if (simModuleDrainCompleted_ ||\n        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && !simAcceptingNewModuleCalls_) ||\n",
+      "variant": "    if (false ||\n        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && false) ||\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stop-seals-admission/post-stop-rejected ",
+      "guards": [
+        "UnlockPin is refused after Stop drained the module"
+      ]
+    },
+    {
       "id": "BV-TARGET-DISPLAY-HIDE",
       "risk": "An exact key fails to hide the slot-specific display row.",
       "backend": "target",
@@ -771,6 +813,34 @@
       "expected_failure": "current.front().showName",
       "guards": [
         "SIM-021 Legacy Current cursor sampled before the user event"
+      ]
+    },
+    {
+      "id": "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY",
+      "risk": "SimLockStateEscape leaves the network personalization PIN at SIM_NONE, so the Registry never sees the lock reason.",
+      "backend": "legacy",
+      "target": "sim_test_host",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "        case ICC_CONTENT_PH_NET_PIN:\n            reason = LockReason::SIM_PN_PIN;\n            break;\n",
+      "variant": "        case ICC_CONTENT_PH_NET_PIN:\n            break;\n",
+      "case": "SimAdvancedTest.PersonalizedLockReasonProjection",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ph-net-pin/observed ",
+      "guards": [
+        "SIM-PERSO-LOCK-REASON"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+      "risk": "ObservePhysicalCard keeps the network personalization PIN at the unknown path instead of projecting Locked with its reason.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/session_registry.cpp",
+      "original": "        case SimPhysicalIccStatus::PhNetPin:\n            status.simState_ = SimPublicCardState::Locked;\n            status.simReason_ = SimPhysicalLockReason::PnPin;\n            break;\n",
+      "variant": "        case SimPhysicalIccStatus::PhNetPin:\n            break;\n",
+      "case": "MigrationP21T01.PersonalizedLockReasonProjection",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ph-net-pin/observed ",
+      "guards": [
+        "SIM-PERSO-LOCK-REASON"
       ]
     }
   ]

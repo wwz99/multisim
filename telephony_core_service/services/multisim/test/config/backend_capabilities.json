@@ -447,6 +447,41 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-PERSO-LOCK-REASON",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::SimLockStateEscape",
+          "sites": {
+            "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY": "services/sim/src/sim_state_handle.cpp#SimStateHandle::SimLockStateEscape"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/state/session_registry.cpp#SimSessionRegistry::ObservePhysicalCard",
+          "sites": {
+            "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED": "services/multisim/card/state/session_registry.cpp#SimSessionRegistry::ObservePhysicalCard"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePersonalizedLock"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "SimAdvancedTest.PersonalizedLockReasonProjection",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real StateManager/Handle with controlled RIL delivering HRilSimState 6..11 and the Registry spy recording the lock reason."
+      },
+      "target": {
+        "test": "MigrationP21T01.PersonalizedLockReasonProjection",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimSessionRegistry projection of the personalization lock statuses, without unlock entry (P2.3-T02) or product publishing."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "TARGET-C0-PLAN-NO-DEVICE",
       "legacy": {
         "test": null,
@@ -1152,6 +1187,99 @@
           ]
         }
       }
+    },
+    {
+      "id": "SIM-PIN-ENTRY-WAIT-RECEIPT",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "sites": {
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetUnlockResult",
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin2"
+          },
+          "paths": {
+            "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY": {
+              "via": [
+                "services/sim/src/sim_state_handle.cpp#SimStateHandle::UnlockPin"
+              ],
+              "event": {
+                "id": "MSG_SIM_UNLOCK_PIN_DONE",
+                "handler": "services/sim/src/sim_state_handle.cpp#SimStateHandle::GetUnlockResult"
+              }
+            },
+            "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": {
+              "stage": {
+                "driver": "internal/primary_initialization_test.cpp",
+                "method": "RunWaitTimeout",
+                "entry": "services/sim/src/sim_manager.cpp#SimManager::UnlockPin2"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
+          "sites": {
+            "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET": "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptReply",
+            "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET": "services/multisim/card/runtime/card_command_transport.cpp#SimCardCommandTransport::AcceptEvidence",
+            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AdmitModuleCall"
+          },
+          "paths": {
+            "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET": {
+              "via": [
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueuePinEntry",
+                "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::Unlock",
+                "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::UnlockCard"
+              ]
+            },
+            "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET": {
+              "stage": {
+                "driver": "target/migration/p6_5_t01_test.cpp",
+                "method": "DeliverReply",
+                "entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptPinIoEvidence"
+              },
+              "via": [
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AcceptCardEvidence"
+              ]
+            },
+            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET": {
+              "via": [
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueuePinEntry",
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueueModuleTask",
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AdmitModuleCall"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "sync-delivery/delivered": "DeliverEarlyOrSyncReply",
+        "sync-delivery/result": "DeliverEarlyOrSyncReply",
+        "stale-epoch-reply/accepted": "DeliverStaleEpochReply",
+        "stale-epoch-reply/state-untouched": "DeliverStaleEpochReply",
+        "wait-timeout/outcome": "RunWaitTimeout",
+        "wait-timeout/unit-seconds": "RunWaitTimeout",
+        "duplicate-and-late/duplicate-rejected": "DeliverDuplicateAndLateReplies",
+        "duplicate-and-late/late-isolated": "DeliverDuplicateAndLateReplies",
+        "stop-seals-admission/stopped": "StopAndRejectNewAdmission",
+        "stop-seals-admission/post-stop-rejected": "StopAndRejectNewAdmission"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.RequestWaitAndReceiptIsolation",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original SimManager/SimStateManager/SimStateHandle/RadioProtocolController synchronous delivery, cardEpoch stale rejection, real seconds wait timeout, duplicate/late isolation, and post-Stop admission seal."
+      },
+      "target": {
+        "test": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimModule::UnlockPin through SimPinUnlockRuntime and SimCardCommandTransport: synchronous delivery once, retired-session reply rejection, no wait producer inside the Legacy window, duplicate and late reply isolation, and post-Stop admission seal."
+      },
+      "differential": "SUPPORTED",
+      "comparison_boundary": "Legacy SimManager::UnlockPin/UnlockPin2 and the Target SimModule::UnlockPin run the same PIN unlock business. wait-timeout/outcome and wait-timeout/unit-seconds are DecisionOpen rows for LD-35: the Target PIN entry owns no wait producer and its host port transfers a result code with the retry count. The real-entry driver MigrationP65T01.PinEntryRequestWaitReceiptIsolation drives SimModule::UnlockPin, SimPinUnlockRuntime and SimCardCommandTransport and is the Target comparison partner. The Legacy driver RealSimPrimary.RequestWaitAndReceiptIsolation is shared with SIM-REQUEST-WAIT-RECEIPT-ISOLATION; this entry stays listed first so backend_selector.scenario_for_test attributes the Legacy trace to the real-entry comparison.",
+      "implementation": "DECISION_OPEN"
     },
     {
       "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",

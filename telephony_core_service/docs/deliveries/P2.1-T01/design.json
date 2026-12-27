@@ -1,0 +1,133 @@
+{
+  "format": "task_design/1",
+  "task": "P2.1-T01",
+  "stage": "T3",
+  "base": "1c7cb2f20c17d211f6c1a688857ccf1ad40b192b",
+  "owner": "Card",
+  "goal": "按 LD-03 的 L2 授权接纳个性化锁原始状态 6～11，并在 Card 会话注册表投影与 Legacy SimStateHandle::SimLockStateEscape 相同的公开态与锁因；PIN2/PUK2（4、5）沿用 Legacy 的未知路径，范围外原始值仍拒绝。",
+  "compatibility_basis": [
+    "SIM-006.PERSO-LOCK-REASON"
+  ],
+  "single_writer": "SimSessionRegistry 仍是物理卡态、卡型与锁因的唯一写者。ObservePhysicalCard 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与 TelephonyLockReason 3～8 对应的 SimPhysicalLockReason，4、5 接纳为 Unknown/None。来源会话、序号、重复同 raw 保留先前状态的规则不变；不改公开查询、通知与解锁入口。",
+  "files": [
+    {
+      "path": "services/multisim/card/state/session_registry.h",
+      "gn_target": "runtime_mechanisms",
+      "change": "SimPhysicalIccStatus 扩展 Pin2/Puk2/PhNetPin..PhSpPuk（4～11），SimPhysicalLockReason 扩展 PnPin..PpPuk（3～8）",
+      "impact": "枚举按 HRilSimState 与 TelephonyLockReason 数值扩展；仓内无其他 switch 消费点，既有比较与初始化不受影响"
+    },
+    {
+      "path": "services/multisim/card/state/session_registry.cpp",
+      "gn_target": "runtime_mechanisms",
+      "change": "ObservePhysicalCard 对 6～11 投影 Locked 与对应 reason，对 4、5 保持 Unknown/None",
+      "impact": "Card 内部投影，无新增依赖边；解锁入口仍只服务 PIN/PUK（个性化锁解锁交 P2.3-T02）"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
+      "gn_target": null,
+      "change": "MigrationP21T01.PersonalizedLockReasonProjection 与 MigrationP21T01.Pin2RawStatusKeepsUnknownPath",
+      "impact": "直接驱动真实 SimSessionRegistry，Host 实例隔离"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/shared/personalized_lock_scenario.h",
+      "reason": "新共享场景 SIM-PERSO-LOCK-REASON：六种个性化锁、同态重复、返回 READY 与邻槽行，BehaviorTrace 逐行对 Legacy 实测期望自检（摘要 0x37A84931A7439295）。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/common/sim_types.h",
+      "reason": "夹具 Lock 追加 PnPin..PpPuk（3～8），与 SimPhysicalLockReason 数值对齐；不改既有枚举值。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/sim_test.cpp",
+      "reason": "WireState 追加六种个性化锁到 ICC_CONTENT_PH_* 的投递映射；PIN/PUK 路径与异常不变。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/state_platform_spy.cpp",
+      "reason": "Registry spy 把 LockReason 3～8 映射为 Lock 而不再抛出；其他非 SIM_NONE 值仍抛出。"
+    },
+    {
+      "path": "services/multisim/test/cases/response_test.cpp",
+      "reason": "LD-28 仅追加独立 TEST_F SimAdvancedTest.PersonalizedLockReasonProjection，旧内容逐字节保留。"
+    },
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 仅追加独立 TEST RealStateQueries.Pin2RawStatusKeepsUnknownProjection，旧内容逐字节保留。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "新增 SIM-PERSO-LOCK-REASON（behavior_trace，row_sources 绑定 ObservePersonalizedLock，mutation_scope 指向两端入口）。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "新增 BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY 与 BV-TARGET-PERSO-NET-PIN-REASON-DROPPED，均期望 ph-net-pin/observed 行不一致。"
+    },
+    {
+      "path": "services/multisim/test/cases/sources.gni",
+      "reason": "update_case_sources.py 重新生成，登记 p2_1_t01_test.cpp。"
+    },
+    {
+      "path": "services/multisim/test/docs/test_flow_catalog.json",
+      "reason": "test_flow_catalog.py 重新生成两条 Target 流程记录。"
+    }
+  ],
+  "reuse": [
+    "SimSessionRegistry::ObservePhysicalCard / ReadPhysicalCard / ReadLockState",
+    "SimStateHandle::SimStateEscape / SimLockStateEscape（Legacy 真实入口）",
+    "StateProtocol + StatePlatformSpy、PrimaryEnvironment 真实图、BehaviorTrace"
+  ],
+  "failure_and_concurrency": "注册表仍在 Card 串行观察域内持锁更新。序号倒退、仍当前的其他来源与范围外原始值沿用既有拒绝路径；同 raw 重复保留先前状态（含解锁后的 NotReady）。夹具 observer 计数异步投递，trace 只记同步 Registry 投影。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "锁因只在 SimSessionRegistry 投影，不写账户，不接公开接口。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "只改 runtime_mechanisms 既有源码，不新增依赖边或 source_set。"
+    },
+    {
+      "rule": "任务范围、禁止事项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P2.1-T01",
+      "how": "生产改动限于 services/multisim/card/state/，Target 用例在 permitted_scope 的 p2_1_t01_test.cpp；Legacy 源、Oracle 与门禁脚本未改。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "枚举文档说明数值来源与投影规则；生产注释不引用未批准裁决编号。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "注释只描述 Legacy 已定义行为（SimLockStateEscape），不声称产品结果。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "MigrationP21T01.PersonalizedLockReasonProjection",
+      "MigrationP21T01.Pin2RawStatusKeepsUnknownPath"
+    ],
+    "negative": [
+      "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY",
+      "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+      "范围外原始值（12、99）拒绝且保留上次接纳状态"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "不涉及账户资料",
+    "slot": "观察槽 1 与邻槽 0 分别读取，邻槽全程 READY",
+    "identity_generation": "按 SimSessionRef 当前应用接纳，来源不符沿用既有拒绝",
+    "card_swap": "沿用既有换卡失效规则，本轮未新增",
+    "late_reply": "沿用既有序号水位，本轮未新增",
+    "stop_drain": "不涉及"
+  },
+  "objections": [],
+  "known_limits": [
+    "只验证 Host 组件投影。真实 Registry/Observer 投递、产品是否上报 4～11 交 P6.4-T01、P7.3 取证。",
+    "个性化锁解锁入口与认证交 P2.3-T02；PIN2/PUK2 解锁交 P2.3-T01。",
+    "LD-03 在登记册保持 AWAITING_DECISION，本实现依据其 L2 分流与 Legacy 已定义行为，不扩大授权。"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.1-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：补记 SIM-006 个性化锁锁因分支事实——SimStateEscape 仅直接换算 ABSENT/READY/PIN/PUK，其余走 SimLockStateEscape：6～11 分别赋 SIM_PN_PIN/SIM_PN_PUK/SIM_PU_PIN/SIM_PU_PUK/SIM_PP_PIN/SIM_PP_PUK 并经 NotifySimLock 置 LOCKED、发 SIMLOCK 观察者与公共事件；4、5 及其他值落入 default 为 UNKNOWN/NOT_READY，reason 保持 SIM_NONE；legacy_current_definitions 登记两入口。",
+    "T2：新增共享场景 SIM-PERSO-LOCK-REASON（personalized_lock_scenario.h），Legacy 用例 SimAdvancedTest.PersonalizedLockReasonProjection 追加到 response_test.cpp，RealStateQueries.Pin2RawStatusKeepsUnknownProjection 追加到 shutdown_test.cpp（均 LD-28，legacy_test_claims 已登记），夹具 Lock/WireState/Registry spy 追加个性化锁映射。",
+    "T2：双端 sim-ded_h4dd PASS（oracle、legacy_target 均 PASS，16 行逐行一致）；变体 sim-pivv2obo 两个变体 DETECTED 并恢复。",
+    "T3：session_registry.h/.cpp 扩展枚举并投影，生产注释不引用未批准裁决编号（GOV-12 PASS）。",
+    "T3：Target 新文件 p2_1_t01_test.cpp 两用例，sources.gni 与流程目录重新生成；capability 登记与变体登记完成。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "SimAdvancedTest.PersonalizedLockReasonProjection",
+    "RealStateQueries.Pin2RawStatusKeepsUnknownProjection",
+    "MigrationP21T01.PersonalizedLockReasonProjection",
+    "MigrationP21T01.Pin2RawStatusKeepsUnknownPath"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "个性化锁解锁入口与认证 AID 接线",
+      "task": "P2.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实设备是否上报 4～11、真实 Registry/Observer 的锁因投递",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "本卡 LD-03 范围已关闭，状态转为 REUSE_HOST_SAMPLE_PRODUCT_OPEN；P4.3-T01/T02、P2.5-T01 可按 LD-27 复用本卡已验证的卡态组件。"
+}
