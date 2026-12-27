@@ -1,0 +1,48 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.3-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：SIM-039 已有三条命令的源码事实；legacy_current_definitions 补 StkController 三条命令入口；关闭“错误应答、超时和用户确认前缀没有 Legacy 用例”的 T2 缺口。",
+    "T2：shutdown_test.cpp 追加 RealStkCommands.ResultsFollowLegacyContract（LD-28，真实图），16 行固定：Envelope/TR 错误应答仍 SUCCESS、超时 RIL_CMD_FAIL、CallSetup 按应答/超时 FAIL、用户确认前缀不下发且 SUCCESS（钩子有/无）、无卡 NO_SIM_CARD、非法槽 LOCAL_PTR_NULL/SLOTID_INVALID；单跑 sim-huefbtfq PASS。",
+    "T3：card/stk 新建收据式 SimStkCommandRuntime（Submit*/Complete/ReadResult/IsWaiting），Target 两用例；双端 sim-61ked87n PASS；变体 sim-wzmsw6q5 两变体 DETECTED。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealStkCommands.ResultsFollowLegacyContract",
+    "MigrationP43T01.StkCommandResults",
+    "MigrationP43T01.LateReplyDoesNotSettleNextCommand"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "阻塞等待与公开 API（StkManager 三命令）接线",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "FFRT/Binder 原等待与效果收据",
+      "task": "P6.5-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实 RIL 线程模型与厂商 EXT 的 BIP/用户确认转发",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "本卡 Host 范围完成，状态 REUSE_HOST_SAMPLE_PRODUCT_OPEN；P4.3-T02 可沿用同一 STK 事件入口。"
+}

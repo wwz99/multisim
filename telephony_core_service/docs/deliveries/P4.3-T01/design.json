@@ -1,0 +1,126 @@
+{
+  "format": "task_design/1",
+  "task": "P4.3-T01",
+  "stage": "T3",
+  "base": "d21623623d768b41710e518cbcfab9b8049ce815",
+  "owner": "Card",
+  "goal": "在 card/stk 新建收据式 STK 命令运行时，保持 StkManager/StkController 三条命令的准入与结果契约（槽位、卡态、应答、超时、用户确认前缀），并按 LD-20 让每条晚回只结清自己的在途记录；阻塞等待与公开 API 接线留给 P6.3/P6.5。",
+  "compatibility_basis": [
+    "SIM-039.STK-COMMAND-RESULTS"
+  ],
+  "single_writer": "SimStkCommandRuntime 是 STK 在途记录的唯一写者：Submit 按序号建记录后经端口下发，Complete 只结清同序号、同槽、同类的未结清记录，ReadResult 由读者退休记录并映射 Legacy 结果。调制解调器路径、卡在位与厂商钩子在 SimStkCommandPort 之后。",
+  "files": [
+    {
+      "path": "services/multisim/card/stk/stk_command_runtime.h",
+      "gn_target": "runtime_mechanisms",
+      "change": "SimStkCommandKind/Outcome/Submission、SimStkCommandPort、SimStkCommandRuntime",
+      "impact": "新文件；仅依赖 sim_identity.h 与标准库 mutex/map/optional"
+    },
+    {
+      "path": "services/multisim/card/stk/stk_command_runtime.cpp",
+      "gn_target": "runtime_mechanisms",
+      "change": "准入、提交、结清、读结果",
+      "impact": "非阻塞，无 chrono/condition_variable（架构白名单）"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p4_3_t01_test.cpp",
+      "gn_target": null,
+      "change": "StkCommandResults（共享场景）与 LateReplyDoesNotSettleNextCommand",
+      "impact": "Host 实例隔离"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "runtime_mechanisms 追加 card/stk 两文件（已有 source_set 登记，不新增依赖边）。"
+    },
+    {
+      "path": "services/multisim/test/cases/architecture/check_structure.py",
+      "reason": "SOURCE_GROUPS runtime_mechanisms 追加 card/stk 两文件。"
+    },
+    {
+      "path": "telephony_core_service/sim_target_sources.gni",
+      "reason": "target_sources.py --update 再生成。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/stk_command_scenario.h",
+      "reason": "新共享场景 SIM-STK-COMMAND-RESULTS（16 行 Legacy 实测期望，BehaviorTrace）。"
+    },
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 仅追加 RealStkCommands.ResultsFollowLegacyContract。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/primary/core_legacy_host.h",
+      "reason": "追加 telephony_ext_wrapper.h 包含，使 LD-28 追加块可观察 STK 用户确认钩子。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "新增 SIM-STK-COMMAND-RESULTS。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "新增两个变体。"
+    },
+    {
+      "path": "services/multisim/test/cases/sources.gni",
+      "reason": "update_case_sources.py 再生成。"
+    },
+    {
+      "path": "services/multisim/test/docs/test_flow_catalog.json",
+      "reason": "test_flow_catalog.py 再生成两条。"
+    }
+  ],
+  "reuse": [
+    "SimSlotId/SimRuntimeEpoch（sim_identity.h）",
+    "StkManager/StkController 真实入口（Legacy 刻画）",
+    "BehaviorTrace"
+  ],
+  "failure_and_concurrency": "运行时不阻塞；在途记录由 mutex 保护，序号单调递增，退休后晚回找不到记录；已结清记录的重复晚回被忽略；错误槽/类的晚回被忽略。Envelope/TR 结清即 OK（保留 Legacy 行为），CallSetup 按应答。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "STK 在途记录只在 card/stk 维护；RIL 与公开状态经端口。"
+    },
+    {
+      "rule": "异步回执关联原请求",
+      "source": "telephony_core_service/AGENTS.md 5.1",
+      "how": "按序号结清，晚回只结清原记录（LD-20）。"
+    },
+    {
+      "rule": "源码分组与依赖边",
+      "source": "check_structure.py",
+      "how": "只追加 runtime_mechanisms 文件；标准头白名单内。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen；生产注释不引用未批准裁决编号。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "MigrationP43T01.StkCommandResults",
+      "MigrationP43T01.LateReplyDoesNotSettleNextCommand"
+    ],
+    "negative": [
+      "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY",
+      "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT",
+      "错误槽/类的晚回被忽略"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "不涉及",
+    "slot": "按 SimSlotId 准入，slot 0 无卡、slot -1 非法分别断言",
+    "identity_generation": "序号单调递增",
+    "card_swap": "不涉及",
+    "late_reply": "按序号隔离",
+    "stop_drain": "不涉及"
+  },
+  "objections": [],
+  "known_limits": [
+    "阻塞等待与公开 API 接线交 P6.3-T02/P6.5；真实 RIL 线程模型与厂商 EXT 实现交 P7.3；主动命令与会话结束交 P4.3-T02。"
+  ]
+}

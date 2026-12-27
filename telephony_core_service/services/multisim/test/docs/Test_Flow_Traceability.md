@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 82 |
+| `component_integration` | 83 |
 | `object_graph_integration` | 175 |
 | `production_function_unit` | 12 |
 | `service_integration` | 197 |
@@ -2870,6 +2870,17 @@
 - 断言　错误应答及重复包不能代替该成员的 NOTIFY，通知收齐后用全员原始能力收尾并恢复参数
 - 边界　Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
 - 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) → [`SimAssignmentService::BuildProtocolRequests`](../../role_assignment/assignment_service.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP43T01.StkCommandResults`
+
+[测试源码](../cases/target/migration/p4_3_t01_test.cpp#L158) · [`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　STK 命令结果契约 / STK Command Result Contract。受控调制解调器、在位卡与厂商钩子的 SimStkCommandPort
+- 生产路径　SimStkCommandRuntime::SubmitEnvelope → SimStkCommandRuntime::Submit → SimStkCommandRuntime::Complete → SimStkCommandRuntime::ReadResult
+- 替身　FakeStkCommandPort（同步回包、错误应答、无应答、钩子计数）
+- 断言　trace.Check(envelope-ril-error) == "SUCCESS ril=1 ext=0" | trace.Check(call-setup-ril-error) == "FAIL ril=1 ext=0" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << "STK_LATE_REPLY_SETTLED_NEXT"
+- 边界　真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）
+- 断点　[`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
