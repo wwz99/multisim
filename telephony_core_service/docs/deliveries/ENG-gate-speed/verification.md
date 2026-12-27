@@ -145,9 +145,9 @@ compare_runs.py --old <target> <legacy> <both> --new <target> <legacy> <legacy_m
 | 固定的 Legacy 变异 | 305 秒 | 181 秒，Legacy 状态代码、台账、配置和脚本不变时沿用 |
 | 双端 | 60 秒 | 52 秒 |
 
-链接时间没有变，由下一次交付按 FO-01 处理。
+链接时间在这一步没有变，去掉 LTO 后的数字见 [linking.md](linking.md)。
 
 ## 没有执行
 
-- 全部已登记的变异（授权时 42 个，之后随业务卡增加）和 8 个历史缺陷：本次没有改构建配置和用例，随去掉 LTO 的交付执行。
-- 审核会话的改动不在本次范围内。
+- 全部已登记的变体和 8 个历史缺陷：这一步没有改构建配置和用例，随去掉 LTO 的改动执行，结果见 [linking.md](linking.md)。
+- 审核会话的改动见 `reviewing.md`。
