@@ -831,10 +831,24 @@ COMPLETE_RUN = re.compile(r'\bpython[\d.]*\s+(?:-\S+\s+)*["\']?[^\s"\']*(?:'
                           r'|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter))')
 
 
+def simple_commands(command):
+    """Splits a shell text into its single commands, without those that only print a help text."""
+    parts = re.split(r'[;&|\n]', re.sub(r'\\\n', ' ', command))
+    return [part for part in parts if not re.search(r'\s(?:--help|-h)\b', part)]
+
+
 def complete_run(command):
     """Tells whether one of the commands in a shell text repeats a whole check. Reading a script or its help does not."""
-    simple = re.split(r'[;&|\n]', re.sub(r'\\\n', ' ', command))
-    return any(COMPLETE_RUN.search(part) and not re.search(r'\s(?:--help|-h)\b', part) for part in simple)
+    return any(COMPLETE_RUN.search(part) for part in simple_commands(command))
+
+
+SMALL_RUN = re.compile(r'(?<!echo )\bpython[\d.]*\s+(?:-\S+\s+)*\S*\b(?:test|technical)\.py["\']?\s(.*)')
+
+
+def repeats(command, proof):
+    """Tells whether a shell text runs one of the check scripts for this very item. Its name in a log or a path is no run."""
+    runs = [found[1] for found in map(SMALL_RUN.search, simple_commands(command)) if found]
+    return any(proof in re.split(r'[\s"\'=:]+', words) for words in runs)
 
 
 def spot_check(options, number):
@@ -857,16 +871,15 @@ def own_work_problems(verdict, asked, executed, known_tests):
     """
     bad = lambda message, fix: problem('DLV-VERDICT', '审核结论', message, '权限指南 #independent-review-prompt', fix)
     listed = lambda name: [row for row in verdict.get(name) or [] if isinstance(row, dict)]
-    ran, found = [' '.join(row['command'].split()) for row in executed], []
-    complete = listed('full_runs')
+    complete, found = listed('full_runs'), []
     if any(complete_run(row['command']) for row in executed) and not any(str(row.get('doubt') or '').strip() for row in complete):
         found.append(bad('重跑了全量检查，没有写明怀疑什么', '在 full_runs 写明检查名和怀疑'))
     if verdict.get('verdict') != 'ACCEPT':
         return found
     spot, answer = asked.get('spot'), verdict.get('spot_check') or {}
     if spot:
-        if answer.get('item') != spot['item'] or not any(spot['proof'] in command for command in ran):
-            found.append(bad(f"没有运行抽查项 {spot['item']}", '运行后把 item 和 result 写入 spot_check'))
+        if answer.get('item') != spot['item'] or not any(repeats(row['command'], spot['proof']) for row in executed):
+            found.append(bad(f"没有运行抽查项 {spot['item']}", '用送审事实中的命令运行，只看原日志不算，再把 item 和 result 写入 spot_check'))
         elif answer.get('result') != spot['recorded'] and not any(row.get('check') == spot['check'] for row in complete):
             found.append(bad(f"抽查项 {spot['item']} 的结果与记录不一致", f"重跑 {spot['check']} 的全量并写入 full_runs，或退回"))
     proven = {str(row.get('where')) for row in listed('broken_on_purpose')
@@ -884,7 +897,7 @@ def carry_problems(facts):
 
     facts states the two reviewed commits against the two new ones: conflict, same_change, same_items, same_returns,
     same_level, files (of this change), moved (files that main changed since), related (sources that the change depends on
-    or that depend on it), tasks (this card and its prerequisites), ledger (the ledger entries that main changed).
+    or that depend on it), tasks (see concerned_tasks), ledger (the ledger entries that main changed).
     Everything that is not known to be harmless asks for a new review.
     """
     why = []
@@ -903,13 +916,13 @@ def carry_problems(facts):
         elif path in facts['related']:
             why.append(f'main 改了本次改动依赖或影响的源码 {path}')
         elif record and record['task'] in facts['tasks']:
-            why.append(f'main 改了本任务或前置任务的交付记录 {path}')
+            why.append(f'main 改了与本次改动有关的任务的交付记录 {path}')
         elif not (record or path.startswith(EVIDENCE) or path.endswith(SOURCE_SUFFIXES) and path.startswith(PREFIX)
                   and not name.startswith((TEST + 'cases/architecture/', TEST + 'cases/shared/', TEST + 'framework/'))):
             why.append(f'main 改了规则、脚本、构建或其他影响范围不明的文件 {path}')
     for path in facts['ledger']:
         if not (path[0] in ('tasks', 'ai_decisions') and len(path) > 1 and path[1] not in facts['tasks'] or path == ('date',)):
-            why.append('main 改了与本任务有关的台账内容 ' + '.'.join(path))
+            why.append('main 改了与本次改动有关的台账内容 ' + '.'.join(path))
     return why
 
 
@@ -936,6 +949,17 @@ def prerequisites(key, data):
             found.add(name)
             open_ += (data['tasks'].get(name) or {}).get('depends_on') or []
     return found
+
+
+def concerned_tasks(key, own, ledgers):
+    """
+    Returns the tasks whose ledger entries and records the review of a change relied on.
+
+    These are its own card, every task whose entry the change edits itself (own, see changed_entries), and all that they
+    depend on in any of the ledgers. An engineering task has no card, so that only the edited entries name what it is about.
+    """
+    names = {key, *(path[1] for path in own if len(path) > 1)}
+    return set().union(*(prerequisites(name, data) for name in names for data in ledgers))
 
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.M)

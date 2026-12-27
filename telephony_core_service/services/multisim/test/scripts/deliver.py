@@ -822,13 +822,13 @@ class Delivery:
                 if path in sources:
                     sources[path] += text + '\n'
             related |= rules.related_sources(files, sources)
-        before, after = self.ledger(base), self.ledger(fresh)
+        before, mine, after, both = map(self.ledger, (base, head, fresh, merged))
         return {'conflict': not clean or bool(names(tree, merged) - rules.GENERATED),
                 'same_change': self.change(base, head) == self.change(fresh, merged)
                                and files - rules.GENERATED == names(fresh, merged) - rules.GENERATED,
                 'files': files, 'moved': names(base, fresh), 'related': related,
                 'ledger': rules.changed_entries(before, after),
-                'tasks': rules.prerequisites(key, before) | rules.prerequisites(key, after)}
+                'tasks': rules.concerned_tasks(key, rules.changed_entries(before, mine), (before, mine, after, both))}
 
     def carried(self, key, accepted, binding, level, items, returned):
         """Returns the accepted receipt for the merged candidate when nothing that the review looked at has changed."""

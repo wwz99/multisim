@@ -1,8 +1,7 @@
 # 审核会话改动的证据
 
-授权见 [authorization.md](authorization.md) 第 3 节第 3 条。审核底稿不再要求重跑全量，规则见权限指南的
-[独立审核](../../SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)和
-[结论沿用](../../SIM_Architecture_Decision_and_AI_Authority_Guide.md#carried-review)。
+授权见 [authorization.md](authorization.md) 第 3 节第 3 条。审核底稿不再要求重跑全量。底稿、审核自己要做的部分和
+结论沿用的条件都在权限指南的[独立审核](../../SIM_Architecture_Decision_and_AI_Authority_Guide.md#ai-review)一节。
 
 ## 审核能力没有下降
 
@@ -52,12 +51,18 @@
 | 新提交与本次改动无关 | 沿用结论，合并后的候选重新检查，回执写明两个版本 | `test_review_is_kept_when_main_gains_an_unrelated_change` |
 | 新提交碰到规则文档、检查脚本、测试框架、构建文件或种类不明的文件 | 重新审核 | `test_every_open_question_asks_for_a_new_review`、`test_review_is_repeated_when_the_reach_of_a_commit_is_unknown` |
 | 本任务或前置任务的台账改变 | 重新审核 | `test_ledger_of_this_card_and_its_prerequisites_must_be_the_same` |
+| `main` 改了本次改动也改过的台账条目，或该条目所属任务的前置任务 | 重新审核 | `test_review_is_repeated_when_main_edits_a_ledger_entry_that_the_change_edits_too`、`test_ledger_entries_that_the_change_edits_itself_count_like_its_own_card` |
 | 回执声称沿用，而条件不成立 | `deliver.py audit` 拒绝 | `test_history_audit_refuses_a_review_that_was_kept_wrongly` |
 
 ## 审核自己必须做的部分
 
 `test_reviewer_has_to_do_its_own_part_of_the_work`：没有运行抽查项、抽查结果与记录不一致、改坏的实现少于 3 处被发现、写了不存在的用例，
 或重跑全量却没有写明怀疑什么，结论都不被采用，会话须补做。
+
+`test_reading_the_record_of_a_check_does_not_repeat_it`：抽查项必须用检查脚本运行。只在日志、报告或路径里读到它的名称不算。用这条规则
+重新检查试验中的 10 次会话，都确实运行过抽查项。
+
+工具不核对改坏的实现是否真的运行过，也不核对直接相关的用例、TSan 和 ASan，指南已写明由审核会话负责。
 
 ## 试验中发现并修复的工具问题
 
@@ -68,3 +73,16 @@
 | 提交被 `amend` 或变基后内容不变，`both` 和 `mutation` 沿用旧报告，`admit` 拒绝这份报告，再次提交仍然如此 | 只沿用当前历史中的提交的结果 |
 
 三处各有自测，在修复前的工具上失败。最后一个问题在 `main` 现有的工具里也存在。
+
+## 整条分支的第一次审核
+
+2026-12-27，独立会话 `747e1c18-437b-4701-8ce1-cd252f589fef` 审核 `3ee87b446`，用时 5745 秒，结论为退回。它独立重跑的检查与记录一致，27 项受保护改动
+逐项接受，两处阻断都成立：
+
+| 退回理由 | 修复 |
+| --- | --- |
+| 指南新增的链接锚点截断了保留区，“结论何时沿用”及其后三段以后不经架构负责人就能修改 | 删除锚点。`test_no_link_target_cuts_the_reserved_section_of_the_guide` 逐行核对整节都在保留区内 |
+| `main` 在审核期间改了本次改动也改过的台账条目，工程任务仍沿用审核结论 | 本次改动改过的条目及其前置任务，与本任务同等看待。审核会话的反例脚本现在得到重新审核 |
+
+两条自测在修复前的代码上失败。它的建议中，抽查须真正运行、指南写明工具不核对的部分、追加授权写明出处，都已采纳。`integrity` 在第一个失败处
+停止，使后面两项检查不执行，这是 `main` 已有的行为，没有改动。

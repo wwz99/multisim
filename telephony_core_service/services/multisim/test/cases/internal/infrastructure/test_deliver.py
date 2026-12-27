@@ -428,6 +428,39 @@ class DeliverTest(unittest.TestCase):
             self.assertEqual(1, len(rules.carry_problems(facts)), name)
             self.assertEqual([], rules.carry_problems(dict(facts, moved=set())))
 
+    def test_review_is_repeated_when_main_edits_a_ledger_entry_that_the_change_edits_too(self):
+        """Two edits of one entry merge without a conflict, but the reviewer never saw them together."""
+        def edit(name, field):
+            def change(text):
+                data = json.loads(text)
+                data['tasks'][name][field] = 'changed'
+                return json.dumps(data, ensure_ascii=False, indent=2) + '\n'
+            return change
+
+        def push(name):
+            place = self.root / f'other-{name}'
+            git(self.root, 'clone', '-q', '--shared', str(self.remote), str(place))
+            ledger = place / rules.LEDGER
+            ledger.write_text(edit(name, 'claim_notes')(ledger.read_text(encoding='utf-8')), encoding='utf-8')
+            git(place, 'commit', '-qam', 'change [ENG-other]')
+            git(place, 'push', '-q', 'origin', 'HEAD:main')
+        for key, theirs, held in (('ENG-far', FIRST, 1), ('ENG-same', SECOND, 2)):
+            delivery = self.developer(key)
+            self.assertEqual(0, self.quiet(delivery.claim, key, 'T1', 24, [rules.LEDGER.removeprefix(COMPONENT)])[0])
+            self.work(delivery, key, files={rules.LEDGER: edit(SECOND, 'title' if held == 1 else 'mechanism')},
+                      message=f'docs(multisim): edit the ledger [{key}]')
+            self.during_review, count = [lambda: push(theirs)], len(self.reviews)
+            code, text = self.quiet(delivery.submit, key)
+            self.assertEqual(0, code, text)
+            self.assertEqual(held, len(self.reviews) - count, text)
+            receipt = json.loads(git(self.remote, 'show', f'main:{rules.NOTES}{key}/001.review.json'))
+            self.assertEqual(held == 1, 'reviewed' in receipt)
+        self.assertIn(f'台账内容 tasks.{SECOND}', text)
+        old = re.search(r'B = (\w{40})，C = (\w{40})', self.reviews[count][1])
+        with self.assertRaises(deliver.Stop) as refused:
+            delivery.verify_carried(dict(receipt, reviewed={'base': old[1], 'candidate': old[2]}))
+        self.assertIn(f'台账内容 tasks.{SECOND}', str(refused.exception))
+
     def test_history_audit_refuses_a_review_that_was_kept_wrongly(self):
         codec = COMPONENT + 'services/multisim/card/records/codec/'
         self.moved({codec + 'cphs_codec.h': lambda text: text + '// more\n'}, more={

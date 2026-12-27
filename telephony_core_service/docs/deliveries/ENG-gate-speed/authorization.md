@@ -73,9 +73,10 @@
 
 ## 追加授权
 
-2026-12-26，架构负责人在会话中就 `LegacyAccountCompatibility` 的偶发崩溃答复：
+2026-12-26（2026-12-27T06:26:56Z），架构负责人在编写会话 `ce79a081-847c-4416-8ba3-07ece081038a` 中就 `LegacyAccountCompatibility`
+的偶发崩溃答复，原文：
 
 > 无法暂停main，但是要修这个崩溃
 
-对应的提问写明了范围：修改 `account_compatibility_test.cpp` 里的测试驱动，让卡状态回复等 `SimManager` 初始化完成后再发出。
+以下范围由编写会话转述自它当时的提问，不是架构负责人的原话：修改 `account_compatibility_test.cpp` 里的测试驱动，让卡状态回复等 `SimManager` 初始化完成后再发出。
 Legacy 生产代码、断言和用例不在这项授权内。

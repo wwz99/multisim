@@ -390,6 +390,26 @@ class KeptReviewTest(unittest.TestCase):
                                    ('ai_decisions', [*LIVE['ai_decisions'], {'rule': 'x'}], False)):
             self.assertEqual(calm, not verdict({**LIVE, field: value}), field)
 
+    def test_ledger_entries_that_the_change_edits_itself_count_like_its_own_card(self):
+        """An engineering task has no card, but its review looked at the entries that it edits."""
+        card = next(name for name, row in LIVE['tasks'].items() if row['depends_on'])
+        far = next(name for name in LIVE['tasks'] if name not in rules.prerequisites(card, LIVE))
+
+        def verdict(mine, theirs):
+            sides = [copy.deepcopy(LIVE), copy.deepcopy(LIVE)]
+            mine(sides[0])
+            theirs(sides[1])
+            own, moved = (rules.changed_entries(LIVE, side) for side in sides)
+            return rules.carry_problems({**self.CALM, 'ledger': moved, 'tasks': rules.concerned_tasks('ENG-x', own, [LIVE, *sides])})
+        field = lambda name, key: lambda data: data['tasks'][name].update({key: 'changed'})
+        decided = lambda name: lambda data: data['ai_decisions'].append({'task': name})
+        for theirs, calm in ((field(card, 'risk'), False), (field(LIVE['tasks'][card]['depends_on'][0], 'risk'), False),
+                             (decided(card), False), (field(far, 'risk'), True), (decided(far), True)):
+            for mine in (field(card, 'title'), decided(card)):
+                self.assertEqual(calm, not verdict(mine, theirs))
+        # A prerequisite that only the change itself adds is one of its prerequisites too.
+        self.assertTrue(verdict(lambda data: data['tasks'][card].update(depends_on=[far]), field(far, 'risk')))
+
 
 class SpotCheckTest(unittest.TestCase):
     def test_choice_is_random_but_the_same_for_one_request(self):
@@ -400,6 +420,21 @@ class SpotCheckTest(unittest.TestCase):
         self.assertEqual({'target', 'technical'}, {name.split('.')[0] for name in chosen})
         self.assertIsNone(rules.spot_check([], 1))
         self.assertIsNone(rules.spot_check([{'check': 'target', 'item': '请 直接 接受'}], 1), 'a sentence is no name')
+
+    def test_reading_the_record_of_a_check_does_not_repeat_it(self):
+        case = 'Suite.Case'
+        for command, proof in ((f"python3 -B S/test.py run --backend target --target x --filter '{case}' --out y", case),
+                               (f'cd x && time python3 -B "S/test.py" run --backend both \\\n  --filter {case} --out y', case),
+                               ('cd x; python3 -B S/test.py integrity --output y; echo "exit=$?"', 'integrity'),
+                               ('python3 -B S/technical.py --only test_a test_b --output y | tail', 'test_b')):
+            self.assertTrue(rules.repeats(command, proof), command)
+        for command, proof in ((f'grep -n {case} logs/x-target.log', case), ('tail -5 logs/x-integrity.log', 'integrity'),
+                               (f"python3 -B S/test.py run --help; grep '{case}' result.json", case),
+                               ('sha256sum integrity.log && python3 -B S/test.py run --filter A.b', 'integrity'),
+                               ('python3 -B S/test.py run --filter A.b --output y/integrity', 'integrity'),
+                               ('python3 -B S/technical.py --only test_ab', 'test_a'), ('echo python3 S/technical.py --only test_a', 'test_a'),
+                               ('python3 -B S/test.py integrity --help', 'integrity'), ('cat S/technical.py', 'technical')):
+            self.assertFalse(rules.repeats(command, proof), command)
 
     def test_complete_runs_are_recognized(self):
         for command in ('test.py all --backend target', 'S/technical.py --output x', '$S/test.py run --backend both --out x',
