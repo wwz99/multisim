@@ -2,6 +2,7 @@
 """Counterexamples for the behavior comparison, evidence register, diagnosis and defect proofs."""
 import copy
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -797,6 +798,26 @@ class LiveRegisterTest(unittest.TestCase):
         self.assertIn('utils/codec/src/asn1_decoder.cpp', lists, 'the sources behind these headers are linked as well')
         self.assertEqual([], [name for name in overlay if '/cases/target/' in name],
                          'a driver of the current Target follows the current contracts, which the recorded Target lacks')
+
+    def test_replay_configures_the_current_build_in_the_recorded_tree(self):
+        """The current build list uses arguments and Host files that the recorded commit does not have."""
+        manifest = json.loads(guardrail.DEFECTS.read_text())
+        host = (guardrail.TEST_PATH / 'framework/internal/host').as_posix()
+        overlay = {name for entry in manifest['overlay'] for name in guardrail.files_below(entry)}
+        for name in ('BUILD.gn', 'gn/BUILD.gn', 'gn/BUILDCONFIG.gn'):
+            self.assertIn(f'{host}/{name}', overlay, 'the build files refer to one another and move together')
+        used = {f'{host}/{name}' for name in evidence.re.findall(
+            r'"\$test_root/framework/internal/host/([\w/]+\.(?:cpp|h))"', (guardrail.TEST / 'framework/internal/host/BUILD.gn').read_text())}
+        self.assertTrue(used)
+        for name in overlay:
+            if name.endswith(('.cpp', '.h')):
+                used |= {os.path.normpath(Path(name).parent / header) for header in evidence.re.findall(
+                    r'^#include "(\.\./[^"]+)"', (guardrail.REPO / name).read_text(), evidence.re.M)}
+        for commit in {row['commit'] for row in manifest['defects']}:
+            if not guardrail.has_commit(commit):
+                self.skipTest('the recorded commit is not in this clone')
+            recorded = set(guardrail.git('ls-tree', '-r', '--name-only', commit, text=True).splitlines())
+            self.assertEqual(set(), used - recorded - overlay, f'{commit[:12]} lacks files that the current cases need')
 
     def test_replay_checks_the_driver_that_really_runs(self):
         """The registry names the driver of the current Target; the recorded Target runs through its own binding."""
