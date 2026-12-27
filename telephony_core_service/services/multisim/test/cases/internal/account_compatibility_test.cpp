@@ -244,15 +244,14 @@ public:
             return 0;
         });
         EXPECT_CALL(*simRig_.simRil_, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
-            auto status = std::make_shared<SimCardStatusInfo>();
-            status->index = slot;
-            status->simType = ICC_USIM_TYPE;
+            const Sim028Host::PrimaryEnvironment::Pending request {
+                slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()};
             std::lock_guard<std::mutex> lock(simCardsMutex_);
-            const auto card = simCards_.find(slot);
-            status->simState = card == simCards_.end() ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
-            status->iccid = card == simCards_.end() ? "" : card->second;
-            Sim028Host::PrimaryEnvironment::Reply(
-                {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, status);
+            if (simManagerReady_) {
+                ReplyCardStatus(request);
+            } else {
+                simHeldRequests_.push_back(request);
+            }
             return 0;
         });
         simRig_.simManager_ = std::make_shared<SimManager>(simRig_.simRil_);
@@ -260,6 +259,7 @@ public:
         simRig_.simCoreRilAttached_ = true;
         simRig_.simCore_.SetSimManager(simRig_.simManager_);
         EXPECT_TRUE(simRig_.simManager_->OnInit(SIM_SLOT_COUNT_MD + 1));
+        AnswerHeldRequests();
         EXPECT_TRUE(Settle());
     }
 
@@ -426,6 +426,38 @@ public:
     SimManager &Manager() { return *simRig_.simManager_; }
 
 private:
+    /**
+     * @brief Answers one card status request with the simulated card of its slot. The caller holds simCardsMutex_.
+     * @param[in] request Original RIL request.
+     */
+    void ReplyCardStatus(const Sim028Host::PrimaryEnvironment::Pending &request)
+    {
+        auto status = std::make_shared<SimCardStatusInfo>();
+        status->index = request.simSlot_;
+        status->simType = ICC_USIM_TYPE;
+        const auto card = simCards_.find(request.simSlot_);
+        status->simState = card == simCards_.end() ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
+        status->iccid = card == simCards_.end() ? "" : card->second;
+        Sim028Host::PrimaryEnvironment::Reply(request, status);
+    }
+
+    /**
+     * @brief Answers the card status requests that arrived while the original manager was starting.
+     *
+     * SimManager::OnInit requests the card status before MultiSimMonitor::Init has sized its arrays. A real modem
+     * answers later; an immediate "card absent" would write into the empty arrays. StartLockedCard() holds its
+     * replies in the same way.
+     */
+    void AnswerHeldRequests()
+    {
+        std::lock_guard<std::mutex> lock(simCardsMutex_);
+        simManagerReady_ = true;
+        for (const auto &request : simHeldRequests_) {
+            ReplyCardStatus(request);
+        }
+        simHeldRequests_.clear();
+    }
+
     bool ChangeCard(int slot, const std::optional<std::string> &iccid)
     {
         {
@@ -466,6 +498,9 @@ private:
 
     std::mutex simCardsMutex_;
     std::map<int, std::string> simCards_;
+    /** Guarded by simCardsMutex_, like the requests that wait for it. */
+    bool simManagerReady_ = false;
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> simHeldRequests_;
     /** Set by the RIL boundary; the production graph keeps ownership of the controller. */
     std::weak_ptr<OHOS::AppExecFwk::EventHandler> simController_;
     std::map<int, std::weak_ptr<OHOS::AppExecFwk::EventHandler>> simReceivers_;
