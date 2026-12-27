@@ -51,7 +51,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P3.1-T01](SIM_Development_Guide.md#p31-t01) | 普通激活与 force | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
 | [P3.2-T02](SIM_Development_Guide.md#p32-t02) | Core/eSIM 同偏好冲突 | Role Assignment | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Role Assignment 维护人 |
-| [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
+| [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P5.1-T01](SIM_Development_Guide.md#p51-t01) | 开通道与同 AID 复用 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P6.4-T02](SIM_Development_Guide.md#p64-t02) | 用户切换、重连和诊断 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | 架构与业务负责人、公共框架维护人 |
@@ -88,9 +88,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - SIM-028 eSIM 切换与 Core 设置先后改写 USER_PREFER_PRIMARY_SLOT 的结果没有 Legacy 用例。（本任务补齐）
 
-**[P4.3-T01](SIM_Development_Guide.md#p43-t01) Envelope、Terminal Response、Call Setup**：先完成本卡 T2
+**[P4.3-T01](SIM_Development_Guide.md#p43-t01) Envelope、Terminal Response、Call Setup**：可以开始
 
-- SIM-039 三条命令的错误应答、超时和用户确认前缀没有 Legacy 用例。（本任务补齐）
 
 **[P4.3-T02](SIM_Development_Guide.md#p43-t02) 主动事件和 SessionEnd**：先完成本卡 T2
 
@@ -262,8 +261,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
+| 可以开始 | 1 |
 | 部分可以开始 | 1 |
-| 先完成本卡 T2 | 9 |
+| 先完成本卡 T2 | 8 |
 | 不能开始 | 27 |
 | Host 已实现 | 21 |
 | Host 部分实现 | 1 |
@@ -273,10 +273,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 22 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 8、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
-| T2 | 22 | `HOST_EVIDENCE_CAPTURED` 18、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
-| T3 | 33 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
-| T4 | 16 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 10、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
+| T1 | 23 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 8、`BASELINE_CAPTURED` 2、`SOURCE_AUDIT_COMPLETED` 2、`SOURCE_CONFIRMED_PARTIAL` 1 |
+| T2 | 23 | `HOST_EVIDENCE_CAPTURED` 19、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
+| T3 | 34 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 6、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`NOT_RUN` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
+| T4 | 17 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 10、`NOT_RUN` 5、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 
@@ -317,7 +317,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [设备资源与 Radio](SIM_Development_Guide.md#device-tasks) | 4 | 0 | 0 | 4 | 0 | 0 | 4 |
 | [账户激活与主卡](SIM_Development_Guide.md#primary-tasks) | 6 | 3 | 1 | 2 | 0 | 0 | 5 |
 | [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 0 | 0 | 2 |
-| [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 2 | 4 | 0 | 0 | 0 | 2 |
+| [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 2 | 4 | 0 | 0 | 0 | 3 |
 | [运营商配置、IMS 能力与权限](SIM_Development_Guide.md#carrier-tasks) | 6 | 0 | 6 | 0 | 0 | 0 | 0 |
 | [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 1 | 7 | 0 | 0 | 0 | 0 |
 | [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 2 | 0 | 3 | 4 | 0 | 4 |
