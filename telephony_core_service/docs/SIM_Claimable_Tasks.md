@@ -56,7 +56,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P5.1-T01](SIM_Development_Guide.md#p51-t01) | 开通道与同 AID 复用 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P6.4-T02](SIM_Development_Guide.md#p64-t02) | 用户切换、重连和诊断 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | 架构与业务负责人、公共框架维护人 |
-| [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | 公共框架维护人 |
+| [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项；分支裁决 LD-35 | 公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
 
@@ -111,9 +111,11 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 - SIM-035 用户切换、OPC 更新与配置加载的交错没有 Legacy 用例。（本任务补齐）
 - SIM-060 dump 字段、脱敏范围和匹配统计的阶段位没有 Legacy 用例。（本任务补齐）
 
-**[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：先完成本卡 T2
+**[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
-- SIM-058 原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。（本任务补齐）
+- SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy PIN 等待 3 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；待 LD-35 裁决后按批准差异登记或补 Target 等待预算，再改为双端断言。
+- SIM-058 SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy PIN 等待 3 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。待 LD-35 裁决后按批准差异登记，或补 Target 等待预算后改为双端断言。（本任务补齐）
+- LD-35 PIN 等待设备应答的超时回执：P6.5-T01 的等待超时分支，保持原样并登记提案
 
 <a id="group-blocked"></a>
 
@@ -201,10 +203,15 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ## 待裁决事项
 
-**仍需人工判断 0 项**。产品联验与任务验收另行取证。
+**仍需人工判断 1 项**。产品联验与任务验收另行取证。
 
-按当前台账分流，ENGINEERING 2 项，L1 7 项，L2 13 项。修改权限仍需用 --task 核实可信基线。
+按当前台账分流，ENGINEERING 2 项，L1 7 项，L2 13 项，未分流 1 项。修改权限仍需用 --task 核实可信基线。
 
+下表只列仍须人工判断的部分。先看[自主范围与风险记录](SIM_AI_Decision_and_Risk_Record.md)，SPLIT 只暂停保留事项。原分类统计包含已分流事项。
+
+| 编号 | 事项 | 需要决定什么 | 建议 | 裁决角色 | 影响范围 |
+| --- | --- | --- | --- | --- | --- |
+| LD-35 | PIN 等待设备应答的超时回执 | Target PIN 入口无设备应答时，是否需要与 Legacy 相同的秒级超时回执？等待预算由哪个 Owner 提供？ | 不复制 Legacy 的共用应答标志。若产品需要超时回执，由 PIN 业务 Owner 以明确的等待预算向原调用者交付超时结果，只结清原票据，设备侧命令仍可被晚回收据结清；按批准差异登记后，再把两行 DecisionOpen 改为双端断言。 | 架构负责人与业务负责人 | P6.5-T01 的等待超时分支 |
 ### 已登记的人工裁决
 
 使用前以 `--decision` 核实可信基线。
@@ -259,7 +266,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 先完成本卡 T2 | 10 |
+| 部分可以开始 | 1 |
+| 先完成本卡 T2 | 9 |
 | 不能开始 | 27 |
 | Host 已实现 | 20 |
 | Host 部分实现 | 1 |
@@ -272,7 +280,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | ---: | --- |
 | T1 | 22 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 8、`SOURCE_AUDIT_COMPLETED` 2、`BASELINE_CAPTURED` 1、`SOURCE_CONFIRMED_PARTIAL` 1 |
 | T2 | 22 | `HOST_EVIDENCE_CAPTURED` 17、`HOST_EXECUTED_WITH_OPEN_GAPS` 3、`NOT_RUN` 2 |
-| T3 | 32 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
+| T3 | 33 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`HOST_IMPLEMENTED_AND_VERIFIED` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_OWNER_STATE_ONLY` 1 |
 | T4 | 16 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 9、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1、`PARTIAL_CARD_COMPONENT_ONLY` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
@@ -292,7 +300,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 处理方式 | 条数 | 含义 |
 | --- | ---: | --- |
-| `DECISION_REQUIRED` | 25 | 原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。 |
+| `DECISION_REQUIRED` | 26 | 原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。 |
 | `NEEDS_TEST` | 1 | 源码疑点，由任务在 T2 取证后改为其他处理方式 |
 | `PRESERVE_LEGACY` | 5 | 默认按旧行为实现，改变结果须先裁决 |
 | `TARGET_CONTRACT` | 3 | 已有 Target 契约规定处理方式，不需要新裁决 |
