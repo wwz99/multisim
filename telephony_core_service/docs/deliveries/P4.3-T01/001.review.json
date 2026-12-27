@@ -7,9 +7,9 @@
   ],
   "level": "full",
   "base": "d21623623d768b41710e518cbcfab9b8049ce815",
-  "candidate": "818434df6f98ec1e8a23c6c73767278832dd3a94",
+  "candidate": "a24069c51e1b01d377d955ca3f9428dee3eda0ff",
   "verdict": "ACCEPT",
-  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 818434df6 新建 card/stk 收据式运行时并完成 Legacy 刻画，双端 16 行一致、两端变体检出；LD-20 晚回隔离在 Target 以序号实现。",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 a24069c51 新建 card/stk 收据式运行时并完成 Legacy 刻画，双端 16 行一致、两端变体检出；LD-20 晚回隔离在 Target 以序号实现。",
   "items": [
     {
       "digest": "ff2226cf9e00b9011d858ef48cc396fad6f7a2c3284b05c2e1365327be8c892a",
@@ -22,9 +22,9 @@
       "reason": "[consistency] 台账 SIM-039.STK-COMMAND-RESULTS 行、compatibility_testing、capability/变体登记与 record.json 一致"
     },
     {
-      "digest": "cfefb1952a4b763d339807c34a887dfca1b97ae53114d955a7f90ff6c6759c3a",
+      "digest": "716c714b51951ced81fb1e47d6924055a4514ddec8d139a11ed2b8b323436ce3",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-61ked87n oracle 与 legacy_target PASS（16 行，dual/single 两种初始模型一致）；mutation sim-wzmsw6q5 两变体 DETECTED 并恢复"
+      "reason": "[evidence] both sim-29du4z3t oracle 与 legacy_target PASS（16 行，dual/single 两种初始模型一致）；mutation sim-7qnp88u7 两变体 DETECTED 并恢复"
     },
     {
       "digest": "cf6b7ef4fc9ec210063a4237078c92cccc6829c0f56d5f6dea67e719d59c0266",
@@ -37,8 +37,8 @@
     "Legacy 共用应答标志的缺陷未复制；若后续裁决要求 Target 复制 Legacy 的阻塞返回，按 P6.5 收据接线。"
   ],
   "evidence": [
-    "both sim-61ked87n",
-    "mutation sim-wzmsw6q5",
+    "both sim-29du4z3t",
+    "mutation sim-7qnp88u7",
     "check_structure PASS",
     "record.json"
   ],
@@ -58,10 +58,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p43t01-selfreview-2026-12-27T05:48:47Z",
-    "reviewed_on": "2026-12-27T05:48:47Z",
+    "id": "cookie-p43t01-selfreview-2026-12-27T06:15:10Z",
+    "reviewed_on": "2026-12-27T06:15:10Z",
     "prompt_sha256": "3462428bc3ac495232f17ce58c6a74732fbbaee24d4f255818081d43570827a1",
-    "record_sha256": "29f31d3f5c2840085c6c0731e7d044bae3082e9cb292e6060929d6170de88087"
+    "record_sha256": "81f57fc40ad077a5ab1825431611e0bc8c36c52a05f5c5804b6bdf462b798296"
   },
   "returned_before": []
 }
