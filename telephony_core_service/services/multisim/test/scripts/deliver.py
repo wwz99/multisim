@@ -518,7 +518,9 @@ class Delivery:
         """Returns the newest passing result of the same inputs whose log and report are still what was recorded."""
         for path in sorted(self.results.glob(f'{name}-{mark[:16]}-*.json'), key=lambda path: path.stat().st_mtime, reverse=True):
             row = inputs.load(path)
+            # The reviewer compares the inputs with that commit; another clone of this machine may never have had it.
             if (row and row.get('mark') == mark and row.get('exit') == 0 and intact(row)
+                    and git(self.repo, 'cat-file', '-e', f"{row['head']}^{{commit}}", check=False).returncode == 0
                     and (name not in inputs.BUILDS or not inputs.changed(row['sources'], sources))):
                 return row
         return None
@@ -741,8 +743,9 @@ class Delivery:
         """Gets a verdict from a session that shares nothing with the writer, and proves it from the session record."""
         base, head = binding['base'], binding['candidate']
         place = self.clone(f'{copy}/repo', checkout or head, base)
-        if extra:
-            git(place, 'fetch', '-q', self.repo, extra)
+        # The commits whose results are reused come along, so that the reviewer can compare their inputs with C.
+        for commit in sorted({row['head'] for row in checks if row.get('reused')} | ({extra} if extra else set())):
+            git(place, 'fetch', '-q', self.repo, commit)
         package = self.home / 'review' / f'{head[:12]}.md'
         package.parent.mkdir(parents=True, exist_ok=True)
         stored = package.read_text(encoding='utf-8') if package.is_file() else ''

@@ -81,7 +81,7 @@ class DeliverTest(unittest.TestCase):
         self.sessions = self.root / 'sessions'
         self.really = set()
         self.reviews, self.during_review, self.ran, self.follow_ups, self.limit = [], [], [], [], False
-        self.answer, self.exits = self.honest, {}
+        self.answer, self.exits, self.reused = self.honest, {}, {}
         for target, name, value in ((deliver, 'SESSIONS', self.sessions), (deliver.Delivery, 'launch', self.launcher()),
                                     (deliver.Delivery, 'follow_rules', lambda self, base: None),
                                     (deliver.Delivery, 'regenerate', self.views_only), (deliver.Delivery, 'check', self.checker())):
@@ -105,7 +105,8 @@ class DeliverTest(unittest.TestCase):
                 return real(delivery, name, key, base, head, context)
             log = delivery.home / 'fake.log'
             log.write_text('not run in this test')
-            return {'name': name, 'command': name, 'exit': self.exits.get(name, 0), 'head': head, 'seconds': 0, 'log': str(log), 'log_sha256': ''}
+            row = {'name': name, 'command': name, 'exit': self.exits.get(name, 0), 'head': head, 'seconds': 0, 'log': str(log), 'log_sha256': ''}
+            return dict(row, head=self.reused[name], reused=True) if name in self.reused else row
         return check
 
     def launcher(self):
@@ -1252,6 +1253,21 @@ class DeliverTest(unittest.TestCase):
         self.commit(delivery, 'build')
         marks.add(delivery.fingerprint('target', head, git(delivery.repo, 'rev-parse', 'HEAD')))
         self.assertEqual(2, len(marks))
+
+    def test_reviewer_has_the_commit_whose_result_is_reused(self):
+        delivery, seen = self.claimed('ann', FIRST), []
+        self.work(delivery, FIRST)
+        head = git(delivery.repo, 'rev-parse', 'HEAD')
+        delivery.clone('review/repo', head, head)  # As it is left by an earlier delivery.
+        aside = git(delivery.repo, 'commit-tree', 'HEAD^{tree}', '-m', 'an earlier candidate')
+        self.reused = {'board': aside}
+
+        def answer(prompt, place):
+            seen.append((aside in prompt, git(place, 'log', '-1', '--format=%s', aside)))
+            return self.honest(prompt, place)
+        self.answer = answer
+        code, text = self.quiet(delivery.submit, FIRST)
+        self.assertEqual((0, [(True, 'an earlier candidate')]), (code, seen), text)
 
     def test_fence_change_needs_the_architecture_owner(self):
         delivery = self.developer('ann')

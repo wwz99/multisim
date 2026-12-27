@@ -261,6 +261,16 @@ class ReuseTest(unittest.TestCase):
             log.write_text('edited')
         self.assertEqual(2, self.run_check()[0])
 
+    def test_result_of_a_commit_that_this_clone_lacks_is_not_reused(self):
+        """All checkouts of a machine share the results, but a reviewer has to be able to look at the commit."""
+        self.run_check()
+        shutil.rmtree(self.repo / '.git')
+        self.git('init', '-q', '-b', 'main')
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', 'the same files in another history')
+        shutil.rmtree(self.delivery.home / 'candidate/repo')
+        self.assertEqual(2, self.run_check()[0])
+
     def test_read_outside_the_list_stops_the_delivery(self):
         self.reads = [SCRIPT, SYNC]
         with self.assertRaises(deliver.Stop) as stopped:
