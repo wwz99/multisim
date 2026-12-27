@@ -10078,6 +10078,17 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1258
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -10105,16 +10116,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.5-T01"
-          ],
-          "follow_up": "P6.5-T01"
-        },
         {
           "kind": "external",
           "aspect": "lifecycle",
@@ -26415,14 +26416,14 @@
         "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
         "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
         "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
-        "PinEntryRequestWaitReceiptIsolation"
+        "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_BOTH_PASS_E8697548D; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED",
+      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED; HOST_BOTH_sim-al7h77uy_8_ROWS_PASS_2_DECISION_OPEN_LD35; HOST_MUTATION_sim-hdns7d1p_5_DETECTED; HOST_TARGET_sim-g64tp16m_PASS",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26596,7 +26597,8 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS"
       },
       "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。",
       "compatibility_testing": {
@@ -26624,6 +26626,22 @@
         },
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "RealSimPrimary.RequestWaitAndReceiptIsolation",
+          "MigrationP65T01.PreservesCharacterizedBehavior",
+          "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
+          "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
+        ],
+        "stage_evidence": {
+          "t2_commit": "cae0558660ed8482d99e1e14a3fb4f686cb60d63",
+          "t3_commit": "1326a30bf33a0d55e35051fb5a610b7e61cdf4bf"
+        },
+        "decision_exclusions": {
+          "LD-35": "T3 登记只覆盖双端断言一致的八行；wait-timeout/outcome 与 wait-timeout/unit-seconds 两行待 LD-35 裁决，不属于本次登记"
+        },
+        "t3_open_scope": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy PIN 等待 3 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；待 LD-35 裁决后按批准差异登记或补 Target 等待预算，再改为双端断言。"
       }
     },
     "P6.6-T01": {

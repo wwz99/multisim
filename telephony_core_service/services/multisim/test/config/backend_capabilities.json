@@ -1243,7 +1243,8 @@
         "reason": "Real SimModule::UnlockPin through SimPinUnlockRuntime and SimCardCommandTransport: synchronous delivery once, retired-session reply rejection, no wait producer inside the Legacy window, duplicate and late reply isolation, and post-Stop admission seal."
       },
       "differential": "SUPPORTED",
-      "comparison_boundary": "Legacy SimManager::UnlockPin/UnlockPin2 and the Target SimModule::UnlockPin run the same PIN unlock business. wait-timeout/outcome and wait-timeout/unit-seconds are DecisionOpen rows for LD-35: the Target PIN entry owns no wait producer and its host port transfers a result code with the retry count. The real-entry driver MigrationP65T01.PinEntryRequestWaitReceiptIsolation drives SimModule::UnlockPin, SimPinUnlockRuntime and SimCardCommandTransport and is the Target comparison partner. The Legacy driver RealSimPrimary.RequestWaitAndReceiptIsolation is shared with SIM-REQUEST-WAIT-RECEIPT-ISOLATION; this entry stays listed first so backend_selector.scenario_for_test attributes the Legacy trace to the real-entry comparison."
+      "comparison_boundary": "Legacy SimManager::UnlockPin/UnlockPin2 and the Target SimModule::UnlockPin run the same PIN unlock business. wait-timeout/outcome and wait-timeout/unit-seconds are DecisionOpen rows for LD-35: the Target PIN entry owns no wait producer and its host port transfers a result code with the retry count. The real-entry driver MigrationP65T01.PinEntryRequestWaitReceiptIsolation drives SimModule::UnlockPin, SimPinUnlockRuntime and SimCardCommandTransport and is the Target comparison partner. The Legacy driver RealSimPrimary.RequestWaitAndReceiptIsolation is shared with SIM-REQUEST-WAIT-RECEIPT-ISOLATION; this entry stays listed first so backend_selector.scenario_for_test attributes the Legacy trace to the real-entry comparison.",
+      "implementation": "DECISION_OPEN"
     },
     {
       "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
