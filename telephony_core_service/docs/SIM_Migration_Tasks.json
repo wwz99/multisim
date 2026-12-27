@@ -16666,7 +16666,27 @@
           "SIM-006.LATE-READY-GUARD",
           "SIM-031.MAPPING-CLEANUP-SCOPE",
           "SIM-031.MAPPING-FLAG-ORDER"
-        ]
+        ],
+        "counterexamples": [
+          "BV-MAPPING-LATE-REPLY-UNGARDED：SimStateHandle::GetSimCardData 去掉 appliedStatus_ 水位守卫，较新设备回包应用后旧卡态回包再次生效。",
+          "BV-TARGET-MAPPING-LATE-REPLY-BROADCAST：SimCardStatusProtocol 对已退休的状态回包仍返回广播请求。",
+          "BV-MAPPING-FLAG-NOT-SET：SimManager::NotifySimSlotsMapping 合成 ABSENT 清理前不置 isSimSlotsMapping_[slotId]，清理连存储标签一起清掉。",
+          "BV-TARGET-MAPPING-FLAG-NOT-SET：SimCardStatusProtocol 映射交接时擦除 simMappings_ 条目，软件缺卡前丢失原来源。",
+          "BV-MAPPING-CLEANUP-UNFILTERED：SimRdbHelper::ForgetAllData 去掉 SLOT_INDEX 谓词，映射清理重置全部账户行而非仅映射槽。",
+          "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT：SimTopologyService::ForgetRemappedSlot 的移除补丁指向相邻物理槽。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-STATE-LATE-READY-GUARD --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-MAPPING-FLAG-ORDER --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-MAPPING-CLEANUP-SCOPE --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-MAPPING-LATE-REPLY-UNGARDED:BV-TARGET-MAPPING-LATE-REPLY-BROADCAST:BV-MAPPING-FLAG-NOT-SET:BV-TARGET-MAPPING-FLAG-NOT-SET:BV-MAPPING-CLEANUP-UNFILTERED:BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.1-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
       "target_directory": "services/multisim/card/state",
       "target_existing_files": [
