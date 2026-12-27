@@ -113,8 +113,18 @@ compare_runs.py --old <target> <legacy> <both> --new <target> <legacy> <legacy_m
 `HandleSimAbsent` 进入 `ResetSimLoadAccount`，可能写入尚未分配的 `isSimAccountLoaded_`。崩溃地址 8 就是空数组的第 2 个槽。
 失败只出现在使用 `LegacyAccountTestDriver` 的 11 个用例上。
 
-单独运行会让崩溃更常见，所以没有把这组用例写入 `ALONE`，也没有加自动重试：失败仍会停止交付。Legacy 生产代码和这组用例的
-测试驱动不在本任务的授权内，处理方式由架构负责人决定。
+单独运行不能避免崩溃，所以没有把这组用例写入 `ALONE`，也没有加自动重试。
+
+架构负责人于 2026-12-26 批准修改测试驱动（见 [authorization.md](authorization.md) 的追加授权）。驱动现在先存下 `OnInit` 期间的
+`GetSimStatus` 请求，`OnInit` 返回后再回复，与 `PrimaryEnvironment::StartLockedCard` 的做法相同。断言、用例和 Legacy 生产代码
+没有改。同一份代码只差这处修改的两个程序，不带 LTO，交替执行，两种方式各 235 轮：
+
+| 程序 | 逐个运行 | 8 个同时运行 |
+| --- | --- | --- |
+| 修改前 | 2 / 3760 | 16 / 3760 |
+| 修改后 | 0 / 3760 | 0 / 3760 |
+
+崩溃的比例取决于初始化线程和回调线程的先后，带不带 LTO、同时运行几个都会改变它，因此两张表的比例不能互相比较。
 
 ## 磁盘占用
 
