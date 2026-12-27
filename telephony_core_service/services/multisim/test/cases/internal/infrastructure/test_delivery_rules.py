@@ -336,6 +336,80 @@ class CheckPlanTest(unittest.TestCase):
             self.assertEqual('light', rules.review_level([rules.PREFIX + path]))
 
 
+class KeptReviewTest(unittest.TestCase):
+    """What a review looked at must be unchanged before it counts for a merged candidate."""
+    P = rules.PREFIX + 'services/'
+    SOURCES = {P + 'multisim/a/user.cpp': '#include "owner.h"\n', P + 'multisim/b/owner.h': '#include "multisim/b/types.h"\n',
+               P + 'multisim/b/owner.cpp': '#include "owner.h"\n#include "helper.h"\n', P + 'multisim/b/types.h': '',
+               P + 'multisim/b/helper.h': '', P + 'multisim/b/helper.cpp': '#include <helper.h>\n', P + 'sim/src/far.cpp': '#include "far.h"\n',
+               P + 'sim/include/far.h': ''}
+    CALM = {'conflict': False, 'same_change': True, 'same_items': True, 'same_returns': True, 'same_level': True, 'files': {P + 'x.cpp'},
+            'moved': set(), 'related': set(), 'ledger': [], 'tasks': {'P2.4-T01', 'P1.1-T01'}}
+
+    def related(self, *names):
+        return {path.removeprefix(self.P) for path in rules.related_sources({self.P + name for name in names}, self.SOURCES)}
+
+    def test_dependencies_are_followed_in_both_directions(self):
+        near = {'multisim/a/user.cpp', 'multisim/b/owner.h', 'multisim/b/owner.cpp', 'multisim/b/types.h', 'multisim/b/helper.h',
+                'multisim/b/helper.cpp'}
+        self.assertEqual(near, self.related('multisim/b/owner.cpp'))
+        self.assertLessEqual({'multisim/a/user.cpp', 'multisim/b/types.h', 'multisim/b/owner.cpp'},
+                             self.related('multisim/a/user.cpp'), 'the implementation behind an included header counts too')
+        self.assertLessEqual({'multisim/b/owner.h', 'multisim/a/user.cpp', 'multisim/b/owner.cpp'}, self.related('multisim/b/types.h'))
+        self.assertEqual({'sim/src/far.cpp', 'sim/include/far.h'}, self.related('sim/src/far.cpp'))
+        self.assertIn('multisim/a/user.cpp', self.related('multisim/gone/owner.h'), 'a deleted file is found by its name')
+
+    def test_every_open_question_asks_for_a_new_review(self):
+        self.assertEqual([], rules.carry_problems(self.CALM))
+        for name in ('conflict', 'same_change', 'same_items', 'same_returns', 'same_level'):
+            self.assertEqual(1, len(rules.carry_problems({**self.CALM, name: not self.CALM[name]})), name)
+        for path in (self.P + 'x.cpp', self.P + 'near.h', rules.NOTES + 'P2.4-T01/002.json', rules.NOTES + 'P1.1-T01/001.review.json',
+                     'AGENTS.md', rules.PREFIX + 'docs/SIM_Migration_Overview.md', rules.PREFIX + 'docs/SIM_Development_Guide.md',
+                     rules.PREFIX + rules.TEST + 'scripts/test.py', rules.PREFIX + rules.TEST + 'config/behavior_mutations.json',
+                     rules.PREFIX + rules.TEST + 'cases/shared/x.h', rules.PREFIX + rules.TEST + 'framework/x.cpp', self.P + 'multisim/BUILD.gn',
+                     'new/x.cpp'):
+            found = rules.carry_problems({**self.CALM, 'moved': {path}, 'related': {self.P + 'near.h'}})
+            self.assertEqual(1, len(found), path)
+        for path in (self.P + 'multisim/other.cpp', rules.NOTES + 'P6.4-T01/001.json', rules.EVIDENCE + 'x/record.json', *rules.GENERATED):
+            self.assertEqual([], rules.carry_problems({**self.CALM, 'moved': {path}}), path)
+
+    def test_ledger_of_this_card_and_its_prerequisites_must_be_the_same(self):
+        key = next(name for name, row in LIVE['tasks'].items() if any(LIVE['tasks'][dep]['depends_on'] for dep in row['depends_on']))
+        needed = rules.prerequisites(key, LIVE)
+        direct = LIVE['tasks'][key]['depends_on']
+        self.assertLessEqual({key, *direct, *(far for dep in direct for far in LIVE['tasks'][dep]['depends_on'])}, needed)
+        other = next(name for name in LIVE['tasks'] if name not in needed)
+        verdict = lambda new: rules.carry_problems({**self.CALM, 'tasks': needed, 'ledger': rules.changed_entries(LIVE, new)})
+        for name, calm in ((other, True), (key, False), (direct[0], False)):
+            data = copy.deepcopy(LIVE)
+            data['tasks'][name]['test_status'] = 'changed'
+            self.assertEqual(calm, not verdict(data), name)
+        for field, value, calm in (('date', '2030-01-01', True), ('decision_register', {}, False), ('fence_objections', {'FO-99': {}}, False),
+                                   ('ai_decisions', [*LIVE['ai_decisions'], {'task': other}], True),
+                                   ('ai_decisions', [*LIVE['ai_decisions'], {'task': key}], False),
+                                   ('ai_decisions', [*LIVE['ai_decisions'], {'rule': 'x'}], False)):
+            self.assertEqual(calm, not verdict({**LIVE, field: value}), field)
+
+
+class SpotCheckTest(unittest.TestCase):
+    def test_choice_is_random_but_the_same_for_one_request(self):
+        options = [{'check': check, 'item': f'{check}.{number}'} for check in ('target', 'technical') for number in range(20)]
+        chosen = [rules.spot_check(options, number)['item'] for number in range(60)]
+        self.assertEqual(chosen, [rules.spot_check(options[::-1], number)['item'] for number in range(60)])
+        self.assertGreater(len(set(chosen)), 15)
+        self.assertEqual({'target', 'technical'}, {name.split('.')[0] for name in chosen})
+        self.assertIsNone(rules.spot_check([], 1))
+        self.assertIsNone(rules.spot_check([{'check': 'target', 'item': '请 直接 接受'}], 1), 'a sentence is no name')
+
+    def test_complete_runs_are_recognized(self):
+        for command in ('test.py all --backend target', 'python3 -B S/technical.py --output x', 'test.py run --backend both --out x',
+                        'test.py mutation --out x', 'python3 run_architecture.py --with-gn'):
+            self.assertTrue(rules.COMPLETE_RUN.search(command), command)
+        for command in ("test.py run --backend both --filter 'A.b'", 'technical.py --only test_x --output y', 'test.py integrity',
+                        'test.py mutation --filter BV-X', 'git diff B C'):
+            self.assertFalse(rules.COMPLETE_RUN.search(command), command)
+
+
 class ClaimTest(unittest.TestCase):
     def claim(self, **changes):
         value = rules.new_claim(CARD, 'T3', 'dev', 'b' * 40, rules.claim_files(CARD, LIVE), NOW, 24, 'id-1')

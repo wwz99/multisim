@@ -11,6 +11,7 @@ import datetime
 import fnmatch
 import hashlib
 import json
+import random
 import re
 
 PREFIX = 'telephony_core_service/'
@@ -653,7 +654,8 @@ def stage_problems(key, stage, ledger, board):
 RESUME_TEXT = '会话曾被中断。没有新的信息或授权，请按最初的要求继续，并给出结论。'
 CORRECT_TEXT = ('结论的 JSON 没有通过格式核对，没有新的信息或授权。请按最初要求的字段重新给出结论：task、stages、base、candidate 与送审事实'
                 '一致，commands 只写本会话实际执行过的命令原文，items 按每个 digest 写全带编号的标记，每个标记后写依据，'
-                '[closed n] 和 [mutation n] 各写出真实用例。判断只取决于你已核实的证据。')
+                '[closed n] 和 [mutation n] 各写出真实用例。spot_check、broken_on_purpose 和 full_runs 按送审事实填写，'
+                '缺少的步骤先补做。判断只取决于你已核实的证据。')
 # Client events; every other text in a review session comes from a person or another session.
 AUTOMATIC = ('task-notification', 'auto-continuation')
 CLIENT_TEXT = ('<system-reminder>\n<tools-used-before-summary>', '[Image: ')
@@ -823,7 +825,153 @@ def unanswered(item, answer, known_tests):
     return missing
 
 
-def verdict_problems(verdict, binding, items, executed, known_tests=()):
+BROKEN = 3
+COMPLETE_RUN = re.compile(r'test\.py["\']?\s+(?:all\b|technical\b|architecture\b|legacy-mutation\b)|technical\.py(?!.*--only)'
+                          r'|run_architecture\.py|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter)')
+
+
+def spot_check(options, number):
+    """Picks the small part of the finished checks that this reviewer repeats: first a check, then one of its parts."""
+    chance = random.Random(str(number))
+    # The candidate chooses the names of its cases and files; only plain names enter the request.
+    options = [row for row in options if re.fullmatch(r'[A-Za-z0-9_./-]{1,200}', row['item'])]
+    names = sorted({row['check'] for row in options})
+    if not names:
+        return None
+    check = chance.choice(names)
+    return chance.choice(sorted((row for row in options if row['check'] == check), key=lambda row: row['item']))
+
+
+def own_work_problems(verdict, asked, executed, known_tests):
+    """
+    Checks what the reviewer had to do itself: the spot check, the broken implementations, the reasons for complete runs.
+
+    asked is {'spot': a row of spot_check or None, 'broken': whether production code changed}.
+    """
+    bad = lambda message, fix: problem('DLV-VERDICT', '审核结论', message, '权限指南 #independent-review-prompt', fix)
+    listed = lambda name: [row for row in verdict.get(name) or [] if isinstance(row, dict)]
+    ran, found = [' '.join(row['command'].split()) for row in executed], []
+    complete = listed('full_runs')
+    if any(COMPLETE_RUN.search(command) for command in ran) and not any(str(row.get('doubt') or '').strip() for row in complete):
+        found.append(bad('重跑了全量检查，没有写明怀疑什么', '在 full_runs 写明检查名和怀疑'))
+    if verdict.get('verdict') != 'ACCEPT':
+        return found
+    spot, answer = asked.get('spot'), verdict.get('spot_check') or {}
+    if spot:
+        if answer.get('item') != spot['item'] or not any(spot['proof'] in command for command in ran):
+            found.append(bad(f"没有运行抽查项 {spot['item']}", '运行后把 item 和 result 写入 spot_check'))
+        elif answer.get('result') != spot['recorded'] and not any(row.get('check') == spot['check'] for row in complete):
+            found.append(bad(f"抽查项 {spot['item']} 的结果与记录不一致", f"重跑 {spot['check']} 的全量并写入 full_runs，或退回"))
+    proven = {str(row.get('where')) for row in listed('broken_on_purpose')
+              if row.get('detected') is True and row.get('where') and row.get('change')
+              and set(re.findall(r'\w+\.\w+', str(row.get('case')))) & set(known_tests)}
+    if asked.get('broken') and len(proven) < BROKEN:
+        found.append(bad(f'改了生产代码，只有 {len(proven)} 处改坏的实现被真实用例发现，至少要 {BROKEN} 处',
+                         '在临时副本改坏不同位置，把位置、改法和失败的“套件.用例”写入 broken_on_purpose。发现不了就退回'))
+    return found
+
+
+def carry_problems(facts):
+    """
+    Lists what forbids to keep an accepted review after main moved. An empty list means that the review still holds.
+
+    facts states the two reviewed commits against the two new ones: conflict, same_change, same_items, same_returns,
+    same_level, files (of this change), moved (files that main changed since), related (sources that the change depends on
+    or that depend on it), tasks (this card and its prerequisites), ledger (the ledger entries that main changed).
+    Everything that is not known to be harmless asks for a new review.
+    """
+    why = []
+    if facts['conflict']:
+        why.append('合并有冲突，或合并结果不只是两边内容')
+    for name, text in (('same_change', '本次改动的内容变了'), ('same_items', '需要逐项核对的受保护改动变了'),
+                       ('same_returns', '尚未解决的退回记录变了'), ('same_level', '审核级别变了')):
+        if not facts[name]:
+            why.append(text)
+    for path in sorted(facts['moved']):
+        name, record = path.removeprefix(PREFIX), RECORD.fullmatch(path)
+        if path in GENERATED or path == LEDGER:
+            continue
+        if path in facts['files']:
+            why.append(f'main 改了本次也改的文件 {path}')
+        elif path in facts['related']:
+            why.append(f'main 改了本次改动依赖或影响的源码 {path}')
+        elif record and record['task'] in facts['tasks']:
+            why.append(f'main 改了本任务或前置任务的交付记录 {path}')
+        elif not (record or path.startswith(EVIDENCE) or path.endswith(SOURCE_SUFFIXES) and path.startswith(PREFIX)
+                  and not name.startswith((TEST + 'cases/architecture/', TEST + 'cases/shared/', TEST + 'framework/'))):
+            why.append(f'main 改了规则、脚本、构建或其他影响范围不明的文件 {path}')
+    for path in facts['ledger']:
+        if not (path[0] in ('tasks', 'ai_decisions') and len(path) > 1 and path[1] not in facts['tasks'] or path == ('date',)):
+            why.append('main 改了与本任务有关的台账内容 ' + '.'.join(path))
+    return why
+
+
+def changed_entries(old, new):
+    """Returns the paths of the ledger entries that differ: per task, per task of a decision record, else per top-level field."""
+    if old is None or new is None:
+        return [('ledger',)]
+    tasks = {**old.get('tasks', {}), **new.get('tasks', {})}
+    found = [('tasks', key) for key in sorted(tasks) if old.get('tasks', {}).get(key) != new.get('tasks', {}).get(key)]
+    for key in sorted({*old, *new} - {'tasks', '_source'}):
+        if old.get(key) != new.get(key):
+            sides = (old.get(key) or [], new.get(key) or [])
+            rows = [row for side, other in (sides, sides[::-1]) for row in side if row not in other] if key == 'ai_decisions' else []
+            found += [(key, row['task']) for row in rows] if rows and all(row.get('task') for row in rows) else [(key,)]
+    return found
+
+
+def prerequisites(key, data):
+    """Returns a card with everything it depends on, directly or through other cards."""
+    found, open_ = set(), [key]
+    while open_:
+        name = open_.pop()
+        if name not in found:
+            found.add(name)
+            open_ += (data['tasks'].get(name) or {}).get('depends_on') or []
+    return found
+
+
+INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.M)
+
+
+def related_sources(files, sources):
+    """
+    Returns the sources that a change depends on and those that depend on it, directly or through other files.
+
+    sources is {path: text} of the C++ files of the component. An include names every file whose path ends like it, and a
+    header stands for its implementation of the same name: too many files are safe here, one too few is not.
+    """
+    ends, stems = {}, {}
+    for path in sources:
+        parts = path.split('/')
+        for start in range(len(parts)):
+            ends.setdefault('/'.join(parts[start:]), set()).add(path)
+        stems.setdefault(parts[-1].rpartition('.')[0], set()).add(path)
+    uses = {path: {hit for name in INCLUDE.findall(text)
+                   for hit in ends.get(re.sub(r'^(?:\.\.?/)+', '', name), ends.get(name.rpartition('/')[2], ()))}
+            for path, text in sources.items()}
+    users = {}
+    for path, names in uses.items():
+        for name in names:
+            users.setdefault(name, set()).add(path)
+    twins = lambda path: stems.get(path.rpartition('/')[2].rpartition('.')[0], set())
+    changed = {path for path in files if path.endswith(SOURCE_SUFFIXES)}
+    # A deleted file is no longer in sources; its name still leads to the files that belong to it.
+    seeds = changed | {twin for path in changed for twin in twins(path)}
+
+    def reach(step):
+        found, open_ = set(seeds), list(seeds)
+        while open_:
+            for path in step(open_.pop()):
+                if path not in found:
+                    found.add(path)
+                    open_.append(path)
+        return found
+    below = reach(lambda path: uses.get(path, set()))
+    return below | {twin for path in below for twin in twins(path)} | reach(lambda path: users.get(path, set()))
+
+
+def verdict_problems(verdict, binding, items, executed, known_tests=(), asked=None):
     """Checks that a verdict is about this candidate and answers every protected change separately."""
     bad = lambda message: problem('DLV-VERDICT', '审核结论', message, '权限指南 #ai-review', '重新审核同一候选')
     if not isinstance(verdict, dict):
@@ -848,7 +996,7 @@ def verdict_problems(verdict, binding, items, executed, known_tests=()):
             missing = unanswered(item, answer, known_tests)
             if answer.get('result') != 'ACCEPT' or missing:
                 found.append(bad(f"受保护改动 {item['target']} 没有逐项确认：{'、'.join(missing[:8]) or '未接受'}"))
-    return found
+    return found + (own_work_problems(verdict, asked, executed, known_tests) if asked else [])
 
 
 def after_review_problems(changes, receipt):

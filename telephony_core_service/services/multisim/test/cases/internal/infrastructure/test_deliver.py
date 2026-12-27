@@ -128,18 +128,25 @@ class DeliverTest(unittest.TestCase):
                 raise deliver.Stop(deliver.ENVIRONMENT, 'usage limit')
         return launch
 
-    @staticmethod
-    def verdict(prompt, **changes):
-        """The answer of a reviewer that confirmed every listed item."""
+    def verdict(self, prompt, **changes):
+        """The answer of a reviewer that confirmed every listed item and did its own part of the work."""
         shape, items = json.loads(prompt.splitlines()[-1]), []
+        own = {'full_runs': []}
+        if 'spot_check' in shape:
+            own['spot_check'] = {'item': shape['spot_check']['item'], 'result': 'PASS'}
+        if 'broken_on_purpose' in shape:
+            case = sorted(deliver.known_cases(self.seed))[0]
+            own['broken_on_purpose'] = [{'where': f'x.cpp {place}', 'change': 'returns early', 'case': case, 'detected': True}
+                                        for place in range(3)]
         for digest, listed in re.findall(r'^- digest (\w+)，(.*(?:\n    .*)*)', prompt, re.M):
             tags = re.findall(r'\[(?:weakening|replay|positive|negative|expectation|evidence|source|scope|approval|impact|editors|gate'
                               r'|isolation|(?:removed|closed|mutation|alone|together) \d+)\]', listed)
             items.append({'digest': digest, 'result': 'ACCEPT', 'reason': ' '.join(f'{tag} 已核对' for tag in dict.fromkeys(tags))})
         return {**{name: shape[name] for name in ('task', 'stages', 'base', 'candidate')}, 'verdict': 'ACCEPT', 'summary': '已核实',
-                'blocking': [], 'advice': [], 'items': items, 'commands': ['git diff --stat'], 'evidence': ['范围一致'], **changes}
+                'blocking': [], 'advice': [], 'items': items, 'commands': ['git diff --stat'], 'evidence': ['范围一致'], **own, **changes}
 
     def record(self, prompt, place, verdict, given=None, commands=('git diff --stat B C',)):
+        commands = [*commands, *re.findall(r'^抽查，.*?。运行 (python3 .*)，与报告', prompt, re.M)]
         rows = [{'type': 'user', 'cwd': place, 'message': {'content': given or prompt}}]
         for index, command in enumerate(commands):
             rows += [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f't{index}', 'name': 'Bash',
@@ -365,18 +372,107 @@ class DeliverTest(unittest.TestCase):
         self.assertIn('one.cpp', merged)
         self.assertIn('two.cpp', merged)
 
-    def test_main_that_moves_during_the_review_needs_a_new_review(self):
-        first, second = self.claimed('ann', FIRST), self.claimed('ben', SECOND)
-        self.work(first, FIRST)
-        self.work(second, SECOND)
-        count = len(self.reviews)
-        self.during_review = [lambda: self.assertEqual(0, self.quiet(first.submit, FIRST)[0])]
-        code, text = self.quiet(second.submit, SECOND)
+    def moved(self, files, key='ENG-other', **options):
+        """Delivers a T3 change while main receives other files during its review. Returns (printed text, its reviews)."""
+        delivery = self.claimed('ann', FIRST, 'T3')
+        self.production(delivery, **options)
+
+        def push():
+            place = self.root / 'other'
+            git(self.root, 'clone', '-q', '--shared', str(self.remote), str(place))
+            for name, text in files.items():
+                path = place / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text(path.read_text(encoding='utf-8')) if callable(text) else text, encoding='utf-8')
+            git(place, 'add', '-A')
+            git(place, 'commit', '-q', '-m', f'change [{key}]')
+            git(place, 'push', '-q', 'origin', 'HEAD:main')
+        self.during_review, count, self.ran = [push], len(self.reviews), []
+        code, text = self.quiet(delivery.submit, FIRST)
         self.assertEqual(0, code, text)
         self.assertIn('审核期间远端 main 已前进', text)
-        reviews = [prompt for _, prompt in self.reviews[count:] if f'任务 {SECOND}' in prompt]
-        self.assertEqual(2, len(reviews))
+        self.delivery = delivery
+        return text, [prompt for _, prompt in self.reviews[count:] if f'任务 {FIRST}' in prompt]
+
+    def receipt(self):
+        return json.loads(git(self.remote, 'show', f'main:{rules.NOTES}{FIRST}/001.review.json'))
+
+    def test_review_is_kept_when_main_gains_an_unrelated_change(self):
+        far = COMPONENT + 'services/multisim/role_assignment/assignment_aggregate.cpp'
+        text, reviews = self.moved({far: lambda text: text + '// more\n', f'{rules.NOTES}P9.9-T09/explained.md': 'words\n'})
+        self.assertEqual(1, len(reviews), text)
+        self.assertIn('沿用对', text)
+        self.assertEqual(2, self.ran.count('target'), 'the merged candidate is checked again')
+        reviewed, receipt = re.search(r'B = (\w{40})，C = (\w{40})', reviews[0]), self.receipt()
+        self.assertEqual({'base': reviewed[1], 'candidate': reviewed[2]}, receipt['reviewed'])
+        self.assertNotIn(receipt['candidate'], reviewed.groups())
+        self.assertEqual(git(self.remote, 'rev-parse', 'main^'), receipt['candidate'], 'the pushed version is named too')
+        self.assertIsNone(self.delivery.verify_carried(receipt))
+
+    def test_review_is_repeated_when_main_touches_what_the_change_depends_on(self):
+        codec = COMPONENT + 'services/multisim/card/records/codec/'
+        include = {'more': {COMPONENT + 'services/multisim/card/records/codec/extra_codec.cpp':
+                            '#include "cphs_codec.h"\nint Decode() { return 1; }\n'}}
+        text, reviews = self.moved({codec + 'cphs_codec.h': lambda text: text + '// more\n'}, **include)
+        self.assertEqual(2, len(reviews), text)
+        self.assertIn('依赖或影响的源码', text)
+        self.assertNotIn('reviewed', self.receipt())
         self.assertEqual(2, len(set(re.findall(r'C = (\w{40})', ''.join(reviews)))))
+
+    def test_review_is_repeated_when_the_reach_of_a_commit_is_unknown(self):
+        for number, name in enumerate(('services/multisim/test/scripts/audit_new.py', 'docs/SIM_Development_Guide.md',
+                                       'services/multisim/test/framework/sim_test.h', 'telephony_core_service.gni')):
+            facts = {'conflict': False, 'same_change': True, 'same_items': True, 'same_returns': True, 'same_level': True, 'files': set(),
+                     'moved': {COMPONENT + name}, 'related': set(), 'ledger': [], 'tasks': {FIRST}}
+            self.assertEqual(1, len(rules.carry_problems(facts)), name)
+            self.assertEqual([], rules.carry_problems(dict(facts, moved=set())))
+
+    def test_history_audit_refuses_a_review_that_was_kept_wrongly(self):
+        codec = COMPONENT + 'services/multisim/card/records/codec/'
+        self.moved({codec + 'cphs_codec.h': lambda text: text + '// more\n'}, more={
+            codec + 'extra_codec.cpp': '#include "cphs_codec.h"\nint Decode() { return 1; }\n'})
+        receipt, reviews = self.receipt(), [prompt for _, prompt in self.reviews if f'任务 {FIRST}，' in prompt]
+        old = re.findall(r'B = (\w{40})，C = (\w{40})', ''.join(reviews))[-2]
+        with self.assertRaises(deliver.Stop) as refused:
+            self.delivery.verify_carried(dict(receipt, reviewed={'base': old[0], 'candidate': old[1]}))
+        self.assertIn('条件不成立', str(refused.exception))
+        with self.assertRaises(deliver.Stop):
+            self.delivery.verify_carried(dict(receipt, reviewed={'base': old[0], 'candidate': '0' * 40}))
+
+    def test_reviewer_has_to_do_its_own_part_of_the_work(self):
+        """No verdict counts without the spot check, the broken implementations and a reason for every complete run."""
+        delivery = self.claimed('ann', FIRST, 'T3')
+        self.production(delivery)
+        case = sorted(deliver.known_cases(self.seed))[0]
+        entry = {'where': 'x.cpp', 'change': 'y', 'case': case, 'detected': True}
+        for changes, commands, reason in (
+                ({'spot_check': {}}, (), '没有运行抽查项'), ({'spot_check': {'item': 'integrity', 'result': 'FAIL'}}, (), '与记录不一致'),
+                ({'broken_on_purpose': [entry] * 3}, (), '只有 1 处'),
+                ({'broken_on_purpose': [dict(entry, where=str(number), detected=False) for number in range(3)]}, (), '只有 0 处'),
+                ({'broken_on_purpose': [dict(entry, where=str(number), case='No.Such') for number in range(3)]}, (), '只有 0 处'),
+                ({}, ('python3 -B x/test.py all --backend target',), '没有写明怀疑什么')):
+            answers = [lambda prompt, place: self.record(prompt, place, self.verdict(prompt, **changes), commands=('git diff --stat B C', *commands)),
+                       self.honest]
+            self.answer = lambda prompt, place: answers.pop(0)(prompt, place)
+            prompt_facts = dict(level='full', items=[], facts=[], checks=[{'name': 'integrity', 'exit': 0, 'head': 'x', 'log': '/l', 'log_sha256': 'y'}],
+                                broken=True)
+            base, head = git(delivery.repo, 'rev-parse', 'origin/main'), git(delivery.repo, 'rev-parse', 'HEAD')
+            shutil.rmtree(delivery.home / 'review', ignore_errors=True)
+            binding = {'task': FIRST, 'stages': ['T3'], 'base': base, 'candidate': head}
+            code, text = self.quiet(lambda: delivery.review(binding, **prompt_facts) and 0)
+            self.assertEqual(0, code, text)
+            self.assertIn(reason, text)
+
+    def test_reviewer_is_told_not_to_repeat_the_complete_checks(self):
+        delivery = self.claimed('ann', FIRST, 'T3')
+        self.production(delivery)
+        self.assertEqual(0, self.quiet(delivery.submit, FIRST)[0])
+        prompt = self.reviews[-1][1]
+        for text in ('不重跑全量', '抽查，由工具随机指定', '自选至少 3 处改坏实现', 'TSan 和 ASan', '拿不准就退回'):
+            self.assertIn(text, prompt)
+        self.assertNotIn('须由你独立重跑', prompt)
+        own = self.receipt()['own_work']
+        self.assertEqual({'spot_check', 'broken_on_purpose'}, set(own))
 
     def test_delivery_that_waited_for_this_machine_starts_from_the_newest_main(self):
         """Otherwise its checks and its review belong to an old main and have to be repeated."""
@@ -1215,6 +1311,24 @@ class DeliverTest(unittest.TestCase):
         code, text = self.quiet(delivery.audit, sealed_since(self.remote, base))
         self.assertEqual(1, code)
         self.assertIn('不是审核回执提交', text)
+
+    def test_history_names_a_receipt_that_the_writer_gave_itself(self):
+        """The architecture owner may allow it; the count of independent reviews still has to be true."""
+        delivery = self.claimed('ann', FIRST)
+        base = self.main()
+        self.work(delivery, FIRST)
+        self.assertEqual(0, self.quiet(delivery.submit, FIRST)[0])
+        self.assertIn('1 次交付有独立审核回执，0 次', self.quiet(delivery.audit, sealed_since(self.remote, base))[1])
+        path = delivery.repo / rules.NOTES / FIRST / '001.review.json'
+        receipt = json.loads(path.read_text(encoding='utf-8'))
+        receipt['session']['role'] = 'self-review by the delivering session'
+        path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        git(delivery.repo, 'commit', '-q', '-a', '--amend', '--no-edit')
+        git(delivery.repo, 'push', '-q', '--force', 'origin', 'HEAD:main')
+        code, text = self.quiet(delivery.audit, sealed_since(self.remote, base))
+        self.assertEqual(0, code, text)
+        self.assertIn('0 次交付有独立审核回执，1 次由交付会话自审，0 个提交没有', text)
+        self.assertIn(f'自审 {FIRST}', text)
 
     def test_interrupted_work_is_found_again(self):
         delivery = self.claimed('ann', FIRST)
