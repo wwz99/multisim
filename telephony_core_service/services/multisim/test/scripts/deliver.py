@@ -546,7 +546,9 @@ class Delivery:
         mark = self.fingerprint(name, base, head, context)
         # Bound to the candidate, not to its content: these read the history or name the commit.
         reusable = name not in ('board', 'changes', 'admit', *inputs.READS)
-        if reusable and mark in known and Path(known[mark]['log']).is_file():
+        # The admission refuses a report of a commit outside the history, such as one that was amended since.
+        if (reusable and mark in known and Path(known[mark]['log']).is_file()
+                and git(self.repo, 'merge-base', '--is-ancestor', known[mark]['head'], head, check=False).returncode == 0):
             say(f"  {name}: 内容未变，沿用 {known[mark]['head'][:12]} 的结果（退出码 {known[mark]['exit']}）")
             self.times.book(name, 0, reused=True)
             return dict(known[mark], reused=True)

@@ -271,6 +271,18 @@ class ReuseTest(unittest.TestCase):
         shutil.rmtree(self.delivery.home / 'candidate/repo')
         self.assertEqual(2, self.run_check()[0])
 
+    def test_report_of_an_amended_commit_is_not_reused(self):
+        """The admission of a business card takes only reports of commits in the history of the candidate."""
+        for name in ('both', 'mutation'):
+            self.count.unlink(missing_ok=True)
+            self.write({SOURCE: f'int main() {{}}  // {name}\n'})
+            self.run_check(name)
+            self.git('commit', '-q', '--allow-empty', '-m', 'only a record')
+            self.assertEqual(1, self.run_check(name)[0], 'the commit is still part of the history')
+            self.git('reset', '-q', '--hard', 'HEAD~1')
+            self.git('commit', '-q', '--amend', '-m', 'other words')
+            self.assertEqual(2, self.run_check(name)[0], name)
+
     def test_read_outside_the_list_stops_the_delivery(self):
         self.reads = [SCRIPT, SYNC]
         with self.assertRaises(deliver.Stop) as stopped:
