@@ -944,7 +944,7 @@
       "label": "卡状态响应、缺卡/Unknown、锁态转换与发布",
       "legacy_entry_inventory": "SimStateHandle::GetSimCardData/ProcessIccCardState/HandleSimAbsent",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "GetSimCardData 丢弃序号更旧的回包、切换过渡阶段的回包、空载荷和 RIL 错误，也丢弃与指定 ICCID 不符的结果。ProcessIccCardState 在 ICCID 变化或缺卡时递增 cardEpoch_，再换算卡型。之后依次处理：锁态与状态通知（观察者先于粘性无序广播）、匹配计时、缺卡处理、SIM_STATE_CHANGE、ICCID 非空时的 ICCID_LOADED、StateRegistry、EXT 热插拔。状态不变时，只有上次 Registry 因 IPC_CONNECT_STUB_FAIL 失败才重发。Radio 不可用时清 modemInitDone，并在非缺卡时合成 UNKNOWN。",
+      "confirmed_behavior": "GetSimCardData 丢弃序号更旧的回包、切换过渡阶段的回包、空载荷和 RIL 错误，也丢弃与指定 ICCID 不符的结果。ProcessIccCardState 在 ICCID 变化或缺卡时递增 cardEpoch_，再换算卡型。之后依次处理：锁态与状态通知（观察者先于粘性无序广播）、匹配计时、缺卡处理、SIM_STATE_CHANGE、ICCID 非空时的 ICCID_LOADED、StateRegistry、EXT 热插拔。状态不变时，只有上次 Registry 因 IPC_CONNECT_STUB_FAIL 失败才重发。Radio 不可用时清 modemInitDone，并在非缺卡时合成 UNKNOWN。个性化锁原始状态 4～11 的锁因分支：SimStateEscape 只对 ABSENT/READY/PIN/PUK 直接换算，其余走 SimLockStateEscape；PH_NET_PIN/PH_NET_PUK/PH_NET_SUB_PIN/PH_NET_SUB_PUK/PH_SP_PIN/PH_SP_PUK（6～11）分别赋 LockReason SIM_PN_PIN、SIM_PN_PUK、SIM_PU_PIN、SIM_PU_PUK、SIM_PP_PIN、SIM_PP_PUK（3～8）并经 NotifySimLock 置公开态 LOCKED、发 RADIO_SIM_STATE_SIMLOCK（不带槽号）与 ICC_STATE_SIMLOCK 公共事件；PIN2/PUK2（4、5）及其他值落入 default，公开态 UNKNOWN、发 NOT_READY，reason 保持调用前的 SIM_NONE。ProcessIccCardState 仅在卡态变化时调用该分支并把 reason 送 StateRegistry；同态重复无新 Registry 输出。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/sim_state_handle.cpp",
@@ -970,6 +970,11 @@
           "path": "services/sim/src/sim_state_handle.cpp",
           "line": 923,
           "symbol": "SimStateHandle::SimStateEscape"
+        },
+        {
+          "path": "services/sim/src/sim_state_handle.cpp",
+          "line": 960,
+          "symbol": "SimStateHandle::SimLockStateEscape"
         }
       ],
       "legacy_reference_history": [
@@ -15622,7 +15627,9 @@
         "SimAdvancedTest.SameRawReplacementKeepsSlotOutputsDeduplicated",
         "MigrationP21T01.PhysicalCardStateProjection",
         "MigrationP21T01.SameRawReplacementInitializesNewSession",
-        "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential"
+        "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential",
+        "SimAdvancedTest.PersonalizedLockReasonProjection",
+        "RealStateQueries.Pin2RawStatusKeepsUnknownProjection"
       ],
       "existing_both": [
         "SIM-LEGACY-PHYSICAL-CARD-STATE"
@@ -15777,10 +15784,10 @@
           "symbol": "SimLegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview)",
+      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) [LD-03 T2] 按领导 2026-12-26 授权直接合入 main，T4 由交付会话自审。Legacy 刻画个性化锁 6～11 的公开态与 Registry 锁因：response_test.cpp 追加 SimAdvancedTest.PersonalizedLockReasonProjection（LD-28，内联期望行与 behavior_trace），shutdown_test.cpp 追加 RealStateQueries.Pin2RawStatusKeepsUnknownProjection（4、5 在真实图上为 UNKNOWN）。夹具 Lock/WireState/Registry spy 追加六种个性化锁映射；新共享场景 personalized_lock_scenario.h 供 T3 的 Target 用例使用。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_CARD_COMPONENT_ONLY",
         "T4": "PARTIAL_CARD_COMPONENT_ONLY"
       },
@@ -37353,6 +37360,22 @@
       "source": "cospan sim-task P1.2-T02 T1–T3 delegation, feat/b-p1-2-t02, USER_DECISION_OPTION_2, 421da59dfde0",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery"
+    },
+    {
+      "task": "P2.1-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-03 L2 authorization, 2026-12-27",
+      "path": "services/multisim/test/cases/response_test.cpp",
+      "case": "SimAdvancedTest.PersonalizedLockReasonProjection"
+    },
+    {
+      "task": "P2.1-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-03 L2 authorization, 2026-12-27",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealStateQueries.Pin2RawStatusKeepsUnknownProjection"
     }
   ],
   "fence_objections": {

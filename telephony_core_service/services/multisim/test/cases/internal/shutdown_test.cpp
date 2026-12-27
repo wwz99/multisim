@@ -1494,4 +1494,56 @@ TEST(AccountProviderHost, MigrationP12T02UserSwitchDuringQuery)
     EXPECT_EQ(current.front().showName, u"before");
     EXPECT_EQ(history.front().showName, u"after");
 }
+
+// LD-03 T2 (P2.1-T01): raw PIN2/PUK2 status has no public lock reason in
+// SimStateHandle::SimStateEscape; the real Manager projects UNKNOWN, not LOCKED, and
+// keeps the raw status and card type. Independent LD-28 append mirroring
+// RawUnknownWithPhysicalCard on the real graph.
+TEST(RealStateQueries, Pin2RawStatusKeepsUnknownProjection)
+{
+    WithRealGraph([](auto &environment, auto &manager, const auto &baseline) {
+        using testing::_;
+        EXPECT_CALL(*environment.simRil_, GetImsi(1, _)).WillRepeatedly(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
+        EXPECT_CALL(*environment.simRil_, GetSimIO(1, _, _)).WillRepeatedly([](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<IccToRilMsg>();
+            if (!request) { throw std::logic_error("Missing Records I/O holder"); }
+            auto reply = std::make_shared<IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            reply->fileData.exception = error;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()}, reply);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        std::atomic<int32_t> rawStatus {ICC_CONTENT_READY};
+        EXPECT_CALL(*environment.simRil_, GetSimStatus(1, _))
+            .WillRepeatedly(testing::Invoke([&](int slot, const auto &event) {
+                auto response = PrimaryEnvironment::CardStatus(slot);
+                response->simState = rawStatus.load();
+                PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                    response);
+                return TELEPHONY_ERR_SUCCESS;
+            }));
+        ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(5s));
+        for (const int32_t raw : {OHOS::Telephony::ICC_CONTENT_PIN2, OHOS::Telephony::ICC_CONTENT_PUK2}) {
+            SCOPED_TRACE(raw);
+            rawStatus = raw;
+            ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+            bool present = false;
+            SimState state = SimState::SIM_STATE_LOCKED;
+            IccSimStatus icc = IccSimStatus::ICC_CONTENT_PUK;
+            CardType type = CardType::UNKNOWN_CARD;
+            EXPECT_EQ(manager->HasSimCard(1, present), TELEPHONY_ERR_SUCCESS);
+            EXPECT_TRUE(present);
+            EXPECT_EQ(manager->GetSimState(1, state), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(state, SimState::SIM_STATE_UNKNOWN);
+            EXPECT_EQ(manager->GetSimIccStatus(1, icc), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(icc, static_cast<IccSimStatus>(raw));
+            EXPECT_EQ(manager->GetCardType(1, type), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(type, CardType::SINGLE_MODE_USIM_CARD);
+        }
+        EXPECT_TRUE(manager->Stop());
+        VerifyStopped(environment, manager, baseline);
+    });
+}
 } // namespace
