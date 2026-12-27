@@ -239,3 +239,25 @@
 - 撤销或纠正办法为如发现跨代通知或漏刷，追加 REOPENED 并撤回受影响声明，保留之前的代码证据和 Legacy 断言
 - 验证依据为 `docs/deliveries/P2.1-T02/stale.md`，提交 `65c6653335f06aab69343aef62e91c3a7feb7b8b`
 - P2.1-T02 · LD-04 · 版本 2026-12-20.1 · 2026-12-26 · Codex · 记录 P21T02-LD04-R2-03 · 前一条 P21T02-LD04-R1-02
+
+### 卡文件探测写后可见性与换卡隔离 · VERIFIED
+
+选择了保存只提交原 ICCID 的探测列，直接查询立即读库，Current 与 Historical 各自等待后续重载，不提前通知，也不保存控制器弱引用。另一个选项是把探测写成功解释为立刻重载账户并发送通知，这会提前改变调用方可见的标签与事件次数。
+
+- 依据为Legacy OnInit 装配顺序与双端 DetectionVisibility 的直接查询、双视图和通知计数。后续隐藏占位行只推动 Historical。
+- 可能的误判为将探测行或占位标签误用作绑定凭据，或把刷新时序的结论外推到卡型校验。Legacy `services/sim/src/multi_sim_controller.cpp:449` 发现已有 eSIM 行而当前槽为非 eSIM 时，在更新前拒绝。Target `services/multisim/account/topology_service.cpp:175-193` 的 `AcceptDiscoveryMatch` 尚未实现该拒绝条件。按用户选择的方案 2 保持原许可范围，此分支仅有 Legacy 取证，明确留给 P1.3-T01。后续需验证零写入、零绑定且邻卡不变。
+- 反例与检验方法为已知行写后立即读取为 1/2/2/0，隐藏展示后双视图为 2/1。同槽换卡后再写旧 ICCID 只更新旧行，迟到的 ABSENT 不能解除新绑定。
+- 撤销或纠正办法为若产品装配能触发更早刷新，保留原始回包与账户版本，重开 LD-13 并撤回本次时序声明，重跑三条双端轨迹。
+- 验证依据为 `docs/deliveries/P1.2-T01/visibility.md`，提交 `73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7`
+- P1.2-T01 · LD-13 · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P12T01-LD13-01 · 前一条 无
+
+### Current 查询途中收到用户切换事件，随后独立读取 Historical · VERIFIED
+
+选择了保留每个视图独立的 LoadAttempt 接纳，仅将用户事件的交错作为 Legacy 观察。同实例跨用户切换时撤销 Current 和 Historical 在途旧票仍未实现，按用户方案 2 留给 P6.4-T02（用户切换、重连和诊断）。另一个选项是在来源入口、拓扑服务和读取契约共同传递用户代次，需要另行接入和验证。
+
+- 依据为MultiSimMonitor::OnUserSwitched 不为两个 Controller 查询附用户票。account_types.h 第 35–40 行与 topology_service.cpp 第 783–824 行只核对视图、尝试号与运行代次。Host 固定 URI 的结果见用户事件报告
+- 可能的误判为将运行代次、Store 来源位置或单侧后发票误作两张视图的用户代次，旧数据和角色可能跨用户可见
+- 反例与检验方法为旧 Current 游标采样后切换用户，先更新 Historical，再让旧 Current 返回。Legacy 已观察到两侧内容不同，P6.4-T02 仍需验证 Target 同实例下两个方向的旧票及角色失效
+- 撤销或纠正办法为撤回超出同来源读的兼容推断，保留原始报告和生产写权。由 P6.4-T02 在切换入口补来源关联和交错回归
+- 验证依据为 `docs/deliveries/P1.2-T02/user_event.md`，提交 `26fa6a460346f7d1b606608485f0370de3fef5ed`
+- P1.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P12T02-LOCAL-01 · 前一条 无

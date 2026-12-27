@@ -594,6 +594,8 @@ source_set("topology_protocols") {
     "account/activation/activation_progress.h",
     "account/discovery/discovery_observation_ledger.cpp",
     "account/discovery/discovery_observation_ledger.h",
+    "account/discovery/discovery_projection.cpp",
+    "account/discovery/discovery_projection.h",
     "account/number/show_number_plan.cpp",
     "account/number/show_number_plan.h",
   ]

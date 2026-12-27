@@ -1,0 +1,111 @@
+{
+  "format": "task_design/1",
+  "task": "P1.2-T01",
+  "stage": "T3",
+  "base": "89c1c332c206aece7ccab44ef3fc16b11d5740cf",
+  "owner": "Account",
+  "goal": "保持探测写入、直接读取与账户重载的先后。隔离展示行与可信卡身份，复验已有行、新行、可信 ABSENT 和换卡。",
+  "compatibility_basis": [
+    "SIM-020/021/022 原票发现、双视图、反查",
+    "SIM-031.b UpdateSimPresent",
+    "SIM-056 SaveCardFileDetectData/GetAllSimCardInfo",
+    "LD-13"
+  ],
+  "single_writer": "Account 决定探测和展示写集。展示沿用 SimAccountStore 匹配。探测由同 Owner 的 SimDiscoveryProvider 在同一写域查询原 ICCID，独立返回结束状态和账户匹配结果，复用 SimTopologyService 的重载和 Binding。Card 判定状态及代次。角色归原 Assignment。",
+  "files": [
+    {
+      "path": "services/multisim/account/discovery/discovery_projection.h",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/account/discovery/discovery_projection.cpp",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/account/discovery/discovery_observation_ledger.cpp",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/account/discovery/discovery_observation_ledger.h",
+      "gn_target": "topology_protocols"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p1_2_t01_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 只追加五个独立用例，固定 Legacy 入口和可见副作用。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "追加本卡展示、探测双端场景及逐行来源。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "追加本卡探测和占位变体，不改变既有判据。"
+    }
+  ],
+  "reuse": [
+    "SimAccountStore::MatchAccountByIccid",
+    "SimTopologyService::ReloadAccounts",
+    "SimDiscoveryObservationLedger",
+    "SimCardObservationRuntime",
+    "SimSlotCatalog",
+    "SimLegacyAccountQuery"
+  ],
+  "failure_and_concurrency": "同步借用同库端口，不缓存行或持锁跨调用。占位显示在 Provider 的写事务内匹配后写，隐藏按 Contains。写后重读 Historical、再查键、成功请求通知。探测写仅按原 ICCID 写入，失败不重试。操作期间换卡不按槽提交。可信缺卡沿原 Session、序号与 Binding 校验。探测匹配未结束时本次保存按写库失败返回，禁止提交任何写入。已完成且查询失败时保留旧端插入分支。 探测只接受本次查询已返回的明确证据。同步 Host 桥的错误返回 {-1, false, nullopt} 仍是已完成失败，同样的暂存结果在未决时不得写入。常规发现和展示继续使用原账户契约。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "账户视图只通过已有重载接纳，展示不授予绑定。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "追加 topology_protocols 源文件，槽按目录成员校验。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P1.2-T01（task_board.py --task P1.2-T01 --focus contract）",
+      "how": "只改 discovery 和任务测试，错槽拒绝交 P1.3-T01。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文契约说明列掩码、参数和返回。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "说明同步借用、可见时点与失效条件。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "匹配、空行、探测直读与重载",
+      "占位显示、隐藏、重显",
+      "真实卡缺失与重插"
+    ],
+    "negative": [
+      "空 ICCID、查询失败、拒写、旧缺卡回包",
+      "展示键不可绑定，写后无提前通知",
+      "匹配仍未决时，即使暂有结果也不写入",
+      "全查成功及失败不得补建探测行，隐藏和重显分别独立核对谓词",
+      "复用 SimAccountStoreAdapter 透传 Host 桥失败三元组。已返回时只尝试一次插入，拒写不重试。未决时同一三元组也不能触发写入。"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "复用 7/101 历史与查询，按持久键匹配",
+    "slot": "合法集合判断，展示标签按旧协议转换并防溢出",
+    "identity_generation": "沿用卡会话和单调序号",
+    "card_swap": "同槽替换不串写，邻卡保持",
+    "late_reply": "换卡后送旧 ABSENT，检查后继绑定",
+    "stop_drain": "同步端口不保留异步责任，复用发现封口和排空"
+  },
+  "objections": []
+}

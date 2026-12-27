@@ -7,7 +7,7 @@
 | `component_integration` | 80 |
 | `object_graph_integration` | 175 |
 | `production_function_unit` | 12 |
-| `service_integration` | 179 |
+| `service_integration` | 197 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2244,6 +2244,171 @@
 - 边界　Host 模块，真实 DataShare 回执、权限和产品通知未验证
 - 断点　[`SimModule::ObserveVerifiedCard`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) → [`SimTopologyService::ReconcileDiscovery`](../../account/topology_service.cpp)
 
+### `MigrationP12T01.DetectionColumnMaskAndFailure`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L504) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 新建和已知探测行的列掩码与错误折叠。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → FindBinding
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　空列保留，物理卡写标签，eSIM 更新不写标签，失败查询不暴露部分结果
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.DetectionVisibility`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L397) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 LD-13 探测保存与账户刷新时序。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → GetAllSimCardInfo → ReadAccount → UpdateSimPresent
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　探测直读立即可见，账户双视图保留旧值，后续展示写仅刷新历史
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.DirectReadsNeverCreateDetectionRows`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L751) · [`SimDiscoveryProjection::GetAllSimCardInfo`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 无探测列时全查不补写记录。发现一张有账户行但未写探测数据的卡，调用方列表已有一项
+- 生产路径　SimDiscoveryProjection::GetAllSimCardInfo → ReadDetectedCards
+- 替身　FakeProjectionProvider 可在交付部分结果后报告失败，能观察探测表大小与写入请求
+- 断言　失败不暴露局部结果，成功追加，无论返回值均不新增探测记录或触发写入
+- 边界　Host 实测读路径，真实存储游标留产品验证
+- 断点　[`SimDiscoveryProjection::GetAllSimCardInfo`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.DisplayKeysNeverGrantBinding`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L567) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 稀疏展示键、全族隐藏和入口隔离。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::UpdateSimPresent → DiscoverAccount → AcceptStoredDiscovery
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　槽洞和失败不通知，占位无法经普通发现或持久回执形成绑定，隐藏清除所有匹配标签
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.PendingLookupCannotAuthorizeDetection`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L701) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 区分尚未结束的匹配与已完成失败。实际存储只有邻卡，查询端口分别给出未决错误、未决空行和未决已知行
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → MatchAccountByIccid
+- 替身　FakeProjectionProvider 独立控制查询结束标记、原始返回和暂存行
+- 断言　未决查询返回失败，既不插入也不更新，不重载或通知，原行和绑定保持
+- 边界　Host 合成尚未结束的查询，真实 Provider 生命周期留产品验证
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.PlaceholderVisibility`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L348) · [`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 缺卡占位行插入、隐藏、重显和拒写。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimDiscoveryProjection::UpdateSimPresent → ReloadAccounts → GetSlotId
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　逐行比较返回码、槽、标签、反查和通知，拒写仍触发双读
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimDiscoveryProjection::UpdateSimPresent`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L448) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 可信缺卡、同槽换卡与按行恢复。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimTopologyService::DiscoverAccount → FindBinding → ForgetSlotAccounts → GetSlotId
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　解绑早于持久清理，历史可查，旧回包不影响新卡，邻卡不变，重插沿用原标识
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
+
+### `MigrationP12T01.ReturnedAdapterFailureAttemptsOneInsert`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L659) · [`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 探测查询已返回失败时沿用插入路径。Host 同步查询失败返回的账户匹配标记为 false，插入分别成功和被拒
+- 生产路径　SimDiscoveryProjection::SaveCardFileDetectData → QueryDetectionByIccid → WriteDetection
+- 替身　FakeProjectionProvider 通过真实账户适配器透传 Host 桥的错误三元组并记录每次写入
+- 断言　同步失败时只匹配一次并插入一次，拒写返回数据库失败，无重试、重载或通知
+- 边界　Host 桥的实际返回由独立 Legacy 用例验证，Target 复用适配器的委托入口
+- 断点　[`SimDiscoveryProjection::SaveCardFileDetectData`](../../account/discovery/discovery_projection.cpp)
+
+### `MigrationP12T01.UnconfirmedRowsNeverGrantBinding`
+
+[测试源码](../cases/target/migration/p1_2_t01_test.cpp#L617) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T01 无行插入和有行更新未获存储确认。双物理槽与稀疏槽 17 使用同一内存表，Account 和 Card 按真实会话装配
+- 生产路径　SimTopologyService::DiscoverAccount → FindBinding → SealDiscovery
+- 替身　FakeProjectionProvider 记录写列和版本，ProjectionTestFixture 转发重载并计数通知，角色与无线端口由内存桩提供
+- 断言　两条路径均写无默认标签，拒写后无绑定且可排空，封口后不再写表
+- 边界　仅验证 Host 服务和存储端口契约，真实 Provider、设备与 IPC 待产品验证
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
+
+### `MigrationP12T02.DiscoveryCompetesWithBothSnapshots`
+
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L320) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T02 探测写入与双视图快照竞争。两个稀疏账户已有独立角色。写库已送达但尚未返回，随后确认位置 5
+- 生产路径　SimTopologyService::DiscoverAccount → WriteDiscoveredAccount → ContinueDiscovery → PublishDiscovery
+- 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
+- 断言　只隔离写集及角色。非冲突编辑与邻卡保留，旧镜像不能覆盖写或提交角色
+- 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
+
+### `MigrationP12T02.FieldAndRoleCoverageAreIndependent`
+
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L387) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T02 字段和角色分开核验覆盖范围。已提交双视图，部分字段无效或角色图像缺失，随后收到覆盖完整的新图像
+- 生产路径　SimTopologyService::AcceptAccountReload → AcceptReload → AcceptReloadedRoleProjectionSet
+- 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
+- 断言　新角色不能被旧读回滚，缺失字段保留，合法更新逐列接纳
+- 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
+- 断点　[`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp)
+
+### `MigrationP12T02.IncomparableStoreAndFailedSuccessor`
+
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L444) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T02 跨来源位置不可比较，后发失败仍隔离前票。两侧都有来源 1 的已接纳镜像，另一来源沿用相同账户标识
+- 生产路径　SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload
+- 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
+- 断言　不同来源的较大位置不能覆盖原列或角色，后发不完整时前票不能补位，新票可恢复
+- 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
+- 断点　[`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp)
+
+### `MigrationP12T02.IncompleteAndForeignImagesConsumeOnlyTheirTicket`
+
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L243) · [`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T02 部分读取与错源结果的整批拒收。已接纳双账户，破坏后行、完整标志、运行代次或采样票
+- 生产路径　SimTopologyService::AcceptAccountReload → IsCompleteLoad → AcceptReload
+- 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
+- 断言　非法图像和原票重放分别拒收，均不发布首行或变更两侧角色值及版本
+- 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
+- 断点　[`SimTopologyService::AcceptAccountReload`](../../account/topology_service.cpp)
+
+### `MigrationP12T02.LaterAttemptWinsInEachView`
+
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L166) · [`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T02 同视图后发先到与跨视图交错。两侧持有相同序号的独立读取票，先交付每侧较新票
+- 生产路径　SimTopologyService::PrepareAccountReload → AcceptAccountReload → AcceptReload
+- 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
+- 断言　另一侧仍可发布，重复与迟到旧票不能变更名称和四列角色
+- 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
+- 断点　[`SimTopologyService::PrepareAccountReload`](../../account/topology_service.cpp)
+
+### `MigrationP12T02.PartialViews`
+
+[测试源码](../cases/target/migration/p1_2_t02_test.cpp#L88) · [`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.2-T02 当前与历史重载部分失败、恢复和空表。槽 1 有已确认的绑定，按顺序独立注入空游标和空结果
+- 生产路径　SimTopologyService::ReloadAccounts → AcceptAccountReload → AcceptReload
+- 替身　FakeDiscoveryAccountStore 提供原票镜像与写回执，TopologyDiscoveryTestFixture 装配真实账户与角色服务
+- 断言　比较独立返回、标签与反查，失败保留原视图，发现、其他账户写和角色参数写均为零
+- 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
+- 断点　[`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
+
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
 [测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
@@ -2598,7 +2763,7 @@
 
 ### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
 
-[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L729) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L1021) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P3.4-T01 稀疏五成员三阶段协议强制成员数匹配、全阶段冻结原生成员与路由、拒收异常成员与不完整整轮恢复。五个稀疏槽与非连续原生 ID 共享物理协议域，平台与 Owner 派发端口受控
 - 生产路径　SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::ReadCloseReceipt → SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::EndLegacySenseSwitch → SimResourceRadioRuntime::RecoverProtocolRound
@@ -2607,9 +2772,20 @@
 - 边界　仅覆盖 Host 稀疏多成员协议冻结与整轮恢复不变量；真实多 Modem RIL 路由归 P7.3
 - 断点　[`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) → [`SimResourceRadioRuntime::RecoverProtocolRound`](../../device/resource/resource_radio_runtime.cpp)
 
+### `MigrationP34T01.FailedCheckCompletesWithFrozenCapabilities`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L895) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 CHECK 失败时按原始能力完成全部成员的失败收尾。五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化
+- 生产路径　SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+- 替身　StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　部分回执不提前推进，CHECK 收齐后跳过 UPDATE，三成员收到旧能力和失败状态，恢复原主槽及 ICCID
+- 边界　Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) → [`SimAssignmentService::BuildProtocolRequests`](../../role_assignment/assignment_service.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
 ### `MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation`
 
-[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L1007) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L1299) · [`SimActivationCapacityAdmission::Admit`](../../device/resource/activation_capacity_admission.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P3.4-T01 LD-20 晚到激活与无线命令应答只结清原请求，绝不唤醒、释放或污染下一次激活与后继命令（含多线程竞态验证）。五端点（2pSIM+3eSIM）稀疏槽位容量准入、SimActivationProgress 与 SimResourceRadioRuntime 初始化完成
 - 生产路径　SimActivationCapacityAdmission::Admit → SimResourceBarrier::SettleCapacity → SimActivationProgress::Accept → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcceptDeviceResult
@@ -2620,7 +2796,7 @@
 
 ### `MigrationP34T01.PerMemberRecordsRequestRouteSessionAndIsolatesCrossMemberReplies`
 
-[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L900) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L1192) · [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P3.4-T01 逐成员传输记录独立关联 token/serial/binding/route/session，拒收跨成员路由、错序号、错绑定与错阶段回包。三成员稀疏协议轮次已提交 CHECK，每个成员持有不同 BindingRef 与 transport serial
 - 生产路径　SimResourceRadioRuntime::AcceptDeviceResult → SimResourceRadioRuntime::ReadTransportSerial → SimResourceRadioRuntime::SwitchPrimaryRadio → SimResourceRadioRuntime::AcknowledgeCompletedProtocolRound
@@ -2631,7 +2807,7 @@
 
 ### `MigrationP34T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L587) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L813) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P3.4-T01 通过 Assignment 和 Device 运行双槽三阶段协议，与 Legacy 对照成员、会话及映射交换。两个已绑定账户，所有协议成员共享同一物理域，平台与设备回执受控
 - 生产路径　SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
@@ -2642,7 +2818,7 @@
 
 ### `MigrationP34T01.RejectsContradictoryRoutesAndDeduplicatesIdenticalMembers`
 
-[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L646) · [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L938) · [`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P3.4-T01 ReadPrimaryRadioObservation 拒绝矛盾原生成员/路由、零代次、负槽号及缺失目标成员，并支持稀疏五端点与完全重复成员去重。受控平台观察注入各类合法与矛盾路由快照
 - 生产路径　SimResourceRadioRuntime::ReadPrimaryRadioObservation
@@ -2650,6 +2826,28 @@
 - 断言　零 routeRevision、负槽号、两原生 ID 共用槽路由、同原生 ID 路由/代次/能力冲突及缺失目标成员均清除 simRouting_；完全重复条目去重；稀疏五端点原样保留
 - 边界　仅覆盖 Host 观察校验与去重边界；真实 RIL/HDI 路由提供者归 P7.3
 - 断点　[`SimResourceRadioRuntime::ReadPrimaryRadioObservation`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.SparseNativeMembersKeepOriginalRoutesThroughComplete`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L873) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 后续观察变化时按 CHECK 冻结的原生成员完成协议切换。五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化
+- 生产路径　SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+- 替身　StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　各阶段按原请求、路由版本和会话向三成员各发一次，仅主与目标交换能力，逆序回包全部到齐才推进
+- 边界　Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) → [`SimAssignmentService::BuildProtocolRequests`](../../role_assignment/assignment_service.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP34T01.UpdateErrorAckStillWaitsForEveryFrozenNotification`
+
+[测试源码](../cases/target/migration/p3_4_t01_test.cpp#L917) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P3.4-T01 UPDATE 失败应答与成员通知分别处理。五个配置端点、两个稀疏订阅、三个原生成员共享物理域，CHECK 后平台观察变化
+- 生产路径　SimAssignmentService::StartPrimarySwitch → SimAssignmentService::BuildProtocolRequests → SimResourceRadioRuntime::SwitchPrimaryRadio ⇢ SimResourceRadioRuntime::AcceptDeviceResult → SimAssignmentService::AcceptRadioStep
+- 替身　StubRejectingAccountStore → SimAccountStore；FakeMemberRouteRadioPlatformPort → SimRadioPlatformPort；FakeInlineRadioOwnerDispatchPort → SimRadioOwnerDispatchPort；FakeAssignmentParameterPort → SimAssignmentParameterPort；RecordingLegacyIntCompletionPort → SimLegacyIntCompletionPort
+- 断言　错误应答及重复包不能代替该成员的 NOTIFY，通知收齐后用全员原始能力收尾并恢复参数
+- 边界　Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) → [`SimAssignmentService::BuildProtocolRequests`](../../role_assignment/assignment_service.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 

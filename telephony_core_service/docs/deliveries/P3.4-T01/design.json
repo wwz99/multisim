@@ -1,0 +1,76 @@
+{
+  "format": "task_design/1",
+  "task": "P3.4-T01",
+  "stage": "T3",
+  "base": "66948925b359f4e9bccea66bdba94c0378aa9448",
+  "owner": "Device",
+  "goal": "沿用 Assignment 到 Device 的现有实现，验证协议轮次按原生成员数冻结、逐成员关联和失败收尾。产品路由回读与厂商私有端口保留给 P7.1/P7.3。",
+  "compatibility_basis": [
+    "SIM-029.RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE"
+  ],
+  "single_writer": "Assignment 保存角色请求、原目标 Binding 和本轮能力计划，Device 的 SimResourceRadioRuntime 独占传输关联，SimResourceBarrier 持有物理域租约。测试只控制平台观察、应答和外部存储。",
+  "files": [
+    {
+      "path": "services/multisim/test/cases/target/migration/p3_4_t01_test.cpp",
+      "gn_target": null,
+      "change": "补充真实 Assignment 与 Device 处理稀疏成员、观察变化、逆序和失败回执的联动用例",
+      "impact": "仅 Target Host 测试及生成目录，不变更生产依赖或公共契约"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [],
+  "reuse": [
+    "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+    "SimAssignmentService::StartPrimarySwitch / BuildProtocolRequests",
+    "SimResourceRadioRuntime::ReadPrimaryRadioObservation / SwitchPrimaryRadio / AcceptDeviceResult",
+    "MemberRouteFreezeTestFixture / RecordingAssignmentRadioResultSink"
+  ],
+  "failure_and_concurrency": "同步派发复用生产锁外回调。路由观察变化不改在途集合。CHECK 错误跳过 UPDATE，UPDATE 错误应答仍需全员 NOTIFY。失败 COMPLETE 使用旧能力，成功时只交换主与目标能力。由原请求确认设备结束，重复与错配回执不计数。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "沿用现有角色和设备写者，不新增设备调度或 Vendor 模型。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "复用现有测试源和 GN 目标，验证协议数与端点数解耦。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P3.4-T01（task_board.py --task P3.4-T01 --focus contract）",
+      "how": "只补本卡 Target 测试并复跑已登记双端和三项反例。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen 说明驱动输入、预期载荷和收尾。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核对异步回执身份、内联转发时的引用存活和设备释放。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "MigrationP34T01.PreservesCharacterizedBehavior",
+      "MigrationP34T01.SparseNativeMembersKeepOriginalRoutesThroughComplete"
+    ],
+    "negative": [
+      "MigrationP34T01.FailedCheckCompletesWithFrozenCapabilities",
+      "MigrationP34T01.UpdateErrorAckStillWaitsForEveryFrozenNotification",
+      "MigrationP34T01.LateActivationAndCommandRepliesDoNotPolluteNextOperation"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "用稀疏订阅绑定目标，逐成员核对只有目标携带该 Binding。",
+    "slot": "五个端点、两账户和三个原生协议成员分别计数。",
+    "identity_generation": "核对 step、请求、会话和路由版本，构造错配回执。",
+    "card_swap": "沿用旧 Binding 反例和多卡回归，观察变化不覆盖 CHECK 快照。",
+    "late_reply": "LD-20 按原请求消化，另验重复和错路由不代替缺少的成员。",
+    "stop_drain": "完成前物理域保持占用，完成后确认原轮结清并检查 Stop 和 Drain。"
+  },
+  "objections": []
+}

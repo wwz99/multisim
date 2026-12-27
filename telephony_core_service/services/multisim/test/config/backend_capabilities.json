@@ -1595,6 +1595,116 @@
         "reason": "Real count query over signed Host results."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-DISCOVERY-PLACEHOLDER",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::UpdateSimPresent",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::UpdateSimPresent",
+          "sites": {
+            "BV-TARGET-DISPLAY-HIDE": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::UpdateSimPresent"
+          }
+        }
+      },
+      "row_sources": {
+        "invalid": "ReadPlaceholder",
+        "insert": "ReadPlaceholder",
+        "hide": "ReadPlaceholder",
+        "existing": "ReadPlaceholder",
+        "rejected": "ReadPlaceholder"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager and controller over the Host Provider."
+      },
+      "target": {
+        "test": "MigrationP12T01.PlaceholderVisibility",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account discovery projection with real Historical reload and Card sessions over a versioned Provider."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-DISCOVERY-DETECTION",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/card_file_detect_manager.cpp#CardFileDetectManager::SaveCardFileDetectData",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::SaveCardFileDetectData",
+          "sites": {
+            "BV-TARGET-DETECTION-LABEL": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::SaveCardFileDetectData"
+          }
+        }
+      },
+      "row_sources": {
+        "empty": "ReadDetection",
+        "save": "ReadDetection",
+        "immediate": "ReadDetection",
+        "reload": "ReadDetection"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP12T01DetectionVisibility",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager and controller over the Host Provider."
+      },
+      "target": {
+        "test": "MigrationP12T01.DetectionVisibility",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account discovery projection with real Historical reload and Card sessions over a versioned Provider."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetListFromDataBase",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/topology_service.cpp#SimTopologyService::ReloadAccounts",
+          "sites": {
+            "BV-TARGET-RELOAD-DROPS-EMPTY": "services/multisim/account/topology_service.cpp#SimTopologyService::ReloadAccounts"
+          }
+        }
+      },
+      "row_sources": {
+        "seed": "ReadViews",
+        "history-error": "ReadViews",
+        "current-error": "ReadViews",
+        "recover": "ReadViews",
+        "empty": "ReadViews"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP12T02PartialViews",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller and RDB helper with independently failing Host cursors."
+      },
+      "target": {
+        "test": "MigrationP12T02.PartialViews",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account and Assignment services with versioned Store results and a confirmed binding."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

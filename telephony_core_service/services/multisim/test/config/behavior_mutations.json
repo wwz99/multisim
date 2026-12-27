@@ -744,6 +744,76 @@
       "guards": [
         "UnlockPin is refused after Stop drained the module"
       ]
+    },
+    {
+      "id": "BV-TARGET-DISPLAY-HIDE",
+      "risk": "An exact key fails to hide the slot-specific display row.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/discovery/discovery_projection.cpp",
+      "original": "SimDisplayPatch patch {SimDisplayWrite::LABEL_CONTAINS, SIM_PRESENT_KEY, INVALID_VALUE, std::nullopt};",
+      "variant": "SimDisplayPatch patch {SimDisplayWrite::LABEL_EXACT, SIM_PRESENT_KEY, INVALID_VALUE, std::nullopt};",
+      "case": "MigrationP12T01.PlaceholderVisibility",
+      "expected_failure": "BEHAVIOR_MISMATCH row=hide ",
+      "guards": [
+        "SIM-DISCOVERY-PLACEHOLDER"
+      ]
+    },
+    {
+      "id": "BV-TARGET-DETECTION-LABEL",
+      "risk": "The physical-card encoding leaks into the visible label instead of its one-based value.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/discovery/discovery_projection.cpp",
+      "original": "label = physicalCode + 1;",
+      "variant": "label = physicalCode;",
+      "case": "MigrationP12T01.DetectionVisibility",
+      "expected_failure": "BEHAVIOR_MISMATCH row=immediate ",
+      "guards": [
+        "SIM-DISCOVERY-DETECTION"
+      ]
+    },
+    {
+      "id": "BV-TARGET-RELOAD-DROPS-EMPTY",
+      "risk": "Treating a complete empty image as a failed read leaves a stale active account.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/topology_service.cpp",
+      "original": "return AcceptAccountReload(request, loaded);",
+      "variant": "return loaded.simComplete_ && loaded.simRows_.empty() ? SimReloadResult {} : AcceptAccountReload(request, loaded);",
+      "case": "MigrationP12T02.PartialViews",
+      "expected_failure": "BEHAVIOR_MISMATCH row=empty ",
+      "guards": [
+        "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS"
+      ]
+    },
+    {
+      "id": "BV-RELOAD-USER-EVENT-SKIPPED",
+      "risk": "A user switch during the Current query leaves the new user unrecorded.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "if (userId != 0 && isDataShareReady_) {\n        UpdateAllSimData(userId);",
+      "variant": "if (userId == 0 && isDataShareReady_) {\n        UpdateAllSimData(userId);",
+      "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+      "expected_failure": "Value of: recorded",
+      "guards": [
+        "SIM-021 Legacy user event during a Current read"
+      ]
+    },
+    {
+      "id": "BV-RELOAD-USER-CURSOR-RESAMPLED",
+      "risk": "Discarding a successful Current cursor and querying again loses the sample taken before the user event.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_controller.cpp",
+      "original": "int32_t result = simDbHelper_->QueryAllValidData(newCache);",
+      "variant": "int32_t result = simDbHelper_->QueryAllValidData(newCache);\n    if (result == TELEPHONY_SUCCESS) {\n        newCache.clear();\n        result = simDbHelper_->QueryAllValidData(newCache);\n    }",
+      "case": "AccountProviderHost.MigrationP12T02UserSwitchDuringQuery",
+      "expected_failure": "current.front().showName",
+      "guards": [
+        "SIM-021 Legacy Current cursor sampled before the user event"
+      ]
     }
   ]
 }
