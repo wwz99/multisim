@@ -34,8 +34,26 @@ enum class SimCardLockState { Unknown, Locked, NotReady };
  *
  * Unknown is a device result and may still correspond to a present card; absence
  * of any accepted observation is represented by an unset optional status.
+ *
+ * Values follow HRilSimState (services/sim/include/icc_state.h). The
+ * personalization lock statuses 6..11 project their Legacy lock reason; PIN2/PUK2
+ * (4, 5) carry no public lock reason in Legacy and keep the unknown path.
  */
-enum class SimPhysicalIccStatus { Unknown = -1, Absent = 0, Ready = 1, Pin = 2, Puk = 3 };
+enum class SimPhysicalIccStatus {
+    Unknown = -1,
+    Absent = 0,
+    Ready = 1,
+    Pin = 2,
+    Puk = 3,
+    Pin2 = 4,
+    Puk2 = 5,
+    PhNetPin = 6,
+    PhNetPuk = 7,
+    PhNetSubPin = 8,
+    PhNetSubPuk = 9,
+    PhSpPin = 10,
+    PhSpPuk = 11
+};
 /**
  * @brief Physical card type supplied by observation or retained as unknown.
  *
@@ -46,16 +64,19 @@ enum class SimPhysicalCardType { Unknown, Sim, Usim };
 /**
  * @brief Public compatibility state derived from an accepted physical observation.
  *
- * Unknown/Absent/Ready directly project raw observation; Locked records PIN/PUK;
- * NotReady preserves an accepted transient after successful unlock.
+ * Unknown/Absent/Ready directly project raw observation; Locked records PIN/PUK
+ * and the personalization locks; NotReady preserves an accepted transient after
+ * successful unlock.
  */
 enum class SimPublicCardState { Unknown, Absent, Locked, NotReady, Ready };
 /**
  * @brief Physical reason for a locked public state.
  *
- * Pin and Puk are lock causes; None applies to all other public states.
+ * Pin and Puk are lock causes; the Pn/Pu/Pp pairs are the network, network subset
+ * and service provider personalization locks, ordered as TelephonyLockReason 3..8
+ * to match SimStateHandle::SimLockStateEscape. None applies to all other public states.
  */
-enum class SimPhysicalLockReason { None, Pin, Puk };
+enum class SimPhysicalLockReason { None, Pin, Puk, PnPin, PnPuk, PuPin, PuPuk, PpPin, PpPuk };
 
 /** @brief Atomic snapshot of raw ICC, public state, card type, and lock reason. */
 struct SimPhysicalCardStatus {
@@ -65,7 +86,7 @@ struct SimPhysicalCardStatus {
     SimPublicCardState simState_;
     /** Physical card type; Unknown is a valid device fact. */
     SimPhysicalCardType simType_;
-    /** PIN/PUK reason when the public state is Locked. */
+    /** Lock reason when the public state is Locked; None otherwise. */
     SimPhysicalLockReason simReason_;
 
     /**

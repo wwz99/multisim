@@ -15606,7 +15606,7 @@
       ],
       "mechanism": "SimSessionRegistry 接纳物理观察，以原 Session 和槽内序号拒绝旧结果，独立保存 raw ICC、公开态、卡型与锁因。绑定不参与物理在位判定。卡态接纳复用 PIN/PUK 原请求与测试工程。",
       "shared_interface": "复用现有 Card Session 与兼容边界。公开查询/Parcel 由 P6.3-T02、Registry/Observer 由 P6.4-T01 接续，原来源和映射失效由 P2.1-T02 核对。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "SimTest.LIFE_001",
         "SimTest.LIFE_002",
@@ -15629,14 +15629,17 @@
         "MigrationP21T01.SameRawReplacementInitializesNewSession",
         "MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential",
         "SimAdvancedTest.PersonalizedLockReasonProjection",
-        "RealStateQueries.Pin2RawStatusKeepsUnknownProjection"
+        "RealStateQueries.Pin2RawStatusKeepsUnknownProjection",
+        "MigrationP21T01.PersonalizedLockReasonProjection",
+        "MigrationP21T01.Pin2RawStatusKeepsUnknownPath"
       ],
       "existing_both": [
-        "SIM-LEGACY-PHYSICAL-CARD-STATE"
+        "SIM-LEGACY-PHYSICAL-CARD-STATE",
+        "SIM-PERSO-LOCK-REASON"
       ],
       "suggested_target_case": "MigrationP21T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p2_1_t01_test.cpp",
-      "test_status": "HOST_FIX_REGRESSION_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH_WITH_PENDING_NEIGHBOR; INDEPENDENT_T4_CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN",
+      "test_status": "HOST_FIX_REGRESSION_PASS; PHYSICAL_PROJECTION_BOTH_ORACLE_18_STEP_MATCH_WITH_PENDING_NEIGHBOR; INDEPENDENT_T4_CARD_COMPONENT_PASS; LD03_PERSO_LOCK_BOTH_PASS_MUTATIONS_DETECTED; LD03_PIN2_PUK2_UNKNOWN_PATH_LEGACY_REAL_PASS_TARGET_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN",
       "product_gate": "真实 eSIM 能力、ATR、RIL 回包版本、公开 Parcel 和 Registry/Observer；个性化 raw 进入日志表的行为与适配裁决。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -15784,12 +15787,12 @@
           "symbol": "SimLegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) [LD-03 T2] 按领导 2026-12-26 授权直接合入 main，T4 由交付会话自审。Legacy 刻画个性化锁 6～11 的公开态与 Registry 锁因：response_test.cpp 追加 SimAdvancedTest.PersonalizedLockReasonProjection（LD-28，内联期望行与 behavior_trace），shutdown_test.cpp 追加 RealStateQueries.Pin2RawStatusKeepsUnknownProjection（4、5 在真实图上为 UNKNOWN）。夹具 Lock/WireState/Registry spy 追加六种个性化锁映射；新共享场景 personalized_lock_scenario.h 供 T3 的 Target 用例使用。",
+      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) [LD-03 T2] 按领导 2026-12-26 授权直接合入 main，T4 由交付会话自审。Legacy 刻画个性化锁 6～11 的公开态与 Registry 锁因：response_test.cpp 追加 SimAdvancedTest.PersonalizedLockReasonProjection（LD-28，内联期望行与 behavior_trace），shutdown_test.cpp 追加 RealStateQueries.Pin2RawStatusKeepsUnknownProjection（4、5 在真实图上为 UNKNOWN）。夹具 Lock/WireState/Registry spy 追加六种个性化锁映射；新共享场景 personalized_lock_scenario.h 供 T3 的 Target 用例使用。 [LD-03 T3] 生产改动仅 session_registry.h/.cpp：枚举按 HRilSimState 扩展 4～11，ObservePhysicalCard 对 6～11 投影 Locked 与对应 reason，4、5 接纳为 Unknown/None，其他值仍拒绝。Target 用例在新文件 p2_1_t01_test.cpp（permitted_scope），与 Legacy 内联期望行经共享场景摘要 0x37A84931A7439295 对齐。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "PARTIAL_CARD_COMPONENT_ONLY",
-        "T4": "PARTIAL_CARD_COMPONENT_ONLY"
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "test_observations": {
         "SimTest.LIFE_001": {
@@ -16461,12 +16464,31 @@
       "admission": {
         "t3_done_scope": "Card 组件内的卡态、锁因和卡型投影已实现，并通过独立 T4。公开查询、通知和产品证据不在本卡继续实现。",
         "decision_exclusions": {
-          "LD-03": "T3/T4 记录只覆盖 PIN、PUK 和就绪等已定义状态。个性化锁 4～11 未实现：Target 当前不接纳该观察，按 LD-03 单独实现并补测试，旧验收不覆盖。"
+          "LD-03": "LD-03 已按 L2 授权实现：个性化锁 6～11 在 SimSessionRegistry 投影 LOCKED 与对应锁因（TelephonyLockReason 3～8），PIN2/PUK2（4、5）按 Legacy default 分支保持 UNKNOWN/无锁因，范围外原始值仍拒绝接纳。双端 SIM-PERSO-LOCK-REASON 场景 BOTH_PASS，两端变体检出；证据见 SIM-006.PERSO-LOCK-REASON。产品是否上报这些原始值与真实 Registry 投递仍由 P6.4-T01、P7.3 取证。"
         },
         "component_review": {
-          "T3": "CARD_OWNER_FIX_VERIFIED",
-          "T4": "CARD_COMPONENT_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+          "T3": "CARD_OWNER_FIX_VERIFIED; LD03_PERSO_LOCK_HOST_VERIFIED",
+          "T4": "CARD_COMPONENT_PASS; LD03_SELF_REVIEW_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-006.PERSO-LOCK-REASON"
+        ],
+        "counterexamples": [
+          "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY：SimStateHandle::SimLockStateEscape 不再给 PH_NET_PIN 赋 SIM_PN_PIN，Registry 收不到锁因。",
+          "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED：SimSessionRegistry::ObservePhysicalCard 把 PH_NET_PIN 留在未知路径，不投影 LOCKED 与 PnPin。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PERSO-LOCK-REASON --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY:BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.1-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
     },
     "P2.1-T02": {

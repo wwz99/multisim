@@ -128,8 +128,15 @@ std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(Sim
     }
 
     SimPhysicalCardStatus status {raw, SimPublicCardState::Unknown, type, SimPhysicalLockReason::None};
+    // The personalization locks 6..11 project Locked with the reason that
+    // SimStateHandle::SimLockStateEscape assigns. PIN2/PUK2 carry no public lock
+    // reason in Legacy (SimStateEscape sends them down the unknown path), so they
+    // are accepted as Unknown/None. Values outside HRilSimState stay rejected.
     switch (raw) {
-        case SimPhysicalIccStatus::Unknown: break;
+        case SimPhysicalIccStatus::Unknown:
+        case SimPhysicalIccStatus::Pin2:
+        case SimPhysicalIccStatus::Puk2:
+            break;
         case SimPhysicalIccStatus::Absent: status.simState_ = SimPublicCardState::Absent; break;
         case SimPhysicalIccStatus::Ready: status.simState_ = SimPublicCardState::Ready; break;
         case SimPhysicalIccStatus::Pin:
@@ -139,6 +146,30 @@ std::optional<SimPhysicalCardUpdate> SimSessionRegistry::ObservePhysicalCard(Sim
         case SimPhysicalIccStatus::Puk:
             status.simState_ = SimPublicCardState::Locked;
             status.simReason_ = SimPhysicalLockReason::Puk;
+            break;
+        case SimPhysicalIccStatus::PhNetPin:
+            status.simState_ = SimPublicCardState::Locked;
+            status.simReason_ = SimPhysicalLockReason::PnPin;
+            break;
+        case SimPhysicalIccStatus::PhNetPuk:
+            status.simState_ = SimPublicCardState::Locked;
+            status.simReason_ = SimPhysicalLockReason::PnPuk;
+            break;
+        case SimPhysicalIccStatus::PhNetSubPin:
+            status.simState_ = SimPublicCardState::Locked;
+            status.simReason_ = SimPhysicalLockReason::PuPin;
+            break;
+        case SimPhysicalIccStatus::PhNetSubPuk:
+            status.simState_ = SimPublicCardState::Locked;
+            status.simReason_ = SimPhysicalLockReason::PuPuk;
+            break;
+        case SimPhysicalIccStatus::PhSpPin:
+            status.simState_ = SimPublicCardState::Locked;
+            status.simReason_ = SimPhysicalLockReason::PpPin;
+            break;
+        case SimPhysicalIccStatus::PhSpPuk:
+            status.simState_ = SimPublicCardState::Locked;
+            status.simReason_ = SimPhysicalLockReason::PpPuk;
             break;
         default: return std::nullopt;
     }

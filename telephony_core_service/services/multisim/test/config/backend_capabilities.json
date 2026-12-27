@@ -447,6 +447,41 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-PERSO-LOCK-REASON",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_handle.cpp#SimStateHandle::SimLockStateEscape",
+          "sites": {
+            "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY": "services/sim/src/sim_state_handle.cpp#SimStateHandle::SimLockStateEscape"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/state/session_registry.cpp#SimSessionRegistry::ObservePhysicalCard",
+          "sites": {
+            "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED": "services/multisim/card/state/session_registry.cpp#SimSessionRegistry::ObservePhysicalCard"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePersonalizedLock"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "SimAdvancedTest.PersonalizedLockReasonProjection",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real StateManager/Handle with controlled RIL delivering HRilSimState 6..11 and the Registry spy recording the lock reason."
+      },
+      "target": {
+        "test": "MigrationP21T01.PersonalizedLockReasonProjection",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimSessionRegistry projection of the personalization lock statuses, without unlock entry (P2.3-T02) or product publishing."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "TARGET-C0-PLAN-NO-DEVICE",
       "legacy": {
         "test": null,

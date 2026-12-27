@@ -814,6 +814,34 @@
       "guards": [
         "SIM-021 Legacy Current cursor sampled before the user event"
       ]
+    },
+    {
+      "id": "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY",
+      "risk": "SimLockStateEscape leaves the network personalization PIN at SIM_NONE, so the Registry never sees the lock reason.",
+      "backend": "legacy",
+      "target": "sim_test_host",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "        case ICC_CONTENT_PH_NET_PIN:\n            reason = LockReason::SIM_PN_PIN;\n            break;\n",
+      "variant": "        case ICC_CONTENT_PH_NET_PIN:\n            break;\n",
+      "case": "SimAdvancedTest.PersonalizedLockReasonProjection",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ph-net-pin/observed ",
+      "guards": [
+        "SIM-PERSO-LOCK-REASON"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+      "risk": "ObservePhysicalCard keeps the network personalization PIN at the unknown path instead of projecting Locked with its reason.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/session_registry.cpp",
+      "original": "        case SimPhysicalIccStatus::PhNetPin:\n            status.simState_ = SimPublicCardState::Locked;\n            status.simReason_ = SimPhysicalLockReason::PnPin;\n            break;\n",
+      "variant": "        case SimPhysicalIccStatus::PhNetPin:\n            break;\n",
+      "case": "MigrationP21T01.PersonalizedLockReasonProjection",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ph-net-pin/observed ",
+      "guards": [
+        "SIM-PERSO-LOCK-REASON"
+      ]
     }
   ]
 }

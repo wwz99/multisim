@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 80 |
+| `component_integration` | 82 |
 | `object_graph_integration` | 175 |
 | `production_function_unit` | 12 |
 | `service_integration` | 197 |
@@ -2409,6 +2409,17 @@
 - 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 - 断点　[`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
 
+### `MigrationP21T01.PersonalizedLockReasonProjection`
+
+[测试源码](../cases/target/migration/p2_1_t01_test.cpp#L71) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　个性化锁锁因投影 / Personalization Lock Reason Projection。已发布应用的 SimSessionRef 与受控原始卡态
+- 生产路径　SimSessionRegistry::ObservePhysicalCard
+- 替身　无；RecordingPersonalizedLockUpdates 记录生产更新值
+- 断言　trace.Check(ph-net-pin/observed) == "1,2,6,2,2,2,2,3" | EXPECT_EQ(status->simReason_, PnPin) | EXPECT_EQ(registry.ReadLockState(source), SimCardLockState::Locked)
+- 边界　产品可信观察、个性化锁解锁入口（P2.3-T02）、查询/通知接线
+- 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp)
+
 ### `MigrationP21T01.PhysicalCardStateProjection`
 
 [测试源码](../cases/target/card/runtime/physical_card_state_test.cpp#L40) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
@@ -2418,6 +2429,17 @@
 - 替身　无；RecordingPhysicalCardUpdates 记录生产更新值
 - 断言　EXPECT_FALSE(registry.ObservePhysicalCard(slot, sequence, SimPhysicalIccStatus::Absent, SimPhysicalCardType::Unknown, origin)) | EXPECT_EQ(status.has_value(), observed) | EXPECT_EQ(status->reason, last->reason)
 - 边界　产品可信观察、查询/通知接线
+- 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp)
+
+### `MigrationP21T01.Pin2RawStatusKeepsUnknownPath`
+
+[测试源码](../cases/target/migration/p2_1_t01_test.cpp#L138) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PIN2/PUK2 原始状态保持未知路径 / PIN2 Raw Status Keeps Unknown Path。已发布应用的 SimSessionRef 与受控原始卡态
+- 生产路径　SimSessionRegistry::ObservePhysicalCard
+- 替身　无；直接读取 SimSessionRegistry 快照
+- 断言　EXPECT_EQ(status->simState_, SimPublicCardState::Unknown) | EXPECT_EQ(registry.ReadLockState(source), SimCardLockState::Unknown) | EXPECT_FALSE(registry.ObservePhysicalCard(slot, 20, static_cast<SimPhysicalIccStatus>(12), SimPhysicalCardType::Usim, source))
+- 边界　产品可信观察、PIN2/PUK2 的解锁入口（P2.3-T01）、查询/通知接线
 - 断点　[`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp)
 
 ### `MigrationP21T01.SameRawReplacementInitializesNewSession`
