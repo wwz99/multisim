@@ -169,7 +169,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P3.4-T02](SIM_Development_Guide.md#p34-t02) | Radio 交接与真设备结束 | Device | Host 已实现 | Host 已实现 | Host 已实现 | — | Device 资源维护人（只读）、Role Assignment 维护人（只读） |
 | [P3.5-T01](SIM_Development_Guide.md#p35-t01) | Voice/SMS 清除及回退 | Role Assignment | Host 已实现 | Host 已实现 | Host 已实现 | 前置 P3.2-T02 收口后复核本任务用例 | Role Assignment 维护人、架构与业务负责人（只读） |
 | [P3.5-T02](SIM_Development_Guide.md#p35-t02) | Data 初始化恢复与通知 | Role Assignment | Host 已实现 | Host 已实现 | Host 已实现 | 前置 P3.2-T02 收口后复核本任务用例 | Role Assignment 维护人、架构与业务负责人（只读） |
-| [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | Host 已实现 | Host 已实现 | Host 已实现 | — | — |
+| [P4.3-T01](SIM_Development_Guide.md#p43-t01) | Envelope、Terminal Response、Call Setup | Card | Host 已实现 | Host 已实现 | Host 已实现 | 阻塞等待与公开 API 接线（P6.3-T02）；FFRT/Binder 原等待与效果收据（P6.5-T01）；真实 RIL 线程模型与厂商 EXT（P7.3） | — |
 | [P6.3-T01](SIM_Development_Guide.md#p63-t01) | 调用方可见槽数及权限 | Infrastructure | Host 已实现 | Host 已实现 | Host 已实现 | — | 架构与业务负责人（只读） |
 | [P6.4-T01](SIM_Development_Guide.md#p64-t01) | 通知与回调死亡 | Infrastructure | Host 已实现 | Host 已实现 | Host 已实现 | — | 架构与业务负责人、公共框架维护人 |
 | [P6.6-T01](SIM_Development_Guide.md#p66-t01) | 纯身份类型及 ABI 消费者 | Infrastructure | Host 已实现 | Host 已实现 | Host 已实现 | — | 装配与 SO 接口维护人、架构与业务负责人、公共框架维护人 |
