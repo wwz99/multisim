@@ -777,7 +777,58 @@ def tags(item):
     return found
 
 
-def request_problems(binding, items, known, folders=()):
+# A card adds its own scenario and its own wrong changes to these registers.
+REGISTERS = {PREFIX + TEST + 'config/' + name for name in ('backend_capabilities.json', 'behavior_mutations.json')}
+
+
+def only_adds(old, new):
+    """Tells whether a register keeps its fields and all its entries as they were and at most lists new ones."""
+    try:
+        old, new = json.loads(old), json.loads(new)
+    except (TypeError, ValueError):
+        return False
+    grown = lambda before, after: before == after or (
+        isinstance(before, list) and isinstance(after, list) and all(row in after for row in before))
+    return isinstance(old, dict) and isinstance(new, dict) and set(old) == set(new) and all(grown(old[name], new[name]) for name in old)
+
+
+def ledger_rules(text):
+    """Returns the parts of a ledger that the checks apply as rules; the rest is the state of the cards. None if unreadable."""
+    try:
+        data = json.loads(text)
+        return [data['decision_register']['governance'], *(data[name] for name in (
+            'development_guide', 'shared_file_ownership', 'shared_file_governance', 'validation'))]
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
+def deciding(files, texts):
+    """
+    Returns the changed files that decide the verdict of a check instead of being what it checks.
+
+    These are the files of the test project except test cases in C++, documents, evidence and generated views: scripts, rules,
+    self-tests, settings, expected data and the harness. The ledger counts when its rules change. A register or source list
+    that only grew leaves the checks as they were. texts(path) returns the old and the new text.
+    """
+    found = []
+    for path in files:
+        if path == LEDGER:
+            before, after = map(ledger_rules, texts(path))
+            found += [path] if after is None or before != after else []
+            continue
+        name = path.removeprefix(PREFIX + TEST)
+        case = (name.startswith('cases/') and name.endswith(SOURCE_SUFFIXES)
+                and not name.startswith(('cases/architecture/', 'cases/internal/infrastructure/')))
+        document = name.endswith('.md') or name.startswith('docs/') and not re.fullmatch(r'docs/[^/]+\.json', name)
+        if name == path or path in GENERATED or case or document:
+            continue
+        if path in REGISTERS and only_adds(*texts(path)) or path in REGISTRATION and registration_only(*texts(path)):
+            continue
+        found.append(path)
+    return found
+
+
+def request_problems(binding, items, known, folders=(), files=()):
     """
     Keeps words of the writer out of the review request.
 
@@ -785,6 +836,7 @@ def request_problems(binding, items, known, folders=()):
     form without spaces or sentences; known(path) tells which other file names the trusted base already contains.
     Any other text in a tag is refused unless its kind quotes the trusted base.
     folders are the paths and options of this machine in the request, without the home directory of the account.
+    files are the changed files that the request names besides the items.
     """
     name = re.compile(r'[A-Za-z0-9_./+-]{1,200}')
     wrong = [] if is_card(binding['task']) or re.fullmatch(r'ENG-[a-z0-9-]{1,60}', binding['task']) else [binding['task']]
@@ -794,6 +846,7 @@ def request_problems(binding, items, known, folders=()):
         chosen = [item['target']] + [text for kind, text in texts if kind in ('alone', 'together')]
         wrong += [text for text in chosen if not name.fullmatch(text) and not known(text)]
         wrong += [text for kind, text in texts if text and kind not in (*QUOTED, 'alone', 'together')]
+    wrong += [text for text in files if not name.fullmatch(text) and not known(text)]
     wrong += [text for text in folders if not re.fullmatch(r'[A-Za-z0-9_./+=-]{1,300}', text)]
     return [problem('DLV-REQUEST', '送审事实', f'{str(text)[:120]!r} 不能写入审核底稿', '权限指南 #ai-review',
                     '新增的文件名、台账键、用例名和本机缓存目录只用字母、数字和 _ . / + -，阶段填写规定的取值') for text in wrong]
@@ -839,7 +892,8 @@ def simple_commands(command):
 
 def complete_run(command):
     """Tells whether one of the commands in a shell text repeats a whole check. Reading a script or its help does not."""
-    return any(COMPLETE_RUN.search(part) for part in simple_commands(command))
+    parts = simple_commands(re.sub(r'--filter[ =](["\']?)\*\1(?=\s|$)', '', command))
+    return any(COMPLETE_RUN.search(part) for part in parts)
 
 
 SMALL_RUN = re.compile(r'(?<!echo )\bpython[\d.]*\s+(?:-\S+\s+)*\S*\b(?:test|technical)\.py["\']?\s(.*)')

@@ -3,7 +3,10 @@ import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'scripts'))
 import compare_runs  # noqa: E402
@@ -54,6 +57,13 @@ class CompareRunsTest(unittest.TestCase):
             (path.parent / 'mutation/result.json').write_text(json.dumps(
                 {'commands': [{'name': 'puk-detected', 'exit_code': code, 'expected_exit_code': 1}]}))
         self.assertEqual(['defect puk-detected: as expected -> unexpected'], self.compare([one], [two]))
+
+    def test_exit_code_tells_whether_the_runs_agree(self):
+        same, other = self.session(), self.session(cases=[('A.a', 'PASS'), ('A.b', 'FAIL')])
+        empty = [self.session(cases=[], methods=[], checks=[]) for _ in range(2)]
+        for old, new, code in ((same, self.session(), 0), (same, other, 1), (other, same, 1), (*empty, 1)):
+            with patch.object(sys, 'argv', ['compare_runs.py', '--old', str(old), '--new', str(new)]), redirect_stdout(StringIO()) as out:
+                self.assertEqual(code, compare_runs.main(), out.getvalue())
 
     def test_unfinished_or_contradicting_reports_are_refused(self):
         with self.assertRaises(ValueError):

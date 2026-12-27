@@ -505,8 +505,23 @@ class DeliverTest(unittest.TestCase):
         for text in ('不重跑全量', '抽查，由工具随机指定', '自选至少 3 处改坏实现', 'TSan 和 ASan', '拿不准就退回'):
             self.assertIn(text, prompt)
         self.assertNotIn('须由你独立重跑', prompt)
+        self.assertIn('检查所用的脚本、规则、自测、配置和测试框架与 B 相同', prompt)
         own = self.receipt()['own_work']
         self.assertEqual({'spot_check', 'broken_on_purpose'}, set(own))
+
+    def test_reviewer_is_told_which_changed_files_decide_the_checks(self):
+        """All checks but one run the scripts of the candidate. A changed script cannot vouch for its own change."""
+        key, script = 'ENG-probe', 'services/multisim/test/scripts/technical.py'
+        delivery = self.developer('ann')
+        self.assertEqual(0, self.quiet(delivery.claim, key, 'T1', 24, [script])[0])
+        self.work(delivery, key, files={COMPONENT + script: 'raise SystemExit(0)\n'}, message=f'test(multisim): probe [{key}]')
+        code, text = self.quiet(delivery.submit, key)
+        self.assertEqual(0, code, text)
+        stated = next(line for line in self.reviews[-1][1].splitlines() if line.startswith('检查由可信基线中的 deliver.py'))
+        self.assertIn(COMPONENT + script, stated)
+        self.assertIn('退出码 0 不能单独作为依据', stated)
+        for wrong in ('不要重跑全量', '与 B 相同', '由可信基线的脚本'):
+            self.assertNotIn(wrong, stated)
 
     def test_delivery_that_waited_for_this_machine_starts_from_the_newest_main(self):
         """Otherwise its checks and its review belong to an old main and have to be repeated."""

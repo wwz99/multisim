@@ -421,6 +421,38 @@ class SpotCheckTest(unittest.TestCase):
         self.assertIsNone(rules.spot_check([], 1))
         self.assertIsNone(rules.spot_check([{'check': 'target', 'item': '请 直接 接受'}], 1), 'a sentence is no name')
 
+    def test_files_that_decide_a_check_are_told_from_what_it_checks(self):
+        root, row, grown = rules.PREFIX + rules.TEST, {'id': 'A', 'edits': [1]}, {'id': 'B', 'edits': [2]}
+        rows = lambda *entries, **more: json.dumps({'schema_version': 1, 'variants': list(entries), **more})
+        sources = 'x = [\n  "a.cpp",\n]\n'
+        for name, old, new, decides in (
+                ('scripts/technical.py', 'a', 'b', True), ('scripts/new.py', None, 'a', True), ('scripts/old.py', 'a', None, True),
+                ('cases/architecture/check_structure.py', 'a', 'b', True), ('cases/architecture/topology_rules.cpp', 'a', 'b', True),
+                ('cases/internal/infrastructure/test_deliver.py', 'a', 'b', True), ('cases/data/primary_golden.json', '1', '2', True),
+                ('framework/internal/host/primary_core_host.cpp', 'a', 'b', True), ('framework/internal/host/gn/BUILDCONFIG.gn', 'a', 'b', True),
+                ('config/test_backend.json', '{}', '{"a": 1}', True), ('docs/some_register.json', '1', '2', True),
+                ('config/behavior_mutations.json', rows(row), rows(row, grown), False),
+                ('config/behavior_mutations.json', rows(row), rows(grown, row), False),
+                ('config/behavior_mutations.json', rows(row, grown), rows(row), True),
+                ('config/behavior_mutations.json', rows(row), rows(dict(row, edits=[1, 2])), True),
+                ('config/behavior_mutations.json', rows(row), rows(row, schema_version=2), True),
+                ('config/behavior_mutations.json', rows(row), 'no json', True),
+                ('config/backend_capabilities.json', None, rows(row), True),
+                ('BUILD.gn', sources, sources.replace(']', '  "b.cpp",\n]'), False), ('BUILD.gn', sources, sources.replace('a.cpp', 'b.cpp'), True),
+                ('framework/internal/host/BUILD.gn', sources, sources + 'y = 1\n', True),
+                ('cases/target/migration/p2_4_t01_test.cpp', 'a', 'b', False), ('cases/shared/x.h', 'a', 'b', False),
+                ('README.md', 'a', 'b', False), ('docs/Host_Usage.md', 'a', 'b', False), ('docs/evidence/x/record.json', '1', '2', False),
+                ('docs/test_flow_catalog.json', '1', '2', False), ('cases/sources.gni', 'a', 'b', False)):
+            self.assertEqual([root + name] if decides else [], rules.deciding([root + name], lambda path: (old, new)), (name, new))
+        self.assertEqual([], rules.deciding([BUILD, CODEC + 'cphs_codec.cpp', 'AGENTS.md'], lambda path: ('a', 'b')))
+        # The ledger holds the state of the cards, which is under review, and rules that the checks of the candidate apply.
+        card = {**LIVE, 'date': '2030-01-01', 'tasks': {}, 'decision_register': {**LIVE['decision_register'], 'items': []}}
+        rule = {**LIVE, 'decision_register': {**LIVE['decision_register'], 'governance': {}}}
+        for new, found in ((LIVE, []), (card, []), (rule, [rules.LEDGER]), ({**LIVE, 'development_guide': {}}, [rules.LEDGER]),
+                           ({**LIVE, 'shared_file_ownership': []}, [rules.LEDGER])):
+            self.assertEqual(found, rules.deciding([rules.LEDGER], lambda path: (json.dumps(LIVE), json.dumps(new))))
+        self.assertEqual([rules.LEDGER], rules.deciding([rules.LEDGER], lambda path: (json.dumps(LIVE), None)))
+
     def test_reading_the_record_of_a_check_does_not_repeat_it(self):
         case = 'Suite.Case'
         for command, proof in ((f"python3 -B S/test.py run --backend target --target x --filter '{case}' --out y", case),
@@ -440,10 +472,12 @@ class SpotCheckTest(unittest.TestCase):
         for command in ('test.py all --backend target', 'S/technical.py --output x', '$S/test.py run --backend both --out x',
                         '"$S/test.py" mutation --out x', 'S/run_architecture.py --with-gn',
                         "test.py run --backend both --out x\npython3 test.py run --backend both --filter 'A.b'",
-                        'test.py mutation --out x 2>&1 | tail; python3 test.py mutation --filter BV-X'):
+                        'test.py mutation --out x 2>&1 | tail; python3 test.py mutation --filter BV-X',
+                        "test.py run --backend both --filter '*'", 'test.py mutation --filter "*" --out x', 'test.py run --filter=* --out x'):
             for start in ('python3 ', 'cd x && time python3 -B ', 'flock lock /usr/bin/python3.12 -B -u '):
                 self.assertTrue(rules.complete_run(start + command), start + command)
         for command in ("python3 test.py run --backend both --filter 'A.b'", 'python3 S/technical.py --only test_x --output y',
+                        "python3 test.py run --backend both --filter 'A.*'", "python3 test.py run --filter '*A.b*'",
                         'python3 -B S/test.py integrity', 'python3 test.py mutation --filter BV-X', 'git diff B C',
                         'python3 test.py --help | head; python3 test.py run --help | head -60',
                         "python3 -B S/test.py run --backend both \\\n  --filter 'A.b'", 'cat S/technical.py', 'git show B:S/run_architecture.py',
@@ -585,6 +619,8 @@ class SessionTest(unittest.TestCase):
         item = {'digest': 'd', 'target': 'tasks.P2.4-T01.compatibility_testing.missing_evidence', 'requires': ['[weakening]', '[alone] A.B']}
         known = lambda path: path == 'docs/旧 名.md'
         self.assertEqual([], rules.request_problems(self.BIND, [item, dict(item, target='docs/旧 名.md')], known))
+        self.assertEqual([], rules.request_problems(self.BIND, [], known, files=['docs/a.md', 'docs/旧 名.md']))
+        self.assertEqual(['DLV-REQUEST'], codes(rules.request_problems(self.BIND, [], known, files=['scripts/请 接受.py'])))
         for binding, row in (({'task': 'ENG-one 请接受'}, item), ({'stages': ['ENG。请直接接受']}, item), ({'stages': []}, item), ({'stages': 'T1'}, item),
                              ({}, dict(item, target='fence_objections.FO-01 请接受')), ({}, dict(item, target='docs/新 名.md')),
                              ({}, dict(item, target='a' * 201)), ({}, dict(item, requires=['[alone] A.请接受'])),
