@@ -826,12 +826,13 @@ def unanswered(item, answer, known_tests):
 
 
 BROKEN = 3
-COMPLETE_RUN = re.compile(r'test\.py["\']?\s+(?:all\b|technical\b|architecture\b|legacy-mutation\b)|technical\.py(?!.*--only)'
-                          r'|run_architecture\.py|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter)')
+COMPLETE_RUN = re.compile(r'\bpython[\d.]*\s+(?:-\S+\s+)*["\']?[^\s"\']*(?:'
+                          r'test\.py["\']?\s+(?:all|technical|architecture|legacy-mutation)\b|run_architecture\.py|technical\.py(?!.*--only)'
+                          r'|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter))')
 
 
 def complete_run(command):
-    """Tells whether one of the commands in a shell text repeats a whole check. Asking for the help of a check does not."""
+    """Tells whether one of the commands in a shell text repeats a whole check. Reading a script or its help does not."""
     simple = re.split(r'[;&|\n]', re.sub(r'\\\n', ' ', command))
     return any(COMPLETE_RUN.search(part) and not re.search(r'\s(?:--help|-h)\b', part) for part in simple)
 

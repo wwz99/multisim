@@ -402,14 +402,17 @@ class SpotCheckTest(unittest.TestCase):
         self.assertIsNone(rules.spot_check([{'check': 'target', 'item': '请 直接 接受'}], 1), 'a sentence is no name')
 
     def test_complete_runs_are_recognized(self):
-        for command in ('test.py all --backend target', 'python3 -B S/technical.py --output x', 'test.py run --backend both --out x',
-                        'test.py mutation --out x', 'python3 run_architecture.py --with-gn',
-                        "test.py run --backend both --out x\ntest.py run --backend both --filter 'A.b'",
-                        "test.py mutation --out x 2>&1 | tail; test.py mutation --filter BV-X"):
-            self.assertTrue(rules.complete_run(command), command)
-        for command in ("test.py run --backend both --filter 'A.b'", 'technical.py --only test_x --output y', 'test.py integrity',
-                        'test.py mutation --filter BV-X', 'git diff B C', 'test.py --help | head; test.py run --help | head -60',
-                        "test.py run --backend both \\\n  --filter 'A.b'"):
+        for command in ('test.py all --backend target', 'S/technical.py --output x', '$S/test.py run --backend both --out x',
+                        '"$S/test.py" mutation --out x', 'S/run_architecture.py --with-gn',
+                        "test.py run --backend both --out x\npython3 test.py run --backend both --filter 'A.b'",
+                        'test.py mutation --out x 2>&1 | tail; python3 test.py mutation --filter BV-X'):
+            for start in ('python3 ', 'cd x && time python3 -B ', 'flock lock /usr/bin/python3.12 -B -u '):
+                self.assertTrue(rules.complete_run(start + command), start + command)
+        for command in ("python3 test.py run --backend both --filter 'A.b'", 'python3 S/technical.py --only test_x --output y',
+                        'python3 -B S/test.py integrity', 'python3 test.py mutation --filter BV-X', 'git diff B C',
+                        'python3 test.py --help | head; python3 test.py run --help | head -60',
+                        "python3 -B S/test.py run --backend both \\\n  --filter 'A.b'", 'cat S/technical.py', 'git show B:S/run_architecture.py',
+                        'pgrep -af "technical.py|test.py" | head', 'grep -n "test.py all" README.md', 'python3 x.py; sed -n 1,9p S/technical.py'):
             self.assertFalse(rules.complete_run(command), command)
 
 
