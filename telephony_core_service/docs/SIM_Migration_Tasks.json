@@ -15814,7 +15814,7 @@
           "symbol": "SimLegacyCompletion::PublishPinStateChange"
         }
       ],
-      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) [LD-03 T2] 按领导 2026-12-26 授权直接合入 main，T4 由交付会话自审。Legacy 刻画个性化锁 6～11 的公开态与 Registry 锁因：response_test.cpp 追加 SimAdvancedTest.PersonalizedLockReasonProjection（LD-28，内联期望行与 behavior_trace），shutdown_test.cpp 追加 RealStateQueries.Pin2RawStatusKeepsUnknownProjection（4、5 在真实图上为 UNKNOWN）。夹具 Lock/WireState/Registry spy 追加六种个性化锁映射；新共享场景 personalized_lock_scenario.h 供 T3 的 Target 用例使用。 [LD-03 T3] 生产改动仅 session_registry.h/.cpp：枚举按 HRilSimState 扩展 4～11，ObservePhysicalCard 对 6～11 投影 Locked 与对应 reason，4、5 接纳为 Unknown/None，其他值仍拒绝。Target 用例在新文件 p2_1_t01_test.cpp（permitted_scope），与 Legacy 内联期望行经共享场景摘要 0x37A84931A7439295 对齐。",
+      "claim_notes": "独立复审确认 Card 组件通过。原三项失败断言转绿，共享 Both 的 18 步、首步邻槽 pending 及零输出通过。原 T4 BLOCKED 证据可追溯。整卡继续等待 P2.1-T02 可信观察、P6.3-T02 公开查询、P6.4-T01 产品通知及 P7.3 最终验收。 [独立复审](../services/multisim/test/docs/evidence/p2_1_t01_physical_card_state/T4-review.md#t4-rereview) [LD-03 T2] 按领导 2026-12-26 授权直接合入 main，T4 由交付会话自审。Legacy 刻画个性化锁 6～11 的公开态与 Registry 锁因：response_test.cpp 追加 SimAdvancedTest.PersonalizedLockReasonProjection（LD-28，内联期望行与 behavior_trace），shutdown_test.cpp 追加 RealStateQueries.Pin2RawStatusKeepsUnknownProjection（4、5 在真实图上为 UNKNOWN）。夹具 Lock/WireState/Registry spy 追加六种个性化锁映射；新共享场景 personalized_lock_scenario.h 供 T3 的 Target 用例使用。 [LD-03 T3] 生产改动仅 session_registry.h/.cpp：枚举按 HRilSimState 扩展 4～11，ObservePhysicalCard 对 6～11 投影 Locked 与对应 reason，4、5 接纳为 Unknown/None，其他值仍拒绝。Target 用例在新文件 p2_1_t01_test.cpp（permitted_scope），与 Legacy 内联期望行经共享场景摘要 0x37A84931A7439295 对齐。 [LD-03 T4] 自审回执 docs/deliveries/P2.1-T01/002.review.json（候选 cd76eacd0）：AUTH-04 对 decision_exclusions.LD-03 的修改与 AUTH-05 共享文件改动逐项接受；整卡 Host 范围完成，产品证据交 P6.4-T01、P7.3。",
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
@@ -16495,7 +16495,7 @@
         },
         "component_review": {
           "T3": "CARD_OWNER_FIX_VERIFIED; LD03_PERSO_LOCK_HOST_VERIFIED",
-          "T4": "CARD_COMPONENT_PASS; LD03_SELF_REVIEW_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+          "T4": "CARD_COMPONENT_PASS; LD03_SELF_REVIEW_ACCEPT; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
         "stage_evidence": {
           "t2_commit": "e65e061a6e6f3fa18a75d03367e039398ef62e64",

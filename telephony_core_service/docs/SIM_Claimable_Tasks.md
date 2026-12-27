@@ -162,7 +162,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P1.2-T02](SIM_Development_Guide.md#p12-t02) | 当前/历史 Reload 原子接纳 | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | — |
 | [P1.3-T01](SIM_Development_Guide.md#p13-t01) | 在位、历史标签和 eSIM 资料 | Account | Host 已实现 | Host 已实现 | Host 部分实现 | 占位行、未挂槽 eSIM 资料、产品标签键和角色列保真还没有 Target 实现，等 P1.1-T02 的写入边界和 P5.2 的 Profile 资料 | 架构与业务负责人（只读） |
 | [P1.3-T02](SIM_Development_Guide.md#p13-t02) | IMS 偏好接口回归 | Account | Host 已实现 | Host 已实现 | Host 已实现 | — | 架构与业务负责人（只读） |
-| [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | Host 已实现 | Host 已实现 | Host 已实现 | — | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
+| [P2.1-T01](SIM_Development_Guide.md#p21-t01) | 卡状态、锁因与卡型查询 | Card | Host 已实现 | Host 已实现 | Host 已实现 | 个性化锁解锁入口与认证 AID 接线（P2.3-T02）（P2.3-T02）；真实设备是否上报 4～11、真实 Registry/Observer 的锁因投递（P7.3） | Card 运行时维护人、装配与 SO 接口维护人（只读）、架构与业务负责人（只读） |
 | [P2.1-T02](SIM_Development_Guide.md#p21-t02) | 可信拔卡与映射代次 | Card | Host 已实现 | Host 已实现 | Host 已实现 | 目标 MultiSIM 侧 isSimSlotsMapping 写权接入与双端判定，按 LD-04 裁决（Target 是否保留短暂 READY 及写权归属）后实施，届时三行由双端对照或批准差异替换 DECISION_PENDING（P2.1-T02）；真实设备上双卡映射标志置位次序、失败清理范围与迟到回包隔离的核对（P7.3） | Card 运行时维护人、装配与 SO 接口维护人（只读）、Device 资源维护人（只读） |
 | [P2.2-T01](SIM_Development_Guide.md#p22-t01) | 硬件资源键与组申请 | Device | Host 已实现 | Host 已实现 | Host 已实现 | CreateCoreSimModule 把逐卡端口原样写入 simPrimaryResources_，InitializeResources 拒绝重复键，因此宿主还不能给两个槽配置同一个端口。放开时先去重再登记，并更新 AF2Module.MissingPortAndBadEvidenceNeverPublishAndReleasePartialGraph 中的对应断言（P6.1-T01）；真实物理共享域、RIL/HDI 路由和设备结束信号（P7.3） | Device 资源维护人 |
 | [P2.2-T02](SIM_Development_Guide.md#p22-t02) | 结束、隔离及资源复用 | Device | Host 已实现 | Host 已实现 | Host 已实现 | — | Device 资源维护人 |
