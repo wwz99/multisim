@@ -406,11 +406,13 @@ template("sim_primary_host_executable") {
       ":unsupported_state_protocol",
       invoker.absent_functions,
     ]
-    ldflags = [
-      "-fprofile-instr-generate=" + get_path_info(root_build_dir, "abspath") +
-          "/profiles/direct-%p.profraw",
-      "-Wl,-Map,${target_name}.map",
-    ]
+    ldflags = [ "-fprofile-instr-generate=" +
+                get_path_info(root_build_dir, "abspath") +
+                "/profiles/direct-%p.profraw" ]
+    if (host_lto) {
+      # No check reads the map of these programs. Writing its 90 to 150 MB takes 40 seconds, the link itself 2.
+      ldflags += [ "-Wl,-Map,${target_name}.map" ]
+    }
     if (sim028_runtime_root != "") {
       libs = [
         "$sim028_runtime_root/libsim028_strings.a",
