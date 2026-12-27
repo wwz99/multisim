@@ -96,7 +96,7 @@
     },
     {
       "rule": "编码与函数注释",
-      "source": "MultiSIM_CPP_Coding_Standard.md#functions",
+      "source": "docs/MultiSIM_CPP_Coding_Standard.md#functions",
       "how": "英文 Doxygen；生产注释不引用未批准裁决编号。"
     }
   ],

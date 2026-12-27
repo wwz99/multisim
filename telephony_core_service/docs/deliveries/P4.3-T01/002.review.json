@@ -6,9 +6,9 @@
   ],
   "level": "full",
   "base": "d21623623d768b41710e518cbcfab9b8049ce815",
-  "candidate": "ab1e5cb3acb2cb1375cb1a3ef77f1c45361c816c",
+  "candidate": "882eb79945b33473b3a448d485b8bd4ce57efbf6",
   "verdict": "ACCEPT",
-  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 ab1e5cb3a 包含 T2 2ac7e67eb、T3 a24069c51、证据 f5c52ebb4 与本回执；范围、设计、台账与报告一致，AUTH-05 共享文件改动逐项说明。",
+  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 882eb7994 包含 T2 2ac7e67eb、T3 a24069c51、证据 882eb7994 与本回执；范围、设计、台账与报告一致，AUTH-05 共享文件改动逐项说明。",
   "items": [
     {
       "digest": "9cb73f3a306a3215bbe6640c31cbd7b33fff52cc5e6f21cf8a4da084d1fcb1b2",
@@ -46,9 +46,9 @@
       "reason": "[services/multisim/test/config/backend_capabilities.json] [impact] 新增场景；[editors] P4.3-T01；[approval] 登记；[gate] behavior_evidence check/admit PASS"
     },
     {
-      "digest": "c860ff5618769c7a37cfcdb5810b4cadd0c83d2063b48eba6d584f6f22ec0326",
+      "digest": "12361fb8b80f229f218abcd3f8e028e3a3b17511259ee668641637e128f0afd5",
       "result": "ACCEPT",
-      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增两变体；[editors] P4.3-T01；[approval] 登记；[gate] sim-rzjdhsly 两变体 DETECTED"
+      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增两变体；[editors] P4.3-T01；[approval] 登记；[gate] sim-rw0pqj7v 两变体 DETECTED"
     },
     {
       "digest": "9d4cac344be1488110e132d0f4b5dc6acfb96a48a08bdf9a087e4c59e5900ffd",
@@ -73,7 +73,7 @@
     {
       "digest": "67d35554c1f60638d6d72a0edc045450a841f7efabe0f9843b7e653499094538",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-nvi5gocb PASS（dual 与 single 模型）、mutation sim-rzjdhsly 两变体 DETECTED 并恢复；admit PASS"
+      "reason": "[evidence] both sim-sllxctiz PASS（dual 与 single 模型）、mutation sim-rw0pqj7v 两变体 DETECTED 并恢复；admit PASS"
     }
   ],
   "blocking": [],
@@ -81,8 +81,8 @@
     "Legacy 共用应答标志的缺陷未复制；阻塞等待由 P6.5 收据接线。"
   ],
   "evidence": [
-    "both sim-nvi5gocb",
-    "mutation sim-rzjdhsly",
+    "both sim-sllxctiz",
+    "mutation sim-rw0pqj7v",
     "behavior_evidence admit PASS",
     "integrity PASS"
   ],
@@ -102,10 +102,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (no leader review required per user on 2026-12-27)",
-    "id": "cookie-p43t01-t4-selfreview-2026-12-27T06:28:03Z",
-    "reviewed_on": "2026-12-27T06:28:03Z",
+    "id": "cookie-p43t01-t4-selfreview-2026-12-27T06:51:56Z",
+    "reviewed_on": "2026-12-27T06:51:56Z",
     "prompt_sha256": "ad465503a82898b1515a4aa046e96339116769214af86cdca4e0a60a61bdccce",
-    "record_sha256": "56485ca0849580b34e630e4bc543af3c6b450db95fa15febcc1bc71de392668e"
+    "record_sha256": "7bb89a1742e6b4931136d955e53b20e029c09fd66a7711c1825479707f745a60"
   },
   "returned_before": []
 }
