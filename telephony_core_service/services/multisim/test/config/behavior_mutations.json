@@ -849,8 +849,8 @@
       "backend": "legacy",
       "target": "sim_primary_slot_real_test",
       "file": "services/sim/src/stk_controller.cpp",
-      "original": "    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return TELEPHONY_SUCCESS;\n}\n\nint32_t StkController::SendCallSetupRequestResult(bool accept)\n",
-      "variant": "    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return envelopeResponseResult_ ? TELEPHONY_SUCCESS : TELEPHONY_ERR_FAIL;\n}\n\nint32_t StkController::SendCallSetupRequestResult(bool accept)\n",
+      "original": "            TELEPHONY_LOGE(\"StkController[%{public}d]::SendEnvelopeCmd() wait timeout\", slotId_);\n            break;\n        }\n    }\n    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return TELEPHONY_SUCCESS;",
+      "variant": "            TELEPHONY_LOGE(\"StkController[%{public}d]::SendEnvelopeCmd() wait timeout\", slotId_);\n            break;\n        }\n    }\n    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return envelopeResponseResult_ ? TELEPHONY_SUCCESS : TELEPHONY_ERR_FAIL;",
       "case": "RealStkCommands.ResultsFollowLegacyContract",
       "expected_failure": "BEHAVIOR_MISMATCH row=envelope-ril-error ",
       "guards": [
