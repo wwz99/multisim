@@ -464,7 +464,7 @@
         "verdict": "DECISION_OPEN"
       }
     },
-    "818434df6f98ec1e8a23c6c73767278832dd3a94": {
+    "f5c52ebb47c60583b646486fd9add104959ccb13": {
       "SIM-STK-COMMAND-RESULTS": {
         "legacy": {
           "case": "RealStkCommands.ResultsFollowLegacyContract",
@@ -654,7 +654,7 @@
       "proves": "d3abfb0a13b18b36eb79e1913707e5261328b3d3ff13e1b766a5b5d8aadbd1cc"
     },
     "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY": {
-      "commit": "818434df6f98ec1e8a23c6c73767278832dd3a94",
+      "commit": "f5c52ebb47c60583b646486fd9add104959ccb13",
       "status": "DETECTED",
       "proves": "27df52f41c62740075f5d3163075fa3958f1516a0e79d4809e9d3e6de19b45bb"
     },
@@ -709,9 +709,9 @@
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
     "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT": {
-      "commit": "818434df6f98ec1e8a23c6c73767278832dd3a94",
+      "commit": "f5c52ebb47c60583b646486fd9add104959ccb13",
       "status": "DETECTED",
-      "proves": "c23d099bff4353566320666857e695e74db9be1d8ea8e65228931a2c61f72a0d"
+      "proves": "67a91f04bae2f1c6babfcfe2b86d9e45fe9d456259bb083e19d7f8dfc92db9b0"
     },
     "BV-TARGET-TLV-END-TAG-ACCEPTED": {
       "commit": "7ddb51430b16ee4fb2cb65de761353c90c561e71",

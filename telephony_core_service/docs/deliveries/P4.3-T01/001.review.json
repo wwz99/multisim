@@ -22,9 +22,9 @@
       "reason": "[consistency] 台账 SIM-039.STK-COMMAND-RESULTS 行、compatibility_testing、capability/变体登记与 record.json 一致"
     },
     {
-      "digest": "716c714b51951ced81fb1e47d6924055a4514ddec8d139a11ed2b8b323436ce3",
+      "digest": "b295a0ccb90f2ee3ef7f7f33648834e52ef156674e9ef61fd647c8e6ebaa7a21",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-29du4z3t oracle 与 legacy_target PASS（16 行，dual/single 两种初始模型一致）；mutation sim-7qnp88u7 两变体 DETECTED 并恢复"
+      "reason": "[evidence] both sim-nvi5gocb oracle 与 legacy_target PASS（16 行，dual/single 两种初始模型一致）；mutation sim-rzjdhsly 两变体 DETECTED 并恢复"
     },
     {
       "digest": "cf6b7ef4fc9ec210063a4237078c92cccc6829c0f56d5f6dea67e719d59c0266",
@@ -37,8 +37,8 @@
     "Legacy 共用应答标志的缺陷未复制；若后续裁决要求 Target 复制 Legacy 的阻塞返回，按 P6.5 收据接线。"
   ],
   "evidence": [
-    "both sim-29du4z3t",
-    "mutation sim-7qnp88u7",
+    "both sim-nvi5gocb",
+    "mutation sim-rzjdhsly",
     "check_structure PASS",
     "record.json"
   ],
@@ -58,10 +58,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p43t01-selfreview-2026-12-27T06:15:10Z",
-    "reviewed_on": "2026-12-27T06:15:10Z",
+    "id": "cookie-p43t01-selfreview-2026-12-27T06:27:59Z",
+    "reviewed_on": "2026-12-27T06:27:59Z",
     "prompt_sha256": "3462428bc3ac495232f17ce58c6a74732fbbaee24d4f255818081d43570827a1",
-    "record_sha256": "81f57fc40ad077a5ab1825431611e0bc8c36c52a05f5c5804b6bdf462b798296"
+    "record_sha256": "4a2dcb45e585f42dc88f4f01c701e19baf78c37af13caf76426edfd1410e2c48"
   },
   "returned_before": []
 }
