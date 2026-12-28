@@ -7,6 +7,7 @@ import shlex
 import subprocess
 
 from _paths import CORE, TEST
+from source_boundaries import gn_tokens, literal_lists
 from target_sources import TARGET_LOGICAL_ONLY, check_target_sources
 
 LEGACY_ARCHIVE = '//:sim_legacy_production_host'
@@ -62,6 +63,21 @@ def dependency_closure(graph, label):
             visited.add(dep)
             pending.extend(graph[dep]['deps'])
     return visited
+
+
+def legacy_host_sources():
+    tokens = gn_tokens((CORE / 'sim_legacy_sources.gni').read_text())
+    sources = set()
+    for group in ('sim_legacy_core_sources', 'sim_legacy_esim_sources'):
+        paths = literal_lists(tokens, group)
+        if not paths:
+            raise ValueError(f'Missing Legacy Host source group: {group}')
+        for path in paths:
+            match = re.fullmatch(r'\$sim_legacy_root/services/sim/src/([^/]+\.cpp)', path)
+            if not match or match[1] in sources:
+                raise ValueError(f'{group}: duplicate or foreign source: {path}')
+            sources.add(match[1])
+    return sources
 
 
 def check_graph(graph, legacy_sources, target_sources, logical_sources, target_cases):
@@ -139,6 +155,19 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
         if LEGACY_ARCHIVE not in closure or '//:sim_production_host' in closure:
             raise ValueError(f'{label} must link only the full Legacy SIM archive')
 
+    # GN emits defines before cflags. A later -U would silently select the unsupported implementation.
+    macro = 'CORE_SERVICE_SUPPORT_ESIM'
+    # These sibling source sets include conditional Legacy declarations in the same executable.
+    header_users = {'//:primary_slot_entry_production', '//:bootstrap_launcher'}
+    for label, row in graph.items():
+        if label == LEGACY_ARCHIVE or LEGACY_ARCHIVE in row['deps'] or label in header_users:
+            flags = row.get('cflags', []) + row.get('cflags_cc', [])
+            undefined = '-U' + macro in flags or ('-U', macro) in zip(flags, flags[1:])
+            if macro not in row.get('defines', []) or undefined:
+                raise ValueError(f'{label} must compile with {macro}')
+        elif macro in row.get('defines', []):
+            raise ValueError(f'{label} must not inherit the Legacy eSIM feature')
+
 
 def target_compile_effect(command):
     flags = {name: None for name in LANGUAGE_FLAGS}
@@ -184,12 +213,11 @@ def check_host_build(build_dir, host_root):
         CORE / 'interfaces/innerkits/include/core_manager_inner.h')
     graph = json.loads(subprocess.check_output(
         ['gn', 'desc', str(build_dir), '*', '--root=' + str(host_root), '--format=json'], text=True))
-    legacy = (CORE / 'sim_legacy_sources.gni').read_text().split('sim_legacy_esim_sources')[0]
     target_sources = set(check_target_sources())
     logical = (CORE / 'services/multisim/BUILD.gn').read_text()
     check_graph(
         graph,
-        set(re.findall(r'\$sim_legacy_root/services/sim/src/([^"\n]+\.cpp)', legacy)),
+        legacy_host_sources(),
         target_sources,
         set(re.findall(r'"([^"\n]+\.cpp)"', logical)),
         {path.relative_to(TEST).as_posix() for path in (TEST / 'cases/target').rglob('*.cpp')},

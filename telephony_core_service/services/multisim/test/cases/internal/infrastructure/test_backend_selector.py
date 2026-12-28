@@ -16,8 +16,8 @@ from backend_selector import capability_report, gtest_filter, load_config, resol
 import build_replacement as build
 from host_build_contract import (
     REPLACEMENT_CMI, REPLACEMENT_LEGACY, REPLACEMENT_TARGET,
-    check_cmi_product_boundary, check_graph, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST, TARGET_ARCHIVE,
-    TARGET_LOGICAL_ONLY, TARGET_TEST,
+    check_cmi_product_boundary, check_graph, legacy_host_sources, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST,
+    TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST,
 )
 from target_sources import check_target_sources, manifest_text, production_sources
 from compare_backends import (
@@ -475,17 +475,22 @@ class BackendSelectorTest(unittest.TestCase):
 
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
+        legacy_sources = legacy_host_sources()
+        esim_sources = {'esim_controller.cpp', 'esim_file.cpp', 'start_osu_result_callback.cpp'}
+        self.assertTrue({legacy, 'esim_manager.cpp'} | esim_sources <= legacy_sources)
+        legacy_paths = {CORE / 'services/sim/src' / source for source in legacy_sources}
         target = 'account/account_registry.cpp'
         case = 'cases/target/shared_test.cpp'
         replacement = 'cases/target/replacement/query.cpp'
 
-        def node(kind, sources=(), deps=(), testonly=False):
+        def node(kind, sources=(), deps=(), testonly=False, *, esim=False):
             return {'type': kind, 'sources': list(map(str, sources)),
-                    'deps': list(deps), 'testonly': testonly}
+                    'deps': list(deps), 'testonly': testonly,
+                    'defines': ['CORE_SERVICE_SUPPORT_ESIM'] if esim else []}
 
         def fixture():
             return {
-                LEGACY_ARCHIVE: node('static_library', [CORE / 'services/sim/src' / legacy]),
+                LEGACY_ARCHIVE: node('static_library', legacy_paths, esim=True),
                 TARGET_ARCHIVE: node('static_library', [CORE / 'services/multisim' / target]),
                 TARGET_TEST: node('executable', [TEST / case], [TARGET_ARCHIVE], True),
                 SHARED_LIBRARY: node('shared_library', [CORE / 'services/multisim' / target]),
@@ -494,7 +499,8 @@ class BackendSelectorTest(unittest.TestCase):
                 '//:replacement_core_consumer': node('source_set',
                     [CORE / 'services/core/src/core_service_sim.cpp']),
                 '//:scheduler_boundaries': node('source_set'),
-                REPLACEMENT_LEGACY: node('executable', [TEST / replacement], [REPLACEMENT_CMI, LEGACY_ARCHIVE]),
+                REPLACEMENT_LEGACY: node('executable', [TEST / replacement], [REPLACEMENT_CMI, LEGACY_ARCHIVE],
+                                         esim=True),
                 REPLACEMENT_TARGET: node('executable', [TEST / replacement,
                     TEST / 'cases/internal/replacement/core_manager_inner_host_lifecycle.cpp',
                     TEST / 'cases/internal/replacement/sim_replacement_host_lifecycle.cpp',
@@ -505,16 +511,32 @@ class BackendSelectorTest(unittest.TestCase):
                 '//:test_entry': node('source_set', deps=['//:googlemock'], testonly=True),
                 '//:googlemock': node('static_library', deps=['//:googletest'], testonly=True),
                 '//:googletest': node('static_library', testonly=True),
-                '//:sim_primary_slot_real_test': node('executable', deps=[LEGACY_ARCHIVE], testonly=True),
-                '//:sim_bootstrap_characterization': node('executable', deps=[LEGACY_ARCHIVE], testonly=True),
+                '//:primary_slot_entry_production': node('source_set', esim=True),
+                '//:bootstrap_launcher': node('source_set', esim=True),
+                '//:sim_primary_slot_real_test': node('executable',
+                    deps=[LEGACY_ARCHIVE, '//:primary_slot_entry_production'], testonly=True, esim=True),
+                '//:sim_bootstrap_characterization': node('executable',
+                    deps=[LEGACY_ARCHIVE, '//:bootstrap_launcher'], testonly=True, esim=True),
             }
 
         def run(data, logical=None):
-            check_graph(data, {legacy}, {target},
+            check_graph(data, legacy_sources, {target},
                         logical or (set(TARGET_LOGICAL_ONLY) | {target}), {case, replacement})
 
         run(fixture())
+        for source in esim_sources:
+            with self.subTest(missing=source):
+                graph = fixture()
+                graph[LEGACY_ARCHIVE]['sources'].remove(str(CORE / 'services/sim/src' / source))
+                with self.assertRaisesRegex(ValueError, source):
+                    run(graph)
         for label, field, change, message in (
+            (LEGACY_ARCHIVE, 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
+            (LEGACY_ARCHIVE, 'cflags_cc', ['-UCORE_SERVICE_SUPPORT_ESIM'], 'CORE_SERVICE_SUPPORT_ESIM'),
+            ('//:sim_primary_slot_real_test', 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
+            ('//:primary_slot_entry_production', 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
+            ('//:bootstrap_launcher', 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
+            (TARGET_ARCHIVE, 'defines', ['CORE_SERVICE_SUPPORT_ESIM'], 'must not inherit'),
             (TARGET_ARCHIVE, 'sources', [], 'account_registry.cpp'),
             (LEGACY_ARCHIVE, 'deps', [TARGET_TEST], 'depends on a test target'),
             (TARGET_TEST, 'deps', [TARGET_ARCHIVE, LEGACY_ARCHIVE], 'no Legacy SIM'),
