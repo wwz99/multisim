@@ -1,0 +1,31 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "修复一处死锁：交接记录不经 deliver.py submit 进入 main 时没有回执。此后 deliver.py 不许改写它，task_board.py --check 又不许在它后面有新编号，这张卡再也不能交付。main 上有 7 张卡如此：P1.2-T01、P1.2-T02、P3.1-T01、P3.4-T01、P4.3-T01、P6.5-T01、P6.6-T01",
+    "最后一份没有回执的记录现在由同一张卡的下一次交付接着写，审核后得到回执。有回执的记录、回执本身和其他卡的记录仍然只读，记录也仍须经过审核。依据是权限指南 #delivery-record 原有的规定：已有回执的 NNN.json 和回执只读。指南补一句说明没有回执时怎么做",
+    "deliver.py note 遇到这种记录时指出它，不再生成一个必然通不过检查的新编号",
+    "test_deliver.py 新增 test_last_note_without_a_receipt_is_continued：接着写可以交付并得到回执；另编新号、改写其他卡的记录都会失败。恢复旧代码时该用例失败。原有的 test_reviewed_note_cannot_be_rewritten 没有改动并通过"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "LD-35 已裁决并在 main 生效，但 PIN 等待设备应答的超时还没有实现，需要双端全量的交付在 both 仍会停下。P6.5-T01 的实现等本次修复后送审",
+      "task": "P6.5-T01"
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P6.5-T01 接着写它的 001.json，提交 PIN 等待超时的实现"
+}
