@@ -1,0 +1,30 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "ledger_state.before_deliveries 不再把起始之后才登记的裁决事项带入起始状态。以前这类事项一旦得到裁决，自测夹具就通不过台账检查，test_deliver.py 全部用例无法运行",
+    "test_task_board.py 新增一条反例：起始之后登记并已裁决的事项不进入夹具，起始已有的裁决保留。恢复旧写法时该用例失败",
+    "test_tests_topic_lists_audited_methods_the_task_may_edit 改为在固定范围的台账副本上执行，不再随 P6.5-T01 的实际范围变化，断言没有改动"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "LD-35 在 main 上仍待裁决，PIN 等待设备应答的超时回执没有实现，需要双端全量的交付在 both 仍会停下",
+      "task": "P6.5-T01"
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "LD-35 的裁决登记在 main 生效后，由 P6.5-T01 按裁决处理 PIN 等待超时"
+}
