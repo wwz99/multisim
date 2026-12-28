@@ -25,7 +25,7 @@
     {
       "path": "services/multisim/test/cases/target/migration/p4_3_t01_test.cpp",
       "gn_target": null,
-      "change": "StkCommandResults（共享场景）与 LateReplyDoesNotSettleNextCommand",
+      "change": "StkCommandResults（共享场景，并在同一用例内验证下发内容、准入顺序和应答归属）",
       "impact": "Host 实例隔离"
     }
   ],
@@ -61,7 +61,7 @@
     },
     {
       "path": "services/multisim/test/config/behavior_mutations.json",
-      "reason": "新增两个变体。"
+      "reason": "新增两个变体。成员改名后同步 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 引用的原文。"
     },
     {
       "path": "services/multisim/test/cases/sources.gni",
@@ -102,13 +102,12 @@
   ],
   "cases": {
     "positive": [
-      "MigrationP43T01.StkCommandResults",
-      "MigrationP43T01.LateReplyDoesNotSettleNextCommand"
+      "MigrationP43T01.StkCommandResults"
     ],
     "negative": [
       "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY",
       "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT",
-      "错误槽/类的晚回被忽略"
+      "MigrationP43T01.StkCommandResults 内：晚回、错误类、错误槽和重复应答不改变其他命令或已有结果，Terminal Response 在非法槽和无卡时先被拒绝且不送厂商钩子，结果只能读取一次"
     ]
   },
   "multi_card": {
