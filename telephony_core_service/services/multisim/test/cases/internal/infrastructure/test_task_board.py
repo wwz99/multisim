@@ -355,8 +355,21 @@ class Live(unittest.TestCase):
         self.assertTrue(delivery['legacy'].endswith('test.py" all --backend legacy'))
         self.assertIn('退出码 0', delivery['pass'])
 
+    def test_the_start_leaves_out_a_decision_that_was_registered_later(self):
+        data = copy.deepcopy(self.data)
+        items = data['decision_register']['items']
+        items['LD-999'] = copy.deepcopy(items['LD-05'])
+        self.assertTrue(items['LD-999']['resolution'])
+        self.assertTrue(task_board.decision_problems(data, data['behavior_facts'], data['tasks']))
+        start = before_deliveries(data)
+        self.assertNotIn('LD-999', start['decision_register']['items'])
+        self.assertEqual(start['decision_register']['items']['LD-05'], items['LD-05'])
+        self.assertEqual(task_board.decision_problems(start, start['behavior_facts'], start['tasks']), [])
+
     def test_tests_topic_lists_audited_methods_the_task_may_edit(self):
-        rows = json.loads(task_board.focus('P6.5-T01', self.data, 'tests'))['execution_audit']
+        data = copy.deepcopy(self.data)  # The scope of a live card may grow; this case is about one directory.
+        data['tasks']['P6.5-T01']['permitted_scope'] = ['services/multisim/infrastructure/request/']
+        rows = json.loads(task_board.focus('P6.5-T01', data, 'tests'))['execution_audit']
         files = {row['file']: row for row in rows}
         header = files['services/multisim/infrastructure/request/runtime_operation_store.h']
         source = files['services/multisim/infrastructure/request/runtime_operation_store.cpp']

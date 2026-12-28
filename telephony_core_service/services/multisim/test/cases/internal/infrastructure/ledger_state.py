@@ -79,10 +79,15 @@ class FrozenSources(unittest.TestCase):
 
 
 def before_deliveries(ledger):
-    """Returns a copy of a ledger in which every card stands where it stood at the start."""
+    """
+    Returns a copy of a ledger in which every card stands where it stood at the start.
+
+    Decisions that were registered later are left out, resolved or not: no fact of the start refers to them, and the
+    ledger check rejects a decision without that link.
+    """
     data = {name: value for name, value in ledger.items() if name not in PROGRESS}
     data = copy.deepcopy({**data, **{name: start()[name] for name in PROGRESS}, 'fence_objections': {}})
     known = start()['decision_register']['items']
     register = data['decision_register']
-    register['items'] = {key: row for key, row in register['items'].items() if key in known or row.get('resolution')}
+    register['items'] = {key: row for key, row in register['items'].items() if key in known}
     return {name: data[name] for name in ledger}
