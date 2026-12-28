@@ -7723,9 +7723,47 @@
       "approved_contracts": [],
       "design_owner": "横切恢复",
       "design_line": 443,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_SLICE",
+      "target_source": [
+        "infrastructure/compatibility/events/service_events.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::Init",
+          "line": 21
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::Unsubscribe",
+          "line": 45
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnAbility",
+          "line": 60
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::FinishRegistration",
+          "line": 100
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnRegistrationRetry",
+          "line": 116
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnDataShareReady",
+          "line": 127
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::Stop",
+          "line": 210
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
         {
@@ -7773,7 +7811,7 @@
         "WU-09"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "待 Target 比较和变体验证。真实平台与外部消费留 P7.3。",
+      "remaining": "真实系统能力撤销、重启、Registry 重放与在途回调留 P7.3。Host 仅验证有序请求和受控回执。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -7815,8 +7853,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
           "mutations": [
             "BV-SERVICE-REGISTRY-LEFT",
             "BV-SERVICE-REWATCH"
@@ -7889,9 +7927,63 @@
       "approved_contracts": [],
       "design_owner": "T 用户分区；R 配置",
       "design_line": 444,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_SLICE",
+      "target_source": [
+        "infrastructure/compatibility/events/service_events.cpp",
+        "infrastructure/compatibility/events/legacy_diagnostics.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::RememberUser",
+          "line": 147
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnUserSwitched",
+          "line": 157
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::ClearUserRecords",
+          "line": 181
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::BeginRead",
+          "line": 189
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::FilterRead",
+          "line": 198
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::ProviderRoute",
+          "line": 217
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnCreatorFailure",
+          "line": 227
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::NeedsOpKeyRecovery",
+          "line": 241
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnConfigEvent",
+          "line": 247
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::RecordReason",
+          "line": 177
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
         {
@@ -7982,7 +8074,7 @@
         "WU-09"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "待 Target 比较和变体验证。真实平台与外部消费留 P7.3。",
+      "remaining": "Host 验证同实例用户切换后的双视图旧读与角色拒绝。接线须串行化来源切换、取票和过滤后的 Owner 验收。真实多用户和 Provider 重连留 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -8020,8 +8112,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
           "mutations": [
             "BV-SERVICE-SKIP-NEGATIVE",
             "BV-SERVICE-ZERO-CHECK"
@@ -8045,8 +8137,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
           "mutations": [
             "BV-SERVICE-OPKEY-ERROR",
             "BV-SERVICE-QUERY-USER"
@@ -8070,8 +8162,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
           "mutations": [
             "BV-SERVICE-RECORD-BLOCK",
             "BV-SERVICE-CONFIG-BLOCK"
@@ -11252,9 +11344,47 @@
       "approved_contracts": [],
       "design_owner": "横切诊断",
       "design_line": 469,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_SLICE",
+      "target_source": [
+        "infrastructure/compatibility/events/legacy_diagnostics.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::Reset",
+          "line": 134
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::RecordResult",
+          "line": 143
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::RecordStage",
+          "line": 153
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::RecordMonitorStage",
+          "line": 167
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::RecordFile",
+          "line": 186
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimMatchStatistics::Read",
+          "line": 215
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "SimLegacyDiagnostics::Dump",
+          "line": 222
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
         {
@@ -11331,7 +11461,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "待 Target 比较和变体验证。真实平台与外部消费留 P7.3。",
+      "remaining": "Host 验证可见字段、失败位图、重置和快照。真实 HiSysEvent 与 CHR 消费留 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -11369,8 +11499,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
           "mutations": [
             "BV-SERVICE-STALE-MASK",
             "BV-SERVICE-SEND-MASK"
@@ -11394,8 +11524,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
           "mutations": [
             "BV-SERVICE-DUMP-TIME",
             "BV-SERVICE-ABSENT-SLOT"
@@ -27579,7 +27709,12 @@
       ],
       "acceptance_assertions": "验证 DataShare ready、常用/非主用户、SIM/OPKEY URI、重连恢复及匿名化",
       "target_directory": "services/multisim/infrastructure/compatibility/events",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+        "services/multisim/infrastructure/compatibility/events/service_events.h",
+        "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+        "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.h"
+      ],
       "permitted_scope": [
         "services/multisim/infrastructure/compatibility/events/",
         "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp"
@@ -27615,7 +27750,7 @@
       ],
       "suggested_target_case": "MigrationP64T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-      "test_status": "HOST_LEGACY_6_PASS; TARGET_NOT_RUN; PRODUCT_NOT_RUN",
+      "test_status": "HOST_TARGET_514_PASS; LEGACY_254_PASS; BOTH_6_PASS; MUTATION_12_DETECTED_AND_RECOVERED; TSAN_10_PASS; PRODUCT_NOT_RUN",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27659,7 +27794,7 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP64T02.*\"",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP64T02.*\" --full-evidence"
         ],
@@ -27667,10 +27802,10 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyAccountCompatibility.MigrationP64*\""
         ],
         "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-SERVICE-\" --full-evidence",
-        "debug": "",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP64T02.Subscriptions\" --debug-build",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
-        "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
+        "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output \"$ARCH_OUT\"",
         "integrity": "python3 -B \"$TEST/scripts/test.py\" integrity",
         "native": "python3 -B \"$TEST/scripts/test.py\" device --backend legacy --ohos-root \"<完整产品树>\""
       },
@@ -27688,12 +27823,12 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
+        "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
+        "T3": "HOST_EVIDENCE_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "已用真实 Monitor、Tracker、DataHelper、Dump、匹配上报入口验证旧端。SA 监听、Hub、Provider 和 Core 查询受控。未接入产品。",
+      "claim_notes": "Host 组件验证已完成，待独立 T4。服务恢复不等于重新插卡。CES 移除后保持双监听撤销。用户来源换代后，两种视图的旧读均交回原 Owner 拒绝，已发布数据由 Owner 管理。未接产品或切换写权。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-034.SUBSCRIPTIONS",
@@ -27721,10 +27856,14 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-SERVICE-REGISTRY-LEFT:BV-SERVICE-SKIP-NEGATIVE:BV-SERVICE-OPKEY-ERROR:BV-SERVICE-RECORD-BLOCK:BV-SERVICE-STALE-MASK:BV-SERVICE-DUMP-TIME:BV-SERVICE-REWATCH:BV-SERVICE-ZERO-CHECK:BV-SERVICE-QUERY-USER:BV-SERVICE-CONFIG-BLOCK:BV-SERVICE-SEND-MASK:BV-SERVICE-ABSENT-SLOT",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T02 --report <Both result.json> --report <mutation result.json>"
         },
-        "missing_evidence": [
-          "Target 双端比较与变体"
-        ],
+        "missing_evidence": [],
         "completion_rule": "按每行双端及变体报告检查，admit 通过后交独立审核，平台恢复另验。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "cb0eb2d889c826be46f8ddb41861212f299202af",
+          "t3_commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d"
+        }
       }
     },
     "P6.5-T01": {
@@ -34453,6 +34592,200 @@
         }
       ],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/infrastructure/compatibility/events/service_events.cpp": {
+      "gn": [
+        {
+          "target": "compatibility_core",
+          "line": 247
+        }
+      ],
+      "owner": "Infrastructure",
+      "linked_SIM": [
+        "SIM-034",
+        "SIM-035"
+      ],
+      "linked_tasks": [
+        "P6.4-T02"
+      ],
+      "candidate_packages": [
+        "P6.4"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimServiceEvents::Init",
+          "line": 21
+        },
+        {
+          "symbol": "SimServiceEvents::Unsubscribe",
+          "line": 45
+        },
+        {
+          "symbol": "SimServiceEvents::OnAbility",
+          "line": 60
+        },
+        {
+          "symbol": "SimServiceEvents::AppendRechecks",
+          "line": 88
+        },
+        {
+          "symbol": "SimServiceEvents::FinishRegistration",
+          "line": 100
+        },
+        {
+          "symbol": "SimServiceEvents::OnRegistrationRetry",
+          "line": 116
+        },
+        {
+          "symbol": "SimServiceEvents::OnDataShareReady",
+          "line": 127
+        },
+        {
+          "symbol": "SimServiceEvents::RememberUser",
+          "line": 147
+        },
+        {
+          "symbol": "SimServiceEvents::OnUserSwitched",
+          "line": 157
+        },
+        {
+          "symbol": "SimServiceEvents::ClearUserRecords",
+          "line": 181
+        },
+        {
+          "symbol": "SimServiceEvents::BeginRead",
+          "line": 189
+        },
+        {
+          "symbol": "SimServiceEvents::FilterRead",
+          "line": 198
+        },
+        {
+          "symbol": "SimServiceEvents::Stop",
+          "line": 210
+        },
+        {
+          "symbol": "SimServiceEvents::ProviderRoute",
+          "line": 217
+        },
+        {
+          "symbol": "SimServiceEvents::OnCreatorFailure",
+          "line": 227
+        },
+        {
+          "symbol": "SimServiceEvents::HasProviderError",
+          "line": 235
+        },
+        {
+          "symbol": "SimServiceEvents::NeedsOpKeyRecovery",
+          "line": 241
+        },
+        {
+          "symbol": "SimServiceEvents::OnConfigEvent",
+          "line": 247
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/infrastructure/compatibility/events/service_events.h": {
+      "gn": [
+        {
+          "target": "compatibility_core",
+          "line": 248
+        }
+      ],
+      "owner": "Infrastructure",
+      "linked_SIM": [
+        "SIM-034",
+        "SIM-035"
+      ],
+      "linked_tasks": [
+        "P6.4-T02"
+      ],
+      "candidate_packages": [
+        "P6.4"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp": {
+      "gn": [
+        {
+          "target": "compatibility_core",
+          "line": 245
+        }
+      ],
+      "owner": "Infrastructure",
+      "linked_SIM": [
+        "SIM-035",
+        "SIM-060"
+      ],
+      "linked_tasks": [
+        "P6.4-T02"
+      ],
+      "candidate_packages": [
+        "P6.4"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimMatchStatistics::HasSlot",
+          "line": 128
+        },
+        {
+          "symbol": "SimMatchStatistics::Reset",
+          "line": 134
+        },
+        {
+          "symbol": "SimMatchStatistics::RecordResult",
+          "line": 143
+        },
+        {
+          "symbol": "SimMatchStatistics::RecordStage",
+          "line": 153
+        },
+        {
+          "symbol": "SimMatchStatistics::RecordMonitorStage",
+          "line": 167
+        },
+        {
+          "symbol": "SimMatchStatistics::RecordReason",
+          "line": 177
+        },
+        {
+          "symbol": "SimMatchStatistics::RecordFile",
+          "line": 186
+        },
+        {
+          "symbol": "SimMatchStatistics::Read",
+          "line": 215
+        },
+        {
+          "symbol": "SimLegacyDiagnostics::Dump",
+          "line": 222
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.h": {
+      "gn": [
+        {
+          "target": "compatibility_core",
+          "line": 246
+        }
+      ],
+      "owner": "Infrastructure",
+      "linked_SIM": [
+        "SIM-035",
+        "SIM-060"
+      ],
+      "linked_tasks": [
+        "P6.4-T02"
+      ],
+      "candidate_packages": [
+        "P6.4"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -38271,6 +38604,25 @@
       "rollback": "暂停入口，按原票、会话和订阅对账，不重放未读身份请求。",
       "evidence": "docs/deliveries/P3.1-T01/revision3.md",
       "commit": "fc473763e303fb3c0969855c0b00fa3132e219b1"
+    },
+    {
+      "id": "P64T02-LD14-20261228",
+      "previous": null,
+      "task": "P6.4-T02",
+      "rule": "LD-14",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-28",
+      "context": "同一实例中 Registry 与 CES 移除后的监听生命周期",
+      "choice": "保留 Registry 单独下线时的监听。CES 移除时撤销两个公共事件和两项 SA 监听，恢复时不自行补订或补发",
+      "alternative": "在 CES 移除后继续监听 SA，服务恢复时自动重新订阅",
+      "basis": "LD-14 的 L1 范围和 MultiSimMonitor::UnSubscribeListeners 的真实撤销顺序。双端 Subscriptions 轨迹记录五次观测。",
+      "risk": "旧实例可能错过重启后的事件。自动重订会改变通知次数和次序，真实平台时序仍须产品验证。",
+      "counterexample": "连续两次上线累计仅两项订阅。仅 Registry 下线保留两个监听，CES 移除后和两服务恢复后有效监听均为零，Target 仅重放一次。",
+      "rollback": "停止接入该适配器，保留原 Monitor。若需新增补发行为，另行评估并重新登记对照轨迹。",
+      "evidence": "docs/deliveries/P6.4-T02/restart.md",
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d"
     }
   ],
   "legacy_test_claims": [

@@ -1,0 +1,56 @@
+{
+  "format": "delivery_note/1",
+  "task": "P6.4-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核对 SIM-034、SIM-035、SIM-060 的旧端分支和 LD-14 边界。按用户授权仅追加六项独立旧端用例并在 Host 链入真实 Dump 与枚举转换。",
+    "通过有序请求表示服务重试、订阅与撤销。用户来源切换时拒绝旧读，保留既有账户与角色验收。验证逐槽配置恢复、统计输出和 Dump 字段。",
+    "干净提交 49b2c3b90a956d281da73944aa9bd763d1511e8d 验证六组双端轨迹、十二个变体及恢复、十项 TSan、两端全量与执行审计。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyAccountCompatibility.MigrationP64Subscriptions",
+    "LegacyAccountCompatibility.MigrationP64Users",
+    "LegacyAccountCompatibility.MigrationP64Provider",
+    "LegacyAccountCompatibility.MigrationP64Config",
+    "LegacyAccountCompatibility.MigrationP64Match",
+    "LegacyAccountCompatibility.MigrationP64Dump",
+    "MigrationP64T02.Subscriptions",
+    "MigrationP64T02.Users",
+    "MigrationP64T02.Provider",
+    "MigrationP64T02.Config",
+    "MigrationP64T02.Match",
+    "MigrationP64T02.Dump",
+    "MigrationP64T02.RecheckBudgetAndPermission",
+    "MigrationP64T02.SwitchRetiresBothViewsAndRoles",
+    "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
+    "MigrationP64T02.PrivateFilesAndUnknownDumpEnums"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P7.3"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "task": "P7.3",
+      "blocks": [],
+      "item": "在同一串行域接入事件派发、注册结果与取消。按原请求取来源票，切用户和过滤至 Owner 验收之间不得交错。"
+    },
+    {
+      "kind": "product",
+      "task": "P7.3",
+      "blocks": [],
+      "item": "实测 SA、CES、Registry、Hub 重启、跨用户 Provider 重连和 HiSysEvent、CHR 消费。"
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交独立 T4 复核测试缺口和共享 Host 文件。核对 LD-14、单卡 Dump 输入与切用户迟到回执。保留现有生产写权。"
+}

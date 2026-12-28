@@ -548,6 +548,98 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "49b2c3b90a956d281da73944aa9bd763d1511e8d": {
+      "SIM-SERVICE-CONFIG": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Config",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "a8dec90883132acc3b311a1eb9d2f6365435ab97e61f28ee691d1a1ed0968c30"
+        },
+        "target": {
+          "case": "MigrationP64T02.Config",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "a8dec90883132acc3b311a1eb9d2f6365435ab97e61f28ee691d1a1ed0968c30"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-DUMP": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "target": {
+          "case": "MigrationP64T02.Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-MATCH": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "target": {
+          "case": "MigrationP64T02.Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-PROVIDER": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "target": {
+          "case": "MigrationP64T02.Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-SUBSCRIPTIONS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "6eda5658f3ff89164ca3b8b654627d50e203002ef3c2fff563a42feee91a4a72"
+        },
+        "target": {
+          "case": "MigrationP64T02.Subscriptions",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "6eda5658f3ff89164ca3b8b654627d50e203002ef3c2fff563a42feee91a4a72"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-USERS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "target": {
+          "case": "MigrationP64T02.Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -845,6 +937,66 @@
       "commit": "fc473763e303fb3c0969855c0b00fa3132e219b1",
       "status": "DETECTED",
       "proves": "d1da5404b1d803fd030a7ffcb8cb795dc4d45417982e74bbd3e467dc80491d75"
+    },
+    "BV-SERVICE-ABSENT-SLOT": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "3acb11d444042e68cc67df5a04200478176c449355a788a62aa05050333c5cf0"
+    },
+    "BV-SERVICE-CONFIG-BLOCK": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "1c4d5debee212a79b8c1380222da74950fca2d79a83f18a78aa6acafabae138b"
+    },
+    "BV-SERVICE-DUMP-TIME": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "047afe119cea6f9fc23f87d0b17a670ba9aa7910c6417014cfd3993a971c7f11"
+    },
+    "BV-SERVICE-OPKEY-ERROR": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "f400ff31e4d941f501f803c47d728caff46591f944fc99d472693ca7c35196b4"
+    },
+    "BV-SERVICE-QUERY-USER": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "d7c69e020a264b63122f20999d60759f9942e87babd91af883448dfbcb74f5cb"
+    },
+    "BV-SERVICE-RECORD-BLOCK": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "db8511061d00e5b9b740ceaabf72de8c9ff5ec1370d9eea2551426d6da169fd3"
+    },
+    "BV-SERVICE-REGISTRY-LEFT": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "5d6427d24ab33281541a1979c7576dbc6f294c7a5ae49abe2f11f9f7736ea5b9"
+    },
+    "BV-SERVICE-REWATCH": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "3773957d606f511f5a6f4f0b9b07535258f91ef2aa9d80aeb969b6de84de0913"
+    },
+    "BV-SERVICE-SEND-MASK": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "f95024f8f90f68016bd8fa22eb8f1ab7df5c21e6e9ec820219c73bcd4933e978"
+    },
+    "BV-SERVICE-SKIP-NEGATIVE": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "8ffad0d705710830255c31ad695f20c64944414b6d29d5c756d32e8d43250f38"
+    },
+    "BV-SERVICE-STALE-MASK": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "dfb0eecb21878083fd4fecbfa5bc11eddd277c30ec16114e909bd9a677ba2845"
+    },
+    "BV-SERVICE-ZERO-CHECK": {
+      "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d",
+      "status": "DETECTED",
+      "proves": "21db0e1c6f8df09bcbb6414a3b37998d538f0e33b5e2401a1b41da680ad717f8"
     }
   }
 }
