@@ -1,0 +1,29 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "删除 P4.3-T01 的 admission.host_remaining 中已完成的“命名整改”一条。改名在 153311da6，独立会话 74d0c52c 接受的 e6ac3724b 已在 main",
+    "按台账重新生成可领取任务清单，P4.3-T01 的 T3 由“Host 部分实现”变为“Host 已实现”"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "PIN 等待设备应答的超时回执（LD-35）没有实现，需要双端全量的交付在 both 仍会停下",
+      "task": "P6.5-T01"
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "按 LD-35 的裁决由 P6.5-T01 实现 PIN 等待超时"
+}
