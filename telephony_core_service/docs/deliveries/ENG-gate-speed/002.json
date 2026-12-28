@@ -20,10 +20,10 @@
   "remaining": [
     {
       "kind": "host",
-      "item": "PIN 等待设备应答的超时回执（LD-35）没有实现，需要双端全量的交付在 both 仍会停下",
+      "item": "LD-35 在 main 上仍待裁决，PIN 等待设备应答的超时回执没有实现，需要双端全量的交付在 both 仍会停下",
       "task": "P6.5-T01"
     }
   ],
   "dependency_changes": [],
-  "next_action": "按 LD-35 的裁决由 P6.5-T01 实现 PIN 等待超时"
+  "next_action": "LD-35 的裁决登记在 main 生效后，由 P6.5-T01 按裁决处理 PIN 等待超时"
 }
