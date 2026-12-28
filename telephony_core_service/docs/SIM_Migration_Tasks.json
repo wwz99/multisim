@@ -5191,7 +5191,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "af1569573d538467aa9d7757c82f7e57f056e7ee",
+          "evidence_commit": "fc473763e303fb3c0969855c0b00fa3132e219b1",
           "mutations": [
             "BV-TARGET-ACTIVATION-FORCE-WRITES",
             "BV-TARGET-ACTIVATION-DB-FAILURE"
@@ -19953,7 +19953,7 @@
       ],
       "suggested_target_case": "MigrationP31T01.ActivationEffects",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t01_test.cpp",
-      "test_status": "第三次修订在原实现复现最终内联结束丢失和跨线程重复取样。等待干净提交复验，保留人工复核。",
+      "test_status": "T2 Controller 两例通过。第三次修订的干净 T3 提交通过 24 项 Target，双端五行一致，两个变体命中且恢复。TSan、ASan 各 49 项，双端全量、执行审计、架构和完整性通过。T4 未执行，待人工复核。",
       "product_gate": "SimCardRuntime 发令与跨槽串行、Provider 持久化、激活与主卡切换冲突策略、真实设备占用和合法组合、通知及厂商。卫星由 P3.1-T02 跟进。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -20011,7 +20011,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "AWAIT_HOST_REVERIFICATION",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
       "claim_notes": "Account 在原订阅与会话上处理普通与 force，分开设备回执、两轮 active 投影、一次 Store 调用和原返回。SimCardRuntime 与产品 Provider 尚未接入，真实 Assignment 仍不准入，冲突策略待产品确认。",
@@ -20036,8 +20036,38 @@
       },
       "admission": {
         "stage_evidence": {
-          "t2_commit": "a80c4d5a8774013d83fa4b1d051b3a7851bf33f7"
-        }
+          "t2_commit": "a80c4d5a8774013d83fa4b1d051b3a7851bf33f7",
+          "t3_commit": "fc473763e303fb3c0969855c0b00fa3132e219b1"
+        },
+        "t3_evidence": [
+          "AccountProviderHost.MigrationP31T01ActivationEffects",
+          "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
+          "MigrationP31T01.ActivationEffects",
+          "MigrationP31T01.SparseIdentityAndHooks",
+          "MigrationP31T01.RejectsConflict",
+          "MigrationP31T01.LateAndForeignResults",
+          "MigrationP31T01.StoreEndAndReentry",
+          "MigrationP31T01.ReplacementBeforeWrite",
+          "MigrationP31T01.ProtectedHistoryDuringWrite",
+          "MigrationP31T01.DuplicateDelivery",
+          "MigrationP31T01.InlineFailureAndDrain",
+          "MigrationP31T01.RuntimeCapacityContract",
+          "MigrationP31T01.MissingStoreAfterProjection",
+          "MigrationP31T01.IneligibleCommands",
+          "MigrationP31T01.SecondPassStaleHistory",
+          "MigrationP31T01.ManagerNotificationPlan",
+          "MigrationP31T01.MissingRadioDomain",
+          "MigrationP31T01.MalformedOwnedLease",
+          "MigrationP31T01.UnsettledNotSentLease",
+          "MigrationP31T01.ForeignLease",
+          "MigrationP31T01.EndDuringSecondSettlement",
+          "MigrationP31T01.RetainsEndProof",
+          "MigrationP31T01.ReentrantEndSampling",
+          "MigrationP31T01.EndWithUnchangedEffect",
+          "MigrationP31T01.FinalInlineEnd",
+          "MigrationP31T01.ConcurrentEndEchoes"
+        ],
+        "t3_done_scope": "仅验证 Account Host。保留普通及 force 的入口、原返回、设备结果与 active 持久化顺序，force 无额外写入。异常原租约按未发结算，按原步骤与会话核对单调结束发布，跨线程与同线程重复均有界。SimCardRuntime、产品 Provider 和系统通知待接入。真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。修订轮次已耗尽，须人工复核，禁止合并。"
       }
     },
     "P3.1-T02": {
@@ -36780,6 +36810,44 @@
       "rollback": "暂停入口，按原票、会话和订阅对账，不重放未读身份请求。",
       "evidence": "在原实现复现两项失败，以 24 项组件用例、并发、双端和变体复验。",
       "commit": null
+    },
+    {
+      "id": "P31T01-LD-32-07",
+      "previous": "P31T01-LD-32-06",
+      "task": "P3.1-T01",
+      "rule": "LD-32",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-28",
+      "context": "原设备步骤的结束发布与无进展重复回执",
+      "choice": "在锁内检查原步骤的只读结束标记。发布使旧快照失效，重新取样确认后结算。合并同线程与跨线程重复。未结束保留隔离，异常原租约按未发结算。稀疏订阅按原身份处理，部分效果不回滚，未知不补写，force 无额外写入",
+      "alternative": "按回调线程判断是否再取样，或统一设置最大取样次数后丢弃结束信号",
+      "basis": "LD-32 与 MultiSimController::SetActiveSim 的写入顺序。FinalInlineEnd 复验第三次取样后同线程结束，ConcurrentEndEchoes 复验不同线程重复同一回执。",
+      "risk": "观察源须保证标记的原步骤归属和寿命。SimCardRuntime、产品 Provider 未接入，真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。",
+      "counterexample": "同线程第三次取样后发布结束，无外部重试即释放一次。跨线程未结束重复三次以内退出。复验稀疏订阅、缺行、库失败、换卡、异票、重入及释放重试。",
+      "rollback": "停用该入口，核对原请求的设备结束证据和租约。禁止重复写库或按其他步骤释放。",
+      "evidence": "docs/deliveries/P3.1-T01/revision3.md",
+      "commit": "fc473763e303fb3c0969855c0b00fa3132e219b1"
+    },
+    {
+      "id": "P31T01-LD-33-07",
+      "previous": "P31T01-LD-33-06",
+      "task": "P3.1-T01",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-28",
+      "context": "原步骤的会话资格和普通入口的身份核对",
+      "choice": "继续区分 Manager 的非法槽、Controller 的无卡和有卡未读。公共入口预写偏好，按计划通知。身份恢复后核对原订阅、原会话和步骤，不接受异票",
+      "alternative": "以槽相同或回调线程相同推断原身份",
+      "basis": "CoreManagerInner::SetActiveSim、SimManager::SetActiveSim、MultiSimController::SetActiveSim 和 LD-33。IneligibleCommands 和 SparseIdentityAndHooks 复验入口、身份和恢复。",
+      "risk": "错误关联结束标记或使用槽号代替订阅会污染新卡。真实系统通知仍待产品验证。",
+      "counterexample": "交叉验证原票及换卡回执，非法槽、无卡或未读均无设备发令，身份恢复后邻订阅未改变。",
+      "rollback": "暂停入口，按原票、会话和订阅对账，不重放未读身份请求。",
+      "evidence": "docs/deliveries/P3.1-T01/revision3.md",
+      "commit": "fc473763e303fb3c0969855c0b00fa3132e219b1"
     }
   ],
   "legacy_test_claims": [

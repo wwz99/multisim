@@ -102,3 +102,13 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - `SIM-ACTIVATION-ORDINARY-FORCE` 五行双端一致，Oracle 通过，见 `r2-both/sim-64d31ece/result.json`。变体 `BV-TARGET-ACTIVATION-FORCE-WRITES` 和 `BV-TARGET-ACTIVATION-DB-FAILURE` 命中对应断言且恢复通过，见 `r2-mutation/sim-avedi1ax/behavior-mutate/result.json`。未运行历史回放，原有证明不变。
 - Target TSan 和 ASan 各 47 项通过，见 `r2-tsan/sim-0a18ib42/result.json`、`r2-asan/sim-fyk_5o0b/result.json`。两端全量回归均通过，未设筛选条件，未启用 Sanitizer。Target 483 项、8 项执行审计及 514 项技术自测见 `r2-target/sim-u7cqhxb1/result.json`。Legacy 238 项、9 项执行审计及 514 项技术自测见 `r2-legacy/sim-c7j7zti3/result.json`。
 - 独立架构检查含 GN 与迁移检查，完整性及静态检查均通过，见 `r2-arch.log`、`r2-integrity/sim-i12hrjkt/result.json`、`r2-static.log`。本次验证限于 Account Host，未接入 SimCardRuntime、产品 Provider 或系统通知，未验证设备端到端。真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。T4 留给 sim-task 独立审核。
+
+## 2026-12-28 P3.1-T01 第三次修订与人工复核交接
+
+- 沿用 T2 提交 `a80c4d5a8774013d83fa4b1d051b3a7851bf33f7`。实现提交 `fc473763e303fb3c0969855c0b00fa3132e219b1` 按原设备步骤核对单调发布的结束标记。第三次取样后在同线程发布结束会使旧快照失效，确认结束后原租约只释放一次。不同线程重复提交相同回执且设备未结束时，最多取样三次，原租约继续隔离。
+- [第三次修订记录](deliveries/P3.1-T01/revision3.md)给出 FinalInlineEnd、ConcurrentEndEchoes 两项失败的原始报告和修复验证。以下九份 Host 报告均来自上述干净实现提交，根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-1-t01/`。定向 Target 24 项与 Legacy 两项通过，见 `r3-focused-target/sim-a5vxwnz1/result.json`、`r3-focused-legacy/sim-96x2mc1_/result.json`。
+- 另用定向报告中同一份 Target 二进制，按用例单独启动进程，使用 `--gtest_repeat=100` 运行 FinalInlineEnd、ConcurrentEndEchoes、ReentrantEndSampling、EndDuringSecondSettlement 和 EndWithUnchangedEffect。500 次均通过，见 `r3-repeat-single.log`。
+- `SIM-ACTIVATION-ORDINARY-FORCE` 五行双端输出一致，Oracle 通过，见 `r3-both/sim-tdcz1izf/result.json`。变体 `BV-TARGET-ACTIVATION-FORCE-WRITES` 与 `BV-TARGET-ACTIVATION-DB-FAILURE` 均检出且恢复后通过，见 `r3-mutation/sim-p_ysrno7/behavior-mutate/result.json`。保留历史回放证明，未运行回放。
+- Target TSan 和 ASan 各 49 项通过，见 `r3-tsan/sim-163xllnr/result.json`、`r3-asan/sim-d9ac8dx0/result.json`。两端全量回归均通过，未设筛选条件，未启用 Sanitizer。Target 485 项、8 项执行审计及 514 项技术自测见 `r3-target/sim-kdmjsqze/result.json`。Legacy 238 项、9 项执行审计及 514 项技术自测见 `r3-legacy/sim-7z084wx0/result.json`。
+- 独立架构检查含 GN 和迁移检查，完整性与静态检查通过，见 `r3-arch.log`、`r3-integrity/sim-3qcii7ik/result.json`、`r3-static.log`。仅验证 Account Host。接线时观察源须保证按原步骤和会话发布结束，标记存活至结算完成。SimCardRuntime、产品 Provider 与系统通知未接入，未验证设备端到端。真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。
+- 修订轮次已耗尽，按[交接记录](deliveries/P3.1-T01/001.json)转人工复核。T4 未签收，禁止合并。
