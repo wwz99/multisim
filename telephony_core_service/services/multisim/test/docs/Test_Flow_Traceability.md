@@ -2873,12 +2873,12 @@
 
 ### `MigrationP43T01.StkCommandResults`
 
-[测试源码](../cases/target/migration/p4_3_t01_test.cpp#L158) · [`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p4_3_t01_test.cpp#L238) · [`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　STK 命令结果契约 / STK Command Result Contract。受控调制解调器、在位卡与厂商钩子的 SimStkCommandPort
 - 生产路径　SimStkCommandRuntime::SubmitEnvelope → SimStkCommandRuntime::Submit → SimStkCommandRuntime::Complete → SimStkCommandRuntime::ReadResult
 - 替身　FakeStkCommandPort（同步回包、错误应答、无应答、钩子计数）
-- 断言　trace.Check(envelope-ril-error) == "SUCCESS ril=1 ext=0" | trace.Check(call-setup-ril-error) == "FAIL ril=1 ext=0" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << "STK_LATE_REPLY_SETTLED_NEXT"
+- 断言　trace.Check(envelope-ril-error) == "SUCCESS ril=1 ext=0" | trace.Check(call-setup-ril-error) == "FAIL ril=1 ext=0" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << "STK_LATE_REPLY_SETTLED_NEXT" | VerifyModemRequest：类型、内容、用户应答 | VerifyRefusedTerminalResponse：先槽后卡，不看前缀 | VerifyReplyOwnership：错误槽、重复应答、只读一次、不影响其他命令
 - 边界　真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）
 - 断点　[`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp)
 
