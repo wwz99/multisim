@@ -242,6 +242,10 @@ source_set("compatibility_core") {
     "infrastructure/compatibility/events/account_callback_registry.h",
     "infrastructure/compatibility/events/legacy_notifications.cpp",
     "infrastructure/compatibility/events/legacy_notifications.h",
+    "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+    "infrastructure/compatibility/events/legacy_diagnostics.h",
+    "infrastructure/compatibility/events/service_events.cpp",
+    "infrastructure/compatibility/events/service_events.h",
   ]
   public = [
     "infrastructure/compatibility/api/legacy_sim_facade.h",

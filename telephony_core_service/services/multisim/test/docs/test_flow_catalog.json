@@ -7432,6 +7432,305 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP64T02.Config",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 429,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnConfigEvent"
+        }
+      ],
+      "business": "P6.4-T02 用户切换期间逐槽参数阻塞、更新解锁及统计原因",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnConfigEvent",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnConfigEvent → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、错槽事件和未加载文件的参数与错误清理",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.Dump",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 564,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLegacyDiagnostics::Dump"
+        }
+      ],
+      "business": "P6.4-T02 帮助、耗时、有卡槽逐字段输出、空信号及标识省略",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimLegacyDiagnostics::Dump",
+      "production_source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+      "call_chain": "SimLegacyDiagnostics::Dump → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "核对无卡槽、UTF-8 名称和输出字段白名单",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.FileResetIsolation",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 462,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnFileReset"
+        }
+      ],
+      "business": "P6.4-T02 文件复位与配置通知的边界",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnFileReset",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnFileReset → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "无观察者、未知槽和停止后无回执，错槽不清除错误，合法同槽更新才解除阻塞",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.Match",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 525,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimMatchStatistics::RecordStage"
+        }
+      ],
+      "business": "P6.4-T02 SIM_MATCH 文件、阶段和失败位图、发送 OPC 后失败掩码及邻槽",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimMatchStatistics::RecordStage",
+      "production_source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+      "call_chain": "SimMatchStatistics::RecordStage → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "核对成功和失败两种发送及掩码上界",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.OpKeyRoutes",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 753,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnConfigEvent"
+        }
+      ],
+      "business": "P6.4-T02 逐槽普通加载和缓存分支的失败边界",
+      "preconditions": "独立的 Monitor 实例与可控的配置输入",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnConfigEvent",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnConfigEvent → 核对事件顺序及状态",
+      "test_doubles": "Host 按给定顺序交付事件",
+      "assertions": "缺少依赖保留更新参数，阻塞和错槽不写入，合法键值不依赖有卡检查",
+      "coverage_boundary": "仅 Host，实际系统时间与产品 Owner 接线另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.PrivateFilesAndUnknownDumpEnums",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 877,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimMatchStatistics::RecordFile"
+        }
+      ],
+      "business": "P6.4-T02 私有字段、长名称、空信号与未知枚举",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimMatchStatistics::RecordFile",
+      "production_source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
+      "call_chain": "SimMatchStatistics::RecordFile → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "只记私有字段位，未知枚举文本为空，零信号保留",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.Provider",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 173,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::ProviderRoute"
+        }
+      ],
+      "business": "P6.4-T02 创建 URI、等待参数、业务 URI 与 OPKEY 创建失败标志",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::ProviderRoute",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::ProviderRoute → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "用户切换不得改写创建 URI 或污染业务路径",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.RecheckBudgetAndPermission",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 599,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnDataShareReady"
+        }
+      ],
+      "business": "P6.4-T02 校验发布方权限与注册重试上限",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnDataShareReady",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnDataShareReady → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "拒绝未授权事件，三次失败后等新的合法事件再尝试",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.ReplacedTimers",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 708,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnDelayedOpKeyCheck"
+        }
+      ],
+      "business": "P6.4-T02 延迟检查与注册重试交错",
+      "preconditions": "独立的 Monitor 实例与可控的配置输入",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnDelayedOpKeyCheck",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnDelayedOpKeyCheck → 核对事件顺序及状态",
+      "test_doubles": "Host 按给定顺序交付事件",
+      "assertions": "同一实例的旧定时器不得消费替换后的重试，CES 移除保留已排队检查",
+      "coverage_boundary": "仅 Host，实际系统时间与产品 Owner 接线另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 813,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::Stop"
+        }
+      ],
+      "business": "P6.4-T02 六个稀疏槽中并发上报并在关闭后返回旧读",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::Stop",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::Stop → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "封口后无重新订阅，原读不可发布，位图只影响指定槽",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.Subscriptions",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 51,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnAbility"
+        }
+      ],
+      "business": "P6.4-T02 双 SA 订阅、重复就绪、Registry 移除及 CES 撤销与恢复后的存量监听",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnAbility",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnAbility → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "无 ready 时延迟重查，移除后双撤销且不补发通知",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.SwitchRetiresBothViewsAndRoles",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 653,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::FilterRead"
+        }
+      ],
+      "business": "P6.4-T02 双视图取票后切换来源并返回原用户",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::FilterRead",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::FilterRead → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "原读失效且角色不变，另一视图保持新值",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP64T02.Users",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 116,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnUserSwitched"
+        }
+      ],
+      "business": "P6.4-T02 就绪前用户、失败重试替换、用户 0、100、-1 及非主用户轮换的实际重载次数",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnUserSwitched",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnUserSwitched → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "区分检查条件和用户记录条件，核对重试对卡状态的影响",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
