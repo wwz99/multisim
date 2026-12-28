@@ -801,6 +801,41 @@ class DeliverTest(unittest.TestCase):
         self.assertEqual((1, before), (code, self.main()))
         self.assertIn('已审核的交接记录', text)
 
+    def test_last_note_without_a_receipt_is_continued(self):
+        """A note that reached main on another way has no receipt. No later number may follow it, so the next delivery continues it."""
+        for key in (FIRST, SECOND):
+            earlier = self.developer(f'by-hand-{key}')
+            self.work(earlier, key)
+            git(earlier.repo, 'push', '-q', 'origin', 'HEAD:main')
+        delivery = self.claimed('ann', FIRST)
+        start, folder = git(delivery.repo, 'rev-parse', 'HEAD'), delivery.repo / rules.NOTES / FIRST
+        text = (folder / '001.json').read_text(encoding='utf-8')
+        code, said = self.quiet(delivery.write_note, FIRST, ['T1'])
+        self.assertEqual((0, text), (code, (folder / '001.json').read_text(encoding='utf-8')), 'the command keeps what is there')
+        self.assertIn('001.json 已在 main 但还没有回执', said)
+        self.assertEqual(['001.json'], sorted(path.name for path in folder.glob('0*.json')))
+
+        (folder / '002.json').write_text(text, encoding='utf-8')
+        self.commit(delivery, f'docs(multisim): a second note [{FIRST}][T1]')
+        self.assertEqual(1, self.quiet(delivery.submit, FIRST)[0], 'a later number would leave the first note without a review')
+        git(delivery.repo, 'reset', '-q', '--hard', start)
+        (folder / '001.json').write_text(text.replace('核对了旧端入口', '继续核对'), encoding='utf-8')
+        other = delivery.repo / rules.NOTES / SECOND / '001.json'
+        other.write_text(other.read_text(encoding='utf-8').replace('核对了旧端入口', '全部完成'), encoding='utf-8')
+        self.commit(delivery, f'docs(multisim): notes of two cards [{FIRST}][T1]')
+        count = len(self.reviews)
+        code, said = self.quiet(delivery.submit, FIRST)
+        self.assertEqual((1, count), (code, len(self.reviews)))
+        self.assertIn(f'{SECOND}/001.json', said, 'the note of another card stays as it is')
+
+        git(delivery.repo, 'reset', '-q', '--hard', start)
+        (folder / '001.json').write_text(text.replace('核对了旧端入口', '继续核对'), encoding='utf-8')
+        self.commit(delivery, f'docs(multisim): continue the note [{FIRST}][T1]')
+        code, said = self.quiet(delivery.submit, FIRST)
+        self.assertEqual(0, code, said)
+        self.assertIn('继续核对', git(self.remote, 'show', f'main:{rules.NOTES}{FIRST}/001.json'))
+        self.assertIn('ACCEPT', git(self.remote, 'show', f'main:{rules.NOTES}{FIRST}/001.review.json'))
+
     def test_engineering_work_stays_with_the_files_it_reserved(self):
         delivery = self.developer('ann')
         self.assertEqual(0, self.quiet(delivery.claim, 'ENG-readme', 'T1', 24, files=['telephony_core_service/docs/README.md'])[0])
