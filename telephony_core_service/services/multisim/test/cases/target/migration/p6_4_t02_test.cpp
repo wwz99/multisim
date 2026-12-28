@@ -214,7 +214,7 @@ std::string ReadMatchReport(const SimMatchStatistics &statistics, SimSlotId slot
 }
 
 /** @brief Parameter snapshots for two trackers receiving the same slot-one update. */
-struct SwitchObservation final {
+struct SwitchTestRecord final {
     SimConfigInput simSlot_ {{1}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false};
     SimConfigInput simNeighbor_ {{0}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false};
     unsigned simResets_ = 0;
@@ -227,7 +227,7 @@ struct SwitchObservation final {
  * @param[in,out] state Parameter values updated only by returned Owner instructions.
  * @return Effects from the matching tracker.
  */
-SimConfigEffects DispatchUpdate(SimServiceEvents &events, SimMatchStatistics &statistics, SwitchObservation &state)
+SimConfigEffects DispatchUpdate(SimServiceEvents &events, SimMatchStatistics &statistics, SwitchTestRecord &state)
 {
     auto &neighbor = state.simNeighbor_;
     const auto foreign = events.OnConfigEvent(neighbor, statistics);
@@ -257,7 +257,7 @@ SimConfigEffects DispatchUpdate(SimServiceEvents &events, SimMatchStatistics &st
  * @param[in] subscribed Whether the existing observer list has a tracker subscriber.
  * @return Loader effects if a notification reached that subscriber.
  */
-SimConfigEffects DispatchSwitch(SimServiceEvents &events, SimMatchStatistics &statistics, SwitchObservation &state,
+SimConfigEffects DispatchSwitch(SimServiceEvents &events, SimMatchStatistics &statistics, SwitchTestRecord &state,
     int user, bool subscribed)
 {
     SimConfigEffects load;
@@ -294,7 +294,7 @@ SimConfigEffects DispatchSwitch(SimServiceEvents &events, SimMatchStatistics &st
  */
 void CheckSwitchedLoad(SimServiceEvents &events, SimMatchStatistics &statistics, SimGuard::BehaviorTrace &trace)
 {
-    SwitchObservation state;
+    SwitchTestRecord state;
     EXPECT_EQ(DispatchSwitch(events, statistics, state, 101, false).simLoad_, SimConfigLoad::NONE);
     SimConfigInput records {{1}, {0}, SimConfigEvent::RECORDS_LOADED, true, false};
     EXPECT_EQ(events.OnConfigEvent(records, statistics).simLoad_, SimConfigLoad::NONE);
