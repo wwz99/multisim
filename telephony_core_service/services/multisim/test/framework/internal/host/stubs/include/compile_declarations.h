@@ -157,8 +157,28 @@ class MessageOption;
 template<class T> class IRemoteStub : public T { public: virtual int OnRemoteRequest(uint32_t, MessageParcel&, MessageParcel&, MessageOption&); };
 template<class T> class IRemoteProxy : public T {};
 class MessageOption;
-class ISystemAbilityStatusChange { public: virtual ~ISystemAbilityStatusChange() = default; };
-class SystemAbilityStatusChangeStub : public ISystemAbilityStatusChange { public: virtual ~SystemAbilityStatusChangeStub() = default; virtual void OnAddSystemAbility(int32_t,const std::string&) = 0; virtual void OnRemoveSystemAbility(int32_t,const std::string&) = 0; };
+/** @brief SA manager callbacks retained and dispatched through the registered interface. */
+class ISystemAbilityStatusChange {
+public:
+    virtual ~ISystemAbilityStatusChange() = default;
+    /**
+     * @brief Deliver availability to the registered listener.
+     * @param[in] id System ability number.
+     * @param[in] deviceId Borrowed device identity, empty for a local ability.
+     */
+    virtual void OnAddSystemAbility(int32_t id, const std::string &deviceId) = 0;
+    /**
+     * @brief Deliver removal to the registered listener.
+     * @param[in] id System ability number.
+     * @param[in] deviceId Borrowed device identity, empty for a local ability.
+     */
+    virtual void OnRemoveSystemAbility(int32_t id, const std::string &deviceId) = 0;
+};
+
+class SystemAbilityStatusChangeStub : public ISystemAbilityStatusChange {
+public:
+    ~SystemAbilityStatusChangeStub() override = default;
+};
 class ISystemAbilityManager {
 public:
     sptr<IRemoteObject> GetSystemAbility(int32_t);

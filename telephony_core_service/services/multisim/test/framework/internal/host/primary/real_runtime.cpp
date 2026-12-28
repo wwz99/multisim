@@ -1,4 +1,5 @@
 #include "watcher_boundary.h"
+#include "runtime_include/ability_observer.h"
 #include <mutex>
 #include <map>
 // Linux external runtime bridges. SIM/CoreManager/Controller implementations are production sources.
@@ -84,10 +85,41 @@ sptr<IRemoteObject> ISystemAbilityManager::GetSystemAbility(int32_t id)
     static auto token = sptr<IRemoteObject>(new IRemoteObject);
     return token; // Creator identity token only: no SA/Binder dispatch.
 }
-int32_t ISystemAbilityManager::SubscribeSystemAbility(int32_t, const sptr<ISystemAbilityStatusChange> &)
-{ return -1; }
-int32_t ISystemAbilityManager::UnSubscribeSystemAbility(int32_t, const sptr<ISystemAbilityStatusChange> &)
-{ return -1; }
+/**
+ * @brief Register a listener only when the calling test supplies a local SA manager.
+ * @param[in] id Platform ability identifier.
+ * @param[in] listener Shared listener retained until removal or fixture cleanup.
+ * @return Zero on registration, -1 when the platform is unavailable.
+ */
+int32_t ISystemAbilityManager::SubscribeSystemAbility(int32_t id, const sptr<ISystemAbilityStatusChange> &listener)
+{
+    auto *manager = Sim028Host::RecordingAbilityManager::g_simRecorder_;
+    if (!manager || !listener) {
+        return -1;
+    }
+    manager->simListeners_[id] = listener;
+    return 0;
+}
+
+/**
+ * @brief Release the calling test's matching SA registration.
+ * @param[in] id Platform ability identifier.
+ * @param[in] listener Listener identity used at registration.
+ * @return Zero on removal, -1 when no matching subscription exists.
+ */
+int32_t ISystemAbilityManager::UnSubscribeSystemAbility(int32_t id, const sptr<ISystemAbilityStatusChange> &listener)
+{
+    auto *manager = Sim028Host::RecordingAbilityManager::g_simRecorder_;
+    if (!manager) {
+        return -1;
+    }
+    auto entry = manager->simListeners_.find(id);
+    if (entry == manager->simListeners_.end() || entry->second != listener) {
+        return -1;
+    }
+    manager->simListeners_.erase(entry);
+    return 0;
+}
 namespace AppExecFwk {
 std::shared_ptr<EventRunner> EventRunner::Create(const std::string &, ThreadMode)
 { return std::make_shared<EventRunner>(); }
