@@ -383,13 +383,22 @@ class Delivery:
                 raise Stop(FAILED, f'{script} 无法重新生成视图：{(done.stdout + done.stderr)[-600:]}')
 
     def new_note(self, base, head, key):
-        """Returns (path, note) of the handoff note that this delivery adds after all earlier ones, or (None, None)."""
+        """
+        Returns (path, note) of the handoff note of this delivery, or (None, None).
+
+        The note is new and follows all earlier ones. Only when the last note on main never got a receipt, because it came
+        there on another way, does the delivery continue that note: no later number may follow a note without a receipt.
+        """
         numbers = lambda names: {name: found for name in names for found in [rules.RECORD.fullmatch(name)]
                                  if found and found['task'] == key and found['number'] and not found['receipt']}
         before, after = (numbers(git(self.repo, 'ls-tree', '-r', '--name-only', side, '--', f'{rules.NOTES}{key}').splitlines())
                          for side in (base, head))
-        added = sorted(set(after) - set(before))
-        if len(added) != 1 or before and added[0] < max(before):
+        added, last = sorted(set(after) - set(before)), max(before, default=None)
+        if last and self.show(base, last[:-5] + '.review.json') is None:
+            added = [last] if not added and self.show(head, last) not in (None, self.show(base, last)) else []
+        elif last and added and added[0] < last:
+            added = []
+        if len(added) != 1:
             return None, None
         return added[0], json.loads(self.show(head, added[0]))
 
@@ -420,7 +429,7 @@ class Delivery:
         found += rules.ledger_problems(key, board.plain(before), board.plain(after))
         found += [rules.problem('DLV-NOTE', name, '已审核的交接记录和回执不能改写', '权限指南 #delivery-record', '恢复原文，把变化写入新的交接记录')
                   for name in files if (rules.RECORD.fullmatch(name) or {'number': None})['number']
-                  and self.show(base, name) is not None]
+                  and name != path and self.show(base, name) is not None]
         headers = board.component_headers(after['tasks'].get(key) or {}, after.get('target_reverse', {}),
                                           [name.removeprefix(rules.PREFIX) for name in files])
         found += rules.note_problems(note, key, before, known_cases(place), bool(board.wired(place / rules.PREFIX, headers)))
@@ -1162,12 +1171,18 @@ class Delivery:
         return 0
 
     def write_note(self, key, stages):
-        ledger = self.ledger(self.fetch())
+        base = self.fetch()
+        ledger = self.ledger(base)
         if not rules.valid_key(key, ledger):
             raise Stop(FAILED, f'{key} 不是任务编号')
         folder = self.repo / rules.NOTES / key
         folder.mkdir(parents=True, exist_ok=True)
         numbers = [int(path.stem) for path in folder.glob('[0-9][0-9][0-9].json')]
+        last = f'{rules.NOTES}{key}/{max(numbers, default=0):03d}'
+        # A note that only this checkout has may still be under review; the next one can be drafted meanwhile.
+        if self.show(base, last + '.json') is not None and self.show(base, last + '.review.json') is None:
+            say(f'{last}.json 已在 main 但还没有回执，后面不能再编号。把 stages 和内容改为本次交付的实际情况，与本次改动一起提交')
+            return 0
         path = folder / f'{max(numbers, default=0) + 1:03d}.json'
         path.write_text(dump(rules.note_template(key, stages if rules.is_card(key) else ['ENG'])), encoding='utf-8')
         say(f'已生成 {path.relative_to(self.repo)}，填写后与本次改动一起提交')
