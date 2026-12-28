@@ -164,10 +164,10 @@ public:
 private:
     /** @brief One admitted command waiting for, or already holding, its modem reply. */
     struct InFlight {
-        SimSlotId slot;
-        SimStkCommandKind kind;
-        bool settled;
-        bool accepted;
+        SimSlotId simSlot_;
+        SimStkCommandKind simKind_;
+        bool simSettled_;
+        bool simAccepted_;
     };
 
     SimStkCommandOutcome Admit(SimSlotId slot, bool reportInvalidSlot) const;

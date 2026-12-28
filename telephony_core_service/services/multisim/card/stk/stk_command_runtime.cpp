@@ -100,12 +100,12 @@ void SimStkCommandRuntime::Complete(SimSlotId slot, SimStkCommandKind kind, uint
     std::lock_guard<std::mutex> guard(simInFlightMutex_);
     const auto found = simInFlight_.find(sequence);
     // A reply for an unknown, settled, other-kind or other-slot record stays stale.
-    if (found == simInFlight_.end() || found->second.settled || !(found->second.slot == slot) ||
-        found->second.kind != kind) {
+    if (found == simInFlight_.end() || found->second.simSettled_ || !(found->second.simSlot_ == slot) ||
+        found->second.simKind_ != kind) {
         return;
     }
-    found->second.settled = true;
-    found->second.accepted = accepted;
+    found->second.simSettled_ = true;
+    found->second.simAccepted_ = accepted;
 }
 
 SimStkCommandOutcome SimStkCommandRuntime::ReadResult(uint64_t sequence)
@@ -118,14 +118,14 @@ SimStkCommandOutcome SimStkCommandRuntime::ReadResult(uint64_t sequence)
     // Only the reader retires the record; a reply arriving later finds nothing to settle.
     const InFlight record = found->second;
     simInFlight_.erase(found);
-    return record.settled ? SettledOutcome(record.kind, record.accepted) : SimStkCommandOutcome::TIMEOUT;
+    return record.simSettled_ ? SettledOutcome(record.simKind_, record.simAccepted_) : SimStkCommandOutcome::TIMEOUT;
 }
 
 bool SimStkCommandRuntime::IsWaiting(uint64_t sequence) const
 {
     std::lock_guard<std::mutex> guard(simInFlightMutex_);
     const auto found = simInFlight_.find(sequence);
-    return found != simInFlight_.end() && !found->second.settled;
+    return found != simInFlight_.end() && !found->second.simSettled_;
 }
 
 bool SimStkCommandRuntime::HasPending() const

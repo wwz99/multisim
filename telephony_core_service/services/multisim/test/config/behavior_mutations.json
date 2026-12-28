@@ -863,8 +863,8 @@
       "backend": "target",
       "target": "sim_test_target_host",
       "file": "services/multisim/card/stk/stk_command_runtime.cpp",
-      "original": "    const auto found = simInFlight_.find(sequence);\n    // A reply for an unknown, settled, other-kind or other-slot record stays stale.\n    if (found == simInFlight_.end() || found->second.settled || !(found->second.slot == slot) ||\n        found->second.kind != kind) {\n        return;\n    }\n",
-      "variant": "    auto found = simInFlight_.find(sequence);\n    if (found == simInFlight_.end()) { found = simInFlight_.begin(); }\n    if (found == simInFlight_.end() || found->second.settled || !(found->second.slot == slot) ||\n        found->second.kind != kind) {\n        return;\n    }\n",
+      "original": "    const auto found = simInFlight_.find(sequence);\n    // A reply for an unknown, settled, other-kind or other-slot record stays stale.\n    if (found == simInFlight_.end() || found->second.simSettled_ || !(found->second.simSlot_ == slot) ||\n        found->second.simKind_ != kind) {\n        return;\n    }\n",
+      "variant": "    auto found = simInFlight_.find(sequence);\n    if (found == simInFlight_.end()) { found = simInFlight_.begin(); }\n    if (found == simInFlight_.end() || found->second.simSettled_ || !(found->second.simSlot_ == slot) ||\n        found->second.simKind_ != kind) {\n        return;\n    }\n",
       "case": "MigrationP43T01.StkCommandResults",
       "expected_failure": "STK_LATE_REPLY_SETTLED_NEXT",
       "guards": [
