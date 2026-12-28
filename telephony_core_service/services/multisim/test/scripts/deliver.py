@@ -576,9 +576,7 @@ class Delivery:
         with log.open('w') as stream:
             done = subprocess.run([str(part) for part in command], cwd=context['place'], stdout=stream,
                                   stderr=subprocess.STDOUT, env=environment)
-        # Only the audits of the same run read the raw coverage; the merged profile stays. A delivery leaves some 2 GB of it.
-        for path in self.home.glob('*/results/**/*.profraw'):
-            path.unlink(missing_ok=True)
+        self.clear_raw_coverage()
         if not self.unmoved(context['place'], head):
             raise Stop(ENVIRONMENT, f"{name} 运行期间被检版本变了，结果不采用。重新运行同一命令。工作副本：{context['place']}")
         text = log.read_text(errors='replace')
@@ -595,6 +593,16 @@ class Delivery:
         if reusable and done.returncode == 0:
             remember(store, dict(known, **{mark: row}))
         return row
+
+    def clear_raw_coverage(self):
+        """
+        Removes the raw coverage of finished runs; the merged profiles stay.
+
+        Only the audits of the same run read it. A delivery leaves some 2 GB in its results, and a test program that a reviewer
+        starts directly leaves 10 MB each time in the build folder.
+        """
+        for path in self.home.glob('*/**/*.profraw'):
+            path.unlink(missing_ok=True)
 
     @contextlib.contextmanager
     def alone(self):
@@ -950,7 +958,11 @@ class Delivery:
             receipt = self.carried(key, accepted, binding, level, context['items'], returned) if accepted else None
             if not receipt:
                 start = time.monotonic()
-                receipt = self.review(binding, level, context['items'], facts, session=session, checks=checks, broken=bool(context['code']))
+                try:
+                    receipt = self.review(binding, level, context['items'], facts, session=session, checks=checks,
+                                          broken=bool(context['code']))
+                finally:
+                    self.clear_raw_coverage()
                 self.times.book('审核会话', time.monotonic() - start)
                 accepted = {'receipt': receipt, 'binding': binding, 'level': level, 'items': context['items'], 'returned': returned}
             session = None

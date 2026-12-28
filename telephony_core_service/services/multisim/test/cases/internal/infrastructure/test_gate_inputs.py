@@ -224,13 +224,17 @@ class ReuseTest(unittest.TestCase):
     def test_raw_coverage_is_removed_when_the_check_ends(self):
         """Each case leaves about 2 MB, a delivery some thousand cases; only the audits of the same run read them."""
         results = self.delivery.home / 'candidate/results'
+        direct = self.delivery.home / 'review/out/build/profiles/direct-7.profraw'  # A program that a reviewer started itself.
+        direct.parent.mkdir(parents=True)
         for code in (0, 1):
+            direct.write_text('raw')
             session = results / f'sim-{code}/target/program/gtest-1'
             self.code = (f"from pathlib import Path\nplace = Path({str(session)!r})\nplace.mkdir(parents=True)\n"
                          f"for name in ('coverage-7.profraw', 'execution.profdata', 'result.json', '0001.log'):\n"
                          f"    (place / name).write_text(name)\nsys.exit({code})")
             self.assertEqual(code, self.run_check()[2])
             self.assertEqual(['0001.log', 'execution.profdata', 'result.json'], sorted(path.name for path in session.iterdir()))
+            self.assertFalse(direct.exists())
 
     def test_the_recorder_is_an_input(self):
         lines = self.git('ls-tree', '-r', 'HEAD').splitlines()

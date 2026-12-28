@@ -782,14 +782,24 @@ REGISTERS = {PREFIX + TEST + 'config/' + name for name in ('backend_capabilities
 
 
 def only_adds(old, new):
-    """Tells whether a register keeps its fields and all its entries as they were and at most lists new ones."""
+    """
+    Tells whether a register keeps its fields and all its entries as they were and at most lists new ones.
+
+    A second entry with the id of an earlier one replaces it for the scripts that look entries up by id, so it is no addition.
+    """
     try:
         old, new = json.loads(old), json.loads(new)
     except (TypeError, ValueError):
         return False
+    repeated = lambda names: any(name in names[:index] for index, name in enumerate(names))
     grown = lambda before, after: before == after or (
-        isinstance(before, list) and isinstance(after, list) and all(row in after for row in before))
+        isinstance(before, list) and isinstance(after, list) and all(row in after for row in before)
+        and not repeated([row['id'] for row in after if isinstance(row, dict) and 'id' in row]))
     return isinstance(old, dict) and isinstance(new, dict) and set(old) == set(new) and all(grown(old[name], new[name]) for name in old)
+
+
+# A shared C++ file that no case owns: it turns the observations of both backends into the verdict of a comparison.
+COMPARATOR = PREFIX + TEST + 'cases/shared/behavior_trace.h'
 
 
 def ledger_rules(text):
@@ -807,8 +817,9 @@ def deciding(files, texts):
     Returns the changed files that decide the verdict of a check instead of being what it checks.
 
     These are the files of the test project except test cases in C++, documents, evidence and generated views: scripts, rules,
-    self-tests, settings, expected data and the harness. The ledger counts when its rules change. A register or source list
-    that only grew leaves the checks as they were. texts(path) returns the old and the new text.
+    self-tests, settings, expected data, the harness and the comparator of the shared scenarios. The ledger counts when its
+    rules change. A register or source list that only grew leaves the checks as they were. texts(path) returns the old and the
+    new text.
     """
     found = []
     for path in files:
@@ -817,7 +828,7 @@ def deciding(files, texts):
             found += [path] if after is None or before != after else []
             continue
         name = path.removeprefix(PREFIX + TEST)
-        case = (name.startswith('cases/') and name.endswith(SOURCE_SUFFIXES)
+        case = (path != COMPARATOR and name.startswith('cases/') and name.endswith(SOURCE_SUFFIXES)
                 and not name.startswith(('cases/architecture/', 'cases/internal/infrastructure/')))
         document = name.endswith('.md') or name.startswith('docs/') and not re.fullmatch(r'docs/[^/]+\.json', name)
         if name == path or path in GENERATED or case or document:
@@ -884,6 +895,26 @@ COMPLETE_RUN = re.compile(r'\bpython[\d.]*\s+(?:-\S+\s+)*["\']?[^\s"\']*(?:'
                           r'|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter))')
 
 
+SHELL_NAME = re.compile(r'(?<![\w$-])([A-Za-z_]\w*)=("[^"\n]*"|\'[^\'\n]*\'|[^\s;&|"\']*)|\$(?:\{(\w+)\}|(\w+))')
+
+
+def expanded(command):
+    """
+    Puts the values that a shell text assigns itself in place of its variables, so that a script name in one is seen.
+
+    It knows neither quotes nor the reach of an assignment as a shell does. So it may only add to what the text itself shows.
+    """
+    values = {}
+
+    def put(found):
+        name, value, *used = found.groups()
+        if not name:
+            return values.get(used[0] or used[1], found[0])
+        values[name] = SHELL_NAME.sub(put, value).strip('"\'')[:2000]
+        return found[0]
+    return SHELL_NAME.sub(put, command)
+
+
 def simple_commands(command):
     """Splits a shell text into its single commands, without those that only print a help text."""
     parts = re.split(r'[;&|\n]', re.sub(r'\\\n', ' ', command))
@@ -892,8 +923,9 @@ def simple_commands(command):
 
 def complete_run(command):
     """Tells whether one of the commands in a shell text repeats a whole check. Reading a script or its help does not."""
-    parts = simple_commands(re.sub(r'--filter[ =](["\']?)\*\1(?=\s|$)', '', command))
-    return any(COMPLETE_RUN.search(part) for part in parts)
+    everything = r'--filter(?:[ =](?:\*|"\*?"|\'\*?\')|=)(?=[\s;&|]|$)'
+    return any(COMPLETE_RUN.search(part) for text in (command, expanded(command))
+               for part in simple_commands(re.sub(everything, '', text)))
 
 
 SMALL_RUN = re.compile(r'(?<!echo )\bpython[\d.]*\s+(?:-\S+\s+)*\S*\b(?:test|technical)\.py["\']?\s(.*)')

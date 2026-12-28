@@ -437,10 +437,12 @@ class SpotCheckTest(unittest.TestCase):
                 ('config/behavior_mutations.json', rows(row), rows(dict(row, edits=[1, 2])), True),
                 ('config/behavior_mutations.json', rows(row), rows(row, schema_version=2), True),
                 ('config/behavior_mutations.json', rows(row), 'no json', True),
+                ('config/backend_capabilities.json', rows(row), rows(row, dict(row, edits=[])), True),
                 ('config/backend_capabilities.json', None, rows(row), True),
                 ('BUILD.gn', sources, sources.replace(']', '  "b.cpp",\n]'), False), ('BUILD.gn', sources, sources.replace('a.cpp', 'b.cpp'), True),
                 ('framework/internal/host/BUILD.gn', sources, sources + 'y = 1\n', True),
                 ('cases/target/migration/p2_4_t01_test.cpp', 'a', 'b', False), ('cases/shared/x.h', 'a', 'b', False),
+                ('cases/shared/behavior_trace.h', 'a', 'b', True),
                 ('README.md', 'a', 'b', False), ('docs/Host_Usage.md', 'a', 'b', False), ('docs/evidence/x/record.json', '1', '2', False),
                 ('docs/test_flow_catalog.json', '1', '2', False), ('cases/sources.gni', 'a', 'b', False)):
             self.assertEqual([root + name] if decides else [], rules.deciding([root + name], lambda path: (old, new)), (name, new))
@@ -465,7 +467,10 @@ class SpotCheckTest(unittest.TestCase):
                                ('sha256sum integrity.log && python3 -B S/test.py run --filter A.b', 'integrity'),
                                ('python3 -B S/test.py run --filter A.b --output y/integrity', 'integrity'),
                                ('python3 -B S/technical.py --only test_ab', 'test_a'), ('echo python3 S/technical.py --only test_a', 'test_a'),
-                               ('python3 -B S/test.py integrity --help', 'integrity'), ('cat S/technical.py', 'technical')):
+                               ('python3 -B S/test.py integrity --help', 'integrity'), ('cat S/technical.py', 'technical'),
+                               # The shell runs none of these with the case as its filter.
+                               (f"C={case}; python3 S/test.py run --filter '$C'", case), (f'C={case} python3 S/test.py run --filter "$C"', case),
+                               (f'echo C={case}; python3 S/test.py run --filter "$C"', case)):
             self.assertFalse(rules.repeats(command, proof), command)
 
     def test_complete_runs_are_recognized(self):
@@ -473,10 +478,19 @@ class SpotCheckTest(unittest.TestCase):
                         '"$S/test.py" mutation --out x', 'S/run_architecture.py --with-gn',
                         "test.py run --backend both --out x\npython3 test.py run --backend both --filter 'A.b'",
                         'test.py mutation --out x 2>&1 | tail; python3 test.py mutation --filter BV-X',
-                        "test.py run --backend both --filter '*'", 'test.py mutation --filter "*" --out x', 'test.py run --filter=* --out x'):
+                        "test.py run --backend both --filter '*'", 'test.py mutation --filter "*" --out x', 'test.py run --filter=* --out x',
+                        "test.py run --backend both --filter ''", 'test.py mutation --filter "" --out x'):
             for start in ('python3 ', 'cd x && time python3 -B ', 'flock lock /usr/bin/python3.12 -B -u '):
                 self.assertTrue(rules.complete_run(start + command), start + command)
-        for command in ("python3 test.py run --backend both --filter 'A.b'", 'python3 S/technical.py --only test_x --output y',
+        for command in ('T=S/test.py; python3 -B $T all --backend target', 'S=a/b\nT="$S/test.py" && time python3 -B "${T}" mutation --out x',
+                        "export T='S/technical.py'; python3 $T --output x", 'T=S/test.py F="*"; python3 $T run --filter "$F"',
+                        # The shell expands $F before the assignment in front of the command, so there is no filter.
+                        'F="--filter A.b" python3 S/test.py run --backend both $F', "python3 S/test.py run --filter '*'; tail x",
+                        'python3 S/test.py run --filter= --out x', 'python3 S/test.py mutation --filter="*"|tail'):
+            self.assertTrue(rules.complete_run(command), command)
+        for command in ("T=S/test.py; python3 -B $T run --backend both --filter 'A.b'", 'T=S/test.py; cat $T; python3 $Tx all',
+                        'T=S/technical.py; python3 -B $T --only test_x', "T=S/test.py; python3 $T run --filter A.b; echo '$T all'",
+                        "python3 test.py run --backend both --filter 'A.b'", 'python3 S/technical.py --only test_x --output y',
                         "python3 test.py run --backend both --filter 'A.*'", "python3 test.py run --filter '*A.b*'",
                         'python3 -B S/test.py integrity', 'python3 test.py mutation --filter BV-X', 'git diff B C',
                         'python3 test.py --help | head; python3 test.py run --help | head -60',

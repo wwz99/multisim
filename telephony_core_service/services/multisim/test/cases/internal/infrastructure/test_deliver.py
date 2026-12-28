@@ -523,6 +523,21 @@ class DeliverTest(unittest.TestCase):
         for wrong in ('不要重跑全量', '与 B 相同', '由可信基线的脚本'):
             self.assertNotIn(wrong, stated)
 
+    def test_raw_coverage_that_a_review_leaves_is_removed(self):
+        """A test program that the reviewer starts itself writes 10 MB into the build folder each time."""
+        for key, name, limit in ((SECOND, 'ann', False), (FIRST, 'ben', True)):
+            delivery = self.claimed(name, key)
+            self.work(delivery, key)
+            raw = delivery.home / 'review/out/build/profiles/direct-7.profraw'
+
+            def program():
+                raw.parent.mkdir(parents=True, exist_ok=True)
+                raw.write_text('raw')
+            self.during_review, self.limit = [program], limit
+            code, text = self.quiet(delivery.submit, key)
+            self.assertEqual(deliver.ENVIRONMENT if limit else 0, code, text)
+            self.assertEqual(([], True, False), (self.during_review, raw.parent.is_dir(), raw.exists()))
+
     def test_delivery_that_waited_for_this_machine_starts_from_the_newest_main(self):
         """Otherwise its checks and its review belong to an old main and have to be repeated."""
         first, second = self.claimed('ann', SECOND), self.claimed('ben', FIRST, 'T3')
