@@ -801,6 +801,26 @@ class DeliverTest(unittest.TestCase):
         self.assertEqual((1, before), (code, self.main()))
         self.assertIn('已审核的交接记录', text)
 
+    def test_delivery_after_a_reviewed_note_needs_a_number_of_its_own(self):
+        delivery = self.claimed('ann', FIRST)
+        first = self.work(delivery, FIRST)
+        self.assertEqual(0, self.quiet(delivery.submit, FIRST)[0])
+        self.assertEqual(0, self.quiet(delivery.claim, FIRST, 'T1', 24)[0])
+        start, main, count = git(delivery.repo, 'rev-parse', 'HEAD'), self.main(), len(self.reviews)
+        text = first.read_text(encoding='utf-8')
+        first.write_text(text.replace('核对了旧端入口', '全部完成'), encoding='utf-8')
+        self.commit(delivery, f'docs(multisim): rewrite the note only [{FIRST}][T1]')
+        code, said = self.quiet(delivery.submit, FIRST)
+        self.assertEqual((1, main, count), (code, self.main(), len(self.reviews)), said)
+        self.assertIn('已审核的交接记录', said)
+
+        git(delivery.repo, 'reset', '-q', '--hard', start)
+        self.assertEqual('002.json', self.work(delivery, FIRST).name)
+        code, said = self.quiet(delivery.submit, FIRST)
+        self.assertEqual(0, code, said)
+        self.assertEqual(text, git(self.remote, 'show', f'main:{rules.NOTES}{FIRST}/001.json'))
+        self.assertIn('ACCEPT', git(self.remote, 'show', f'main:{rules.NOTES}{FIRST}/002.review.json'))
+
     def test_last_note_without_a_receipt_is_continued(self):
         """A note that reached main on another way has no receipt. No later number may follow it, so the next delivery continues it."""
         for key in (FIRST, SECOND):
