@@ -1,0 +1,431 @@
+{
+  "format": "independent_review/1",
+  "task": "ENG-gate-speed",
+  "stages": [
+    "ENG"
+  ],
+  "level": "full",
+  "base": "be4a411606526323f91283a3b466fc8d89da85b8",
+  "candidate": "5b2ebcad52830633d3afd50fe26a5c919e7081a6",
+  "verdict": "ACCEPT",
+  "summary": "核对了 B..C 的完整差异（3 个文件，无生产代码、Legacy、Oracle、批准记录或检查脚本改动）、领取范围、交接记录、日志与报告摘要和受保护改动。test_deliver.py 只新增一个用例，原有 100 个方法逐字相同；在临时副本中改坏 deliver.py 的 6 处全部被新用例检出，对照通过。台账语义差异只有 LD-35 的 target_status，内容与 SimPinUnlockRuntime 源码、record.json 的双端结果和 P6.5-T01 回执一致，裁决与批准字段未变。005.json 中 8 张和 7 张卡的数量属实。抽查 integrity 重跑为 PASS。没有重跑 PIN 双端场景和 sanitizer，因为本次没有改 C++，相关 PIN 源码自登记证据的提交以来没有变化。",
+  "items": [
+    {
+      "digest": "a3272cf562d5badd62c8379fc486f67334be876426957555d42cde8e2aba066a",
+      "result": "ACCEPT",
+      "reason": "[weakening] 没有放宽：与 B 相比删除 0 行、新增 20 行，AST 对比显示 B 的 100 个方法在 C 中逐字相同，只新增 test_delivery_after_a_reviewed_note_needs_a_number_of_its_own，lost_expectations 为空，deliver.py 等检查脚本与 B 相同。新用例加严了门禁自测：只改写已有回执的记录须在审核前被拒绝，001 有回执后 002 可以交付。[replay] 本会话单独重跑新用例和相邻的 test_reviewed_note_cannot_be_rewritten、test_last_note_without_a_receipt_is_continued，全部通过；在临时副本中改坏 deliver.py 的 6 处（if last:、去掉只读检查、编号顺序反转、只读检查只看当前记录、回执条件取反、允许接着写已审核记录）全部被新用例检出，未改动的对照通过；technical 报告覆盖 C 的全部 81 个 test_deliver 用例，36 条命令均为 PASS。"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-35 的 target_status 可补一句：停止时等待随宿主调度取消，此后设备一直不应答时原调用者得不到超时结果。这一项目前只写在 P6.5-T01/001.json 的 remaining 中。",
+    "LD-35 的 finding 仍以现在时写 Target 没有等待生产者，下次改台账时可注明这是登记时的情况。"
+  ],
+  "evidence": [
+    "送审事实中的 6 个日志和 3 个报告 sha256 全部一致；integrity 报告 head 为 C、status 为 PASS；changes 重算的结论与日志相同，只有 base_source 的说明文字不同",
+    "抽查 integrity：sim-cpk2z08d，head 为 C，document-references 和 integrity 均为 PASS",
+    "新用例与两个相邻用例：Ran 3 tests，OK",
+    "改坏 deliver.py 6 处全部被新用例检出，对照通过；其中 4 处旧用例 test_reviewed_note_cannot_be_rewritten 没有发现",
+    "technical 报告：test_deliver 用例 81 个，无遗漏，36 条命令退出码均为 0",
+    "台账 B 与 C 的语义差异只有 decision_register.items.LD-35.target_status，该字段在 decision_governance.py 的 FREE_ITEM_FIELDS 中",
+    "record.json 在 50276a2f2 记录 SIM-PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-PIN-UNLOCK-WAIT-TIME 六行均为 BOTH_PASS；此后 multisim/card、services/sim 和对应用例没有变化，multisim/infrastructure 只新增 compatibility/events 下 4 个文件",
+    "最后一份记录没有回执的卡：300a159b5 为 8 张，be4a41160 为 7 张，与 005.json 一致",
+    "沿用检查：6043268de 到 C 只改了台账、交付记录和 test_deliver.py，不属于 architecture 的输入；baseline 的输入自 d814e9e3e 起没有变化",
+    "B 的 reserved_problems、scope_problems、ledger_problems、message_problems 均返回空列表"
+  ],
+  "own_work": {
+    "spot_check": {
+      "item": "integrity",
+      "result": "PASS"
+    }
+  },
+  "commands": [
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8 C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; git status --short | head; git rev-parse HEAD origin/main; git log --format='%H %P %an %ad %s' $B..$C; git diff --stat $B $C; git diff $B $C",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8; git show $B:AGENTS.md; echo ------------; git show $B:telephony_core_service/AGENTS.md",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8 C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; git status --short | head; git rev-parse HEAD origin/main; git log --format='%H %P %an %ad %s' $B..$C; git diff --stat $B $C; git diff $B $C",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8; git show $B:AGENTS.md; echo ------------; git show $B:telephony_core_service/AGENTS.md",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8; ls telephony_core_service/docs/deliveries/ENG-gate-speed/; git show $B:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | awk '/id=\"ai-review\"/{p=1} p' | head -150; for f in 004.json 004.review.js",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && D=~/.cache/multisim/delivery; L=$D/01f5e0fcb6ec/logs; sha256sum $L/5b2ebcad5283-{board,changes,integrity,technical}.log $L/d814e9e3ea43-baseline.log $D/355cbb778933/logs/6043268def1d-architecture.log $D/01f5e0fcb6ec/candidate/results/sim-ldwtb_yv/result.json $D/01f5e0fcb",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && S=telephony_core_service/services/multisim/test/scripts; wc -l $S/deliver.py $S/gate_inputs.py $S/test.py; grep -n \"def \\|已审核的交接记录\\|new_note\" $S/deliver.py | head -200",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8; ls telephony_core_service/docs/deliveries/ENG-gate-speed/; git show $B:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | awk '/id=\"ai-review\"/{p=1} p' | head -150; for f in 004.json 004.review.js",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && D=~/.cache/multisim/delivery; L=$D/01f5e0fcb6ec/logs; sha256sum $L/5b2ebcad5283-{board,changes,integrity,technical}.log $L/d814e9e3ea43-baseline.log $D/355cbb778933/logs/6043268def1d-architecture.log $D/01f5e0fcb6ec/candidate/results/sim-ldwtb_yv/result.json $D/01f5e0fcb",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && S=telephony_core_service/services/multisim/test/scripts; wc -l $S/deliver.py $S/gate_inputs.py $S/test.py; grep -n \"def \\|已审核的交接记录\\|new_note\" $S/deliver.py | head -200",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && S=telephony_core_service/services/multisim/test/scripts; sed -n 331,480p $S/deliver.py; echo; sed -n 1122,1140p $S/deliver.py",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && T=telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_deliver.py; grep -n \"def \" $T | head -60; sed -n 740,890p $T",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && N=telephony_core_service/docs/deliveries/ENG-gate-speed; cat $N/004.json; python3 -I -c \"\nimport json\nr=json.load(open('$N/004.review.json'))\nprint(r.keys())\nprint(json.dumps({k:v for k,v in r.items() if k in('verdict','advice','summary','candidate','base','task','review",
+      "ok": null
+    },
+    {
+      "command": "awk 'NR>25 && NR<130' ~/.claude/projects/-home-luowu--cache-multisim-delivery-01f5e0fcb6ec-review-repo/d9c2d2a8-0cbb-4aee-af8e-e142aa8fbce1/tool-results/brlzxgeqz.txt",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && S=telephony_core_service/services/multisim/test/scripts; sed -n 331,480p $S/deliver.py; echo; sed -n 1122,1140p $S/deliver.py",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && T=telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_deliver.py; grep -n \"def \" $T | head -60; sed -n 740,890p $T",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && N=telephony_core_service/docs/deliveries/ENG-gate-speed; cat $N/004.json; python3 -I -c \"\nimport json\nr=json.load(open('$N/004.review.json'))\nprint(r.keys())\nprint(json.dumps({k:v for k,v in r.items() if k in('verdict','advice','summary','candidate','base','task','review",
+      "ok": null
+    },
+    {
+      "command": "awk 'NR>25 && NR<130' ~/.claude/projects/-home-luowu--cache-multisim-delivery-01f5e0fcb6ec-review-repo/d9c2d2a8-0cbb-4aee-af8e-e142aa8fbce1/tool-results/brlzxgeqz.txt",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && cat > /tmp/ld35.py <<'E'\nimport json,subprocess\nB='be4a411606526323f91283a3b466fc8d89da85b8';C='5b2ebcad52830633d3afd50fe26a5c919e7081a6'\nP='telephony_core_service/docs/SIM_Migration_Tasks.json'\ng=lambda s:json.loads(subprocess.check_output(['git','show',f'{s}:{P}']))\nb,",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && ls telephony_core_service/docs/deliveries/P6.5-T01; python3 -I - <<'E'\nimport json\nd='telephony_core_service/docs/deliveries/P6.5-T01/'\nprint(open(d+'001.json').read())\nr=json.load(open(d+'001.review.json'))\nprint(json.dumps({k:r[k] for k in('base','candidate','verdict',",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; N=telephony_core_service/docs/deliveries; missing(){ s=$1; for t in $(git ls-tree -d --name-only $s $N/); do k=${t##*/}; l=$(git ls-tree --name-only $s $t/ | grep -E '/[0-9]{3}\\.json$' | sort | tail -1); [ -n \"$l\" ] && ! git ca",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && cat > /tmp/ld35.py <<'E'\nimport json,subprocess\nB='be4a411606526323f91283a3b466fc8d89da85b8';C='5b2ebcad52830633d3afd50fe26a5c919e7081a6'\nP='telephony_core_service/docs/SIM_Migration_Tasks.json'\ng=lambda s:json.loads(subprocess.check_output(['git','show',f'{s}:{P}']))\nb,",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && ls telephony_core_service/docs/deliveries/P6.5-T01; python3 -I - <<'E'\nimport json\nd='telephony_core_service/docs/deliveries/P6.5-T01/'\nprint(open(d+'001.json').read())\nr=json.load(open(d+'001.review.json'))\nprint(json.dumps({k:r[k] for k in('base','candidate','verdict',",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; N=telephony_core_service/docs/deliveries; missing(){ s=$1; for t in $(git ls-tree -d --name-only $s $N/); do k=${t##*/}; l=$(git ls-tree --name-only $s $t/ | grep -E '/[0-9]{3}\\.json$' | sort | tail -1); [ -n \"$l\" ] && ! git ca",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8 C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; S=telephony_core_service/services/multisim/test/scripts; git log --format='%H%n%B----' $B..$C; git remote -v; git log --format='%h %ad %s' -5 -- telephony_core_service/docs/deliveries/",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && M=telephony_core_service/services/multisim; cat $M/card/security/pin_unlock_runtime.h $M/card/security/pin_unlock_runtime.cpp; grep -n \"UnlockPin\\|UnlockPuk\" -r $M/infrastructure/assembly | head -20; cat telephony_core_service/docs/SIM_Pin_Wait_Decision.md; grep -n \"PIN-",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && B=be4a411606526323f91283a3b466fc8d89da85b8 C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; S=telephony_core_service/services/multisim/test/scripts; git log --format='%H%n%B----' $B..$C; git remote -v; git log --format='%h %ad %s' -5 -- telephony_core_service/docs/deliveries/",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && M=telephony_core_service/services/multisim; cat $M/card/security/pin_unlock_runtime.h $M/card/security/pin_unlock_runtime.cpp; grep -n \"UnlockPin\\|UnlockPuk\" -r $M/infrastructure/assembly | head -20; cat telephony_core_service/docs/SIM_Pin_Wait_Decision.md; grep -n \"PIN-",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && M=telephony_core_service/services/multisim/test; sed -n 1,110p $M/cases/internal/infrastructure/test_deliver.py; grep -n \"integrity\" -r $M/scripts/test.py $M/scripts/run_tests.py $M/scripts/gate_inputs.py 2>/dev/null | head -20; grep -rn \"test_deliver\\|cases/internal/inf",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && git diff --stat 6043268def1d0b1c539f8071ebeeb74d2bf41d59 5b2ebcad52830633d3afd50fe26a5c919e7081a6; echo; git diff --stat d814e9e3ea4304d73200161df209ef83b7920f68 5b2ebcad52830633d3afd50fe26a5c919e7081a6 | tail -40; sed -n 1,240p telephony_core_service/services/multisim/t",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && M=telephony_core_service/services/multisim/test; sed -n 1,110p $M/cases/internal/infrastructure/test_deliver.py; grep -n \"integrity\" -r $M/scripts/test.py $M/scripts/run_tests.py $M/scripts/gate_inputs.py 2>/dev/null | head -20; grep -rn \"test_deliver\\|cases/internal/inf",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && git diff --stat 6043268def1d0b1c539f8071ebeeb74d2bf41d59 5b2ebcad52830633d3afd50fe26a5c919e7081a6; echo; git diff --stat d814e9e3ea4304d73200161df209ef83b7920f68 5b2ebcad52830633d3afd50fe26a5c919e7081a6 | tail -40; sed -n 1,240p telephony_core_service/services/multisim/t",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py integrity --output <delivery>/review/results; echo \"exit=$?\"; git diff --stat d814e9e3ea4304d73200161df209ef83b7920f68 5b2ebcad52830633d3afd50fe26a5c919e7081a6 -- telephony_core_service/services/mul",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/test/cases/internal/infrastructure && time python3 -B -m unittest -v test_deliver.DeliverTest.test_delivery_after_a_reviewed_note_needs_a_number_of_its_own test_deliver.DeliverTest.test_reviewed_note_cannot_be_rewritten test_deliver.",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/test.py integrity --output <delivery>/review/results; echo \"exit=$?\"; git diff --stat d814e9e3ea4304d73200161df209ef83b7920f68 5b2ebcad52830633d3afd50fe26a5c919e7081a6 -- telephony_core_service/services/mul",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/services/multisim/test/cases/internal/infrastructure && time python3 -B -m unittest -v test_deliver.DeliverTest.test_delivery_after_a_reviewed_note_needs_a_number_of_its_own test_deliver.DeliverTest.test_reviewed_note_cannot_be_rewritten test_deliver.",
+      "ok": null
+    },
+    {
+      "command": "W=$(mktemp -d /tmp/review-mut-XXXXXX); echo \"$W\"; cat > \"$W/mutate.py\" <<'E'\nimport subprocess, sys, time\nfrom concurrent.futures import ThreadPoolExecutor\nfrom pathlib import Path\nSRC, WORK = Path(sys.argv[1]), Path(sys.argv[2])\nHEAD = '5b2ebcad52830633d3afd50fe26a5c919e7081a6'\nT = 'telephony_core_",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo && cat > /tmp/astcmp.py <<'E'\nimport ast,json,subprocess,re\nB='be4a411606526323f91283a3b466fc8d89da85b8';C='5b2ebcad52830633d3afd50fe26a5c919e7081a6'\nP='telephony_core_service/services/multisim/test/cases/internal/infrastructure/test_deliver.py'\ng=lambda s:subprocess.check_",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo && python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --check-changes --json --base be4a411606526323f91283a3b466fc8d89da85b8 > /tmp/changes.json; echo \"exit=$?\"; diff /tmp/changes.json <delivery>/logs/5b2ebcad5283-changes.log && echo \"same as log",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo && C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; O=~/workspace/multisim-gate-speed; for k in ENG-gate-speed ENG-pilot-findings ENG-upstream-objects; do echo \"== $k\"; git -C $O show 9cb12a91e6c45ebfafcffcbf459b58d51616b6bf --stat --format=%s 2>/dev/null | head -2 >/dev/null; h",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; N=telephony_core_service/docs/deliveries; for s in 300a159b5 be4a41160 $C; do echo \"$s:\"; for t in $(git ls-tree -d --name-only $s $N/); do l=$(git ls-tree --name-only $s $t/ | grep -E '/[0-9]{3}\\.json$' | sort | tail -1); [ -n",
+      "ok": null
+    },
+    {
+      "command": "W=/tmp/review-mut-lZxtkX; ls \"$W\"; rm -rf \"$W\" /tmp/ld35.py /tmp/astcmp.py /tmp/changes.json; cd <delivery>/review/repo; git status --short; git rev-parse HEAD; pgrep -af \"unittest|mutate.py|test.py|ninja\" | grep -v pgrep || echo \"no running commands\"; python3 -I -c \"\nimport json\nr=json.load(open('<",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; O=~/workspace/multisim-gate-speed; for k in ENG-gate-speed ENG-pilot-findings ENG-upstream-objects; do echo \"== $k\"; git -C $O show 9cb12a91e6c45ebfafcffcbf459b58d51616b6bf --stat --format=%s 2>/dev/null | head -2 >/dev/null; h",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && C=5b2ebcad52830633d3afd50fe26a5c919e7081a6; N=telephony_core_service/docs/deliveries; for s in 300a159b5 be4a41160 $C; do echo \"$s:\"; for t in $(git ls-tree -d --name-only $s $N/); do l=$(git ls-tree --name-only $s $t/ | grep -E '/[0-9]{3}\\.json$' | sort | tail -1); [ -n",
+      "ok": null
+    },
+    {
+      "command": "W=/tmp/review-mut-lZxtkX; ls \"$W\"; rm -rf \"$W\" /tmp/ld35.py /tmp/astcmp.py /tmp/changes.json; cd <delivery>/review/repo; git status --short; git rev-parse HEAD; pgrep -af \"unittest|mutate.py|test.py|ninja\" | grep -v pgrep || echo \"no running commands\"; python3 -I -c \"\nimport json\nr=json.load(open('<",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && S=telephony_core_service/services/multisim/test/scripts; grep -n \"def reserved_problems\" -A32 $S/delivery_rules.py; grep -n \"def own_files\" -A14 $S/delivery_rules.py; grep -n \"^ENGINEERING_SCOPE\\|^GENERATED\\|^LEDGER\\b\\|^LEDGER_FREE\" -A14 $S/delivery_rules.py | head -60; ",
+      "ok": null
+    },
+    {
+      "command": "cd <delivery>/review/repo && S=telephony_core_service/services/multisim/test/scripts; grep -n \"def reserved_problems\" -A32 $S/delivery_rules.py; grep -n \"def own_files\" -A14 $S/delivery_rules.py; grep -n \"^ENGINEERING_SCOPE\\|^GENERATED\\|^LEDGER\\b\\|^LEDGER_FREE\" -A14 $S/delivery_rules.py | head -60; ",
+      "ok": null
+    }
+  ],
+  "session": {
+    "role": "independent reviewer",
+    "id": "d9c2d2a8-0cbb-4aee-af8e-e142aa8fbce1",
+    "reviewed_on": "2026-12-28T13:33:56Z",
+    "prompt_sha256": "a003ed473e56516f7421ab67a2ca06d8b18c12a0b5a46658c5b7e3adfc405b45",
+    "record_sha256": "3c012044df917318d7dde5cbd59e3cbd26a2cb3eb148c7b962ac6b03ff96f170"
+  },
+  "returned_before": [],
+  "checks": [
+    {
+      "name": "board",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/task_board.py --check",
+      "exit": 0,
+      "seconds": 14,
+      "head": "5b2ebcad52830633d3afd50fe26a5c919e7081a6",
+      "log_sha256": "8d58f7f839c6d18d1224a3932150abd0c098b420f6a134e47ca47ec97895486a",
+      "finished": "2026-12-28T13:11:08Z",
+      "stages": {}
+    },
+    {
+      "name": "changes",
+      "command": "python3 -B <delivery>/trusted/be4a41160652/telephony_core_service/services/multisim/test/scripts/decision_governance.py check-changes --json",
+      "exit": 2,
+      "seconds": 4,
+      "head": "5b2ebcad52830633d3afd50fe26a5c919e7081a6",
+      "log_sha256": "3b01f07b2754ab93d61a87a308b8a6317744afc1bda13a868e120d84f8f8fcc5",
+      "finished": "2026-12-28T13:11:11Z",
+      "stages": {}
+    },
+    {
+      "name": "integrity",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py integrity --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 40,
+      "head": "5b2ebcad52830633d3afd50fe26a5c919e7081a6",
+      "log_sha256": "5c344a3bb43f6d8b17e4f7edcd1b0460b58c02cb3f9cbd39cdea75d4f313665c",
+      "report_sha256": "89495ad4e0562f8634fd965b7d362303f8de4939bba311d5f4f2598278f96d24",
+      "finished": "2026-12-28T13:11:52Z",
+      "stages": {
+        "document-references": 15.3,
+        "integrity": 23.6
+      }
+    },
+    {
+      "name": "architecture",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py architecture --own-checks --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 191,
+      "head": "6043268def1d0b1c539f8071ebeeb74d2bf41d59",
+      "log_sha256": "c26a36fb35ca402008c67355bf940db9984758b24ef328ad2539d92008b99361",
+      "report_sha256": "e0f04087ee230e7fd7af9b46acf9e08c3d151f63a9e9a8617c430d5932469421",
+      "finished": "2026-12-28T11:17:58Z",
+      "reused": true,
+      "stages": {
+        "架构 structure and language": 2.0,
+        "架构 frozen evidence": 0.0,
+        "架构 negative controls of the structure": 29.9,
+        "架构 negative controls of the language": 0.1,
+        "架构 external declarations": 11.4,
+        "架构 syntax": 79.3,
+        "架构 pure rules": 19.5,
+        "架构 GN build": 48.2
+      }
+    },
+    {
+      "name": "baseline",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/run_architecture.py --replay-only --output <delivery>/candidate/results/baseline",
+      "exit": 0,
+      "seconds": 272,
+      "head": "d814e9e3ea4304d73200161df209ef83b7920f68",
+      "log_sha256": "8b8b993e9e90072ade1623d7285b010d58c72ac6909b8777f8ea23c16105e10b",
+      "finished": "2026-12-28T08:26:13Z",
+      "reused": true,
+      "stages": {
+        "架构 replay": 270.9
+      }
+    },
+    {
+      "name": "technical",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/technical.py --output <delivery>/candidate/results/technical",
+      "exit": 0,
+      "seconds": 902,
+      "head": "5b2ebcad52830633d3afd50fe26a5c919e7081a6",
+      "log_sha256": "fa26a519a209c90c9771cb4c961865e66b4e3e3e9249c80a28f30f4a05e31713",
+      "report_sha256": "4e546fc14bab0cdbcd4ac61b9b947008bd39eaa9828d635dcceafca03bf615a4",
+      "finished": "2026-12-28T13:26:54Z",
+      "stages": {
+        "test_deliver.py": 514.3,
+        "test_absent_product_functions.py": 2.6,
+        "test_active_repair_policy.py": 0.7,
+        "test_ai_delegation.py": 22.4,
+        "test_ai_review.py": 354.6,
+        "test_architecture_reports.py": 2.6,
+        "test_backend_selector.py": 148.1,
+        "test_behavior_guardrail.py": 393.9,
+        "test_ci_gate.py": 1.3,
+        "test_ci_sim028.py": 1.1,
+        "test_compare_runs.py": 1.7,
+        "test_decision_governance.py": 472.0,
+        "test_delivery_rules.py": 23.1,
+        "test_delivery_times.py": 1.0,
+        "test_document_references.py": 2.9,
+        "test_execution_audit.py": 6.1,
+        "test_flow_metadata.py": 154.6,
+        "test_gate_inputs.py": 140.4,
+        "test_legacy_primary_contract.py": 0.6,
+        "test_navigation.py": 0.8,
+        "test_primary_expectations.py": 0.7,
+        "test_public_api.py": 1.3,
+        "test_repair_comparison.py": 0.7,
+        "test_run_gtest.py": 28.6,
+        "test_shared_binary_boundary.py": 0.6,
+        "test_task_board.py": 108.4,
+        "test_technical.py": 14.7,
+        "test_upstream_repairs.py": 5.6,
+        "test_g2a_source_tables.py": 1.3
+      }
+    }
+  ],
+  "timings": {
+    "total_seconds": 1397.8,
+    "rounds": 1,
+    "stages": [
+      {
+        "stage": "board",
+        "seconds": 14,
+        "round": 1,
+        "parts": {}
+      },
+      {
+        "stage": "changes",
+        "seconds": 4,
+        "round": 1,
+        "parts": {}
+      },
+      {
+        "stage": "integrity",
+        "seconds": 40,
+        "round": 1,
+        "parts": {
+          "document-references": 15.3,
+          "integrity": 23.6
+        }
+      },
+      {
+        "stage": "architecture",
+        "seconds": 0,
+        "round": 1,
+        "reused": true
+      },
+      {
+        "stage": "baseline",
+        "seconds": 0,
+        "round": 1,
+        "reused": true
+      },
+      {
+        "stage": "technical",
+        "seconds": 902,
+        "round": 1,
+        "parts": {
+          "test_deliver.py": 514.3,
+          "test_absent_product_functions.py": 2.6,
+          "test_active_repair_policy.py": 0.7,
+          "test_ai_delegation.py": 22.4,
+          "test_ai_review.py": 354.6,
+          "test_architecture_reports.py": 2.6,
+          "test_backend_selector.py": 148.1,
+          "test_behavior_guardrail.py": 393.9,
+          "test_ci_gate.py": 1.3,
+          "test_ci_sim028.py": 1.1,
+          "test_compare_runs.py": 1.7,
+          "test_decision_governance.py": 472.0,
+          "test_delivery_rules.py": 23.1,
+          "test_delivery_times.py": 1.0,
+          "test_document_references.py": 2.9,
+          "test_execution_audit.py": 6.1,
+          "test_flow_metadata.py": 154.6,
+          "test_gate_inputs.py": 140.4,
+          "test_legacy_primary_contract.py": 0.6,
+          "test_navigation.py": 0.8,
+          "test_primary_expectations.py": 0.7,
+          "test_public_api.py": 1.3,
+          "test_repair_comparison.py": 0.7,
+          "test_run_gtest.py": 28.6,
+          "test_shared_binary_boundary.py": 0.6,
+          "test_task_board.py": 108.4,
+          "test_technical.py": 14.7,
+          "test_upstream_repairs.py": 5.6,
+          "test_g2a_source_tables.py": 1.3
+        }
+      },
+      {
+        "stage": "审核会话",
+        "seconds": 422.2,
+        "round": 1
+      }
+    ]
+  }
+}
