@@ -7435,7 +7435,7 @@
       "test_id": "MigrationP64T02.Config",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 231,
+      "test_line": 429,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7450,7 +7450,7 @@
       "production_source": "infrastructure/compatibility/events/service_events.cpp",
       "call_chain": "SimServiceEvents::OnConfigEvent → 检查输出及后继事件",
       "test_doubles": "Host 提供受控事件和观测值",
-      "assertions": "用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、更新清理和邻槽",
+      "assertions": "用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、错槽事件和未加载文件的参数与错误清理",
       "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
       "binary_target": "sim_test_target_host"
     },
@@ -7458,7 +7458,7 @@
       "test_id": "MigrationP64T02.Dump",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 385,
+      "test_line": 564,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -7478,10 +7478,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP64T02.FileResetIsolation",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 462,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnFileReset"
+        }
+      ],
+      "business": "P6.4-T02 文件复位与配置通知的边界",
+      "preconditions": "独立对象图，使用受控平台输入与返回时序",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnFileReset",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnFileReset → 检查输出及后继事件",
+      "test_doubles": "Host 提供受控事件和观测值",
+      "assertions": "无观察者、未知槽和停止后无回执，错槽不清除错误，合法同槽更新才解除阻塞",
+      "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP64T02.Match",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 346,
+      "test_line": 525,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -7504,7 +7527,7 @@
       "test_id": "MigrationP64T02.OpKeyRoutes",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 574,
+      "test_line": 753,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7527,7 +7550,7 @@
       "test_id": "MigrationP64T02.PrivateFilesAndUnknownDumpEnums",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 698,
+      "test_line": 877,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -7573,7 +7596,7 @@
       "test_id": "MigrationP64T02.RecheckBudgetAndPermission",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 420,
+      "test_line": 599,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7596,7 +7619,7 @@
       "test_id": "MigrationP64T02.ReplacedTimers",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 529,
+      "test_line": 708,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7619,7 +7642,7 @@
       "test_id": "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 634,
+      "test_line": 813,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7665,7 +7688,7 @@
       "test_id": "MigrationP64T02.SwitchRetiresBothViewsAndRoles",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 474,
+      "test_line": 653,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",

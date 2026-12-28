@@ -213,59 +213,89 @@ std::string ReadMatchReport(const SimMatchStatistics &statistics, SimSlotId slot
         "/" + row->simGid1_ + "/" + row->simGid2_ + "/" + row->simMccMnc_;
 }
 
-// SIM_TEST_FLOW_BEGIN
-// id: MigrationP64T02.Config
-// business: P6.4-T02 用户切换期间逐槽参数阻塞、更新解锁及统计原因
-// preconditions: 独立对象图，使用受控平台输入与返回时序
-// level: service_integration
-// entry_type: direct_service
-// production_entry: SimServiceEvents::OnConfigEvent
-// production_source: infrastructure/compatibility/events/service_events.cpp
-// call_chain: SimServiceEvents::OnConfigEvent → 检查输出及后继事件
-// test_doubles: Host 提供受控事件和观测值
-// assertions: 用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、更新清理和邻槽
-// breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent
-// coverage_boundary: 仅 Host，真实平台重启、设备和外部消费者另验
-// binary_target: sim_test_target_host
-// SIM_TEST_FLOW_END
-TEST(MigrationP64T02, Config)
+/** @brief Parameter snapshots for two trackers receiving the same slot-one update. */
+struct SwitchObservation final {
+    SimConfigInput simSlot_ {{1}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false};
+    SimConfigInput simNeighbor_ {{0}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false};
+    unsigned simResets_ = 0;
+};
+
+/**
+ * @brief Deliver to the wrong tracker first so a premature error clear is observable.
+ * @param[in,out] events Live Monitor with an outstanding OpKey Creator failure.
+ * @param[in,out] statistics Slot reports shared with the two trackers.
+ * @param[in,out] state Parameter values updated only by returned Owner instructions.
+ * @return Effects from the matching tracker.
+ */
+SimConfigEffects DispatchUpdate(SimServiceEvents &events, SimMatchStatistics &statistics, SwitchObservation &state)
 {
-    TopologyDiscoveryTestFixture rig;
-    SimMatchStatistics statistics(rig.simCatalog_);
-    SimServiceEvents events;
-    events.Init();
-    events.OnAbility(Change::CES_ADDED);
-    SimRegistrationRetry boot;
-    EXPECT_TRUE(events.FinishRegistration(true, boot).empty());
-    events.OnDataShareReady(100, SimReadyPublisher::SYSTEM);
-    unsigned resets = 0;
-    SimConfigInput slot {{1}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false};
-    SimConfigInput neighbor {{0}, {0}, SimConfigEvent::CONFIG_UPDATE, true, false};
-    // The file Owner publishes to the tracker only after it registers for configuration updates.
-    const auto switchUser = [&](int user, SimConfigInput *subscribed) {
-        SimConfigEffects load;
-        for (const auto action : events.OnUserSwitched(user)) {
-            if (action != Action::RESET_OPKEY) {
-                continue;
-            }
-            const auto reset = events.OnOpKeyReset();
-            EXPECT_EQ(reset, (SimServiceActions {Action::CANCEL_OPKEY_CHECK, Action::UPDATE_ALL_OPKEY_CONFIGS,
-                Action::RECORD_DATA_SHARE_RESET}));
-            for (const auto effect : reset) {
-                if (effect == Action::UPDATE_ALL_OPKEY_CONFIGS && subscribed) {
-                    load = events.OnConfigEvent(*subscribed, statistics);
-                    if (load.simClearBlockBeforeLoad_) {
-                        subscribed->simBlocked_ = false;
-                    }
-                } else if (effect == Action::RECORD_DATA_SHARE_RESET) {
-                    ++resets;
+    auto &neighbor = state.simNeighbor_;
+    const auto foreign = events.OnConfigEvent(neighbor, statistics);
+    if (foreign.simClearBlockBeforeLoad_) {
+        neighbor.simBlocked_ = false;
+    }
+    EXPECT_TRUE(neighbor.simBlocked_);
+    EXPECT_EQ(foreign.simLoad_, SimConfigLoad::NONE);
+    EXPECT_FALSE(foreign.simResetCacheAndError_);
+    EXPECT_FALSE(foreign.simClearUpdateAfterLoad_);
+    EXPECT_TRUE(events.HasProviderError());
+    EXPECT_EQ(ReadMatchReport(statistics, {0}), "0:0:0:0:///");
+    EXPECT_EQ(ReadMatchReport(statistics, {1}), "0:0:6400:0:///");
+    const auto update = events.OnConfigEvent(state.simSlot_, statistics);
+    if (update.simClearBlockBeforeLoad_) {
+        state.simSlot_.simBlocked_ = false;
+    }
+    return update;
+}
+
+/**
+ * @brief Relay only reset requests issued by a real switch and notifications from a loaded file.
+ * @param[in,out] events Monitor receiving the user event.
+ * @param[in,out] statistics Catalog and tracker reports.
+ * @param[in,out] state Reset count and both trackers' parameter snapshots.
+ * @param[in] user Active user at dispatch.
+ * @param[in] subscribed Whether the existing observer list has a tracker subscriber.
+ * @return Loader effects if a notification reached that subscriber.
+ */
+SimConfigEffects DispatchSwitch(SimServiceEvents &events, SimMatchStatistics &statistics, SwitchObservation &state,
+    int user, bool subscribed)
+{
+    SimConfigEffects load;
+    for (const auto action : events.OnUserSwitched(user)) {
+        if (action != Action::RESET_OPKEY) {
+            continue;
+        }
+        const auto reset = events.OnOpKeyReset();
+        EXPECT_EQ(reset, (SimServiceActions {Action::CANCEL_OPKEY_CHECK, Action::UPDATE_ALL_OPKEY_CONFIGS,
+            Action::RECORD_DATA_SHARE_RESET}));
+        for (const auto effect : reset) {
+            if (effect == Action::RECORD_DATA_SHARE_RESET) {
+                ++state.simResets_;
+            } else if (effect == Action::UPDATE_ALL_OPKEY_CONFIGS) {
+                const auto file = events.OnFileReset({{1}, true, false, true, state.simSlot_.simBlocked_}, statistics);
+                EXPECT_TRUE(file.simNotifyTracker_);
+                EXPECT_FALSE(file.simWriteUpdate_);
+                EXPECT_FALSE(file.simClearBlock_);
+                EXPECT_FALSE(file.simResetDataShareError_);
+                if (file.simNotifyTracker_ && subscribed) {
+                    load = DispatchUpdate(events, statistics, state);
                 }
             }
         }
-        return load;
-    };
-    EXPECT_EQ(switchUser(101, nullptr).simLoad_, SimConfigLoad::NONE);
-    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Target);
+    }
+    return load;
+}
+
+/**
+ * @brief Verify blocked events followed by the first subscribed switch and Records load.
+ * @param[in,out] events Initialized Monitor borrowing the current Host lifetime.
+ * @param[in,out] statistics Reports for both slots.
+ * @param[in,out] trace Target observations for the configuration scenario.
+ */
+void CheckSwitchedLoad(SimServiceEvents &events, SimMatchStatistics &statistics, SimGuard::BehaviorTrace &trace)
+{
+    SwitchObservation state;
+    EXPECT_EQ(DispatchSwitch(events, statistics, state, 101, false).simLoad_, SimConfigLoad::NONE);
     SimConfigInput records {{1}, {0}, SimConfigEvent::RECORDS_LOADED, true, false};
     EXPECT_EQ(events.OnConfigEvent(records, statistics).simLoad_, SimConfigLoad::NONE);
     trace.Check("Tracker", "neighbor", "slot 1 receives slot 0", "0:0:0:0:///", ReadMatchReport(statistics, {1}));
@@ -278,10 +308,12 @@ TEST(MigrationP64T02, Config)
     events.OnCreatorFailure(Table::OPKEY);
     EXPECT_TRUE(events.NeedsOpKeyRecovery(false, false));
     trace.Check("Tracker", "cancel", "switch before delayed check", "1/0",
-        std::to_string(resets) + "/" + std::to_string(!events.OnDelayedOpKeyCheck().empty()));
-    const auto update = switchUser(102, &slot);
+        std::to_string(state.simResets_) + "/" + std::to_string(!events.OnDelayedOpKeyCheck().empty()));
+    const auto update = DispatchSwitch(events, statistics, state, 102, true);
+    const auto &slot = state.simSlot_;
+    const auto &neighbor = state.simNeighbor_;
     trace.Check("Tracker", "switched-load", "switch 102 loaded slot 1", "2/1/false/true/0:3:6400:0:///",
-        std::to_string(resets) + "/" + std::to_string(update.simResetCacheAndError_) + "/" +
+        std::to_string(state.simResets_) + "/" + std::to_string(update.simResetCacheAndError_) + "/" +
         (slot.simBlocked_ ? "true" : "false") + "/" + (neighbor.simBlocked_ ? "true" : "false") + "/" +
         ReadMatchReport(statistics, {1}));
     EXPECT_TRUE(update.simResetCacheAndError_);
@@ -299,6 +331,16 @@ TEST(MigrationP64T02, Config)
     EXPECT_EQ(pending.simLoad_, SimConfigLoad::UPDATE);
     EXPECT_TRUE(pending.simClearUpdateAfterLoad_);
     EXPECT_EQ(ReadMatchReport(statistics, {0}), "0:0:0:0:///");
+}
+
+/**
+ * @brief Check the cache, ordinary loader and absent-card branches.
+ * @param[in,out] events Live configuration dispatcher.
+ * @param[in,out] statistics Reports from the switch and OpKey events.
+ * @param[in,out] trace Target observations for the configuration scenario.
+ */
+void CheckOpKeyResults(SimServiceEvents &events, SimMatchStatistics &statistics, SimGuard::BehaviorTrace &trace)
+{
     statistics.Reset({1}, 2);
     SimConfigInput opkey {{1}, {1}, SimConfigEvent::OPKEY_LOADED, false, true, {"test", "net"}, true};
     const auto valid = events.OnConfigEvent(opkey, statistics);
@@ -325,7 +367,144 @@ TEST(MigrationP64T02, Config)
         std::to_string(absent.simWriteMatch_->simKey_.empty()) + "/" +
         std::to_string(absent.simWriteMatch_->simName_.empty()) + "/" +
         (absent.simClearUpdateAfterLoad_ ? "false" : "true") + "/" + ReadMatchReport(statistics, {0}));
-    trace.Publish(0, 14191378779989534041ULL);
+}
+
+/**
+ * @brief Apply file instructions and carry their resulting parameters into the next Records event.
+ * @param[in,out] events Live Monitor receiving the file result and subsequent tracker event.
+ * @param[in,out] statistics Slot reports used to detect premature tracker dispatch.
+ * @param[in] blocked Initial block state. The previous update value is its opposite.
+ * @param[in,out] trace Target observations for the configuration scenario.
+ */
+void CheckUnloadedReset(SimServiceEvents &events, SimMatchStatistics &statistics, bool blocked,
+    SimGuard::BehaviorTrace &trace)
+{
+    statistics.Reset({1}, 2);
+    events.OnCreatorFailure(Table::OPKEY);
+    EXPECT_TRUE(events.HasProviderError());
+    const auto reset = events.OnFileReset({{1}, true, false, false, blocked}, statistics);
+    EXPECT_FALSE(reset.simNotifyTracker_);
+    EXPECT_EQ(reset.simWriteUpdate_, blocked);
+    EXPECT_EQ(reset.simClearBlock_, blocked);
+    EXPECT_TRUE(reset.simResetDataShareError_);
+    EXPECT_FALSE(events.HasProviderError());
+    EXPECT_FALSE(events.NeedsOpKeyRecovery(false, false));
+    SimConfigInput records {{1}, {1}, SimConfigEvent::RECORDS_LOADED, blocked && !reset.simClearBlock_,
+        reset.simWriteUpdate_.value_or(!blocked)};
+    const auto before = std::string(records.simUpdatePending_ ? "true" : "false") + "/" +
+        (records.simBlocked_ ? "true" : "false") + "/" + std::to_string(events.HasProviderError()) + "/" +
+        ReadMatchReport(statistics, {1});
+    const auto loaded = events.OnConfigEvent(records, statistics);
+    EXPECT_EQ(loaded.simLoad_, blocked ? SimConfigLoad::UPDATE : SimConfigLoad::LOADED);
+    EXPECT_EQ(loaded.simClearUpdateAfterLoad_, blocked);
+    if (loaded.simClearUpdateAfterLoad_) {
+        records.simUpdatePending_ = false;
+    }
+    const auto result = before + "/" + (records.simUpdatePending_ ? "true" : "false") + "/" +
+        ReadMatchReport(statistics, {1});
+    if (blocked) {
+        trace.Check("Tracker", "unloaded-blocked", "blocked file reset then records",
+            "true/false/0/0:0:0:0:////false/0:2:2048:0:///", result);
+    } else {
+        trace.Check("Tracker", "unloaded-open", "open file reset then records",
+            "false/false/0/0:0:0:0:////false/0:2:2048:0:///", result);
+    }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP64T02.Config
+// business: P6.4-T02 用户切换期间逐槽参数阻塞、更新解锁及统计原因
+// preconditions: 独立对象图，使用受控平台输入与返回时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimServiceEvents::OnConfigEvent
+// production_source: infrastructure/compatibility/events/service_events.cpp
+// call_chain: SimServiceEvents::OnConfigEvent → 检查输出及后继事件
+// test_doubles: Host 提供受控事件和观测值
+// assertions: 用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、错槽事件和未加载文件的参数与错误清理
+// breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent
+// coverage_boundary: 仅 Host，真实平台重启、设备和外部消费者另验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP64T02, Config)
+{
+    TopologyDiscoveryTestFixture rig;
+    SimMatchStatistics statistics(rig.simCatalog_);
+    SimServiceEvents events;
+    events.Init();
+    events.OnAbility(Change::CES_ADDED);
+    SimRegistrationRetry boot;
+    EXPECT_TRUE(events.FinishRegistration(true, boot).empty());
+    events.OnDataShareReady(100, SimReadyPublisher::SYSTEM);
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Target);
+    CheckSwitchedLoad(events, statistics, trace);
+    ASSERT_NO_FATAL_FAILURE(CheckOpKeyResults(events, statistics, trace));
+    CheckUnloadedReset(events, statistics, true, trace);
+    CheckUnloadedReset(events, statistics, false, trace);
+    trace.Publish(0, 13778688941050746037ULL);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP64T02.FileResetIsolation
+// business: P6.4-T02 文件复位与配置通知的边界
+// preconditions: 独立对象图，使用受控平台输入与返回时序
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimServiceEvents::OnFileReset
+// production_source: infrastructure/compatibility/events/service_events.cpp
+// call_chain: SimServiceEvents::OnFileReset → 检查输出及后继事件
+// test_doubles: Host 提供受控事件和观测值
+// assertions: 无观察者、未知槽和停止后无回执，错槽不清除错误，合法同槽更新才解除阻塞
+// breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnFileReset
+// coverage_boundary: 仅 Host，真实平台重启、设备和外部消费者另验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP64T02, FileResetIsolation)
+{
+    TopologyDiscoveryTestFixture rig;
+    SimMatchStatistics statistics(rig.simCatalog_);
+    SimServiceEvents events;
+    events.Init();
+    events.OnCreatorFailure(Table::OPKEY);
+    const auto expectIgnored = [&](const SimFileResetInput &input) {
+        const auto effect = events.OnFileReset(input, statistics);
+        EXPECT_FALSE(effect.simNotifyTracker_);
+        EXPECT_FALSE(effect.simWriteUpdate_);
+        EXPECT_FALSE(effect.simClearBlock_);
+        EXPECT_FALSE(effect.simResetDataShareError_);
+        EXPECT_TRUE(events.HasProviderError());
+    };
+    expectIgnored({{0}, false, false, false, true});
+    expectIgnored({{99}, true, false, false, true});
+    const auto opkey = events.OnFileReset({{0}, true, true, false, true}, statistics);
+    EXPECT_TRUE(opkey.simNotifyTracker_);
+    EXPECT_FALSE(opkey.simResetDataShareError_);
+    EXPECT_FALSE(opkey.simWriteUpdate_);
+    EXPECT_FALSE(opkey.simClearBlock_);
+    SimConfigInput update {{1}, {0}, SimConfigEvent::CONFIG_UPDATE, true, false};
+    const auto foreign = events.OnConfigEvent(update, statistics);
+    EXPECT_FALSE(foreign.simClearBlockBeforeLoad_);
+    EXPECT_FALSE(foreign.simResetCacheAndError_);
+    EXPECT_EQ(foreign.simLoad_, SimConfigLoad::NONE);
+    EXPECT_TRUE(events.HasProviderError());
+    update.simTrackerSlot_ = {0};
+    const auto own = events.OnConfigEvent(update, statistics);
+    EXPECT_TRUE(own.simClearBlockBeforeLoad_);
+    EXPECT_TRUE(own.simResetCacheAndError_);
+    EXPECT_EQ(own.simLoad_, SimConfigLoad::UPDATE);
+    EXPECT_FALSE(events.HasProviderError());
+    events.OnCreatorFailure(Table::OPKEY);
+    events.Stop();
+    expectIgnored({{1}, true, false, false, true});
+    expectIgnored({{1}, true, true, true, false});
+    update.simEventSlot_ = {1};
+    update.simTrackerSlot_ = {1};
+    const auto late = events.OnConfigEvent(update, statistics);
+    EXPECT_EQ(late.simLoad_, SimConfigLoad::NONE);
+    EXPECT_FALSE(late.simResetCacheAndError_);
+    EXPECT_FALSE(late.simClearBlockBeforeLoad_);
+    EXPECT_TRUE(events.HasProviderError());
+    EXPECT_EQ(ReadMatchReport(statistics, {1}), "0:0:0:0:///");
 }
 
 // SIM_TEST_FLOW_BEGIN

@@ -151,6 +151,26 @@ SimServiceActions SimServiceEvents::OnOpKeyReset()
         SimServiceAction::RECORD_DATA_SHARE_RESET};
 }
 
+SimFileResetEffects SimServiceEvents::OnFileReset(
+    const SimFileResetInput &input, const SimMatchStatistics &statistics)
+{
+    std::lock_guard<std::mutex> lock(simEventMutex_);
+    if (simStopped_ || !input.simObserverAvailable_ || !statistics.HasSlot(input.simSlot_)) {
+        return {};
+    }
+    SimFileResetEffects effects;
+    if (input.simOpKeyLoaded_ || input.simRecordsLoaded_) {
+        effects.simNotifyTracker_ = true;
+        return effects;
+    }
+    // No tracker event follows this branch. Only a previously blocked file owes an update on load.
+    effects.simWriteUpdate_ = input.simBlocked_;
+    effects.simClearBlock_ = input.simBlocked_;
+    effects.simResetDataShareError_ = true;
+    simProviderError_ = false;
+    return effects;
+}
+
 SimServiceActions SimServiceEvents::OnDataShareReady(int32_t userId, SimReadyPublisher publisher)
 {
     std::lock_guard<std::mutex> lock(simEventMutex_);
@@ -286,14 +306,12 @@ SimConfigEffects SimServiceEvents::OnConfigEvent(const SimConfigInput &input, Si
             statistics.RecordStage(slot, SimMatchStage::RECORDS_LOADED);
             if (input.simBlocked_) {
                 statistics.RecordStage(slot, SimMatchStage::RECORDS_BLOCKED);
-                return {};
+            } else if (input.simLoaderAvailable_) {
+                statistics.RecordReason(slot, SimMatchReason::RECORDS);
+                return {input.simUpdatePending_ ? SimConfigLoad::UPDATE : SimConfigLoad::LOADED, false,
+                    input.simUpdatePending_, false};
             }
-            if (!input.simLoaderAvailable_) {
-                return {};
-            }
-            statistics.RecordReason(slot, SimMatchReason::RECORDS);
-            return {input.simUpdatePending_ ? SimConfigLoad::UPDATE : SimConfigLoad::LOADED, false,
-                input.simUpdatePending_, false};
+            return {};
         case SimConfigEvent::OPKEY_LOADED: {
             if (input.simBlocked_) {
                 statistics.RecordStage(slot, SimMatchStage::OPKEY_BLOCKED);

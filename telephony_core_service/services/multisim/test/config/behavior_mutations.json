@@ -1108,6 +1108,48 @@
       "guards": [
         "SIM-SERVICE-CONFIG"
       ]
+    },
+    {
+      "id": "BV-SERVICE-FOREIGN-UPDATE",
+      "risk": "A tracker accepts a configuration update for a different slot and releases the wrong block.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "!(slot == input.simTrackerSlot_)",
+      "variant": "(!(slot == input.simTrackerSlot_) && input.simEvent_ != SimConfigEvent::CONFIG_UPDATE)",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=switched-load ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-UNLOADED-ERROR",
+      "risk": "A file with no loaded records or OpKey leaves the Creator failure latched.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "effects.simResetDataShareError_ = true;\n    simProviderError_ = false;",
+      "variant": "effects.simResetDataShareError_ = true;\n    simProviderError_ = true;",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unloaded-blocked ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-OPEN-UPDATE",
+      "risk": "An unblocked file incorrectly forces the next Records load into update mode.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "effects.simWriteUpdate_ = input.simBlocked_;",
+      "variant": "effects.simWriteUpdate_ = true;",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unloaded-open ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
     }
   ]
 }

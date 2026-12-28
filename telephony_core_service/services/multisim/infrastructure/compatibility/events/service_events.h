@@ -65,6 +65,28 @@ enum class SimConfigEvent { RECORDS_LOADED, OPKEY_LOADED, CONFIG_UPDATE };
 enum class SimConfigLoad { NONE, LOADED, UPDATE };
 enum class SimConfigRoute { LOADER, CACHE };
 
+/** @brief Facts sampled by a live file Owner during UPDATE_ALL_OPKEY_CONFIGS, before tracker dispatch. */
+struct SimFileResetInput {
+    SimSlotId simSlot_;
+    bool simObserverAvailable_;
+    bool simOpKeyLoaded_;
+    bool simRecordsLoaded_;
+    bool simBlocked_;
+};
+
+/**
+ * @brief Notify the existing observers or finish the reset locally on the supplied slot.
+ *
+ * For a local reset, write the update parameter first (false is an explicit write), then release
+ * the block if requested and reset the DataShare error. No cache invalidation or load occurs here.
+ */
+struct SimFileResetEffects {
+    bool simNotifyTracker_ = false;
+    std::optional<bool> simWriteUpdate_ {};
+    bool simClearBlock_ = false;
+    bool simResetDataShareError_ = false;
+};
+
 /** @brief Owned pair passed to the file manager together. Two empty fields clear the previous match. */
 struct SimOperatorMatch {
     std::string simKey_;
@@ -127,7 +149,8 @@ public:
      * @brief Admit the trusted data-ready event independently of whether a user is known.
      * @param[in] userId Active user sampled at callback time, or -1 when unavailable.
      * @param[in] publisher Permission verdict from the trusted event hub.
-     * @return Rechecks in Legacy order, empty for denied, stopped or unknown users.
+     * @return Empty if denied or stopped. A trusted ready skips rechecks only when both the current
+     *     and previous user IDs are -1. Otherwise it returns the rechecks in Legacy order.
      */
     SimServiceActions OnDataShareReady(int32_t userId, SimReadyPublisher publisher);
     /**
@@ -163,9 +186,17 @@ public:
     /**
      * @brief Dispatch a queued RESET_OPKEY from a user switch or the OPC version check.
      * @return Cancel the pending check, update live files and then record the monitor stage, unless stopped.
-     * @note The host delivers file notifications through the existing slot tracker outside the mutex.
+     * @note For each live file the host calls OnFileReset before delivering any tracker notification.
      */
     SimServiceActions OnOpKeyReset();
+    /**
+     * @brief Resolve a file reset before either the file or the tracker applies its effects.
+     * @param[in] input Live file flags and block parameter sampled in the ordered reset dispatch.
+     * @param[in] statistics Borrowed catalog membership for this Monitor. No tracker stage is recorded.
+     * @return Notify for either loaded flag, otherwise write parameters and clear the error locally.
+     *     A missing observer list, foreign slot or stopped Monitor yields no instructions.
+     */
+    SimFileResetEffects OnFileReset(const SimFileResetInput &input, const SimMatchStatistics &statistics);
     /**
      * @brief Stamp an Account request before the Provider reads either view.
      * @param[in] request Owner-issued Store ticket copied into the source stamp.
@@ -199,7 +230,7 @@ public:
     void OnCreatorFailure(SimProviderTable table);
     /**
      * @brief Read the sticky OpKey indication.
-     * @return True after a Creator failure until a configuration update resets it.
+     * @return True after an OpKey Creator failure until an unloaded file reset or a tracker update clears it.
      */
     bool HasProviderError() const;
     /**

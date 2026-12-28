@@ -1937,7 +1937,26 @@
           "sites": {
             "BV-SERVICE-CONFIG-BLOCK": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
             "BV-SERVICE-SWITCH-LOAD": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
-            "BV-SERVICE-VALID-MATCH": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent"
+            "BV-SERVICE-VALID-MATCH": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
+            "BV-SERVICE-FOREIGN-UPDATE": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
+            "BV-SERVICE-UNLOADED-ERROR": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnFileReset",
+            "BV-SERVICE-OPEN-UPDATE": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnFileReset"
+          },
+          "paths": {
+            "BV-SERVICE-UNLOADED-ERROR": {
+              "stage": {
+                "driver": "target/migration/p6_4_t02_test.cpp",
+                "method": "CheckUnloadedReset",
+                "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnFileReset"
+              }
+            },
+            "BV-SERVICE-OPEN-UPDATE": {
+              "stage": {
+                "driver": "target/migration/p6_4_t02_test.cpp",
+                "method": "CheckUnloadedReset",
+                "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnFileReset"
+              }
+            }
           }
         }
       },

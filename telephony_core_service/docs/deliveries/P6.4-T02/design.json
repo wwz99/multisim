@@ -7,7 +7,7 @@
   "goal": "按旧端可见顺序隔离服务可用性、用户来源和诊断。验证同实例切源后当前及历史旧读不可进入账户和角色。仅 Host，不切换写权。",
   "compatibility_basis": [
     "SIM-034 InitListener 与 CES 移除、Registry 重放、ready 重试。LD-14 保留双撤销。",
-    "SIM-035 OnUserSwitched 的两个独立条件，记录轮换、OPC 槽级阻塞、创建与业务 URI。",
+    "SIM-035 OnUserSwitched 的两个独立条件，记录轮换、OPC 槽级阻塞、创建与业务 URI。文件两项均未加载时按阻塞值写更新参数，必要时解锁，最后清除 DataShare 错误。任一已加载时只通知 Tracker。",
     "SIM-060 Dump 帮助、时间、有卡字段及匹配统计位图。"
   ],
   "single_writer": "Infrastructure 只维护事件订阅、用户来源代次和诊断输出。卡状态由 Card 提供，重读必须由原 Account 和 Assignment 验票。",
@@ -112,10 +112,12 @@
   ],
   "cases": {
     "positive": [
-      "重复就绪、前后切换、重试恢复、URI、OPC 解锁、匹配及 dump"
+      "重复就绪、前后切换、重试恢复、URI、OPC 解锁、匹配及 dump",
+      "未加载文件两种阻塞值的参数写序、错误清除及随后 Records 加载"
     ],
     "negative": [
-      "移除后恢复、-1 与 0、迟到结果、邻槽、停止后事件"
+      "移除后恢复、-1 与 0、迟到结果、邻槽、停止后事件",
+      "错槽 CONFIG_UPDATE 不解锁、不加载、不清错，缺少观察者和 Stop 后文件复位无效果"
     ]
   },
   "multi_card": {
