@@ -19918,7 +19918,7 @@
       ],
       "mechanism": "`account/activation/`：SimActivateUseCase、SimActivationProgress、Runtime/Hook 契约",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "TargetTopologyIntegration.T2OlderReloadCannotOverwriteFieldUpdatedAfterAttempt",
         "AccountProviderHost.MigrationP31T01ActivationEffects",
@@ -20012,7 +20012,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "Account 在原订阅与会话上处理普通与 force，分开设备回执、两轮 active 投影、一次 Store 调用和原返回。SimCardRuntime 与产品 Provider 尚未接入，真实 Assignment 仍不准入，冲突策略待产品确认。",
       "multi_card_contract": "Card 激活运行时（实现 SimActivationRuntimePort）在发令前调用 SimActivationCapacityAdmission::Admit，并与命令租约一起持有；提交平台前 MarkCapacitySent，按设备结果 SettleCapacity，确知未发送时 CancelCapacityNotSent。Account 在设备效果确认后才提交 active 投影，不保存上限、不另建资源表；P3.1 需定义启动占用证据与已接纳 active 账户的对账规则；AdmitActivationBeforeDevice 在产品策略确定前保持不准入。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
