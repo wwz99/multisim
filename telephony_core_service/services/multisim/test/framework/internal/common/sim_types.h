@@ -22,12 +22,23 @@ enum class CardKind
     Sim,
     Usim
 };
-/** @brief Card lock reason exposed by the shared test interface. */
+/**
+ * @brief Card lock reason exposed by the shared test interface.
+ *
+ * None/Pin/Puk mirror TelephonyLockReason 0..2; the Pn/Pu/Pp pairs are the
+ * personalization locks 3..8 so that both backends report the same reason code (LD-03).
+ */
 enum class Lock
 {
     None,
     Pin,
-    Puk
+    Puk,
+    PnPin,
+    PnPuk,
+    PuPin,
+    PuPuk,
+    PpPin,
+    PpPuk
 };
 /** @brief Controlled unlock decision returned by the fake device. */
 enum class Unlock

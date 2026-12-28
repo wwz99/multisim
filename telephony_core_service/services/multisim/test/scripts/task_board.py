@@ -1021,7 +1021,7 @@ def compatibility_lines(task_id, data):
                           f"    范围：{row['coverage_boundary']}", f"    人工审查：{row['human_review']}"]
     lines += ['  已知反例'] + [f'    {text}' for text in plan['counterexamples']]
     commands = plan['commands']
-    lines += ['  执行'] + [f'    {text}' for text in [*commands['both'], commands['replay'], commands['mutation'],
+    lines += ['  执行'] + [f'    {text}' for text in [*commands['both'], commands.get('replay'), commands['mutation'],
                                                   commands['admit']] if text]
     lines += ['  待补证据'] + [f'    {text}' for text in plan['missing_evidence']]
     return lines + [f"  完成条件：{plan['completion_rule']}"]

@@ -1,0 +1,42 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.1-T01",
+  "stages": [
+    "T4"
+  ],
+  "done": [
+    "复核 T2（e65e061a6）与 T3（0bcd31ccc）已按先刻画后实现的顺序提交：Legacy 内联期望行与 Target 共享场景经同一输入摘要对齐，双端 sim-ded_h4dd PASS，变体 sim-pivv2obo 两变体检出并恢复",
+    "自审：在候选上重跑 task_board.py --check、--check-decisions、--check-changes，behavior_evidence.py check 与 admit --task P2.1-T01，test_flow_catalog.py --check，update_case_sources.py --check 与 test.py integrity，命令与退出码见 002.review.json；逐项核对 AUTH-04 与 AUTH-05 列出的共享文件改动",
+    "授权说明：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示 T4 不需 B 组评审。LD-03 在登记册保持 AWAITING_DECISION，实现只依据其 L2 分流与 Legacy 已定义行为"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "SimAdvancedTest.PersonalizedLockReasonProjection",
+    "RealStateQueries.Pin2RawStatusKeepsUnknownProjection",
+    "MigrationP21T01.PersonalizedLockReasonProjection",
+    "MigrationP21T01.Pin2RawStatusKeepsUnknownPath"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "个性化锁解锁入口与认证 AID 接线（P2.3-T02）",
+      "task": "P2.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实设备是否上报 4～11、真实 Registry/Observer 的锁因投递",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P2.1-T01 的 LD-03 范围关闭，状态 REUSE_HOST_SAMPLE_PRODUCT_OPEN；P4.3-T01/T02、P2.5-T01 可按 LD-27 复用本卡已验证的卡态组件。"
+}

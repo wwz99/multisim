@@ -276,6 +276,17 @@ class AiReviewTest(unittest.TestCase):
                 self.assertEqual((code, [row for row in found if row.get('review')]), (2, []))
                 self.git('checkout', '-q', '--', '.')
 
+    def test_no_link_target_cuts_the_reserved_section_of_the_guide(self):
+        """An anchor inside the section would end its reserved part there, so that nobody asks for what follows."""
+        text = (Path(gov.__file__).resolve().parents[5] / GUIDE).read_text(encoding='utf-8')
+        section = text[text.index('<a id="ai-review"></a>'):text.index('<a id="fence-objection"></a>')]
+        for name in ('审核结论何时沿用', '检查只跑一次', 'T4 就是这次独立审核', '退回以后', '能保证什么'):
+            self.assertIn(name, section)
+        reserved = gov.reserved_part(GUIDE, text)
+        for line in section.splitlines():
+            if line.strip() and not line.startswith('<a id="'):
+                self.assertTrue(reserved != gov.reserved_part(GUIDE, text.replace(line, line + ' 改动')), line[:60])
+
     def test_a_candidate_cannot_grant_itself_ai_review(self):
         self.ledger(lambda data: data['decision_register']['governance'].pop('ai_review'))
         self.trust()

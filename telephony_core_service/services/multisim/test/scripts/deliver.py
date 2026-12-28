@@ -36,6 +36,8 @@ from pathlib import Path
 import behavior_evidence as evidence
 import check_document_references as documents
 import delivery_rules as rules
+import delivery_times as times
+import gate_inputs as inputs
 import task_board as board
 from _paths import CORE, REPO, TEST
 
@@ -91,6 +93,15 @@ def report_of(check, text):
     return path if path and path.is_file() else None
 
 
+def intact(row):
+    """Returns whether the log and the report of a stored result still have the recorded content."""
+    try:
+        return (rules.digest(Path(row['log']).read_text(errors='replace')) == row['log_sha256']
+                and ('report' not in row or rules.digest(Path(row['report']).read_bytes()) == row['report_sha256']))
+    except OSError:
+        return False
+
+
 def repository(url):
     """Names a repository independently of the protocol and the account in its address."""
     return re.sub(r'^(?:\w+://)?(?:[^@/]+@)?([^/:]+):(?!\d+/)', r'\1/', re.sub(r'^\w+://(?:[^@/]+@)?', '', url)).removesuffix('/').removesuffix('.git')
@@ -101,8 +112,12 @@ def now():
 
 
 def build_jobs(cpus, memory):
-    """Limits the side by side steps of one build by processors and by memory in bytes; one link takes about 2.5 GB."""
-    return max(1, min(cpus, 5, int(memory / (2.5 * 2 ** 30))))
+    """
+    Limits the side by side steps of one build by processors and by memory in bytes.
+
+    The largest compiler step takes 1.5 GB, a link 0.7 GB, most steps far less. Six at once left 3 GB of 7.7 GB free.
+    """
+    return max(1, min(cpus, 8, int(memory / (1.2 * 2 ** 30))))
 
 
 class Delivery:
@@ -114,6 +129,9 @@ class Delivery:
         self.home = Path(home) if home else root / rules.digest(str(self.repo))[:12]
         self.home.mkdir(parents=True, exist_ok=True)
         self.machine_lock = root / 'build.lock' if not home else self.home / 'build.lock'
+        # Results that depend on nothing but their inputs serve every checkout of this machine.
+        self.results = (root if not home else self.home) / 'results'
+        self.times = times.Times()
         self.jobs = str(build_jobs(os.cpu_count() or 1, os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')))
 
     # ------------------------------------------------------------------------------------------ remote state
@@ -467,8 +485,17 @@ class Delivery:
         if check == 'documents':
             return [sys.executable, '-B', place / SCRIPTS / 'technical.py', '--only', *DOCUMENT_TESTS,
                     '--output', self.home / 'candidate' / 'results' / 'documents']
+        if check == 'technical':
+            return [sys.executable, '-B', place / SCRIPTS / 'technical.py', '--output', self.home / 'candidate' / 'results' / 'technical']
+        if check == 'architecture':
+            return [*test, 'architecture', '--own-checks', *self.options('candidate')]
+        if check == 'baseline':
+            return [sys.executable, '-B', place / SCRIPTS / 'run_architecture.py', '--replay-only',
+                    '--output', self.home / 'candidate' / 'results' / 'baseline']
+        if check == 'legacy_mutation':
+            return [*test, 'legacy-mutation', '--backend', 'legacy', *self.options('candidate')]
         if check in ('target', 'legacy'):
-            return [*test, 'all', '--backend', check, *self.options('candidate')]
+            return [*test, 'all', '--backend', check, '--own-checks', *self.options('candidate')]
         if check == 'both':
             return [*test, 'run', '--backend', 'both', '--compare-with-oracle', *self.options('candidate')]
         if check == 'mutation':
@@ -487,27 +514,69 @@ class Delivery:
         variants = context['variants'] if check == 'mutation' else []
         return rules.digest('\n'.join([check, base if check in ('changes', 'admit') else '', *variants, *kept]))
 
+    def earlier(self, name, mark, sources):
+        """Returns the newest passing result of the same inputs whose log and report are still what was recorded."""
+        for path in sorted(self.results.glob(f'{name}-{mark[:16]}-*.json'), key=lambda path: path.stat().st_mtime, reverse=True):
+            row = inputs.load(path)
+            # The reviewer compares the inputs with that commit; another clone of this machine may never have had it.
+            if (row and row.get('mark') == mark and row.get('exit') == 0 and intact(row)
+                    and git(self.repo, 'cat-file', '-e', f"{row['head']}^{{commit}}", check=False).returncode == 0
+                    and (name not in inputs.BUILDS or not inputs.changed(row['sources'], sources))):
+                return row
+        return None
+
+    def keep_result(self, row, mark, lines, place):
+        """Stores a passing result with its inputs. One whose inputs are not known completely is not stored."""
+        name, reads = row['name'], inputs.recorded(row['reads'], place)
+        listed = run([sys.executable, '-B', place / SCRIPTS / 'gate_inputs.py', '--check', name, '--reads', row['reads']], place)
+        if listed.returncode:
+            raise Stop(FAILED, f'{name} 的输入清单不完整，把这些文件加入 gate_inputs.py：\n{(listed.stdout + listed.stderr)[-1500:]}')
+        extra = inputs.undeclared(name, reads, {line.split('\t', 1)[1] for line in lines})
+        sources = inputs.sources_of(name, self.home / 'candidate/out/build', place, lines, reads) if name in inputs.BUILDS else {}
+        if extra or not reads or sources is None:
+            say(f'  {name}: 结果只用于本次，不供以后沿用。' + (f"读取了 gate_inputs.py 清单之外的文件：{'、'.join(extra[:5])}" if extra
+                                                 else '无法确定它的全部输入'))
+            return
+        remember(self.results / f"{name}-{mark[:16]}-{row['head'][:12]}.json", dict(row, mark=mark, sources=sources))
+
     def check(self, name, key, base, head, context):
         """Runs one gate on the candidate or returns the recorded result of the same content."""
         store = self.home / 'checks.json'
         known = json.loads(store.read_text()) if store.is_file() else {}
         mark = self.fingerprint(name, base, head, context)
         # Bound to the candidate, not to its content: these read the history or name the commit.
-        reusable = name not in ('board', 'changes', 'admit')
-        if reusable and mark in known and Path(known[mark]['log']).is_file():
+        reusable = name not in ('board', 'changes', 'admit', *inputs.READS)
+        # The admission refuses a report of a commit outside the history, such as one that was amended since.
+        if (reusable and mark in known and Path(known[mark]['log']).is_file()
+                and git(self.repo, 'merge-base', '--is-ancestor', known[mark]['head'], head, check=False).returncode == 0):
             say(f"  {name}: 内容未变，沿用 {known[mark]['head'][:12]} 的结果（退出码 {known[mark]['exit']}）")
+            self.times.book(name, 0, reused=True)
             return dict(known[mark], reused=True)
         command = self.command(name, context['place'], key, context)
+        lines = git(self.repo, 'ls-tree', '-r', head).splitlines() if name in inputs.READS else []
+        if lines:
+            mark = inputs.mark(name, public(command, self.home), lines)
+            kept = self.earlier(name, mark, inputs.split(name, lines)[1])
+            if kept:
+                say(f"  {name}: 输入未变，沿用 {kept['finished']} 在 {kept['head'][:12]} 上的通过结果，日志 {kept['log']}")
+                self.times.book(name, 0, reused=True)
+                return dict(kept, reused=True)
         log = self.home / 'logs' / f'{head[:12]}-{name}.log'
         log.parent.mkdir(exist_ok=True)
         environment = {key: value for key, value in os.environ.items() if not key.startswith('SIM_GOVERNANCE')}
         if name == 'changes':
             environment.update(SIM_GOVERNANCE_REPO=str(context['place']), SIM_GOVERNANCE_TRUSTED=base)
+        reads = self.home / 'candidate/reads' / name
+        if lines:
+            shutil.rmtree(reads, ignore_errors=True)
+            reads.mkdir(parents=True)
+            environment.update(SIM_READ_RECORD=str(reads), PYTHONPATH=str(REPO / SCRIPTS / 'read_record'))
         say(f'  {name}: 开始')
         start = time.monotonic()
         with log.open('w') as stream:
             done = subprocess.run([str(part) for part in command], cwd=context['place'], stdout=stream,
                                   stderr=subprocess.STDOUT, env=environment)
+        self.clear_raw_coverage()
         if not self.unmoved(context['place'], head):
             raise Stop(ENVIRONMENT, f"{name} 运行期间被检版本变了，结果不采用。重新运行同一命令。工作副本：{context['place']}")
         text = log.read_text(errors='replace')
@@ -516,10 +585,24 @@ class Delivery:
                'seconds': round(time.monotonic() - start), 'log': str(log), 'log_sha256': rules.digest(text)}
         if report:
             row.update(report=str(report), report_sha256=rules.digest(report.read_bytes()))
+        row.update(finished=rules.stamp(now()), stages=times.parts_of(name, report or self.home / 'candidate/results' / name / 'none'))
+        self.times.book(name, row['seconds'], parts=row['stages'])
         say(f"  {name}: 退出码 {row['exit']}，{row['seconds']} 秒")
+        if lines and done.returncode == 0:
+            self.keep_result(dict(row, reads=str(reads)), mark, lines, context['place'])
         if reusable and done.returncode == 0:
             remember(store, dict(known, **{mark: row}))
         return row
+
+    def clear_raw_coverage(self):
+        """
+        Removes the raw coverage of finished runs; the merged profiles stay.
+
+        Only the audits of the same run read it. A delivery leaves some 2 GB in its results, and a test program that a reviewer
+        starts directly leaves 10 MB each time in the build folder.
+        """
+        for path in self.home.glob('*/**/*.profraw'):
+            path.unlink(missing_ok=True)
 
     @contextlib.contextmanager
     def alone(self):
@@ -531,7 +614,9 @@ class Delivery:
             except OSError:
                 waited = True
                 say('等待本机另一项交付完成')
+                start = time.monotonic()
                 fcntl.flock(lock, fcntl.LOCK_EX)
+                self.times.book('排队', time.monotonic() - start)
             yield waited
 
     @staticmethod
@@ -586,12 +671,58 @@ class Delivery:
 
     # ------------------------------------------------------------------------------------------------ review
 
-    def prompt(self, binding, level, items, facts, place, number):
+    def deciding(self, base, head):
+        """Returns the files of a candidate that decide its own checks; see rules.deciding."""
+        files = git(self.repo, 'diff', '--name-only', '--no-renames', base, head).splitlines()
+        return rules.deciding(files, lambda path: (self.show(base, path), self.show(head, path)))
+
+    @staticmethod
+    def check_facts(checks, deciding):
+        """Names every finished check with what proves it, so that the reviewer can compare instead of running it again."""
+        facts = ('检查由可信基线中的 deliver.py 在隔离检出中启动，changes 用 B 的脚本，其余用 C 中的脚本。先核对结果属于 C：退出码、日志和报告的 '
+                 'sha256，报告的 head 和 status。“沿用”表示 gate_inputs.py 列出的输入自该提交起没有变化，用 git diff --stat <该提交> C 核对。')
+        # A script cannot vouch for its own change, so the reviewer may rely on the results only when both sides have the same.
+        facts += (f"C 改了决定检查结论的这些文件：{'、'.join(deciding)}。用到它们的检查，退出码 0 不能单独作为依据：用 B 的脚本或反例确认检查没有被改弱，"
+                  '有必要就重跑全量，在 full_runs 的 doubt 写明是哪个文件。检查结果：' if deciding else
+                  '检查所用的脚本、规则、自测、配置和测试框架与 B 相同，登记文件最多只有新增，不要重跑全量：')
+        lines = [facts]
+        for row in checks:
+            proof = f"，报告 {row['report']}，sha256 {row['report_sha256']}" if 'report' in row else ''
+            lines.append(f"- {row['name']}：退出码 {row['exit']}，{'沿用' if row.get('reused') else '运行于'} {row['head']}，"
+                         f"日志 {row['log']}，sha256 {row['log_sha256']}{proof}")
+        return lines
+
+    def spot_options(self, checks):
+        """Lists the small parts of the finished checks that can be repeated alone, with their recorded result."""
+        found = []
+        options = ' '.join(map(str, self.options('review')))
+        for row in checks:
+            data = json.loads(Path(row['report']).read_text(encoding='utf-8')) if 'report' in row else {}
+            for backend, report in (data.get('backend_reports') or {}).items():
+                found += [{'check': row['name'], 'item': case['id'], 'recorded': case['status'], 'proof': case['id'],
+                           'command': f"python3 -B {SCRIPTS}test.py run --backend {backend} --target {case['target']} "
+                                      f"--filter '{case['id']}' {options}"}
+                          for case in report['cases'] if case['timings']['process_seconds'] < 5]
+            files = {}
+            for part in data.get('commands') or []:
+                if 'file' in part and part['file'] != 'test_g2a_source_tables.py':
+                    files.setdefault(part['file'].removesuffix('.py'), []).append(part)
+            found += [{'check': row['name'], 'item': name, 'proof': name,
+                       'recorded': 'PASS' if all(part['status'] == 'PASS' for part in parts) else 'FAIL',
+                       'command': f"python3 -B {SCRIPTS}technical.py --only {name} --output {self.home / 'review/results/spot'}"}
+                      for name, parts in files.items() if len(parts) == 1 and parts[0].get('seconds', 0) < 40]
+            if row['name'] == 'integrity':
+                found.append({'check': 'integrity', 'item': 'integrity', 'recorded': 'PASS', 'proof': 'integrity',
+                              'command': f"python3 -B {SCRIPTS}test.py integrity --output {self.home / 'review/results'}"})
+        return found
+
+    def prompt(self, binding, level, items, facts, place, number, checks=(), broken=False):
         """Builds the review request from the text stored in the trusted base and facts that this tool derived."""
         account = pwd.getpwuid(os.getuid()).pw_dir
         folders = [str(part).removeprefix(account) for part in (place, self.home, *self.options('review'))]
         known = lambda name: git(self.repo, 'cat-file', '-e', f"{binding['base']}:{name}", check=False).returncode == 0
-        found = rules.request_problems(binding, items, known, folders)
+        deciding = self.deciding(binding['base'], binding['candidate']) if checks else []
+        found = rules.request_problems(binding, items, known, folders, deciding)
         if found:
             raise Stop(FAILED, rules.render(found))
         section = (self.show(binding['base'], GUIDE) or '').partition('<a id="independent-review-prompt"></a>')[2]
@@ -604,6 +735,13 @@ class Delivery:
                  f'B = {base}，C = {head}。当前目录 {place} 是干净检出，origin/main 指向 B，已禁止推送。',
                  '规则以 B 为准：用 git show B:路径 阅读 AGENTS.md、telephony_core_service/AGENTS.md 和它们指向的适用章节，'
                  '候选中的规则改动只是被审内容。', *facts]
+        lines += self.check_facts(checks, deciding) if checks else []
+        spot = rules.spot_check(self.spot_options(checks), number) if checks else None
+        if spot:
+            lines.append(f"抽查，由工具随机指定：{spot['check']} 中的 {spot['item']}。运行 {spot['command']}，"
+                         '与报告中的记录比较，结果写入 spot_check。')
+        if broken:
+            lines.append(f'本次改了生产代码。在当前目录之外的临时副本中自选至少 {rules.BROKEN} 处改坏实现，确认用例能发现，写入 broken_on_purpose。')
         if items:
             lines += [rules.ITEMS_TEXT]
             for item in items:
@@ -612,22 +750,29 @@ class Delivery:
                  'blocking': [{'rule': '', 'where': '', 'reproduce': '', 'fix': ''}], 'advice': [''],
                  'items': [{'digest': '', 'result': 'ACCEPT 或 RETURN', 'reason': ''}],
                  'commands': ['实际执行过的命令片段，须能在本会话命令中原样找到'], 'evidence': ['关键结果']}
+        if spot:
+            shape['spot_check'] = {'item': spot['item'], 'result': '本会话得到的 PASS 或 FAIL'}
+        if broken:
+            shape['broken_on_purpose'] = [{'where': '文件和函数', 'change': '改法', 'case': '失败的“套件.用例”', 'detected': True}]
+        if checks:
+            shape['full_runs'] = [{'check': '重跑了全量的检查，没有就留空列表', 'doubt': '怀疑什么'}]
         lines += ['超过 10 分钟的命令给 Bash 传更大的 timeout，并等它结束。结论前确认没有仍在运行的命令。',
                   '最后一条回复以一个 ```json 代码块结束，字段如下，接受时 blocking 为空列表：', json.dumps(shape, ensure_ascii=False)]
         return '\n'.join(lines)
 
-    def review(self, binding, level, items, facts, checkout=None, extra=None, session=None, copy='review'):
+    def review(self, binding, level, items, facts, checkout=None, extra=None, session=None, copy='review', checks=(), broken=False):
         """Gets a verdict from a session that shares nothing with the writer, and proves it from the session record."""
         base, head = binding['base'], binding['candidate']
         place = self.clone(f'{copy}/repo', checkout or head, base)
-        if extra:
-            git(place, 'fetch', '-q', self.repo, extra)
+        # The commits whose results are reused come along, so that the reviewer can compare their inputs with C.
+        for commit in sorted({row['head'] for row in checks if row.get('reused')} | ({extra} if extra else set())):
+            git(place, 'fetch', '-q', self.repo, commit)
         package = self.home / 'review' / f'{head[:12]}.md'
         package.parent.mkdir(parents=True, exist_ok=True)
         stored = package.read_text(encoding='utf-8') if package.is_file() else ''
         number = re.search(r'^审核编号 ([0-9a-f-]{36})，', stored, re.M)
         # The writer can edit the stored request, so a session counts only for the request that these facts produce.
-        prompt = self.prompt(binding, level, items, facts, place, number[1] if number else uuid.uuid4())
+        prompt = self.prompt(binding, level, items, facts, place, number[1] if number else uuid.uuid4(), checks, broken)
         if session and prompt != stored:
             raise Stop(FAILED, f'送审包与 {head[:12]} 的送审事实不一致，候选已变化或送审包被改动，先重新运行 submit 取得新的送审包')
         store = package.with_suffix('.json')
@@ -641,7 +786,8 @@ class Delivery:
                 self.launch(package, place, level, session_id, follow_up)
             elif not session:
                 self.clone(f'{copy}/repo', checkout or head, base)
-                prompt, session_id = self.prompt(binding, level, items, facts, place, uuid.uuid4()), str(uuid.uuid4())
+                prompt = self.prompt(binding, level, items, facts, place, uuid.uuid4(), checks, broken)
+                session_id = str(uuid.uuid4())
                 package.write_text(prompt, encoding='utf-8')
                 remember(store, {'session': session_id, 'binding': binding})
                 self.launch(package, place, level, session_id)
@@ -651,7 +797,9 @@ class Delivery:
                 found.append(rules.problem('DLV-SESSION', '审核会话', '编写会话不能审核自己的改动', '权限指南 #ai-review', '启动全新会话'))
             malformed = not found
             if not found:
-                found = rules.verdict_problems(seen['verdict'], binding, items, seen['commands'], known_cases(place))
+                asked = {'spot': rules.spot_check(self.spot_options(checks), re.search(r'^审核编号 ([0-9a-f-]{36})，', prompt, re.M)[1]),
+                         'broken': broken} if checks else None
+                found = rules.verdict_problems(seen['verdict'], binding, items, seen['commands'], known_cases(place), asked)
             if git(place, 'rev-parse', 'HEAD') != (checkout or head):
                 found.append(rules.problem('DLV-SESSION', '审核检出', '审核会话移动了被审版本', '权限指南 #ai-review', '重新审核'))
                 malformed = False
@@ -670,10 +818,51 @@ class Delivery:
                 'base': base, 'candidate': head, 'verdict': verdict['verdict'], 'summary': clean(verdict['summary']),
                 'items': clean(verdict.get('items') or []), 'blocking': clean(verdict.get('blocking') or []),
                 'advice': clean(verdict.get('advice') or []), 'evidence': clean(verdict.get('evidence') or []),
+                'own_work': clean({name: verdict[name] for name in ('spot_check', 'broken_on_purpose', 'full_runs') if verdict.get(name)}),
                 'commands': [{'command': clean(row['command'])[:300], 'ok': row['ok']} for row in seen['commands']][:80],
                 'session': {'role': 'independent reviewer', 'id': session_id, 'reviewed_on': rules.stamp(now()),
                             'prompt_sha256': rules.digest(prompt),
                             'record_sha256': rules.digest(json.dumps(rows, sort_keys=True))}}
+
+    def carry_facts(self, key, reviewed, pushed):
+        """States what main and this change did since an accepted review, from the history alone; see rules.carry_problems."""
+        (base, head), (fresh, merged) = reviewed, pushed
+        names = lambda *sides: set(git(self.repo, 'diff', '--name-only', '--no-renames', *sides).splitlines())
+        joined = git(self.repo, 'merge-tree', '--write-tree', '--name-only', '--no-messages', head, fresh, check=False)
+        tree, *clashes = joined.stdout.split('\n\n')[0].splitlines() or ['']
+        # Generated views are written again after every merge and may differ from a textual merge.
+        clean = joined.returncode in (0, 1) and tree and set(clashes) <= rules.GENERATED
+        related, files = set(), names(base, head)
+        for side in (head, merged):
+            listed = git(self.repo, 'ls-tree', '-r', '--name-only', side, '--', rules.PREFIX).splitlines()
+            sources = {path: '' for path in listed if path.endswith(rules.SOURCE_SUFFIXES)}
+            for line in git(self.repo, 'grep', '-E', r'^\s*#\s*include', side, '--', rules.PREFIX, check=False).stdout.splitlines():
+                path, _, text = line.removeprefix(f'{side}:').partition(':')
+                if path in sources:
+                    sources[path] += text + '\n'
+            related |= rules.related_sources(files, sources)
+        before, mine, after, both = map(self.ledger, (base, head, fresh, merged))
+        return {'conflict': not clean or bool(names(tree, merged) - rules.GENERATED),
+                'same_change': self.change(base, head) == self.change(fresh, merged)
+                               and files - rules.GENERATED == names(fresh, merged) - rules.GENERATED,
+                'files': files, 'moved': names(base, fresh), 'related': related,
+                'ledger': rules.changed_entries(before, after),
+                'tasks': rules.concerned_tasks(key, rules.changed_entries(before, mine), (before, mine, after, both))}
+
+    def carried(self, key, accepted, binding, level, items, returned):
+        """Returns the accepted receipt for the merged candidate when nothing that the review looked at has changed."""
+        old = accepted['binding']
+        marks = lambda rows: sorted((row['digest'], *row['requires']) for row in rows)
+        facts = self.carry_facts(key, (old['base'], old['candidate']), (binding['base'], binding['candidate']))
+        why = rules.carry_problems({**facts, 'same_items': marks(items) == marks(accepted['items']),
+                                    'same_returns': returned == accepted['returned'],
+                                    'same_level': level == accepted['level'] and binding['stages'] == old['stages']})
+        if why:
+            say('main 前进后需要重新审核：\n' + '\n'.join(f'  {reason}' for reason in why[:12]))
+            return None
+        say(f"main 新增的提交与本次改动无关，沿用对 {old['candidate'][:12]} 的审核结论，检查已在 {binding['candidate'][:12]} 上通过")
+        return {**accepted['receipt'], 'base': binding['base'], 'candidate': binding['candidate'],
+                'reviewed': {'base': old['base'], 'candidate': old['candidate']}}
 
     def launch(self, package, place, level, session_id, follow_up=None):
         """Starts a session with the review request as its only input, or continues it with one of the constant texts."""
@@ -718,12 +907,14 @@ class Delivery:
     def submit(self, key, keep=False, session=None):
         """Delivers one card; a second delivery from this checkout waits for its turn."""
         with self.turn('submit'), contextlib.ExitStack() as machine:
+            machine.callback(lambda: say(self.times.render()))
             return self.deliver(key, keep, session, machine)
 
     def deliver(self, key, keep, session, machine):
         """The delivery path: hold the claim, build the candidate, check, review, seal, push, report."""
-        placed = False
+        placed, accepted = False, None
         for _ in range(6):
+            self.times.rounds += 1
             base = self.fetch()
             self.follow_rules(base)
             self.store_returns(key)
@@ -751,8 +942,7 @@ class Delivery:
             binding = {'task': key, 'stages': context['stages'], 'base': base, 'candidate': head}
             facts = [f"交接记录 {context['note_path']}，设计 docs/deliveries/{key}/design.json（{'有' if context['design'] else '无'}）。",
                      f"改动 {len(context['files'])} 个文件，用 git diff --stat B C 查看。",
-                     '编写方已在隔离检出运行的检查，退出码由本工具记录，关键项须由你独立重跑：',
-                     *[f"- {row['name']}：退出码 {row['exit']}，日志 {row['log']}" for row in checks]]
+                     '需要的材料都在当前目录、下列日志和报告中。不要扫描整个磁盘，挂载的 Windows 盘很慢。']
             if returned:
                 facts.append('以下是本任务，以及改过相同文件的其他任务（写明 task）尚未解决的独立审核退回。'
                              '逐条核实在本候选中是否已解决或不涉及，否则再次退回：\n' + dump(
@@ -762,10 +952,19 @@ class Delivery:
                 facts.append(f'任务材料：python3 -B {SCRIPTS}task_board.py --task {key} --json。范围和验收以 B 中的台账为准。')
             if level == 'full':
                 facts.append('本机构建参数：' + ' '.join(map(str, self.options('review')))
-                             + '。一次只运行一个构建或变异命令，链接一个测试程序约占 2.5 GB 内存。')
+                             + '。一次只运行一个构建或变异命令，一个编译步骤最多约占 1.5 GB 内存。')
             else:
                 facts.append('只有状态或文档改动。只检查实际涉及的字段、状态转换、引用和范围，不需要跑业务全量。')
-            receipt = self.review(binding, level, context['items'], facts, session=session)
+            receipt = self.carried(key, accepted, binding, level, context['items'], returned) if accepted else None
+            if not receipt:
+                start = time.monotonic()
+                try:
+                    receipt = self.review(binding, level, context['items'], facts, session=session, checks=checks,
+                                          broken=bool(context['code']))
+                finally:
+                    self.clear_raw_coverage()
+                self.times.book('审核会话', time.monotonic() - start)
+                accepted = {'receipt': receipt, 'binding': binding, 'level': level, 'items': context['items'], 'returned': returned}
             session = None
             if receipt['verdict'] != 'ACCEPT':
                 say('独立审核退回。修复、回归并提交后重新 submit：\n' + dump(receipt['blocking']) + '\n说明：' + receipt['summary'])
@@ -773,10 +972,12 @@ class Delivery:
                 return FAILED
             receipt['returned_before'] = returned
             receipt['checks'] = [{name: row[name] for name in ('name', 'command', 'exit', 'seconds', 'head', 'log_sha256',
-                                                               'report_sha256') if name in row} for row in checks]
+                                                               'report_sha256', 'finished', 'reused', 'stages') if name in row}
+                                 for row in checks]
+            receipt['timings'] = self.times.summary()
             sealed = self.seal(key, base, head, context, receipt)
             if self.fetch() != base:
-                say('审核期间远端 main 已前进，合并后重新检查和审核')
+                say('审核期间远端 main 已前进，合并后补跑检查，并判断审核结论能否沿用')
                 continue
             tip = self.claims()[key][1]
             state = dict(self.held(key), returned=[], base=sealed, renewed_at=rules.stamp(now()), state='ACTIVE' if keep else 'RELEASED')
@@ -895,6 +1096,20 @@ class Delivery:
         if found:
             raise Stop(FAILED, rules.render(found))
 
+    def verify_carried(self, receipt):
+        """Proves again, from the history alone, that a review of an earlier version could be kept for the pushed one."""
+        old = receipt.get('reviewed')
+        if not old:
+            return
+        sides = (old['base'], old['candidate']), (receipt['base'], receipt['candidate'])
+        if any(git(self.repo, 'merge-base', '--is-ancestor', early, late, check=False).returncode for early, late in (
+                (old['base'], old['candidate']), (old['base'], receipt['base']), (old['candidate'], receipt['candidate']))):
+            raise Stop(FAILED, '回执沿用的审核版本不在历史中')
+        why = rules.carry_problems({**self.carry_facts(receipt['task'], *sides),
+                                    'same_items': True, 'same_returns': True, 'same_level': True})
+        if why:
+            raise Stop(FAILED, '回执沿用了旧的审核结论，但条件不成立：' + why[0])
+
     def finish(self, key, base, sealed, mark, keep, context, receipt):
         """Verifies the remote and tells the next developer what this delivery changed."""
         listed = dict(reversed(line.split('\t')) for line in
@@ -960,7 +1175,7 @@ class Delivery:
 
     def audit(self, since=None):
         """Walks main backwards: each delivered tip must be a receipt whose candidate covers everything since its base."""
-        tip, found, seen = self.fetch(), [], 0
+        tip, found, seen, own = self.fetch(), [], 0, []
         while tip and self.show(tip, SCRIPTS + 'deliver.py') is not None and tip != since:
             parents = git(self.repo, 'show', '-s', '--format=%P', tip).split()
             added = [line.split('\t')[1] for line in
@@ -973,11 +1188,18 @@ class Delivery:
                 self.verify_seal(tip, parents[0], added[0])
                 if git(self.repo, 'merge-base', '--is-ancestor', receipt['base'], tip, check=False).returncode:
                     raise Stop(FAILED, '回执的基线不在历史中')
-                seen, tip = seen + 1, receipt['base']
+                self.verify_carried(receipt)
+                if receipt['session']['role'] == 'independent reviewer':
+                    seen += 1
+                else:
+                    own.append((tip, receipt['task']))
+                tip = receipt['base']
             except (Stop, ValueError, KeyError) as error:
                 found.append((tip, str(error).split('\n')[0]))
                 tip = parents[0] if parents else None
-        say(f'main 历史核对：{seen} 次交付有独立审核回执，{len(found)} 个提交没有')
+        say(f'main 历史核对：{seen} 次交付有独立审核回执，{len(own)} 次由交付会话自审，{len(found)} 个提交没有')
+        for commit, task in own:
+            say(f'  {commit[:12]} 自审 {task}')
         for commit, reason in found:
             say(f'  {commit[:12]} {reason}')
         return FAILED if found else 0

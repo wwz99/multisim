@@ -12,7 +12,8 @@ config("host") {
         "/profiles/direct-%p.profraw\"",
   ]
   cflags_cc = [ "-std=c++17" ]
-  if (!host_step_debug) {
+  if (host_lto) {
+    assert(!host_step_debug, "The stepping build has no LTO")
     cflags_cc += [
       "-flto=full",
       "-fwhole-program-vtables",
@@ -47,7 +48,7 @@ config("host") {
     cflags_cc += [ "-O2" ]
   }
   ldflags = []
-  if (!host_step_debug) {
+  if (host_lto) {
     ldflags += [ "-flto=full" ]
   }
   ldflags += [

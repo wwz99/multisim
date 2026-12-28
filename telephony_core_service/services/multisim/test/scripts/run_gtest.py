@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Discover GoogleTests and execute each in a fresh process, preserving raw evidence."""
+"""Discover GoogleTests and execute each in a fresh process, several side by side, preserving raw evidence."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import contextlib
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -10,12 +12,32 @@ import platform
 import re
 import signal
 import subprocess
+import sys
 import tempfile
 from time import perf_counter
 import xml.etree.ElementTree as ET
 from primary_results import classify as classify_primary
 
 REPO = Path(__file__).resolve().parents[5]
+# Cases that wait for a real deadline. They start first, so that no worker waits for them at the end.
+SLOW = ('PrimaryReplacement.ManualAdmissionTimeoutThroughCore', 'RealSimPrimary.BRealTimeoutKeepsPreviousPrimary',
+        'PukManagerContract.CharacterizesUnobservedRemovedAndUnavailableDevice',
+        'RealSimPrimary.C1CheckFailureRestoresParametersAndExhaustsFiveRetries')
+# Cases that measure time and are not reliable beside others. They run one by one after all others.
+ALONE = ()
+
+
+def default_workers():
+    """Uses every processor: the cases mostly wait, and each has its own process, directory and output files."""
+    return min(os.cpu_count() or 1, 8)
+
+
+def schedule(cases):
+    """Returns (cases that run side by side, slow ones first; cases that run alone), each with its position."""
+    numbered = list(enumerate(cases))
+    side = sorted((row for row in numbered if row[1] not in ALONE),
+                  key=lambda row: SLOW.index(row[1]) if row[1] in SLOW else len(SLOW))
+    return side, [row for row in numbered if row[1] in ALONE]
 
 
 def host_environment(binary, profile, overrides=None):
@@ -89,6 +111,8 @@ def main():
     parser.add_argument('--development-evidence', action='store_true',
                         help='Record minimal local provenance instead of hashing all repository sources')
     parser.add_argument('--list', action='store_true')
+    parser.add_argument('--workers', type=int, default=default_workers(),
+                        help='Cases that run side by side (default: %(default)s); 1 runs them one by one')
     parser.add_argument('--env', action='append', default=[], metavar='KEY=VALUE')
     parser.add_argument('--input', action='append', default=[], type=Path,
                         help='Additional external input, such as a controlled mutation source')
@@ -96,6 +120,8 @@ def main():
     binary = args.binary.resolve()
     if args.timeout <= 0:
         parser.error('--timeout must be positive')
+    if args.workers < 1:
+        parser.error('--workers must be positive')
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     session = Path(tempfile.mkdtemp(prefix='gtest-', dir=output))
@@ -134,6 +160,8 @@ def main():
         inputs = subprocess.check_output(['git', 'ls-files', '-c', '-o', '--exclude-standard', '-z',
                                           '--', 'telephony_core_service'], cwd=REPO).split(b'\0')
         result['source_sha256'] = {}
+        # Naming the bytes of all sources in the report does not make them an input of the result (read_record).
+        sys.audit('multisim.provenance', True)
         for encoded in inputs:
             if not encoded:
                 continue
@@ -142,6 +170,7 @@ def main():
                 continue
             if path.is_file():
                 result['source_sha256'][path.relative_to(REPO).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+        sys.audit('multisim.provenance', False)
     result['timings'] = {'provenance_seconds': perf_counter() - provenance_start,
                          'report_seconds_before_write': 0}
     report_seconds = 0
@@ -172,7 +201,10 @@ def main():
             result['status'] = 'NOT_RUN'
             result['reason'] = 'Discovery only'
             return 0
-        for index, case in enumerate(cases):
+        def execute(index, case):
+            """Runs one case in its own process and directory and returns its row of the report."""
+            place = session / f'{index:04}'
+            place.mkdir()
             xml = session / f'{index:04}.xml'
             log = session / f'{index:04}.log'
             command = [str(binary), '--gtest_filter=' + case, '--gtest_output=xml:' + str(xml)]
@@ -180,7 +212,7 @@ def main():
             process_start = perf_counter()
             with log.open('w') as stream:
                 process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT,
-                                           env=env, cwd=session, start_new_session=True)
+                                           env=env, cwd=place, start_new_session=True)
                 try:
                     # The real admission budget alone takes 60 seconds. Keep all other case limits intact.
                     budget = 90 if case == "PrimaryReplacement.ManualAdmissionTimeoutThroughCore" and args.timeout == 60 else args.timeout
@@ -208,15 +240,39 @@ def main():
             unsafe = any(marker in contents for marker in ['AddressSanitizer:', 'ThreadSanitizer:', 'runtime error:', 'Segmentation fault', 'Aborted'])
             if unsafe:
                 status, reason = 'FAIL', 'Unsafe runtime diagnostic: ' + reason
-            result['cases'].append({'unsafe_runtime': unsafe, 'valid_xml': bool(details), 'details': details, 'id': case, 'status': status, 'exit_code': code, 'reason': reason,
+            with contextlib.suppress(OSError):
+                place.rmdir()  # Only a case that left files keeps its directory.
+            return {'unsafe_runtime': unsafe, 'valid_xml': bool(details), 'details': details, 'id': case, 'status': status, 'exit_code': code, 'reason': reason,
                                     'command': command, 'xml': xml.name, 'log': log.name, 'timings': {
                                         'process_seconds': process_seconds, 'timeout_kill_seconds': termination_seconds,
                                         'gtest_seconds': gtest_seconds,
                                         'outside_gtest_seconds': max(0, process_seconds - gtest_seconds)
                                         if gtest_seconds is not None else None,
-                                        'classification_seconds': perf_counter() - classification_start}})
-            print(f'{case}: {status} (exit {code})', flush=True)
-            save()
+                                        'classification_seconds': perf_counter() - classification_start}}
+
+        rows, saved = {}, perf_counter()
+
+        def record(index, row):
+            """Adds one finished case; the report always lists the cases in the order of the program."""
+            nonlocal saved
+            rows[index] = row
+            result['cases'] = [rows[number] for number in sorted(rows)]
+            print(f"{row['id']}: {row['status']} (exit {row['exit_code']})", flush=True)
+            if perf_counter() - saved > 1:
+                save()
+                saved = perf_counter()
+
+        side, alone = schedule(cases)
+        started = perf_counter()
+        with ThreadPoolExecutor(args.workers) as pool:
+            running = {pool.submit(execute, index, case): index for index, case in side}
+            for done in as_completed(running):
+                record(running[done], done.result())
+        for index, case in alone:
+            record(index, execute(index, case))
+        result['timings']['execution'] = {'seconds': perf_counter() - started, 'workers': args.workers, 'alone': len(alone)}
+        if len(rows) != len(cases):
+            raise RuntimeError(f'{len(cases) - len(rows)} discovered cases have no result')
         statuses = {row['status'] for row in result['cases']}
         result['status'] = 'FAIL' if 'FAIL' in statuses else 'BLOCKED' if 'BLOCKED' in statuses else 'UNSUPPORTED' if statuses - {'PASS'} else 'PASS'
         return 1 if result['status'] == 'FAIL' else 2 if result['status'] != 'PASS' else 0

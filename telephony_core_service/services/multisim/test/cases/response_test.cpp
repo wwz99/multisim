@@ -655,4 +655,70 @@ TEST_F(SimAdvancedTest, DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot)
     MappingProtocolDriver driver {protocol};
     ExerciseDualSlotMappingCompatibility(BehaviorSide::Legacy, driver);
 }
+
+// LD-03 T2 (P2.1-T01): Legacy characterization of the personalization lock reasons.
+// Independent LD-28 append: the expected rows, the behavior_trace/1 property and
+// the input digest are inline because the append may carry no preprocessor line or
+// helper outside the test body. Values mirror personalized_lock_scenario.h and
+// behavior_trace.h; the both runner compares this trace with the Target row by row.
+TEST_F(SimAdvancedTest, PersonalizedLockReasonProjection)
+{
+    struct Step { const char *simName_; int simLock_; const char *simExpected_; };
+    // simLock_ 3..8 is the TelephonyLockReason of the lock to apply; 0 returns to READY.
+    constexpr Step steps[] = {
+        {"ph-net-pin", 3, "1,2,6,2,2,2,2,3"}, {"ph-net-puk", 4, "1,2,7,2,3,2,2,4"},
+        {"ph-net-sub-pin", 5, "1,2,8,2,4,2,2,5"}, {"ph-net-sub-puk", 6, "1,2,9,2,5,2,2,6"},
+        {"ph-sp-pin", 7, "1,2,10,2,6,2,2,7"}, {"ph-sp-puk", 8, "1,2,11,2,7,2,2,8"},
+        {"repeat-ph-sp-puk", 8, "1,2,11,2,7,2,2,8"}, {"ph-ready", 0, "1,4,1,2,8,4,2,0"},
+    };
+    constexpr const char *kNeighborExpected = "1,4,1,2,1,4,2,0";
+    StateProtocol protocol(*this);
+    protocol.Start(2);
+    protocol.Change(0, {State::Ready, CardKind::Usim, "perso-neighbor"});
+    protocol.Change(1, {State::Ready, CardKind::Usim, "perso-current"});
+    const auto row = [&](int slot) {
+        const auto point = protocol.Checkpoint(slot);
+        const auto reread = protocol.Checkpoint(slot);
+        // Observer counters are delivered asynchronously by the fixture; only the
+        // synchronous Registry projection is the Oracle for the lock reason.
+        EXPECT_EQ(reread.simCard_.simState_, point.simCard_.simState_);
+        EXPECT_EQ(reread.simCard_.simIccid_, point.simCard_.simIccid_);
+        EXPECT_EQ(reread.simAcceptedIccStatus_, point.simAcceptedIccStatus_);
+        EXPECT_EQ(reread.simRegistry_.size(), point.simRegistry_.size());
+        EXPECT_EQ(reread.simCommonEvents_, point.simCommonEvents_);
+        const auto last = point.simRegistry_.empty() ? nullptr : &point.simRegistry_.back();
+        return std::to_string(point.simCard_.simPresent_) + "," + std::to_string(static_cast<int>(point.simCard_.simState_)) +
+            "," + std::to_string(point.simAcceptedIccStatus_) + "," + std::to_string(static_cast<int>(point.simCard_.simKind_)) +
+            "," + std::to_string(point.simRegistry_.size()) + "," + std::to_string(last ? static_cast<int>(last->simState_) : -1) +
+            "," + std::to_string(last ? static_cast<int>(last->simKind_) : -1) +
+            "," + std::to_string(last ? static_cast<int>(last->simReason_) : -1);
+    };
+    std::string operations;
+    std::string rows;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    const auto check = [&](const std::string &id, const std::string &expected, const std::string &output) {
+        for (const unsigned char byte : id + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << operations;
+        rows += std::string(rows.empty() ? "" : ",") + "{\"id\":\"" + id + "\",\"input\":\"" + operations +
+            "\",\"source\":\"ObservePersonalizedLock\",\"status\":\"DEFINED\",\"output\":\"" + output + "\",\"expected\":\"" +
+            expected + "\"}";
+    };
+    for (const auto &step : steps) {
+        SCOPED_TRACE(step.simName_);
+        if (step.simLock_ == 0) {
+            protocol.Change(1, {State::Ready, CardKind::Usim, "perso-current"});
+        } else {
+            const DeviceCard card {State::Locked, CardKind::Usim, "perso-current", static_cast<Lock>(step.simLock_)};
+            protocol.Change(1, card);
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + step.simName_;
+        check(std::string(step.simName_) + "/neighbor", kNeighborExpected, row(0));
+        check(std::string(step.simName_) + "/observed", step.simExpected_, row(1));
+    }
+    constexpr unsigned long long kReviewedInputs = 0x37A84931A7439295ULL;
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rows + "]}");
+}
 } // namespace SimGuard

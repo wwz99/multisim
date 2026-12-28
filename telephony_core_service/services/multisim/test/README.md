@@ -34,6 +34,38 @@ python3 -B "$TEST/scripts/test.py" all --backend legacy --ci
 action。Target 的 `--debug-build` 仅用于本地构建、编辑器、运行、列表和调试；
 Legacy 调试使用普通 Verify 构建保留的 DWARF。
 
+用例各用一个进程和一个工作目录，默认有几个处理器就同时跑几个，最多 8 个。`--workers 1` 改为逐个运行，用来排查只在并行时
+出现的失败。长时间等待的用例列在 `run_gtest.py` 的 `SLOW` 中，先开始。对时间敏感、与其他用例同时运行就不稳定的用例写入
+`ALONE`，在其余用例结束后逐个运行。
+
+<a id="gate-inputs"></a>
+## 交付时的检查怎样拆分和复用
+
+`test.py all` 手工运行时仍是一个后端的全部检查。`deliver.py submit` 把同样的内容拆成独立检查，一次交付中各跑一次：
+
+| 检查 | 内容 |
+| --- | --- |
+| `target`、`legacy` | `test.py all --backend <后端> --own-checks`：构建、用例、执行审计和本端的二进制检查 |
+| `legacy_mutation` | `test.py legacy-mutation`：改坏固定的 Legacy 代码，确认状态用例能发现 |
+| `architecture` | `test.py architecture --own-checks`：结构、语法、GN 和负控，以及冻结文件的核对 |
+| `baseline` | `run_architecture.py --replay-only`：在固定提交上回放已结束的迁移历史 |
+| `technical` | `technical.py`：检查脚本和交付工具的自测 |
+| `integrity` | 台账、清单、设备端静态检查和文档引用 |
+| `both`、`mutation`、`admit` | 双端比较、本卡的错误改法和证据准入 |
+
+每项检查读哪些文件写在 `scripts/gate_inputs.py`。这些文件、命令、工具版本和清单本身都没有变化时，沿用上次通过的结果，并打印
+它是在哪个提交上、什么时候得到的。`target`、`legacy` 和 `legacy_mutation` 的 C++ 输入取自上次构建的 Ninja 依赖，间接包含的
+头文件和仓库外的库也在内。失败、中断和手工运行的结果不会沿用。`both`、`mutation` 只在除记录之外的内容完全相同时沿用。
+
+新增脚本、配置或目录时，把它加入 `gate_inputs.py` 中对应的 `AREAS`。没有归类的文件算作所有检查的输入。检查运行时会记录 Python
+进程实际读取的文件，读到清单之外的文件时交付停止，并列出要补充的文件。
+
+除 `changes` 外，检查运行候选中的脚本。候选改了脚本、规则、自测、配置、期望数据或测试框架时，送审事实列出这些文件，审核会话须用基线的
+脚本或反例确认检查没有被改弱。只向源文件列表、`behavior_mutations.json` 或 `backend_capabilities.json` 追加内容不算。
+
+`submit` 结束时打印各阶段的耗时：排队、编译、链接、用例、架构检查各部分、自测文件、每个变异、审核和重做轮数。同样的数据写入
+回执的 `timings` 和 `checks`。
+
 ## 代码在哪里
 
 | 位置 | 内容 |
@@ -151,7 +183,7 @@ python3 -B "$TEST/scripts/test.py" debug --target sim_test_target_shared_host \
 
 ## 在独立工作区开发
 
-给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用无 LTO 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)
+给每个工作区配置独立的 `--out`。在首次 build 时指定固定依赖，或用现有构建目录的 `replacement.json` 作为依赖配置。切换到 `--debug-build` 后在同一构建根的 `debug/` 使用 `-O0` 的 Developer 输出。 [固定依赖](framework/internal/host/configs/dependency_lock.json) · [首次构建配置](../../../docs/SIM_Test_Engineering_Developer_Guide.md#test-running)
 
 以下命令假定 `SIM_HOST_DEPENDENCY_CONFIG` 已指向验证过的 `replacement.json`。
 
@@ -177,9 +209,25 @@ VS Code Remote WSL 的人工验证顺序为打开当前 worktree，执行 Prepar
 增量任务，刷新 Testing 面板，核对新用例源码位置。Legacy C0 的人工确认和
 Target Primary 的 GUI 实测记录见[Host 使用说明](docs/Host_Usage.md)。
 
-Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF。独立工作区实测无 LTO 的 Legacy
-全闭包会保留部分只在真实产品中定义的符号，如 Parcel、OS Account、TelProfileUtil 和 Registry。
-当前 Legacy 完整调试入口使用普通构建配置；Target 可使用独立的 `--debug-build`。
+Legacy 的全业务 Host 调试使用 Verify ELF 携带的 DWARF，入口使用普通构建配置；Target 可使用独立的 `--debug-build`。
+
+<a id="host-lto"></a>
+### 链接方式和 Host 缺少的产品函数
+
+验收构建使用 `-O1 -g`，不带 LTO，改一个源文件只需重编该文件并链接一次。里程碑或发布前加 `--lto`，在构建根的 `lto/`
+下用 full LTO 另建一份并跑两端全量，再与默认构建逐条比对：
+
+```sh
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$SIM_BUILD"
+python3 -B "$TEST/scripts/test.py" run --backend legacy --out "$SIM_BUILD" --lto
+python3 -B "$TEST/scripts/compare_runs.py" --old <LTO 的 result.json> --new <默认构建的 result.json>
+```
+
+Legacy 源码引用了一些只有真实产品才实现的函数，如 Parcel、OS Account、TelProfileUtil 和 Registry。full LTO 会删掉这些没人
+调用的引用，默认构建会保留，因此每个 Legacy 程序链接 `stubs/absent_product_functions.cpp` 中自己缺少的几组。用例一旦调用
+其中的函数，程序立即中止，日志写出 `ABSENT_PRODUCT_FUNCTION` 和函数名。遇到时先确认用例是否走错了路径；确需该行为时，在 Host
+中实现受控替身并删去对应条目，不要让条目返回默认值。链接报 `undefined reference` 时，用 `-Wl,--no-demangle` 取得链接名，
+加入所属的组。Target 程序不允许链接这个文件。
 
 <a id="document-references"></a>
 

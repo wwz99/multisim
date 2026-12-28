@@ -1,0 +1,47 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.3-T01",
+  "stages": [
+    "T4"
+  ],
+  "done": [
+    "复核 T2（2ac7e67eb）与 T3（a24069c51）：Legacy 真实图 16 行与 Target 收据式运行时逐行一致，双端 sim-sllxctiz PASS，变体 sim-rw0pqj7v 两变体检出并恢复",
+    "自审：在候选上重跑 task_board.py --check/--check-decisions/--check-changes，behavior_evidence check/admit，test_flow_catalog/update_case_sources --check，test.py integrity 与架构检查；逐项核对 AUTH-05 共享文件改动",
+    "授权说明：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealStkCommands.ResultsFollowLegacyContract",
+    "MigrationP43T01.StkCommandResults",
+    "MigrationP43T01.LateReplyDoesNotSettleNextCommand"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "阻塞等待与公开 API 接线",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "FFRT/Binder 原等待与效果收据",
+      "task": "P6.5-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实 RIL 线程模型与厂商 EXT",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P4.3-T01 Host 范围完成；继续 P4.3-T02 主动事件与会话结束。"
+}

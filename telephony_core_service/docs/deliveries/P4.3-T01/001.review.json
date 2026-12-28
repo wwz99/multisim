@@ -1,0 +1,67 @@
+{
+  "format": "independent_review/1",
+  "task": "P4.3-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "d21623623d768b41710e518cbcfab9b8049ce815",
+  "candidate": "a24069c51e1b01d377d955ca3f9428dee3eda0ff",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 a24069c51 新建 card/stk 收据式运行时并完成 Legacy 刻画，双端 16 行一致、两端变体检出；LD-20 晚回隔离在 Target 以序号实现。",
+  "items": [
+    {
+      "digest": "ff2226cf9e00b9011d858ef48cc396fad6f7a2c3284b05c2e1365327be8c892a",
+      "result": "ACCEPT",
+      "reason": "[scope] 相对 d21623623 的生产改动仅 card/stk/stk_command_runtime.{h,cpp}；Target 用例在 permitted_scope；Legacy 源、Oracle、门禁脚本未改"
+    },
+    {
+      "digest": "4af190ef898b39acb78b33e882aca8de5418664c8c7f49d1ca7c7d36d59d0d1f",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-039.STK-COMMAND-RESULTS 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "727c8df8e1d7d7ebfb36920afced916732bade10293d2747729f7420d807aa11",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sllxctiz oracle 与 legacy_target PASS（16 行，dual/single 两种初始模型一致）；mutation sim-rw0pqj7v 两变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "cf6b7ef4fc9ec210063a4237078c92cccc6829c0f56d5f6dea67e719d59c0266",
+      "result": "ACCEPT",
+      "reason": "[architecture] check_structure PASS（132 文件）；无 chrono/condition_variable；production 注释无未批准裁决引用"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "Legacy 共用应答标志的缺陷未复制；若后续裁决要求 Target 复制 Legacy 的阻塞返回，按 P6.5 收据接线。"
+  ],
+  "evidence": [
+    "both sim-sllxctiz",
+    "mutation sim-rw0pqj7v",
+    "check_structure PASS",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-STK-COMMAND-RESULTS --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY:BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P4.3-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p43t01-selfreview-2026-12-27T06:51:51Z",
+    "reviewed_on": "2026-12-27T06:51:51Z",
+    "prompt_sha256": "3462428bc3ac495232f17ce58c6a74732fbbaee24d4f255818081d43570827a1",
+    "record_sha256": "010aac54300622a335a16fb4d58ffc8c66d1bed813edf1464f598ce08a2d4b63"
+  },
+  "returned_before": []
+}

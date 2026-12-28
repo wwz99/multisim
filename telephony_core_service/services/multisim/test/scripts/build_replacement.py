@@ -298,6 +298,31 @@ def route_cases(database, groups):
     return list(dict.fromkeys(selected))
 
 
+def ninja_log(build_dir):
+    """Returns {output: (start, end) in milliseconds} of the last run of every step."""
+    path = build_dir / '.ninja_log'
+    rows = (line.split('\t') for line in path.read_text().splitlines()[1:]) if path.is_file() else ()
+    return {row[3]: (int(row[0]), int(row[1]), row[2]) for row in rows if len(row) >= 5}
+
+
+def stage_seconds(before, after):
+    """Splits one build into compiling and linking: the time during which at least one such step ran."""
+    spans = {'compile': [], 'link': []}
+    for name, row in after.items():
+        if before.get(name) != row:
+            stage = 'compile' if name.endswith('.o') else 'link' if '/' not in name and not name.endswith(('.ninja', '.a')) else None
+            if stage:
+                spans[stage].append(row[:2])
+    stages = {}
+    for stage, rows in spans.items():
+        busy, reached = 0, 0
+        for start, end in sorted(rows):
+            busy, reached = busy + max(0, end - max(start, reached)), max(reached, end)
+        stages[stage] = {'seconds': round(busy / 1000, 1), 'steps': len(rows),
+                         'longest_step_seconds': round(max((end - start for start, end in rows), default=0) / 1000, 1)}
+    return stages
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=REPO / '.host-out')
@@ -312,6 +337,7 @@ def main():
                         help='Explicit seed for a new output using prepared pinned dependencies')
     parser.add_argument('--debug-build', action='store_true')
     parser.add_argument('--sanitizer', choices=['asan', 'tsan'])
+    parser.add_argument('--lto', action='store_true', help='Link with full LTO in a separate output')
     parser.add_argument('--incremental', action='store_true', help='Reuse verified dependency identities')
     parser.add_argument('--route', type=json.loads, help=argparse.SUPPRESS)
     parser.add_argument('--result', type=Path, help=argparse.SUPPRESS)
@@ -323,12 +349,12 @@ def main():
     output = args.out.resolve()
     if output == REPO or output in REPO.parents or output == TEST or TEST in output.parents:
         parser.error('Choose a dedicated build directory outside the test source')
-    if args.debug_build and args.sanitizer:
-        parser.error('Choose either the Debug or a sanitizer profile')
+    if args.debug_build + bool(args.sanitizer) + args.lto > 1:
+        parser.error('Choose one of the Debug, sanitizer and full LTO profiles')
     if args.sanitizer and set(args.target) - set(TARGET):
         parser.error('Sanitizer profiles support the Target Host test executables')
-    if args.debug_build or args.sanitizer:
-        output /= args.sanitizer or 'debug'
+    if args.debug_build or args.sanitizer or args.lto:
+        output /= args.sanitizer or ('lto' if args.lto else 'debug')
     output.mkdir(parents=True, exist_ok=True)
     trace = {'requested_targets': args.target, 'dependencies': {}}
     with (output / '.build.lock').open('a') as build_lock:
@@ -356,7 +382,7 @@ def build(args, output, trace):
     if not isinstance(previous, dict):
         previous = {}
     roots = dict(previous)
-    if (args.debug_build or args.sanitizer) and not previous:
+    if (args.debug_build or args.sanitizer or args.lto) and not previous:
         inherited = read_json(output.parent / 'replacement.json', {})
         if isinstance(inherited, dict):
             roots = inherited
@@ -375,6 +401,8 @@ def build(args, output, trace):
               'sim028_runtime_root': str(args.runtime_root.resolve()) if args.runtime_root else roots.get('sim028_runtime_root', '')}
     if args.debug_build:
         values['host_step_debug'] = True
+    if args.lto:
+        values['host_lto'] = True
     if args.sanitizer:
         values['host_' + args.sanitizer] = True
         runtime = subprocess.check_output(
@@ -421,6 +449,7 @@ def build(args, output, trace):
     start = perf_counter()
     counts = {'CXX': 0, 'LINK': 0, 'SOLINK': 0, 'AR': 0, 'Regenerating': 0}
     env = dict(os.environ, NINJA_STATUS='[%f/%t] ')
+    steps = ninja_log(build_dir)
     with subprocess.Popen(['ninja', '-C', str(build_dir), '-j', str(args.jobs), *targets],
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env) as child:
         for line in child.stdout:
@@ -431,7 +460,8 @@ def build(args, output, trace):
                 if name in counts:
                     counts[name] += 1
         code = child.wait()
-    trace['ninja'] = {'seconds': perf_counter() - start, 'count': 1, 'actions': counts}
+    trace['ninja'] = {'seconds': perf_counter() - start, 'count': 1, 'actions': counts,
+                      'stages': stage_seconds(steps, ninja_log(build_dir))}
     if code:
         raise ValueError(f'Ninja exited with status {code}')
     if not args.incremental or reason:

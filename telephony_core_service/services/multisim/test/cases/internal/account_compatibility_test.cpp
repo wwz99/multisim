@@ -244,15 +244,14 @@ public:
             return 0;
         });
         EXPECT_CALL(*simRig_.simRil_, GetSimStatus(_, _)).WillRepeatedly([this](int slot, const auto &event) {
-            auto status = std::make_shared<SimCardStatusInfo>();
-            status->index = slot;
-            status->simType = ICC_USIM_TYPE;
+            const Sim028Host::PrimaryEnvironment::Pending request {
+                slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()};
             std::lock_guard<std::mutex> lock(simCardsMutex_);
-            const auto card = simCards_.find(slot);
-            status->simState = card == simCards_.end() ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
-            status->iccid = card == simCards_.end() ? "" : card->second;
-            Sim028Host::PrimaryEnvironment::Reply(
-                {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, status);
+            if (simManagerReady_) {
+                ReplyCardStatus(request);
+            } else {
+                simHeldRequests_.push_back(request);
+            }
             return 0;
         });
         simRig_.simManager_ = std::make_shared<SimManager>(simRig_.simRil_);
@@ -260,6 +259,7 @@ public:
         simRig_.simCoreRilAttached_ = true;
         simRig_.simCore_.SetSimManager(simRig_.simManager_);
         EXPECT_TRUE(simRig_.simManager_->OnInit(SIM_SLOT_COUNT_MD + 1));
+        AnswerHeldRequests();
         EXPECT_TRUE(Settle());
     }
 
@@ -426,6 +426,38 @@ public:
     SimManager &Manager() { return *simRig_.simManager_; }
 
 private:
+    /**
+     * @brief Answers one card status request with the simulated card of its slot. The caller holds simCardsMutex_.
+     * @param[in] request Original RIL request.
+     */
+    void ReplyCardStatus(const Sim028Host::PrimaryEnvironment::Pending &request)
+    {
+        auto status = std::make_shared<SimCardStatusInfo>();
+        status->index = request.simSlot_;
+        status->simType = ICC_USIM_TYPE;
+        const auto card = simCards_.find(request.simSlot_);
+        status->simState = card == simCards_.end() ? ICC_CARD_ABSENT : ICC_CONTENT_PIN;
+        status->iccid = card == simCards_.end() ? "" : card->second;
+        Sim028Host::PrimaryEnvironment::Reply(request, status);
+    }
+
+    /**
+     * @brief Answers the card status requests that arrived while the original manager was starting.
+     *
+     * SimManager::OnInit requests the card status before MultiSimMonitor::Init has sized its arrays. A real modem
+     * answers later; an immediate "card absent" would write into the empty arrays. StartLockedCard() holds its
+     * replies in the same way.
+     */
+    void AnswerHeldRequests()
+    {
+        std::lock_guard<std::mutex> lock(simCardsMutex_);
+        simManagerReady_ = true;
+        for (const auto &request : simHeldRequests_) {
+            ReplyCardStatus(request);
+        }
+        simHeldRequests_.clear();
+    }
+
     bool ChangeCard(int slot, const std::optional<std::string> &iccid)
     {
         {
@@ -466,6 +498,9 @@ private:
 
     std::mutex simCardsMutex_;
     std::map<int, std::string> simCards_;
+    /** Guarded by simCardsMutex_, like the requests that wait for it. */
+    bool simManagerReady_ = false;
+    std::vector<Sim028Host::PrimaryEnvironment::Pending> simHeldRequests_;
     /** Set by the RIL boundary; the production graph keeps ownership of the controller. */
     std::weak_ptr<OHOS::AppExecFwk::EventHandler> simController_;
     std::map<int, std::weak_ptr<OHOS::AppExecFwk::EventHandler>> simReceivers_;
@@ -1040,5 +1075,540 @@ TEST(LegacyAccountCompatibility, MappingProviderDrainsAfterDriverExit)
     std::lock_guard<std::mutex> lock(rig.simMutex_);
     EXPECT_EQ(ProviderRow::Text(rig.simCompanionRow_->simCells_.at(SimData::SLOT_INDEX)), "-1");
     EXPECT_EQ(ProviderRow::Text(rig.simRow_.simCells_.at(SimData::SLOT_INDEX)), "1");
+}
+} // namespace
+
+#include "ability_observer.h"
+#include "core_service_dump_helper.h"
+#include "hisysevent.h"
+#include "i_core_service_common_event_hub.h"
+#include "operator_config_hisysevent.h"
+#include "sim_file.h"
+#include "sim_state_tracker.h"
+#include "telephony_data_helper.h"
+
+namespace {
+/** @brief Records the real Monitor's two subscriptions without delivering background system events. */
+class RecordingEventHub final : public ICoreServiceCommonEventHub {
+public:
+    /**
+     * @brief Retain each callback until Monitor unregisters it.
+     * @param[in] cb Shared event sink retained by this hub.
+     * @param[in] events Event types borrowed only during registration.
+     */
+    void RegisterCallback(const std::shared_ptr<CoreServiceCommonEventCallback> &cb,
+        const std::vector<TelCommonEvent> &events) override
+    {
+        for (const auto event : events) {
+            simSubscribers_[event] = cb;
+            ++simRegistrations_;
+        }
+    }
+
+    /**
+     * @brief Remove only the identity passed by the production unsubscribe path.
+     * @param[in] cb Borrowed callback identity to release from all matching events.
+     */
+    void UnregisterCallback(const std::shared_ptr<CoreServiceCommonEventCallback> &cb) override
+    {
+        for (auto it = simSubscribers_.begin(); it != simSubscribers_.end();) {
+            if (it->second == cb) {
+                it = simSubscribers_.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+
+    unsigned simRegistrations_ = 0;
+    std::map<TelCommonEvent, std::shared_ptr<CoreServiceCommonEventCallback>> simSubscribers_;
+};
+
+/** @brief Count asynchronous RESET_OPKEY_CONFIG deliveries while retaining the real statistic. */
+class SpyOperatorStatistics final : public OperatorConfigHisysevent {
+public:
+    /**
+     * @brief Count queued resets and forward each stage to the original writer.
+     * @param[in] stage Monitor stage to record.
+     * @param[in] slot Recipient slot or the monitor broadcast sentinel.
+     */
+    void SetMatchSimStateTracker(MatchSimState stage, int32_t slot) override
+    {
+        if (stage == MatchSimState::RESET_DATASHARE_ERROR) {
+            ++simResets_;
+        }
+        OperatorConfigHisysevent::SetMatchSimStateTracker(stage, slot);
+    }
+
+    std::atomic<unsigned> simResets_ {0};
+};
+
+/** @brief Keep the Host hub installed through Monitor shutdown even after a fatal test assertion. */
+class SubscriptionLifetime final {
+public:
+    /**
+     * @brief Start the isolated Monitor against the supplied Host event hub.
+     * @param[in] hub Test-owned hub installed in the otherwise empty Host singleton for this scope.
+     */
+    explicit SubscriptionLifetime(const std::shared_ptr<RecordingEventHub> &hub)
+    {
+        simController_->Init();
+        CoreManagerInner::GetInstance().SetCommonEventHubObj(hub);
+        simMonitor_->Init();
+    }
+
+    /** @brief Drain callbacks before releasing the hub and the controller they may still use. */
+    ~SubscriptionLifetime()
+    {
+        EXPECT_TRUE(simMonitor_->Shutdown());
+        CoreManagerInner::GetInstance().SetCommonEventHubObj(nullptr);
+        EXPECT_TRUE(simController_->Shutdown());
+    }
+
+    SubscriptionLifetime(const SubscriptionLifetime &) = delete;
+    SubscriptionLifetime &operator=(const SubscriptionLifetime &) = delete;
+
+    /**
+     * @brief Access the Monitor under test.
+     * @return Reference borrowed until this guard drains the Monitor.
+     */
+    MultiSimMonitor &Monitor() const
+    {
+        return *simMonitor_;
+    }
+
+private:
+    std::shared_ptr<MultiSimController> simController_ = std::make_shared<MultiSimController>(nullptr,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    std::shared_ptr<MultiSimMonitor> simMonitor_ = std::make_shared<MultiSimMonitor>(simController_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::weak_ptr<SimFileManager>> {});
+};
+
+/**
+ * @brief Drive the real scheduled check without advancing wall time.
+ * @param[in,out] monitor Live Monitor borrowed from the subscription guard.
+ * @param[in] attempts Counter retained by the boot provider through shutdown.
+ * @param[in,out] trace Current Legacy subscription observations.
+ */
+void CheckRegistrationTimeout(MultiSimMonitor &monitor, const std::atomic<unsigned> &attempts,
+    SimGuard::BehaviorTrace &trace)
+{
+    ASSERT_TRUE(monitor.HasInnerEvent(MultiSimMonitor::RETRY_RESET_OPKEY_CONFIG));
+    ASSERT_TRUE(monitor.HasInnerEvent(MultiSimMonitor::REGISTER_SIM_NOTIFY_RETRY_EVENT));
+    // Deliver the scheduled check now. The real handler removes its delayed copy and replaces the boot retry.
+    monitor.SendEvent(MultiSimMonitor::RETRY_RESET_OPKEY_CONFIG);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    trace.Check("Subscribe", "timeout", "delayed check before ready", "2/0/0",
+        std::to_string(attempts.load()) + "/" +
+        std::to_string(monitor.HasInnerEvent(MultiSimMonitor::RETRY_RESET_OPKEY_CONFIG)) + "/" +
+        std::to_string(monitor.HasInnerEvent(MultiSimMonitor::REGISTER_SIM_NOTIFY_RETRY_EVENT)));
+}
+
+TEST(LegacyAccountCompatibility, MigrationP64Subscriptions)
+{
+    std::atomic<unsigned> attempts {0};
+    Sim028Host::PrimaryEnvironment rig;
+    using testing::_;
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly(
+        [&attempts](const auto &, const auto &, const auto &values) {
+            if (values.valuesMap.count(SimData::SIM_LABEL_INDEX)) {
+                return ++attempts > 1 ? 0 : -1;
+            }
+            return 0;
+        });
+    Sim028Host::RecordingAbilityManager abilities;
+    auto hub = std::make_shared<RecordingEventHub>();
+    SubscriptionLifetime subscription(hub);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    const auto snapshot = [&abilities, &hub] {
+        return std::to_string(abilities.simListeners_.size()) + "/" + std::to_string(hub->simRegistrations_) +
+            "/" + std::to_string(hub->simSubscribers_.size());
+    };
+    trace.Check("Subscribe", "init", "init", "2/0/0", snapshot());
+    abilities.Notify(OHOS::TELEPHONY_STATE_REGISTRY_SYS_ABILITY_ID, true);
+    abilities.Notify(OHOS::COMMON_EVENT_SERVICE_ID, true);
+    abilities.Notify(OHOS::COMMON_EVENT_SERVICE_ID, true);
+    EXPECT_EQ(hub->simSubscribers_.count(TelCommonEvent::DATA_SHARE_READY), 1u);
+    EXPECT_EQ(hub->simSubscribers_.count(TelCommonEvent::USER_SWITCHED), 1u);
+    trace.Check("Subscribe", "repeat", "registry+ ces+ ces+", "2/2/2", snapshot());
+    ASSERT_NO_FATAL_FAILURE(CheckRegistrationTimeout(subscription.Monitor(), attempts, trace));
+    abilities.Notify(OHOS::TELEPHONY_STATE_REGISTRY_SYS_ABILITY_ID, false);
+    trace.Check("Subscribe", "registry-down", "registry-", "2/2/2", snapshot());
+    abilities.Notify(OHOS::COMMON_EVENT_SERVICE_ID, false);
+    trace.Check("Subscribe", "removed", "ces-", "0/2/0", snapshot());
+    abilities.Notify(OHOS::COMMON_EVENT_SERVICE_ID, true);
+    abilities.Notify(OHOS::TELEPHONY_STATE_REGISTRY_SYS_ABILITY_ID, true);
+    trace.Check("Subscribe", "restarted", "ces+ registry+", "0/2/0", snapshot());
+    trace.Publish(0, 748959862723453663ULL);
+}
+
+TEST(LegacyAccountCompatibility, MigrationP64Users)
+{
+    using testing::_;
+    Sim028Host::PrimaryEnvironment rig;
+    std::atomic<unsigned> attempts {0};
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly(
+        [&attempts](const auto &, const auto &, const auto &values) {
+            if (values.valuesMap.count(SimData::SIM_LABEL_INDEX)) {
+                return ++attempts > 1 ? 0 : -1;
+            }
+            return 0;
+        });
+    auto controller = std::make_shared<MultiSimController>(nullptr,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    auto monitor = std::make_shared<MultiSimMonitor>(controller,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::weak_ptr<SimFileManager>> {});
+    auto statistics = std::make_shared<SpyOperatorStatistics>();
+    monitor->SetOperatorConfigHisysevent(statistics);
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    const auto observe = [&] {
+        EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+        return std::to_string(attempts.load()) + "/" + std::to_string(statistics->simResets_.load()) + "/" +
+            std::to_string(monitor->HasInnerEvent(MultiSimMonitor::REGISTER_SIM_NOTIFY_RETRY_EVENT));
+    };
+    monitor->OnUserSwitched(101);
+    trace.Check("Switch", "early", "switch 101", "0/0/0", observe());
+    monitor->OnDataShareReady(-1);
+    trace.Check("Switch", "retry", "ready -1 after 101", "1/0/1", observe());
+    monitor->OnUserSwitched(0);
+    trace.Check("Switch", "zero", "switch 0", "2/0/0", observe());
+    monitor->OnDataShareReady(100);
+    monitor->OnUserSwitched(100);
+    trace.Check("Switch", "normal", "ready 100 switch 100", "2/0/0", observe());
+    monitor->OnUserSwitched(-1);
+    trace.Check("Switch", "negative", "switch -1", "2/1/0", observe());
+    for (int user : {101, 101, 102, 103, 101}) {
+        monitor->OnUserSwitched(user);
+        EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    }
+    trace.Check("Switch", "evicted", "101 101 102 103 101", "2/5/0", observe());
+    monitor->ClearUserId();
+    monitor->OnUserSwitched(101);
+    trace.Check("Switch", "cleared", "clear 101", "2/6/0", observe());
+    EXPECT_TRUE(monitor->Shutdown());
+    EXPECT_TRUE(controller->Shutdown());
+    trace.Publish(0, 3963478606192343065ULL);
+}
+
+TEST(LegacyAccountCompatibility, MigrationP64Provider)
+{
+    using testing::_;
+    Sim028Host::PrimaryEnvironment rig;
+    auto helper = OHOS::DelayedSingleton<TelephonyDataHelper>::GetInstance();
+    helper->ResetDataShareError();
+    std::string requests;
+    EXPECT_CALL(rig.simServices_, CreateDataShare(_, _, _, _, _)).WillRepeatedly(
+        [&requests](const auto &token, const auto &uri, const auto &extension, int wait, bool) {
+            EXPECT_NE(token, nullptr);
+            EXPECT_TRUE(extension.empty());
+            requests += uri + ":" + std::to_string(wait) + "/";
+            return nullptr;
+        });
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    EXPECT_EQ(helper->CreateSimHelper(), nullptr);
+    EXPECT_EQ(helper->CreateSimHelper(7), nullptr);
+    EXPECT_FALSE(helper->IsDataShareError());
+    EXPECT_EQ(helper->CreateOpKeyHelper(8), nullptr);
+    trace.Check("Create", "routes", "sim default sim 7 opkey 8",
+        "datashare:///com.ohos.simability?user=100:2/datashare:///com.ohos.simability?user=100:7/"
+        "datashare:///com.ohos.opkeyability?user=100:8/", requests);
+    trace.Check("Create", "failure", "creator null", "1", std::to_string(helper->IsDataShareError()));
+    helper->ResetDataShareError();
+    trace.Check("Create", "queries", "sim opkey query",
+        "datashare:///com.ohos.simability/sim/sim_info datashare:///com.ohos.opkeyability/opkey/opkey_info",
+        SIM_INFO_URI + " " + OPKEY_INFO_URI);
+    trace.Publish(0, 10057780264107770340ULL);
+}
+
+/**
+ * @brief Capture the payload of a real synchronous HiSysEvent report on this thread.
+ * @param[in,out] statistics Original per-slot match writer, borrowed through report completion.
+ * @param[in] slot Slot to report.
+ * @return File mask, first reason, stages, failure mask and allowed matching fields.
+ */
+std::string ReadMatchReport(OperatorConfigHisysevent &statistics, int32_t slot)
+{
+    std::string report;
+    Sim028Host::g_simMatchObserver = [&report, slot](int32_t actual, unsigned files, int reason, uint32_t stages,
+        uint32_t failures, const std::string &fields) {
+        EXPECT_EQ(actual, slot);
+        report = std::to_string(files) + ":" + std::to_string(reason) + ":" + std::to_string(stages) + ":" +
+            std::to_string(failures) + ":" + fields;
+    };
+    statistics.ReportMatchSimChr(slot);
+    Sim028Host::g_simMatchObserver = nullptr;
+    return report;
+}
+
+/** @brief A controllable SIM file routes the Monitor reset through the real IccFile observer. */
+class HostConfigFile final : public SimFile {
+public:
+    /**
+     * @brief Supply the file state without starting a second radio stack.
+     * @param[in] ril Non-null fixture radio retained until Shutdown reads the last serial number.
+     * @param[in] loaded Whether Records completed before this reset.
+     */
+    HostConfigFile(const std::shared_ptr<ITelRilManager> &ril, bool loaded) : SimFile(nullptr)
+    {
+        telRilManager_ = ril;
+        slotId_ = 1;
+        isSimRecordLoaded_ = loaded;
+    }
+};
+
+/** @brief Own a SIM file so Monitor and Tracker use the same production notification path. */
+class HostConfigManager final : public SimFileManager {
+public:
+    /**
+     * @brief Bind a SIM file to slot one with no radio subscriptions.
+     * @param[in] ril Non-null fixture radio shared with the owned file until its shutdown.
+     * @param[in] loaded Whether Records completed before this reset.
+     */
+    HostConfigManager(const std::shared_ptr<ITelRilManager> &ril, bool loaded) : SimFileManager({}, {})
+    {
+        slotId_ = 1;
+        simFile_ = std::make_shared<HostConfigFile>(ril, loaded);
+    }
+};
+
+/** @brief Own the slot-one file, cache and tracker through a single reset sequence. */
+struct ConfigSession final {
+    /**
+     * @brief Assemble the real file observer and tracker on the fixture radio.
+     * @param[in] ril Radio retained until file shutdown.
+     * @param[in] loaded Initial Records completion flag.
+     */
+    ConfigSession(const std::shared_ptr<ITelRilManager> &ril, bool loaded)
+        : simFiles_(std::make_shared<HostConfigManager>(ril, loaded))
+    {
+        simTracker_->SetOperatorConfigHisysevent(simStatistics_);
+    }
+
+    /** @brief Detach the observer before ending the lifetime of the cache and file. */
+    ~ConfigSession()
+    {
+        if (simRegistered_) {
+            EXPECT_TRUE(simTracker_->UnRegisterOperatorConfigUpdate());
+        }
+        EXPECT_TRUE(simCache_->Shutdown());
+        EXPECT_TRUE(simFiles_->Shutdown());
+    }
+
+    ConfigSession(const ConfigSession &) = delete;
+    ConfigSession &operator=(const ConfigSession &) = delete;
+
+    std::shared_ptr<HostConfigManager> simFiles_;
+    std::shared_ptr<OperatorConfigCache> simCache_ = std::make_shared<OperatorConfigCache>(simFiles_, nullptr, 1);
+    std::shared_ptr<SimStateTracker> simTracker_ = std::make_shared<SimStateTracker>(simFiles_, simCache_, 1);
+    std::shared_ptr<OperatorConfigHisysevent> simStatistics_ = std::make_shared<OperatorConfigHisysevent>();
+    bool simRegistered_ = false;
+};
+
+/**
+ * @brief Drive both user switches and their actual file notifications in one Monitor lifetime.
+ * @param[in,out] rig Host parameters shared with the file and tracker.
+ * @param[in,out] session Slot owners kept alive until Monitor shutdown.
+ * @param[in,out] monitor Live Monitor with a scheduled check.
+ * @param[in] resets Monitor stage counter retained by the caller.
+ * @param[in,out] trace Current Legacy tracker observations.
+ */
+void CheckLoadedSwitch(Sim028Host::PrimaryEnvironment &rig, ConfigSession &session, MultiSimMonitor &monitor,
+    const SpyOperatorStatistics &resets, SimGuard::BehaviorTrace &trace)
+{
+    const auto &tracker = session.simTracker_;
+    const auto &statistics = session.simStatistics_;
+    const auto &files = session.simFiles_;
+    monitor.OnDataShareReady(100);
+    rig.simParametersDb_["telephony.is_block_load_operatorconfig1"] = "true";
+    rig.simParametersDb_["telephony.is_block_load_operatorconfig0"] = "true";
+    monitor.SendEvent(MultiSimMonitor::RETRY_RESET_OPKEY_CONFIG, 0, 180000);
+    ASSERT_TRUE(monitor.HasInnerEvent(MultiSimMonitor::RETRY_RESET_OPKEY_CONFIG));
+    monitor.OnUserSwitched(101);
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    using OHOS::AppExecFwk::InnerEvent;
+    tracker->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_RECORDS_LOADED, 0));
+    trace.Check("Tracker", "neighbor", "slot 1 receives slot 0", "0:0:0:0:///", ReadMatchReport(*statistics, 1));
+    tracker->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_RECORDS_LOADED, 1));
+    auto opkey = std::make_shared<std::vector<std::string>>(std::initializer_list<std::string> {"1", "test", "net"});
+    tracker->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_OPKEY_LOADED, opkey));
+    trace.Check("Tracker", "blocked", "block 1 switch 101 records opkey", "0:0:6400:0:///",
+        ReadMatchReport(*statistics, 1));
+    trace.Check("Tracker", "cancel", "switch before delayed check", "1/0",
+        std::to_string(resets.simResets_.load()) + "/" +
+        std::to_string(monitor.HasInnerEvent(MultiSimMonitor::RETRY_RESET_OPKEY_CONFIG)));
+    // This switch must cause the load through the registered observer, without injecting a tracker update.
+    session.simRegistered_ = tracker->RegisterOperatorConfigUpdate();
+    ASSERT_TRUE(session.simRegistered_);
+    files->SetOpKey("old");
+    monitor.OnUserSwitched(102);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    trace.Check("Tracker", "switched-load", "switch 102 loaded slot 1", "2/1/false/true/0:3:6400:0:///",
+        std::to_string(resets.simResets_.load()) + "/" + std::to_string(files->GetOpKey().empty()) + "/" +
+        rig.simParametersDb_["telephony.is_block_load_operatorconfig1"] + "/" +
+        rig.simParametersDb_["telephony.is_block_load_operatorconfig0"] + "/" + ReadMatchReport(*statistics, 1));
+    EXPECT_EQ(rig.simParametersDb_["telephony.is_block_load_operatorconfig1"], "false");
+    tracker->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_RECORDS_LOADED, 1));
+    trace.Check("Tracker", "update", "config update then records", "0:3:6400:0:///", ReadMatchReport(*statistics, 1));
+}
+
+/**
+ * @brief Verify the cache and loader branches after detaching the switch listener.
+ * @param[in,out] rig Host parameters used by both slots.
+ * @param[in,out] session Slot-one file, tracker and match writer.
+ * @param[in,out] trace Current Legacy tracker observations.
+ */
+void CheckOpKeyResults(Sim028Host::PrimaryEnvironment &rig, ConfigSession &session, SimGuard::BehaviorTrace &trace)
+{
+    const auto &tracker = session.simTracker_;
+    const auto &statistics = session.simStatistics_;
+    const auto &files = session.simFiles_;
+    // The loaded slot consumes its pending update even if the Host has no operator file on disk.
+    using OHOS::AppExecFwk::InnerEvent;
+    auto opkey = std::make_shared<std::vector<std::string>>(std::initializer_list<std::string> {"1", "test", "net"});
+    const std::string pending = "telephony.is_update_operatorconfig1";
+    rig.simParametersDb_[pending] = "true";
+    statistics->InitOperatorConfigHisysevent(1, 2);
+    tracker->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_OPKEY_LOADED, opkey));
+    trace.Check("Tracker", "valid", "key and name cache update", "test/net/false/0:1:512:0:///",
+        OHOS::Str16ToStr8(files->GetOpKey()) + "/" + OHOS::Str16ToStr8(files->GetOpName()) + "/" +
+        rig.simParametersDb_[pending] + "/" + ReadMatchReport(*statistics, 1));
+    rig.simParametersDb_[pending] = "true";
+    opkey->at(2).clear();
+    tracker->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_OPKEY_LOADED, opkey));
+    trace.Check("Tracker", "invalid", "missing name card present", "1/1/false/0:1:1536:0:///",
+        std::to_string(files->GetOpKey().empty()) + "/" + std::to_string(files->GetOpName().empty()) + "/" +
+        rig.simParametersDb_[pending] + "/" + ReadMatchReport(*statistics, 1));
+    auto absent = std::make_shared<SimFileManager>(std::weak_ptr<ITelRilManager> {}, std::weak_ptr<SimStateManager> {});
+    auto other = std::make_shared<SimStateTracker>(absent, nullptr, 0);
+    other->SetOperatorConfigHisysevent(statistics);
+    absent->SetOpKey("old");
+    absent->SetOpName("old");
+    rig.simParametersDb_["telephony.is_block_load_operatorconfig0"] = "false";
+    rig.simParametersDb_["telephony.is_update_operatorconfig0"] = "true";
+    *opkey = {"0", "", "net"};
+    other->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_OPKEY_LOADED, opkey));
+    trace.Check("Tracker", "absent", "missing key card absent", "1/1/true/0:1:0:0:///",
+        std::to_string(absent->GetOpKey().empty()) + "/" + std::to_string(absent->GetOpName().empty()) + "/" +
+        rig.simParametersDb_["telephony.is_update_operatorconfig0"] + "/" + ReadMatchReport(*statistics, 0));
+    EXPECT_TRUE(absent->Shutdown());
+}
+
+/**
+ * @brief Capture a real file reset with no completed reads, then load Records on that slot.
+ * @param[in,out] rig Host parameters and DataShare service used by the original owners.
+ * @param[in] blocked Initial block parameter. Seed the opposite update value to expose missed writes.
+ * @param[in,out] trace Current Legacy tracker observations.
+ */
+void CheckUnloadedReset(Sim028Host::PrimaryEnvironment &rig, bool blocked, SimGuard::BehaviorTrace &trace)
+{
+    using OHOS::AppExecFwk::InnerEvent;
+    ConfigSession session(rig.simRil_, false);
+    session.simRegistered_ = session.simTracker_->RegisterOperatorConfigUpdate();
+    ASSERT_TRUE(session.simRegistered_);
+    const std::string pending = "telephony.is_update_operatorconfig1";
+    const std::string block = "telephony.is_block_load_operatorconfig1";
+    rig.simParametersDb_[pending] = blocked ? "false" : "true";
+    rig.simParametersDb_[block] = blocked ? "true" : "false";
+    auto helper = OHOS::DelayedSingleton<TelephonyDataHelper>::GetInstance();
+    EXPECT_EQ(helper->CreateOpKeyHelper(8), nullptr);
+    EXPECT_TRUE(helper->IsDataShareError());
+    const auto start = rig.simWrites_.size();
+    session.simFiles_->UpdateOpkeyConfig();
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    std::vector<std::pair<std::string, std::string>> writes {{pending, blocked ? "true" : "false"}};
+    if (blocked) {
+        writes.emplace_back(block, "false");
+    }
+    const std::vector<std::pair<std::string, std::string>> actual(
+        rig.simWrites_.begin() + start, rig.simWrites_.end());
+    EXPECT_EQ(actual, writes);
+    const auto before = rig.simParametersDb_[pending] + "/" + rig.simParametersDb_[block] + "/" +
+        std::to_string(helper->IsDataShareError()) + "/" + ReadMatchReport(*session.simStatistics_, 1);
+    session.simTracker_->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_RECORDS_LOADED, 1));
+    const auto result = before + "/" + rig.simParametersDb_[pending] + "/" +
+        ReadMatchReport(*session.simStatistics_, 1);
+    if (blocked) {
+        trace.Check("Tracker", "unloaded-blocked", "blocked file reset then records",
+            "true/false/0/0:0:0:0:////false/0:2:2048:0:///", result);
+    } else {
+        trace.Check("Tracker", "unloaded-open", "open file reset then records",
+            "false/false/0/0:0:0:0:////false/0:2:2048:0:///", result);
+    }
+    helper->ResetDataShareError();
+}
+
+TEST(LegacyAccountCompatibility, MigrationP64Config)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    ASSERT_TRUE(rig.StartLockedCard());
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(std::chrono::seconds(5)));
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    {
+        ConfigSession session(rig.simRil_, true);
+        auto resets = std::make_shared<SpyOperatorStatistics>();
+        // Shutdown walks state and file entries at the same slot, including an absent state manager.
+        std::vector<std::weak_ptr<SimFileManager>> fileSlots {{}, session.simFiles_};
+        auto monitor = std::make_shared<MultiSimMonitor>(nullptr,
+            std::vector<std::shared_ptr<SimStateManager>>(fileSlots.size()), fileSlots);
+        monitor->SetOperatorConfigHisysevent(resets);
+        CheckLoadedSwitch(rig, session, *monitor, *resets, trace);
+        EXPECT_TRUE(monitor->Shutdown());
+        if (testing::Test::HasFatalFailure()) {
+            return;
+        }
+        EXPECT_TRUE(session.simTracker_->UnRegisterOperatorConfigUpdate());
+        session.simRegistered_ = false;
+        CheckOpKeyResults(rig, session, trace);
+    }
+    ASSERT_NO_FATAL_FAILURE(CheckUnloadedReset(rig, true, trace));
+    ASSERT_NO_FATAL_FAILURE(CheckUnloadedReset(rig, false, trace));
+    trace.Publish(0, 13778688941050746037ULL);
+}
+
+TEST(LegacyAccountCompatibility, MigrationP64Match)
+{
+    OperatorConfigHisysevent statistics;
+    statistics.InitOperatorConfigHisysevent(1, 2);
+    statistics.SetMatchSimFile(1, MatchSimFileType::MATCH_SPN, "test");
+    statistics.SetMatchSimFile(1, MatchSimFileType::MATCH_GID1, "a");
+    statistics.SetMatchSimFile(1, MatchSimFileType::MATCH_GID2, "b");
+    statistics.SetMatchSimFile(1, MatchSimFileType::MATCH_MCCMNC, "00101");
+    statistics.SetMatchSimStateTracker(MatchSimState::CREATE_SIM_HELPER_FAIL, 1);
+    statistics.SetMatchSimStateTracker(MatchSimState::GET_OPKEY_FROM_SIM_FAIL, 1);
+    statistics.SetMatchSimStateTracker(MatchSimState::SEND_OPC_FAIL, 0);
+    statistics.SetMatchSimStateTracker(static_cast<int8_t>(32), 1);
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    trace.Check("Report", "failures", "slot 1 spn gid1 gid2 mccmnc stages 1 3 32",
+        "60:0:10:10:test/a/b/00101", ReadMatchReport(statistics, 1));
+    statistics.SetMatchSimStateTracker(MatchSimState::SEND_OPC_FAIL, 1);
+    trace.Check("Report", "send-failed", "send failed 1", "60:0:2097162:2097152:test/a/b/00101",
+        ReadMatchReport(statistics, 1));
+    statistics.SetMatchSimStateTracker(MatchSimState::SEND_OPC_SUCC, 1);
+    trace.Check("Report", "sent", "send success 1", "60:0:3145738:0:test/a/b/00101", ReadMatchReport(statistics, 1));
+    trace.Check("Report", "other", "read slot 0", "0:0:2097152:2097152:///", ReadMatchReport(statistics, 0));
+    trace.Publish(0, 3983821326645107968ULL);
+}
+
+TEST(LegacyAccountCompatibility, MigrationP64Dump)
+{
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
+    ASSERT_TRUE(rig.StartLockedCard());
+    std::string result = "stale-iccid-imsi-number";
+    ASSERT_TRUE(CoreServiceDumpHelper().Dump({"-core_service_info"}, result));
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    const auto time = result.find("Ohos core_service");
+    ASSERT_NE(time, std::string::npos);
+    trace.Observe("Dump", "help", "core info", result.substr(0, time));
+    trace.Check("Dump", "fields", "absent 0 locked 1 empty signal",
+        "Ohos core_service service:\nBindTime = 20\nEndTime = 32\nSpendTime = 12\n"
+        "SlotId = 1\nIsSimActive = TRUE\nIsNrSupported = TRUE\nSignalLevel = \nCardType = SINGLE_MODE_USIM_CARD\n"
+        "SimState = SIM_STATE_LOCKED\nSpn = 测试\nOperatorName = TestNet\nPsRadioTech = RADIO_TECHNOLOGY_LTE\n"
+        "CsRadioTech = RADIO_TECHNOLOGY_GSM\n\n", result.substr(time));
+    for (const auto *hidden : {"ICCID", "IMSI", "MSISDN", "Number", "stale-", "SlotId = 0"}) {
+        EXPECT_EQ(result.find(hidden), std::string::npos);
+    }
+    trace.Publish(0, 1975518351883368787ULL);
 }
 } // namespace

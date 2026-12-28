@@ -19,8 +19,12 @@
  * and late reply isolation, and post-Stop admission sealing (SIM-058 / P6.5-T01).
  * Each backend supplies a driver for its wait, reply and radio flow. This
  * header owns the step order, row names, reviewed corpus digest and recorded
- * Legacy expectations. PIN parity requires a comparison of the same operation
- * through both backend entry points.
+ * expectations. The Legacy driver and the Target PIN entry driver run the same
+ * unlock operation through their backend entry points. Rows whose Target
+ * observation differs by design are recorded as DecisionOpen for LD-35: the
+ * Target PIN entry owns no wait producer, so an unanswered command is not
+ * ended inside the Legacy wait window. The Target request-store driver still
+ * characterizes the wait/receipt component alone.
  */
 #ifndef SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H
 #define SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H
@@ -32,7 +36,7 @@
 
 namespace SimGuard {
 /** @brief Reviewed FNV-1a input digest covering all 10 rows of the wait and receipt scenario. */
-inline constexpr uint64_t REQUEST_WAIT_RECEIPT_COMPATIBILITY_INPUTS = 0x673901530DD0FF47ULL;
+inline constexpr uint64_t REQUEST_WAIT_RECEIPT_COMPATIBILITY_INPUTS = 0x64AD2D3A747F65FFULL;
 
 /** @brief Observable outcome of an early or synchronous reply delivered to one waiter. */
 struct RequestSyncDeliveryObservation {
@@ -97,6 +101,12 @@ public:
     /** @brief Stops the active runtime and verifies post-Stop admission is rejected. */
     virtual RequestStopAdmissionObservation StopAndRejectNewAdmission() = 0;
 
+    /** True when the driver models a PIN entry whose original caller receives an outcome label. */
+    virtual bool ModelsPinOutcomeLabel() const
+    {
+        return true;
+    }
+
 protected:
     RequestWaitReceiptScenarioDriver() = default;
     RequestWaitReceiptScenarioDriver(const RequestWaitReceiptScenarioDriver &) = delete;
@@ -108,7 +118,7 @@ protected:
 /**
  * @brief Runs the shared request wait and receipt isolation scenario on one backend.
  *
- * The two drivers characterize different operations. Their traces cannot establish PIN parity.
+ * DecisionOpen rows are compared but not asserted on the Target side; Legacy expectations stay asserted.
  *
  * @param[in] side Backend under test (Legacy or Target).
  * @param[in,out] driver Backend driver wired to real production entries.
@@ -122,13 +132,14 @@ inline void ExerciseRequestWaitReceiptCompatibility(BehaviorSide side,
     const auto syncDelivery = driver.DeliverEarlyOrSyncReply();
     trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/delivered", "deliver-early-or-sync-reply", "delivered",
         syncDelivery.simDelivered_ ? "delivered" : "missing");
-    if (side == BehaviorSide::Legacy) {
-        trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/result", "deliver-early-or-sync-reply",
-            "incorrect remain=2",
+    // Both entries hand the original caller the same outcome label and retry count. A driver that models the
+    // generic waiter only transfers the retry count: no PIN outcome label exists at that layer.
+    if (driver.ModelsPinOutcomeLabel()) {
+        trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/result", "deliver-early-or-sync-reply", "incorrect remain=2",
             syncDelivery.simStatusLabel_ + " remain=" + std::to_string(syncDelivery.simRemaining_));
     } else {
-        trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/result", "deliver-early-or-sync-reply",
-            "2", std::to_string(syncDelivery.simRemaining_));
+        trace.Check("DeliverEarlyOrSyncReply", "sync-delivery/result", "deliver-early-or-sync-reply", "2",
+            std::to_string(syncDelivery.simRemaining_));
     }
 
     // Stage 2: A reply stamped with a previous epoch is rejected and leaves current state intact.
@@ -140,11 +151,12 @@ inline void ExerciseRequestWaitReceiptCompatibility(BehaviorSide side,
         staleEpoch.simStateUntouched_ ? "intact" : "corrupted");
 
     // Stage 3: Wait timeout reports timed-out and respects the seconds-scale budget.
+    // DecisionOpen (LD-35): the Legacy entry times the wait out; the Target PIN entry has no wait producer.
     const auto waitTimeout = driver.RunWaitTimeout();
     trace.Check("RunWaitTimeout", "wait-timeout/outcome", "wait-without-reply-until-timeout", "timed-out",
-        waitTimeout.simTimedOut_ ? "timed-out" : "succeeded");
+        waitTimeout.simTimedOut_ ? "timed-out" : "not-ended", BehaviorStatus::DecisionOpen);
     trace.Check("RunWaitTimeout", "wait-timeout/unit-seconds", "wait-without-reply-until-timeout", "seconds-budget",
-        waitTimeout.simSecondsBudget_ ? "seconds-budget" : "wrong-unit");
+        waitTimeout.simSecondsBudget_ ? "seconds-budget" : "no-budget", BehaviorStatus::DecisionOpen);
 
     // Stage 4: Duplicate and late replies are rejected and isolated from subsequent work.
     const auto duplicateAndLate = driver.DeliverDuplicateAndLateReplies();

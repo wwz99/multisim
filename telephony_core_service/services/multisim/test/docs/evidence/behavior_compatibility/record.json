@@ -50,15 +50,21 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "71daee2d3ede71318d41ddd6c326ce520f718859": {
+    "65c6653335f06aab69343aef62e91c3a7feb7b8b": {
       "SIM-STATE-LATE-READY-GUARD": {
         "legacy": {
           "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
           "status": "PASS",
-          "rows": 10,
-          "outputs_sha256": "1c78412a43a58e3b5d85e2fdfca672ac88aed9fee93f6044bdb93ad176263748"
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
         },
-        "verdict": "DECISION_OPEN"
+        "target": {
+          "case": "MigrationP21T02.DualSlotMappingReplies",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
+        },
+        "verdict": "BOTH_PASS"
       },
       "SIM-MAPPING-FLAG-ORDER": {
         "legacy": {
@@ -67,16 +73,45 @@
           "rows": 4,
           "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
         },
-        "verdict": "DECISION_OPEN"
-      },
-      "SIM-MAPPING-CLEANUP-SCOPE": {
-        "legacy": {
-          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
+        "target": {
+          "case": "MigrationP21T02.MappingFlagAndCleanup",
           "status": "PASS",
           "rows": 4,
           "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
         },
-        "verdict": "DECISION_OPEN"
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-MAPPING-CLEANUP-SCOPE": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
+        },
+        "target": {
+          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "0bcd31ccc23834decaf19438b001401ec112e48c": {
+      "SIM-PERSO-LOCK-REASON": {
+        "legacy": {
+          "case": "SimAdvancedTest.PersonalizedLockReasonProjection",
+          "status": "PASS",
+          "rows": 16,
+          "outputs_sha256": "8543e0773406d89bd589863347d046a72fbf23872e8f9db0c36f6927f54e5ab6"
+        },
+        "target": {
+          "case": "MigrationP21T01.PersonalizedLockReasonProjection",
+          "status": "PASS",
+          "rows": 16,
+          "outputs_sha256": "8543e0773406d89bd589863347d046a72fbf23872e8f9db0c36f6927f54e5ab6"
+        },
+        "verdict": "BOTH_PASS"
       }
     },
     "1fa9c3072de9eee523f09022619255c3c910d632": {
@@ -171,19 +206,130 @@
           "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
         },
         "verdict": "BOTH_PASS"
-      },
-      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+      }
+    },
+    "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
-          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
         },
         "target": {
-          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
           "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-PLACEHOLDER": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "target": {
+          "case": "MigrationP12T01.PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-DETECTION": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
+        },
+        "target": {
+          "case": "MigrationP12T01.DetectionVisibility",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff": {
+      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "target": {
+          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "status": "PASS",
+          "rows": 77,
+          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T02PartialViews",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
+        },
+        "target": {
+          "case": "MigrationP12T02.PartialViews",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-PLACEHOLDER": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "target": {
+          "case": "MigrationP12T01.PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-DETECTION": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
+        },
+        "target": {
+          "case": "MigrationP12T01.DetectionVisibility",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
         },
         "verdict": "BOTH_PASS"
       }
@@ -252,6 +398,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "256d8aef532ec046e7f432d58b6394809ee28ed6": {
+      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
+        "legacy": {
+          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "target": {
+          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "d0af62686943c1e42796daf5967246f7b2c0896c": {
       "SIM-OUTPUT-STATE-PUBLICATION": {
         "legacy": {
@@ -284,701 +447,36 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "e8697548d83d05e16a35f9877849de1498ab1f19": {
-      "SIM-ACCOUNT-CARD-PRESENCE": {
+    "1552975ca1b616d906d5fcb3cc45d9aa6e9a6ab6": {
+      "SIM-PIN-ENTRY-WAIT-RECEIPT": {
         "legacy": {
-          "case": "LegacyAccountCompatibility.PresenceFollowsThePhysicalCard",
+          "case": "RealSimPrimary.RequestWaitAndReceiptIsolation",
           "status": "PASS",
-          "rows": 15,
-          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
+          "rows": 10,
+          "outputs_sha256": "98c82fa748b3cef9422d965cfa53681ab8be0ae18509e912455a003b53fbd813"
         },
         "target": {
-          "case": "MigrationP11T01.PresenceFollowsThePhysicalCard",
+          "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
           "status": "PASS",
-          "rows": 15,
-          "outputs_sha256": "3b788ab728dc597c6aebeadf5f3cebb7e2d42f0e3a84fccee2d5f2539c20c175"
+          "rows": 10,
+          "outputs_sha256": "c33c5b46d90c4d6d656209b79cf714dd919b16912d759b1f1ec853eace8c8f43"
         },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-METADATA-EFFECTS": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.ConfirmedNameWriteReachesEveryView",
-          "status": "PASS",
-          "rows": 35,
-          "outputs_sha256": "75d2ebcede35afbed5352afdd9b99fb8fda147bf86d8e27109deb38b7cd85a2b"
-        },
-        "target": {
-          "case": "TargetAccountCompatibility.ConfirmedNameWriteReachesEveryView",
-          "status": "PASS",
-          "rows": 35,
-          "outputs_sha256": "75d2ebcede35afbed5352afdd9b99fb8fda147bf86d8e27109deb38b7cd85a2b"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-METADATA-HISTORICAL-MISSING": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
-          "status": "PASS",
-          "rows": 15,
-          "outputs_sha256": "69e0889be1223f027eab50b6c9e8b17482b2107b659a08a0cb2a8acd92d2052c"
-        },
-        "target": {
-          "case": "TargetAccountCompatibility.ConfirmedNameWriteWithoutHistoricalEntry",
-          "status": "PASS",
-          "rows": 15,
-          "outputs_sha256": "69e0889be1223f027eab50b6c9e8b17482b2107b659a08a0cb2a8acd92d2052c"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-CPHS-NAME-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.CphsNameDecode",
-          "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.CphsNameDecode",
-          "status": "PASS",
-          "rows": 609,
-          "outputs_sha256": "dc7687e5ad7ca7031c664d3683fd30937d9647927baacb54391e67cf534ebe87"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-NAME-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.NameDecode",
-          "status": "PASS",
-          "rows": 628,
-          "outputs_sha256": "a83cf3f5dfddc9de4681fb350b8a0a70dfabf8281b39df9602934fbe790d7bbb"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.NameDecode",
-          "status": "PASS",
-          "rows": 628,
-          "outputs_sha256": "a83cf3f5dfddc9de4681fb350b8a0a70dfabf8281b39df9602934fbe790d7bbb"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-NUMBER-BCD-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.NumberDecode",
-          "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.NumberDecode",
-          "status": "PASS",
-          "rows": 629,
-          "outputs_sha256": "76cd5b5a05fd418b92328067e66b87361889bf597061443bcdae5fc06c92d307"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-CODEC-PLMN-TLV-DECODE": {
-        "legacy": {
-          "case": "LegacyCodecCompatibility.PlmnTlvDecode",
-          "status": "PASS",
-          "rows": 626,
-          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
-        },
-        "target": {
-          "case": "TargetCodecCompatibility.PlmnTlvDecode",
-          "status": "PASS",
-          "rows": 626,
-          "outputs_sha256": "aeade7df61189c05349ae90fa15fbd694d22800a78a5916b5f41c093c31d19c0"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-IDENTITY-CALLER-COUNT": {
-        "legacy": {
-          "case": "PrimaryEntry.SignedCountIsProjectedPerCaller",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "c8e44787b7d50213224f4ee916c3df01c8bfaa5abaf15dc98a1ba57e4a2030e3"
-        },
-        "target": {
-          "case": "MigrationP66T01.SignedCountIsProjectedPerCaller",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "c8e44787b7d50213224f4ee916c3df01c8bfaa5abaf15dc98a1ba57e4a2030e3"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-IDENTITY-SIGNED-SLOT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.SignedSlotReturnsAccount",
-          "status": "PASS",
-          "rows": 6,
-          "outputs_sha256": "133c8cff2f56e4ef45ff71c83f1bea251a3f7d4692c182f51819e15080ba8ff4"
-        },
-        "target": {
-          "case": "MigrationP66T01.SignedSlotReturnsAccount",
-          "status": "PASS",
-          "rows": 6,
-          "outputs_sha256": "133c8cff2f56e4ef45ff71c83f1bea251a3f7d4692c182f51819e15080ba8ff4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-IDENTITY-SPARSE-ACCOUNT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.SparseAccountReturnsSlot",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "e5b700eff2ae2e5a312a67dd7cb821c6a64e5914e1bd9b89bd9e463e355986e6"
-        },
-        "target": {
-          "case": "MigrationP66T01.SparseAccountReturnsSlot",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "e5b700eff2ae2e5a312a67dd7cb821c6a64e5914e1bd9b89bd9e463e355986e6"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-OUTPUT-ACCOUNT-CALLBACK": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.AccountCallbacksFollowRegistrationAndStop",
-          "status": "PASS",
-          "rows": 19,
-          "outputs_sha256": "0a20a574ee3e41ac0aa8e5d91d483c7d79aafbb79f2c009c4f08c5a3c3849abf"
-        },
-        "target": {
-          "case": "MigrationP64T01.AccountCallbacks",
-          "status": "PASS",
-          "rows": 19,
-          "outputs_sha256": "0a20a574ee3e41ac0aa8e5d91d483c7d79aafbb79f2c009c4f08c5a3c3849abf"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-OUTPUT-STATE-PUBLICATION": {
-        "legacy": {
-          "case": "SimTest.StatePublicationRetriesOnlyAFailedRegistryUpdate",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "dfc2f9dfc2278cd602f7e4edbc8aa96aabfbc99df94a9676303dfbe606249335"
-        },
-        "target": {
-          "case": "MigrationP64T01.StatePublication",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "dfc2f9dfc2278cd602f7e4edbc8aa96aabfbc99df94a9676303dfbe606249335"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
-        "legacy": {
-          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
-          "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
-        },
-        "target": {
-          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-RADIO-PROTOCOL-SHARED-MUTEX": {
-        "legacy": {
-          "case": "RealSimPrimary.ConcurrentDualSlotRadioProtocolIsMutuallyExclusive",
-          "status": "PASS",
-          "rows": 12,
-          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
-        },
-        "target": {
-          "case": "MigrationP22T01.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 12,
-          "outputs_sha256": "3559a1be1dc8e820f1712c0115bb750f437ee12cb7e2f9f65fc640abc06f91e6"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-RADIO-PROTOCOL-TIMEOUT-ISOLATION": {
-        "legacy": {
-          "case": "RealSimPrimary.TimeoutIsolatesLateAndStaleProtocolReplies",
-          "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
-        },
-        "target": {
-          "case": "MigrationP22T02.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "9098071d07b214faa01324899d5f41f35bdf28e101b4f6d76b94f108a5c9c885"
-        },
-        "verdict": "BOTH_PASS"
+        "verdict": "DECISION_OPEN"
       }
     },
-    "24b180ddb912fa660b08e909e3cddd481954e4d0": {
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
+    "8d7b71ae9e78eb997a2175f93f583734258d66df": {
+      "SIM-STK-COMMAND-RESULTS": {
         "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
+          "case": "RealStkCommands.ResultsFollowLegacyContract",
           "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+          "rows": 16,
+          "outputs_sha256": "431418f4975b523b7609666a2ca0b88a49c36469bd3d1cf18b4e8fa44b4ef66d"
         },
         "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
+          "case": "MigrationP43T01.StkCommandResults",
           "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "387a15e9f0c6c441c06beb657e5ff3a4b29689e1": {
-      "SIM-MAPPING-CLEANUP-SCOPE": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "target": {
-          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-MAPPING-FLAG-ORDER": {
-        "legacy": {
-          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "target": {
-          "case": "MigrationP21T02.MappingFlagAndCleanup",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-STATE-LATE-READY-GUARD": {
-        "legacy": {
-          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
-        },
-        "target": {
-          "case": "MigrationP21T02.DualSlotMappingReplies",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "19f2b16e105f078a1df501e302d5389b630ccc58": {
-      "SIM-MAPPING-CLEANUP-SCOPE": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
-        },
-        "target": {
-          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-MAPPING-FLAG-ORDER": {
-        "legacy": {
-          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "target": {
-          "case": "MigrationP21T02.MappingFlagAndCleanup",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-STATE-LATE-READY-GUARD": {
-        "legacy": {
-          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
-        },
-        "target": {
-          "case": "MigrationP21T02.DualSlotMappingReplies",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "65c6653335f06aab69343aef62e91c3a7feb7b8b": {
-      "SIM-STATE-LATE-READY-GUARD": {
-        "legacy": {
-          "case": "SimAdvancedTest.DualSlotMappingsOnOneTrackResolveLateRepliesPerSlot",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
-        },
-        "target": {
-          "case": "MigrationP21T02.DualSlotMappingReplies",
-          "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "447978e8893c587fc330cbe377504adcab465885fdcc5d6c0ed9340de979b62b"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-MAPPING-FLAG-ORDER": {
-        "legacy": {
-          "case": "RealSimPrimary.MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "target": {
-          "case": "MigrationP21T02.MappingFlagAndCleanup",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "a64c49ec9a1e3c180262c4c81b2505b523b5e97cef966950b071bc6beb21df98"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-MAPPING-CLEANUP-SCOPE": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.MappingCleanupIsSlotScoped",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
-        },
-        "target": {
-          "case": "MigrationP21T02.MappingCleanupIsSlotScoped",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "32d64fdfa9335e151c1e6a1722e820650c20d3e5c3e6918895386e6767cf0387"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "73b13fb3e0ea5f97c0cf918c93026fe7a3d8c5d7": {
-      "SIM-DISCOVERY-DETECTION": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "target": {
-          "case": "MigrationP12T01.DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-PLACEHOLDER": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "target": {
-          "case": "MigrationP12T01.PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "c50acfdff00b3e161e6a68e216284ab6daa45716": {
-      "SIM-DISCOVERY-DETECTION": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "target": {
-          "case": "MigrationP12T01.DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-PLACEHOLDER": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "target": {
-          "case": "MigrationP12T01.PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "82c26bd53d7fb9ba6048e82dd95518c8eb96cbda": {
-      "SIM-DISCOVERY-DETECTION": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "target": {
-          "case": "MigrationP12T01.DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-PLACEHOLDER": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "target": {
-          "case": "MigrationP12T01.PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "256d8aef532ec046e7f432d58b6394809ee28ed6": {
-      "SIM-RADIO-PROTOCOL-MEMBER-ROUTE-FREEZE": {
-        "legacy": {
-          "case": "RealSimPrimary.MemberRoutesAndCountFreezeAcrossThreePhases",
-          "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
-        },
-        "target": {
-          "case": "MigrationP34T01.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 13,
-          "outputs_sha256": "2b902c892f0e2ebfef441a932127f96dd33248a935d3e8a3001501956dc20881"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "26fa6a460346f7d1b606608485f0370de3fef5ed": {
-      "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T02PartialViews",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
-        },
-        "target": {
-          "case": "MigrationP12T02.PartialViews",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-DETECTION": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "target": {
-          "case": "MigrationP12T01.DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-PLACEHOLDER": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "target": {
-          "case": "MigrationP12T01.PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff": {
-      "SIM-ACCOUNT-RELOAD-PARTIAL-VIEWS": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T02PartialViews",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
-        },
-        "target": {
-          "case": "MigrationP12T02.PartialViews",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "761e8d9202dcc565960876b91e7ed339796a75468b57ea5eb427cf9c98277675"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-DETECTION": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "target": {
-          "case": "MigrationP12T01.DetectionVisibility",
-          "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7fbbeb16460ece4271cba7412eebedc33eb0ca535f3850eccd68525cdc08d82d"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-DISCOVERY-PLACEHOLDER": {
-        "legacy": {
-          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "target": {
-          "case": "MigrationP12T01.PlaceholderVisibility",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
-        "legacy": {
-          "case": "LegacyAccountCompatibility.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
-        },
-        "target": {
-          "case": "MigrationP11T01.RemovalReplacementAndReload",
-          "status": "PASS",
-          "rows": 77,
-          "outputs_sha256": "2921e4d1aaf536d3ab152e0d4bf6b3e0eefc5ff1c9efda51f3857f99b45cacf4"
+          "rows": 16,
+          "outputs_sha256": "431418f4975b523b7609666a2ca0b88a49c36469bd3d1cf18b4e8fa44b4ef66d"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1047,6 +545,282 @@
           "status": "PASS",
           "rows": 5,
           "outputs_sha256": "86109d1248599836605631cf9e829e56837351beb45eb902b17c7f68ec84b07f"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "49b2c3b90a956d281da73944aa9bd763d1511e8d": {
+      "SIM-SERVICE-CONFIG": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Config",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "a8dec90883132acc3b311a1eb9d2f6365435ab97e61f28ee691d1a1ed0968c30"
+        },
+        "target": {
+          "case": "MigrationP64T02.Config",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "a8dec90883132acc3b311a1eb9d2f6365435ab97e61f28ee691d1a1ed0968c30"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-DUMP": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "target": {
+          "case": "MigrationP64T02.Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-MATCH": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "target": {
+          "case": "MigrationP64T02.Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-PROVIDER": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "target": {
+          "case": "MigrationP64T02.Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-SUBSCRIPTIONS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "6eda5658f3ff89164ca3b8b654627d50e203002ef3c2fff563a42feee91a4a72"
+        },
+        "target": {
+          "case": "MigrationP64T02.Subscriptions",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "6eda5658f3ff89164ca3b8b654627d50e203002ef3c2fff563a42feee91a4a72"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-USERS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "target": {
+          "case": "MigrationP64T02.Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "b5d43044a2436802ad86a334ccb3fbe7f934d9c9": {
+      "SIM-SERVICE-CONFIG": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Config",
+          "status": "PASS",
+          "rows": 8,
+          "outputs_sha256": "d7e89648f2adffdd4317412562c14ff0d9934a5f6378b1b0d0a5a2e1b85bf15c"
+        },
+        "target": {
+          "case": "MigrationP64T02.Config",
+          "status": "PASS",
+          "rows": 8,
+          "outputs_sha256": "d7e89648f2adffdd4317412562c14ff0d9934a5f6378b1b0d0a5a2e1b85bf15c"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-DUMP": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "target": {
+          "case": "MigrationP64T02.Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-MATCH": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "target": {
+          "case": "MigrationP64T02.Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-PROVIDER": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "target": {
+          "case": "MigrationP64T02.Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-SUBSCRIPTIONS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "42b6708172a9ab1f4fa5977bcc3839b14e549ae5830d51a58d930a20a1920dad"
+        },
+        "target": {
+          "case": "MigrationP64T02.Subscriptions",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "42b6708172a9ab1f4fa5977bcc3839b14e549ae5830d51a58d930a20a1920dad"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-USERS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "target": {
+          "case": "MigrationP64T02.Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "df4285ba8b5e17664f326742acd13faf41060fa6": {
+      "SIM-SERVICE-CONFIG": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Config",
+          "status": "PASS",
+          "rows": 10,
+          "outputs_sha256": "e9fb3bbecb7191d0c021dfc2ac90a8f72c92eeb48e32c1361a2a19017bea8e29"
+        },
+        "target": {
+          "case": "MigrationP64T02.Config",
+          "status": "PASS",
+          "rows": 10,
+          "outputs_sha256": "e9fb3bbecb7191d0c021dfc2ac90a8f72c92eeb48e32c1361a2a19017bea8e29"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-DUMP": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "target": {
+          "case": "MigrationP64T02.Dump",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "b003cf91c6af5f1350a2571c24b138776890beea7797b1be5d9a50e7f80d0108"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-MATCH": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "target": {
+          "case": "MigrationP64T02.Match",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "094c9d718be085ca3624bb06b3a85f1c8dd96a5e0cd09c40fe78f6274e30412a"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-PROVIDER": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "target": {
+          "case": "MigrationP64T02.Provider",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "4430c2386d0259cd39bdee0f9ec7634da676fc43edeb3d88ec0e3ef6edfc3038"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-SUBSCRIPTIONS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "42b6708172a9ab1f4fa5977bcc3839b14e549ae5830d51a58d930a20a1920dad"
+        },
+        "target": {
+          "case": "MigrationP64T02.Subscriptions",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "42b6708172a9ab1f4fa5977bcc3839b14e549ae5830d51a58d930a20a1920dad"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-SERVICE-USERS": {
+        "legacy": {
+          "case": "LegacyAccountCompatibility.MigrationP64Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
+        },
+        "target": {
+          "case": "MigrationP64T02.Users",
+          "status": "PASS",
+          "rows": 7,
+          "outputs_sha256": "2a7bb0cfd3d5d74187b132df0fce51325d8220f48bcb0cb1bf9f18843edbd8cf"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1123,8 +897,28 @@
       "status": "DETECTED",
       "proves": "962cb38c0301748c7b679b6a16f6ccdc63e7317540dfacd8f97f487d371a7575"
     },
+    "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY": {
+      "commit": "0bcd31ccc23834decaf19438b001401ec112e48c",
+      "status": "DETECTED",
+      "proves": "0541def500c41d15197b2f0768124dd16ada5944f7cfa56c675eae29622c6770"
+    },
+    "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET": {
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
+      "status": "DETECTED",
+      "proves": "5ae2c0eb0aa2bd0959955dd2ce4bd74311d560f17c98718d26b2e9cbe326615c"
+    },
+    "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET": {
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
+      "status": "DETECTED",
+      "proves": "f48f873812b57f626d53075f0ce19166c8037e03bdb85cbb8be27de5a35c61ff"
+    },
+    "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET": {
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
+      "status": "DETECTED",
+      "proves": "01641dc1050bef10db8d27c4bdf1f1bd1868a9f0cc98a3bbd44ee5b067fb413f"
+    },
     "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY": {
-      "commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
       "status": "DETECTED",
       "proves": "75c48bfd2aa7c1af703cf41fcdae56eaff4ed18f4825c88fa302cf669761e36c"
     },
@@ -1179,17 +973,17 @@
       "proves": "f85748548995858559b20e02aec7cb2c8c82ce75495e968902ec373dabc2f1f5"
     },
     "BV-REQUEST-DUPLICATE-RESULT-ACCEPTED-TARGET": {
-      "commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
       "status": "DETECTED",
       "proves": "4ffac9123a286a688c9a9142f3622ec34205c194637f61081037c66f93300b8d"
     },
     "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET": {
-      "commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
       "status": "DETECTED",
       "proves": "f835fdae16f429d87c171399c295c6447eb0beca9c36b5af13775fd39ba8daa4"
     },
     "BV-REQUEST-STALE-EPOCH-ACCEPTED-TARGET": {
-      "commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
       "status": "DETECTED",
       "proves": "22b77c1655cf6b4decc10c677b82e677c95bfd1ff73e5c845f737129a47ce65b"
     },
@@ -1202,6 +996,11 @@
       "commit": "e81318269dbd69cb8d76965d0ac8fd4ec059c772",
       "status": "DETECTED",
       "proves": "d3abfb0a13b18b36eb79e1913707e5261328b3d3ff13e1b766a5b5d8aadbd1cc"
+    },
+    "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY": {
+      "commit": "8d7b71ae9e78eb997a2175f93f583734258d66df",
+      "status": "DETECTED",
+      "proves": "e26f3f61859470e6382f6e297363c9df91d9a53e063f08a84dfb5d6f78160966"
     },
     "BV-STOP-KEEPS-EVENTS": {
       "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
@@ -1233,6 +1032,11 @@
       "status": "DETECTED",
       "proves": "3ecb370eb09fe3a59d582ca0d6e33f46cf1be724015136abd3b3fabe5d276660"
     },
+    "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED": {
+      "commit": "0bcd31ccc23834decaf19438b001401ec112e48c",
+      "status": "DETECTED",
+      "proves": "46490b9901484de619d31e63afdcea753e3a8e7e8ddd535ee32a0765a2e1eb6a"
+    },
     "BV-TARGET-PRESENCE-FROM-CATALOG": {
       "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
       "status": "DETECTED",
@@ -1248,6 +1052,11 @@
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
+    "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT": {
+      "commit": "8d7b71ae9e78eb997a2175f93f583734258d66df",
+      "status": "DETECTED",
+      "proves": "d2648d74f40563ecfe089292ee11e74ae60f6b975549d6c39465bc8bc4df0386"
+    },
     "BV-TARGET-TLV-END-TAG-ACCEPTED": {
       "commit": "7ddb51430b16ee4fb2cb65de761353c90c561e71",
       "status": "DETECTED",
@@ -1259,7 +1068,7 @@
       "proves": "d185d494fd57c7b36e3d4b2bd1baaa3d1933b0289ea3de7645f63591ee6eac39"
     },
     "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": {
-      "commit": "b4d8008bf13fbede347ca84f1085b0acaf7fdab7",
+      "commit": "9102cd5e8f04f34dbf3f57915f3a4785eb8edb36",
       "status": "DETECTED",
       "proves": "5c916c4fd9b16ad0f465e9711a24d13ebadacbba815631754d44cb11e0973ae2"
     },
@@ -1312,6 +1121,96 @@
       "commit": "fc473763e303fb3c0969855c0b00fa3132e219b1",
       "status": "DETECTED",
       "proves": "d1da5404b1d803fd030a7ffcb8cb795dc4d45417982e74bbd3e467dc80491d75"
+    },
+    "BV-SERVICE-ABSENT-SLOT": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "3acb11d444042e68cc67df5a04200478176c449355a788a62aa05050333c5cf0"
+    },
+    "BV-SERVICE-CONFIG-BLOCK": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "1c4d5debee212a79b8c1380222da74950fca2d79a83f18a78aa6acafabae138b"
+    },
+    "BV-SERVICE-DUMP-TIME": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "047afe119cea6f9fc23f87d0b17a670ba9aa7910c6417014cfd3993a971c7f11"
+    },
+    "BV-SERVICE-OPKEY-ERROR": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "f400ff31e4d941f501f803c47d728caff46591f944fc99d472693ca7c35196b4"
+    },
+    "BV-SERVICE-QUERY-USER": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "d7c69e020a264b63122f20999d60759f9942e87babd91af883448dfbcb74f5cb"
+    },
+    "BV-SERVICE-RECORD-BLOCK": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "db8511061d00e5b9b740ceaabf72de8c9ff5ec1370d9eea2551426d6da169fd3"
+    },
+    "BV-SERVICE-REGISTRY-LEFT": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "5d6427d24ab33281541a1979c7576dbc6f294c7a5ae49abe2f11f9f7736ea5b9"
+    },
+    "BV-SERVICE-REWATCH": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "3773957d606f511f5a6f4f0b9b07535258f91ef2aa9d80aeb969b6de84de0913"
+    },
+    "BV-SERVICE-SEND-MASK": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "f95024f8f90f68016bd8fa22eb8f1ab7df5c21e6e9ec820219c73bcd4933e978"
+    },
+    "BV-SERVICE-SKIP-NEGATIVE": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "8ffad0d705710830255c31ad695f20c64944414b6d29d5c756d32e8d43250f38"
+    },
+    "BV-SERVICE-STALE-MASK": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "dfb0eecb21878083fd4fecbfa5bc11eddd277c30ec16114e909bd9a677ba2845"
+    },
+    "BV-SERVICE-ZERO-CHECK": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "21db0e1c6f8df09bcbb6414a3b37998d538f0e33b5e2401a1b41da680ad717f8"
+    },
+    "BV-SERVICE-NO-DELAY": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "7f3614a58bf441cc63e719730efc1e0fd5feb845ed6e2710c073d09ff2ffd070"
+    },
+    "BV-SERVICE-SWITCH-LOAD": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "96ed4692c82c0559b5512d3ea86080350d04336e3c4da75f46d770aa0833b5a0"
+    },
+    "BV-SERVICE-VALID-MATCH": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "8eacb8e952d3a2350cdeb2aa6f7cc7466807aad9db1c5886c881498506906ad7"
+    },
+    "BV-SERVICE-FOREIGN-UPDATE": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "82d5e35b7e1992884b514d24233a8139272fe6e39177a0cdb71978ee153ad26e"
+    },
+    "BV-SERVICE-OPEN-UPDATE": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "0f663e21c342aa1c7603a2d0bfdaaf1179018f6825e5fe29fd46788a15228cf3"
+    },
+    "BV-SERVICE-UNLOADED-ERROR": {
+      "commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
+      "status": "DETECTED",
+      "proves": "d266260900f8bfe56a32a170310ac9e1aebecf51862f94dfd4560c493dba475a"
     }
   }
 }

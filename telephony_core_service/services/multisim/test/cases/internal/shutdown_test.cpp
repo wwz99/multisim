@@ -1495,6 +1495,160 @@ TEST(AccountProviderHost, MigrationP12T02UserSwitchDuringQuery)
     EXPECT_EQ(history.front().showName, u"after");
 }
 
+// LD-03 T2 (P2.1-T01): raw PIN2/PUK2 status has no public lock reason in
+// SimStateHandle::SimStateEscape; the real Manager projects UNKNOWN, not LOCKED, and
+// keeps the raw status and card type. Independent LD-28 append mirroring
+// RawUnknownWithPhysicalCard on the real graph.
+TEST(RealStateQueries, Pin2RawStatusKeepsUnknownProjection)
+{
+    WithRealGraph([](auto &environment, auto &manager, const auto &baseline) {
+        using testing::_;
+        EXPECT_CALL(*environment.simRil_, GetImsi(1, _)).WillRepeatedly(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
+        EXPECT_CALL(*environment.simRil_, GetSimIO(1, _, _)).WillRepeatedly([](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<IccToRilMsg>();
+            if (!request) { throw std::logic_error("Missing Records I/O holder"); }
+            auto reply = std::make_shared<IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            reply->fileData.exception = error;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()}, reply);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+        std::atomic<int32_t> rawStatus {ICC_CONTENT_READY};
+        EXPECT_CALL(*environment.simRil_, GetSimStatus(1, _))
+            .WillRepeatedly(testing::Invoke([&](int slot, const auto &event) {
+                auto response = PrimaryEnvironment::CardStatus(slot);
+                response->simState = rawStatus.load();
+                PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                    response);
+                return TELEPHONY_ERR_SUCCESS;
+            }));
+        ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(5s));
+        for (const int32_t raw : {OHOS::Telephony::ICC_CONTENT_PIN2, OHOS::Telephony::ICC_CONTENT_PUK2}) {
+            SCOPED_TRACE(raw);
+            rawStatus = raw;
+            ASSERT_EQ(manager->RefreshSimState(1), TELEPHONY_ERR_SUCCESS);
+            bool present = false;
+            SimState state = SimState::SIM_STATE_LOCKED;
+            IccSimStatus icc = IccSimStatus::ICC_CONTENT_PUK;
+            CardType type = CardType::UNKNOWN_CARD;
+            EXPECT_EQ(manager->HasSimCard(1, present), TELEPHONY_ERR_SUCCESS);
+            EXPECT_TRUE(present);
+            EXPECT_EQ(manager->GetSimState(1, state), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(state, SimState::SIM_STATE_UNKNOWN);
+            EXPECT_EQ(manager->GetSimIccStatus(1, icc), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(icc, static_cast<IccSimStatus>(raw));
+            EXPECT_EQ(manager->GetCardType(1, type), TELEPHONY_ERR_SUCCESS);
+            EXPECT_EQ(type, CardType::SINGLE_MODE_USIM_CARD);
+        }
+        EXPECT_TRUE(manager->Stop());
+        VerifyStopped(environment, manager, baseline);
+    });
+}
+
+// P4.3-T01 T2: Legacy characterization of the three STK commands on the real graph
+// (SimManager → StkManager → StkController with the controlled RIL). Independent LD-28
+// append: expected rows, the behavior_trace/1 property and the input digest are inline.
+// Rows mirror stk_command_scenario.h; the both runner compares them with the Target row by row.
+TEST(RealStkCommands, ResultsFollowLegacyContract)
+{
+    WithRealGraph([](auto &environment, auto &manager, const auto &baseline) {
+        using testing::_;
+        using OHOS::Telephony::TelephonyExtWrapper;
+        std::atomic<int> rilSends {0};
+        std::atomic<int> replyMode {0};
+        const auto reply = [&](int slot, const auto &event, bool ok) {
+            auto response = std::make_shared<RadioResponseInfo>();
+            response->error = ok ? ErrType::NONE : ErrType::ERR_GENERIC_FAILURE;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                response);
+        };
+        const auto send = [&](int slot, const auto &event) {
+            ++rilSends;
+            if (replyMode != 2) { reply(slot, event, replyMode == 0); }
+            return OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+        };
+        EXPECT_CALL(*environment.simRil_, SendEnvelopeCmd(_, _, _)).WillRepeatedly(
+            [&](int slot, const auto &, const auto &event) { return send(slot, event); });
+        EXPECT_CALL(*environment.simRil_, SendTerminalResponseCmd(_, _, _)).WillRepeatedly(
+            [&](int slot, const auto &, const auto &event) { return send(slot, event); });
+        EXPECT_CALL(*environment.simRil_, SendCallSetupRequestResult(_, _, _)).WillRepeatedly(
+            [&](int slot, bool, const auto &event) { return send(slot, event); });
+        // Make slot 0 cardless first so the no-card rows do not depend on the bootstrap model.
+        EXPECT_CALL(*environment.simRil_, GetSimStatus(0, _)).WillRepeatedly([&](int slot, const auto &event) {
+            auto response = PrimaryEnvironment::CardStatus(slot);
+            response->simState = OHOS::Telephony::ICC_CARD_ABSENT;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                response);
+            return OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+        });
+        ASSERT_EQ(manager->RefreshSimState(0), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+        struct Case { const char *simName_; int simCommand_; const char *simCommandBytes_; bool simAccept_; int simReply_;
+            int simSlot_; bool simWithExtHook_; const char *simExpected_; };
+        constexpr Case cases[] = {
+        {"envelope-ok", 0, "80D20100", false, 0, 1, false, "SUCCESS ril=1 ext=0"},
+        {"envelope-ril-error", 0, "80D20100", false, 1, 1, false, "SUCCESS ril=1 ext=0"},
+        {"envelope-timeout", 0, "80D20100", false, 2, 1, false, "RIL_CMD_FAIL ril=1 ext=0"},
+        {"envelope-no-card", 0, "80D20100", false, 0, 0, false, "NO_SIM_CARD ril=0 ext=0"},
+        {"envelope-invalid-slot", 0, "80D20100", false, 0, -1, false, "LOCAL_PTR_NULL ril=0 ext=0"},
+        {"terminal-ok", 1, "0100", false, 0, 1, false, "SUCCESS ril=1 ext=0"},
+        {"terminal-ril-error", 1, "0100", false, 1, 1, false, "SUCCESS ril=1 ext=0"},
+        {"terminal-timeout", 1, "0100", false, 2, 1, false, "RIL_CMD_FAIL ril=1 ext=0"},
+        {"terminal-user-confirm-no-hook", 1, "0000", false, 0, 1, false, "SUCCESS ril=0 ext=0"},
+        {"terminal-user-confirm-hook", 1, "0000", false, 0, 1, true, "SUCCESS ril=0 ext=1"},
+        {"call-setup-accept", 2, "", true, 0, 1, false, "SUCCESS ril=1 ext=0"},
+        {"call-setup-decline", 2, "", false, 0, 1, false, "SUCCESS ril=1 ext=0"},
+        {"call-setup-ril-error", 2, "", true, 1, 1, false, "FAIL ril=1 ext=0"},
+        {"call-setup-timeout", 2, "", true, 2, 1, false, "FAIL ril=1 ext=0"},
+        {"call-setup-no-card", 2, "", true, 0, 0, false, "NO_SIM_CARD ril=0 ext=0"},
+        {"call-setup-invalid-slot", 2, "", true, 0, -1, false, "SLOTID_INVALID ril=0 ext=0"}
+        };
+        std::string operations;
+        std::string rows;
+        unsigned long long digest = 0xCBF29CE484222325ULL;
+        for (const auto &commandCase : cases) {
+            SCOPED_TRACE(commandCase.simName_);
+            rilSends = 0;
+            replyMode = commandCase.simReply_;
+            // The hook clears its own registration when called, so the test can observe the offer without captures.
+            TELEPHONY_EXT_WRAPPER.sendEvent_ = commandCase.simWithExtHook_ ?
+                +[](std::shared_ptr<std::string>, int32_t) -> bool { TELEPHONY_EXT_WRAPPER.sendEvent_ = nullptr; return true; } :
+                nullptr;
+            int32_t result = OHOS::Telephony::TELEPHONY_ERR_FAIL;
+            if (commandCase.simCommand_ == 0) {
+                result = manager->SendEnvelopeCmd(commandCase.simSlot_, commandCase.simCommandBytes_);
+            } else if (commandCase.simCommand_ == 1) {
+                result = manager->SendTerminalResponseCmd(commandCase.simSlot_, commandCase.simCommandBytes_);
+            } else {
+                result = manager->SendCallSetupRequestResult(commandCase.simSlot_, commandCase.simAccept_);
+            }
+            const bool extCalled = commandCase.simWithExtHook_ && TELEPHONY_EXT_WRAPPER.sendEvent_ == nullptr;
+            TELEPHONY_EXT_WRAPPER.sendEvent_ = nullptr;
+            const char *label = result == OHOS::Telephony::TELEPHONY_ERR_SUCCESS ? "SUCCESS" :
+                result == OHOS::Telephony::TELEPHONY_ERR_RIL_CMD_FAIL ? "RIL_CMD_FAIL" : result == OHOS::Telephony::TELEPHONY_ERR_FAIL ? "FAIL" :
+                result == OHOS::Telephony::TELEPHONY_ERR_NO_SIM_CARD ? "NO_SIM_CARD" :
+                result == OHOS::Telephony::TELEPHONY_ERR_SLOTID_INVALID ? "SLOTID_INVALID" : "LOCAL_PTR_NULL";
+            const std::string output = std::string(label) + " ril=" + std::to_string(rilSends) + " ext=" +
+                std::to_string(extCalled ? 1 : 0);
+            operations += std::string(operations.empty() ? "" : " > ") + commandCase.simName_;
+            for (const unsigned char byte : std::string(commandCase.simName_) + '\n' + operations + "\nDEFINED\n") {
+                digest = (digest ^ byte) * 0x100000001B3ULL;
+            }
+            EXPECT_EQ(output, commandCase.simExpected_) << "BEHAVIOR_MISMATCH row=" << commandCase.simName_ <<
+                " input=" << operations;
+            rows += std::string(rows.empty() ? "" : ",") + "{\"id\":\"" + commandCase.simName_ + "\",\"input\":\"" +
+                operations + "\",\"source\":\"SendStkCommand\",\"status\":\"DEFINED\",\"output\":\"" + output +
+                "\",\"expected\":\"" + commandCase.simExpected_ + "\"}";
+        }
+        constexpr unsigned long long kReviewedInputs = 0xC5FB268B96AB2504ULL;
+        testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+            std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rows + "]}");
+        EXPECT_TRUE(manager->Stop());
+        VerifyStopped(environment, manager, baseline);
+    });
+}
+
 /** @brief Observe device requests, both cache views, progress and the actual Provider patch per call. */
 TEST(AccountProviderHost, MigrationP31T01ActivationEffects)
 {

@@ -11,6 +11,7 @@ import datetime
 import fnmatch
 import hashlib
 import json
+import random
 import re
 
 PREFIX = 'telephony_core_service/'
@@ -34,7 +35,8 @@ EVIDENCE = PREFIX + TEST + 'docs/evidence/'
 ENGINEERING_SCOPE = ('AGENTS.md', '.gitignore', PREFIX + 'AGENTS.md', PREFIX + 'docs/', PREFIX + TEST)
 LEDGER_FREE_KEYS = {'date', 'ai_decisions', 'legacy_test_claims', 'fence_objections'}
 DELIVERY_TOOLS = {PREFIX + TEST + 'scripts/' + name for name in (
-    'deliver.py', 'delivery_rules.py', 'task_board.py', 'decision_governance.py')}
+    'deliver.py', 'delivery_rules.py', 'task_board.py', 'decision_governance.py', 'gate_inputs.py', 'delivery_times.py',
+    'read_record/sitecustomize.py')}
 RULE_DOCUMENTS = {'AGENTS.md', PREFIX + 'AGENTS.md'} | {PREFIX + 'docs/' + name for name in (
     'MultiSIM_CPP_Coding_Standard.md', 'SIM_Architecture_Decision_and_AI_Authority_Guide.md', 'SIM_Migration_Overview.md')}
 MULTI_CARD = ('sparse_sim_id', 'slot', 'identity_generation', 'card_swap', 'late_reply', 'stop_drain')
@@ -523,13 +525,17 @@ def checks_for(files, key=''):
             need.add('integrity')
         else:
             need |= {'target', 'legacy', 'both'}
-    # test.py all runs these too. Integrity stays: it reads records, which do not renew the result of a full run.
+    # A complete run of one backend consists of its own part and these. Each is a check of its own, so that none runs twice.
     if need & {'target', 'legacy'}:
-        need = need - {'architecture', 'technical'} | {'integrity'}
+        need |= {'architecture', 'technical', 'integrity'}
+    if 'legacy' in need:
+        need.add('legacy_mutation')
+    if 'architecture' in need:
+        need.add('baseline')
     if 'technical' in need:
         need.discard('documents')
-    return ['board', 'changes'] + [name for name in ('integrity', 'documents', 'architecture', 'technical', 'target', 'legacy', 'both')
-                                   if name in need]
+    return ['board', 'changes'] + [name for name in ('integrity', 'documents', 'architecture', 'baseline', 'technical', 'target',
+                                                            'legacy', 'legacy_mutation', 'both') if name in need]
 
 
 # --------------------------------------------------------------------------------------------------- claims
@@ -648,7 +654,8 @@ def stage_problems(key, stage, ledger, board):
 RESUME_TEXT = '会话曾被中断。没有新的信息或授权，请按最初的要求继续，并给出结论。'
 CORRECT_TEXT = ('结论的 JSON 没有通过格式核对，没有新的信息或授权。请按最初要求的字段重新给出结论：task、stages、base、candidate 与送审事实'
                 '一致，commands 只写本会话实际执行过的命令原文，items 按每个 digest 写全带编号的标记，每个标记后写依据，'
-                '[closed n] 和 [mutation n] 各写出真实用例。判断只取决于你已核实的证据。')
+                '[closed n] 和 [mutation n] 各写出真实用例。spot_check、broken_on_purpose 和 full_runs 按送审事实填写，'
+                '缺少的步骤先补做。判断只取决于你已核实的证据。')
 # Client events; every other text in a review session comes from a person or another session.
 AUTOMATIC = ('task-notification', 'auto-continuation')
 CLIENT_TEXT = ('<system-reminder>\n<tools-used-before-summary>', '[Image: ')
@@ -770,7 +777,69 @@ def tags(item):
     return found
 
 
-def request_problems(binding, items, known, folders=()):
+# A card adds its own scenario and its own wrong changes to these registers.
+REGISTERS = {PREFIX + TEST + 'config/' + name for name in ('backend_capabilities.json', 'behavior_mutations.json')}
+
+
+def only_adds(old, new):
+    """
+    Tells whether a register keeps its fields and all its entries as they were and at most lists new ones.
+
+    A second entry with the id of an earlier one replaces it for the scripts that look entries up by id, so it is no addition.
+    """
+    try:
+        old, new = json.loads(old), json.loads(new)
+    except (TypeError, ValueError):
+        return False
+    repeated = lambda names: any(name in names[:index] for index, name in enumerate(names))
+    grown = lambda before, after: before == after or (
+        isinstance(before, list) and isinstance(after, list) and all(row in after for row in before)
+        and not repeated([row['id'] for row in after if isinstance(row, dict) and 'id' in row]))
+    return isinstance(old, dict) and isinstance(new, dict) and set(old) == set(new) and all(grown(old[name], new[name]) for name in old)
+
+
+# A shared C++ file that no case owns: it turns the observations of both backends into the verdict of a comparison.
+COMPARATOR = PREFIX + TEST + 'cases/shared/behavior_trace.h'
+
+
+def ledger_rules(text):
+    """Returns the parts of a ledger that the checks apply as rules; the rest is the state of the cards. None if unreadable."""
+    try:
+        data = json.loads(text)
+        return [data['decision_register']['governance'], *(data[name] for name in (
+            'development_guide', 'shared_file_ownership', 'shared_file_governance', 'validation'))]
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
+def deciding(files, texts):
+    """
+    Returns the changed files that decide the verdict of a check instead of being what it checks.
+
+    These are the files of the test project except test cases in C++, documents, evidence and generated views: scripts, rules,
+    self-tests, settings, expected data, the harness and the comparator of the shared scenarios. The ledger counts when its
+    rules change. A register or source list that only grew leaves the checks as they were. texts(path) returns the old and the
+    new text.
+    """
+    found = []
+    for path in files:
+        if path == LEDGER:
+            before, after = map(ledger_rules, texts(path))
+            found += [path] if after is None or before != after else []
+            continue
+        name = path.removeprefix(PREFIX + TEST)
+        case = (path != COMPARATOR and name.startswith('cases/') and name.endswith(SOURCE_SUFFIXES)
+                and not name.startswith(('cases/architecture/', 'cases/internal/infrastructure/')))
+        document = name.endswith('.md') or name.startswith('docs/') and not re.fullmatch(r'docs/[^/]+\.json', name)
+        if name == path or path in GENERATED or case or document:
+            continue
+        if path in REGISTERS and only_adds(*texts(path)) or path in REGISTRATION and registration_only(*texts(path)):
+            continue
+        found.append(path)
+    return found
+
+
+def request_problems(binding, items, known, folders=(), files=()):
     """
     Keeps words of the writer out of the review request.
 
@@ -778,6 +847,7 @@ def request_problems(binding, items, known, folders=()):
     form without spaces or sentences; known(path) tells which other file names the trusted base already contains.
     Any other text in a tag is refused unless its kind quotes the trusted base.
     folders are the paths and options of this machine in the request, without the home directory of the account.
+    files are the changed files that the request names besides the items.
     """
     name = re.compile(r'[A-Za-z0-9_./+-]{1,200}')
     wrong = [] if is_card(binding['task']) or re.fullmatch(r'ENG-[a-z0-9-]{1,60}', binding['task']) else [binding['task']]
@@ -787,6 +857,7 @@ def request_problems(binding, items, known, folders=()):
         chosen = [item['target']] + [text for kind, text in texts if kind in ('alone', 'together')]
         wrong += [text for text in chosen if not name.fullmatch(text) and not known(text)]
         wrong += [text for kind, text in texts if text and kind not in (*QUOTED, 'alone', 'together')]
+    wrong += [text for text in files if not name.fullmatch(text) and not known(text)]
     wrong += [text for text in folders if not re.fullmatch(r'[A-Za-z0-9_./+=-]{1,300}', text)]
     return [problem('DLV-REQUEST', '送审事实', f'{str(text)[:120]!r} 不能写入审核底稿', '权限指南 #ai-review',
                     '新增的文件名、台账键、用例名和本机缓存目录只用字母、数字和 _ . / + -，阶段填写规定的取值') for text in wrong]
@@ -818,7 +889,206 @@ def unanswered(item, answer, known_tests):
     return missing
 
 
-def verdict_problems(verdict, binding, items, executed, known_tests=()):
+BROKEN = 3
+COMPLETE_RUN = re.compile(r'\bpython[\d.]*\s+(?:-\S+\s+)*["\']?[^\s"\']*(?:'
+                          r'test\.py["\']?\s+(?:all|technical|architecture|legacy-mutation)\b|run_architecture\.py|technical\.py(?!.*--only)'
+                          r'|test\.py["\']?\s+(?:run|mutation|replay)\b(?!.*--filter))')
+
+
+SHELL_NAME = re.compile(r'(?<![\w$-])([A-Za-z_]\w*)=("[^"\n]*"|\'[^\'\n]*\'|[^\s;&|"\']*)|\$(?:\{(\w+)\}|(\w+))')
+
+
+def expanded(command):
+    """
+    Puts the values that a shell text assigns itself in place of its variables, so that a script name in one is seen.
+
+    It knows neither quotes nor the reach of an assignment as a shell does. So it may only add to what the text itself shows.
+    """
+    values = {}
+
+    def put(found):
+        name, value, *used = found.groups()
+        if not name:
+            return values.get(used[0] or used[1], found[0])
+        values[name] = SHELL_NAME.sub(put, value).strip('"\'')[:2000]
+        return found[0]
+    return SHELL_NAME.sub(put, command)
+
+
+def simple_commands(command):
+    """Splits a shell text into its single commands, without those that only print a help text."""
+    parts = re.split(r'[;&|\n]', re.sub(r'\\\n', ' ', command))
+    return [part for part in parts if not re.search(r'\s(?:--help|-h)\b', part)]
+
+
+def complete_run(command):
+    """Tells whether one of the commands in a shell text repeats a whole check. Reading a script or its help does not."""
+    everything = r'--filter(?:[ =](?:\*|"\*?"|\'\*?\')|=)(?=[\s;&|]|$)'
+    return any(COMPLETE_RUN.search(part) for text in (command, expanded(command))
+               for part in simple_commands(re.sub(everything, '', text)))
+
+
+SMALL_RUN = re.compile(r'(?<!echo )\bpython[\d.]*\s+(?:-\S+\s+)*\S*\b(?:test|technical)\.py["\']?\s(.*)')
+
+
+def repeats(command, proof):
+    """Tells whether a shell text runs one of the check scripts for this very item. Its name in a log or a path is no run."""
+    runs = [found[1] for found in map(SMALL_RUN.search, simple_commands(command)) if found]
+    return any(proof in re.split(r'[\s"\'=:]+', words) for words in runs)
+
+
+def spot_check(options, number):
+    """Picks the small part of the finished checks that this reviewer repeats: first a check, then one of its parts."""
+    chance = random.Random(str(number))
+    # The candidate chooses the names of its cases and files; only plain names enter the request.
+    options = [row for row in options if re.fullmatch(r'[A-Za-z0-9_./-]{1,200}', row['item'])]
+    names = sorted({row['check'] for row in options})
+    if not names:
+        return None
+    check = chance.choice(names)
+    return chance.choice(sorted((row for row in options if row['check'] == check), key=lambda row: row['item']))
+
+
+def own_work_problems(verdict, asked, executed, known_tests):
+    """
+    Checks what the reviewer had to do itself: the spot check, the broken implementations, the reasons for complete runs.
+
+    asked is {'spot': a row of spot_check or None, 'broken': whether production code changed}.
+    """
+    bad = lambda message, fix: problem('DLV-VERDICT', '审核结论', message, '权限指南 #independent-review-prompt', fix)
+    listed = lambda name: [row for row in verdict.get(name) or [] if isinstance(row, dict)]
+    complete, found = listed('full_runs'), []
+    if any(complete_run(row['command']) for row in executed) and not any(str(row.get('doubt') or '').strip() for row in complete):
+        found.append(bad('重跑了全量检查，没有写明怀疑什么', '在 full_runs 写明检查名和怀疑'))
+    if verdict.get('verdict') != 'ACCEPT':
+        return found
+    spot, answer = asked.get('spot'), verdict.get('spot_check') or {}
+    if spot:
+        if answer.get('item') != spot['item'] or not any(repeats(row['command'], spot['proof']) for row in executed):
+            found.append(bad(f"没有运行抽查项 {spot['item']}", '用送审事实中的命令运行，只看原日志不算，再把 item 和 result 写入 spot_check'))
+        elif answer.get('result') != spot['recorded'] and not any(row.get('check') == spot['check'] for row in complete):
+            found.append(bad(f"抽查项 {spot['item']} 的结果与记录不一致", f"重跑 {spot['check']} 的全量并写入 full_runs，或退回"))
+    proven = {str(row.get('where')) for row in listed('broken_on_purpose')
+              if row.get('detected') is True and row.get('where') and row.get('change')
+              and set(re.findall(r'\w+\.\w+', str(row.get('case')))) & set(known_tests)}
+    if asked.get('broken') and len(proven) < BROKEN:
+        found.append(bad(f'改了生产代码，只有 {len(proven)} 处改坏的实现被真实用例发现，至少要 {BROKEN} 处',
+                         '在临时副本改坏不同位置，把位置、改法和失败的“套件.用例”写入 broken_on_purpose。发现不了就退回'))
+    return found
+
+
+def carry_problems(facts):
+    """
+    Lists what forbids to keep an accepted review after main moved. An empty list means that the review still holds.
+
+    facts states the two reviewed commits against the two new ones: conflict, same_change, same_items, same_returns,
+    same_level, files (of this change), moved (files that main changed since), related (sources that the change depends on
+    or that depend on it), tasks (see concerned_tasks), ledger (the ledger entries that main changed).
+    Everything that is not known to be harmless asks for a new review.
+    """
+    why = []
+    if facts['conflict']:
+        why.append('合并有冲突，或合并结果不只是两边内容')
+    for name, text in (('same_change', '本次改动的内容变了'), ('same_items', '需要逐项核对的受保护改动变了'),
+                       ('same_returns', '尚未解决的退回记录变了'), ('same_level', '审核级别变了')):
+        if not facts[name]:
+            why.append(text)
+    for path in sorted(facts['moved']):
+        name, record = path.removeprefix(PREFIX), RECORD.fullmatch(path)
+        if path in GENERATED or path == LEDGER:
+            continue
+        if path in facts['files']:
+            why.append(f'main 改了本次也改的文件 {path}')
+        elif path in facts['related']:
+            why.append(f'main 改了本次改动依赖或影响的源码 {path}')
+        elif record and record['task'] in facts['tasks']:
+            why.append(f'main 改了与本次改动有关的任务的交付记录 {path}')
+        elif not (record or path.startswith(EVIDENCE) or path.endswith(SOURCE_SUFFIXES) and path.startswith(PREFIX)
+                  and not name.startswith((TEST + 'cases/architecture/', TEST + 'cases/shared/', TEST + 'framework/'))):
+            why.append(f'main 改了规则、脚本、构建或其他影响范围不明的文件 {path}')
+    for path in facts['ledger']:
+        if not (path[0] in ('tasks', 'ai_decisions') and len(path) > 1 and path[1] not in facts['tasks'] or path == ('date',)):
+            why.append('main 改了与本次改动有关的台账内容 ' + '.'.join(path))
+    return why
+
+
+def changed_entries(old, new):
+    """Returns the paths of the ledger entries that differ: per task, per task of a decision record, else per top-level field."""
+    if old is None or new is None:
+        return [('ledger',)]
+    tasks = {**old.get('tasks', {}), **new.get('tasks', {})}
+    found = [('tasks', key) for key in sorted(tasks) if old.get('tasks', {}).get(key) != new.get('tasks', {}).get(key)]
+    for key in sorted({*old, *new} - {'tasks', '_source'}):
+        if old.get(key) != new.get(key):
+            sides = (old.get(key) or [], new.get(key) or [])
+            rows = [row for side, other in (sides, sides[::-1]) for row in side if row not in other] if key == 'ai_decisions' else []
+            found += [(key, row['task']) for row in rows] if rows and all(row.get('task') for row in rows) else [(key,)]
+    return found
+
+
+def prerequisites(key, data):
+    """Returns a card with everything it depends on, directly or through other cards."""
+    found, open_ = set(), [key]
+    while open_:
+        name = open_.pop()
+        if name not in found:
+            found.add(name)
+            open_ += (data['tasks'].get(name) or {}).get('depends_on') or []
+    return found
+
+
+def concerned_tasks(key, own, ledgers):
+    """
+    Returns the tasks whose ledger entries and records the review of a change relied on.
+
+    These are its own card, every task whose entry the change edits itself (own, see changed_entries), and all that they
+    depend on in any of the ledgers. An engineering task has no card, so that only the edited entries name what it is about.
+    """
+    names = {key, *(path[1] for path in own if len(path) > 1)}
+    return set().union(*(prerequisites(name, data) for name in names for data in ledgers))
+
+
+INCLUDE = re.compile(r'^\s*#\s*include\s*["<]([^">]+)[">]', re.M)
+
+
+def related_sources(files, sources):
+    """
+    Returns the sources that a change depends on and those that depend on it, directly or through other files.
+
+    sources is {path: text} of the C++ files of the component. An include names every file whose path ends like it, and a
+    header stands for its implementation of the same name: too many files are safe here, one too few is not.
+    """
+    ends, stems = {}, {}
+    for path in sources:
+        parts = path.split('/')
+        for start in range(len(parts)):
+            ends.setdefault('/'.join(parts[start:]), set()).add(path)
+        stems.setdefault(parts[-1].rpartition('.')[0], set()).add(path)
+    uses = {path: {hit for name in INCLUDE.findall(text)
+                   for hit in ends.get(re.sub(r'^(?:\.\.?/)+', '', name), ends.get(name.rpartition('/')[2], ()))}
+            for path, text in sources.items()}
+    users = {}
+    for path, names in uses.items():
+        for name in names:
+            users.setdefault(name, set()).add(path)
+    twins = lambda path: stems.get(path.rpartition('/')[2].rpartition('.')[0], set())
+    changed = {path for path in files if path.endswith(SOURCE_SUFFIXES)}
+    # A deleted file is no longer in sources; its name still leads to the files that belong to it.
+    seeds = changed | {twin for path in changed for twin in twins(path)}
+
+    def reach(step):
+        found, open_ = set(seeds), list(seeds)
+        while open_:
+            for path in step(open_.pop()):
+                if path not in found:
+                    found.add(path)
+                    open_.append(path)
+        return found
+    below = reach(lambda path: uses.get(path, set()))
+    return below | {twin for path in below for twin in twins(path)} | reach(lambda path: users.get(path, set()))
+
+
+def verdict_problems(verdict, binding, items, executed, known_tests=(), asked=None):
     """Checks that a verdict is about this candidate and answers every protected change separately."""
     bad = lambda message: problem('DLV-VERDICT', '审核结论', message, '权限指南 #ai-review', '重新审核同一候选')
     if not isinstance(verdict, dict):
@@ -843,7 +1113,7 @@ def verdict_problems(verdict, binding, items, executed, known_tests=()):
             missing = unanswered(item, answer, known_tests)
             if answer.get('result') != 'ACCEPT' or missing:
                 found.append(bad(f"受保护改动 {item['target']} 没有逐项确认：{'、'.join(missing[:8]) or '未接受'}"))
-    return found
+    return found + (own_work_problems(verdict, asked, executed, known_tests) if asked else [])
 
 
 def after_review_problems(changes, receipt):

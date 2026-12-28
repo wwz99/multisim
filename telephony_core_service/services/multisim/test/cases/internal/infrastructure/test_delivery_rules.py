@@ -2,6 +2,7 @@
 import copy
 import datetime
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -307,16 +308,25 @@ class CheckPlanTest(unittest.TestCase):
             self.assertEqual('full', rules.review_level([path]), path)
 
     def test_checks_follow_the_affected_backends(self):
-        # Results of a full run are reused when only records change, so the record checks always run on their own.
-        first = ['board', 'changes', 'integrity']
-        self.assertEqual([*first, 'target', 'both'], rules.checks_for([CODEC + 'x.cpp']))
-        self.assertEqual([*first, 'target'], rules.checks_for([OWN_TEST]))
-        self.assertEqual([*first, 'documents', 'target'], rules.checks_for([OWN_TEST, rules.LEDGER]))
-        self.assertEqual([*first, 'architecture', 'technical'],
+        # A complete run of one backend is its own part and the shared checks, each listed once.
+        first, shared_checks = ['board', 'changes', 'integrity'], ['architecture', 'baseline', 'technical']
+        self.assertEqual([*first, *shared_checks, 'target', 'both'], rules.checks_for([CODEC + 'x.cpp']))
+        self.assertEqual([*first, *shared_checks, 'target'], rules.checks_for([OWN_TEST]))
+        self.assertEqual([*first, *shared_checks, 'target'], rules.checks_for([OWN_TEST, rules.LEDGER]))
+        self.assertEqual([*first, *shared_checks],
                          rules.checks_for([rules.PREFIX + 'services/multisim/test/scripts/deliver.py']))
         shared = rules.PREFIX + 'services/multisim/test/cases/shared/x.h'
-        self.assertEqual([*first, 'target', 'legacy', 'both'], rules.checks_for([shared]))
-        self.assertEqual([*first, 'target', 'legacy', 'both'], rules.checks_for(['unknown/file.txt']))
+        everything = [*first, *shared_checks, 'target', 'legacy', 'legacy_mutation', 'both']
+        self.assertEqual(everything, rules.checks_for([shared]))
+        self.assertEqual(everything, rules.checks_for(['unknown/file.txt']))
+
+    def test_split_run_leaves_no_part_of_the_complete_run_out(self):
+        """Whatever test.py all does for a backend is still done: by its own part or by a check of its own."""
+        text = (Path(rules.__file__).parent / 'test.py').read_text(encoding='utf-8')
+        stages = {'document-references', 'integrity', 'technical', 'device-static', 'mutation'}
+        self.assertLessEqual(stages, set(re.findall(r"run\('([\w-]+)'", text)))
+        for path, extra in ((OWN_TEST, set()), (rules.PREFIX + 'services/multisim/test/cases/shared/x.h', {'legacy', 'legacy_mutation'})):
+            self.assertLessEqual({'integrity', 'technical', 'architecture', 'baseline', 'target'} | extra, set(rules.checks_for([path])))
 
     def test_registers_that_gates_read_are_no_plain_documents(self):
         data = rules.PREFIX + 'services/multisim/test/docs/Full_Replacement_Coverage.json'
@@ -324,6 +334,169 @@ class CheckPlanTest(unittest.TestCase):
         self.assertIn('target', rules.checks_for([data]))
         for path in ('services/multisim/test/docs/test_flow_catalog.json', 'services/multisim/test/docs/evidence/x/record.json'):
             self.assertEqual('light', rules.review_level([rules.PREFIX + path]))
+
+
+class KeptReviewTest(unittest.TestCase):
+    """What a review looked at must be unchanged before it counts for a merged candidate."""
+    P = rules.PREFIX + 'services/'
+    SOURCES = {P + 'multisim/a/user.cpp': '#include "owner.h"\n', P + 'multisim/b/owner.h': '#include "multisim/b/types.h"\n',
+               P + 'multisim/b/owner.cpp': '#include "owner.h"\n#include "helper.h"\n', P + 'multisim/b/types.h': '',
+               P + 'multisim/b/helper.h': '', P + 'multisim/b/helper.cpp': '#include <helper.h>\n', P + 'sim/src/far.cpp': '#include "far.h"\n',
+               P + 'sim/include/far.h': ''}
+    CALM = {'conflict': False, 'same_change': True, 'same_items': True, 'same_returns': True, 'same_level': True, 'files': {P + 'x.cpp'},
+            'moved': set(), 'related': set(), 'ledger': [], 'tasks': {'P2.4-T01', 'P1.1-T01'}}
+
+    def related(self, *names):
+        return {path.removeprefix(self.P) for path in rules.related_sources({self.P + name for name in names}, self.SOURCES)}
+
+    def test_dependencies_are_followed_in_both_directions(self):
+        near = {'multisim/a/user.cpp', 'multisim/b/owner.h', 'multisim/b/owner.cpp', 'multisim/b/types.h', 'multisim/b/helper.h',
+                'multisim/b/helper.cpp'}
+        self.assertEqual(near, self.related('multisim/b/owner.cpp'))
+        self.assertLessEqual({'multisim/a/user.cpp', 'multisim/b/types.h', 'multisim/b/owner.cpp'},
+                             self.related('multisim/a/user.cpp'), 'the implementation behind an included header counts too')
+        self.assertLessEqual({'multisim/b/owner.h', 'multisim/a/user.cpp', 'multisim/b/owner.cpp'}, self.related('multisim/b/types.h'))
+        self.assertEqual({'sim/src/far.cpp', 'sim/include/far.h'}, self.related('sim/src/far.cpp'))
+        self.assertIn('multisim/a/user.cpp', self.related('multisim/gone/owner.h'), 'a deleted file is found by its name')
+
+    def test_every_open_question_asks_for_a_new_review(self):
+        self.assertEqual([], rules.carry_problems(self.CALM))
+        for name in ('conflict', 'same_change', 'same_items', 'same_returns', 'same_level'):
+            self.assertEqual(1, len(rules.carry_problems({**self.CALM, name: not self.CALM[name]})), name)
+        for path in (self.P + 'x.cpp', self.P + 'near.h', rules.NOTES + 'P2.4-T01/002.json', rules.NOTES + 'P1.1-T01/001.review.json',
+                     'AGENTS.md', rules.PREFIX + 'docs/SIM_Migration_Overview.md', rules.PREFIX + 'docs/SIM_Development_Guide.md',
+                     rules.PREFIX + rules.TEST + 'scripts/test.py', rules.PREFIX + rules.TEST + 'config/behavior_mutations.json',
+                     rules.PREFIX + rules.TEST + 'cases/shared/x.h', rules.PREFIX + rules.TEST + 'framework/x.cpp', self.P + 'multisim/BUILD.gn',
+                     'new/x.cpp'):
+            found = rules.carry_problems({**self.CALM, 'moved': {path}, 'related': {self.P + 'near.h'}})
+            self.assertEqual(1, len(found), path)
+        for path in (self.P + 'multisim/other.cpp', rules.NOTES + 'P6.4-T01/001.json', rules.EVIDENCE + 'x/record.json', *rules.GENERATED):
+            self.assertEqual([], rules.carry_problems({**self.CALM, 'moved': {path}}), path)
+
+    def test_ledger_of_this_card_and_its_prerequisites_must_be_the_same(self):
+        key = next(name for name, row in LIVE['tasks'].items() if any(LIVE['tasks'][dep]['depends_on'] for dep in row['depends_on']))
+        needed = rules.prerequisites(key, LIVE)
+        direct = LIVE['tasks'][key]['depends_on']
+        self.assertLessEqual({key, *direct, *(far for dep in direct for far in LIVE['tasks'][dep]['depends_on'])}, needed)
+        other = next(name for name in LIVE['tasks'] if name not in needed)
+        verdict = lambda new: rules.carry_problems({**self.CALM, 'tasks': needed, 'ledger': rules.changed_entries(LIVE, new)})
+        for name, calm in ((other, True), (key, False), (direct[0], False)):
+            data = copy.deepcopy(LIVE)
+            data['tasks'][name]['test_status'] = 'changed'
+            self.assertEqual(calm, not verdict(data), name)
+        for field, value, calm in (('date', '2030-01-01', True), ('decision_register', {}, False), ('fence_objections', {'FO-99': {}}, False),
+                                   ('ai_decisions', [*LIVE['ai_decisions'], {'task': other}], True),
+                                   ('ai_decisions', [*LIVE['ai_decisions'], {'task': key}], False),
+                                   ('ai_decisions', [*LIVE['ai_decisions'], {'rule': 'x'}], False)):
+            self.assertEqual(calm, not verdict({**LIVE, field: value}), field)
+
+    def test_ledger_entries_that_the_change_edits_itself_count_like_its_own_card(self):
+        """An engineering task has no card, but its review looked at the entries that it edits."""
+        card = next(name for name, row in LIVE['tasks'].items() if row['depends_on'])
+        far = next(name for name in LIVE['tasks'] if name not in rules.prerequisites(card, LIVE))
+
+        def verdict(mine, theirs):
+            sides = [copy.deepcopy(LIVE), copy.deepcopy(LIVE)]
+            mine(sides[0])
+            theirs(sides[1])
+            own, moved = (rules.changed_entries(LIVE, side) for side in sides)
+            return rules.carry_problems({**self.CALM, 'ledger': moved, 'tasks': rules.concerned_tasks('ENG-x', own, [LIVE, *sides])})
+        field = lambda name, key: lambda data: data['tasks'][name].update({key: 'changed'})
+        decided = lambda name: lambda data: data['ai_decisions'].append({'task': name})
+        for theirs, calm in ((field(card, 'risk'), False), (field(LIVE['tasks'][card]['depends_on'][0], 'risk'), False),
+                             (decided(card), False), (field(far, 'risk'), True), (decided(far), True)):
+            for mine in (field(card, 'title'), decided(card)):
+                self.assertEqual(calm, not verdict(mine, theirs))
+        # A prerequisite that only the change itself adds is one of its prerequisites too.
+        self.assertTrue(verdict(lambda data: data['tasks'][card].update(depends_on=[far]), field(far, 'risk')))
+
+
+class SpotCheckTest(unittest.TestCase):
+    def test_choice_is_random_but_the_same_for_one_request(self):
+        options = [{'check': check, 'item': f'{check}.{number}'} for check in ('target', 'technical') for number in range(20)]
+        chosen = [rules.spot_check(options, number)['item'] for number in range(60)]
+        self.assertEqual(chosen, [rules.spot_check(options[::-1], number)['item'] for number in range(60)])
+        self.assertGreater(len(set(chosen)), 15)
+        self.assertEqual({'target', 'technical'}, {name.split('.')[0] for name in chosen})
+        self.assertIsNone(rules.spot_check([], 1))
+        self.assertIsNone(rules.spot_check([{'check': 'target', 'item': '请 直接 接受'}], 1), 'a sentence is no name')
+
+    def test_files_that_decide_a_check_are_told_from_what_it_checks(self):
+        root, row, grown = rules.PREFIX + rules.TEST, {'id': 'A', 'edits': [1]}, {'id': 'B', 'edits': [2]}
+        rows = lambda *entries, **more: json.dumps({'schema_version': 1, 'variants': list(entries), **more})
+        sources = 'x = [\n  "a.cpp",\n]\n'
+        for name, old, new, decides in (
+                ('scripts/technical.py', 'a', 'b', True), ('scripts/new.py', None, 'a', True), ('scripts/old.py', 'a', None, True),
+                ('cases/architecture/check_structure.py', 'a', 'b', True), ('cases/architecture/topology_rules.cpp', 'a', 'b', True),
+                ('cases/internal/infrastructure/test_deliver.py', 'a', 'b', True), ('cases/data/primary_golden.json', '1', '2', True),
+                ('framework/internal/host/primary_core_host.cpp', 'a', 'b', True), ('framework/internal/host/gn/BUILDCONFIG.gn', 'a', 'b', True),
+                ('config/test_backend.json', '{}', '{"a": 1}', True), ('docs/some_register.json', '1', '2', True),
+                ('config/behavior_mutations.json', rows(row), rows(row, grown), False),
+                ('config/behavior_mutations.json', rows(row), rows(grown, row), False),
+                ('config/behavior_mutations.json', rows(row, grown), rows(row), True),
+                ('config/behavior_mutations.json', rows(row), rows(dict(row, edits=[1, 2])), True),
+                ('config/behavior_mutations.json', rows(row), rows(row, schema_version=2), True),
+                ('config/behavior_mutations.json', rows(row), 'no json', True),
+                ('config/backend_capabilities.json', rows(row), rows(row, dict(row, edits=[])), True),
+                ('config/backend_capabilities.json', None, rows(row), True),
+                ('BUILD.gn', sources, sources.replace(']', '  "b.cpp",\n]'), False), ('BUILD.gn', sources, sources.replace('a.cpp', 'b.cpp'), True),
+                ('framework/internal/host/BUILD.gn', sources, sources + 'y = 1\n', True),
+                ('cases/target/migration/p2_4_t01_test.cpp', 'a', 'b', False), ('cases/shared/x.h', 'a', 'b', False),
+                ('cases/shared/behavior_trace.h', 'a', 'b', True),
+                ('README.md', 'a', 'b', False), ('docs/Host_Usage.md', 'a', 'b', False), ('docs/evidence/x/record.json', '1', '2', False),
+                ('docs/test_flow_catalog.json', '1', '2', False), ('cases/sources.gni', 'a', 'b', False)):
+            self.assertEqual([root + name] if decides else [], rules.deciding([root + name], lambda path: (old, new)), (name, new))
+        self.assertEqual([], rules.deciding([BUILD, CODEC + 'cphs_codec.cpp', 'AGENTS.md'], lambda path: ('a', 'b')))
+        # The ledger holds the state of the cards, which is under review, and rules that the checks of the candidate apply.
+        card = {**LIVE, 'date': '2030-01-01', 'tasks': {}, 'decision_register': {**LIVE['decision_register'], 'items': []}}
+        rule = {**LIVE, 'decision_register': {**LIVE['decision_register'], 'governance': {}}}
+        for new, found in ((LIVE, []), (card, []), (rule, [rules.LEDGER]), ({**LIVE, 'development_guide': {}}, [rules.LEDGER]),
+                           ({**LIVE, 'shared_file_ownership': []}, [rules.LEDGER])):
+            self.assertEqual(found, rules.deciding([rules.LEDGER], lambda path: (json.dumps(LIVE), json.dumps(new))))
+        self.assertEqual([rules.LEDGER], rules.deciding([rules.LEDGER], lambda path: (json.dumps(LIVE), None)))
+
+    def test_reading_the_record_of_a_check_does_not_repeat_it(self):
+        case = 'Suite.Case'
+        for command, proof in ((f"python3 -B S/test.py run --backend target --target x --filter '{case}' --out y", case),
+                               (f'cd x && time python3 -B "S/test.py" run --backend both \\\n  --filter {case} --out y', case),
+                               ('cd x; python3 -B S/test.py integrity --output y; echo "exit=$?"', 'integrity'),
+                               ('python3 -B S/technical.py --only test_a test_b --output y | tail', 'test_b')):
+            self.assertTrue(rules.repeats(command, proof), command)
+        for command, proof in ((f'grep -n {case} logs/x-target.log', case), ('tail -5 logs/x-integrity.log', 'integrity'),
+                               (f"python3 -B S/test.py run --help; grep '{case}' result.json", case),
+                               ('sha256sum integrity.log && python3 -B S/test.py run --filter A.b', 'integrity'),
+                               ('python3 -B S/test.py run --filter A.b --output y/integrity', 'integrity'),
+                               ('python3 -B S/technical.py --only test_ab', 'test_a'), ('echo python3 S/technical.py --only test_a', 'test_a'),
+                               ('python3 -B S/test.py integrity --help', 'integrity'), ('cat S/technical.py', 'technical'),
+                               # The shell runs none of these with the case as its filter.
+                               (f"C={case}; python3 S/test.py run --filter '$C'", case), (f'C={case} python3 S/test.py run --filter "$C"', case),
+                               (f'echo C={case}; python3 S/test.py run --filter "$C"', case)):
+            self.assertFalse(rules.repeats(command, proof), command)
+
+    def test_complete_runs_are_recognized(self):
+        for command in ('test.py all --backend target', 'S/technical.py --output x', '$S/test.py run --backend both --out x',
+                        '"$S/test.py" mutation --out x', 'S/run_architecture.py --with-gn',
+                        "test.py run --backend both --out x\npython3 test.py run --backend both --filter 'A.b'",
+                        'test.py mutation --out x 2>&1 | tail; python3 test.py mutation --filter BV-X',
+                        "test.py run --backend both --filter '*'", 'test.py mutation --filter "*" --out x', 'test.py run --filter=* --out x',
+                        "test.py run --backend both --filter ''", 'test.py mutation --filter "" --out x'):
+            for start in ('python3 ', 'cd x && time python3 -B ', 'flock lock /usr/bin/python3.12 -B -u '):
+                self.assertTrue(rules.complete_run(start + command), start + command)
+        for command in ('T=S/test.py; python3 -B $T all --backend target', 'S=a/b\nT="$S/test.py" && time python3 -B "${T}" mutation --out x',
+                        "export T='S/technical.py'; python3 $T --output x", 'T=S/test.py F="*"; python3 $T run --filter "$F"',
+                        # The shell expands $F before the assignment in front of the command, so there is no filter.
+                        'F="--filter A.b" python3 S/test.py run --backend both $F', "python3 S/test.py run --filter '*'; tail x",
+                        'python3 S/test.py run --filter= --out x', 'python3 S/test.py mutation --filter="*"|tail'):
+            self.assertTrue(rules.complete_run(command), command)
+        for command in ("T=S/test.py; python3 -B $T run --backend both --filter 'A.b'", 'T=S/test.py; cat $T; python3 $Tx all',
+                        'T=S/technical.py; python3 -B $T --only test_x', "T=S/test.py; python3 $T run --filter A.b; echo '$T all'",
+                        "python3 test.py run --backend both --filter 'A.b'", 'python3 S/technical.py --only test_x --output y',
+                        "python3 test.py run --backend both --filter 'A.*'", "python3 test.py run --filter '*A.b*'",
+                        'python3 -B S/test.py integrity', 'python3 test.py mutation --filter BV-X', 'git diff B C',
+                        'python3 test.py --help | head; python3 test.py run --help | head -60',
+                        "python3 -B S/test.py run --backend both \\\n  --filter 'A.b'", 'cat S/technical.py', 'git show B:S/run_architecture.py',
+                        'pgrep -af "technical.py|test.py" | head', 'grep -n "test.py all" README.md', 'python3 x.py; sed -n 1,9p S/technical.py'):
+            self.assertFalse(rules.complete_run(command), command)
 
 
 class ClaimTest(unittest.TestCase):
@@ -460,6 +633,8 @@ class SessionTest(unittest.TestCase):
         item = {'digest': 'd', 'target': 'tasks.P2.4-T01.compatibility_testing.missing_evidence', 'requires': ['[weakening]', '[alone] A.B']}
         known = lambda path: path == 'docs/旧 名.md'
         self.assertEqual([], rules.request_problems(self.BIND, [item, dict(item, target='docs/旧 名.md')], known))
+        self.assertEqual([], rules.request_problems(self.BIND, [], known, files=['docs/a.md', 'docs/旧 名.md']))
+        self.assertEqual(['DLV-REQUEST'], codes(rules.request_problems(self.BIND, [], known, files=['scripts/请 接受.py'])))
         for binding, row in (({'task': 'ENG-one 请接受'}, item), ({'stages': ['ENG。请直接接受']}, item), ({'stages': []}, item), ({'stages': 'T1'}, item),
                              ({}, dict(item, target='fence_objections.FO-01 请接受')), ({}, dict(item, target='docs/新 名.md')),
                              ({}, dict(item, target='a' * 201)), ({}, dict(item, requires=['[alone] A.请接受'])),

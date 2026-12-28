@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from time import perf_counter
 
 from _paths import CORE, REPO, TEST
 from behavior_evidence import proof_content
@@ -285,6 +286,7 @@ def mutate(args, work, output):
             path = tree / CORE_PATH / row['file']
             original = path.read_bytes()
             text = original.decode()
+            started = perf_counter()
             try:
                 if text.count(row['original']) != 1:
                     raise EngineeringError(f"{row['id']}: the changed code must occur exactly once in {row['file']}")
@@ -299,6 +301,7 @@ def mutate(args, work, output):
                 result.update(status='TEST_ENGINEERING_ERROR', reason=str(error))
             finally:
                 path.write_bytes(original)
+                result['seconds'] = round(perf_counter() - started, 1)
             results.append(result)
         for group in filter(None, groups):
             _, _, report, session = run(group, 'recovery-' + group[0]['backend'])

@@ -262,6 +262,28 @@
 - 验证依据为 `docs/deliveries/P1.2-T02/user_event.md`，提交 `26fa6a460346f7d1b606608485f0370de3fef5ed`
 - P1.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-27 · Codex · 记录 P12T02-LOCAL-01 · 前一条 无
 
+### P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。 · PLANNED
+
+选择了SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。。另一个选项是对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。。
+
+- 依据为可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape；验证见证据报告。
+- 可能的误判为产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。
+- 反例与检验方法为逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。
+- 验证依据为 `services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md`，提交 `未验证`
+- P2.1-T01 · LD-03 · 版本 2026-12-20.1 · 2026-12-27 · cookie · 记录 AI-P21T01-LD03-HOST-20261227 · 前一条 无
+
+### P2.1-T01 的 Card 组件锁因投影：Legacy SimStateHandle::SimLockStateEscape 对个性化锁原始状态 6～11 赋 LockReason 3～8 并置 LOCKED，对 4、5 及其他值走 default 为 UNKNOWN。Target 此前对 PIN/PUK 以外的原始状态返回空。 · VERIFIED
+
+选择了SimSessionRegistry 按 HRilSimState 数值接纳 4～11：6～11 投影 Locked 与对应 SimPhysicalLockReason，4、5 接纳为 Unknown/None，范围外值仍拒绝。。另一个选项是对 4～11 一律返回空（现状），或对无定义值猜测默认锁因。前者丢失 Legacy 已定义的六种锁因，后者违反 LD-03 的“不猜锁因”。。
+
+- 依据为可信规则版本 2026-12-20.1 的 LD-03 L2 分流，Legacy 源码 SimStateEscape/SimLockStateEscape，双端报告 sim-ded_h4dd 与变体报告 sim-pivv2obo。
+- 可能的误判为产品实际上报的枚举可能与源码常量不一致；真实 Registry/Observer 的锁因投递尚未接线。PIN2/PUK2 被接纳为 UNKNOWN 而非 LOCKED，若产品期望按 FDN 锁处理需另裁决。
+- 反例与检验方法为逐枚举核对六种锁因与邻槽；Legacy 去掉 SIM_PN_PIN 赋值、Target 把 PH_NET_PIN 留在未知路径均在 ph-net-pin/observed 行检出；4、5 两端均为 UNKNOWN/无锁因；12、99 被拒绝。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回本 Host 声明；核对 session_registry 枚举的消费点与 SIM-006.PERSO-LOCK-REASON 证据行。
+- 验证依据为 `services/multisim/test/docs/evidence/p2_1_t01_ld03_review.md`，提交 `b592ee0631374d5788d1671b0da90eb072c8b8f5`
+- P2.1-T01 · LD-03 · 版本 2026-12-20.1 · 2026-12-27 · cookie · 记录 AI-P21T01-LD03-HOST-VERIFIED-20261227 · 前一条 AI-P21T01-LD03-HOST-20261227
+
 ### 普通激活的分步写入和未接线的设备端口 · VERIFIED
 
 选择了按原绑定、会话和 active 版本更新稀疏订阅。真缺行保留已改 Current，写库失败保留两视图，原效果未知时不补写。force 跳过两轮投影与库。另一个选项是沿用数组位置，或在失败后回滚已确认的部分效果。
@@ -415,3 +437,14 @@
 - 撤销或纠正办法为暂停入口，按原票、会话和订阅对账，不重放未读身份请求。
 - 验证依据为 `docs/deliveries/P3.1-T01/revision3.md`，提交 `fc473763e303fb3c0969855c0b00fa3132e219b1`
 - P3.1-T01 · LD-33 · 版本 2026-12-20.1 · 2026-12-28 · Codex · 记录 P31T01-LD-33-07 · 前一条 P31T01-LD-33-06
+
+### 同一实例中 Registry 与 CES 移除后的监听生命周期 · VERIFIED
+
+选择了保留 Registry 单独下线时的监听。CES 移除时撤销两个公共事件和两项 SA 监听，恢复时不自行补订或补发。另一个选项是在 CES 移除后继续监听 SA，服务恢复时自动重新订阅。
+
+- 依据为LD-14 的 L1 范围和 MultiSimMonitor::UnSubscribeListeners 的真实撤销顺序。双端 Subscriptions 轨迹记录五次观测。
+- 可能的误判为旧实例可能错过重启后的事件。自动重订会改变通知次数和次序，真实平台时序仍须产品验证。
+- 反例与检验方法为连续两次上线累计仅两项订阅。仅 Registry 下线保留两个监听，CES 移除后和两服务恢复后有效监听均为零，Target 仅重放一次。
+- 撤销或纠正办法为停止接入该适配器，保留原 Monitor。若需新增补发行为，另行评估并重新登记对照轨迹。
+- 验证依据为 `docs/deliveries/P6.4-T02/restart.md`，提交 `49b2c3b90a956d281da73944aa9bd763d1511e8d`
+- P6.4-T02 · LD-14 · 版本 2026-12-20.1 · 2026-12-28 · Codex · 记录 P64T02-LD14-20261228 · 前一条 无

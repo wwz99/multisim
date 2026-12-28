@@ -704,6 +704,48 @@
       ]
     },
     {
+      "id": "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET",
+      "risk": "SimPinUnlockRuntime::AcceptReply treats an Unlocked reply for a retired card session as a successful unlock of the current card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "    const auto changed = simCardObservationRuntime_.AcceptPinUnlock(session);\n",
+      "variant": "    const auto changed = std::optional<bool> {true};\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stale-epoch-reply/accepted ",
+      "guards": [
+        "PIN unlock reply for a retired card session is rejected"
+      ]
+    },
+    {
+      "id": "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET",
+      "risk": "SimCardCommandTransport::AcceptEvidence accepts evidence for a ticket whose command already ended.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/runtime/card_command_transport.cpp",
+      "original": "        if (found == simPending_.end() || !(found->second.simTicket_ == evidence.simTicket_) ||\n            evidence.simEffect_ == SimEffectKnowledge::NotSent) {\n            return false;\n        }\n",
+      "variant": "        if (found == simPending_.end()) {\n            return true;\n        }\n        if (!(found->second.simTicket_ == evidence.simTicket_) || evidence.simEffect_ == SimEffectKnowledge::NotSent) {\n            return false;\n        }\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=duplicate-and-late/duplicate-rejected ",
+      "guards": [
+        "duplicate and late PIN replies are rejected after the command ended"
+      ]
+    },
+    {
+      "id": "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET",
+      "risk": "SimModule::AdmitModuleCall admits new module calls after StopAcceptingAndDrain reported Drained.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "original": "    if (simModuleDrainCompleted_ ||\n        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && !simAcceptingNewModuleCalls_) ||\n",
+      "variant": "    if (false ||\n        (simModuleCallAdmission == SimModuleCallAdmission::NEW_REQUEST && false) ||\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stop-seals-admission/post-stop-rejected ",
+      "guards": [
+        "UnlockPin is refused after Stop drained the module"
+      ]
+    },
+    {
       "id": "BV-TARGET-DISPLAY-HIDE",
       "risk": "An exact key fails to hide the slot-specific display row.",
       "backend": "target",
@@ -774,6 +816,62 @@
       ]
     },
     {
+      "id": "BV-PERSO-NET-PIN-REASON-DROPPED-LEGACY",
+      "risk": "SimLockStateEscape leaves the network personalization PIN at SIM_NONE, so the Registry never sees the lock reason.",
+      "backend": "legacy",
+      "target": "sim_test_host",
+      "file": "services/sim/src/sim_state_handle.cpp",
+      "original": "        case ICC_CONTENT_PH_NET_PIN:\n            reason = LockReason::SIM_PN_PIN;\n            break;\n",
+      "variant": "        case ICC_CONTENT_PH_NET_PIN:\n            break;\n",
+      "case": "SimAdvancedTest.PersonalizedLockReasonProjection",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ph-net-pin/observed ",
+      "guards": [
+        "SIM-PERSO-LOCK-REASON"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PERSO-NET-PIN-REASON-DROPPED",
+      "risk": "ObservePhysicalCard keeps the network personalization PIN at the unknown path instead of projecting Locked with its reason.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/state/session_registry.cpp",
+      "original": "        case SimPhysicalIccStatus::PhNetPin:\n            status.simState_ = SimPublicCardState::Locked;\n            status.simReason_ = SimPhysicalLockReason::PnPin;\n            break;\n",
+      "variant": "        case SimPhysicalIccStatus::PhNetPin:\n            break;\n",
+      "case": "MigrationP21T01.PersonalizedLockReasonProjection",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ph-net-pin/observed ",
+      "guards": [
+        "SIM-PERSO-LOCK-REASON"
+      ]
+    },
+    {
+      "id": "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY",
+      "risk": "SendEnvelopeCmd returns the modem verdict instead of success once the modem answered.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/stk_controller.cpp",
+      "original": "            TELEPHONY_LOGE(\"StkController[%{public}d]::SendEnvelopeCmd() wait timeout\", slotId_);\n            break;\n        }\n    }\n    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return TELEPHONY_SUCCESS;",
+      "variant": "            TELEPHONY_LOGE(\"StkController[%{public}d]::SendEnvelopeCmd() wait timeout\", slotId_);\n            break;\n        }\n    }\n    if (!responseFinished_) {\n        TELEPHONY_LOGE(\"ril cmd fail\");\n        return TELEPHONY_ERR_RIL_CMD_FAIL;\n    }\n    return envelopeResponseResult_ ? TELEPHONY_SUCCESS : TELEPHONY_ERR_FAIL;",
+      "case": "RealStkCommands.ResultsFollowLegacyContract",
+      "expected_failure": "BEHAVIOR_MISMATCH row=envelope-ril-error ",
+      "guards": [
+        "SIM-STK-COMMAND-RESULTS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT",
+      "risk": "A late reply for a retired STK command settles whichever command is waiting now.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/stk/stk_command_runtime.cpp",
+      "original": "    const auto found = simInFlight_.find(sequence);\n    // A reply for an unknown, settled, other-kind or other-slot record stays stale.\n    if (found == simInFlight_.end() || found->second.simSettled_ || !(found->second.simSlot_ == slot) ||\n        found->second.simKind_ != kind) {\n        return;\n    }\n",
+      "variant": "    auto found = simInFlight_.find(sequence);\n    if (found == simInFlight_.end()) { found = simInFlight_.begin(); }\n    if (found == simInFlight_.end() || found->second.simSettled_ || !(found->second.simSlot_ == slot) ||\n        found->second.simKind_ != kind) {\n        return;\n    }\n",
+      "case": "MigrationP43T01.StkCommandResults",
+      "expected_failure": "STK_LATE_REPLY_SETTLED_NEXT",
+      "guards": [
+        "SIM-STK-COMMAND-RESULTS"
+      ]
+    },
+    {
       "id": "BV-TARGET-ACTIVATION-FORCE-WRITES",
       "risk": "Force enters the ordinary cache and store path.",
       "backend": "target",
@@ -799,6 +897,258 @@
       "expected_failure": "BEHAVIOR_MISMATCH row=provider ",
       "guards": [
         "SIM-ACTIVATION-ORDINARY-FORCE"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-REGISTRY-LEFT",
+      "risk": "Removing CES leaves the Registry listener alive.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "samgrProxy->UnSubscribeSystemAbility(OHOS::TELEPHONY_STATE_REGISTRY_SYS_ABILITY_ID, statusChangeListener_);",
+      "variant": "static_cast<void>(samgrProxy);",
+      "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+      "expected_failure": "BEHAVIOR_MISMATCH row=removed ",
+      "guards": [
+        "SIM-SERVICE-SUBSCRIPTIONS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-SKIP-NEGATIVE",
+      "risk": "The secondary user record excludes -1.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "if (userId != 0 && isDataShareReady_)",
+      "variant": "if (userId > 0 && isDataShareReady_)",
+      "case": "LegacyAccountCompatibility.MigrationP64Users",
+      "expected_failure": "BEHAVIOR_MISMATCH row=negative ",
+      "guards": [
+        "SIM-SERVICE-USERS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-OPKEY-ERROR",
+      "risk": "A failed OpKey creation leaves no retry indication.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/telephony_data_helper.cpp",
+      "original": "if (result == nullptr && strUri == OPKEY_URI)",
+      "variant": "if (result == nullptr && strUri == PDP_URI)",
+      "case": "LegacyAccountCompatibility.MigrationP64Provider",
+      "expected_failure": "BEHAVIOR_MISMATCH row=failure ",
+      "guards": [
+        "SIM-SERVICE-PROVIDER"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-RECORD-BLOCK",
+      "risk": "The blocked records stage disappears from the report.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_tracker.cpp",
+      "original": "SetMatchSimStateTracker(MatchSimState::SIM_RECORDS_LOADED_TRIGGER_BLOCKED, slotId_);",
+      "variant": "SetMatchSimStateTracker(MatchSimState::SIM_RECORDS_LOADED, slotId_);",
+      "case": "LegacyAccountCompatibility.MigrationP64Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=blocked ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-STALE-MASK",
+      "risk": "Sending OPC keeps obsolete failure bits.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/operator_config_hisysevent.cpp",
+      "original": "ClearMatchSimFailReason(slotId);",
+      "variant": "static_cast<void>(slotId);",
+      "case": "LegacyAccountCompatibility.MigrationP64Match",
+      "expected_failure": "BEHAVIOR_MISMATCH row=send-failed ",
+      "guards": [
+        "SIM-SERVICE-MATCH"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-DUMP-TIME",
+      "risk": "The dump omits startup timing.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/core/src/core_service_dump_helper.cpp",
+      "original": "ShowCoreServiceTimeInfo(result);",
+      "variant": "result.append(\"Ohos core_service service:\\n\");",
+      "case": "LegacyAccountCompatibility.MigrationP64Dump",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fields ",
+      "guards": [
+        "SIM-SERVICE-DUMP"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-REWATCH",
+      "risk": "CES addition after removal incorrectly subscribes again.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "if (!simWatching_)",
+      "variant": "if (!simInitialized_)",
+      "case": "MigrationP64T02.Subscriptions",
+      "expected_failure": "BEHAVIOR_MISMATCH row=restarted ",
+      "guards": [
+        "SIM-SERVICE-SUBSCRIPTIONS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-ZERO-CHECK",
+      "risk": "A switch to user zero loses the pending registration retry.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "if (simReady_ && userId != -1)",
+      "variant": "if (simReady_ && userId > 0)",
+      "case": "MigrationP64T02.Users",
+      "expected_failure": "BEHAVIOR_MISMATCH row=zero ",
+      "guards": [
+        "SIM-SERVICE-USERS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-QUERY-USER",
+      "risk": "The service user leaks into a table query.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "\"datashare:///com.ohos.simability/sim/sim_info\"",
+      "variant": "\"datashare:///com.ohos.simability/sim/sim_info?user=100\"",
+      "case": "MigrationP64T02.Provider",
+      "expected_failure": "BEHAVIOR_MISMATCH row=queries ",
+      "guards": [
+        "SIM-SERVICE-PROVIDER"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-CONFIG-BLOCK",
+      "risk": "The tracker conflates blocked file and OpKey triggers.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "statistics.RecordStage(slot, SimMatchStage::OPKEY_BLOCKED);",
+      "variant": "statistics.RecordStage(slot, SimMatchStage::RECORDS_BLOCKED);",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=blocked ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-SEND-MASK",
+      "risk": "OPC send leaves an unrelated failure bit.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+      "original": "row->second.simFailures_ = 0;",
+      "variant": "row->second.simFailures_ = 1;",
+      "case": "MigrationP64T02.Match",
+      "expected_failure": "BEHAVIOR_MISMATCH row=send-failed ",
+      "guards": [
+        "SIM-SERVICE-MATCH"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-ABSENT-SLOT",
+      "risk": "A dump includes an absent slot and skips the present one.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+      "original": "if (!slot.simPresent_)",
+      "variant": "if (slot.simPresent_)",
+      "case": "MigrationP64T02.Dump",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fields ",
+      "guards": [
+        "SIM-SERVICE-DUMP"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-NO-DELAY",
+      "risk": "Dropping the scheduled check prevents boot retry before ready.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "simOpKeyCheckPending_ = true;",
+      "variant": "simOpKeyCheckPending_ = false;",
+      "case": "MigrationP64T02.Subscriptions",
+      "expected_failure": "BEHAVIOR_MISMATCH row=timeout ",
+      "guards": [
+        "SIM-SERVICE-SUBSCRIPTIONS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-SWITCH-LOAD",
+      "risk": "A user reset is misreported as a quick OpKey match.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "statistics.RecordReason(slot, SimMatchReason::DATA_SHARE);",
+      "variant": "statistics.RecordReason(slot, SimMatchReason::QUICK);",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=switched-load ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-VALID-MATCH",
+      "risk": "A valid pair is marked invalid even with a cache load.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "valid ? SimMatchStage::OPKEY_VALID : SimMatchStage::OPKEY_INVALID",
+      "variant": "valid ? SimMatchStage::OPKEY_INVALID : SimMatchStage::OPKEY_INVALID",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=valid ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-FOREIGN-UPDATE",
+      "risk": "A tracker accepts a configuration update for a different slot and releases the wrong block.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "!(slot == input.simTrackerSlot_)",
+      "variant": "(!(slot == input.simTrackerSlot_) && input.simEvent_ != SimConfigEvent::CONFIG_UPDATE)",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=switched-load ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-UNLOADED-ERROR",
+      "risk": "A file with no loaded records or OpKey leaves the Creator failure latched.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "effects.simResetDataShareError_ = true;\n    simProviderError_ = false;",
+      "variant": "effects.simResetDataShareError_ = true;\n    simProviderError_ = true;",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unloaded-blocked ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-OPEN-UPDATE",
+      "risk": "An unblocked file incorrectly forces the next Records load into update mode.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "effects.simWriteUpdate_ = input.simBlocked_;",
+      "variant": "effects.simWriteUpdate_ = true;",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unloaded-open ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
       ]
     }
   ]

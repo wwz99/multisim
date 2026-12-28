@@ -71,7 +71,7 @@ Testing 面板 Debug Test，断点命中 Core → Manager → Controller 调用�
 自动化结果，也不证明其他 GUI、产品设备或 HIL。
 
 日常 Target 开发优先把输出放在 WSL ext4，使用 `--debug-build`；它独立编译
-`-O0 -g`、无 LTO 的产物，修改生产 CPP 后只重建该 Target ELF。VS Code
+`-O0 -g` 的产物，修改生产 CPP 后只重建该 Target ELF。VS Code
 Target 目录固定为 `${HOME}/.cache/multisim/host/debug/build`；Run 与
 **SIM Target (step-through)** 的 Debug 共用同一个 ELF、cwd、运行库路径及
 profile 环境。正式回归和验收继续使用 `.host-out` Verify 配置，不能用
@@ -83,8 +83,8 @@ P90 1.24 秒；普通生产 CPP 修改仍受 `/mnt/e` 读源及 Gold 链接影�
 TestMate 在 Run 和 Debug 前执行该程序的任务。任务退出非零时操作中止，构建日志位于任务输出所指向的报告目录。每例使用单独进程及 `%p` profile。Legacy 的真实 Primary 和 Bootstrap 日常使用双槽、single-active 模型。需要双激活 C0 时选择 **SIM Legacy C0 (dual active)** 启动配置。调试启动默认使用本机 DWARF，关闭 LLDB 外部符号查询以避开网络等待。Target 常规 Debug 使用 DWARF，遇到优化后不可见的变量或内联函数时选择 **SIM Target (step-through)**，使用独立的 `${HOME}/.cache/multisim/host/debug/build` 目录。
 
 Legacy 全业务需要普通 Verify 构建。该配置的 ELF 保留 DWARF，可用 **SIM Legacy C0 (dual active)**
-或 `test.py debug --backend legacy` 进入生产源码。Legacy 全闭包在无 LTO 的 Developer 配置
-中会引用未由 Host 提供的产品符号，实际链接结果见
+或 `test.py debug --backend legacy` 进入生产源码。Legacy 引用了 Host 未提供的产品函数，普通构建用中止桩代替，见
+[Host 缺少的产品函数](../README.md#host-lto)。`-O0` 的 Developer 配置只支持 Target，早期的链接失败记录见
 [基础阶段证据](evidence/af2_m9_foundation_20261126/legacy-developer-link-failure.log.gz)。
 
 

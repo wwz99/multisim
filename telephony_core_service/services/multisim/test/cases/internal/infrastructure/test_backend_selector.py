@@ -519,6 +519,7 @@ class BackendSelectorTest(unittest.TestCase):
             (LEGACY_ARCHIVE, 'deps', [TARGET_TEST], 'depends on a test target'),
             (TARGET_TEST, 'deps', [TARGET_ARCHIVE, LEGACY_ARCHIVE], 'no Legacy SIM'),
             (TARGET_TEST, 'sources', [], 'Target case source discovery'),
+            (TARGET_TEST, 'sources', [TEST / case, '//stubs/absent_product_functions.cpp'], 'Host lacks'),
             (SHARED_LIBRARY, 'sources', [], 'Host SIM shared library sources'),
             (SHARED_LIBRARY, 'sources', [CORE / 'services/multisim' / target, TEST / case],
              'Host SIM shared library sources'),

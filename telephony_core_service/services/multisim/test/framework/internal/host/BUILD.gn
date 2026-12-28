@@ -191,6 +191,61 @@ source_set("replacement_core_consumer") {
   include_dirs =
       [ "$production_root/services/multisim/infrastructure/compatibility/api" ]
 }
+# Product functions that a Legacy program refers to, that the Host lacks and that no case calls. Reaching one ends the
+# program with its name. Without full LTO the references stay, so each program names the groups that it needs.
+template("absent_product_functions") {
+  source_set(target_name) {
+    sources = [
+      "$test_root/framework/internal/host/stubs/absent_product_functions.cpp",
+    ]
+    defines = []
+    foreach(group, invoker.groups) {
+      defines += [ "ABSENT_$group" ]
+    }
+  }
+}
+absent_product_functions("absent_in_slot_entry") {
+  groups = [
+    "PARCEL_WRITE",
+    "EVENT_TASK",
+    "EVENT_HANDLER",
+  ]
+}
+absent_product_functions("absent_in_primary") {
+  groups = [ "PLATFORM_SERVICE" ]
+}
+absent_product_functions("absent_in_replacement") {
+  groups = [
+    "PLATFORM_SERVICE",
+    "REMOTE_OBJECT",
+  ]
+}
+absent_product_functions("absent_in_bootstrap") {
+  groups = [
+    "PLATFORM_SERVICE",
+    "REMOTE_OBJECT",
+    "PERMISSION",
+  ]
+}
+absent_product_functions("absent_in_capacity") {
+  groups = [
+    "PARCEL_WRITE",
+    "PERMISSION",
+    "SIM_GRAPH",
+  ]
+}
+absent_product_functions("absent_in_query") {
+  groups = [
+    "PARCEL_WRITE",
+    "PERMISSION",
+    "SIM_GRAPH",
+    "EVENT_TASK",
+  ]
+}
+absent_product_functions("absent_in_state") {
+  groups = [ "RIL_PARCEL" ]
+}
+
 executable("sim_primary_slot_entry_test") {
   sources =
       sim_primary_entry_case_sources +
@@ -205,6 +260,7 @@ executable("sim_primary_slot_entry_test") {
     "$gtest_root/googlemock/include",
   ]
   deps = [
+    ":absent_in_slot_entry",
     ":googlemock",
     ":platform_boundaries",
     ":primary_slot_entry_production",
@@ -348,12 +404,15 @@ template("sim_primary_host_executable") {
       ":target_account_store_adapter_production",
       ":test_entry",
       ":unsupported_state_protocol",
+      invoker.absent_functions,
     ]
-    ldflags = [
-      "-fprofile-instr-generate=" + get_path_info(root_build_dir, "abspath") +
-          "/profiles/direct-%p.profraw",
-      "-Wl,-Map,${target_name}.map",
-    ]
+    ldflags = [ "-fprofile-instr-generate=" +
+                get_path_info(root_build_dir, "abspath") +
+                "/profiles/direct-%p.profraw" ]
+    if (host_lto) {
+      # No check reads the map of these programs. Writing its 90 to 150 MB takes 40 seconds, the link itself 2.
+      ldflags += [ "-Wl,-Map,${target_name}.map" ]
+    }
     if (sim028_runtime_root != "") {
       libs = [
         "$sim028_runtime_root/libsim028_strings.a",
@@ -367,6 +426,7 @@ template("sim_primary_host_executable") {
 
 sim_primary_host_executable("sim_primary_slot_real_test") {
   case_sources = sim_primary_case_sources
+  absent_functions = ":absent_in_primary"
 }
 
 sim_primary_host_executable("sim_test_replacement_legacy_host") {
@@ -375,6 +435,7 @@ sim_primary_host_executable("sim_test_replacement_legacy_host") {
     "$test_root/cases/internal/replacement/legacy_ims_replacement_host.cpp",
     "$test_root/cases/internal/replacement/sim_replacement_host_lifecycle.cpp",
   ]
+  absent_functions = ":absent_in_replacement"
 }
 
 source_set("target_account_store_adapter_production") {
@@ -486,6 +547,7 @@ executable("sim_component_test") {
     "$test_root/framework/internal/host/stubs",
   ]
   deps = [
+    ":absent_in_capacity",
     ":component_launcher",
     ":googlemock",
     ":platform_boundaries",
@@ -582,6 +644,7 @@ executable("sim_bootstrap_characterization") {
     "$gtest_root/googletest/include",
   ]
   deps = [
+    ":absent_in_bootstrap",
     ":bootstrap_launcher",
     ":event_transport_production_host",
     ":external_service_boundaries",
@@ -657,6 +720,7 @@ executable("sim_g2a_query_test") {
     "$gtest_root/googlemock/include",
   ]
   deps = [
+    ":absent_in_query",
     ":g2a_query_launcher",
     ":g2a_readonly_production_host",
     ":googlemock",
@@ -728,6 +792,7 @@ executable("sim_upstream_query_test") {
     "$gtest_root/googlemock/include",
   ]
   deps = [
+    ":absent_in_query",
     ":googlemock",
     ":platform_boundaries",
     ":query_vendor_boundary",
@@ -763,6 +828,7 @@ executable("sim_test_host") {
     "$gtest_root/googlemock/include",
   ]
   deps = [
+    ":absent_in_state",
     ":event_transport_production_host",
     ":external_service_boundaries",
     ":googlemock",

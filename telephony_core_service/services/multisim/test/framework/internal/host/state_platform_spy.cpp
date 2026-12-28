@@ -63,6 +63,12 @@ int32_t TelephonyStateRegistryClient::UpdateSimState(int32_t slot, CardType kind
     SimGuard::Lock lockReason = SimGuard::Lock::None;
     if (reason == LockReason::SIM_PIN) lockReason = SimGuard::Lock::Pin;
     else if (reason == LockReason::SIM_PUK) lockReason = SimGuard::Lock::Puk;
+    else if (reason == LockReason::SIM_PN_PIN) lockReason = SimGuard::Lock::PnPin;
+    else if (reason == LockReason::SIM_PN_PUK) lockReason = SimGuard::Lock::PnPuk;
+    else if (reason == LockReason::SIM_PU_PIN) lockReason = SimGuard::Lock::PuPin;
+    else if (reason == LockReason::SIM_PU_PUK) lockReason = SimGuard::Lock::PuPuk;
+    else if (reason == LockReason::SIM_PP_PIN) lockReason = SimGuard::Lock::PpPin;
+    else if (reason == LockReason::SIM_PP_PUK) lockReason = SimGuard::Lock::PpPuk;
     else if (reason != LockReason::SIM_NONE) throw std::runtime_error("unmapped public lock reason");
     std::lock_guard<std::mutex> guard(spy->simMutex_);
     spy->simNotifications_.push_back({slot, SimGuard::NormalizeState(static_cast<int>(state)),
