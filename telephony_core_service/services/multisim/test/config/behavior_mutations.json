@@ -898,6 +898,90 @@
       "guards": [
         "SIM-ACTIVATION-ORDINARY-FORCE"
       ]
+    },
+    {
+      "id": "BV-SERVICE-REGISTRY-LEFT",
+      "risk": "Removing CES leaves the Registry listener alive.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "samgrProxy->UnSubscribeSystemAbility(OHOS::TELEPHONY_STATE_REGISTRY_SYS_ABILITY_ID, statusChangeListener_);",
+      "variant": "static_cast<void>(samgrProxy);",
+      "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+      "expected_failure": "BEHAVIOR_MISMATCH row=removed ",
+      "guards": [
+        "SIM-SERVICE-SUBSCRIPTIONS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-SKIP-NEGATIVE",
+      "risk": "The secondary user record excludes -1.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/multi_sim_monitor.cpp",
+      "original": "if (userId != 0 && isDataShareReady_)",
+      "variant": "if (userId > 0 && isDataShareReady_)",
+      "case": "LegacyAccountCompatibility.MigrationP64Users",
+      "expected_failure": "BEHAVIOR_MISMATCH row=negative ",
+      "guards": [
+        "SIM-SERVICE-USERS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-OPKEY-ERROR",
+      "risk": "A failed OpKey creation leaves no retry indication.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/telephony_data_helper.cpp",
+      "original": "if (result == nullptr && strUri == OPKEY_URI)",
+      "variant": "if (result == nullptr && strUri == PDP_URI)",
+      "case": "LegacyAccountCompatibility.MigrationP64Provider",
+      "expected_failure": "BEHAVIOR_MISMATCH row=failure ",
+      "guards": [
+        "SIM-SERVICE-PROVIDER"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-RECORD-BLOCK",
+      "risk": "The blocked records stage disappears from the report.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_tracker.cpp",
+      "original": "SetMatchSimStateTracker(MatchSimState::SIM_RECORDS_LOADED_TRIGGER_BLOCKED, slotId_);",
+      "variant": "SetMatchSimStateTracker(MatchSimState::SIM_RECORDS_LOADED, slotId_);",
+      "case": "LegacyAccountCompatibility.MigrationP64Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=blocked ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-STALE-MASK",
+      "risk": "Sending OPC keeps obsolete failure bits.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/operator_config_hisysevent.cpp",
+      "original": "ClearMatchSimFailReason(slotId);",
+      "variant": "static_cast<void>(slotId);",
+      "case": "LegacyAccountCompatibility.MigrationP64Match",
+      "expected_failure": "BEHAVIOR_MISMATCH row=send-failed ",
+      "guards": [
+        "SIM-SERVICE-MATCH"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-DUMP-TIME",
+      "risk": "The dump omits startup timing.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/core/src/core_service_dump_helper.cpp",
+      "original": "ShowCoreServiceTimeInfo(result);",
+      "variant": "result.append(\"Ohos core_service service:\\n\");",
+      "case": "LegacyAccountCompatibility.MigrationP64Dump",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fields ",
+      "guards": [
+        "SIM-SERVICE-DUMP"
+      ]
     }
   ]
 }

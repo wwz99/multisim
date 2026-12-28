@@ -1,0 +1,130 @@
+{
+  "format": "task_design/1",
+  "task": "P6.4-T02",
+  "stage": "T3",
+  "base": "c95d506b567da3f5317b174e6c009085f59ed958",
+  "owner": "Infrastructure",
+  "goal": "按旧端可见顺序隔离服务可用性、用户来源和诊断。验证同实例切源后当前及历史旧读不可进入账户和角色。仅 Host，不切换写权。",
+  "compatibility_basis": [
+    "SIM-034 InitListener 与 CES 移除、Registry 重放、ready 重试。LD-14 保留双撤销。",
+    "SIM-035 OnUserSwitched 的两个独立条件，记录轮换、OPC 槽级阻塞、创建与业务 URI。",
+    "SIM-060 Dump 帮助、时间、有卡字段及匹配统计位图。"
+  ],
+  "single_writer": "Infrastructure 只维护事件订阅、用户来源代次和诊断输出。卡状态由 Card 提供，重读必须由原 Account 和 Assignment 验票。",
+  "files": [
+    {
+      "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "gn_target": "compatibility_core"
+    },
+    {
+      "path": "services/multisim/infrastructure/compatibility/events/service_events.h",
+      "gn_target": "compatibility_core"
+    },
+    {
+      "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
+      "gn_target": "compatibility_core"
+    },
+    {
+      "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.h",
+      "gn_target": "compatibility_core"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+      "reason": "用户明确授权追加独立旧端刻画，不改已有断言或装配。"
+    },
+    {
+      "path": "services/multisim/test/framework/component_sources.gni",
+      "reason": "声明真实 Core dump 与枚举转换源码。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/BUILD.gn",
+      "reason": "仅将真实 dump 与转换编入旧端 Host 测试。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/primary/real_runtime.cpp",
+      "reason": "在 Host 系统能力替身中提供受控监听观察，未启用时保持原失败。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/primary/runtime_include/hisysevent.h",
+      "reason": "仅观察调用线程统计参数，原诊断照常发送。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/primary/runtime_include/core_service.h",
+      "reason": "为真实 dump 提供缺失的平台查询。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/primary/runtime_include/ability_observer.h",
+      "reason": "隔离旧端测试的系统能力登记与撤销。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "只登记本任务的 Both 场景与来源。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加本任务的变体与指定失败行。"
+    },
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "仅在 compatibility_core 增加本任务文件。"
+    }
+  ],
+  "reuse": [
+    "SimTopologyService::PrepareAccountReload 和 AcceptAccountReload",
+    "PrimaryEnvironment",
+    "BehaviorTrace",
+    "SimSlotId"
+  ],
+  "failure_and_concurrency": "短锁保护事件状态，锁外处理返回的动作。切用户更新来源，迟到读取必须按原代次核验，禁入新视图。CES 移除仅撤销，重复 ready 仍重查。设备超时只记诊断，不产生业务成功。停止封口后宿主排空。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "事件桥不持有业务副本，复用原 Owner 端口。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用原 GN 分组和依赖，按实际槽集合处理。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P6.4-T02（task_board.py --task P6.4-T02 --focus contract）",
+      "how": "仅事件目录与指定测试及用户授权的 Host 接线、登记和证据。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文契约写明结果与输入。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "说明切换、并发、状态归属和生命周期。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "重复就绪、前后切换、重试恢复、URI、OPC 解锁、匹配及 dump"
+    ],
+    "negative": [
+      "移除后恢复、-1 与 0、迟到结果、邻槽、停止后事件"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "账户按原订阅标识验票",
+    "slot": "以显式合法槽输入，覆盖稀疏五槽以上",
+    "identity_generation": "用户来源换代并保留 Owner 票",
+    "card_swap": "卡变化清用户记录，服务恢复不模拟换卡",
+    "late_reply": "双视图和角色旧回执均隔离",
+    "stop_drain": "同步值输出，停止后拒绝新事件，宿主收束在途工作"
+  },
+  "objections": []
+}

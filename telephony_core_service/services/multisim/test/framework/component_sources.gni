@@ -25,6 +25,12 @@ sim_initialization_sources = filter_exclude(
           "*/sim_manager.cpp",
         ])
 
+# The Legacy diagnostics test runs the original dump formatter and enum tables.
+sim_dump_sources = [
+  "$sim_core_root/services/core/src/core_service_dump_helper.cpp",
+  "$sim_core_root/utils/common/src/enum_convert.cpp",
+]
+
 sim_primary_support_sources = [
   "$sim_core_root/frameworks/native/src/core_manager_inner.cpp",
   "$sim_core_root/frameworks/native/src/operator_config_types.cpp",

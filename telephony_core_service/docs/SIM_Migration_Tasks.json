@@ -7727,7 +7727,19 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        {
+          "case": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1134
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        }
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -7739,7 +7751,7 @@
         "WU-09"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "待 Target 比较和变体验证。真实平台与外部消费留 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -7751,16 +7763,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "lifecycle",
-          "item": "服务移除再恢复、重复就绪和事件乱序没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.4-T02"
-          ],
-          "follow_up": "P6.4-T02"
-        },
         {
           "kind": "external",
           "aspect": "lifecycle",
@@ -7774,13 +7776,39 @@
       ],
       "decisions": [
         "LD-14"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-034.SUBSCRIPTIONS",
+          "task_id": "P6.4-T02",
+          "scenario_id": "SIM-SERVICE-SUBSCRIPTIONS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::UnSubscribeListeners",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility"
+          ],
+          "observable_effects": [
+            "双 SA 订阅、重复就绪、Registry 移除及 CES 撤销与恢复后的存量监听"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-SERVICE-REGISTRY-LEFT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
+          "human_review": "保留移除后的双撤销，不能补发通知"
+        }
       ]
     },
     "SIM-035": {
       "label": "用户切换、OpKey/配置重载",
       "legacy_entry_inventory": "MultiSimMonitor::OnUserSwitched/UpdateAllSimData；Tracker",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "Monitor 的 ready / 切用户受理分支改以 -1 判无效用户，后续 UpdateAllSimData 仍保留自己的条件及记录。SIM 和 OPKEY 创建 URI 固定指定 user=100，业务 URI 与创建 URI 区分。外部系统用户及 Provider 重连尚待产品实测。用户编号 -1 忽略；100 只在卡状态已变化时处理；其他用户每个编号处理一次。OPC 更新期间用 telephony.is_block_load_operatorconfig 加槽号阻止配置加载。",
+      "confirmed_behavior": "ready 先置就绪，前次或当前用户非 -1 时检查。切用户在就绪且非 -1 时检查，但独立的非零分支仍将 -1 送入 UpdateAllSimData。100 仅在卡态变化标志为真时重置，当前未见置真路径。其他用户按两个记录轮换，卡态事件清记录。创建 SIM、OPKEY 用 user=100，业务查询用各自表路径。OPC 更新按槽阻塞文件和 OpKey 加载，配置更新清阻塞。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_monitor.cpp",
@@ -7811,6 +7839,11 @@
           "path": "services/sim/src/sim_state_tracker.cpp",
           "line": 53,
           "symbol": "SimStateTracker::ProcessSimRecordLoad"
+        },
+        {
+          "path": "services/sim/src/telephony_data_helper.cpp",
+          "line": 26,
+          "symbol": "TelephonyDataHelper::CreateDataHelper"
         }
       ],
       "legacy_reference_history": [
@@ -7837,7 +7870,41 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        {
+          "case": "LegacyAccountCompatibility.MigrationP64Users",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1172
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.MigrationP64Provider",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1221
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.MigrationP64Config",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1271
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        }
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -7848,7 +7915,7 @@
         "WU-09"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "待 Target 比较和变体验证。真实平台与外部消费留 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -7858,16 +7925,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "order",
-          "item": "用户切换、OPC 更新与配置加载的交错没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.4-T02"
-          ],
-          "follow_up": "P6.4-T02"
-        },
         {
           "kind": "external",
           "aspect": "config",
@@ -7879,7 +7936,81 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-035.USERS",
+          "task_id": "P6.4-T02",
+          "scenario_id": "SIM-SERVICE-USERS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::OnUserSwitched",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnUserSwitched"
+          ],
+          "observable_effects": [
+            "就绪前用户、失败重试替换、用户 0、100、-1 及非主用户轮换的实际重载次数"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-SERVICE-SKIP-NEGATIVE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
+          "human_review": "区分检查条件和用户记录条件，核对重试对卡状态的影响"
+        },
+        {
+          "behavior_id": "SIM-035.PROVIDER",
+          "task_id": "P6.4-T02",
+          "scenario_id": "SIM-SERVICE-PROVIDER",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/telephony_data_helper.cpp#TelephonyDataHelper::CreateDataHelper",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::ProviderRoute"
+          ],
+          "observable_effects": [
+            "创建 URI、等待参数、业务 URI 与 OPKEY 创建失败标志"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-SERVICE-OPKEY-ERROR"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
+          "human_review": "用户切换不得改写创建 URI 或污染业务路径"
+        },
+        {
+          "behavior_id": "SIM-035.CONFIG",
+          "task_id": "P6.4-T02",
+          "scenario_id": "SIM-SERVICE-CONFIG",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_tracker.cpp#SimStateTracker::ProcessSimRecordLoad",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent"
+          ],
+          "observable_effects": [
+            "用户切换期间逐槽参数阻塞、更新解锁及统计原因"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-SERVICE-RECORD-BLOCK"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
+          "human_review": "检查阻塞时是否绕过加载、是否误改邻槽"
+        }
+      ]
     },
     "SIM-036": {
       "label": "SIM 短信存储增删改读",
@@ -10998,7 +11129,7 @@
       "label": "dump、计时/匹配轨迹、故障事件与统计",
       "legacy_entry_inventory": "CoreServiceDumpHelper、OperatorConfigHisysevent、CoreServiceHiSysEvent",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "dump 输出帮助、启动时间和逐槽信息；只对有卡槽输出激活、网络、信号、卡型、卡状态、运营商名称，不含 ICCID、IMSI 和号码。事件包括卡状态变化、默认 Data 设置、激活失败故障和 OpKey 匹配统计。统计按槽累积匹配阶段位图，发送 OPC 时清失败原因，字段包含 SPN、GID1、GID2 和 MCCMNC。",
+      "confirmed_behavior": "dump 输出帮助、启动时间和逐槽信息；只对有卡槽输出激活、网络、信号、卡型、卡状态、运营商名称，不含 ICCID、IMSI 和号码。事件包括卡状态变化、默认 Data 设置、激活失败故障和 OpKey 匹配统计。统计按槽累积匹配阶段位图，发送 OPC 时清失败原因，字段包含 SPN、GID1、GID2 和 MCCMNC。 指定槽发送 OPC 前清失败位，发送失败再置本位。全局阶段分发不清历史失败位。",
       "legacy_current_definitions": [
         {
           "path": "services/core/src/core_service_dump_helper.cpp",
@@ -11024,6 +11155,11 @@
           "path": "services/sim/src/operator_config_hisysevent.cpp",
           "line": 85,
           "symbol": "OperatorConfigHisysevent::ReportMatchSimChr"
+        },
+        {
+          "path": "services/sim/src/operator_config_hisysevent.cpp",
+          "line": 93,
+          "symbol": "OperatorConfigHisysevent::ProcessMatchSimStateTracker"
         }
       ],
       "legacy_reference_history": [
@@ -11050,7 +11186,30 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        {
+          "case": "LegacyAccountCompatibility.MigrationP64Match",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1302
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "LegacyAccountCompatibility.MigrationP64Dump",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
+              "line": 1326
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        }
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -11058,7 +11217,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "待 Target 比较和变体验证。真实平台与外部消费留 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -11068,16 +11227,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "notify",
-          "item": "dump 字段、脱敏范围和匹配统计的阶段位没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.4-T02"
-          ],
-          "follow_up": "P6.4-T02"
-        },
         {
           "kind": "external",
           "aspect": "notify",
@@ -11089,7 +11238,57 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-060.MATCH",
+          "task_id": "P6.4-T02",
+          "scenario_id": "SIM-SERVICE-MATCH",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/operator_config_hisysevent.cpp#OperatorConfigHisysevent::ProcessMatchSimStateTracker",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimMatchStatistics::RecordStage"
+          ],
+          "observable_effects": [
+            "SIM_MATCH 文件、阶段和失败位图、发送 OPC 后失败掩码及邻槽"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-SERVICE-STALE-MASK"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
+          "human_review": "核对成功和失败两种发送及掩码上界"
+        },
+        {
+          "behavior_id": "SIM-060.DUMP",
+          "task_id": "P6.4-T02",
+          "scenario_id": "SIM-SERVICE-DUMP",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/core/src/core_service_dump_helper.cpp#CoreServiceDumpHelper::Dump",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimLegacyDiagnostics::Dump"
+          ],
+          "observable_effects": [
+            "帮助、耗时、有卡槽逐字段输出、空信号及标识省略"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-SERVICE-DUMP-TIME"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
+          "human_review": "核对无卡槽、UTF-8 名称和输出字段白名单"
+        }
+      ]
     },
     "SIM-061": {
       "label": "Core FactoryReset 与网络恢复设置",
@@ -27272,11 +27471,18 @@
       "mechanism": "`infrastructure/compatibility/events/`",
       "shared_interface": "STK、Account、eSIM 等 Owner 固定事件形状与偏序；平台桥归 Infrastructure。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyAccountCompatibility.MigrationP64Subscriptions",
+        "LegacyAccountCompatibility.MigrationP64Users",
+        "LegacyAccountCompatibility.MigrationP64Provider",
+        "LegacyAccountCompatibility.MigrationP64Config",
+        "LegacyAccountCompatibility.MigrationP64Match",
+        "LegacyAccountCompatibility.MigrationP64Dump"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP64T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_LEGACY_6_PASS; TARGET_NOT_RUN; PRODUCT_NOT_RUN",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27322,7 +27528,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyAccountCompatibility.MigrationP64*\""
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -27343,6 +27551,43 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP64T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "SOURCE_AUDIT_STARTED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_RUN",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "已用真实 Monitor、Tracker、DataHelper、Dump、匹配上报入口验证旧端。SA 监听、Hub、Provider 和 Core 查询受控。未接入产品。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-034.SUBSCRIPTIONS",
+          "SIM-035.USERS",
+          "SIM-035.PROVIDER",
+          "SIM-035.CONFIG",
+          "SIM-060.MATCH",
+          "SIM-060.DUMP"
+        ],
+        "counterexamples": [
+          "移除 CES 后遗留 Registry 监听",
+          "把 -1 当成不记录的用户",
+          "OPC 发送后残留失败位",
+          "无卡槽泄露诊断字段"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-SUBSCRIPTIONS --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-USERS --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-PROVIDER --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-CONFIG --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-MATCH --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-DUMP --full-evidence"
+          ]
+        },
+        "missing_evidence": [
+          "Target 双端比较与变体"
+        ],
+        "completion_rule": "按每行双端及变体报告检查，admit 通过后交独立审核，平台恢复另验。"
       }
     },
     "P6.5-T01": {
@@ -34751,7 +34996,6 @@
         "P6.2-T01",
         "P6.3-T01",
         "P6.3-T02",
-        "P6.4-T02",
         "P7.1",
         "P7.2",
         "P7.3",

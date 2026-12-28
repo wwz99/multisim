@@ -52,7 +52,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P3.2-T02](SIM_Development_Guide.md#p32-t02) | Core/eSIM 同偏好冲突 | Role Assignment | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Role Assignment 维护人 |
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P5.1-T01](SIM_Development_Guide.md#p51-t01) | 开通道与同 AID 复用 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
-| [P6.4-T02](SIM_Development_Guide.md#p64-t02) | 用户切换、重连和诊断 | Infrastructure | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | 架构与业务负责人、公共框架维护人 |
+| [P6.4-T02](SIM_Development_Guide.md#p64-t02) | 用户切换、重连和诊断 | Infrastructure | 可以开始 | 可以开始 | 可以开始 | — | 架构与业务负责人、公共框架维护人 |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项；分支裁决 LD-35 | 公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
@@ -90,11 +90,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - SIM-048 打开失败、超时后成功、同 AID 复用和 AID 冲突没有 Legacy 用例。（本任务补齐）
 
-**[P6.4-T02](SIM_Development_Guide.md#p64-t02) 用户切换、重连和诊断**：先完成本卡 T2
+**[P6.4-T02](SIM_Development_Guide.md#p64-t02) 用户切换、重连和诊断**：可以开始
 
-- SIM-034 服务移除再恢复、重复就绪和事件乱序没有 Legacy 用例。（本任务补齐）
-- SIM-035 用户切换、OPC 更新与配置加载的交错没有 Legacy 用例。（本任务补齐）
-- SIM-060 dump 字段、脱敏范围和匹配统计的阶段位没有 Legacy 用例。（本任务补齐）
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
@@ -254,8 +251,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
+| 可以开始 | 1 |
 | 部分可以开始 | 1 |
-| 先完成本卡 T2 | 7 |
+| 先完成本卡 T2 | 6 |
 | 不能开始 | 27 |
 | Host 已实现 | 23 |
 | Host 部分实现 | 1 |
@@ -265,10 +263,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 24 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 9、`BASELINE_CAPTURED` 2、`SOURCE_AUDIT_COMPLETED` 2、`SOURCE_CONFIRMED_PARTIAL` 1 |
-| T2 | 24 | `HOST_EVIDENCE_CAPTURED` 20、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
-| T3 | 34 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_COMPONENT_VERIFIED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1 |
-| T4 | 18 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 12、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
+| T1 | 25 | `SOURCE_AUDIT_STARTED` 11、`BASELINE_CAPTURED_WITH_GAPS` 9、`BASELINE_CAPTURED` 2、`SOURCE_AUDIT_COMPLETED` 2、`SOURCE_CONFIRMED_PARTIAL` 1 |
+| T2 | 25 | `HOST_EVIDENCE_CAPTURED` 21、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
+| T3 | 35 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_COMPONENT_VERIFIED` 1、`NOT_RUN` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1 |
+| T4 | 19 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 12、`NOT_RUN` 5、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 
@@ -312,5 +310,5 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 1 | 4 | 1 | 0 | 0 | 3 |
 | [运营商配置、IMS 能力与权限](SIM_Development_Guide.md#carrier-tasks) | 6 | 0 | 6 | 0 | 0 | 0 | 0 |
 | [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 1 | 7 | 0 | 0 | 0 | 0 |
-| [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 2 | 0 | 3 | 4 | 0 | 4 |
+| [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 2 | 0 | 3 | 4 | 0 | 5 |
 | [产品验收与生产切换](SIM_Development_Guide.md#product-tasks) | 4 | 0 | 0 | 0 | 4 | 0 | 0 |

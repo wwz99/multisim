@@ -1816,6 +1816,186 @@
         "reason": "Account activation with injected Assignment, runtime, Store and completion ports."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SERVICE-SUBSCRIPTIONS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::UnSubscribeListeners",
+          "sites": {
+            "BV-SERVICE-REGISTRY-LEFT": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::UnSubscribeListeners"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Subscribe"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MigrationP64Subscriptions",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Legacy Host MultiSimMonitor::UnSubscribeListeners with controlled platform dependencies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Target implementation."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-SERVICE-USERS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::OnUserSwitched",
+          "sites": {
+            "BV-SERVICE-SKIP-NEGATIVE": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::OnUserSwitched"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Switch"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MigrationP64Users",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Legacy Host MultiSimMonitor::OnUserSwitched with controlled platform dependencies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Target implementation."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-SERVICE-PROVIDER",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/telephony_data_helper.cpp#TelephonyDataHelper::CreateDataHelper",
+          "sites": {
+            "BV-SERVICE-OPKEY-ERROR": "services/sim/src/telephony_data_helper.cpp#TelephonyDataHelper::CreateDataHelper"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Create"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MigrationP64Provider",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Legacy Host TelephonyDataHelper::CreateDataHelper with controlled platform dependencies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Target implementation."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-SERVICE-CONFIG",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_tracker.cpp#SimStateTracker::ProcessSimRecordLoad",
+          "sites": {
+            "BV-SERVICE-RECORD-BLOCK": "services/sim/src/sim_state_tracker.cpp#SimStateTracker::ProcessSimRecordLoad"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Tracker"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MigrationP64Config",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Legacy Host SimStateTracker::ProcessSimRecordLoad with controlled platform dependencies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Target implementation."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-SERVICE-MATCH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/operator_config_hisysevent.cpp#OperatorConfigHisysevent::ProcessMatchSimStateTracker",
+          "sites": {
+            "BV-SERVICE-STALE-MASK": "services/sim/src/operator_config_hisysevent.cpp#OperatorConfigHisysevent::ProcessMatchSimStateTracker"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Report"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MigrationP64Match",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Legacy Host OperatorConfigHisysevent::ProcessMatchSimStateTracker with controlled platform dependencies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Target implementation."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-SERVICE-DUMP",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/core/src/core_service_dump_helper.cpp#CoreServiceDumpHelper::Dump",
+          "sites": {
+            "BV-SERVICE-DUMP-TIME": "services/core/src/core_service_dump_helper.cpp#CoreServiceDumpHelper::Dump"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Dump"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyAccountCompatibility.MigrationP64Dump",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Legacy Host CoreServiceDumpHelper::Dump with controlled platform dependencies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Target implementation."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
     }
   ]
 }

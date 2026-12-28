@@ -355,6 +355,7 @@ executable("sim_test_replacement_target_host") {
 source_set("primary_real_support") {
   sources = filter_exclude(sim_primary_support_sources,
                            [ "*/core_manager_inner.cpp" ])
+  sources += sim_dump_sources
   deps = [ ":replacement_cmi" ]
   include_dirs = [
     "$test_root/framework/internal/host/primary/runtime_include",
