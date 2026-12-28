@@ -5,16 +5,33 @@
     "T3"
   ],
   "done": [
-    "SIM-058.PIN-ENTRY-WAIT-RECEIPT 登记为真实双端比对：Target 驱动 MigrationP65T01.PinEntryRequestWaitReceiptIsolation 走真实 SimModule::UnlockPin（services/multisim/infrastructure/assembly/sim_module_factory.cpp），Legacy 驱动 RealSimPrimary.RequestWaitAndReceiptIsolation 走 SimStateManager::UnlockPin；双端报告 sim-al7h77uy 十行中八行 BOTH_PASS，wait-timeout/outcome 与 wait-timeout/unit-seconds 两行 DecisionOpen（登记 LD-35，未裁决）。基线行 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 的注册变异与开放项保持可信基线不动",
-    "变异门禁：5 个变体在 sim-hdns7d1p 全部 DETECTED（BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY、BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY、BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET、BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET、BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET）；Target 全量 sim-g64tp16m PASS；record.json 记录 1552975ca1b6 的判定 DECISION_OPEN",
-    "台账：新行 evidence_status/evidence_commit 按 record.json 登记，LD-35 保持 DECISION_REQUIRED 且未裁决；P6.5-T01 的 T3 登记为 AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS 并写明 t3_open_scope 与 admission.decision_exclusions 的 LD-35 分支（T3 登记不含等待超时两行），场景 SIM-PIN-ENTRY-WAIT-RECEIPT 登记 implementation=DECISION_OPEN；LD-35 裁决前不写审核回执（回执会把尚未有双端通过行的 T3 记成已审核）；风险记录保存在 services/multisim/test/docs/evidence/p6_5_t01_ld35_risk_record.md（LD-35 没有 delegation 路由，按 GOV-13 不写入 ai_decisions）。原开放项「原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例」由 RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply 与 MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry 补齐后关闭，并把后者登记为 SIM-058 的既有用例"
+    "LD-35 裁决前已在 main：SIM-058.PIN-ENTRY-WAIT-RECEIPT 登记为真实双端比对：Target 驱动 MigrationP65T01.PinEntryRequestWaitReceiptIsolation 走真实 SimModule::UnlockPin（services/multisim/infrastructure/assembly/sim_module_factory.cpp），Legacy 驱动 RealSimPrimary.RequestWaitAndReceiptIsolation 走 SimStateManager::UnlockPin；双端报告 sim-al7h77uy 十行中八行 BOTH_PASS，wait-timeout/outcome 与 wait-timeout/unit-seconds 两行 DecisionOpen（登记 LD-35，未裁决）。基线行 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 的注册变异与开放项保持可信基线不动",
+    "LD-35 裁决前已在 main：变异门禁：5 个变体在 sim-hdns7d1p 全部 DETECTED（BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY、BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY、BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET、BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET、BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET）；Target 全量 sim-g64tp16m PASS；record.json 记录 1552975ca1b6 的判定 DECISION_OPEN",
+    "LD-35 裁决前已在 main：台账：新行 evidence_status/evidence_commit 按 record.json 登记，LD-35 保持 DECISION_REQUIRED 且未裁决；P6.5-T01 的 T3 登记为 AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS 并写明 t3_open_scope 与 admission.decision_exclusions 的 LD-35 分支（T3 登记不含等待超时两行），场景 SIM-PIN-ENTRY-WAIT-RECEIPT 登记 implementation=DECISION_OPEN；LD-35 裁决前不写审核回执（回执会把尚未有双端通过行的 T3 记成已审核）；风险记录保存在 services/multisim/test/docs/evidence/p6_5_t01_ld35_risk_record.md（LD-35 没有 delegation 路由，按 GOV-13 不写入 ai_decisions）。原开放项「原生等待时间单位、晚回唤醒后一命令和重复应答没有完整用例」由 RealSimPrimary.MigrationP65T01LegacyWaitUnitLateWakeupAndDuplicateReply 与 MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry 补齐后关闭，并把后者登记为 SIM-058 的既有用例",
+    "按 LD-35，SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待。实现在 50276a2f2：下发前向已有的宿主调度端口登记，到期向运输层提交带原票据、效果未知的超时收据，原调用者得到一次失败。没有新增端口或共享接口",
+    "双端报告 sim-vok1cdre：SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行全部一致，wait-timeout 两行不再是 DecisionOpen，输入摘要随行状态恢复为标记待裁决之前的值。它的 Legacy 用例没有改动，仍用 UnlockPin2 观察超时",
+    "新增 SIM-058.PIN-UNLOCK-WAIT-TIME 六行，双端一致：两端都走 UnlockPin 和 UnlockPuk，Legacy 按真实时间测得 20 秒，晚到的成功应答不解锁卡，也不成为下一条命令的结果。这是 LD-35 裁决要求的 Legacy 一侧改用 UnlockPin",
+    "变体：原有五个保留，新增 Legacy UnlockPin 和 UnlockPuk 超时误报成功、Target 丢弃到期、Target 误用 3 秒四个。报告 sim-kng8vu1h 中九个全部检出。Target 全部用例通过，报告 sim-auhj9fgu",
+    "覆盖到期前应答、到期后晚回、重复应答、换卡、停止、两张卡同时等待、调度拒绝、未绑定到期接收者、下发期间到期，以及应答与到期并发 200 轮。这些用例连同 PIN 旧用例共 32 个，在 TSan（报告 sim-7dcj2tyb）和 ASan（报告 sim-q9cljawb）下通过，此后 PIN 与装配的生产代码没有变化。之后新增的等待时间场景没有用 sanitizer 单独跑过",
+    "SimPinUnlockRuntime 构造函数增加调度端口，MigrationP21T01.SameRawReplacementPublishesOnlyItsOwnPinCredential 随之补替身，断言没有改动。primary_initialization_test.cpp 只新增两行 #include 和末尾一个用例，旧用例一字不改。本卡是 CROSS_CUTTING，不能用 LD-28 登记，追加的依据是 LD-35 裁决中对 Legacy 一侧的要求，请独立审核核对"
   ],
   "scope": "PARTIAL",
   "tests": [
     "RealSimPrimary.RequestWaitAndReceiptIsolation",
     "MigrationP65T01.PreservesCharacterizedBehavior",
+    "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
     "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
-    "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
+    "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
+    "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
+    "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
+    "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+    "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
+    "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
+    "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
+    "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
+    "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
+    "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
+    "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds"
   ],
   "wiring": {
     "state": "NOT_WIRED",
@@ -26,17 +43,29 @@
   "remaining": [
     {
       "kind": "host",
-      "item": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout 两行：按 LD-35 裁决改为批准差异（APPROVED_DIFFERENCE）或补 Target PIN 等待预算后改为双端断言；裁决前 T4 不能开始",
+      "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT",
       "task": "P6.5-T01",
       "blocks": []
     },
     {
+      "kind": "host",
+      "item": "停止时等待随宿主调度一起取消，此后设备一直不应答时，原调用者得不到超时结果。需要 Primary 停止顺序先结束 PIN 等待再封闭调度",
+      "task": "P2.2-T02",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "PIN2 和 PUK2 在 Target 还没有入口，接入时使用 Legacy 的 3 秒等待",
+      "task": "P2.3-T01",
+      "blocks": []
+    },
+    {
       "kind": "product",
-      "item": "真实 FFRT、Binder 与设备结束的先后，以及 PIN 等待超时在真实设备上的回执形态",
+      "item": "真实 FFRT、Binder 与设备结束的先后，以及 PIN 等待超时在真实设备上的时延和回执形态",
       "task": "P7.3",
       "blocks": []
     }
   ],
   "dependency_changes": [],
-  "next_action": "LD-35 由架构负责人与业务负责人裁决后，P6.5-T01 续领 T3 收口两行并进入 T4；P2.2-T02 可按已验证部分领取。"
+  "next_action": "P6.5-T01 续领 T3 时处理 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 的 Target 入口。需要完整双端检查的其他任务不再因 LD-35 停下"
 }

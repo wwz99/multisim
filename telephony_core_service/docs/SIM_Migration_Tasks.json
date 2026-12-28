@@ -10682,7 +10682,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 1792
+              "line": 1804
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10693,7 +10693,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 2018
+              "line": 2044
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10704,7 +10704,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 582
+              "line": 560
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10715,7 +10715,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 603
+              "line": 581
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10726,7 +10726,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 697
+              "line": 668
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10737,7 +10737,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 820
+              "line": 791
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10748,7 +10748,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 920
+              "line": 891
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10759,7 +10759,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1537
+              "line": 2219
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10770,7 +10770,128 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1258
+              "line": 1419
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1582
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1629
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1664
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1696
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1728
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1764
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1807
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1867
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1905
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 2020
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 2869
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -10826,7 +10947,7 @@
         {
           "kind": "test",
           "aspect": "retry_timeout",
-          "item": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy UnlockPin 等待 20 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。LD-35 登记的方案 B 进入可信基线后，由 PIN 业务 Owner 补 20 秒等待预算，Legacy 一侧改用 UnlockPin 观察超时，再改为双端断言。实现前两行保持 DecisionOpen。",
+          "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。",
           "blocks": "T3",
           "tasks": [
             "P6.5-T01"
@@ -10884,8 +11005,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "50276a2f2b20b90ad283884cc262d20e653f5625",
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
             "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
@@ -10912,8 +11033,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "50276a2f2b20b90ad283884cc262d20e653f5625",
           "mutations": [
             "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
             "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
@@ -27436,14 +27557,25 @@
         "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
         "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
         "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
-        "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
+        "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+        "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
+        "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
+        "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
+        "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+        "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
+        "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
+        "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
+        "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
+        "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
+        "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
+        "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds"
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED; HOST_BOTH_sim-al7h77uy_8_ROWS_PASS_2_DECISION_OPEN_LD35; HOST_MUTATION_sim-hdns7d1p_5_DETECTED; HOST_TARGET_sim-g64tp16m_PASS",
+      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED; HOST_BOTH_sim-al7h77uy_8_ROWS_PASS_2_DECISION_OPEN_LD35; HOST_MUTATION_sim-hdns7d1p_5_DETECTED; HOST_TARGET_sim-g64tp16m_PASS; HOST_BOTH_sim-vok1cdre_16_ROWS_PASS; HOST_MUTATION_sim-kng8vu1h_9_DETECTED; HOST_TARGET_sim-auhj9fgu_PASS",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27618,9 +27750,9 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "AWAIT_PIN_WAIT_IMPLEMENTATION; HOST_BOTH_8_OF_10_ROWS_PASS"
+        "T3": "PARTIAL_HOST_PIN_WAIT_VERIFIED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
@@ -27635,7 +27767,11 @@
           "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET：SimRuntimeOperationStore::AcceptLateEvidence 误接纳 Unknown 迟到证据导致提前退休。",
           "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET：SimPinUnlockRuntime::AcceptReply 把已作废卡会话的 Unlocked 回包当作当前卡解锁成功。",
           "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET：SimCardCommandTransport::AcceptEvidence 接受已结束命令票据的回包证据。",
-          "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET：SimModule::AdmitLegacyEntry 在 StopAcceptingAndDrain 报告 Drained 后仍接纳新的 UnlockPin 入口。"
+          "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET：SimModule::AdmitLegacyEntry 在 StopAcceptingAndDrain 报告 Drained 后仍接纳新的 UnlockPin 入口。",
+          "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPin 等待 20 秒超时后误返回 TELEPHONY_SUCCESS。",
+          "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPuk 等待 20 秒超时后误返回 TELEPHONY_SUCCESS。",
+          "BV-PIN-WAIT-END-DROPPED-TARGET：SimPinUnlockRuntime::ExpireWait 丢弃到期，未应答的原调用者一直没有结果。",
+          "BV-PIN-WAIT-THREE-SECONDS-TARGET：SimPinUnlockRuntime::StartWait 误用 UnlockPin2 的 3 秒等待。"
         ],
         "commands": {
           "both": [
@@ -27653,13 +27789,24 @@
           "RealSimPrimary.RequestWaitAndReceiptIsolation",
           "MigrationP65T01.PreservesCharacterizedBehavior",
           "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
-          "MigrationP65T01.PinEntryRequestWaitReceiptIsolation"
+          "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+          "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
+          "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
+          "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
+          "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+          "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
+          "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
+          "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
+          "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
+          "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
+          "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
+          "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds"
         ],
         "stage_evidence": {
-          "t2_commit": "cae0558660ed8482d99e1e14a3fb4f686cb60d63",
-          "t3_commit": "1326a30bf33a0d55e35051fb5a610b7e61cdf4bf"
+          "t2_commit": "f8f982463a4755633b7d1f44506e517cf87ae00e",
+          "t3_commit": "50276a2f2b20b90ad283884cc262d20e653f5625"
         },
-        "t3_open_scope": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy UnlockPin 等待 20 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；按 LD-35 登记的方案 B 由 PIN 业务 Owner 补 20 秒等待预算，Legacy 一侧改用 UnlockPin 观察超时，再改为双端断言。所需路径已列入本卡的 permitted_scope，只用于接入本项等待。"
+        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT"
       }
     },
     "P6.6-T01": {

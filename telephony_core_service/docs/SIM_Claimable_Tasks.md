@@ -98,8 +98,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
-- SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy UnlockPin 等待 20 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；按 LD-35 登记的方案 B 由 PIN 业务 Owner 补 20 秒等待预算，Legacy 一侧改用 UnlockPin 观察超时，再改为双端断言。所需路径已列入本卡的 permitted_scope，只用于接入本项等待。
-- SIM-058 SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy UnlockPin 等待 20 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。LD-35 登记的方案 B 进入可信基线后，由 PIN 业务 Owner 补 20 秒等待预算，Legacy 一侧改用 UnlockPin 观察超时，再改为双端断言。实现前两行保持 DecisionOpen。（本任务补齐）
+- SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT
+- SIM-058 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。（本任务补齐）
 
 <a id="group-blocked"></a>
 
@@ -262,7 +262,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | ---: | --- |
 | T1 | 24 | `SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED_WITH_GAPS` 9、`BASELINE_CAPTURED` 2、`SOURCE_AUDIT_COMPLETED` 2、`SOURCE_CONFIRMED_PARTIAL` 1 |
 | T2 | 24 | `HOST_EVIDENCE_CAPTURED` 20、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
-| T3 | 34 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`AWAIT_PIN_WAIT_IMPLEMENTATION; HOST_BOTH_8_OF_10_ROWS_PASS` 1、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_COMPONENT_VERIFIED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1 |
+| T3 | 34 | `HOST_EVIDENCE_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED` 1、`HOST_COMPONENT_VERIFIED` 1、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
 | T4 | 18 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 12、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
