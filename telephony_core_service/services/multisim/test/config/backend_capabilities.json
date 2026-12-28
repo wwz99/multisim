@@ -1612,6 +1612,47 @@
         "reason": "Account and Assignment services with versioned Store results and a confirmed binding."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ACTIVATION-ORDINARY-FORCE",
+      "mutation_scope": {
+        "target": {
+          "entry": "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult",
+          "sites": {
+            "BV-TARGET-ACTIVATION-FORCE-WRITES": "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::ApplyDeviceSuccess",
+            "BV-TARGET-ACTIVATION-DB-FAILURE": "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::PersistActive"
+          },
+          "paths": {
+            "BV-TARGET-ACTIVATION-DB-FAILURE": {
+              "via": [
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::ApplyDeviceSuccess"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "missing": "SetActiveSim",
+        "ordinary": "SetActiveSim",
+        "force": "SetActiveSim",
+        "provider": "SetActiveSim",
+        "radio": "SetActiveSim"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP31T01ActivationEffects",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller with controlled RIL replies and Provider updates."
+      },
+      "target": {
+        "test": "MigrationP31T01.ActivationEffects",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account activation with injected Assignment, runtime, Store and completion ports."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

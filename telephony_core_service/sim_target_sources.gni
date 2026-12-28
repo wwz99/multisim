@@ -17,6 +17,7 @@ sim_target_core_sources = [
   "$sim_target_root/account/account_registry.cpp",
   "$sim_target_root/account/account_store_adapter.cpp",
   "$sim_target_root/account/activation/activation_progress.cpp",
+  "$sim_target_root/account/activation/ordinary_activation.cpp",
   "$sim_target_root/account/binding_index.cpp",
   "$sim_target_root/account/discovery/discovery_observation_ledger.cpp",
   "$sim_target_root/account/discovery/discovery_projection.cpp",

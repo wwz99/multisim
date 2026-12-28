@@ -772,6 +772,34 @@
       "guards": [
         "SIM-021 Legacy Current cursor sampled before the user event"
       ]
+    },
+    {
+      "id": "BV-TARGET-ACTIVATION-FORCE-WRITES",
+      "risk": "Force enters the ordinary cache and store path.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/activation/ordinary_activation.cpp",
+      "original": "if (pending.simForce_) {",
+      "variant": "if (pending.simForce_ && !pending.simDevice_.simEnable_) {",
+      "case": "MigrationP31T01.ActivationEffects",
+      "expected_failure": "BEHAVIOR_MISMATCH row=force ",
+      "guards": [
+        "SIM-ACTIVATION-ORDINARY-FORCE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ACTIVATION-DB-FAILURE",
+      "risk": "A failed Provider call is treated as success.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/activation/ordinary_activation.cpp",
+      "original": "if (stored.simLegacyResult_ == -1 || !stored.simWriteConfirmed_) {",
+      "variant": "if (stored.simLegacyResult_ == -2) {",
+      "case": "MigrationP31T01.ActivationEffects",
+      "expected_failure": "BEHAVIOR_MISMATCH row=provider ",
+      "guards": [
+        "SIM-ACTIVATION-ORDINARY-FORCE"
+      ]
     }
   ]
 }
