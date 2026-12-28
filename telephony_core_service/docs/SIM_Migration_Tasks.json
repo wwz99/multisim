@@ -7738,6 +7738,28 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.Subscriptions",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 50
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.RecheckBudgetAndPermission",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 339
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -7784,7 +7806,7 @@
           "scenario_id": "SIM-SERVICE-SUBSCRIPTIONS",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::UnSubscribeListeners",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility",
           "target_trigger": [
             "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility"
           ],
@@ -7796,7 +7818,8 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-SERVICE-REGISTRY-LEFT"
+            "BV-SERVICE-REGISTRY-LEFT",
+            "BV-SERVICE-REWATCH"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
@@ -7903,6 +7926,50 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.Users",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 102
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.Provider",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 154
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.Config",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 212
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.SwitchRetiresBothViewsAndRoles",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 392
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -7944,7 +8011,7 @@
           "scenario_id": "SIM-SERVICE-USERS",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::OnUserSwitched",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnUserSwitched",
           "target_trigger": [
             "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnUserSwitched"
           ],
@@ -7956,7 +8023,8 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-SERVICE-SKIP-NEGATIVE"
+            "BV-SERVICE-SKIP-NEGATIVE",
+            "BV-SERVICE-ZERO-CHECK"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
@@ -7968,7 +8036,7 @@
           "scenario_id": "SIM-SERVICE-PROVIDER",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/telephony_data_helper.cpp#TelephonyDataHelper::CreateDataHelper",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::ProviderRoute",
           "target_trigger": [
             "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::ProviderRoute"
           ],
@@ -7980,7 +8048,8 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-SERVICE-OPKEY-ERROR"
+            "BV-SERVICE-OPKEY-ERROR",
+            "BV-SERVICE-QUERY-USER"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
@@ -7992,7 +8061,7 @@
           "scenario_id": "SIM-SERVICE-CONFIG",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_tracker.cpp#SimStateTracker::ProcessSimRecordLoad",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
           "target_trigger": [
             "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent"
           ],
@@ -8004,7 +8073,8 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-SERVICE-RECORD-BLOCK"
+            "BV-SERVICE-RECORD-BLOCK",
+            "BV-SERVICE-CONFIG-BLOCK"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
@@ -11208,6 +11278,50 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.Match",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 265
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.Dump",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 304
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 447
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.PrivateFilesAndUnknownDumpEnums",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 508
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -11246,7 +11360,7 @@
           "scenario_id": "SIM-SERVICE-MATCH",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/operator_config_hisysevent.cpp#OperatorConfigHisysevent::ProcessMatchSimStateTracker",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimMatchStatistics::RecordStage",
           "target_trigger": [
             "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimMatchStatistics::RecordStage"
           ],
@@ -11258,7 +11372,8 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-SERVICE-STALE-MASK"
+            "BV-SERVICE-STALE-MASK",
+            "BV-SERVICE-SEND-MASK"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
@@ -11270,7 +11385,7 @@
           "scenario_id": "SIM-SERVICE-DUMP",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/core/src/core_service_dump_helper.cpp#CoreServiceDumpHelper::Dump",
-          "target_entry": null,
+          "target_entry": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimLegacyDiagnostics::Dump",
           "target_trigger": [
             "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimLegacyDiagnostics::Dump"
           ],
@@ -11282,7 +11397,8 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-SERVICE-DUMP-TIME"
+            "BV-SERVICE-DUMP-TIME",
+            "BV-SERVICE-ABSENT-SLOT"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
@@ -27477,9 +27593,26 @@
         "LegacyAccountCompatibility.MigrationP64Provider",
         "LegacyAccountCompatibility.MigrationP64Config",
         "LegacyAccountCompatibility.MigrationP64Match",
-        "LegacyAccountCompatibility.MigrationP64Dump"
+        "LegacyAccountCompatibility.MigrationP64Dump",
+        "MigrationP64T02.Subscriptions",
+        "MigrationP64T02.Users",
+        "MigrationP64T02.Provider",
+        "MigrationP64T02.Config",
+        "MigrationP64T02.Match",
+        "MigrationP64T02.Dump",
+        "MigrationP64T02.RecheckBudgetAndPermission",
+        "MigrationP64T02.SwitchRetiresBothViewsAndRoles",
+        "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
+        "MigrationP64T02.PrivateFilesAndUnknownDumpEnums"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-SERVICE-SUBSCRIPTIONS",
+        "SIM-SERVICE-USERS",
+        "SIM-SERVICE-PROVIDER",
+        "SIM-SERVICE-CONFIG",
+        "SIM-SERVICE-MATCH",
+        "SIM-SERVICE-DUMP"
+      ],
       "suggested_target_case": "MigrationP64T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
       "test_status": "HOST_LEGACY_6_PASS; TARGET_NOT_RUN; PRODUCT_NOT_RUN",
@@ -27527,11 +27660,13 @@
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
-        "target": [],
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP64T02.*\" --full-evidence"
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyAccountCompatibility.MigrationP64*\""
         ],
-        "both": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM-SERVICE-\" --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -27582,7 +27717,9 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-CONFIG --full-evidence",
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-MATCH --full-evidence",
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-DUMP --full-evidence"
-          ]
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-SERVICE-REGISTRY-LEFT:BV-SERVICE-SKIP-NEGATIVE:BV-SERVICE-OPKEY-ERROR:BV-SERVICE-RECORD-BLOCK:BV-SERVICE-STALE-MASK:BV-SERVICE-DUMP-TIME:BV-SERVICE-REWATCH:BV-SERVICE-ZERO-CHECK:BV-SERVICE-QUERY-USER:BV-SERVICE-CONFIG-BLOCK:BV-SERVICE-SEND-MASK:BV-SERVICE-ABSENT-SLOT",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T02 --report <Both result.json> --report <mutation result.json>"
         },
         "missing_evidence": [
           "Target 双端比较与变体"

@@ -1325,7 +1325,7 @@ TEST(LegacyAccountCompatibility, MigrationP64Match)
 
 TEST(LegacyAccountCompatibility, MigrationP64Dump)
 {
-    Sim028Host::PrimaryEnvironment rig;
+    Sim028Host::PrimaryEnvironment rig(false, nullptr, false);
     ASSERT_TRUE(rig.StartLockedCard());
     std::string result = "stale-iccid-imsi-number";
     ASSERT_TRUE(CoreServiceDumpHelper().Dump({"-core_service_info"}, result));

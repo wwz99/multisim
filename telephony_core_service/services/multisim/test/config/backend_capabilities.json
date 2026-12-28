@@ -1825,6 +1825,12 @@
           "sites": {
             "BV-SERVICE-REGISTRY-LEFT": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::UnSubscribeListeners"
           }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility",
+          "sites": {
+            "BV-SERVICE-REWATCH": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility"
+          }
         }
       },
       "row_sources": {
@@ -1839,13 +1845,12 @@
         "reason": "Legacy Host MultiSimMonitor::UnSubscribeListeners with controlled platform dependencies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP64T02.Subscriptions",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Target implementation."
+        "reason": "Target SimServiceEvents::OnAbility using controlled Host inputs."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-SERVICE-USERS",
@@ -1854,6 +1859,12 @@
           "entry": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::OnUserSwitched",
           "sites": {
             "BV-SERVICE-SKIP-NEGATIVE": "services/sim/src/multi_sim_monitor.cpp#MultiSimMonitor::OnUserSwitched"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnUserSwitched",
+          "sites": {
+            "BV-SERVICE-ZERO-CHECK": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnUserSwitched"
           }
         }
       },
@@ -1869,13 +1880,12 @@
         "reason": "Legacy Host MultiSimMonitor::OnUserSwitched with controlled platform dependencies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP64T02.Users",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Target implementation."
+        "reason": "Target SimServiceEvents::OnUserSwitched using controlled Host inputs."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-SERVICE-PROVIDER",
@@ -1884,6 +1894,12 @@
           "entry": "services/sim/src/telephony_data_helper.cpp#TelephonyDataHelper::CreateDataHelper",
           "sites": {
             "BV-SERVICE-OPKEY-ERROR": "services/sim/src/telephony_data_helper.cpp#TelephonyDataHelper::CreateDataHelper"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::ProviderRoute",
+          "sites": {
+            "BV-SERVICE-QUERY-USER": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::ProviderRoute"
           }
         }
       },
@@ -1899,13 +1915,12 @@
         "reason": "Legacy Host TelephonyDataHelper::CreateDataHelper with controlled platform dependencies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP64T02.Provider",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Target implementation."
+        "reason": "Target SimServiceEvents::ProviderRoute using controlled Host inputs."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-SERVICE-CONFIG",
@@ -1914,6 +1929,12 @@
           "entry": "services/sim/src/sim_state_tracker.cpp#SimStateTracker::ProcessSimRecordLoad",
           "sites": {
             "BV-SERVICE-RECORD-BLOCK": "services/sim/src/sim_state_tracker.cpp#SimStateTracker::ProcessSimRecordLoad"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
+          "sites": {
+            "BV-SERVICE-CONFIG-BLOCK": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent"
           }
         }
       },
@@ -1929,13 +1950,12 @@
         "reason": "Legacy Host SimStateTracker::ProcessSimRecordLoad with controlled platform dependencies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP64T02.Config",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Target implementation."
+        "reason": "Target SimServiceEvents::OnConfigEvent using controlled Host inputs."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-SERVICE-MATCH",
@@ -1944,6 +1964,12 @@
           "entry": "services/sim/src/operator_config_hisysevent.cpp#OperatorConfigHisysevent::ProcessMatchSimStateTracker",
           "sites": {
             "BV-SERVICE-STALE-MASK": "services/sim/src/operator_config_hisysevent.cpp#OperatorConfigHisysevent::ProcessMatchSimStateTracker"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimMatchStatistics::RecordStage",
+          "sites": {
+            "BV-SERVICE-SEND-MASK": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimMatchStatistics::RecordStage"
           }
         }
       },
@@ -1959,13 +1985,12 @@
         "reason": "Legacy Host OperatorConfigHisysevent::ProcessMatchSimStateTracker with controlled platform dependencies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP64T02.Match",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Target implementation."
+        "reason": "Target SimMatchStatistics::RecordStage using controlled Host inputs."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-SERVICE-DUMP",
@@ -1974,6 +1999,12 @@
           "entry": "services/core/src/core_service_dump_helper.cpp#CoreServiceDumpHelper::Dump",
           "sites": {
             "BV-SERVICE-DUMP-TIME": "services/core/src/core_service_dump_helper.cpp#CoreServiceDumpHelper::Dump"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimLegacyDiagnostics::Dump",
+          "sites": {
+            "BV-SERVICE-ABSENT-SLOT": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp#SimLegacyDiagnostics::Dump"
           }
         }
       },
@@ -1989,13 +2020,12 @@
         "reason": "Legacy Host CoreServiceDumpHelper::Dump with controlled platform dependencies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP64T02.Dump",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Target implementation."
+        "reason": "Target SimLegacyDiagnostics::Dump using controlled Host inputs."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     }
   ]
 }

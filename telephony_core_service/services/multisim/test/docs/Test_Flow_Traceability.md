@@ -7,7 +7,7 @@
 | `component_integration` | 107 |
 | `object_graph_integration` | 175 |
 | `production_function_unit` | 12 |
-| `service_integration` | 197 |
+| `service_integration` | 207 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -3244,6 +3244,116 @@
 - 断言　Unregister with an uncataloged slot removes only the specified observer from global delivery
 - 边界　Global subscription identity and subsequent account-loaded observer delivery
 - 断点　[`SimLegacyNotifications::UnregisterObserver`](../../infrastructure/compatibility/events/legacy_notifications.cpp)
+
+### `MigrationP64T02.Config`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L212) · [`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 用户切换期间逐槽参数阻塞、更新解锁及统计原因。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::OnConfigEvent → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　检查阻塞时是否绕过加载、是否误改邻槽
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp)
+
+### `MigrationP64T02.Dump`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L304) · [`SimLegacyDiagnostics::Dump`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 帮助、耗时、有卡槽逐字段输出、空信号及标识省略。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimLegacyDiagnostics::Dump → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　核对无卡槽、UTF-8 名称和输出字段白名单
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimLegacyDiagnostics::Dump`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp)
+
+### `MigrationP64T02.Match`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L265) · [`SimMatchStatistics::RecordStage`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 SIM_MATCH 文件、阶段和失败位图、发送 OPC 后失败掩码及邻槽。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimMatchStatistics::RecordStage → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　核对成功和失败两种发送及掩码上界
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimMatchStatistics::RecordStage`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp)
+
+### `MigrationP64T02.PrivateFilesAndUnknownDumpEnums`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L508) · [`SimMatchStatistics::RecordFile`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 私有字段、长名称、空信号与未知枚举。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimMatchStatistics::RecordFile → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　只记私有字段位，未知枚举文本为空，零信号保留
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimMatchStatistics::RecordFile`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp)
+
+### `MigrationP64T02.Provider`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L154) · [`SimServiceEvents::ProviderRoute`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 创建 URI、等待参数、业务 URI 与 OPKEY 创建失败标志。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::ProviderRoute → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　用户切换不得改写创建 URI 或污染业务路径
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::ProviderRoute`](../../infrastructure/compatibility/events/service_events.cpp)
+
+### `MigrationP64T02.RecheckBudgetAndPermission`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L339) · [`SimServiceEvents::OnDataShareReady`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 校验发布方权限与注册重试上限。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::OnDataShareReady → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　拒绝未授权事件，三次失败后等新的合法事件再尝试
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::OnDataShareReady`](../../infrastructure/compatibility/events/service_events.cpp)
+
+### `MigrationP64T02.SparseDiagnosticsAndConcurrentStop`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L447) · [`SimServiceEvents::Stop`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 六个稀疏槽中并发上报并在关闭后返回旧读。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::Stop → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　封口后无重新订阅，原读不可发布，位图只影响指定槽
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::Stop`](../../infrastructure/compatibility/events/service_events.cpp)
+
+### `MigrationP64T02.Subscriptions`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L50) · [`SimServiceEvents::OnAbility`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 双 SA 订阅、重复就绪、Registry 移除及 CES 撤销与恢复后的存量监听。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::OnAbility → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　保留移除后的双撤销，不能补发通知
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::OnAbility`](../../infrastructure/compatibility/events/service_events.cpp)
+
+### `MigrationP64T02.SwitchRetiresBothViewsAndRoles`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L392) · [`SimServiceEvents::FilterRead`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 双视图取票后切换来源并返回原用户。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::FilterRead → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　原读失效且角色不变，另一视图保持新值
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::FilterRead`](../../infrastructure/compatibility/events/service_events.cpp)
+
+### `MigrationP64T02.Users`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L102) · [`SimServiceEvents::OnUserSwitched`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 就绪前用户、失败重试替换、用户 0、100、-1 及非主用户轮换的实际重载次数。独立对象图，使用受控平台输入与返回时序
+- 生产路径　SimServiceEvents::OnUserSwitched → 检查输出及后继事件
+- 替身　Host 提供受控事件和观测值
+- 断言　区分检查条件和用户记录条件，核对重试对卡状态的影响
+- 边界　仅 Host，真实平台重启、设备和外部消费者另验
+- 断点　[`SimServiceEvents::OnUserSwitched`](../../infrastructure/compatibility/events/service_events.cpp)
 
 ### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
 
