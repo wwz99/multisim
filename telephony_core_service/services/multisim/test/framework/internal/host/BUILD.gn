@@ -172,7 +172,7 @@ source_set("primary_slot_entry_production") {
   configs += [
     ":legacy_esim",
     ":primary_slot_headers",
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
   include_dirs =
@@ -254,7 +254,7 @@ executable("sim_primary_slot_entry_test") {
       [ "$test_root/framework/internal/host/primary/security_boundary.cpp" ]
   configs += [
     ":primary_slot_headers",
-    ":production_headers",
+    ":legacy_production_headers",
   ]
   include_dirs = [
     "$test_root/framework",
@@ -377,7 +377,7 @@ source_set("primary_real_support") {
     "$test_root/framework/internal/host/primary/include",
   ]
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
     ":initialization_standard_headers",
   ]
@@ -405,7 +405,7 @@ template("sim_primary_host_executable") {
       "$gtest_root/googlemock/include",
     ]
     configs += [
-      ":production_headers",
+      ":legacy_production_headers",
       ":production_execution_evidence",
     ]
     deps = [
@@ -470,7 +470,7 @@ source_set("sim_wrapper_production_host") {
   testonly = false
   sources = sim_wrapper_sources
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
 }
@@ -479,7 +479,7 @@ static_library("sim_production_host") {
   deps = [ ":sim_wrapper_production_host" ]
   sources = [ "$production_root/services/sim/src/sim_manager.cpp" ]
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
 }
@@ -506,7 +506,7 @@ source_set("event_transport_production_host") {
   testonly = false
   sources = sim_event_sources
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
 }
@@ -528,7 +528,7 @@ source_set("scheduler_boundaries") {
 
 source_set("component_launcher") {
   sources = [ "$test_root/framework/internal/host/probes/capacity_probe.cpp" ]
-  configs += [ ":production_headers" ]
+  configs += [ ":legacy_production_headers" ]
 }
 static_library("googletest") {
   sources = [ "$gtest_root/googletest/src/gtest-all.cc" ]
@@ -550,9 +550,10 @@ static_library("googlemock") {
 # Missing graph symbols fail explicitly if reached; real Primary never links this.
 source_set("uninitialized_sim_graph_boundary") {
   sources = [ "$test_root/framework/internal/host/stubs/uninitialized_sim_graph.cpp" ]
-  configs += [ ":production_headers" ]
+  configs += [ ":legacy_production_headers" ]
 }
 executable("sim_component_test") {
+  configs += [ ":legacy_production_headers" ]
   sources = sim_capacity_case_sources +
             [ "$test_root/framework/internal/host/capacity_api.cpp" ]
   include_dirs = [
@@ -611,10 +612,14 @@ write_file("$root_gen_dir/legacy_esim/esim_service.h", esim_host_service)
 # EsimManager's public header changes its object layout with this feature.
 config("legacy_esim") {
   defines = [ "CORE_SERVICE_SUPPORT_ESIM" ]
-  cflags_cc = [
-    "-iquote",
-    rebase_path("$root_gen_dir/legacy_esim", root_build_dir),
-  ]
+}
+
+# GN appends public_configs after local configs. Put the adapter ahead of the
+# production -I paths for both <esim_service.h> and "esim_service.h", even in
+# Legacy harnesses that deliberately do not enable the full eSIM feature.
+config("legacy_production_headers") {
+  include_dirs = [ "$root_gen_dir/legacy_esim" ]
+  configs = [ ":production_headers" ]
 }
 
 # Full supported Host feature selection. A single archive lets the linker resolve
@@ -634,7 +639,7 @@ static_library("sim_legacy_production_host") {
   sources = sim_legacy_core_sources + sim_legacy_esim_sources
   public_configs = [ ":legacy_esim" ]
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
     ":initialization_standard_headers",
   ]
@@ -647,7 +652,7 @@ executable("sim_initialization_link_probe") {
   sources = [
     "$test_root/framework/internal/host/probes/initialization_link_probe.cpp",
   ]
-  configs += [ ":production_headers" ]
+  configs += [ ":legacy_production_headers" ]
   deps = [
     ":event_transport_production_host",
     ":external_service_boundaries",
@@ -667,13 +672,13 @@ source_set("bootstrap_launcher") {
   # sim_manager.h pulls in SimStateHandle, whose declaration also depends on eSIM.
   configs += [
     ":legacy_esim",
-    ":production_headers",
+    ":legacy_production_headers",
   ]
 }
 executable("sim_bootstrap_characterization") {
   configs += [
     ":primary_slot_headers",
-    ":production_headers",
+    ":legacy_production_headers",
   ]
   sources =
       sim_bootstrap_case_sources + [
@@ -726,7 +731,7 @@ source_set("g2a_readonly_production_host") {
     "$test_root/framework/internal/host/g2a_reference/legacy_sim_query_binding.cpp",
   ]
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
   include_dirs =
@@ -749,7 +754,7 @@ source_set("g2a_query_launcher") {
   defines = [ "SIM_G2A_REFERENCE_COMPAT" ]
   include_dirs = [ "$test_root/framework/internal/host/g2a_reference" ]
   sources = [ "$test_root/framework/internal/host/probes/g2a_query_probe.cpp" ]
-  configs += [ ":production_headers" ]
+  configs += [ ":legacy_production_headers" ]
   include_dirs += [
     "$production_root/services/multisim/infrastructure/compatibility/api",
     "$test_root/framework/internal/host/stubs",
@@ -758,6 +763,7 @@ source_set("g2a_query_launcher") {
   ]
 }
 executable("sim_g2a_query_test") {
+  configs += [ ":legacy_production_headers" ]
   sources = sim_reference_case_sources
   include_dirs = [
     "$test_root/framework",
@@ -801,7 +807,7 @@ static_library("sim_state_production") {
     sources += [ sim_state_source_override ]
   }
   configs += [
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
   cflags_cc = [
@@ -821,7 +827,7 @@ source_set("upstream_query_core") {
   ]
   configs += [
     ":primary_slot_headers",
-    ":production_headers",
+    ":legacy_production_headers",
     ":production_execution_evidence",
   ]
 }
@@ -830,7 +836,7 @@ executable("sim_upstream_query_test") {
             [ "$test_root/framework/internal/host/primary/security_boundary.cpp" ]
   configs += [
     ":primary_slot_headers",
-    ":production_headers",
+    ":legacy_production_headers",
   ]
   include_dirs = [
     "$test_root/framework",
@@ -865,7 +871,7 @@ executable("sim_test_host") {
               "$test_root/framework/internal/host/sim_test.cpp",
               "$test_root/framework/internal/host/state_platform_spy.cpp",
             ]
-  configs += [ ":production_headers" ]
+  configs += [ ":legacy_production_headers" ]
   include_dirs = [
     "$test_root/framework",
     "$test_root/framework/internal/host/probes",

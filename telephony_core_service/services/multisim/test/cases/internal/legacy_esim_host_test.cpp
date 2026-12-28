@@ -14,10 +14,13 @@
  */
 
 #include <memory>
+#include <type_traits>
 
 #include "gmock/gmock.h"
 #include "gtest/gtest.h"
 
+// Include the angle form first so the production guard cannot hide a split header search path.
+#include <esim_service.h>
 #include "core_service_sim.h"
 #include "esim_manager.h"
 #include "mock_tel_ril_manager.h"
@@ -33,6 +36,9 @@ using OHOS::AppExecFwk::InnerEvent;
 using testing::_;
 using testing::StrEq;
 using testing::StrictMock;
+
+static_assert(std::is_same_v<decltype(EsimProfile::portIndex), int32_t>,
+    "Legacy Host must see the adapted portIndex before esim_file.h includes the quoted header");
 
 /**
  * @brief Exercises the real file through the enabled manager with a rejected RIL channel.

@@ -16,7 +16,8 @@ from backend_selector import capability_report, gtest_filter, load_config, resol
 import build_replacement as build
 from host_build_contract import (
     REPLACEMENT_CMI, REPLACEMENT_LEGACY, REPLACEMENT_TARGET,
-    check_cmi_product_boundary, check_graph, legacy_host_sources, LEGACY_ARCHIVE, SHARED_LIBRARY, SHARED_TEST,
+    check_cmi_product_boundary, check_esim_commands, check_graph, legacy_host_sources,
+    LEGACY_ARCHIVE, LEGACY_HEADER_USERS, SHARED_LIBRARY, SHARED_TEST,
     TARGET_ARCHIVE, TARGET_LOGICAL_ONLY, TARGET_TEST,
 )
 from target_sources import check_target_sources, manifest_text, production_sources
@@ -473,8 +474,45 @@ class BackendSelectorTest(unittest.TestCase):
         for changed in (wrong_flag, wrong_radio_slot):
             self.assertEqual(compare_reports(legacy, report(changed), [scenario])['overall'], 'FAIL')
 
+    def test_esim_commands_distinguish_the_same_source_in_both_backends(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            database = root / 'compile_commands.json'
+            adapter = root / 'gen/legacy_esim'
+            adapter.mkdir(parents=True)
+            (adapter / 'esim_service.h').touch()
+            source = root / 'shared.cpp'
+            graph = {label: {'type': 'executable', 'sources': [str(source)]}
+                     for label in (REPLACEMENT_LEGACY, REPLACEMENT_TARGET)}
+
+            def check(legacy_flags, target_flags=''):
+                rows = []
+                for label, flags in ((REPLACEMENT_LEGACY, legacy_flags), (REPLACEMENT_TARGET, target_flags)):
+                    output = label.removeprefix('//:') + '.shared.o'
+                    rows.append({'directory': str(root), 'file': source.name,
+                                 'command': f'clang++ {flags} -c shared.cpp -o obj/{output}'})
+                database.write_text(json.dumps(rows))
+                check_esim_commands(database, graph)
+
+            original = shlex.quote(str(CORE / 'utils/common/include'))
+            macro = '-D CORE_SERVICE_SUPPORT_ESIM=1'
+            valid = f'{macro} -I gen/legacy_esim -I{original}'
+            check(valid)
+            with self.assertRaisesRegex(ValueError, 'esim_service.h'):
+                check(f'{macro} -iquote gen/legacy_esim -I{original}')
+            with self.assertRaisesRegex(ValueError, 'esim_service.h'):
+                check(f'{macro} -I{original} -Igen/legacy_esim')
+            with self.assertRaisesRegex(ValueError, 'CORE_SERVICE_SUPPORT_ESIM'):
+                check(valid + ' -U CORE_SERVICE_SUPPORT_ESIM')
+            with self.assertRaisesRegex(ValueError, 'must not inherit'):
+                check(valid, '-DCORE_SERVICE_SUPPORT_ESIM')
+            with self.assertRaisesRegex(ValueError, 'esim_service.h'):
+                check(valid, '-Igen/legacy_esim')
+
     def test_host_graph_detects_missing_sources_and_contaminated_links(self):
         legacy = 'sim_manager.cpp'
+        self.assertLessEqual({'//:' + name for name in build.LEGACY}, LEGACY_HEADER_USERS)
+        self.assertTrue(LEGACY_HEADER_USERS.isdisjoint({'//:' + name for name in build.TARGET}))
         legacy_sources = legacy_host_sources()
         esim_sources = {'esim_controller.cpp', 'esim_file.cpp', 'start_osu_result_callback.cpp'}
         self.assertTrue({legacy, 'esim_manager.cpp'} | esim_sources <= legacy_sources)
@@ -483,14 +521,24 @@ class BackendSelectorTest(unittest.TestCase):
         case = 'cases/target/shared_test.cpp'
         replacement = 'cases/target/replacement/query.cpp'
 
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        build_dir = Path(temporary.name)
+        adapter = str(build_dir / 'gen/legacy_esim')
+        Path(adapter).mkdir(parents=True)
+        (Path(adapter) / 'esim_service.h').touch()
+        original = str(CORE / 'utils/common/include')
+
         def node(kind, sources=(), deps=(), testonly=False, *, esim=False):
             return {'type': kind, 'sources': list(map(str, sources)),
                     'deps': list(deps), 'testonly': testonly,
+                    'include_dirs': [adapter, original] if esim else [],
                     'defines': ['CORE_SERVICE_SUPPORT_ESIM'] if esim else []}
 
         def fixture():
             return {
-                LEGACY_ARCHIVE: node('static_library', legacy_paths, esim=True),
+                LEGACY_ARCHIVE: dict(node('static_library', legacy_paths, esim=True),
+                                     outputs=[str(build_dir / 'obj/liblibsim_legacy_production_host.a')]),
                 TARGET_ARCHIVE: node('static_library', [CORE / 'services/multisim' / target]),
                 TARGET_TEST: node('executable', [TEST / case], [TARGET_ARCHIVE], True),
                 SHARED_LIBRARY: node('shared_library', [CORE / 'services/multisim' / target]),
@@ -536,7 +584,18 @@ class BackendSelectorTest(unittest.TestCase):
             ('//:sim_primary_slot_real_test', 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
             ('//:primary_slot_entry_production', 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
             ('//:bootstrap_launcher', 'defines', [], 'CORE_SERVICE_SUPPORT_ESIM'),
+            (REPLACEMENT_LEGACY, 'cflags', ['-U', 'CORE_SERVICE_SUPPORT_ESIM'], 'CORE_SERVICE_SUPPORT_ESIM'),
+            ('//:sim_primary_slot_real_test', 'include_dirs', [original], 'esim_service.h'),
+            (LEGACY_ARCHIVE, 'include_dirs', [original, adapter], 'esim_service.h'),
+            ('//:bootstrap_launcher', 'include_dirs', ['/other/gen/legacy_esim', original], 'esim_service.h'),
+            (REPLACEMENT_LEGACY, 'cflags_cc', ['-iquote', original], 'esim_service.h'),
             (TARGET_ARCHIVE, 'defines', ['CORE_SERVICE_SUPPORT_ESIM'], 'must not inherit'),
+            (TARGET_ARCHIVE, 'defines', ['CORE_SERVICE_SUPPORT_ESIM=1'], 'must not inherit'),
+            (TARGET_TEST, 'cflags', ['-DCORE_SERVICE_SUPPORT_ESIM'], 'must not inherit'),
+            (SHARED_LIBRARY, 'cflags_cc', ['-DCORE_SERVICE_SUPPORT_ESIM=1'], 'must not inherit'),
+            (SHARED_TEST, 'cflags', ['-D', 'CORE_SERVICE_SUPPORT_ESIM=0'], 'must not inherit'),
+            (REPLACEMENT_TARGET, 'include_dirs', [adapter, original], 'esim_service.h'),
+            (TARGET_TEST, 'cflags_cc', ['-Igen/legacy_esim'], 'esim_service.h'),
             (TARGET_ARCHIVE, 'sources', [], 'account_registry.cpp'),
             (LEGACY_ARCHIVE, 'deps', [TARGET_TEST], 'depends on a test target'),
             (TARGET_TEST, 'deps', [TARGET_ARCHIVE, LEGACY_ARCHIVE], 'no Legacy SIM'),

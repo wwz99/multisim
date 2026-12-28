@@ -18,6 +18,20 @@ SHARED_TEST = '//:sim_test_target_shared_host'
 REPLACEMENT_LEGACY = '//:sim_test_replacement_legacy_host'
 REPLACEMENT_TARGET = '//:sim_test_replacement_target_host'
 REPLACEMENT_CMI = '//:replacement_cmi'
+ESIM_MACRO = 'CORE_SERVICE_SUPPORT_ESIM'
+# Sibling source sets also see conditional Legacy declarations in the same executable.
+ESIM_USERS = {
+    LEGACY_ARCHIVE, REPLACEMENT_LEGACY, '//:sim_primary_slot_real_test', '//:sim_bootstrap_characterization',
+    '//:sim_initialization_link_probe', '//:primary_slot_entry_production', '//:bootstrap_launcher',
+}
+# Smaller Legacy harnesses share the adapted header search path without enabling the feature.
+LEGACY_HEADER_USERS = ESIM_USERS | {
+    '//:sim_test_host', '//:sim_component_test', '//:sim_primary_slot_entry_test', '//:sim_g2a_query_test',
+    '//:sim_upstream_query_test', '//:sim_production_host', '//:sim_state_production', '//:sim_wrapper_production_host',
+    '//:primary_real_support', '//:event_transport_production_host', '//:component_launcher',
+    '//:uninitialized_sim_graph_boundary', '//:g2a_readonly_production_host', '//:g2a_query_launcher',
+    '//:upstream_query_core',
+}
 # Only Legacy programs may end at an absent product function; a Target program must not refer to one at all.
 ABSENT_FUNCTIONS = 'absent_product_functions.cpp'
 LANGUAGE_FLAGS = ('exceptions', 'rtti')
@@ -155,18 +169,87 @@ def check_graph(graph, legacy_sources, target_sources, logical_sources, target_c
         if LEGACY_ARCHIVE not in closure or '//:sim_production_host' in closure:
             raise ValueError(f'{label} must link only the full Legacy SIM archive')
 
-    # GN emits defines before cflags. A later -U would silently select the unsupported implementation.
-    macro = 'CORE_SERVICE_SUPPORT_ESIM'
-    # These sibling source sets include conditional Legacy declarations in the same executable.
-    header_users = {'//:primary_slot_entry_production', '//:bootstrap_launcher'}
+    # The archive lives in <root_build_dir>/obj under the Host toolchain.
+    build_dir = Path(graph[LEGACY_ARCHIVE]['outputs'][0]).resolve().parents[1]
     for label, row in graph.items():
-        if label == LEGACY_ARCHIVE or LEGACY_ARCHIVE in row['deps'] or label in header_users:
-            flags = row.get('cflags', []) + row.get('cflags_cc', [])
-            undefined = '-U' + macro in flags or ('-U', macro) in zip(flags, flags[1:])
-            if macro not in row.get('defines', []) or undefined:
-                raise ValueError(f'{label} must compile with {macro}')
-        elif macro in row.get('defines', []):
-            raise ValueError(f'{label} must not inherit the Legacy eSIM feature')
+        if LEGACY_ARCHIVE in row['deps'] and label not in ESIM_USERS:
+            raise ValueError(f'{label} is not an approved Legacy eSIM consumer')
+        # The toolchain emits defines and include_dirs before cflags and cflags_cc.
+        defines = row.get('defines', [])
+        if label in ESIM_USERS and ESIM_MACRO not in defines:
+            raise ValueError(f'{label} must compile with {ESIM_MACRO}')
+        flags = ['-D' + name for name in defines]
+        flags += ['-I' + str(host_path(path)) for path in row.get('include_dirs', [])]
+        check_esim_flags(label, flags + row.get('cflags', []) + row.get('cflags_cc', []), build_dir)
+
+
+def host_path(path):
+    return TEST / 'framework/internal/host' / path[2:] if path.startswith('//') else Path(path)
+
+
+def check_esim_flags(label, arguments, build_dir, cwd=None):
+    adapter = build_dir / 'gen/legacy_esim'
+    defined = False
+    undefined = False
+    includes = []
+    quotes = []
+    flags = iter(arguments)
+    for flag in flags:
+        match = re.fullmatch(r'(-D|-U|-I|-iquote|-isystem)(.*)', flag)
+        if not match:
+            continue
+        option, value = match.groups()
+        value = value or next(flags, None)
+        if not value:
+            raise ValueError(f'{label} missing argument for {option}')
+        if option in ('-D', '-U'):
+            if value.partition('=')[0].strip() == ESIM_MACRO:
+                defined |= option == '-D'
+                undefined |= option == '-U'
+            continue
+        directory = ((cwd or build_dir) / value).resolve()
+        if directory == adapter and label not in LEGACY_HEADER_USERS:
+            raise ValueError(f'{label} must not inherit adapted esim_service.h')
+        if (directory / 'esim_service.h').is_file():
+            if option == '-I':
+                includes.append(directory)
+            elif option == '-iquote':
+                quotes.append(directory)
+
+    if label in ESIM_USERS:
+        if not defined or undefined:
+            raise ValueError(f'{label} must compile with {ESIM_MACRO}')
+    elif defined:
+        # The product uses #ifdef, so even an explicit definition of zero leaks the feature.
+        raise ValueError(f'{label} must not inherit the Legacy eSIM feature')
+    if label in LEGACY_HEADER_USERS:
+        # Quote paths precede every -I, even when -iquote occurs later on the command line.
+        if not includes or includes[0] != adapter or (quotes and quotes[0] != adapter):
+            raise ValueError(f'{label} must resolve both forms of esim_service.h to {adapter}')
+
+
+def check_esim_commands(database, graph):
+    # The GN cxx tool emits <target_output_name>.<source_name_part>.o. Shared
+    # sources can belong to both backends, so the source path alone is ambiguous.
+    owners = {}
+    expected = set()
+    for label, row in graph.items():
+        prefix = 'lib' if row['type'] == 'static_library' else ''
+        owners[prefix + row.get('output_name', label.removeprefix('//:'))] = label
+        expected.update((label, host_path(source).resolve()) for source in row.get('sources', []))
+    actual = set()
+    build_dir = database.parent.resolve()
+    for row in json.loads(database.read_text()):
+        flags = shlex.split(row['command'])
+        source = (Path(row['directory']) / row['file']).resolve()
+        output = Path(flags[flags.index('-o') + 1]).name
+        owner = output.removesuffix(f'.{Path(row["file"]).stem}.o')
+        if owner not in owners:
+            raise ValueError(f'Unknown Host compile unit owner: {output}')
+        label = owners[owner]
+        actual.add((label, source))
+        check_esim_flags(label, flags, build_dir, Path(row['directory']))
+    require_exact('Host eSIM compile units', actual, expected)
 
 
 def target_compile_effect(command):
@@ -222,6 +305,7 @@ def check_host_build(build_dir, host_root):
         set(re.findall(r'"([^"\n]+\.cpp)"', logical)),
         {path.relative_to(TEST).as_posix() for path in (TEST / 'cases/target').rglob('*.cpp')},
     )
+    check_esim_commands(build_dir / 'compile_commands.json', graph)
     check_target_compile_flags(
         build_dir / 'compile_commands.json', CORE / 'services/multisim', target_sources)
 
