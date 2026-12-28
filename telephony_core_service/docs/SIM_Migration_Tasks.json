@@ -10826,7 +10826,7 @@
         {
           "kind": "test",
           "aspect": "retry_timeout",
-          "item": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy PIN 等待 3 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。待 LD-35 裁决后按批准差异登记，或补 Target 等待预算后改为双端断言。",
+          "item": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 两行 DecisionOpen（wait-timeout/outcome、wait-timeout/unit-seconds）：Legacy UnlockPin 等待 20 秒超时向原调用者返回失败；Target SimModule::UnlockPin 没有等待生产者，无应答时原调用者在窗口内收不到回执。其余八行双端断言一致。LD-35 登记的方案 B 进入可信基线后，由 PIN 业务 Owner 补 20 秒等待预算，Legacy 一侧改用 UnlockPin 观察超时，再改为双端断言。实现前两行保持 DecisionOpen。",
           "blocks": "T3",
           "tasks": [
             "P6.5-T01"
@@ -27392,6 +27392,9 @@
       ],
       "permitted_scope": [
         "services/multisim/infrastructure/request/",
+        "services/multisim/card/security/",
+        "services/multisim/infrastructure/assembly/sim_module.h",
+        "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
         "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp"
       ],
       "mechanism": "`infrastructure/request/`：SimRuntimeOperationStore、SimRequestContext/Ref",
@@ -27589,7 +27592,7 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "AWAIT_LD35_DECISION; HOST_BOTH_8_OF_10_ROWS_PASS"
+        "T3": "AWAIT_PIN_WAIT_IMPLEMENTATION; HOST_BOTH_8_OF_10_ROWS_PASS"
       },
       "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。",
       "compatibility_testing": {
@@ -27629,10 +27632,7 @@
           "t2_commit": "cae0558660ed8482d99e1e14a3fb4f686cb60d63",
           "t3_commit": "1326a30bf33a0d55e35051fb5a610b7e61cdf4bf"
         },
-        "decision_exclusions": {
-          "LD-35": "T3 登记只覆盖双端断言一致的八行；wait-timeout/outcome 与 wait-timeout/unit-seconds 两行待 LD-35 裁决，不属于本次登记"
-        },
-        "t3_open_scope": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy PIN 等待 3 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；待 LD-35 裁决后按批准差异登记或补 Target 等待预算，再改为双端断言。"
+        "t3_open_scope": "SIM-058.PIN-ENTRY-WAIT-RECEIPT 的 wait-timeout/outcome 与 wait-timeout/unit-seconds 两行：Legacy UnlockPin 等待 20 秒超时向原调用者返回失败，Target SimModule::UnlockPin 没有等待生产者；按 LD-35 登记的方案 B 由 PIN 业务 Owner 补 20 秒等待预算，Legacy 一侧改用 UnlockPin 观察超时，再改为双端断言。所需路径已列入本卡的 permitted_scope，只用于接入本项等待。"
       }
     },
     "P6.6-T01": {
@@ -35914,18 +35914,34 @@
             "symbol": "SimStateHandle::UnlockPin"
           }
         ],
-        "finding": "Legacy PIN 解锁等待设备应答有 3 秒预算：超时向原调用者返回 CORE_ERR_SIM_CARD_UPDATE_FAILED，等待结束与业务终态分离。Target SimModule::UnlockPin 经 SimPinUnlockRuntime 与 SimCardCommandTransport 等待设备回执，没有等待生产者；无应答时原调用者在 Legacy 等待窗口内收不到回执，已接纳命令保持未结束。",
+        "finding": "Legacy UnlockPin 和 UnlockPuk 等待设备应答有 20 秒预算，UnlockPin2 为 3 秒：超时向原调用者返回 CORE_ERR_SIM_CARD_UPDATE_FAILED，等待结束与业务终态分离。Target SimModule::UnlockPin 经 SimPinUnlockRuntime 与 SimCardCommandTransport 等待设备回执，没有等待生产者；无应答时原调用者在 Legacy 等待窗口内收不到回执，已接纳命令保持未结束。",
         "question": "Target PIN 入口无设备应答时，是否需要与 Legacy 相同的秒级超时回执？等待预算由哪个 Owner 提供？",
         "recommendation": "不复制 Legacy 的共用应答标志。若产品需要超时回执，由 PIN 业务 Owner 以明确的等待预算向原调用者交付超时结果，只结清原票据，设备侧命令仍可被晚回收据结清；按批准差异登记后，再把两行 DecisionOpen 改为双端断言。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P6.5-T01 的等待超时分支",
-        "resolution": null,
+        "resolution": {
+          "outcome": "APPROVED",
+          "decision": "PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清",
+          "tasks": [
+            "P6.5-T01"
+          ],
+          "behavior_scope": [
+            "SIM-058.PIN-ENTRY-WAIT-RECEIPT"
+          ],
+          "supersedes": [],
+          "approval": {
+            "record": "docs/SIM_Pin_Wait_Decision.md",
+            "approved_on": "2026-12-27",
+            "baseline": "e6ac3724baa19f368d596080a14939a4ed4f8b78",
+            "approver_role": "架构负责人，同时代表业务负责人"
+          }
+        },
         "blocked_stages": [
           "T3",
           "T4"
         ],
         "evidence": [
-          "源码：services/sim/src/sim_state_manager.cpp:199（SimStateManager::UnlockPin）、:408（SimStateManager::UnlockPin2）的 3 秒等待；Target services/multisim/card/security/pin_unlock_runtime.cpp 与 card/runtime/card_command_transport.cpp 没有等待生产者。",
+          "源码：services/sim/src/sim_state_manager.cpp:210（SimStateManager::UnlockPin）和 :251（SimStateManager::UnlockPuk）的 20 秒等待，:419（SimStateManager::UnlockPin2）的 3 秒等待；Target services/multisim/card/security/pin_unlock_runtime.cpp 与 card/runtime/card_command_transport.cpp 没有等待生产者。",
           "双端报告 sim-qpbuwfqj：八行双端一致，wait-timeout/outcome 与 wait-timeout/unit-seconds 两行 DecisionOpen；变异报告 sim-9maplnkh 五个变体 DETECTED。",
           "评审证据：services/multisim/test/docs/evidence/p6_5_t01_ld35_review.md（提交 1ef931298bcdab7ff82ef3ea462ab2ebc0c4d04e）。"
         ],
