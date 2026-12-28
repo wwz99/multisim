@@ -20,10 +20,10 @@
  * Each backend supplies a driver for its wait, reply and radio flow. This
  * header owns the step order, row names, reviewed corpus digest and recorded
  * expectations. The Legacy driver and the Target PIN entry driver run the same
- * unlock operation through their backend entry points. Rows whose Target
- * observation differs by design are recorded as DecisionOpen for LD-35: the
- * Target PIN entry owns no wait producer, so an unanswered command is not
- * ended inside the Legacy wait window. The Target request-store driver still
+ * unlock operation through their backend entry points. By LD-35 the Target PIN
+ * owner ends the wait of the caller. The Legacy driver observes the timeout on
+ * UnlockPin2, so pin_unlock_wait_compatibility_scenario.h compares the 20
+ * seconds of UnlockPin and UnlockPuk. The Target request-store driver still
  * characterizes the wait/receipt component alone.
  */
 #ifndef SIM_TEST_REQUEST_WAIT_RECEIPT_COMPATIBILITY_SCENARIO_H
@@ -36,7 +36,7 @@
 
 namespace SimGuard {
 /** @brief Reviewed FNV-1a input digest covering all 10 rows of the wait and receipt scenario. */
-inline constexpr uint64_t REQUEST_WAIT_RECEIPT_COMPATIBILITY_INPUTS = 0x64AD2D3A747F65FFULL;
+inline constexpr uint64_t REQUEST_WAIT_RECEIPT_COMPATIBILITY_INPUTS = 0x673901530DD0FF47ULL;
 
 /** @brief Observable outcome of an early or synchronous reply delivered to one waiter. */
 struct RequestSyncDeliveryObservation {
@@ -150,13 +150,12 @@ inline void ExerciseRequestWaitReceiptCompatibility(BehaviorSide side,
         "deliver-reply-for-previous-epoch", "intact",
         staleEpoch.simStateUntouched_ ? "intact" : "corrupted");
 
-    // Stage 3: Wait timeout reports timed-out and respects the seconds-scale budget.
-    // DecisionOpen (LD-35): the Legacy entry times the wait out; the Target PIN entry has no wait producer.
+    // Stage 3: Wait timeout reports timed-out and respects the budget of the entry. Each driver checks its own time.
     const auto waitTimeout = driver.RunWaitTimeout();
     trace.Check("RunWaitTimeout", "wait-timeout/outcome", "wait-without-reply-until-timeout", "timed-out",
-        waitTimeout.simTimedOut_ ? "timed-out" : "not-ended", BehaviorStatus::DecisionOpen);
+        waitTimeout.simTimedOut_ ? "timed-out" : "not-ended");
     trace.Check("RunWaitTimeout", "wait-timeout/unit-seconds", "wait-without-reply-until-timeout", "seconds-budget",
-        waitTimeout.simSecondsBudget_ ? "seconds-budget" : "no-budget", BehaviorStatus::DecisionOpen);
+        waitTimeout.simSecondsBudget_ ? "seconds-budget" : "no-budget");
 
     // Stage 4: Duplicate and late replies are rejected and isolated from subsequent work.
     const auto duplicateAndLate = driver.DeliverDuplicateAndLateReplies();

@@ -26,6 +26,8 @@
 | wait-timeout/outcome | 3 秒超时，返回 `CORE_ERR_SIM_CARD_UPDATE_FAILED` | 窗口内无回执，命令保持已接纳 |
 | wait-timeout/unit-seconds | 预算以秒计 | 无等待生产者 |
 
+本表记录裁决前的状态，其中 Legacy 的 3 秒是 `UnlockPin2` 的时限，当时的 Legacy 驱动用它观察超时。`UnlockPin` 和 `UnlockPuk` 等待 20 秒，裁决和更正见 [LD-35 裁决](../../../../../docs/SIM_Pin_Wait_Decision.md)。
+
 ## 结论
 
 - 等待超时是 Target 与 Legacy 的真实差异，不属于测试设施问题；按 LD-35 登记待架构与业务裁决。

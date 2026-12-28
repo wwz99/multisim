@@ -6,6 +6,10 @@
 #define OHOS_TELEPHONY_MULTISIM_PIN_UNLOCK_RUNTIME_H
 
 #include "card/runtime/card_command_transport.h"
+#include "infrastructure/request/runtime_operation_store.h"
+#include <map>
+#include <memory>
+#include <mutex>
 #include <variant>
 
 namespace OHOS::Telephony::MultiSim {
@@ -57,19 +61,26 @@ public:
      * @param[in] puk PUK value for this handoff only.
      * @param[in] newPin Replacement PIN for this handoff only.
      * @return `false` only when the bridge proves no command was sent.
-     * @note Reply evidence, including wait expiration, must return with the original ticket.
+     * @note Reply evidence must return with the original ticket. The PIN runtime ends the wait of the caller.
      */
     virtual bool SubmitUnlockPuk(
         const SimCardCommandTicket &ticket, const std::u16string &puk, const std::u16string &newPin) = 0;
 };
 
+/** @brief Time that a caller of UnlockPin or UnlockPuk waits for the device, in milliseconds, as in Legacy. */
+inline constexpr uint64_t LEGACY_PIN_UNLOCK_WAIT_MS = 20000;
+
 /**
  * @brief Reconciles PIN/PUK transport evidence into card state and caller completion.
+ *
+ * Every command that is handed to the device has a wait. If no reply has arrived when the wait ends, the caller gets
+ * TimedOut once. The command itself stays pending in the transport, which keeps its resources until late evidence
+ * with the original ticket proves the end. That evidence settles the command only; the caller gets no second reply.
  *
  * Credentials are captured only for the command completion callback and are
  * republished after the original session accepts a confirmed unlock.
  */
-class SimPinUnlockRuntime final {
+class SimPinUnlockRuntime final : public SimScheduledRetrySink {
 public:
     /**
      * @brief Borrows the card, transport, I/O, and completion authorities.
@@ -77,9 +88,21 @@ public:
      * @param[in] transport Card command and resource owner.
      * @param[in] io PIN/PUK I/O bridge.
      * @param[in] completion PIN result/state consumer.
+     * @param[in] scheduler Host queue that reports the end of a wait.
      */
     SimPinUnlockRuntime(SimCardObservationRuntime &card, SimCardCommandTransport &transport,
-        SimPinIoPort &io, SimPinCompletionPort &completion);
+        SimPinIoPort &io, SimPinCompletionPort &completion, SimRetrySchedulerPort &scheduler);
+    /**
+     * @brief Names what the scheduler calls when a wait ends. No command is sent before this.
+     * @param[in] sink This runtime, sharing the ownership of the object that contains it and all its dependencies.
+     */
+    void BindWaitSink(const std::weak_ptr<SimScheduledRetrySink> &sink);
+    /**
+     * @brief Ends the wait of one command, unless the device has answered.
+     * @param[in] event Request whose wait has ended.
+     * @return Whether the command was still waiting.
+     */
+    bool AcceptScheduledProtocolRetry(const SimScheduledRetryEvent &event) override;
     /**
      * @brief Starts a PIN unlock for the resolved application on `slot`.
      * @param[in] slot Physical slot to resolve.
@@ -97,6 +120,16 @@ public:
      */
     void UnlockPuk(SimSlotId slot, const std::u16string &newPin, const std::u16string &puk, SimCompletionId callback);
 private:
+    /** @brief One caller that waits for the device. It is removed by the first reply or by the end of the wait. */
+    struct Wait {
+        SimCardCommandTicket simTicket_;
+        /** Whether the platform still takes the command. A reply in this time is delivered after the handoff. */
+        bool simSubmitting_ {true};
+        /** Whether the wait ended during the handoff. */
+        bool simExpired_ {false};
+        std::optional<uint64_t> simSchedulerTask_ {};
+    };
+    using Waits = std::map<SimRequestId, Wait>;
     /** @brief Common route, session, transport, and completion reconciliation for PIN/PUK. */
     void UnlockCard(SimSlotId slot, SimCompletionId callback, SimCardCommandKind kind,
         const std::u16string &credential, const SimCardCommandTransport::Handoff &handoff);
@@ -110,11 +143,28 @@ private:
      */
     SimPinReply AcceptReply(const SimSessionRef &session, const SimCardCommandEvidence &evidence,
         const SimCardCommandDelivery &delivery, const std::u16string &credential);
+    /**
+     * @brief Starts the wait of a command that is about to be sent.
+     * @param[in] ticket Original transport correlation.
+     * @return `false` when the scheduler refuses; the command must not be sent, because nothing would end the wait.
+     */
+    bool StartWait(const SimCardCommandTicket &ticket);
+    /** @brief Delivers a wait that ended during the handoff. From now on the scheduler ends it directly. */
+    void FinishSubmission(SimRequestId request);
+    /** @brief Forgets the wait of a request that has its reply. */
+    void CancelWait(SimRequestId request);
+    /** @brief Tells the transport that the wait has ended. The effect of the command stays unknown. */
+    bool ExpireWait(const SimCardCommandTicket &ticket);
     SimCardObservationRuntime &simCardObservationRuntime_;
     SimCardCommandTransport &simCommandTransport_;
     SimPinIoPort &simCardIoPort_;
     /** Borrowed completion owner; it must remain valid through late command evidence. */
     SimPinCompletionPort &simCompletionPort_;
+    SimRetrySchedulerPort &simRetrySchedulerPort_;
+    std::weak_ptr<SimScheduledRetrySink> simWaitSink_;
+    /** Protects simWaits_. It is not held while the scheduler, the transport or the platform is called. */
+    std::mutex simWaitMutex_;
+    Waits simWaits_;
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif

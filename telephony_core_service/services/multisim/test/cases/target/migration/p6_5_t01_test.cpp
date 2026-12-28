@@ -41,7 +41,9 @@
 #include <utility>
 #include <vector>
 
+#include "../../shared/pin_unlock_wait_compatibility_scenario.h"
 #include "../../shared/request_wait_receipt_compatibility_scenario.h"
+#include "../account/discovery/topology_test_ports.h"
 #include "../blackbox_learning/two_card_discovery_test_ports.h"
 #include "card/security/pin_requests.h"
 #include "card/security/pin_unlock_runtime.h"
@@ -1061,13 +1063,18 @@ public:
     bool SubmitUnlockPin(const SimCardCommandTicket &ticket, const std::u16string &pin) override
     {
         simCommands_.emplace_back(ticket, pin);
+        if (const auto hook = std::exchange(simDuringSubmit_, nullptr)) {
+            hook();
+        }
         return true;
     }
 
-    /** @brief PUK commands are outside this characterization. @return Always false. */
-    bool SubmitUnlockPuk(const SimCardCommandTicket &, const std::u16string &, const std::u16string &) override
+    /** @brief Records the accepted ticket and the replacement PIN without answering. @return True. */
+    bool SubmitUnlockPuk(const SimCardCommandTicket &ticket, const std::u16string &,
+        const std::u16string &newPin) override
     {
-        return false;
+        simCommands_.emplace_back(ticket, newPin);
+        return true;
     }
 
     /**
@@ -1085,8 +1092,156 @@ public:
         return {simCommands_.at(index).first, effect, ended, ended, ended, false, SimPinReply {status, remaining}};
     }
 
+    /**
+     * @brief Builds late evidence, for which the platform has also verified the current state of the card.
+     * @param[in] index Index into the recorded commands.
+     * @param[in] status Device reply status.
+     * @return Evidence that may settle a command whose caller already has a result.
+     */
+    SimCardCommandEvidence VerifiedReply(size_t index, SimPinReplyStatus status) const
+    {
+        auto evidence = Reply(index, status, 3);
+        evidence.simCurrentStateVerified_ = true;
+        return evidence;
+    }
+
     /** Recorded commands in submission order with their credential. */
     std::vector<std::pair<SimCardCommandTicket, std::u16string>> simCommands_;
+    /** Runs once while the platform still takes the next PIN command, before the submission returns. */
+    std::function<void()> simDuringSubmit_;
+};
+
+/** @brief Host retry queue with a clock that only the test moves. */
+class FakePinWaitSchedulerPort final : public SimRetrySchedulerPort {
+public:
+    /** @brief Keeps the event until the clock reaches its time, unless the queue refuses. */
+    std::optional<uint64_t> ScheduleRetry(const SimScheduledRetryEvent &event, uint64_t delayMilliseconds,
+        const std::weak_ptr<SimScheduledRetrySink> &sink) override
+    {
+        std::lock_guard<std::mutex> guard(simMutex_);
+        if (simRefuse_ || !simAudit_.simAccepting_) {
+            ++simAudit_.simRejected_;
+            return std::nullopt;
+        }
+        simLast_ = {++simLastTask_, simClock_ + delayMilliseconds, event, sink};
+        simTasks_.push_back(simLast_);
+        ++simAudit_.simScheduled_;
+        return simLastTask_;
+    }
+
+    /** @brief Removes one event that has not started. */
+    bool CancelRetry(uint64_t schedulerTask) override
+    {
+        return Remove([schedulerTask](const Task &task) { return task.simId_ == schedulerTask; }) == 1;
+    }
+
+    /** @brief Removes the waiting events of one Owner. */
+    bool CancelAllForOwner(SimRuntimeEpoch epoch, SimRequestOwner owner) override
+    {
+        Remove([&](const Task &task) {
+            return task.simEvent_.simRequest_.simEpoch_ == epoch && task.simEvent_.simRequest_.simOwner_ == owner;
+        });
+        return true;
+    }
+
+    /** @brief Refuses new events and removes the waiting ones. */
+    bool StopAcceptingAndCancel() override
+    {
+        {
+            std::lock_guard<std::mutex> guard(simMutex_);
+            simAudit_.simAccepting_ = false;
+        }
+        Remove([](const Task &) { return true; });
+        return true;
+    }
+
+    /** @return Counters with the events that still wait. */
+    SimRetrySchedulerAudit Audit() const override
+    {
+        std::lock_guard<std::mutex> guard(simMutex_);
+        auto audit = simAudit_;
+        audit.simPending_ = simTasks_.size();
+        return audit;
+    }
+
+    /** @brief Makes the queue refuse new events, as a host without capacity does. */
+    void Refuse(bool refuse)
+    {
+        std::lock_guard<std::mutex> guard(simMutex_);
+        simRefuse_ = refuse;
+    }
+
+    /** @return The event that was kept last. */
+    SimScheduledRetryEvent LastEvent() const
+    {
+        std::lock_guard<std::mutex> guard(simMutex_);
+        return simLast_.simEvent_;
+    }
+
+    /** @brief Reports the last event once more, as a host does that starts it before it sees the cancellation.
+     * @return Whether the receiver still used it. */
+    bool RepeatLast() const
+    {
+        std::unique_lock<std::mutex> guard(simMutex_);
+        const auto task = simLast_;
+        guard.unlock();
+        const auto sink = task.simSink_.lock();
+        return sink && sink->AcceptScheduledProtocolRetry(task.simEvent_);
+    }
+
+    /** @brief Moves the clock and reports every event that is due, without holding the lock of the queue.
+     * @return Number of events that the receiver used. */
+    size_t Advance(uint64_t milliseconds)
+    {
+        size_t used = 0;
+        std::unique_lock<std::mutex> guard(simMutex_);
+        simClock_ += milliseconds;
+        while (true) {
+            const auto due = std::find_if(simTasks_.begin(), simTasks_.end(),
+                [this](const Task &task) { return task.simDue_ <= simClock_; });
+            if (due == simTasks_.end()) {
+                return used;
+            }
+            const auto task = *due;
+            simTasks_.erase(due);
+            ++simAudit_.simRunning_;
+            guard.unlock();
+            if (const auto sink = task.simSink_.lock()) {
+                used += sink->AcceptScheduledProtocolRetry(task.simEvent_) ? 1 : 0;
+            }
+            guard.lock();
+            --simAudit_.simRunning_;
+            ++simAudit_.simDelivered_;
+        }
+    }
+
+private:
+    /** @brief One event and the time at which it is due. */
+    struct Task {
+        uint64_t simId_;
+        uint64_t simDue_;
+        SimScheduledRetryEvent simEvent_;
+        std::weak_ptr<SimScheduledRetrySink> simSink_;
+    };
+
+    /** @brief Removes the matching events and counts them as cancelled. @return Number of removed events. */
+    size_t Remove(const std::function<bool(const Task &)> &matches)
+    {
+        std::lock_guard<std::mutex> guard(simMutex_);
+        const auto kept = std::remove_if(simTasks_.begin(), simTasks_.end(), matches);
+        const auto removed = static_cast<size_t>(simTasks_.end() - kept);
+        simTasks_.erase(kept, simTasks_.end());
+        simAudit_.simCancelled_ += removed;
+        return removed;
+    }
+
+    mutable std::mutex simMutex_;
+    std::vector<Task> simTasks_;
+    Task simLast_ {};
+    uint64_t simClock_ {0};
+    uint64_t simLastTask_ {0};
+    bool simRefuse_ {false};
+    SimRetrySchedulerAudit simAudit_;
 };
 
 /** @brief Records legacy PIN host deliveries and queues PIN entry tasks for stepwise execution. */
@@ -1132,6 +1287,7 @@ public:
     void TransferOriginalPinResult(SimCompletionId callback, int32_t status, std::optional<int32_t> unlockResult,
         int32_t remaining) override
     {
+        std::lock_guard<std::mutex> guard(simResultMutex_);
         simResults_.push_back({callback.simValue_, status, unlockResult, remaining});
     }
 
@@ -1160,12 +1316,14 @@ public:
     /** @return Snapshot of the recorded results in delivery order. */
     std::vector<Result> Results() const
     {
+        std::lock_guard<std::mutex> guard(simResultMutex_);
         return simResults_;
     }
 
     /** @return Number of results delivered for @p callback token. */
     size_t ResultCountFor(uint64_t callback) const
     {
+        std::lock_guard<std::mutex> guard(simResultMutex_);
         return static_cast<size_t>(std::count_if(simResults_.begin(), simResults_.end(),
             [callback](const Result &result) { return result.simCallback_ == callback; }));
     }
@@ -1184,6 +1342,8 @@ public:
 
 private:
     std::deque<std::function<void()>> simTasks_;
+    /** The end of a wait and a device reply can come from different threads. */
+    mutable std::mutex simResultMutex_;
     std::vector<Result> simResults_;
     std::vector<std::tuple<SimSessionRef, SimPinCredentialKind, std::u16string>> simCredentials_;
     std::vector<SimSessionRef> simChanged_;
@@ -1205,7 +1365,8 @@ struct PinEntryModuleTestPorts {
     const std::shared_ptr<RecordingBlackBoxOutputPort> simOutput_ = std::make_shared<RecordingBlackBoxOutputPort>();
     const std::shared_ptr<RecordingBlackBoxCompletionPort> simCompletion_ =
         std::make_shared<RecordingBlackBoxCompletionPort>();
-    const std::shared_ptr<FakeBlackBoxScheduler> simScheduler_ = std::make_shared<FakeBlackBoxScheduler>();
+    const std::shared_ptr<FakeBlackBoxScheduler> simDispatch_ = std::make_shared<FakeBlackBoxScheduler>();
+    const std::shared_ptr<FakePinWaitSchedulerPort> simScheduler_ = std::make_shared<FakePinWaitSchedulerPort>();
     const std::shared_ptr<RecordingPrimaryHostPort> simPrimaryHost_ = std::make_shared<RecordingPrimaryHostPort>();
     const std::shared_ptr<RecordingPinEntryHostPort> simPinHost_ = std::make_shared<RecordingPinEntryHostPort>();
     const std::shared_ptr<RecordingPinIoPort> simPinIo_ = std::make_shared<RecordingPinIoPort>();
@@ -1221,7 +1382,7 @@ struct PinEntryModuleTestPorts {
         ports.simCompletion_ = simCompletion_;
         ports.simRadio_ = simRadio_;
         ports.simScheduler_ = simScheduler_;
-        ports.simOwnerDispatch_ = simScheduler_;
+        ports.simOwnerDispatch_ = simDispatch_;
         ports.simPrimaryHost_ = simPrimaryHost_;
         ports.simPinHost_ = simPinHost_;
         ports.simPinIo_ = simPinIo_;
@@ -1250,7 +1411,7 @@ struct PinEntryModuleTestPorts {
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
 // test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBoxScheduler、FakeBlackBoxRadioPlatformPort、FakeBlackBoxAccountStore、RecordingBlackBoxOutputPort、RecordingBlackBoxCompletionPort
-// assertions: 未答命令 3.5 s 内不交付且卡保持 Locked（入口无等待生产者）；同卡域第二条命令被资源准入拒绝、设备不收第二条；晚回只结清自身票据并交付 {0,-1,7}，另一卡域等待命令不被唤醒；重复回包被拒；释放的卡域接纳带独立票据的新命令；独立票据分别结清 {0,0,3}；Stop 后新提交被拒且无设备命令与回调
+// assertions: 未答命令 19,999 ms 内不交付，满 20 s 时原调用者得到一次超时失败，卡保持 Locked；同卡域第二条命令被资源准入拒绝、设备不收第二条；晚回只结清自身票据并交付 {0,-1,7}，另一卡域等待命令不被唤醒；重复回包被拒；释放的卡域接纳带独立票据的新命令；独立票据分别结清 {0,0,3}；Stop 后新提交被拒且无设备命令与回调
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::UnlockCard | card/runtime/card_command_transport.cpp#SimCardCommandTransport::Submit | card/runtime/card_command_transport.cpp#SimCardCommandTransport::AcceptEvidence | infrastructure/compatibility/events/legacy_completion.cpp#SimLegacyCompletion::CompletePin
 // coverage_boundary: 只验证 Target 真实 PIN 入口的请求与回执隔离；Legacy 侧对照由 RealSimPrimary.MigrationP65T01* 承担；真实 FFRT/Binder 与设备结束先后归 P7.3
 // binary_target: sim_test_target_host
@@ -1277,15 +1438,23 @@ TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
     const SimLegacyCallbackRef fourthCallback {34};
     const SimLegacyCallbackRef refusedCallback {35};
 
-    // 1. Wait unit: the Target PIN entry owns no wait producer. An unanswered command holds its card domain
-    //    and transfers no result inside the Legacy WAIT_TIME_SECOND window instead of inventing a timeout.
+    // 1. Wait unit: the PIN owner ends the wait of the caller after the 20 seconds of Legacy, once and as a
+    //    failure. The command itself stays unanswered and still holds its card domain.
     EXPECT_EQ(module->UnlockPin(0, u"1111", CALLER, firstCallback), 0);
     host.simPinHost_->RunNext();
     ASSERT_EQ(host.simPinIo_->simCommands_.size(), 1u);
-    std::this_thread::sleep_for(std::chrono::milliseconds(WAIT_BUDGET_THREE_SECONDS_MS + 500));
+    host.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS - 1);
     EXPECT_TRUE(host.simPinHost_->Results().empty());
+    host.simScheduler_->Advance(1);
+    ASSERT_EQ(host.simPinHost_->Results().size(), 1u);
+    {
+        const auto expired = host.simPinHost_->Results().front();
+        EXPECT_EQ(expired.simCallback_, firstCallback.simToken_);
+        EXPECT_EQ(expired.simStatus_, host.simPinHost_->PinError(SimLegacyPinError::WaitExpired));
+        EXPECT_FALSE(expired.simUnlockResult_.has_value());
+    }
     EXPECT_EQ(module->ReadLockState(*primary), SimCardLockState::Locked);
-    RecordProperty("target_pin_entry_wait_producer", "NONE");
+    RecordProperty("target_pin_entry_wait_producer", "PIN_OWNER");
 
     // 2. Late reply: a second command on the in-flight card domain is refused at resource admission, so the
     //    device never sees it and the first command's late reply can only settle its own ticket. A command
@@ -1295,7 +1464,7 @@ TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
     ASSERT_EQ(host.simPinIo_->simCommands_.size(), 1u);
     ASSERT_EQ(host.simPinHost_->ResultCountFor(secondCallback.simToken_), 1u);
     {
-        const auto refused = host.simPinHost_->Results().front();
+        const auto refused = host.simPinHost_->Results().back();
         EXPECT_NE(refused.simStatus_, 0);
         EXPECT_FALSE(refused.simUnlockResult_.has_value());
     }
@@ -1303,24 +1472,19 @@ TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
     host.simPinHost_->RunNext();
     ASSERT_EQ(host.simPinIo_->simCommands_.size(), 2u);
     EXPECT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 0u);
-    EXPECT_TRUE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(0, SimPinReplyStatus::Incorrect, 7)));
+    // A late reply without a verified card state proves nothing about the next command, so it settles nothing.
+    EXPECT_FALSE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(0, SimPinReplyStatus::Incorrect, 7)));
+    EXPECT_TRUE(module->AcceptPinIoEvidence(host.simPinIo_->VerifiedReply(0, SimPinReplyStatus::Incorrect)));
     EXPECT_EQ(host.simPinHost_->ResultCountFor(firstCallback.simToken_), 1u);
     EXPECT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 0u);
-    ASSERT_EQ(host.simPinHost_->Results().size(), 2u);
-    {
-        const auto late = host.simPinHost_->Results().at(1);
-        EXPECT_EQ(late.simCallback_, firstCallback.simToken_);
-        EXPECT_EQ(late.simStatus_, 0);
-        EXPECT_EQ(late.simUnlockResult_, std::optional<int32_t> {-1});
-        EXPECT_EQ(late.simRemaining_, 7);
-    }
+    EXPECT_EQ(host.simPinHost_->Results().size(), 2u);
     EXPECT_EQ(module->ReadLockState(*primary), SimCardLockState::Locked);
     EXPECT_EQ(module->ReadLockState(*secondary), SimCardLockState::Locked);
     RecordProperty("target_late_wakeup_observed", "false");
 
     // 3. Duplicate reply: replaying the first command's reply is rejected and settles nothing else, while the
     //    domain it released admits a new command carrying its own ticket. The third command keeps waiting.
-    EXPECT_FALSE(module->AcceptPinIoEvidence(host.simPinIo_->Reply(0, SimPinReplyStatus::Incorrect, 5)));
+    EXPECT_FALSE(module->AcceptPinIoEvidence(host.simPinIo_->VerifiedReply(0, SimPinReplyStatus::Incorrect)));
     EXPECT_EQ(host.simPinHost_->Results().size(), 2u);
     EXPECT_EQ(host.simPinHost_->ResultCountFor(thirdCallback.simToken_), 0u);
     RecordProperty("target_duplicate_wakeup_observed", "false");
@@ -1352,7 +1516,513 @@ TEST(MigrationP65T01, PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry
     EXPECT_EQ(host.simPinHost_->Results().size(), 4u);
 }
 
+/** @brief Creates the module with one locked card and drives the PIN entry with a clock that the test moves. */
+class PinEntryWaitTestFixture final {
+public:
+    /** @brief Creates the module graph and publishes the locked card of slot 0. */
+    void Start()
+    {
+        auto creation = CreateCoreSimModule(simHost_.MakePorts(), PinEntryModuleTestPorts::MakeCatalog(), {});
+        ASSERT_TRUE(std::holds_alternative<SimCoreModuleHandle>(creation));
+        simModule_ = std::get<SimCoreModuleHandle>(std::move(creation));
+        simSession_ = simModule_->ObserveCardApplication({{0}, "USIM"}, 1);
+        ASSERT_TRUE(simSession_ && simModule_->ObservePinLocked(*simSession_));
+    }
 
+    /** @brief Unlocks one slot through the real entry and runs the queued task. */
+    void Unlock(uint64_t callback, int32_t slot = 0)
+    {
+        ASSERT_EQ(simModule_->UnlockPin(slot, u"1111", CALLER, {callback}), 0);
+        simHost_.simPinHost_->RunNext();
+    }
+
+    /** @brief Delivers the reply of the device to one recorded command. @return Whether its command took it. */
+    bool Reply(size_t index, SimPinReplyStatus status, int32_t remaining)
+    {
+        return simModule_->AcceptPinIoEvidence(simHost_.simPinIo_->Reply(index, status, remaining));
+    }
+
+    /** @brief Delivers evidence with a verified card state. @return Whether it settled its command. */
+    bool LateReply(size_t index, SimPinReplyStatus status)
+    {
+        return simModule_->AcceptPinIoEvidence(simHost_.simPinIo_->VerifiedReply(index, status));
+    }
+
+    /** @return Whether the last result is a timeout for @p callback, and the only result of that caller. */
+    bool OnlyTimedOut(uint64_t callback) const
+    {
+        const auto results = simHost_.simPinHost_->Results();
+        return simHost_.simPinHost_->ResultCountFor(callback) == 1 && results.back().simCallback_ == callback &&
+            results.back().simStatus_ == simHost_.simPinHost_->PinError(SimLegacyPinError::WaitExpired) &&
+            !results.back().simUnlockResult_;
+    }
+
+    PinEntryModuleTestPorts simHost_;
+    SimCoreModuleHandle simModule_;
+    /** Session of the locked card in slot 0 at the start of the test. */
+    std::optional<SimSessionRef> simSession_;
+};
+
+/** @brief A reply in the last millisecond of the wait keeps its payload, and the wait then ends without a result. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Reply Before The End Reaches The Caller Once（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 到期事件带原请求和尝试号；19,999 ms 时的应答原样交付（incorrect、remain=7）；等待随之取消，取消后仍到达的到期事件不被采用，满 20 s 后没有第二个结果；同卡域可再次解锁
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::CancelWait
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryReplyBeforeTheEndReachesTheCallerOnce)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    fixture.Unlock(51);
+    const auto event = fixture.simHost_.simScheduler_->LastEvent();
+    const auto step = fixture.simHost_.simPinIo_->simCommands_.at(0).first.simStep_;
+    EXPECT_EQ(event.simRequest_, step.simRequest_);
+    EXPECT_EQ(event.simAttempt_, step.simAttempt_);
+    EXPECT_EQ(event.simScheduleGeneration_, 1u);
+    EXPECT_EQ(event.simPurpose_, SimScheduledRetryEvent::Purpose::ProtocolDeadline);
+    fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS - 1);
+    ASSERT_TRUE(fixture.Reply(0, SimPinReplyStatus::Incorrect, 7));
+    ASSERT_EQ(fixture.simHost_.simPinHost_->Results().size(), 1u);
+    const auto reply = fixture.simHost_.simPinHost_->Results().front();
+    EXPECT_EQ(reply.simCallback_, 51u);
+    EXPECT_EQ(reply.simStatus_, 0);
+    EXPECT_EQ(reply.simUnlockResult_, std::optional<int32_t> {-1});
+    EXPECT_EQ(reply.simRemaining_, 7);
+    EXPECT_EQ(fixture.simHost_.simScheduler_->Audit().simPending_, 0u);
+    EXPECT_EQ(fixture.simHost_.simScheduler_->Audit().simCancelled_, 1u);
+    EXPECT_FALSE(fixture.simHost_.simScheduler_->RepeatLast());
+    fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->Results().size(), 1u);
+    fixture.Unlock(52);
+    ASSERT_EQ(fixture.simHost_.simPinIo_->simCommands_.size(), 2u);
+    EXPECT_TRUE(fixture.Reply(1, SimPinReplyStatus::Incorrect, 6));
+    EXPECT_EQ(fixture.simHost_.simPinHost_->ResultCountFor(52), 1u);
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief UnlockPuk has the same 20 seconds, and a late success settles the command without unlocking the card. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryPukWaitsAsLongAsPin
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Puk Waits As Long As Pin（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPuk
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPuk → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: PUK 解锁在 19,999 ms 时没有结果，满 20 s 时原调用者得到一次超时失败；带核实状态的晚回只结清命令，不通知、不缓存 PIN
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPuk | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::ExpireWait
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryPukWaitsAsLongAsPin)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    ASSERT_EQ(fixture.simModule_->UnlockPuk(0, u"2468", u"12345678", CALLER, {53}), 0);
+    fixture.simHost_.simPinHost_->RunNext();
+    fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS - 1);
+    EXPECT_TRUE(fixture.simHost_.simPinHost_->Results().empty());
+    EXPECT_EQ(fixture.simHost_.simScheduler_->Advance(1), 1u);
+    EXPECT_FALSE(fixture.simHost_.simScheduler_->RepeatLast());
+    EXPECT_TRUE(fixture.OnlyTimedOut(53));
+    EXPECT_TRUE(fixture.LateReply(0, SimPinReplyStatus::Unlocked));
+    EXPECT_TRUE(fixture.OnlyTimedOut(53));
+    EXPECT_EQ(fixture.simModule_->ReadLockState(*fixture.simSession_), SimCardLockState::Locked);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->ChangedCount(), 0u);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->CredentialCount(), 0u);
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief The wait belongs to the caller: it ends after the card was replaced and leaves the new card alone. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Replaced Card Keeps Its Own State（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；等待期间换卡
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 换卡后原调用者仍在满 20 s 时得到一次超时失败；旧票据的晚回只结清原命令，新卡保持 Locked
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptScheduledProtocolRetry
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryReplacedCardKeepsItsOwnState)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    fixture.Unlock(54);
+    ASSERT_TRUE(fixture.simModule_->InvalidateVerifiedCard(*fixture.simSession_));
+    const auto replacement = fixture.simModule_->ObserveCardApplication({{0}, "USIM"}, 2);
+    ASSERT_TRUE(replacement && fixture.simModule_->ObservePinLocked(*replacement));
+    fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS);
+    EXPECT_TRUE(fixture.OnlyTimedOut(54));
+    EXPECT_TRUE(fixture.LateReply(0, SimPinReplyStatus::Unlocked));
+    EXPECT_TRUE(fixture.OnlyTimedOut(54));
+    EXPECT_EQ(fixture.simModule_->ReadLockState(*replacement), SimCardLockState::Locked);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->ChangedCount(), 0u);
+}
+
+/** @brief Stop seals the scheduler, so the wait is cancelled and the original reply still ends the command. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Stop Cancels The Wait And Keeps The Reply（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时命令未应答
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: Stop 取消等待且报告 DeviceEffectsUnresolved；原设备应答仍原样交付一次，之后 Drained
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::CancelWait
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryStopCancelsTheWaitAndKeepsTheReply)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    fixture.Unlock(55);
+    EXPECT_EQ(fixture.simHost_.simScheduler_->Audit().simPending_, 1u);
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
+    EXPECT_EQ(fixture.simHost_.simScheduler_->Audit().simPending_, 0u);
+    fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS);
+    EXPECT_TRUE(fixture.simHost_.simPinHost_->Results().empty());
+    EXPECT_TRUE(fixture.Reply(0, SimPinReplyStatus::Unlocked, 3));
+    ASSERT_EQ(fixture.simHost_.simPinHost_->Results().size(), 1u);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->Results().front().simUnlockResult_, std::optional<int32_t> {0});
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief A command whose wait cannot be limited is not sent, and the card is free for the next attempt. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryRefusedWaitSendsNoCommand
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Refused Wait Sends No Command（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；调度替身拒绝登记
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 调度拒绝时设备收不到命令，原调用者得到一次失败；卡域没有占用，恢复后可再次解锁
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::StartWait
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryRefusedWaitSendsNoCommand)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    fixture.simHost_.simScheduler_->Refuse(true);
+    fixture.Unlock(56);
+    EXPECT_TRUE(fixture.simHost_.simPinIo_->simCommands_.empty());
+    ASSERT_EQ(fixture.simHost_.simPinHost_->Results().size(), 1u);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->Results().front().simStatus_,
+        fixture.simHost_.simPinHost_->PinError(SimLegacyPinError::RilFailure));
+    EXPECT_FALSE(fixture.simHost_.simPinHost_->Results().front().simUnlockResult_);
+    fixture.simHost_.simScheduler_->Refuse(false);
+    fixture.Unlock(57);
+    ASSERT_EQ(fixture.simHost_.simPinIo_->simCommands_.size(), 1u);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->ResultCountFor(57), 0u);
+    EXPECT_TRUE(fixture.Reply(0, SimPinReplyStatus::Incorrect, 7));
+    EXPECT_EQ(fixture.simHost_.simPinHost_->ResultCountFor(57), 1u);
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief A runtime without a receiver for the end of a wait sends nothing, so no caller can wait forever. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryUnboundWaitSendsNoCommand
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Unbound Wait Sends No Command（SIM-058，LD-35）
+// preconditions: 独立装配 SimPinUnlockRuntime，未调用 BindWaitSink；卡应用已观察，卡域可用
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimPinUnlockRuntime::Unlock
+// production_source: card/security/pin_unlock_runtime.cpp
+// call_chain: SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait ⇢ 未下发：SimCardCommandTransport::Submit → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 设备收不到命令，调度器没有等待，原调用者得到一次失败，运输层没有遗留命令
+// breakpoints: card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::Unlock | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::StartWait
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryUnboundWaitSendsNoCommand)
+{
+    TopologyDiscoveryTestFixture topology;
+    constexpr SimRuntimeEpoch epoch {5, 9};
+    constexpr SimSlotId slot {1};
+    SimSessionRegistry sessions(epoch);
+    SimCardObservationRuntime card(topology.simCatalog_, sessions, topology.simTopology_, epoch);
+    RecordingPinIoPort io;
+    RecordingPinEntryHostPort host;
+    SimLegacyCompletion completion(topology.simCompletion_, nullptr, nullptr, &host);
+    SimResourceBarrier resources(epoch);
+    for (const auto &resource : io.InitialResources()) {
+        ASSERT_TRUE(resources.RegisterForInitialCheck(resource));
+        ASSERT_TRUE(resources.AcceptInitialRecoveryEvidence(resource, {epoch, true, true}));
+    }
+    SimCardCommandTransport transport(card, resources, epoch);
+    FakePinWaitSchedulerPort scheduler;
+    SimPinUnlockRuntime pin(card, transport, io, completion, scheduler);
+    ASSERT_TRUE(card.ObserveCardApplication({slot, "USIM"}, 1));
+    pin.Unlock(slot, u"1111", {71});
+    EXPECT_TRUE(io.simCommands_.empty());
+    EXPECT_EQ(scheduler.Audit().simScheduled_, 0u);
+    ASSERT_EQ(host.Results().size(), 1u);
+    EXPECT_EQ(host.Results().front().simStatus_, host.PinError(SimLegacyPinError::RilFailure));
+    EXPECT_FALSE(transport.HasPending());
+}
+
+/** @brief Two cards wait at the same time; a reply or an end for one card leaves the wait of the other alone. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Waits Of Two Cards End Separately（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录，两张卡都为 PIN 锁定；PIN 设备替身只记录命令；调度替身的时钟由测试推进
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 两张卡先后相差 10 s 解锁，各自满 20 s 时得到自己的一次超时；一张卡得到应答后，它迟到的到期事件不结束另一张卡的等待，另一张卡仍按期超时；一张卡在下发期间到期，不影响另一张卡的等待
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptScheduledProtocolRetry
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryWaitsOfTwoCardsEndSeparately)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    const auto second = fixture.simModule_->ObserveCardApplication({{1}, "USIM"}, 1);
+    ASSERT_TRUE(second && fixture.simModule_->ObservePinLocked(*second));
+    auto &scheduler = *fixture.simHost_.simScheduler_;
+    const auto &host = *fixture.simHost_.simPinHost_;
+    fixture.Unlock(61);
+    EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS / 2), 0u);
+    fixture.Unlock(62, 1);
+    EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS / 2), 1u);
+    EXPECT_TRUE(fixture.OnlyTimedOut(61));
+    EXPECT_EQ(host.ResultCountFor(62), 0u);
+    EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS / 2), 1u);
+    EXPECT_TRUE(fixture.OnlyTimedOut(62));
+    ASSERT_TRUE(fixture.LateReply(0, SimPinReplyStatus::Incorrect));
+    ASSERT_TRUE(fixture.LateReply(1, SimPinReplyStatus::Incorrect));
+
+    fixture.Unlock(63);
+    fixture.Unlock(64, 1);
+    ASSERT_TRUE(fixture.Reply(3, SimPinReplyStatus::Incorrect, 7));
+    EXPECT_EQ(host.ResultCountFor(64), 1u);
+    EXPECT_FALSE(scheduler.RepeatLast());
+    EXPECT_EQ(host.ResultCountFor(63), 0u);
+    EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS), 1u);
+    EXPECT_TRUE(fixture.OnlyTimedOut(63));
+    ASSERT_TRUE(fixture.LateReply(2, SimPinReplyStatus::Incorrect));
+
+    // The first card starts to wait after the wait of the second one has ended inside its handoff.
+    fixture.simHost_.simPinIo_->simDuringSubmit_ = [&fixture, &scheduler] {
+        EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS), 1u);
+        fixture.Unlock(65);
+    };
+    fixture.Unlock(66, 1);
+    EXPECT_TRUE(fixture.OnlyTimedOut(66));
+    EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS), 1u);
+    EXPECT_TRUE(fixture.OnlyTimedOut(65));
+    EXPECT_TRUE(fixture.LateReply(4, SimPinReplyStatus::Incorrect));
+    EXPECT_TRUE(fixture.LateReply(5, SimPinReplyStatus::Incorrect));
+    EXPECT_EQ(host.Results().size(), 6u);
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief A wait that ends while the platform still takes the command yields to a reply from the same time. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn
+// business: P6.5-T01 真实 PIN 入口的等待期限 / End During The Handoff Waits For Its Return（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；平台接收命令期间等待到期
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 接收命令期间到期时，返回后交付一次超时；同时已有设备应答时只交付该应答
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::FinishSubmission
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryEndDuringTheHandoffWaitsForItsReturn)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    fixture.simHost_.simPinIo_->simDuringSubmit_ = [&fixture] {
+        fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS);
+        EXPECT_TRUE(fixture.simHost_.simPinHost_->Results().empty());
+    };
+    fixture.Unlock(58);
+    EXPECT_TRUE(fixture.OnlyTimedOut(58));
+    ASSERT_TRUE(fixture.LateReply(0, SimPinReplyStatus::Incorrect));
+
+    fixture.simHost_.simPinIo_->simDuringSubmit_ = [&fixture] {
+        fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS);
+        EXPECT_TRUE(fixture.Reply(1, SimPinReplyStatus::Unlocked, 3));
+    };
+    fixture.Unlock(59);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->ResultCountFor(59), 1u);
+    EXPECT_EQ(fixture.simHost_.simPinHost_->Results().back().simUnlockResult_, std::optional<int32_t> {0});
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief A reply and the end of the wait race; every caller gets exactly one result and every command is settled. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult
+// business: P6.5-T01 真实 PIN 入口的等待期限 / Reply And End On Two Threads Give One Result（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；应答与到期来自两个线程
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 200 轮中应答与到期同时发生，每个调用者恰好得到一个结果，命令都能结清，最后 Drained
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptScheduledProtocolRetry
+// coverage_boundary: 虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryReplyAndEndOnTwoThreadsGiveOneResult)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    constexpr uint64_t FIRST_CALLBACK = 1000;
+    constexpr size_t ROUNDS = 200;
+    for (size_t round = 0; round < ROUNDS; ++round) {
+        fixture.Unlock(FIRST_CALLBACK + round);
+        ASSERT_EQ(fixture.simHost_.simPinIo_->simCommands_.size(), round + 1);
+        const auto reply = fixture.simHost_.simPinIo_->VerifiedReply(round, SimPinReplyStatus::Incorrect);
+        std::atomic<bool> start {false};
+        std::thread device([&] {
+            while (!start.load()) {
+                std::this_thread::yield();
+            }
+            EXPECT_TRUE(fixture.simModule_->AcceptPinIoEvidence(reply));
+        });
+        start.store(true);
+        fixture.simHost_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS);
+        device.join();
+        ASSERT_EQ(fixture.simHost_.simPinHost_->ResultCountFor(FIRST_CALLBACK + round), 1u);
+    }
+    EXPECT_EQ(fixture.simHost_.simScheduler_->Audit().simPending_, 0u);
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+}
+
+/** @brief Adapts the real Target PIN and PUK entries to the shared wait scenario (SIM-058 / P6.5-T01, LD-35). */
+class TargetPinUnlockWaitTestFixture final : public SimGuard::PinUnlockWaitScenarioDriver {
+public:
+    /** @brief Creates the module with two locked cards. */
+    void Start()
+    {
+        simFixture_.Start();
+        if (!testing::Test::HasFatalFailure()) {
+            simSecond_ = simFixture_.simModule_->ObserveCardApplication({{1}, "USIM"}, 1);
+            ASSERT_TRUE(simSecond_ && simFixture_.simModule_->ObservePinLocked(*simSecond_));
+        }
+    }
+
+    /** @brief Moves the clock in steps of 100 milliseconds until both callers have a result, for at most 30 seconds. */
+    SimGuard::PinUnlockWaitPairObservation RunUnansweredUnlocks() override
+    {
+        const auto &host = *simFixture_.simHost_.simPinHost_;
+        simFixture_.Unlock(PIN_CALLBACK, 1);
+        EXPECT_EQ(simFixture_.simModule_->UnlockPuk(0, u"1234", u"12345678", CALLER, {PUK_CALLBACK}), 0);
+        simFixture_.simHost_.simPinHost_->RunNext();
+        SimGuard::PinUnlockWaitPairObservation waits;
+        for (int64_t elapsed = STEP_MS; elapsed <= LIMIT_MS; elapsed += STEP_MS) {
+            simFixture_.simHost_.simScheduler_->Advance(STEP_MS);
+            if (waits.simPin_.simElapsedMs_ == 0 && host.ResultCountFor(PIN_CALLBACK) > 0) {
+                waits.simPin_ = {HasTimedOut(PIN_CALLBACK), elapsed};
+            }
+            if (waits.simPuk_.simElapsedMs_ == 0 && host.ResultCountFor(PUK_CALLBACK) > 0) {
+                waits.simPuk_ = {HasTimedOut(PUK_CALLBACK), elapsed};
+            }
+        }
+        return waits;
+    }
+
+    /** @brief Settles both commands with a late success, then unlocks the card of the PIN command again. */
+    SimGuard::PinUnlockLateReplyObservation ReplyLateAndUnlockAgain() override
+    {
+        EXPECT_TRUE(simFixture_.LateReply(0, SimPinReplyStatus::Unlocked));
+        EXPECT_TRUE(simFixture_.LateReply(1, SimPinReplyStatus::Unlocked));
+        const bool locked = simFixture_.simModule_->ReadLockState(*simSecond_) == SimCardLockState::Locked;
+        simFixture_.Unlock(NEXT_CALLBACK, 1);
+        if (simFixture_.simHost_.simPinIo_->simCommands_.size() != 3) {
+            return {locked, "refused"};
+        }
+        EXPECT_TRUE(simFixture_.Reply(2, SimPinReplyStatus::Incorrect, 2));
+        const auto results = simFixture_.simHost_.simPinHost_->Results();
+        const bool own = results.size() == 3 && results.back().simCallback_ == NEXT_CALLBACK &&
+            results.back().simStatus_ == 0 && results.back().simUnlockResult_ == std::optional<int32_t> {-1};
+        return {locked, std::string(own ? "incorrect" : "other") + " remain=" +
+            std::to_string(results.back().simRemaining_)};
+    }
+
+private:
+    static constexpr uint64_t PIN_CALLBACK = 71;
+    static constexpr uint64_t PUK_CALLBACK = 72;
+    static constexpr uint64_t NEXT_CALLBACK = 73;
+    static constexpr int64_t STEP_MS = 100;
+    static constexpr int64_t LIMIT_MS = 30000;
+
+    /** @return Whether the caller got the timeout error, without an unlock result. */
+    bool HasTimedOut(uint64_t callback) const
+    {
+        const auto &host = *simFixture_.simHost_.simPinHost_;
+        const auto results = host.Results();
+        return std::any_of(results.begin(), results.end(), [&](const auto &result) {
+            return result.simCallback_ == callback && !result.simUnlockResult_ &&
+                result.simStatus_ == host.PinError(SimLegacyPinError::WaitExpired);
+        });
+    }
+
+    PinEntryWaitTestFixture simFixture_;
+    std::optional<SimSessionRef> simSecond_;
+};
+
+/** @brief Compares the time and the end of the PIN and PUK waits with Legacy through the shared scenario. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinAndPukUnlockWaitTwentySeconds
+// business: P6.5-T01 真实 PIN 和 PUK 入口的等待期限与 Legacy 一致（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录，两张卡都为 PIN 锁定；PIN 设备替身只记录命令；调度替身的时钟由测试每次推进 100 ms
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::UnlockPin
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 一张卡的 UnlockPin 和另一张卡的 UnlockPuk 都在 20 s 时得到超时失败；两条命令晚到的成功应答不解锁卡，也不成为下一条命令的结果；下一条命令得到自己的 incorrect、remain=2
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::ExpireWait
+// coverage_boundary: 六行全部双端断言，Target 用虚拟时钟；Legacy 侧由 RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds 按真实时间测得；原生 IPC 与真机 Modem 另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinAndPukUnlockWaitTwentySeconds)
+{
+    TargetPinUnlockWaitTestFixture driver;
+    ASSERT_NO_FATAL_FAILURE(driver.Start());
+    SimGuard::ExercisePinUnlockWaitCompatibility(SimGuard::BehaviorSide::Target, driver);
+}
 
 /** @brief Adapts the real Target PIN entry to the shared wait and receipt scenario (SIM-058 / P6.5-T01). */
 class TargetPinEntryWaitReceiptTestFixture final : public SimGuard::RequestWaitReceiptScenarioDriver {
@@ -1394,6 +2064,13 @@ public:
     bool DeliverReply(size_t commandIndex, SimPinReplyStatus status, int32_t remaining)
     {
         return simModule_->AcceptPinIoEvidence(simPorts_.simPinIo_->Reply(commandIndex, status, remaining));
+    }
+
+    /** @brief Delivers late evidence for which the platform has verified the state of the card.
+     * @return True when the transport settled the original command with it. */
+    bool DeliverVerifiedReply(size_t commandIndex, SimPinReplyStatus status)
+    {
+        return simModule_->AcceptPinIoEvidence(simPorts_.simPinIo_->VerifiedReply(commandIndex, status));
     }
 
     /** @brief Reads the lock state of the current primary session. */
@@ -1456,7 +2133,7 @@ public:
         return {!acceptedAsSuccess, PrimaryLockState() == std::optional<SimCardLockState> {SimCardLockState::Locked}};
     }
 
-    /** @brief Leaves one command unanswered for the whole Legacy wait window and reports whether the Target ended it. */
+    /** @brief Leaves one command unanswered and reports whether the caller got one timeout, not before 20 seconds. */
     SimGuard::RequestWaitTimeoutObservation RunWaitTimeout() override
     {
         const size_t commandsBefore = simPorts_.simPinIo_->simCommands_.size();
@@ -1465,21 +2142,24 @@ public:
         if (simPorts_.simPinIo_->simCommands_.size() != commandsBefore + 1) {
             return {false, false};
         }
-        const auto start = std::chrono::steady_clock::now();
-        std::this_thread::sleep_for(std::chrono::milliseconds(WAIT_BUDGET_THREE_SECONDS_MS + 500));
-        const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - start).count();
-        // The Target PIN entry owns no wait producer; a result inside the window would come from the device only.
-        const bool ended = simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_) > 0;
-        testing::Test::RecordProperty("target_pin_entry_wait_ended_inside_window", ended ? "true" : "false");
-        return {ended, ended && elapsedMs >= 2500 && elapsedMs < 8000};
+        const auto &host = *simPorts_.simPinHost_;
+        simPorts_.simScheduler_->Advance(WAIT_BUDGET_TWENTY_SECONDS_MS - 1);
+        const bool early = host.ResultCountFor(simThirdCallback_.simToken_) > 0;
+        simPorts_.simScheduler_->Advance(1);
+        const auto results = host.Results();
+        const bool ended = host.ResultCountFor(simThirdCallback_.simToken_) == 1 &&
+            results.back().simCallback_ == simThirdCallback_.simToken_ && !results.back().simUnlockResult_ &&
+            results.back().simStatus_ == host.PinError(SimLegacyPinError::WaitExpired);
+        testing::Test::RecordProperty("target_pin_entry_wait_ended_by_pin_owner", ended ? "true" : "false");
+        return {ended, ended && !early};
     }
 
-    /** @brief Replays a settled command's reply twice and checks the waiting command is not woken. */
+    /** @brief Replays a settled command's reply twice and checks the unanswered command gets nothing from it. */
     SimGuard::RequestDuplicateAndLateObservation DeliverDuplicateAndLateReplies() override
     {
         const size_t resultsBefore = simPorts_.simPinHost_->Results().size();
         const size_t commandsBefore = simPorts_.simPinIo_->simCommands_.size();
+        const size_t thirdBefore = simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_);
         const bool duplicateAccepted = DeliverReply(0, SimPinReplyStatus::Incorrect, 5);
         EXPECT_FALSE(duplicateAccepted);
         const bool lateAccepted = DeliverReply(0, SimPinReplyStatus::Unlocked, 5);
@@ -1487,17 +2167,19 @@ public:
         EXPECT_EQ(simModule_->ReadLockState(*simPrimary_),
             std::optional<SimCardLockState> {SimCardLockState::Locked});
         const bool lateIsolated = !lateAccepted &&
-            simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_) == 0 &&
+            simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_) == thirdBefore &&
             simPorts_.simPinHost_->Results().size() == resultsBefore &&
             simPorts_.simPinIo_->simCommands_.size() == commandsBefore;
         return {!duplicateAccepted, lateIsolated};
     }
 
-    /** @brief Ends the admitted command the way the device would, then Stops and submits again. */
+    /** @brief Settles the timed-out command with late evidence, then Stops and submits again. */
     SimGuard::RequestStopAdmissionObservation StopAndRejectNewAdmission() override
     {
-        // The third command is still admitted on the second card domain; only its own ticket may end it.
-        EXPECT_TRUE(DeliverReply(2, SimPinReplyStatus::Unlocked, 3));
+        // The caller of the third command has its timeout, but the command still holds the second card domain. Only
+        // evidence with its own ticket and a verified card state settles it, and the caller gets no second result.
+        EXPECT_FALSE(DeliverReply(2, SimPinReplyStatus::Unlocked, 3));
+        EXPECT_TRUE(DeliverVerifiedReply(2, SimPinReplyStatus::Unlocked));
         EXPECT_EQ(simPorts_.simPinHost_->ResultCountFor(simThirdCallback_.simToken_), 1u);
         const auto drained = simModule_->StopAcceptingAndDrain();
         testing::Test::RecordProperty("target_stop_drain_result", std::to_string(static_cast<int32_t>(drained)));
@@ -1529,9 +2211,9 @@ private:
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
 // test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；RecordingPrimaryHostPort → SimLegacyPrimaryHostPort；FakeBlackBox* 平台端口
-// assertions: 同步回包只交付原调用者一次且标签 incorrect、remain=2；会话作废后旧票据回包只结清原命令、原调用者得到失败且当前卡保持 Locked；未答命令在 Legacy 等待窗口内不结束（DecisionOpen，LD-35）；重复与晚回包被拒且不唤醒在途命令；Stop 排空后新命令被拒
+// assertions: 同步回包只交付原调用者一次且标签 incorrect、remain=2；会话作废后旧票据回包只结清原命令、原调用者得到失败且当前卡保持 Locked；未答命令满 20 s 时原调用者得到一次超时失败，此前没有结果；重复与晚回包被拒且不唤醒在途命令；Stop 排空后新命令被拒
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptReply | card/runtime/card_command_transport.cpp#SimCardCommandTransport::AcceptEvidence
-// coverage_boundary: 等待超时两行按 DecisionOpen 记录，由双端比对与 LD-35 裁决，其余八行双端断言；Legacy 侧对照由 RealSimPrimary.RequestWaitAndReceiptIsolation 承担
+// coverage_boundary: 十行全部双端断言，Target 用虚拟时钟观察期限；Legacy 侧对照由 RealSimPrimary.RequestWaitAndReceiptIsolation 承担
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP65T01, PinEntryRequestWaitReceiptIsolation)

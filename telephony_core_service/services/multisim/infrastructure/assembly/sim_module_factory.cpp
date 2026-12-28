@@ -114,7 +114,7 @@ SimModule::SimModule(SimCoreModulePorts ports, std::shared_ptr<const SimSlotCata
     }
     if (simModulePorts_.simPinIo_ && simModulePorts_.simPinHost_ && simModulePorts_.simPrimaryHost_) {
         simPinUnlockRuntime_.emplace(simCardObservationRuntime_, simCardCommandTransport_, *simModulePorts_.simPinIo_,
-            simCompletionPort_);
+            simCompletionPort_, *simModulePorts_.simScheduler_);
     }
     simAssignmentService_->BindRetryScheduler(simModulePorts_.simScheduler_);
     simRadioRuntime_.BindOwnerDispatch(simModulePorts_.simOwnerDispatch_);
@@ -1282,6 +1282,10 @@ SimCoreModuleCreationResult CreateCoreSimModule(SimCoreModulePorts ports,
                 owner->RefreshProtocolCards(step);
             }
         });
+    }
+    if (auto &pin = module->simPinUnlockRuntime_) {
+        // The sink shares the ownership of the module, so the end of a wait never meets a module that is destroyed.
+        pin->BindWaitSink(std::shared_ptr<SimScheduledRetrySink>(module, &*pin));
     }
     module->simRadioRuntime_.BindResultSink(module);
     return module;

@@ -1256,7 +1256,8 @@
           "sites": {
             "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET": "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptReply",
             "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET": "services/multisim/card/runtime/card_command_transport.cpp#SimCardCommandTransport::AcceptEvidence",
-            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AdmitModuleCall"
+            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AdmitModuleCall",
+            "BV-PIN-WAIT-END-DROPPED-TARGET": "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::ExpireWait"
           },
           "paths": {
             "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET": {
@@ -1282,6 +1283,13 @@
                 "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueueModuleTask",
                 "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::AdmitModuleCall"
               ]
+            },
+            "BV-PIN-WAIT-END-DROPPED-TARGET": {
+              "stage": {
+                "driver": "target/migration/p6_5_t01_test.cpp",
+                "method": "Advance",
+                "entry": "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::AcceptScheduledProtocolRetry"
+              }
             }
           }
         }
@@ -1310,11 +1318,70 @@
         "test": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
         "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Real SimModule::UnlockPin through SimPinUnlockRuntime and SimCardCommandTransport: synchronous delivery once, retired-session reply rejection, no wait producer inside the Legacy window, duplicate and late reply isolation, and post-Stop admission seal."
+        "reason": "Real SimModule::UnlockPin through SimPinUnlockRuntime and SimCardCommandTransport: synchronous delivery once, retired-session reply rejection, one timeout for the caller after the 20 seconds of Legacy UnlockPin, duplicate and late reply isolation, and post-Stop admission seal."
       },
       "differential": "SUPPORTED",
-      "comparison_boundary": "Legacy SimManager::UnlockPin/UnlockPin2 and the Target SimModule::UnlockPin run the same PIN unlock business. wait-timeout/outcome and wait-timeout/unit-seconds are DecisionOpen rows for LD-35: the Target PIN entry owns no wait producer and its host port transfers a result code with the retry count. The real-entry driver MigrationP65T01.PinEntryRequestWaitReceiptIsolation drives SimModule::UnlockPin, SimPinUnlockRuntime and SimCardCommandTransport and is the Target comparison partner. The Legacy driver RealSimPrimary.RequestWaitAndReceiptIsolation is shared with SIM-REQUEST-WAIT-RECEIPT-ISOLATION; this entry stays listed first so backend_selector.scenario_for_test attributes the Legacy trace to the real-entry comparison.",
-      "implementation": "DECISION_OPEN"
+      "comparison_boundary": "Legacy SimManager::UnlockPin/UnlockPin2 and the Target SimModule::UnlockPin run the same PIN unlock business. By LD-35 the Target PIN owner ends the wait of the caller. The Legacy driver observes the timeout on UnlockPin2, which takes 3 seconds, so SIM-PIN-UNLOCK-WAIT-TIME compares the 20 seconds of UnlockPin and UnlockPuk. The host port of the Target transfers a result code with the retry count. The real-entry driver MigrationP65T01.PinEntryRequestWaitReceiptIsolation drives SimModule::UnlockPin, SimPinUnlockRuntime and SimCardCommandTransport and is the Target comparison partner. The Legacy driver RealSimPrimary.RequestWaitAndReceiptIsolation is shared with SIM-REQUEST-WAIT-RECEIPT-ISOLATION; this entry stays listed first so backend_selector.scenario_for_test attributes the Legacy trace to the real-entry comparison."
+    },
+    {
+      "id": "SIM-PIN-UNLOCK-WAIT-TIME",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "sites": {
+            "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+            "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPuk"
+          },
+          "paths": {
+            "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY": {
+              "stage": {
+                "driver": "internal/primary_initialization_test.cpp",
+                "method": "RunUnansweredUnlocks",
+                "entry": "services/sim/src/sim_manager.cpp#SimManager::UnlockPuk"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
+          "sites": {
+            "BV-PIN-WAIT-THREE-SECONDS-TARGET": "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::StartWait"
+          },
+          "paths": {
+            "BV-PIN-WAIT-THREE-SECONDS-TARGET": {
+              "via": [
+                "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::QueuePinEntry",
+                "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::Unlock",
+                "services/multisim/card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::UnlockCard"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "pin-wait/outcome": "RunUnansweredUnlocks",
+        "pin-wait/seconds": "RunUnansweredUnlocks",
+        "puk-wait/outcome": "RunUnansweredUnlocks",
+        "puk-wait/seconds": "RunUnansweredUnlocks",
+        "late-reply/card-state": "ReplyLateAndUnlockAgain",
+        "late-reply/next-result": "ReplyLateAndUnlockAgain"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original SimManager/SimStateManager/SimStateHandle: UnlockPin and UnlockPuk end after 20 seconds of real time, and later replies reach neither the card state nor the next command."
+      },
+      "target": {
+        "test": "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimModule::UnlockPin and UnlockPuk through SimPinUnlockRuntime and SimCardCommandTransport: one timeout for each caller after 20 seconds, and later replies only settle their own command."
+      },
+      "differential": "SUPPORTED",
+      "comparison_boundary": "Legacy SimManager::UnlockPin and UnlockPuk and the same entries of the Target SimModule run for two locked cards. Legacy waits in real time, the Target with a clock that the test moves by 100 milliseconds. No caller waits while the late replies arrive, because by LD-20 the Target does not copy the shared reply flag of Legacy."
     },
     {
       "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",

@@ -10872,7 +10872,7 @@
           "behavior_id": "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
           "task_id": "P6.5-T01",
           "scenario_id": "SIM-PIN-ENTRY-WAIT-RECEIPT",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
           "target_entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
           "observable_effects": [
@@ -10883,19 +10883,45 @@
             "Stop 排空完成后立即封口拒绝新请求入队"
           ],
           "approved_decision": null,
-          "open_decision": "LD-35",
-          "evidence_status": "DECISION_OPEN",
-          "evidence_commit": "1552975ca1b616d906d5fcb3cc45d9aa6e9a6ab6",
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
             "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
             "BV-PIN-RETIRED-CARD-UNLOCK-ACCEPTED-TARGET",
             "BV-PIN-ENDED-TICKET-EVIDENCE-ACCEPTED-TARGET",
-            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET"
+            "BV-PIN-POST-STOP-ENTRY-ADMITTED-TARGET",
+            "BV-PIN-WAIT-END-DROPPED-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "Host 下真实 SimModule::UnlockPin 经 SimPinUnlockRuntime、SimCardCommandTransport 与 SimLegacyCompletion：同步回包一次送达、作废会话回包拒绝解锁、Legacy 等待窗口内无等待生产者、重复与晚回隔离、Stop 后拒绝新接纳。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
+          "coverage_boundary": "Host 下真实 SimModule::UnlockPin 经 SimPinUnlockRuntime、SimCardCommandTransport 与 SimLegacyCompletion：同步回包一次送达、作废会话回包拒绝解锁、无应答时原调用者得到一次超时失败（Legacy 一侧用 UnlockPin2 观察，时限的比较见 SIM-058.PIN-UNLOCK-WAIT-TIME）、重复与晚回隔离、Stop 后拒绝新接纳。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
           "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
+        },
+        {
+          "behavior_id": "SIM-058.PIN-UNLOCK-WAIT-TIME",
+          "task_id": "P6.5-T01",
+          "scenario_id": "SIM-PIN-UNLOCK-WAIT-TIME",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
+          "target_entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::UnlockPin",
+          "observable_effects": [
+            "UnlockPin 和 UnlockPuk 没有设备应答时，原调用者都在 20 秒时得到超时失败",
+            "两条命令晚到的成功应答不改变卡的锁定状态",
+            "下一条命令得到自己的应答，不会得到晚到的结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+            "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+            "BV-PIN-WAIT-THREE-SECONDS-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 下两张 PIN 锁定卡各有一条未应答的命令，分别经 UnlockPin 和 UnlockPuk 入口。Legacy 按真实时间等待，Target 用虚拟时钟。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
+          "human_review": "核对两端都经 UnlockPin 和 UnlockPuk 入口，时间由调用到结果测得，晚到的应答在没有调用者等待时投递。"
         }
       ]
     },
@@ -27598,7 +27624,8 @@
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
-          "SIM-058.PIN-ENTRY-WAIT-RECEIPT"
+          "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
+          "SIM-058.PIN-UNLOCK-WAIT-TIME"
         ],
         "counterexamples": [
           "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY：SimStateHandle::GetUnlockResult 忽略 cardEpoch 校验错误放行旧代次 PIN 回包。",

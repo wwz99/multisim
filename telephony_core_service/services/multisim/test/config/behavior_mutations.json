@@ -898,6 +898,62 @@
       "guards": [
         "SIM-ACTIVATION-ORDINARY-FORCE"
       ]
+    },
+    {
+      "id": "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+      "risk": "SimStateManager::UnlockPin reports TELEPHONY_SUCCESS when its WAIT_TIME_LONG_SECOND wait expires without a response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_manager.cpp",
+      "original": "    if (!responseUnlockPinReady_) {\n        TELEPHONY_LOGE(\"unlock pin sim update failed\");\n        return CORE_ERR_SIM_CARD_UPDATE_FAILED;\n    }\n",
+      "variant": "    if (!responseUnlockPinReady_) {\n        TELEPHONY_LOGE(\"unlock pin sim update failed\");\n        return TELEPHONY_SUCCESS;\n    }\n",
+      "case": "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
+      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "guards": [
+        "PIN1 wait timeout error contract"
+      ]
+    },
+    {
+      "id": "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
+      "risk": "SimStateManager::UnlockPuk reports TELEPHONY_SUCCESS when its WAIT_TIME_LONG_SECOND wait expires without a response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_manager.cpp",
+      "original": "    if (!responseReady_) {\n        TELEPHONY_LOGE(\"unlock puk sim update failed\");\n        return CORE_ERR_SIM_CARD_UPDATE_FAILED;\n    }\n",
+      "variant": "    if (!responseReady_) {\n        TELEPHONY_LOGE(\"unlock puk sim update failed\");\n        return TELEPHONY_SUCCESS;\n    }\n",
+      "case": "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
+      "expected_failure": "BEHAVIOR_MISMATCH row=puk-wait/outcome ",
+      "guards": [
+        "PUK1 wait timeout error contract"
+      ]
+    },
+    {
+      "id": "BV-PIN-WAIT-END-DROPPED-TARGET",
+      "risk": "SimPinUnlockRuntime::ExpireWait forgets the end of a wait, so the caller of an unanswered unlock never gets a result.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "    return simCommandTransport_.AcceptEvidence({ticket, SimEffectKnowledge::Unknown, false, false, false, false,\n        SimPinReply {SimPinReplyStatus::TimedOut, 0}});\n",
+      "variant": "    static_cast<void>(ticket);\n    return true;\n",
+      "case": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wait-timeout/outcome ",
+      "guards": [
+        "an unanswered PIN unlock ends for its caller"
+      ]
+    },
+    {
+      "id": "BV-PIN-WAIT-THREE-SECONDS-TARGET",
+      "risk": "SimPinUnlockRuntime::StartWait uses the 3 seconds of UnlockPin2 instead of the 20 seconds of UnlockPin, so slow cards fail.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/pin_unlock_runtime.cpp",
+      "original": "        SimScheduledRetryEvent::Purpose::ProtocolDeadline}, LEGACY_PIN_UNLOCK_WAIT_MS, simWaitSink_);\n",
+      "variant": "        SimScheduledRetryEvent::Purpose::ProtocolDeadline}, LEGACY_PIN_UNLOCK_WAIT_MS * 3 / 20, simWaitSink_);\n",
+      "case": "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
+      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/seconds ",
+      "guards": [
+        "the PIN wait has the 20 seconds of Legacy UnlockPin"
+      ]
     }
   ]
 }

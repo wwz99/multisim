@@ -4413,7 +4413,10 @@ TEST(MigrationP21T01, SameRawReplacementPublishesOnlyItsOwnPinCredential)
         ASSERT_TRUE(resources.AcceptInitialRecoveryEvidence(resource, {epoch, true, true}));
     }
     SimCardCommandTransport transport(card, resources, epoch);
-    SimPinUnlockRuntime pin(card, transport, io, completion);
+    FakeModuleOwnerScheduler scheduler;
+    const auto runtime = std::make_shared<SimPinUnlockRuntime>(card, transport, io, completion, scheduler);
+    runtime->BindWaitSink(runtime);
+    auto &pin = *runtime;
     const auto original = card.ObserveCardApplication(application, 1);
     ASSERT_TRUE(original);
     ASSERT_TRUE(sessions.ObservePhysicalCard(slot, 1, SimPhysicalIccStatus::Pin, SimPhysicalCardType::Usim, original));
