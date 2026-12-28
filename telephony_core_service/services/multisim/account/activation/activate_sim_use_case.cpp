@@ -12,7 +12,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** @file Wires ordinary activation to borrowed Account, Role Assignment, runtime, and completion ports. */
+/** @file Delegates the legacy facade entry to the ordinary Account use case. */
 
 #include "account/activation/activate_sim_use_case.h"
 
@@ -23,25 +23,4 @@ SimRequestId StartLegacyOrdinaryActivation(SimActivateUseCase &entry, const SimA
 {
     return entry.StartOrdinaryActivation(command);
 }
-
-SimActivateUseCase::SimActivateUseCase(SimTopologyService &topology, SimActivationAssignmentPort &assignment,
-    SimActivationRuntimePort &runtime, SimActivationHookPort &hooks, SimLegacyIntCompletionPort &completion,
-    SimRuntimeEpoch epoch)
-    : simTopologyService_(topology),
-      simAssignmentService_(assignment),
-      simRuntimePort_(runtime),
-      simHooks_(hooks),
-      simCompletionPort_(completion),
-      simRuntimeOperationStore_(epoch, SimRequestOwner::Activation)
-{}
-
-/*
- * StartOrdinaryActivation and AcceptDeviceResult have no executable definition here.
- * Account owns activation progress and active projections. Assignment owns conflict
- * admission and recheck. A legacy bounded wait grants no device execution lease.
- * Completion must carry the original step and sent Card session. Preserve the legacy ordering
- * of cache, hooks, Provider writes and notification, including partial effects on failure.
- * A caller result does not release an outstanding device conflict. Assignment settles the
- * original lease using termination evidence or retains it for reconciliation.
- */
 } // namespace OHOS::Telephony::MultiSim

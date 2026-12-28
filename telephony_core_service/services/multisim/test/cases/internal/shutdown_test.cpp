@@ -1648,4 +1648,169 @@ TEST(RealStkCommands, ResultsFollowLegacyContract)
         VerifyStopped(environment, manager, baseline);
     });
 }
+
+/** @brief Observe device requests, both cache views, progress and the actual Provider patch per call. */
+TEST(AccountProviderHost, MigrationP31T01ActivationEffects)
+{
+    using namespace OHOS::Telephony;
+    PrimaryEnvironment rig(true, nullptr, true);
+    rig.simAutoStatus_ = true;
+    rig.simCompanionRow_.reset();
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    auto state = std::make_shared<SimStateManager>(rig.simRil_);
+    state->Init(0);
+    state->RefreshSimState(0);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    ASSERT_TRUE(state->HasSimCard());
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {state, nullptr},
+        std::vector<std::shared_ptr<SimFileManager>> {nullptr, nullptr});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    EXPECT_EQ(controller->SetActiveSim(1, 1), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(controller->SetActiveSim(0, 1), TELEPHONY_ERR_ARGUMENT_INVALID);
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+
+    // The controller invokes these mocks synchronously. Only the response payload crosses the event queue.
+    std::string events;
+    ErrType response = ErrType::NONE;
+    int updateCount = 1;
+    auto snapshot = [&controller] {
+        std::vector<IccAccountInfo> history;
+        const auto code = controller->GetAllSimAccountInfoList(false, history);
+        EXPECT_EQ(code, history.empty() ? TELEPHONY_ERR_NO_SIM_CARD : TELEPHONY_ERR_SUCCESS);
+        return std::to_string(controller->IsSimActive(0)) +
+            (history.empty() ? "-" : std::to_string(history.front().isActive)) +
+            std::to_string(controller->IsSetActiveSimInProgress(0));
+    };
+    EXPECT_CALL(*rig.simRil_, SetActiveSim(_, _, _, _)).Times(5).WillRepeatedly(
+        [&events, &response, &snapshot](int slot, int type, int enable, const auto &event) {
+            EXPECT_EQ(slot, 0);
+            EXPECT_EQ(type, ENTITY_CARD);
+            events += std::string(1, 'R') + std::to_string(enable) + snapshot();
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()},
+                std::make_shared<ErrType>(response));
+            return 0;
+        });
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(2).WillRepeatedly(
+        [&rig, &events, &snapshot, &updateCount](auto &, const auto &where, const auto &values) {
+            EXPECT_TRUE(rig.simRow_.Matches(where));
+            EXPECT_EQ(where.Requests().size(), 1u);
+            if (!where.Requests().empty()) {
+                EXPECT_EQ(where.Requests().front().field, SimData::SIM_ID);
+            }
+            EXPECT_EQ(values.valuesMap.size(), 1u);
+            EXPECT_EQ(values.valuesMap.count(SimData::IS_ACTIVE), 1u);
+            if (values.valuesMap.count(SimData::IS_ACTIVE)) {
+                const auto &active = values.valuesMap.find(SimData::IS_ACTIVE)->second;
+                events += "W" + ProviderRow::Text(active) + snapshot();
+                if (updateCount > 0) {
+                    rig.simRow_.simCells_[SimData::IS_ACTIVE] = active;
+                }
+            }
+            return updateCount;
+        });
+
+    // This append-only fixture has no shared trace header. Match its reviewed FNV input digest and property format.
+    // All text fields below contain only fixed ASCII words, digits, spaces and hyphens.
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    auto run = [&](const std::string &id, const std::string &input, int code, const std::string &order) {
+        events.clear();
+        const auto result = controller->SetActiveSim(0, input.find("on") != std::string::npos,
+            input.find("force") != std::string::npos);
+        const auto actual = std::to_string(result) + " " + events + "E" + snapshot() +
+            ProviderRow::Text(rig.simRow_.simCells_[SimData::IS_ACTIVE]);
+        const auto expected = std::to_string(code) + " " + order;
+        EXPECT_EQ(actual, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        rows += std::string(rows.empty() ? "" : ",") + "{\"id\":\"" + id + "\",\"input\":\"" + input +
+            "\",\"source\":\"SetActiveSim\",\"status\":\"DEFINED\",\"expected\":\"" + expected +
+            "\",\"output\":\"" + actual + "\"}";
+    };
+    run("missing", "off no-history", TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS, "R01-1E0-01");
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    run("ordinary", "off restored", TELEPHONY_ERR_SUCCESS, "R0011W0000E0000");
+    run("force", "force on", TELEPHONY_ERR_SUCCESS, "R1001E0000");
+    updateCount = -1;
+    run("provider", "on update-fails", TELEPHONY_ERR_DATABASE_WRITE_FAIL, "R1001W1110E1100");
+    response = ErrType::ERR_GENERIC_FAILURE;
+    run("radio", "off ril-fails", TELEPHONY_ERR_RIL_CMD_FAIL, "R0111E1100");
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(state->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    ASSERT_EQ(digest, 8725745175127775817ULL);
+    testing::Test::RecordProperty("behavior_trace",
+        "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
+}
+
+/** @brief Hold a Primary CHECK reply until activation enters progress, then observe its first device request. */
+TEST(AccountProviderHost, MigrationP31T01ActivationWaitsForPrimary)
+{
+    PrimaryEnvironment rig(false, nullptr, true);
+    rig.ArmDualBootstrapExpectations();
+    rig.simAutoStatus_ = true;
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+    rig.simCompanionRow_->simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    std::vector<std::shared_ptr<SimStateManager>> states;
+    for (int slot : {0, 1}) {
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(slot);
+        state->RefreshSimState(slot);
+        states.push_back(state);
+    }
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_, states,
+        std::vector<std::shared_ptr<SimFileManager>> {nullptr, nullptr});
+    controller->Init();
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+    controller->GetRadioProtocol(0);
+    controller->GetRadioProtocol(1);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    ASSERT_EQ(controller->GetRadioProtocolSlotIdByModemId(1), 1);
+    std::promise<std::pair<PrimaryEnvironment::Pending, RadioProtocol>> check;
+    auto held = check.get_future();
+    EXPECT_CALL(*rig.simRil_, SetRadioProtocol(1, _, _)).WillOnce(
+        [&check](int slot, RadioProtocol protocol, const auto &event) {
+            check.set_value({{slot, event->GetOwner(), event->GetInnerEventId()}, protocol});
+            return 0;
+        }).RetiresOnSaturation();
+    std::atomic<int> sent {0};
+    EXPECT_CALL(*rig.simRil_, SetActiveSim(1, _, 0, _)).WillOnce(
+        [&controller, &sent](int slot, int, int, const auto &event) {
+            ++sent;
+            EXPECT_FALSE(controller->IsSetPrimarySlotIdInProgress());
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId()},
+                std::make_shared<ErrType>(ErrType::ERR_GENERIC_FAILURE));
+            return 0;
+        });
+    // Futures join both calls before the rig and the captured local observations can be destroyed.
+    auto primary = std::async(std::launch::async, [&controller] { return controller->SetPrimarySlotId(1, false); });
+    ASSERT_EQ(held.wait_for(3s), std::future_status::ready);
+    auto request = held.get();
+    EXPECT_EQ(request.second.phase, RadioProtocolPhase::RADIO_PROTOCOL_PHASE_CHECK);
+    auto activation = std::async(std::launch::async, [&controller] { return controller->SetActiveSim(1, 0); });
+    const auto deadline = std::chrono::steady_clock::now() + 2s;
+    while (!controller->IsSetActiveSimInProgress(1) && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::yield();
+    }
+    EXPECT_TRUE(controller->IsSetPrimarySlotIdInProgress());
+    EXPECT_TRUE(controller->IsSetActiveSimInProgress(1));
+    EXPECT_EQ(activation.wait_for(20ms), std::future_status::timeout);
+    EXPECT_EQ(sent.load(), 0);
+    PrimaryEnvironment::Reply(request.first, std::make_shared<RadioProtocol>(request.second));
+    EXPECT_EQ(primary.get(), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(activation.get(), TELEPHONY_ERR_RIL_CMD_FAIL);
+    EXPECT_EQ(sent.load(), 1);
+    EXPECT_FALSE(controller->IsSetActiveSimInProgress(1));
+    EXPECT_TRUE(controller->IsSimActive(1));
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    EXPECT_TRUE(controller->Shutdown());
+    for (const auto &state : states) {
+        EXPECT_TRUE(state->Shutdown());
+    }
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+}
 } // namespace

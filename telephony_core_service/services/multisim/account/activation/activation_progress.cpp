@@ -15,6 +15,8 @@
 
 #include "account/activation/activation_progress.h"
 
+#include <limits>
+
 namespace OHOS::Telephony::MultiSim {
 std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimActivationTransition &transition)
 {
@@ -27,6 +29,11 @@ std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimA
         !transition.simLegacyProgress_) {
         return std::nullopt;
     }
+    // Serialize admission allocation and publication. The lock ends before any caller can start the device.
+    std::lock_guard<std::mutex> guard(simProgressMutex_);
+    if (simNextAdmissionToken_ == std::numeric_limits<uint64_t>::max()) {
+        return std::nullopt;
+    }
     auto qualified = transition;
     qualified.simAdmission_ = ++simNextAdmissionToken_;
     simPrepared_.insert_or_assign(qualified.simSlot_, qualified);
@@ -35,11 +42,14 @@ std::optional<SimActivationTransition> SimActivationProgress::Prepare(const SimA
 
 bool SimActivationProgress::Begin(const SimActivationTransition &transition)
 {
+    // Check and consume the exact prepared transition under one lock, released on return.
+    std::lock_guard<std::mutex> guard(simProgressMutex_);
     const auto prepared = simPrepared_.find(transition.simSlot_);
     if (prepared == simPrepared_.end() || transition.simAdmission_ <= simLastStarted_[transition.simSlot_] ||
         transition.simAdmission_ != prepared->second.simAdmission_ ||
         !(prepared->second.simOwner_ == transition.simOwner_) ||
         !(prepared->second.simSentSession_ == transition.simSentSession_) ||
+        !(prepared->second.simSubscription_ == transition.simSubscription_) ||
         !transition.simLegacyProgress_) {
         return false;
     }
@@ -58,6 +68,8 @@ bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef 
     if (owner.simRequest_.simEpoch_ != simRuntimeEpoch_ || session.simEpoch_ != simRuntimeEpoch_) {
         return false;
     }
+    // Match ownership and clear the flag atomically with respect to Begin and readers.
+    std::lock_guard<std::mutex> guard(simProgressMutex_);
     auto current = simTransitions_.find(session.simApplication_.simSlot_);
     if (current == simTransitions_.end() || !(current->second.simOwner_ == owner) ||
         !(current->second.simSentSession_ == session)) {
@@ -73,6 +85,8 @@ bool SimActivationProgress::Accept(const SimStepRef &owner, const SimSessionRef 
 
 bool SimActivationProgress::ReadLegacy(SimSlotId slot) const
 {
+    // Copy the compatibility flag before releasing the progress lock.
+    std::lock_guard<std::mutex> guard(simProgressMutex_);
     auto current = simTransitions_.find(slot);
     return current != simTransitions_.end() && current->second.simLegacyProgress_;
 }

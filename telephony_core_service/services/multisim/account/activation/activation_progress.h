@@ -17,6 +17,7 @@
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATION_PROGRESS_H
 
 #include <map>
+#include <mutex>
 #include "account/topology_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
@@ -65,6 +66,12 @@ public:
     /** @brief Returns the progress flag of a slot; false when it has no activation. */
     bool ReadLegacy(SimSlotId slot) const;
 private:
+    SimActivationProgress(const SimActivationProgress &) = delete;
+    SimActivationProgress &operator=(const SimActivationProgress &) = delete;
+    SimActivationProgress(SimActivationProgress &&) = delete;
+    SimActivationProgress &operator=(SimActivationProgress &&) = delete;
+    // Progress is read outside the topology commit lock, including during a device wait.
+    mutable std::mutex simProgressMutex_;
     /** @brief Runtime epoch required for every accepted transition. */
     SimRuntimeEpoch simRuntimeEpoch_;
     /** @brief Current transition facts indexed by slot. */

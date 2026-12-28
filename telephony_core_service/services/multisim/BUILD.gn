@@ -496,6 +496,7 @@ source_set("topology_cases") {
   public_configs = [ ":skeleton_includes" ]
   sources = [
     "account/activation/activate_sim_use_case.cpp",
+    "account/activation/ordinary_activation.cpp",
     "account/activation/activate_sim_use_case.h",
     "account/number/set_show_number_use_case.cpp",
     "account/number/set_show_number_use_case.h",
