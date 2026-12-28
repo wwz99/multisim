@@ -7766,12 +7766,12 @@
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::OnDataShareReady",
-          "line": 154
+          "line": 174
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::Stop",
-          "line": 237
+          "line": 257
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
@@ -7791,7 +7791,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 1146
+              "line": 1207
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -7813,7 +7813,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 420
+              "line": 599
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -7824,7 +7824,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 529
+              "line": 708
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -7886,7 +7886,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9",
+          "evidence_commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
           "mutations": [
             "BV-SERVICE-REGISTRY-LEFT",
             "BV-SERVICE-REWATCH",
@@ -7902,7 +7902,7 @@
       "label": "用户切换、OpKey/配置重载",
       "legacy_entry_inventory": "MultiSimMonitor::OnUserSwitched/UpdateAllSimData；Tracker",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "ready 先置就绪，前次或当前用户非 -1 时检查。切用户在就绪且非 -1 时检查，但独立的非零分支仍将 -1 送入 UpdateAllSimData。100 仅在卡态变化标志为真时重置，当前未见置真路径。其他用户按两个记录轮换，卡态事件清记录。创建 SIM、OPKEY 用 user=100，业务查询用各自表路径。OPC 更新按槽阻塞文件和 OpKey 加载，配置更新清阻塞。 OpKey 和名称均非空时写入并调用缓存。任一空时清空两者，无卡立即返回，有卡标记无效并走普通加载。仅在实际发起带更新参数的重载后清除该参数。",
+      "confirmed_behavior": "ready 先置就绪，前次或当前用户非 -1 时检查。切用户在就绪且非 -1 时检查，但独立的非零分支仍将 -1 送入 UpdateAllSimData。100 仅在卡态变化标志为真时重置，当前未见置真路径。其他用户按两个记录轮换，卡态事件清记录。创建 SIM、OPKEY 用 user=100，业务查询用各自表路径。OPC 更新按槽阻塞文件和 OpKey 加载，配置更新清阻塞。 OpKey 和名称均非空时写入并调用缓存。任一空时清空两者，无卡立即返回，有卡标记无效并走普通加载。仅在实际发起带更新参数的重载后清除该参数。 文件观察者列表存在时，若 OpKey 或 Records 已加载，则通知 Tracker。两者均未加载时不通知，阻塞槽先写更新为真再解锁，未阻塞槽写更新为假，最后均清除 DataShare 错误。Tracker 忽略其他槽的配置更新。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_monitor.cpp",
@@ -7958,6 +7958,21 @@
           "path": "services/sim/src/sim_state_tracker.cpp",
           "line": 321,
           "symbol": "SimStateTracker::ReloadOperatorConfig"
+        },
+        {
+          "path": "services/sim/src/sim_file_manager.cpp",
+          "line": 703,
+          "symbol": "SimFileManager::UpdateOpkeyConfig"
+        },
+        {
+          "path": "services/sim/src/sim_state_tracker.cpp",
+          "line": 150,
+          "symbol": "SimStateTracker::ProcessOperatorConfigUpdate"
+        },
+        {
+          "path": "services/sim/src/telephony_data_helper.cpp",
+          "line": 74,
+          "symbol": "TelephonyDataHelper::ResetDataShareError"
         }
       ],
       "legacy_reference_history": [
@@ -7989,47 +8004,47 @@
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::RememberUser",
-          "line": 174
+          "line": 194
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::OnUserSwitched",
-          "line": 184
+          "line": 204
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::ClearUserRecords",
-          "line": 208
+          "line": 228
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::BeginRead",
-          "line": 216
+          "line": 236
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::FilterRead",
-          "line": 225
+          "line": 245
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::ProviderRoute",
-          "line": 246
+          "line": 266
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::OnCreatorFailure",
-          "line": 256
+          "line": 276
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::NeedsOpKeyRecovery",
-          "line": 270
+          "line": 290
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::OnConfigEvent",
-          "line": 276
+          "line": 296
         },
         {
           "path": "services/multisim/infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -8040,6 +8055,11 @@
           "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
           "symbol": "SimServiceEvents::OnOpKeyReset",
           "line": 142
+        },
+        {
+          "path": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "SimServiceEvents::OnFileReset",
+          "line": 154
         }
       ],
       "evidence_label_historical": null,
@@ -8049,7 +8069,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 1202
+              "line": 1246
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -8060,7 +8080,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 1251
+              "line": 1295
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -8071,7 +8091,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 1330
+              "line": 1542
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -8104,7 +8124,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 231
+              "line": 429
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -8115,7 +8135,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 474
+              "line": 653
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -8126,7 +8146,18 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 574
+              "line": 753
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP64T02.FileResetIsolation",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
+              "line": 462
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -8182,7 +8213,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9",
+          "evidence_commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
           "mutations": [
             "BV-SERVICE-SKIP-NEGATIVE",
             "BV-SERVICE-ZERO-CHECK"
@@ -8207,7 +8238,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9",
+          "evidence_commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
           "mutations": [
             "BV-SERVICE-OPKEY-ERROR",
             "BV-SERVICE-QUERY-USER"
@@ -8228,21 +8259,25 @@
           ],
           "observable_effects": [
             "用户切换期间逐槽参数阻塞、更新解锁及统计原因",
-            "切换复位撤销延迟检查，文件通知驱动阻塞槽重载并保持邻槽。核对有效匹配、无效匹配和无卡时的键值、阶段与更新参数。"
+            "切换复位撤销延迟检查，文件通知驱动阻塞槽重载并保持邻槽。核对有效匹配、无效匹配和无卡时的键值、阶段与更新参数。",
+            "未加载文件的更新和阻塞参数写序、错误清除、Tracker 静默及随后 Records 的加载与清理。错槽更新不解锁、不发起加载、不清除错误。"
           ],
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9",
+          "evidence_commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
           "mutations": [
             "BV-SERVICE-RECORD-BLOCK",
             "BV-SERVICE-CONFIG-BLOCK",
             "BV-SERVICE-SWITCH-LOAD",
-            "BV-SERVICE-VALID-MATCH"
+            "BV-SERVICE-VALID-MATCH",
+            "BV-SERVICE-FOREIGN-UPDATE",
+            "BV-SERVICE-UNLOADED-ERROR",
+            "BV-SERVICE-OPEN-UPDATE"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 定向输入，受控平台回执和系统参数。未验证真实 CES、SA、Provider 及 HiSysEvent 消费。",
-          "human_review": "删除切换调用应丢失复位及加载观测。核对无卡分支先清两个字段、既不标记无效也不消耗更新参数。"
+          "human_review": "删除切换调用应丢失复位及加载观测。核对无卡分支先清两个字段、既不标记无效也不消耗更新参数。 核对两种未加载分支的写序以及错槽事件在同槽事件之前仍保留错误。"
         }
       ]
     },
@@ -11464,7 +11499,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 1411
+              "line": 1570
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11475,7 +11510,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/account_compatibility_test.cpp",
-              "line": 1435
+              "line": 1594
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11486,7 +11521,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 346
+              "line": 525
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11497,7 +11532,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 385
+              "line": 564
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11508,7 +11543,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 634
+              "line": 813
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11519,7 +11554,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-              "line": 698
+              "line": 877
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11572,7 +11607,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9",
+          "evidence_commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
           "mutations": [
             "BV-SERVICE-STALE-MASK",
             "BV-SERVICE-SEND-MASK"
@@ -11597,7 +11632,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9",
+          "evidence_commit": "df4285ba8b5e17664f326742acd13faf41060fa6",
           "mutations": [
             "BV-SERVICE-DUMP-TIME",
             "BV-SERVICE-ABSENT-SLOT"
@@ -27812,7 +27847,8 @@
         "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
         "MigrationP64T02.PrivateFilesAndUnknownDumpEnums",
         "MigrationP64T02.ReplacedTimers",
-        "MigrationP64T02.OpKeyRoutes"
+        "MigrationP64T02.OpKeyRoutes",
+        "MigrationP64T02.FileResetIsolation"
       ],
       "existing_both": [
         "SIM-SERVICE-SUBSCRIPTIONS",
@@ -27824,7 +27860,7 @@
       ],
       "suggested_target_case": "MigrationP64T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_4_t02_test.cpp",
-      "test_status": "HOST_TARGET_516_PASS; LEGACY_254_PASS; BOTH_6_PASS; MUTATION_15_DETECTED_AND_RECOVERED; TSAN_12_PASS; PRODUCT_NOT_RUN",
+      "test_status": "HOST_TARGET_517_PASS; LEGACY_254_PASS; BOTH_6_PASS; MUTATION_18_DETECTED_AND_RECOVERED; TSAN_13_PASS; PRODUCT_NOT_RUN",
       "product_gate": "Registry/CES/Hub/SA",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27915,7 +27951,9 @@
           "移除 CES 后遗留 Registry 监听",
           "把 -1 当成不记录的用户",
           "OPC 发送后残留失败位",
-          "无卡槽泄露诊断字段"
+          "无卡槽泄露诊断字段",
+          "未加载文件错误留存或重复触发更新",
+          "错槽配置更新释放邻槽阻塞或清除错误"
         ],
         "commands": {
           "both": [
@@ -27926,7 +27964,7 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-MATCH --full-evidence",
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SERVICE-DUMP --full-evidence"
           ],
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-SERVICE-REGISTRY-LEFT:BV-SERVICE-SKIP-NEGATIVE:BV-SERVICE-OPKEY-ERROR:BV-SERVICE-RECORD-BLOCK:BV-SERVICE-STALE-MASK:BV-SERVICE-DUMP-TIME:BV-SERVICE-REWATCH:BV-SERVICE-ZERO-CHECK:BV-SERVICE-QUERY-USER:BV-SERVICE-CONFIG-BLOCK:BV-SERVICE-SEND-MASK:BV-SERVICE-ABSENT-SLOT:BV-SERVICE-NO-DELAY:BV-SERVICE-SWITCH-LOAD:BV-SERVICE-VALID-MATCH",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-SERVICE-REGISTRY-LEFT:BV-SERVICE-SKIP-NEGATIVE:BV-SERVICE-OPKEY-ERROR:BV-SERVICE-RECORD-BLOCK:BV-SERVICE-STALE-MASK:BV-SERVICE-DUMP-TIME:BV-SERVICE-REWATCH:BV-SERVICE-ZERO-CHECK:BV-SERVICE-QUERY-USER:BV-SERVICE-CONFIG-BLOCK:BV-SERVICE-SEND-MASK:BV-SERVICE-ABSENT-SLOT:BV-SERVICE-NO-DELAY:BV-SERVICE-SWITCH-LOAD:BV-SERVICE-VALID-MATCH:BV-SERVICE-FOREIGN-UPDATE:BV-SERVICE-UNLOADED-ERROR:BV-SERVICE-OPEN-UPDATE",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P6.4-T02 --report <Both result.json> --report <mutation result.json>"
         },
         "missing_evidence": [],
@@ -27935,7 +27973,7 @@
       "admission": {
         "stage_evidence": {
           "t2_commit": "cb0eb2d889c826be46f8ddb41861212f299202af",
-          "t3_commit": "b5d43044a2436802ad86a334ccb3fbe7f934d9c9"
+          "t3_commit": "df4285ba8b5e17664f326742acd13faf41060fa6"
         }
       }
     },
@@ -34718,52 +34756,56 @@
           "line": 142
         },
         {
-          "symbol": "SimServiceEvents::OnDataShareReady",
+          "symbol": "SimServiceEvents::OnFileReset",
           "line": 154
         },
         {
-          "symbol": "SimServiceEvents::RememberUser",
+          "symbol": "SimServiceEvents::OnDataShareReady",
           "line": 174
         },
         {
+          "symbol": "SimServiceEvents::RememberUser",
+          "line": 194
+        },
+        {
           "symbol": "SimServiceEvents::OnUserSwitched",
-          "line": 184
+          "line": 204
         },
         {
           "symbol": "SimServiceEvents::ClearUserRecords",
-          "line": 208
+          "line": 228
         },
         {
           "symbol": "SimServiceEvents::BeginRead",
-          "line": 216
+          "line": 236
         },
         {
           "symbol": "SimServiceEvents::FilterRead",
-          "line": 225
+          "line": 245
         },
         {
           "symbol": "SimServiceEvents::Stop",
-          "line": 237
+          "line": 257
         },
         {
           "symbol": "SimServiceEvents::ProviderRoute",
-          "line": 246
+          "line": 266
         },
         {
           "symbol": "SimServiceEvents::OnCreatorFailure",
-          "line": 256
+          "line": 276
         },
         {
           "symbol": "SimServiceEvents::HasProviderError",
-          "line": 264
+          "line": 284
         },
         {
           "symbol": "SimServiceEvents::NeedsOpKeyRecovery",
-          "line": 270
+          "line": 290
         },
         {
           "symbol": "SimServiceEvents::OnConfigEvent",
-          "line": 276
+          "line": 296
         }
       ],
       "status": "FILE_LINKED"

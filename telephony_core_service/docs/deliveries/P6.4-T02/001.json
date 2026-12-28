@@ -12,7 +12,9 @@
     "干净提交 49b2c3b90a956d281da73944aa9bd763d1511e8d 验证六组双端轨迹、十二个变体及恢复、十项 TSan、两端全量与执行审计。",
     "首次修订将 Dump 和枚举转换加入原生与 Host 共用的 primary 源码列表。监听通过登记接口的虚函数派发。",
     "到期检查、复位取消、重试票和 OpKey 加载分支已验证。用户切换经真实文件通知触发配置更新。",
-    "修订提交 b5d43044a2436802ad86a334ccb3fbe7f934d9c9 验证六组双端轨迹共三十行、十五个变体与恢复、十二项 TSan、两端全量和执行审计。"
+    "修订提交 b5d43044a2436802ad86a334ccb3fbe7f934d9c9 验证六组双端轨迹共三十行、十五个变体与恢复、十二项 TSan、两端全量和执行审计。",
+    "未加载文件通过原 Owner 写入更新参数、按需解锁并清错。双向错槽和 Stop 后迟到事件受验证。订阅用例通过 RAII 保证退出清理。",
+    "第二次修订以 df4285ba8b5e17664f326742acd13faf41060fa6 验证六组双端轨迹共三十二行、十八个变体及恢复、十三项 TSan 和两端全量执行审计。"
   ],
   "scope": "COMPONENT",
   "tests": [
@@ -33,7 +35,8 @@
     "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
     "MigrationP64T02.PrivateFilesAndUnknownDumpEnums",
     "MigrationP64T02.ReplacedTimers",
-    "MigrationP64T02.OpKeyRoutes"
+    "MigrationP64T02.OpKeyRoutes",
+    "MigrationP64T02.FileResetIsolation"
   ],
   "wiring": {
     "state": "NOT_WIRED",
@@ -57,5 +60,5 @@
     }
   ],
   "dependency_changes": [],
-  "next_action": "交独立 T4 复核共享文件、超时和切换交错。P7.3 在完整产品树编译原生目标并验证设备环境。"
+  "next_action": "交独立 T4 复核文件复位、跨槽隔离、订阅清理与证据。P7.3 在完整产品树编译原生目标并验证设备环境。"
 }
