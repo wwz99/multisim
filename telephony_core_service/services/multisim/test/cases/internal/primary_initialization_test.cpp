@@ -13,6 +13,7 @@
 #include "../shared/radio_protocol_mutex_compatibility_scenario.h"
 #include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
 #include "../shared/request_wait_receipt_compatibility_scenario.h"
+#include "../shared/pin_unlock_wait_compatibility_scenario.h"
 #include "../shared/radio_protocol_member_route_freeze_compatibility_scenario.h"
 #include "../shared/mapping_compatibility_scenario.h"
 #include "sim_file.h"
@@ -26,6 +27,7 @@
 #include "ffrt_runtime.h"
 #include "internal/host/primary/primary_environment.h"
 #include <atomic>
+#include <functional>
 #include <future>
 #include <optional>
 namespace {
@@ -2857,4 +2859,100 @@ TEST_F(RealSimPrimary, MappingFlagIsSetFirstAndSurvivesCleanupFailurePerSlot)
     MappingCleanupDriver driver {rig, *rig.simManager_};
     ASSERT_EQ(driver.Init(), TELEPHONY_ERR_SUCCESS);
     SimGuard::ExerciseMappingCleanupCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+}
+
+/**
+ * @brief Measures the real waits of Legacy UnlockPin and UnlockPuk without a device reply (SIM-058 / P6.5-T01, LD-35).
+ *
+ * Both take WAIT_TIME_LONG_SECOND, so this case runs for about 20 seconds. Each card has its own SimStateManager.
+ */
+TEST_F(RealSimPrimary, MigrationP65T01PinAndPukUnlockWaitTwentySeconds)
+{
+    using Environment = Sim028Host::PrimaryEnvironment;
+    using Response = OHOS::Telephony::LockStatusResponse;
+
+    /** @brief Drives SimManager with an unanswered PIN command for slot 1 and an unanswered PUK command for slot 0. */
+    class LegacyPinUnlockWaitTestDriver final : public SimGuard::PinUnlockWaitScenarioDriver {
+    public:
+        /** @brief Borrows the started environment and takes over the PIN and PUK commands of its RIL. */
+        explicit LegacyPinUnlockWaitTestDriver(Environment &environment) : simEnvironment_(environment)
+        {
+            EXPECT_CALL(*simEnvironment_.simRil_, UnlockPin(1, testing::_, testing::_))
+                .WillOnce([this](int slot, const std::string &, const auto &event) {
+                    return Keep(simPin_, slot, event);
+                })
+                .WillOnce([](int slot, const std::string &, const auto &event) {
+                    Environment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                        MakeReply(OHOS::Telephony::UNLOCK_PASSWORD_ERR, 2));
+                    return 0;
+                });
+            EXPECT_CALL(*simEnvironment_.simRil_, UnlockPuk(0, testing::_, testing::_, testing::_))
+                .WillOnce([this](int slot, const std::string &, const std::string &, const auto &event) {
+                    return Keep(simPuk_, slot, event);
+                });
+        }
+
+        /** @brief Waits for both timeouts in real time, at the same time. */
+        SimGuard::PinUnlockWaitPairObservation RunUnansweredUnlocks() override
+        {
+            auto &manager = *simEnvironment_.simManager_;
+            auto puk = std::async(std::launch::async, [&manager] {
+                return Measure([&](Response &response) { return manager.UnlockPuk(0, "1234", "12345678", response); });
+            });
+            const auto pin = Measure([&](Response &response) { return manager.UnlockPin(1, "1234", response); });
+            return {pin, puk.get()};
+        }
+
+        /** @brief Delivers both late replies while nobody waits, then runs a command with its own reply. */
+        SimGuard::PinUnlockLateReplyObservation ReplyLateAndUnlockAgain() override
+        {
+            Environment::Reply(simPin_, MakeReply(OHOS::Telephony::UNLOCK_SUCCESS, 3));
+            Environment::Reply(simPuk_, MakeReply(OHOS::Telephony::UNLOCK_SUCCESS, 3));
+            EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            SimState state = SimState::SIM_STATE_UNKNOWN;
+            EXPECT_EQ(simEnvironment_.simManager_->GetSimState(1, state), TELEPHONY_ERR_SUCCESS);
+            Response response {};
+            EXPECT_EQ(simEnvironment_.simManager_->UnlockPin(1, "1234", response), TELEPHONY_ERR_SUCCESS);
+            const std::string label = response.result == OHOS::Telephony::UNLOCK_INCORRECT ? "incorrect" : "other";
+            return {state == SimState::SIM_STATE_LOCKED, label + " remain=" + std::to_string(response.remain)};
+        }
+
+    private:
+        /** @brief Keeps the event of a command that gets no reply yet. @return Acceptance by the RIL. */
+        static int Keep(Environment::Pending &command, int slot, const OHOS::AppExecFwk::InnerEvent::Pointer &event)
+        {
+            command = {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()};
+            return 0;
+        }
+
+        /** @return A PIN or PUK reply of the device. */
+        static std::shared_ptr<OHOS::Telephony::LockStatusResp> MakeReply(int32_t result, int32_t remaining)
+        {
+            auto reply = std::make_shared<OHOS::Telephony::LockStatusResp>();
+            reply->result = result;
+            reply->remain = remaining;
+            return reply;
+        }
+
+        /** @return Whether the call failed as a timeout, and how long it took. */
+        static SimGuard::PinUnlockWaitObservation Measure(const std::function<int32_t(Response &)> &unlock)
+        {
+            Response response {};
+            const auto start = std::chrono::steady_clock::now();
+            const bool timedOut = unlock(response) == OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED;
+            const auto elapsed = std::chrono::steady_clock::now() - start;
+            return {timedOut, std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count()};
+        }
+
+        Environment &simEnvironment_;
+        Environment::Pending simPin_ {};
+        Environment::Pending simPuk_ {};
+    };
+
+    Environment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    LegacyPinUnlockWaitTestDriver driver(rig);
+    SimGuard::ExercisePinUnlockWaitCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+    EXPECT_TRUE(rig.simManager_->Stop());
 }
