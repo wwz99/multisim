@@ -41,11 +41,7 @@
     },
     {
       "path": "services/multisim/test/framework/component_sources.gni",
-      "reason": "声明真实 Core dump 与枚举转换源码。"
-    },
-    {
-      "path": "services/multisim/test/framework/internal/host/BUILD.gn",
-      "reason": "仅将真实 dump 与转换编入旧端 Host 测试。"
+      "reason": "在现有 sim_primary_support_sources 追加真实 Dump 和枚举转换，使 Host 和原生测试共同链接。"
     },
     {
       "path": "services/multisim/test/framework/internal/host/primary/real_runtime.cpp",
@@ -74,6 +70,10 @@
     {
       "path": "services/multisim/BUILD.gn",
       "reason": "仅在 compatibility_core 增加本任务文件。"
+    },
+    {
+      "path": "services/multisim/test/framework/internal/host/stubs/include/compile_declarations.h",
+      "reason": "把两项 SA 虚回调从派生 Stub 移到登记所用的监听接口，避免无检查向下转换。"
     }
   ],
   "reuse": [

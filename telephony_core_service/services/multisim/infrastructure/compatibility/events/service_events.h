@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <mutex>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -36,9 +37,14 @@ enum class SimServiceAction {
     WATCH_CES, WATCH_REGISTRY, CHECK_OPC_VERSION, SUBSCRIBE_READY, SUBSCRIBE_SWITCH, SCHEDULE_OPKEY_CHECK,
     UNSUBSCRIBE_READY, UNSUBSCRIBE_SWITCH, UNWATCH_CES, UNWATCH_REGISTRY, REPLAY_REGISTRY,
     CHECK_DATA_SHARE_ERROR, CANCEL_REGISTRATION_RETRY, REGISTER_NOTIFICATIONS, CHECK_REBOOT_PRESENCE,
-    RESET_OPKEY, RETRY_REGISTRATION
+    RESET_OPKEY, RETRY_REGISTRATION, CANCEL_OPKEY_CHECK, UPDATE_ALL_OPKEY_CONFIGS, RECORD_DATA_SHARE_RESET
 };
 using SimServiceActions = std::vector<SimServiceAction>;
+
+/** @brief Identity of a delayed registration within one Monitor lifetime. Zero schedules nothing. */
+struct SimRegistrationRetry {
+    uint64_t simSequence_ = 0;
+};
 
 /** @brief Bind the source at dispatch to the Account Owner's original view, attempt and runtime. */
 struct SimUserReadTicket {
@@ -56,7 +62,14 @@ struct SimProviderRoute {
 };
 
 enum class SimConfigEvent { RECORDS_LOADED, OPKEY_LOADED, CONFIG_UPDATE };
-enum class SimConfigLoad { NONE, LOADED, UPDATE, PROCESS_OPKEY };
+enum class SimConfigLoad { NONE, LOADED, UPDATE };
+enum class SimConfigRoute { LOADER, CACHE };
+
+/** @brief Owned pair passed to the file manager together. Two empty fields clear the previous match. */
+struct SimOperatorMatch {
+    std::string simKey_;
+    std::string simName_;
+};
 /** @brief Slot-local parameter observations. The Owner supplies the live flags at event delivery. */
 struct SimConfigInput {
     SimSlotId simTrackerSlot_;
@@ -64,13 +77,25 @@ struct SimConfigInput {
     SimConfigEvent simEvent_;
     bool simBlocked_;
     bool simUpdatePending_;
+    // A decoded three-field OpKey event contains both strings, even if one is empty.
+    SimOperatorMatch simMatch_ {};
+    bool simCardPresent_ = false;
+    bool simCacheAvailable_ = true;
+    bool simLoaderAvailable_ = true;
 };
-/** @brief The host clears the indicated parameters and forwards the selected request to the loader. */
+/**
+ * @brief Instructions for the original file and configuration Owners on the validated slot.
+ *
+ * Apply the optional pair to a live file manager even when no load follows. Clear a block before
+ * dispatch and clear the update parameter only after the selected loader or cache was invoked.
+ */
 struct SimConfigEffects {
     SimConfigLoad simLoad_ = SimConfigLoad::NONE;
     bool simClearBlockBeforeLoad_ = false;
     bool simClearUpdateAfterLoad_ = false;
     bool simResetCacheAndError_ = false;
+    SimConfigRoute simRoute_ = SimConfigRoute::LOADER;
+    std::optional<SimOperatorMatch> simWriteMatch_ {};
 };
 
 /**
@@ -117,16 +142,30 @@ public:
     /**
      * @brief Consume the result of the sole outstanding registration attempt.
      * @param[in] succeeded True once the Owner has completed boot cleanup.
-     * @return A delayed retry on failure while budget remains, empty otherwise.
+     * @param[out] retry New timer identity on a retry request, otherwise cleared.
+     * @return A one-second retry on failure while budget remains, empty otherwise.
      * @pre The host runs registration and its result synchronously in the event domain.
      */
-    SimServiceActions FinishRegistration(bool succeeded);
+    SimServiceActions FinishRegistration(bool succeeded, SimRegistrationRetry &retry);
     /**
      * @brief Run one pending delayed retry, without replenishing its budget.
-     * @return Registration request, empty if cancelled, consumed or stopped.
+     * @param[in] retry Original ticket captured when scheduling the one-second timer.
+     * @return Registration request, empty if replaced, cancelled, consumed or stopped.
      * @pre Timer delivery and cancellation share the host's ordered registration domain.
      */
-    SimServiceActions OnRegistrationRetry();
+    SimServiceActions OnRegistrationRetry(SimRegistrationRetry retry);
+    /**
+     * @brief Deliver the single three-minute check scheduled with the ready subscription.
+     * @return Cancellation and rechecks even before ready, empty after reset, consumption or Stop.
+     * @pre The scheduler binds the timer to this instance and drains it before releasing the Monitor.
+     */
+    SimServiceActions OnDelayedOpKeyCheck();
+    /**
+     * @brief Dispatch a queued RESET_OPKEY from a user switch or the OPC version check.
+     * @return Cancel the pending check, update live files and then record the monitor stage, unless stopped.
+     * @note The host delivers file notifications through the existing slot tracker outside the mutex.
+     */
+    SimServiceActions OnOpKeyReset();
     /**
      * @brief Stamp an Account request before the Provider reads either view.
      * @param[in] request Owner-issued Store ticket copied into the source stamp.
@@ -191,7 +230,10 @@ private:
     bool simSubscribed_ = false;
     bool simReady_ = false;
     bool simProviderError_ = false;
+    // CES removal also retires its own ability listener, so this lifetime schedules at most one check.
+    bool simOpKeyCheckPending_ = false;
     bool simRetryPending_ = false;
+    uint64_t simRetrySequence_ = 0;
     bool simRegistered_ = false;
     bool simRegistering_ = false;
     int32_t simRetriesLeft_ = 0;

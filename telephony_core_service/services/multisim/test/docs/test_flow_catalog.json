@@ -7435,7 +7435,7 @@
       "test_id": "MigrationP64T02.Config",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 212,
+      "test_line": 231,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7450,7 +7450,7 @@
       "production_source": "infrastructure/compatibility/events/service_events.cpp",
       "call_chain": "SimServiceEvents::OnConfigEvent → 检查输出及后继事件",
       "test_doubles": "Host 提供受控事件和观测值",
-      "assertions": "检查阻塞时是否绕过加载、是否误改邻槽",
+      "assertions": "用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、更新清理和邻槽",
       "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
       "binary_target": "sim_test_target_host"
     },
@@ -7458,7 +7458,7 @@
       "test_id": "MigrationP64T02.Dump",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 304,
+      "test_line": 385,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -7481,7 +7481,7 @@
       "test_id": "MigrationP64T02.Match",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 265,
+      "test_line": 346,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -7501,10 +7501,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP64T02.OpKeyRoutes",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 574,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnConfigEvent"
+        }
+      ],
+      "business": "P6.4-T02 逐槽普通加载和缓存分支的失败边界",
+      "preconditions": "独立的 Monitor 实例与可控的配置输入",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnConfigEvent",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnConfigEvent → 核对事件顺序及状态",
+      "test_doubles": "Host 按给定顺序交付事件",
+      "assertions": "缺少依赖保留更新参数，阻塞和错槽不写入，合法键值不依赖有卡检查",
+      "coverage_boundary": "仅 Host，实际系统时间与产品 Owner 接线另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP64T02.PrivateFilesAndUnknownDumpEnums",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 508,
+      "test_line": 698,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/legacy_diagnostics.cpp",
@@ -7527,7 +7550,7 @@
       "test_id": "MigrationP64T02.Provider",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 154,
+      "test_line": 173,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7550,7 +7573,7 @@
       "test_id": "MigrationP64T02.RecheckBudgetAndPermission",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 339,
+      "test_line": 420,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7570,10 +7593,33 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP64T02.ReplacedTimers",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_4_t02_test.cpp",
+      "test_line": 529,
+      "breakpoints": [
+        {
+          "source": "infrastructure/compatibility/events/service_events.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimServiceEvents::OnDelayedOpKeyCheck"
+        }
+      ],
+      "business": "P6.4-T02 延迟检查与注册重试交错",
+      "preconditions": "独立的 Monitor 实例与可控的配置输入",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimServiceEvents::OnDelayedOpKeyCheck",
+      "production_source": "infrastructure/compatibility/events/service_events.cpp",
+      "call_chain": "SimServiceEvents::OnDelayedOpKeyCheck → 核对事件顺序及状态",
+      "test_doubles": "Host 按给定顺序交付事件",
+      "assertions": "同一实例的旧定时器不得消费替换后的重试，CES 移除保留已排队检查",
+      "coverage_boundary": "仅 Host，实际系统时间与产品 Owner 接线另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP64T02.SparseDiagnosticsAndConcurrentStop",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 447,
+      "test_line": 634,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7596,7 +7642,7 @@
       "test_id": "MigrationP64T02.Subscriptions",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 50,
+      "test_line": 51,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7611,7 +7657,7 @@
       "production_source": "infrastructure/compatibility/events/service_events.cpp",
       "call_chain": "SimServiceEvents::OnAbility → 检查输出及后继事件",
       "test_doubles": "Host 提供受控事件和观测值",
-      "assertions": "保留移除后的双撤销，不能补发通知",
+      "assertions": "无 ready 时延迟重查，移除后双撤销且不补发通知",
       "coverage_boundary": "仅 Host，真实平台重启、设备和外部消费者另验",
       "binary_target": "sim_test_target_host"
     },
@@ -7619,7 +7665,7 @@
       "test_id": "MigrationP64T02.SwitchRetiresBothViewsAndRoles",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 392,
+      "test_line": 474,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",
@@ -7642,7 +7688,7 @@
       "test_id": "MigrationP64T02.Users",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_4_t02_test.cpp",
-      "test_line": 102,
+      "test_line": 116,
       "breakpoints": [
         {
           "source": "infrastructure/compatibility/events/service_events.cpp",

@@ -30,7 +30,8 @@ namespace OHOS::Telephony::MultiSim {
 /** @brief Original SIM_MATCH bit positions. Observing a stage never completes a business operation. */
 enum class SimMatchStage : int32_t {
     SIM_HELPER_FAILED = 1, SIM_QUERY_FAILED = 3, OPKEY_HELPER_FAILED = 5, RULE_QUERY_FAILED = 7,
-    OPKEY_BLOCKED = 8, RECORDS_LOADED = 11, RECORDS_BLOCKED = 12, OPKEY_URI_FAILED = 15,
+    OPKEY_BLOCKED = 8, OPKEY_VALID = 9, OPKEY_INVALID = 10, RECORDS_LOADED = 11, RECORDS_BLOCKED = 12,
+    OPKEY_URI_FAILED = 15,
     OPC_UPDATED = 17, OPC_UPDATE_FAILED = 18, RESET_DATA_SHARE = 19, OPC_SENT = 20, OPC_SEND_FAILED = 21,
     CLOUD_FAILED = 23
 };

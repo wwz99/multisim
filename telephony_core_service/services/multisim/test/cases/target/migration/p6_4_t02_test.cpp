@@ -14,6 +14,7 @@
  */
 
 /** @file Exercise Monitor compatibility, the Account read boundary and public diagnostic projections. */
+#include <algorithm>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -42,7 +43,7 @@ using Stage = SimMatchStage;
 // production_source: infrastructure/compatibility/events/service_events.cpp
 // call_chain: SimServiceEvents::OnAbility → 检查输出及后继事件
 // test_doubles: Host 提供受控事件和观测值
-// assertions: 保留移除后的双撤销，不能补发通知
+// assertions: 无 ready 时延迟重查，移除后双撤销且不补发通知
 // breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility
 // coverage_boundary: 仅 Host，真实平台重启、设备和外部消费者另验
 // binary_target: sim_test_target_host
@@ -67,7 +68,11 @@ TEST(MigrationP64T02, Subscriptions)
         return std::to_string(watchers) + "/" + std::to_string(added) + "/" + std::to_string(subscriptions);
     };
     SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Target);
-    trace.Check("Subscribe", "init", "init", "2/0/0", apply(events.Init()));
+    const auto initial = events.Init();
+    trace.Check("Subscribe", "init", "init", "2/0/0", apply(initial));
+    int attempts = std::count(initial.begin(), initial.end(), Action::REGISTER_NOTIFICATIONS);
+    SimRegistrationRetry boot;
+    ASSERT_EQ(events.FinishRegistration(false, boot), SimServiceActions {Action::RETRY_REGISTRATION});
     EXPECT_TRUE(events.Init().empty());
     apply(events.OnAbility(Change::REGISTRY_ADDED));
     auto subscriptionsAdded = events.OnAbility(Change::CES_ADDED);
@@ -75,13 +80,22 @@ TEST(MigrationP64T02, Subscriptions)
         Action::SUBSCRIBE_SWITCH}));
     apply(subscriptionsAdded);
     trace.Check("Subscribe", "repeat", "registry+ ces+ ces+", "2/2/2", apply(events.OnAbility(Change::CES_ADDED)));
+    const auto timeout = events.OnDelayedOpKeyCheck();
+    EXPECT_EQ(timeout, (SimServiceActions {Action::CANCEL_OPKEY_CHECK, Action::CHECK_DATA_SHARE_ERROR,
+        Action::CANCEL_REGISTRATION_RETRY, Action::REGISTER_NOTIFICATIONS}));
+    attempts += std::count(timeout.begin(), timeout.end(), Action::REGISTER_NOTIFICATIONS);
+    SimRegistrationRetry next;
+    EXPECT_TRUE(events.FinishRegistration(true, next).empty());
+    trace.Check("Subscribe", "timeout", "delayed check before ready", "2/0/0",
+        std::to_string(attempts) + "/" + std::to_string(!events.OnDelayedOpKeyCheck().empty()) + "/" +
+        std::to_string(!events.OnRegistrationRetry(boot).empty()));
     trace.Check("Subscribe", "registry-down", "registry-", "2/2/2", apply(events.OnAbility(Change::REGISTRY_REMOVED)));
     trace.Check("Subscribe", "removed", "ces-", "0/2/0", apply(events.OnAbility(Change::CES_REMOVED)));
     apply(events.OnAbility(Change::CES_ADDED));
     trace.Check("Subscribe", "restarted", "ces+ registry+", "0/2/0", apply(events.OnAbility(Change::REGISTRY_ADDED)));
     EXPECT_EQ(replays, 1);
     EXPECT_TRUE(events.Stop().empty());
-    trace.Publish(0, 8152909574257035287ULL);
+    trace.Publish(0, 748959862723453663ULL);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -105,12 +119,17 @@ TEST(MigrationP64T02, Users)
     int attempts = 0;
     int resets = 0;
     bool retry = false;
+    SimRegistrationRetry ticket;
     const auto observe = [&](const SimServiceActions &actions) {
         for (auto action : actions) {
             if (action == Action::CANCEL_REGISTRATION_RETRY) {
                 retry = false;
             } else if (action == Action::REGISTER_NOTIFICATIONS) {
-                const auto outcome = events.FinishRegistration(++attempts > 1);
+                SimRegistrationRetry scheduled;
+                const auto outcome = events.FinishRegistration(++attempts > 1, scheduled);
+                if (scheduled.simSequence_ != 0) {
+                    ticket = scheduled;
+                }
                 retry = outcome == SimServiceActions {Action::RETRY_REGISTRATION};
             } else if (action == Action::RESET_OPKEY) {
                 ++resets;
@@ -123,7 +142,7 @@ TEST(MigrationP64T02, Users)
     trace.Check("Switch", "retry", "ready -1 after 101", "1/0/1",
         observe(events.OnDataShareReady(-1, SimReadyPublisher::SYSTEM)));
     trace.Check("Switch", "zero", "switch 0", "2/0/0", observe(events.OnUserSwitched(0)));
-    EXPECT_TRUE(events.OnRegistrationRetry().empty());
+    EXPECT_TRUE(events.OnRegistrationRetry(ticket).empty());
     observe(events.OnDataShareReady(100, SimReadyPublisher::SYSTEM));
     trace.Check("Switch", "normal", "ready 100 switch 100", "2/0/0", observe(events.OnUserSwitched(100)));
     trace.Check("Switch", "negative", "switch -1", "2/1/0", observe(events.OnUserSwitched(-1)));
@@ -204,7 +223,7 @@ std::string ReadMatchReport(const SimMatchStatistics &statistics, SimSlotId slot
 // production_source: infrastructure/compatibility/events/service_events.cpp
 // call_chain: SimServiceEvents::OnConfigEvent → 检查输出及后继事件
 // test_doubles: Host 提供受控事件和观测值
-// assertions: 检查阻塞时是否绕过加载、是否误改邻槽
+// assertions: 用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、更新清理和邻槽
 // breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent
 // coverage_boundary: 仅 Host，真实平台重启、设备和外部消费者另验
 // binary_target: sim_test_target_host
@@ -214,8 +233,38 @@ TEST(MigrationP64T02, Config)
     TopologyDiscoveryTestFixture rig;
     SimMatchStatistics statistics(rig.simCatalog_);
     SimServiceEvents events;
+    events.Init();
+    events.OnAbility(Change::CES_ADDED);
+    SimRegistrationRetry boot;
+    EXPECT_TRUE(events.FinishRegistration(true, boot).empty());
     events.OnDataShareReady(100, SimReadyPublisher::SYSTEM);
-    events.OnUserSwitched(101);
+    unsigned resets = 0;
+    SimConfigInput slot {{1}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false};
+    SimConfigInput neighbor {{0}, {0}, SimConfigEvent::CONFIG_UPDATE, true, false};
+    // The file Owner publishes to the tracker only after it registers for configuration updates.
+    const auto switchUser = [&](int user, SimConfigInput *subscribed) {
+        SimConfigEffects load;
+        for (const auto action : events.OnUserSwitched(user)) {
+            if (action != Action::RESET_OPKEY) {
+                continue;
+            }
+            const auto reset = events.OnOpKeyReset();
+            EXPECT_EQ(reset, (SimServiceActions {Action::CANCEL_OPKEY_CHECK, Action::UPDATE_ALL_OPKEY_CONFIGS,
+                Action::RECORD_DATA_SHARE_RESET}));
+            for (const auto effect : reset) {
+                if (effect == Action::UPDATE_ALL_OPKEY_CONFIGS && subscribed) {
+                    load = events.OnConfigEvent(*subscribed, statistics);
+                    if (load.simClearBlockBeforeLoad_) {
+                        subscribed->simBlocked_ = false;
+                    }
+                } else if (effect == Action::RECORD_DATA_SHARE_RESET) {
+                    ++resets;
+                }
+            }
+        }
+        return load;
+    };
+    EXPECT_EQ(switchUser(101, nullptr).simLoad_, SimConfigLoad::NONE);
     SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Target);
     SimConfigInput records {{1}, {0}, SimConfigEvent::RECORDS_LOADED, true, false};
     EXPECT_EQ(events.OnConfigEvent(records, statistics).simLoad_, SimConfigLoad::NONE);
@@ -228,7 +277,13 @@ TEST(MigrationP64T02, Config)
         ReadMatchReport(statistics, {1}));
     events.OnCreatorFailure(Table::OPKEY);
     EXPECT_TRUE(events.NeedsOpKeyRecovery(false, false));
-    const auto update = events.OnConfigEvent({{1}, {1}, SimConfigEvent::CONFIG_UPDATE, true, false}, statistics);
+    trace.Check("Tracker", "cancel", "switch before delayed check", "1/0",
+        std::to_string(resets) + "/" + std::to_string(!events.OnDelayedOpKeyCheck().empty()));
+    const auto update = switchUser(102, &slot);
+    trace.Check("Tracker", "switched-load", "switch 102 loaded slot 1", "2/1/false/true/0:3:6400:0:///",
+        std::to_string(resets) + "/" + std::to_string(update.simResetCacheAndError_) + "/" +
+        (slot.simBlocked_ ? "true" : "false") + "/" + (neighbor.simBlocked_ ? "true" : "false") + "/" +
+        ReadMatchReport(statistics, {1}));
     EXPECT_TRUE(update.simResetCacheAndError_);
     EXPECT_TRUE(update.simClearBlockBeforeLoad_);
     EXPECT_FALSE(events.HasProviderError());
@@ -244,7 +299,33 @@ TEST(MigrationP64T02, Config)
     EXPECT_EQ(pending.simLoad_, SimConfigLoad::UPDATE);
     EXPECT_TRUE(pending.simClearUpdateAfterLoad_);
     EXPECT_EQ(ReadMatchReport(statistics, {0}), "0:0:0:0:///");
-    trace.Publish(0, 9680806779551497516ULL);
+    statistics.Reset({1}, 2);
+    SimConfigInput opkey {{1}, {1}, SimConfigEvent::OPKEY_LOADED, false, true, {"test", "net"}, true};
+    const auto valid = events.OnConfigEvent(opkey, statistics);
+    ASSERT_TRUE(valid.simWriteMatch_);
+    EXPECT_EQ(valid.simRoute_, SimConfigRoute::CACHE);
+    EXPECT_EQ(valid.simLoad_, SimConfigLoad::UPDATE);
+    trace.Check("Tracker", "valid", "key and name cache update", "test/net/false/0:1:512:0:///",
+        valid.simWriteMatch_->simKey_ + "/" + valid.simWriteMatch_->simName_ + "/" +
+        (valid.simClearUpdateAfterLoad_ ? "false" : "true") + "/" + ReadMatchReport(statistics, {1}));
+    opkey.simMatch_.simName_.clear();
+    const auto invalid = events.OnConfigEvent(opkey, statistics);
+    ASSERT_TRUE(invalid.simWriteMatch_);
+    EXPECT_EQ(invalid.simRoute_, SimConfigRoute::LOADER);
+    EXPECT_EQ(invalid.simLoad_, SimConfigLoad::UPDATE);
+    trace.Check("Tracker", "invalid", "missing name card present", "1/1/false/0:1:1536:0:///",
+        std::to_string(invalid.simWriteMatch_->simKey_.empty()) + "/" +
+        std::to_string(invalid.simWriteMatch_->simName_.empty()) + "/" +
+        (invalid.simClearUpdateAfterLoad_ ? "false" : "true") + "/" + ReadMatchReport(statistics, {1}));
+    const auto absent = events.OnConfigEvent(
+        {{0}, {0}, SimConfigEvent::OPKEY_LOADED, false, true, {"", "net"}, false}, statistics);
+    ASSERT_TRUE(absent.simWriteMatch_);
+    EXPECT_EQ(absent.simLoad_, SimConfigLoad::NONE);
+    trace.Check("Tracker", "absent", "missing key card absent", "1/1/true/0:1:0:0:///",
+        std::to_string(absent.simWriteMatch_->simKey_.empty()) + "/" +
+        std::to_string(absent.simWriteMatch_->simName_.empty()) + "/" +
+        (absent.simClearUpdateAfterLoad_ ? "false" : "true") + "/" + ReadMatchReport(statistics, {0}));
+    trace.Publish(0, 14191378779989534041ULL);
 }
 
 // SIM_TEST_FLOW_BEGIN
@@ -345,17 +426,18 @@ TEST(MigrationP64T02, RecheckBudgetAndPermission)
     EXPECT_EQ(events.OnDataShareReady(0, SimReadyPublisher::SYSTEM),
         (SimServiceActions {Action::CHECK_DATA_SHARE_ERROR, Action::CANCEL_REGISTRATION_RETRY,
             Action::REGISTER_NOTIFICATIONS, Action::CHECK_REBOOT_PRESENCE}));
+    SimRegistrationRetry retry;
     for (unsigned attempt = 0; attempt < 3; ++attempt) {
-        EXPECT_EQ(events.FinishRegistration(false), SimServiceActions {Action::RETRY_REGISTRATION});
-        EXPECT_EQ(events.OnRegistrationRetry(), SimServiceActions {Action::REGISTER_NOTIFICATIONS});
-        EXPECT_TRUE(events.OnRegistrationRetry().empty());
+        EXPECT_EQ(events.FinishRegistration(false, retry), SimServiceActions {Action::RETRY_REGISTRATION});
+        EXPECT_EQ(events.OnRegistrationRetry(retry), SimServiceActions {Action::REGISTER_NOTIFICATIONS});
+        EXPECT_TRUE(events.OnRegistrationRetry(retry).empty());
     }
-    EXPECT_TRUE(events.FinishRegistration(false).empty());
-    EXPECT_TRUE(events.OnRegistrationRetry().empty());
+    EXPECT_TRUE(events.FinishRegistration(false, retry).empty());
+    EXPECT_TRUE(events.OnRegistrationRetry(retry).empty());
     EXPECT_EQ(events.OnUserSwitched(100, SimNormalUserChange::CHANGED),
         (SimServiceActions {Action::CHECK_DATA_SHARE_ERROR, Action::CANCEL_REGISTRATION_RETRY,
             Action::REGISTER_NOTIFICATIONS, Action::RESET_OPKEY}));
-    EXPECT_TRUE(events.FinishRegistration(true).empty());
+    EXPECT_TRUE(events.FinishRegistration(true, retry).empty());
     EXPECT_EQ(events.OnDataShareReady(100, SimReadyPublisher::SYSTEM),
         (SimServiceActions {Action::CHECK_DATA_SHARE_ERROR, Action::CANCEL_REGISTRATION_RETRY,
             Action::CHECK_REBOOT_PRESENCE}));
@@ -430,6 +512,111 @@ TEST(MigrationP64T02, SwitchRetiresBothViewsAndRoles)
 }
 
 // SIM_TEST_FLOW_BEGIN
+// id: MigrationP64T02.ReplacedTimers
+// business: P6.4-T02 延迟检查与注册重试交错
+// preconditions: 独立的 Monitor 实例与可控的配置输入
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimServiceEvents::OnDelayedOpKeyCheck
+// production_source: infrastructure/compatibility/events/service_events.cpp
+// call_chain: SimServiceEvents::OnDelayedOpKeyCheck → 核对事件顺序及状态
+// test_doubles: Host 按给定顺序交付事件
+// assertions: 同一实例的旧定时器不得消费替换后的重试，CES 移除保留已排队检查
+// breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnDelayedOpKeyCheck
+// coverage_boundary: 仅 Host，实际系统时间与产品 Owner 接线另验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP64T02, ReplacedTimers)
+{
+    SimServiceEvents events;
+    SimRegistrationRetry initial;
+    EXPECT_TRUE(events.OnDelayedOpKeyCheck().empty());
+    events.Init();
+    events.OnAbility(Change::CES_ADDED);
+    EXPECT_EQ(events.FinishRegistration(false, initial), SimServiceActions {Action::RETRY_REGISTRATION});
+    events.OnAbility(Change::CES_REMOVED);
+    EXPECT_EQ(events.OnDelayedOpKeyCheck(), (SimServiceActions {Action::CANCEL_OPKEY_CHECK,
+        Action::CHECK_DATA_SHARE_ERROR, Action::CANCEL_REGISTRATION_RETRY, Action::REGISTER_NOTIFICATIONS}));
+    SimRegistrationRetry replacement;
+    EXPECT_EQ(events.FinishRegistration(false, replacement), SimServiceActions {Action::RETRY_REGISTRATION});
+    EXPECT_NE(initial.simSequence_, replacement.simSequence_);
+    EXPECT_TRUE(events.OnRegistrationRetry(initial).empty());
+    EXPECT_TRUE(events.OnDelayedOpKeyCheck().empty());
+    EXPECT_EQ(events.OnRegistrationRetry(replacement), SimServiceActions {Action::REGISTER_NOTIFICATIONS});
+    EXPECT_TRUE(events.OnRegistrationRetry(replacement).empty());
+    EXPECT_TRUE(events.FinishRegistration(true, replacement).empty());
+    EXPECT_TRUE(events.OnUserSwitched(101).empty());
+
+    SimServiceEvents ready;
+    ready.Init();
+    ready.OnAbility(Change::CES_ADDED);
+    EXPECT_TRUE(ready.FinishRegistration(true, initial).empty());
+    ready.OnDataShareReady(100, SimReadyPublisher::SYSTEM);
+    EXPECT_EQ(ready.OnDelayedOpKeyCheck(), (SimServiceActions {Action::CANCEL_OPKEY_CHECK,
+        Action::CHECK_DATA_SHARE_ERROR, Action::CANCEL_REGISTRATION_RETRY}));
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP64T02.OpKeyRoutes
+// business: P6.4-T02 逐槽普通加载和缓存分支的失败边界
+// preconditions: 独立的 Monitor 实例与可控的配置输入
+// level: service_integration
+// entry_type: direct_service
+// production_entry: SimServiceEvents::OnConfigEvent
+// production_source: infrastructure/compatibility/events/service_events.cpp
+// call_chain: SimServiceEvents::OnConfigEvent → 核对事件顺序及状态
+// test_doubles: Host 按给定顺序交付事件
+// assertions: 缺少依赖保留更新参数，阻塞和错槽不写入，合法键值不依赖有卡检查
+// breakpoints: infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent
+// coverage_boundary: 仅 Host，实际系统时间与产品 Owner 接线另验
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP64T02, OpKeyRoutes)
+{
+    TopologyDiscoveryTestFixture rig;
+    SimMatchStatistics statistics(rig.simCatalog_);
+    SimServiceEvents events;
+    SimConfigInput opkey {{1}, {1}, SimConfigEvent::OPKEY_LOADED, false, false, {"key", "network"}, false};
+    const auto cached = events.OnConfigEvent(opkey, statistics);
+    EXPECT_EQ(cached.simRoute_, SimConfigRoute::CACHE);
+    EXPECT_EQ(cached.simLoad_, SimConfigLoad::LOADED);
+    EXPECT_FALSE(cached.simClearUpdateAfterLoad_);
+
+    opkey.simUpdatePending_ = true;
+    opkey.simCacheAvailable_ = false;
+    const auto noCache = events.OnConfigEvent(opkey, statistics);
+    EXPECT_TRUE(noCache.simWriteMatch_);
+    EXPECT_EQ(noCache.simLoad_, SimConfigLoad::NONE);
+    EXPECT_FALSE(noCache.simClearUpdateAfterLoad_);
+
+    opkey.simCacheAvailable_ = true;
+    opkey.simCardPresent_ = true;
+    opkey.simMatch_.simKey_.clear();
+    opkey.simLoaderAvailable_ = false;
+    const auto noLoader = events.OnConfigEvent(opkey, statistics);
+    ASSERT_TRUE(noLoader.simWriteMatch_);
+    EXPECT_TRUE(noLoader.simWriteMatch_->simName_.empty());
+    EXPECT_EQ(noLoader.simLoad_, SimConfigLoad::NONE);
+    EXPECT_FALSE(noLoader.simClearUpdateAfterLoad_);
+
+    opkey.simUpdatePending_ = false;
+    opkey.simLoaderAvailable_ = true;
+    const auto normal = events.OnConfigEvent(opkey, statistics);
+    EXPECT_EQ(normal.simRoute_, SimConfigRoute::LOADER);
+    EXPECT_EQ(normal.simLoad_, SimConfigLoad::LOADED);
+    EXPECT_FALSE(normal.simClearUpdateAfterLoad_);
+    opkey.simBlocked_ = true;
+    EXPECT_FALSE(events.OnConfigEvent(opkey, statistics).simWriteMatch_);
+    opkey.simBlocked_ = false;
+    opkey.simEventSlot_ = {0};
+    EXPECT_FALSE(events.OnConfigEvent(opkey, statistics).simWriteMatch_);
+    EXPECT_EQ(ReadMatchReport(statistics, {0}), "0:0:0:0:///");
+    events.Stop();
+    opkey.simEventSlot_ = {1};
+    EXPECT_FALSE(events.OnConfigEvent(opkey, statistics).simWriteMatch_);
+}
+
+// SIM_TEST_FLOW_BEGIN
 // id: MigrationP64T02.SparseDiagnosticsAndConcurrentStop
 // business: P6.4-T02 六个稀疏槽中并发上报并在关闭后返回旧读
 // preconditions: 独立对象图，使用受控平台输入与返回时序
@@ -455,7 +642,8 @@ TEST(MigrationP64T02, SparseDiagnosticsAndConcurrentStop)
     SimServiceEvents events;
     events.Init();
     events.OnAbility(Change::CES_ADDED);
-    events.FinishRegistration(false);
+    SimRegistrationRetry retry;
+    events.FinishRegistration(false, retry);
     const SimAccountLoadRequest original {SimAccountReadView::Historical, 1, {5, 9}};
     const auto ticket = events.BeginRead(original);
     ASSERT_TRUE(ticket);
@@ -478,8 +666,10 @@ TEST(MigrationP64T02, SparseDiagnosticsAndConcurrentStop)
     EXPECT_TRUE(events.Stop().empty());
     EXPECT_TRUE(events.Init().empty());
     EXPECT_TRUE(events.OnAbility(Change::REGISTRY_ADDED).empty());
-    EXPECT_TRUE(events.OnRegistrationRetry().empty());
+    EXPECT_TRUE(events.OnRegistrationRetry(retry).empty());
     EXPECT_TRUE(events.OnDataShareReady(100, SimReadyPublisher::SYSTEM).empty());
+    EXPECT_TRUE(events.OnDelayedOpKeyCheck().empty());
+    EXPECT_TRUE(events.OnOpKeyReset().empty());
     EXPECT_FALSE(events.BeginRead(original));
     EXPECT_FALSE(statistics.Read({1}));
     statistics.RecordMonitorStage({{7}, {116}}, Stage::OPC_SENT);

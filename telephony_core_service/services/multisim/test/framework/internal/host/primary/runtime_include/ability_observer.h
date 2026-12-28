@@ -21,7 +21,7 @@
 
 namespace Sim028Host {
 /** @brief Local SA registration set for synchronous add/remove notifications on the fixture thread. */
-class RecordingAbilityManager {
+class RecordingAbilityManager final {
 public:
     /** @brief Start recording synchronous platform calls on this thread. */
     RecordingAbilityManager()
@@ -47,7 +47,7 @@ public:
         if (entry == simListeners_.end()) {
             return;
         }
-        const auto listener = std::static_pointer_cast<OHOS::SystemAbilityStatusChangeStub>(entry->second);
+        const auto listener = entry->second;
         if (available) {
             listener->OnAddSystemAbility(id, "");
         } else {

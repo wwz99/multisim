@@ -1829,7 +1829,8 @@
         "target": {
           "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility",
           "sites": {
-            "BV-SERVICE-REWATCH": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility"
+            "BV-SERVICE-REWATCH": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility",
+            "BV-SERVICE-NO-DELAY": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnAbility"
           }
         }
       },
@@ -1934,7 +1935,9 @@
         "target": {
           "entry": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
           "sites": {
-            "BV-SERVICE-CONFIG-BLOCK": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent"
+            "BV-SERVICE-CONFIG-BLOCK": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
+            "BV-SERVICE-SWITCH-LOAD": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent",
+            "BV-SERVICE-VALID-MATCH": "services/multisim/infrastructure/compatibility/events/service_events.cpp#SimServiceEvents::OnConfigEvent"
           }
         }
       },

@@ -7,7 +7,7 @@
 | `component_integration` | 107 |
 | `object_graph_integration` | 175 |
 | `production_function_unit` | 12 |
-| `service_integration` | 207 |
+| `service_integration` | 209 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -3247,18 +3247,18 @@
 
 ### `MigrationP64T02.Config`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L212) · [`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L231) · [`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 用户切换期间逐槽参数阻塞、更新解锁及统计原因。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::OnConfigEvent → 检查输出及后继事件
 - 替身　Host 提供受控事件和观测值
-- 断言　检查阻塞时是否绕过加载、是否误改邻槽
+- 断言　用户切换经已订阅文件触发加载，区分缓存、普通加载、无卡、更新清理和邻槽
 - 边界　仅 Host，真实平台重启、设备和外部消费者另验
 - 断点　[`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp)
 
 ### `MigrationP64T02.Dump`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L304) · [`SimLegacyDiagnostics::Dump`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L385) · [`SimLegacyDiagnostics::Dump`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 帮助、耗时、有卡槽逐字段输出、空信号及标识省略。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimLegacyDiagnostics::Dump → 检查输出及后继事件
@@ -3269,7 +3269,7 @@
 
 ### `MigrationP64T02.Match`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L265) · [`SimMatchStatistics::RecordStage`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L346) · [`SimMatchStatistics::RecordStage`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 SIM_MATCH 文件、阶段和失败位图、发送 OPC 后失败掩码及邻槽。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimMatchStatistics::RecordStage → 检查输出及后继事件
@@ -3278,9 +3278,20 @@
 - 边界　仅 Host，真实平台重启、设备和外部消费者另验
 - 断点　[`SimMatchStatistics::RecordStage`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp)
 
+### `MigrationP64T02.OpKeyRoutes`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L574) · [`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 逐槽普通加载和缓存分支的失败边界。独立的 Monitor 实例与可控的配置输入
+- 生产路径　SimServiceEvents::OnConfigEvent → 核对事件顺序及状态
+- 替身　Host 按给定顺序交付事件
+- 断言　缺少依赖保留更新参数，阻塞和错槽不写入，合法键值不依赖有卡检查
+- 边界　仅 Host，实际系统时间与产品 Owner 接线另验
+- 断点　[`SimServiceEvents::OnConfigEvent`](../../infrastructure/compatibility/events/service_events.cpp)
+
 ### `MigrationP64T02.PrivateFilesAndUnknownDumpEnums`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L508) · [`SimMatchStatistics::RecordFile`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L698) · [`SimMatchStatistics::RecordFile`](../../infrastructure/compatibility/events/legacy_diagnostics.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 私有字段、长名称、空信号与未知枚举。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimMatchStatistics::RecordFile → 检查输出及后继事件
@@ -3291,7 +3302,7 @@
 
 ### `MigrationP64T02.Provider`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L154) · [`SimServiceEvents::ProviderRoute`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L173) · [`SimServiceEvents::ProviderRoute`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 创建 URI、等待参数、业务 URI 与 OPKEY 创建失败标志。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::ProviderRoute → 检查输出及后继事件
@@ -3302,7 +3313,7 @@
 
 ### `MigrationP64T02.RecheckBudgetAndPermission`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L339) · [`SimServiceEvents::OnDataShareReady`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L420) · [`SimServiceEvents::OnDataShareReady`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 校验发布方权限与注册重试上限。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::OnDataShareReady → 检查输出及后继事件
@@ -3311,9 +3322,20 @@
 - 边界　仅 Host，真实平台重启、设备和外部消费者另验
 - 断点　[`SimServiceEvents::OnDataShareReady`](../../infrastructure/compatibility/events/service_events.cpp)
 
+### `MigrationP64T02.ReplacedTimers`
+
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L529) · [`SimServiceEvents::OnDelayedOpKeyCheck`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P6.4-T02 延迟检查与注册重试交错。独立的 Monitor 实例与可控的配置输入
+- 生产路径　SimServiceEvents::OnDelayedOpKeyCheck → 核对事件顺序及状态
+- 替身　Host 按给定顺序交付事件
+- 断言　同一实例的旧定时器不得消费替换后的重试，CES 移除保留已排队检查
+- 边界　仅 Host，实际系统时间与产品 Owner 接线另验
+- 断点　[`SimServiceEvents::OnDelayedOpKeyCheck`](../../infrastructure/compatibility/events/service_events.cpp)
+
 ### `MigrationP64T02.SparseDiagnosticsAndConcurrentStop`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L447) · [`SimServiceEvents::Stop`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L634) · [`SimServiceEvents::Stop`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 六个稀疏槽中并发上报并在关闭后返回旧读。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::Stop → 检查输出及后继事件
@@ -3324,18 +3346,18 @@
 
 ### `MigrationP64T02.Subscriptions`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L50) · [`SimServiceEvents::OnAbility`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L51) · [`SimServiceEvents::OnAbility`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 双 SA 订阅、重复就绪、Registry 移除及 CES 撤销与恢复后的存量监听。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::OnAbility → 检查输出及后继事件
 - 替身　Host 提供受控事件和观测值
-- 断言　保留移除后的双撤销，不能补发通知
+- 断言　无 ready 时延迟重查，移除后双撤销且不补发通知
 - 边界　仅 Host，真实平台重启、设备和外部消费者另验
 - 断点　[`SimServiceEvents::OnAbility`](../../infrastructure/compatibility/events/service_events.cpp)
 
 ### `MigrationP64T02.SwitchRetiresBothViewsAndRoles`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L392) · [`SimServiceEvents::FilterRead`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L474) · [`SimServiceEvents::FilterRead`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 双视图取票后切换来源并返回原用户。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::FilterRead → 检查输出及后继事件
@@ -3346,7 +3368,7 @@
 
 ### `MigrationP64T02.Users`
 
-[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L102) · [`SimServiceEvents::OnUserSwitched`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_4_t02_test.cpp#L116) · [`SimServiceEvents::OnUserSwitched`](../../infrastructure/compatibility/events/service_events.cpp) · service_integration · sim_test_target_host
 
 - 业务与输入　P6.4-T02 就绪前用户、失败重试替换、用户 0、100、-1 及非主用户轮换的实际重载次数。独立对象图，使用受控平台输入与返回时序
 - 生产路径　SimServiceEvents::OnUserSwitched → 检查输出及后继事件

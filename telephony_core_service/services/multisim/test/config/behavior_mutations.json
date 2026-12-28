@@ -1066,6 +1066,48 @@
       "guards": [
         "SIM-SERVICE-DUMP"
       ]
+    },
+    {
+      "id": "BV-SERVICE-NO-DELAY",
+      "risk": "Dropping the scheduled check prevents boot retry before ready.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "simOpKeyCheckPending_ = true;",
+      "variant": "simOpKeyCheckPending_ = false;",
+      "case": "MigrationP64T02.Subscriptions",
+      "expected_failure": "BEHAVIOR_MISMATCH row=timeout ",
+      "guards": [
+        "SIM-SERVICE-SUBSCRIPTIONS"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-SWITCH-LOAD",
+      "risk": "A user reset is misreported as a quick OpKey match.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "statistics.RecordReason(slot, SimMatchReason::DATA_SHARE);",
+      "variant": "statistics.RecordReason(slot, SimMatchReason::QUICK);",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=switched-load ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
+    },
+    {
+      "id": "BV-SERVICE-VALID-MATCH",
+      "risk": "A valid pair is marked invalid even with a cache load.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/compatibility/events/service_events.cpp",
+      "original": "valid ? SimMatchStage::OPKEY_VALID : SimMatchStage::OPKEY_INVALID",
+      "variant": "valid ? SimMatchStage::OPKEY_INVALID : SimMatchStage::OPKEY_INVALID",
+      "case": "MigrationP64T02.Config",
+      "expected_failure": "BEHAVIOR_MISMATCH row=valid ",
+      "guards": [
+        "SIM-SERVICE-CONFIG"
+      ]
     }
   ]
 }

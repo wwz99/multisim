@@ -69,6 +69,7 @@ SimServiceActions SimServiceEvents::OnAbility(SimServiceChange change)
                 return {};
             }
             simSubscribed_ = true;
+            simOpKeyCheckPending_ = true;
             return {SimServiceAction::SUBSCRIBE_READY, SimServiceAction::SCHEDULE_OPKEY_CHECK,
                 SimServiceAction::SUBSCRIBE_SWITCH};
         case SimServiceChange::CES_REMOVED:
@@ -97,8 +98,9 @@ void SimServiceEvents::AppendRechecks(SimServiceActions &actions)
     }
 }
 
-SimServiceActions SimServiceEvents::FinishRegistration(bool succeeded)
+SimServiceActions SimServiceEvents::FinishRegistration(bool succeeded, SimRegistrationRetry &retry)
 {
+    retry = {};
     std::lock_guard<std::mutex> lock(simEventMutex_);
     if (!simRegistering_ || simStopped_) {
         return {};
@@ -107,21 +109,46 @@ SimServiceActions SimServiceEvents::FinishRegistration(bool succeeded)
     simRegistering_ = false;
     if (!succeeded && simRetriesLeft_ > 0) {
         simRetryPending_ = true;
+        retry.simSequence_ = ++simRetrySequence_;
         --simRetriesLeft_;
         return {SimServiceAction::RETRY_REGISTRATION};
     }
     return {};
 }
 
-SimServiceActions SimServiceEvents::OnRegistrationRetry()
+SimServiceActions SimServiceEvents::OnRegistrationRetry(SimRegistrationRetry retry)
 {
     std::lock_guard<std::mutex> lock(simEventMutex_);
-    if (simStopped_ || !simRetryPending_) {
+    if (simStopped_ || !simRetryPending_ || retry.simSequence_ != simRetrySequence_) {
         return {};
     }
     simRetryPending_ = false;
     simRegistering_ = true;
     return {SimServiceAction::REGISTER_NOTIFICATIONS};
+}
+
+SimServiceActions SimServiceEvents::OnDelayedOpKeyCheck()
+{
+    std::lock_guard<std::mutex> lock(simEventMutex_);
+    if (simStopped_ || !simOpKeyCheckPending_) {
+        return {};
+    }
+    simOpKeyCheckPending_ = false;
+    SimServiceActions actions {SimServiceAction::CANCEL_OPKEY_CHECK};
+    AppendRechecks(actions);
+    return actions;
+}
+
+SimServiceActions SimServiceEvents::OnOpKeyReset()
+{
+    std::lock_guard<std::mutex> lock(simEventMutex_);
+    if (simStopped_) {
+        return {};
+    }
+    // Legacy cancels on delivery of RESET_OPKEY_CONFIG, not when its sender enqueues it.
+    simOpKeyCheckPending_ = false;
+    return {SimServiceAction::CANCEL_OPKEY_CHECK, SimServiceAction::UPDATE_ALL_OPKEY_CONFIGS,
+        SimServiceAction::RECORD_DATA_SHARE_RESET};
 }
 
 SimServiceActions SimServiceEvents::OnDataShareReady(int32_t userId, SimReadyPublisher publisher)
@@ -211,6 +238,8 @@ SimServiceActions SimServiceEvents::Stop()
 {
     std::lock_guard<std::mutex> lock(simEventMutex_);
     simStopped_ = true;
+    simOpKeyCheckPending_ = false;
+    simRetryPending_ = false;
     return Unsubscribe();
 }
 
@@ -259,17 +288,38 @@ SimConfigEffects SimServiceEvents::OnConfigEvent(const SimConfigInput &input, Si
                 statistics.RecordStage(slot, SimMatchStage::RECORDS_BLOCKED);
                 return {};
             }
+            if (!input.simLoaderAvailable_) {
+                return {};
+            }
             statistics.RecordReason(slot, SimMatchReason::RECORDS);
             return {input.simUpdatePending_ ? SimConfigLoad::UPDATE : SimConfigLoad::LOADED, false,
                 input.simUpdatePending_, false};
-        case SimConfigEvent::OPKEY_LOADED:
+        case SimConfigEvent::OPKEY_LOADED: {
             if (input.simBlocked_) {
                 statistics.RecordStage(slot, SimMatchStage::OPKEY_BLOCKED);
                 return {};
             }
             statistics.RecordReason(slot, SimMatchReason::QUICK);
-            return {SimConfigLoad::PROCESS_OPKEY};
+            const bool valid = !input.simMatch_.simKey_.empty() && !input.simMatch_.simName_.empty();
+            SimConfigEffects effects;
+            effects.simWriteMatch_ = valid ? input.simMatch_ : SimOperatorMatch {};
+            // An incomplete match clears both fields even when the card has disappeared.
+            if (!valid && !input.simCardPresent_) {
+                return effects;
+            }
+            statistics.RecordStage(slot, valid ? SimMatchStage::OPKEY_VALID : SimMatchStage::OPKEY_INVALID);
+            if (valid ? !input.simCacheAvailable_ : !input.simLoaderAvailable_) {
+                return effects;
+            }
+            effects.simRoute_ = valid ? SimConfigRoute::CACHE : SimConfigRoute::LOADER;
+            effects.simLoad_ = input.simUpdatePending_ ? SimConfigLoad::UPDATE : SimConfigLoad::LOADED;
+            effects.simClearUpdateAfterLoad_ = input.simUpdatePending_;
+            return effects;
+        }
         case SimConfigEvent::CONFIG_UPDATE:
+            if (!input.simCacheAvailable_ || !input.simLoaderAvailable_) {
+                return {};
+            }
             simProviderError_ = false;
             statistics.RecordReason(slot, SimMatchReason::DATA_SHARE);
             return {input.simBlocked_ ? SimConfigLoad::UPDATE : SimConfigLoad::LOADED, input.simBlocked_, false, true};

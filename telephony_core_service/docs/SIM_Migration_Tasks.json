@@ -27825,8 +27825,7 @@
       "stage_status": {
         "T1": "SOURCE_AUDIT_COMPLETED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_EVIDENCE_VERIFIED",
-        "T4": "NOT_RUN"
+        "T3": "HOST_EVIDENCE_VERIFIED"
       },
       "claim_notes": "Host 组件验证已完成，待独立 T4。服务恢复不等于重新插卡。CES 移除后保持双监听撤销。用户来源换代后，两种视图的旧读均交回原 Owner 拒绝，已发布数据由 Owner 管理。未接产品或切换写权。",
       "compatibility_testing": {
