@@ -16,6 +16,7 @@
 /** @file Drives Account activation through original session, Assignment, runtime and Provider boundaries. */
 
 #include <gtest/gtest.h>
+#include <atomic>
 #include <functional>
 #include <optional>
 #include <thread>
@@ -273,7 +274,8 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
     SimActivationPresence simPresence_ {true, false};
     SimLegacyActivationWaitResult simWait_ {false, false};
     bool simAdmit_ {true};
-    bool simEnded_ {true};
+    // The fixture holds one device step at a time. Publish before delivery on either thread.
+    std::atomic<bool> simEnded_ {true};
     bool simReleaseAccepted_ {true};
     bool simTransferAccepted_ {true};
     std::vector<SimActivationConflictEndEvidence> simReleaseEvidence_;
@@ -295,11 +297,12 @@ struct RecordingActivationPorts final : SimActivationAssignmentPort, SimActivati
         {simCatalog_, &simStore_, ERRORS, [this](SimSlotId) { return simPresence_; },
         [this](const auto &device) {
             EXPECT_EQ(device.simStep_, simLease_.simOwner_);
-            const bool ended = simEnded_;
+            EXPECT_EQ(device.simSession_, simLease_.simSentSession_);
+            const bool ended = simEnded_.load(std::memory_order_acquire);
             if (simAfterEndSample_) {
                 simAfterEndSample_();
             }
-            return ended;
+            return SimActivationEndSample {ended, std::cref(simEnded_)};
         },
         [this](SimSlotId) { simEvents_ += "fault "; },
         [this] { simEvents_ += "accounts "; },
@@ -456,7 +459,7 @@ TEST(MigrationP31T01, RejectsConflict)
         SimAssignmentService::SimPrimarySwitchScope::ExistingBranches);
     SimActivateUseCase entry(ports.simTopology_, assignment, ports, ports, ports, EPOCH,
         {ports.simCatalog_, &ports.simStore_, ERRORS, [](SimSlotId) { return SimActivationPresence {true, false}; },
-        [](const auto &) { return true; }, {}, {}, {}});
+        [&ports](const auto &) { return SimActivationEndSample {true, std::cref(ports.simEnded_)}; }, {}, {}, {}});
     entry.StartOrdinaryActivation({{{0}}, false, SimActivationKind::Ordinary, false,
         {SimSynchronousCompletionRoute {{73}}, false}});
     EXPECT_TRUE(entry.StopAndDrain());
@@ -817,7 +820,7 @@ TEST(MigrationP31T01, MissingStoreAfterProjection)
     ports.Insert();
     SimActivateUseCase entry(ports.simTopology_, ports, ports, ports, ports, EPOCH,
         {ports.simCatalog_, nullptr, ERRORS, [](SimSlotId) { return SimActivationPresence {true, false}; },
-        [](const auto &) { return true; }, {}, {}, {}});
+        [&ports](const auto &) { return SimActivationEndSample {true, std::cref(ports.simEnded_)}; }, {}, {}, {}});
     const SimActivateCommand command {{{0}}, false, SimActivationKind::Ordinary, true,
         {SimSynchronousCompletionRoute {{73}}, true}};
     entry.StartOrdinaryActivation(command);
@@ -1289,6 +1292,111 @@ TEST(MigrationP31T01, EndWithUnchangedEffect)
         EXPECT_EQ(ports.simStore_.simPatches_.size(), 1u);
         EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
     }
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.FinalInlineEnd
+// business: 账户激活 / 第三次取样后的同线程结束
+// preconditions: 已确认应用，前两次取样重入，第三次复制未结束快照后原线程报告真实结束
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::AcceptDeviceResult
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish
+// test_doubles: RecordingActivationPorts 在结束取样后送达回执，FakeActivationStore 记录 Provider 补丁
+// assertions: 无需第四次外来回执即可排空，原成功写入、通知和租约释放均只有一次
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult | account/activation/ordinary_activation.cpp#SimActivateUseCase::Finish
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, FinalInlineEnd)
+{
+    RecordingActivationPorts ports;
+    ports.Insert();
+    ports.Start(false);
+    ASSERT_EQ(ports.simCommands_.size(), 1u);
+    ports.simEnded_ = false;
+    const auto reply = ports.Reply();
+    unsigned samples = 0;
+    ports.simAfterEndSample_ = [&ports, &samples, reply] {
+        // The third snapshot still says false. Publish the end before repeating the original reply.
+        if (++samples == 3) {
+            ports.simEnded_ = true;
+        }
+        if (samples <= 3) {
+            ports.simUseCase_.AcceptDeviceResult(reply);
+        }
+    };
+    ports.simUseCase_.AcceptDeviceResult(reply);
+    EXPECT_GE(samples, 3u);
+    EXPECT_TRUE(ports.simEnded_);
+    EXPECT_EQ(ports.simReleases_, 1u);
+    EXPECT_EQ(ports.simTransfers_, 1u);
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+    ports.simUseCase_.AcceptDeviceResult(reply);
+    ASSERT_EQ(ports.simReleaseEvidence_.size(), 1u);
+    EXPECT_TRUE(ports.simReleaseEvidence_.front().simDeviceStepEnded_);
+    EXPECT_EQ(ports.simReleaseEvidence_.front().simEffect_, SimEffectKnowledge::ConfirmedApplied);
+    EXPECT_EQ(ports.simResults_, std::vector<int32_t> {0});
+    EXPECT_EQ(ports.simEvents_,
+        "preference wait admit device sub-busy write sub-idle primary hook accounts active return ");
+    EXPECT_EQ(ports.simStore_.simPatches_.size(), 1u);
+    EXPECT_EQ(ports.Snapshot(), "000");
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP31T01.ConcurrentEndEchoes
+// business: 账户激活 / 不同线程无进展回执
+// preconditions: 每次读取未结束快照后由其他线程提交原回执，注入最多八次
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimActivateUseCase::AcceptDeviceResult
+// production_source: account/activation/ordinary_activation.cpp
+// call_chain: SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish
+// test_doubles: RecordingActivationPorts 在结束取样后送达回执，FakeActivationStore 记录 Provider 补丁
+// assertions: 重复不引起无限取样，确证结束前保持隔离，结束后仅释放一次，不重放业务效果
+// breakpoints: account/activation/ordinary_activation.cpp#SimActivateUseCase::AcceptDeviceResult | account/activation/ordinary_activation.cpp#SimActivateUseCase::Finish
+// coverage_boundary: Account Host 端口，未接真实设备、Provider 或厂商库
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP31T01, ConcurrentEndEchoes)
+{
+    RecordingActivationPorts ports;
+    ports.Insert();
+    ports.Start(false);
+    ASSERT_EQ(ports.simCommands_.size(), 1u);
+    ports.simEnded_ = false;
+    const auto reply = ports.Reply();
+    unsigned samples = 0;
+    ports.simAfterEndSample_ = [&ports, &samples, reply] {
+        // Each new thread finishes before the stale sample returns. Limit injection to expose a spin.
+        if (++samples <= 8) {
+            std::thread echo([&ports, reply] { ports.simUseCase_.AcceptDeviceResult(reply); });
+            echo.join();
+        }
+    };
+    ports.simUseCase_.AcceptDeviceResult(reply);
+    EXPECT_GT(samples, 0u);
+    EXPECT_LE(samples, 3u);
+    EXPECT_TRUE(ports.simReleaseEvidence_.empty());
+    EXPECT_EQ(ports.simTransfers_, 1u);
+    ports.Start(true, SimActivationKind::Force);
+    EXPECT_EQ(ports.simCommands_.size(), 1u);
+    EXPECT_FALSE(ports.simUseCase_.StopAndDrain());
+    ports.simAfterEndSample_ = {};
+    ports.simEnded_ = true;
+    ports.simUseCase_.AcceptDeviceResult(reply);
+    ports.simUseCase_.AcceptDeviceResult(reply);
+    EXPECT_EQ(ports.simReleases_, 1u);
+    EXPECT_EQ(ports.simReleaseEvidence_.size(), 1u);
+    EXPECT_EQ(ports.simTransfers_, 1u);
+    EXPECT_EQ(ports.simResults_, (std::vector<int32_t> {0, ERRORS.simRefused_}));
+    EXPECT_EQ(ports.simEvents_,
+        "preference wait admit device sub-busy write sub-idle primary hook accounts active return return ");
+    EXPECT_EQ(ports.simStore_.simPatches_.size(), 1u);
+    EXPECT_EQ(ports.Snapshot(), "000");
+    EXPECT_TRUE(ports.simUseCase_.StopAndDrain());
 }
 } // namespace
 } // namespace OHOS::Telephony::MultiSim::Test

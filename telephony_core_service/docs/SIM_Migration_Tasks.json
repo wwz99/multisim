@@ -5115,7 +5115,9 @@
         "MigrationP31T01.EndDuringSecondSettlement",
         "MigrationP31T01.RetainsEndProof",
         "MigrationP31T01.ReentrantEndSampling",
-        "MigrationP31T01.EndWithUnchangedEffect"
+        "MigrationP31T01.EndWithUnchangedEffect",
+        "MigrationP31T01.FinalInlineEnd",
+        "MigrationP31T01.ConcurrentEndEchoes"
       ],
       "existing_scenario": "SIM-ACTIVATION-ORDINARY-FORCE",
       "current_capability": "Account Host 普通激活、停用及 force 组件已验证。产品仍走 Legacy。",
@@ -19942,14 +19944,16 @@
         "MigrationP31T01.EndDuringSecondSettlement",
         "MigrationP31T01.RetainsEndProof",
         "MigrationP31T01.ReentrantEndSampling",
-        "MigrationP31T01.EndWithUnchangedEffect"
+        "MigrationP31T01.EndWithUnchangedEffect",
+        "MigrationP31T01.FinalInlineEnd",
+        "MigrationP31T01.ConcurrentEndEchoes"
       ],
       "existing_both": [
         "SIM-ACTIVATION-ORDINARY-FORCE"
       ],
       "suggested_target_case": "MigrationP31T01.ActivationEffects",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t01_test.cpp",
-      "test_status": "T2 Controller 两例通过。第二次修订的干净 T3 提交通过 22 项 Target 用例，双端五行一致，两个变体命中且恢复。TSan、ASan 各 47 项，双端全量、执行审计、架构和完整性通过。T4 未执行。",
+      "test_status": "第三次修订在原实现复现最终内联结束丢失和跨线程重复取样。等待干净提交复验，保留人工复核。",
       "product_gate": "SimCardRuntime 发令与跨槽串行、Provider 持久化、激活与主卡切换冲突策略、真实设备占用和合法组合、通知及厂商。卫星由 P3.1-T02 跟进。",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -20007,7 +20011,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_COMPONENT_VERIFIED",
+        "T3": "AWAIT_HOST_REVERIFICATION",
         "T4": "NOT_RUN"
       },
       "claim_notes": "Account 在原订阅与会话上处理普通与 force，分开设备回执、两轮 active 投影、一次 Store 调用和原返回。SimCardRuntime 与产品 Provider 尚未接入，真实 Assignment 仍不准入，冲突策略待产品确认。",
@@ -20032,36 +20036,8 @@
       },
       "admission": {
         "stage_evidence": {
-          "t2_commit": "a80c4d5a8774013d83fa4b1d051b3a7851bf33f7",
-          "t3_commit": "af1569573d538467aa9d7757c82f7e57f056e7ee"
-        },
-        "t3_evidence": [
-          "AccountProviderHost.MigrationP31T01ActivationEffects",
-          "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
-          "MigrationP31T01.ActivationEffects",
-          "MigrationP31T01.SparseIdentityAndHooks",
-          "MigrationP31T01.RejectsConflict",
-          "MigrationP31T01.LateAndForeignResults",
-          "MigrationP31T01.StoreEndAndReentry",
-          "MigrationP31T01.ReplacementBeforeWrite",
-          "MigrationP31T01.ProtectedHistoryDuringWrite",
-          "MigrationP31T01.DuplicateDelivery",
-          "MigrationP31T01.InlineFailureAndDrain",
-          "MigrationP31T01.RuntimeCapacityContract",
-          "MigrationP31T01.MissingStoreAfterProjection",
-          "MigrationP31T01.IneligibleCommands",
-          "MigrationP31T01.SecondPassStaleHistory",
-          "MigrationP31T01.ManagerNotificationPlan",
-          "MigrationP31T01.MissingRadioDomain",
-          "MigrationP31T01.MalformedOwnedLease",
-          "MigrationP31T01.UnsettledNotSentLease",
-          "MigrationP31T01.ForeignLease",
-          "MigrationP31T01.EndDuringSecondSettlement",
-          "MigrationP31T01.RetainsEndProof",
-          "MigrationP31T01.ReentrantEndSampling",
-          "MigrationP31T01.EndWithUnchangedEffect"
-        ],
-        "t3_done_scope": "仅验证 Account Host。CMI 和公共普通非法槽均按 Manager 返回，只有公共普通入口先写偏好，成功通知遵照完成计划。原返回、设备效果和 active 持久化分开，force 无额外写入。异常原租约按未发结算，持续同效果内联重入有界，未结束保留隔离。SimCardRuntime、产品 Provider 和系统通知待接入。真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。"
+          "t2_commit": "a80c4d5a8774013d83fa4b1d051b3a7851bf33f7"
+        }
       }
     },
     "P3.1-T02": {
@@ -33123,23 +33099,23 @@
         },
         {
           "symbol": "SimActivateUseCase::Complete",
-          "line": 331
+          "line": 328
         },
         {
           "symbol": "SimActivateUseCase::AcceptDeviceResult",
-          "line": 405
+          "line": 396
         },
         {
           "symbol": "SimActivateUseCase::Finish",
-          "line": 440
+          "line": 431
         },
         {
           "symbol": "SimActivateUseCase::ConfirmStoreEnd",
-          "line": 478
+          "line": 479
         },
         {
           "symbol": "SimActivateUseCase::StopAndDrain",
-          "line": 499
+          "line": 500
         }
       ],
       "status": "FILE_LINKED"
@@ -36766,6 +36742,44 @@
       "rollback": "暂停入口，核对原调用返回和用户偏好，不重放拒绝的请求。",
       "evidence": "docs/deliveries/P3.1-T01/revision2.md",
       "commit": "af1569573d538467aa9d7757c82f7e57f056e7ee"
+    },
+    {
+      "id": "P31T01-LD-32-06",
+      "previous": "P31T01-LD-32-05",
+      "task": "P3.1-T01",
+      "rule": "LD-32",
+      "version": "2026-12-20.1",
+      "state": "REOPENED",
+      "actor": "Codex",
+      "date": "2026-12-28",
+      "context": "原步骤第三次取样过期与跨线程无进展回执",
+      "choice": "结束快照附原步骤只读发布标记，锁内识别取样后发布的结束，合并无进展重复并保留原租约责任",
+      "alternative": "按回调线程判断是否再取样，或统一设置最大取样次数后丢弃结束信号",
+      "basis": "FinalInlineEnd 在上轮实现未释放，ConcurrentEndEchoes 注入八次重复后取样九次。",
+      "risk": "最后一次取样过期会滞留租约，无效回执反复触发取样会阻止排空。",
+      "counterexample": "复制未结束后同步发布真实结束，另一场景仅跨线程重复回执，核对取样、写入、释放与排空。",
+      "rollback": "停用该入口，核对原请求的设备结束证据和租约。禁止重复写库或按其他步骤释放。",
+      "evidence": "在原实现复现两项失败，以 24 项组件用例、并发、双端和变体复验。",
+      "commit": null
+    },
+    {
+      "id": "P31T01-LD-33-06",
+      "previous": "P31T01-LD-33-05",
+      "task": "P3.1-T01",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-28",
+      "context": "结束观察变化后复验普通入口与原身份",
+      "choice": "维持非法槽、无卡、身份未读的错误分流，结束信号只对原步骤和会话有效",
+      "alternative": "以槽相同或回调线程相同推断原身份",
+      "basis": "复验原入口和身份恢复，不变更已有身份裁决。",
+      "risk": "错用结束标记或订阅会污染新卡状态。",
+      "counterexample": "复核 CMI 与公共入口、无卡、eSIM 身份未读、恢复、换卡和异票。",
+      "rollback": "暂停入口，按原票、会话和订阅对账，不重放未读身份请求。",
+      "evidence": "在原实现复现两项失败，以 24 项组件用例、并发、双端和变体复验。",
+      "commit": null
     }
   ],
   "legacy_test_claims": [

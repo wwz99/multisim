@@ -5934,7 +5934,7 @@
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 328,
+      "test_line": 331,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -5958,10 +5958,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP31T01.ConcurrentEndEchoes",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t01_test.cpp",
+      "test_line": 1363,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::AcceptDeviceResult"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::Finish"
+        }
+      ],
+      "business": "账户激活 / 不同线程无进展回执",
+      "preconditions": "每次读取未结束快照后由其他线程提交原回执，注入最多八次",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::AcceptDeviceResult",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish",
+      "test_doubles": "RecordingActivationPorts 在结束取样后送达回执，FakeActivationStore 记录 Provider 补丁",
+      "assertions": "重复不引起无限取样，确证结束前保持隔离，结束后仅释放一次，不重放业务效果",
+      "coverage_boundary": "Account Host 端口，未接真实设备、Provider 或厂商库",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.DuplicateDelivery",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 673,
+      "test_line": 676,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -5988,7 +6015,7 @@
       "test_id": "MigrationP31T01.EndDuringSecondSettlement",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1123,
+      "test_line": 1126,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6015,7 +6042,7 @@
       "test_id": "MigrationP31T01.EndWithUnchangedEffect",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1260,
+      "test_line": 1263,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6039,10 +6066,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP31T01.FinalInlineEnd",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t01_test.cpp",
+      "test_line": 1312,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::AcceptDeviceResult"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::Finish"
+        }
+      ],
+      "business": "账户激活 / 第三次取样后的同线程结束",
+      "preconditions": "已确认应用，前两次取样重入，第三次复制未结束快照后原线程报告真实结束",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::AcceptDeviceResult",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::AcceptDeviceResult ⇢ SimActivateUseCase::Finish",
+      "test_doubles": "RecordingActivationPorts 在结束取样后送达回执，FakeActivationStore 记录 Provider 补丁",
+      "assertions": "无需第四次外来回执即可排空，原成功写入、通知和租约释放均只有一次",
+      "coverage_boundary": "Account Host 端口，未接真实设备、Provider 或厂商库",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ForeignLease",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1094,
+      "test_line": 1097,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6069,7 +6123,7 @@
       "test_id": "MigrationP31T01.IneligibleCommands",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 853,
+      "test_line": 856,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6096,7 +6150,7 @@
       "test_id": "MigrationP31T01.InlineFailureAndDrain",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 719,
+      "test_line": 722,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6123,7 +6177,7 @@
       "test_id": "MigrationP31T01.LateAndForeignResults",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 491,
+      "test_line": 494,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6150,7 +6204,7 @@
       "test_id": "MigrationP31T01.MalformedOwnedLease",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1010,
+      "test_line": 1013,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6177,7 +6231,7 @@
       "test_id": "MigrationP31T01.ManagerNotificationPlan",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 941,
+      "test_line": 944,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6204,7 +6258,7 @@
       "test_id": "MigrationP31T01.MissingRadioDomain",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 979,
+      "test_line": 982,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6231,7 +6285,7 @@
       "test_id": "MigrationP31T01.MissingStoreAfterProjection",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 814,
+      "test_line": 817,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6258,7 +6312,7 @@
       "test_id": "MigrationP31T01.ProtectedHistoryDuringWrite",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 634,
+      "test_line": 637,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6285,7 +6339,7 @@
       "test_id": "MigrationP31T01.ReentrantEndSampling",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1206,
+      "test_line": 1209,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6312,7 +6366,7 @@
       "test_id": "MigrationP31T01.RejectsConflict",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 440,
+      "test_line": 443,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6339,7 +6393,7 @@
       "test_id": "MigrationP31T01.ReplacementBeforeWrite",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 591,
+      "test_line": 594,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6366,7 +6420,7 @@
       "test_id": "MigrationP31T01.RetainsEndProof",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1170,
+      "test_line": 1173,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6393,7 +6447,7 @@
       "test_id": "MigrationP31T01.RuntimeCapacityContract",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 757,
+      "test_line": 760,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6420,7 +6474,7 @@
       "test_id": "MigrationP31T01.SecondPassStaleHistory",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 902,
+      "test_line": 905,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6447,7 +6501,7 @@
       "test_id": "MigrationP31T01.SparseIdentityAndHooks",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 380,
+      "test_line": 383,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6474,7 +6528,7 @@
       "test_id": "MigrationP31T01.StoreEndAndReentry",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 548,
+      "test_line": 551,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",
@@ -6501,7 +6555,7 @@
       "test_id": "MigrationP31T01.UnsettledNotSentLease",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
-      "test_line": 1051,
+      "test_line": 1054,
       "breakpoints": [
         {
           "source": "account/activation/ordinary_activation.cpp",

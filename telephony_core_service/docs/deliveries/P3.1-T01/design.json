@@ -71,7 +71,7 @@
     "SimAccountStore::WriteActiveProjection",
     "SimLegacyIntCompletionPort"
   ],
-  "failure_and_concurrency": "登记原 Step、Session、Binding 与 active 版本。进度单独同步，外部调用均在锁外。按原票只回一次，未知设备效果交原租约对账，未完库调用保持保留，换卡、重复、晚回不补写。force 不触碰缓存、库或主卡复查。 先核对目录域再准入。原步骤下不可执行的租约按未发结算，原票未释放时保留核对责任。仅一条回执执行链可交付结果与结算，实际结束证据单调保留，区分效果推进和同效果重入。锁内用当前驱动线程的只读标记区分内联和并发回执。同效果内联回执在复核时不能再次驱动取样，其他线程的信号始终参与核对。未结束时保留原租约隔离，后续原票可继续核对。",
+  "failure_and_concurrency": "登记原 Step、Session、Binding 与 active 版本。进度单独同步，外部调用均在锁外。按原票只回一次，未知设备效果交原租约对账，未完库调用保持保留，换卡、重复、晚回不补写。force 不触碰缓存、库或主卡复查。 先核对目录域再准入。原步骤下不可执行的租约按未发结算，原票未释放时保留核对责任。仅一条回执执行链可交付结果与结算，实际结束证据单调保留，区分效果推进和同效果重入。Account 本地取样同时取得原步骤及会话对应的快照与只读原子结束标记，标记由观察源持有至核对完成。重新加锁后检查快照是否过时。重入信号合并，有限复核被打断的快照。结束证据或设备效果推进后才继续结算，不按线程身份决定是否接纳。未结束时保留原租约隔离，后续原票可继续核对。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -106,7 +106,8 @@
       "MigrationP31T01.SparseIdentityAndHooks",
       "MigrationP31T01.ManagerNotificationPlan",
       "MigrationP31T01.EndDuringSecondSettlement",
-      "MigrationP31T01.EndWithUnchangedEffect"
+      "MigrationP31T01.EndWithUnchangedEffect",
+      "MigrationP31T01.FinalInlineEnd"
     ],
     "negative": [
       "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary",
@@ -118,7 +119,8 @@
       "MigrationP31T01.UnsettledNotSentLease",
       "MigrationP31T01.ForeignLease",
       "MigrationP31T01.RetainsEndProof",
-      "MigrationP31T01.ReentrantEndSampling"
+      "MigrationP31T01.ReentrantEndSampling",
+      "MigrationP31T01.ConcurrentEndEchoes"
     ]
   },
   "multi_card": {

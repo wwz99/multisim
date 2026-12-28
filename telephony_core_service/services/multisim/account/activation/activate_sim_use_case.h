@@ -16,6 +16,7 @@
 #ifndef OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATE_SIM_USE_CASE_H
 #define OHOS_TELEPHONY_MULTISIM_TOPOLOGY_ACTIVATION_ACTIVATE_SIM_USE_CASE_H
 
+#include <atomic>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -44,6 +45,18 @@ struct SimActivationPresence {
 };
 
 /**
+ * @brief Pairs a physical end snapshot with its original step's live publication marker.
+ *
+ * The observation source publishes once, before reporting termination for the sent session.
+ * It keeps the marker stable through settlement and never reuses it for another in-flight step.
+ * A publication racing a false snapshot requires a fresh observation before lease release.
+ */
+struct SimActivationEndSample {
+    bool simEnded_;
+    std::reference_wrapper<const std::atomic<bool>> simPublished_;
+};
+
+/**
  * @brief Account-local inputs and synchronous effects at the legacy activation boundary.
  *
  * Catalog and Store are borrowed from the topology graph. A null Store models
@@ -57,7 +70,7 @@ struct SimActivationEnvironment {
     SimAccountStore *simStore_;
     SimActivationErrors simErrors_;
     std::function<SimActivationPresence(SimSlotId)> simReadPresence_;
-    std::function<bool(const SimActivationDeviceRequest &)> simDeviceEnded_;
+    std::function<SimActivationEndSample(const SimActivationDeviceRequest &)> simSampleDeviceEnd_;
     std::function<void(SimSlotId)> simReportRadioFault_;
     std::function<void()> simNotifyAccounts_;
     std::function<void(SimSlotId, bool)> simNotifyActive_;
@@ -146,17 +159,13 @@ private:
     /** @brief Keeps the original qualification available until both the caller and external work finish. */
     struct Operation {
         Pending simPending_;
-        /** @brief Per-thread identity for detecting callbacks reentered from a synchronous end observation. */
-        struct SettlementThread final {};
-        // While non-null the driving callback owns the working copy. Finish clears the borrowed
-        // token or erases this operation under simRequestsMutex_ before that frame exits.
-        const SettlementThread *simDriver_ {nullptr};
+        // One callback drives Account effects and settlement outside simRequestsMutex_.
+        bool simProcessing_ {false};
         bool simCompleted_ {false};
         // The first definitive effect is immutable. A racing reply can still supply end proof.
         SimEffectKnowledge simKnown_ {SimEffectKnowledge::Unknown};
-        // A concurrent invalidation takes precedence over echoes on the sampling stack.
-        enum class EndHint { NONE, INLINE_REPLY, CONCURRENT_REPLY };
-        EndHint simEndHint_ {EndHint::NONE};
+        // Matching replies invalidate a snapshot, but only the original source can prove termination.
+        bool simReplyPending_ {false};
     };
 
     int32_t Prepare(const SimActivateCommand &command, SimRequestId request);

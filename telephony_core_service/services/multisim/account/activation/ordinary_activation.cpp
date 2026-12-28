@@ -75,7 +75,7 @@ int32_t SimActivateUseCase::Prepare(const SimActivateCommand &command, SimReques
     if (command.simFromPublicEntry_ && !force) {
         simAssignmentService_.AcceptEntryPrimaryPreference(true);
     }
-    if (!simEnvironment_.simReadPresence_ || !simEnvironment_.simDeviceEnded_) {
+    if (!simEnvironment_.simReadPresence_ || !simEnvironment_.simSampleDeviceEnd_) {
         return errors.simUnavailable_;
     }
     if (!simEnvironment_.simCatalog_.Find(slot)) {
@@ -309,9 +309,6 @@ int32_t SimActivateUseCase::ApplyDeviceSuccess(Pending &pending)
  */
 void SimActivateUseCase::SettleConflict(Pending &pending, SimEffectKnowledge effect, bool allowTransfer)
 {
-    // Termination is monotonic. Assignment may need the proof again after a refused release.
-    pending.simEndProven_ = pending.simEndProven_ || effect == SimEffectKnowledge::NotSent ||
-        simEnvironment_.simDeviceEnded_(pending.simDevice_);
     const SimActivationConflictEndEvidence evidence {effect, pending.simEndProven_};
     if (MayReleaseActivationConflict(evidence) &&
         simAssignmentService_.ReleaseActivationConflict(*pending.simLease_, evidence)) {
@@ -382,15 +379,9 @@ std::optional<SimActivateUseCase::Pending> SimActivateUseCase::ClaimResult(
     if (operation.simKnown_ != SimEffectKnowledge::Unknown && operation.simKnown_ != result.simEffect_) {
         return std::nullopt;
     }
-    // The token has no mutable state. Compare its address only while the owning callback is active.
-    static thread_local const Operation::SettlementThread caller {};
     operation.simKnown_ = result.simEffect_;
-    if (operation.simDriver_) {
-        if (operation.simDriver_ != &caller) {
-            operation.simEndHint_ = Operation::EndHint::CONCURRENT_REPLY;
-        } else if (operation.simEndHint_ == Operation::EndHint::NONE) {
-            operation.simEndHint_ = Operation::EndHint::INLINE_REPLY;
-        }
+    if (operation.simProcessing_) {
+        operation.simReplyPending_ = true;
         return std::nullopt;
     }
     late = operation.simCompleted_;
@@ -398,7 +389,7 @@ std::optional<SimActivateUseCase::Pending> SimActivateUseCase::ClaimResult(
         SimRuntimeOperationStore::ResultAdmission::Accepted) {
         return std::nullopt;
     }
-    operation.simDriver_ = &caller;
+    operation.simProcessing_ = true;
     return operation.simPending_;
 }
 
@@ -434,15 +425,22 @@ void SimActivateUseCase::AcceptDeviceResult(const SimActivationDeviceResult &res
  * @brief Settles only the original lease, including evidence received during callback delivery.
  * @param[in,out] pending Private copy owned by the active callback.
  * @param[in] effect Device knowledge for this step.
- * @note A new effect or independent receipt can invalidate verification. Inline echoes alone cannot.
- *       Unproven ends keep the lease reserved. No port executes under the state lock.
+ * @note Duplicate replies may race any sample. Only a new effect or end publication restarts
+ *       verification. All port calls run outside the lock and unresolved leases remain isolated.
  */
 void SimActivateUseCase::Finish(Pending &pending, SimEffectKnowledge effect)
 {
     const auto &step = pending.simDevice_.simStep_;
     bool allowTransfer = true;
     bool verifyingDuplicate = false;
+    bool publicationSeen = false;
     for (;;) {
+        std::optional<SimActivationEndSample> sample;
+        pending.simEndProven_ = pending.simEndProven_ || effect == SimEffectKnowledge::NotSent;
+        if (!pending.simEndProven_) {
+            sample = simEnvironment_.simSampleDeviceEnd_(pending.simDevice_);
+            pending.simEndProven_ = sample->simEnded_;
+        }
         SettleConflict(pending, effect, allowTransfer);
         std::lock_guard<std::mutex> guard(simRequestsMutex_);
         auto entry = simOperations_.find(step.simRequest_);
@@ -456,21 +454,24 @@ void SimActivateUseCase::Finish(Pending &pending, SimEffectKnowledge effect)
             simOperations_.erase(entry);
             return;
         }
-        // Recheck signals racing the initial handoff. A duplicate racing that observation can
-        // invalidate its snapshot, so verify it once. Echoes from verification cannot rearm it.
-        // Unknown can advance to a definitive effect only once, even under continuous reentry.
+        // Check the live publication under the same lock used by ClaimResult. A racing end is
+        // either visible here or delivered to the next driver after we publish the working copy.
+        const bool published = !pending.simEndProven_ && sample && !publicationSeen &&
+            sample->simPublished_.get().load(std::memory_order_acquire);
         const bool advanced = operation.simKnown_ != effect;
-        const auto hint = std::exchange(operation.simEndHint_, Operation::EndHint::NONE);
-        const bool resample = hint == Operation::EndHint::CONCURRENT_REPLY ||
-            (hint == Operation::EndHint::INLINE_REPLY && !verifyingDuplicate);
-        if (pending.simLease_ && (advanced || (!pending.simEndProven_ && resample))) {
+        const bool signalled = std::exchange(operation.simReplyPending_, false);
+        // Recheck the handoff and verify an interrupted observation once. Repeated callbacks on
+        // any thread cannot renew verification. Both the effect and publication advance at most once.
+        const bool recheck = signalled && !pending.simEndProven_ && !verifyingDuplicate;
+        if (pending.simLease_ && (advanced || published || recheck)) {
+            publicationSeen = publicationSeen || published;
             verifyingDuplicate = !allowTransfer && !advanced;
             allowTransfer = false;
             effect = operation.simKnown_;
             continue;
         }
         operation.simPending_ = pending;
-        operation.simDriver_ = nullptr;
+        operation.simProcessing_ = false;
         return;
     }
 }
@@ -480,7 +481,7 @@ bool SimActivateUseCase::ConfirmStoreEnd(SimStepRef step, SimSubscriptionId subs
     // Store end never releases a device obligation and never causes a replay.
     std::lock_guard<std::mutex> guard(simRequestsMutex_);
     const auto entry = simOperations_.find(step.simRequest_);
-    if (entry == simOperations_.end() || entry->second.simDriver_) {
+    if (entry == simOperations_.end() || entry->second.simProcessing_) {
         return false;
     }
     auto &pending = entry->second.simPending_;
