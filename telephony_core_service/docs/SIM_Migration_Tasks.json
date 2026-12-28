@@ -11441,7 +11441,7 @@
             "BV-PIN-WAIT-THREE-SECONDS-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "Host 下两张 PIN 锁定卡各有一条未应答的命令，分别经 UnlockPin 和 UnlockPuk 入口。Legacy 按真实时间等待，Target 用虚拟时钟。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
+          "coverage_boundary": "Host 下两张 PIN 锁定卡各有一条未应答的命令，分别经 UnlockPin 和 UnlockPuk 入口。Legacy 按真实时间等待，Target 用虚拟时钟。场景在晚到的应答之后才提交下一条命令。超时后到命令结清前，Target 同一卡域拒绝新的 PIN 命令，Legacy 没有这项限制，本场景不比较这一点。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
           "human_review": "核对两端都经 UnlockPin 和 UnlockPuk 入口，时间由调用到结果测得，晚到的应答在没有调用者等待时投递。"
         }
       ]

@@ -1,0 +1,59 @@
+{
+  "format": "delivery_note/1",
+  "task": "P6.5-T01",
+  "stages": [
+    "T3"
+  ],
+  "done": [
+    "按 001 的独立审核建议更正台账和剩余项，没有改动代码、用例、场景和变体",
+    "停止时等待被取消、原调用者得不到超时结果一项改由 P6.1-T02 承接。需要改的 Primary 停止顺序在 infrastructure/assembly，属于它的允许范围，P2.2-T02 的允许范围只有 device/resource",
+    "超时后同一卡域拒绝新 PIN 命令的限制，001 只写在 design.json 的 known_limits。现在也写入 SIM-058.PIN-UNLOCK-WAIT-TIME 的 coverage_boundary 和本记录的剩余项",
+    "LD-35 的 target_status 仍是裁决前的说明。卡片交付不能改裁决登记，由 ENG-gate-speed 的 005 更新"
+  ],
+  "scope": "PARTIAL",
+  "tests": [
+    "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+    "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT",
+      "task": "P6.5-T01",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "停止时等待随宿主调度一起取消，此后设备一直不应答时，原调用者得不到超时结果。需要 Primary 停止顺序先结束 PIN 等待再封闭调度",
+      "task": "P6.1-T02",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "超时后设备命令一直没有结清时，同一卡域拒绝新的 PIN 命令，直到收到确认命令已结束、当前状态已核实的收据。这是运输层原有的隔离规则，Legacy 没有这项限制。生产代码目前没有提供这种收据的来源，只有测试替身提供。需要由隔离与资源复用的 Owner 提供核实和解除隔离的途径",
+      "task": "P2.2-T02",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "PIN2 和 PUK2 在 Target 还没有入口，接入时使用 Legacy 的 3 秒等待",
+      "task": "P2.3-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实 FFRT、Binder 与设备结束的先后，以及 PIN 等待超时在真实设备上的时延和回执形态",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P6.5-T01 续领 T3 时处理 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 的 Target 入口。需要完整双端检查的其他任务不再因 LD-35 停下"
+}
