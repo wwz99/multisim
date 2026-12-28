@@ -36962,7 +36962,7 @@
           "B": "PIN 业务 Owner 提供与 Legacy 相同的秒级等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清。",
           "C": "等待预算由请求基础设施统一提供，PIN 入口只配置预算值。"
         },
-        "target_status": "Target 真实 SimModule::UnlockPin 无等待生产者，已接纳命令在无应答时保持未结束。"
+        "target_status": "Target 真实 SimModule::UnlockPin 和 UnlockPuk 已按裁决由 SimPinUnlockRuntime 提供 20 秒等待，无应答时原调用者得到一次超时失败，设备命令仍可被晚回收据结清。Host 双端证据见 SIM-058.PIN-ENTRY-WAIT-RECEIPT 和 SIM-058.PIN-UNLOCK-WAIT-TIME，产品环境未运行。"
       }
     },
     "formal_decisions": {
