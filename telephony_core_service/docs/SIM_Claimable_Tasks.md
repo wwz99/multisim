@@ -52,7 +52,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P3.2-T02](SIM_Development_Guide.md#p32-t02) | Core/eSIM 同偏好冲突 | Role Assignment | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Role Assignment 维护人 |
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P5.1-T02](SIM_Development_Guide.md#p51-t02) | APDU 与关闭 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
-| [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 2 项 | 装配与 SO 接口维护人、公共框架维护人 |
+| [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | 装配与 SO 接口维护人、公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
 
@@ -91,9 +91,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
-- SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。停止时 PIN 调用仍在等待：先补 Legacy 用例，再让停止在原调用者得到结果前保留等待调度，原调用者最多等满 20 秒。停止仍立即拒绝新请求，返回值分类不变。MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply 中与等待被取消有关的断言随本项更新，其他已有停止用例的断言不变。
+- SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT
 - SIM-058 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。（本任务补齐）
-- SIM-058 停止时 PIN 调用仍在等待：Legacy SimManager::Stop 先等已接纳的 UnlockPin 返回再封闭，没有用例。Target 停止时取消等待，设备不再应答时原调用者没有结果。（本任务补齐）
 
 <a id="group-blocked"></a>
 

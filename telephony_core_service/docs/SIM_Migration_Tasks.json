@@ -11283,7 +11283,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 1804
+              "line": 1805
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11294,7 +11294,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 2044
+              "line": 2045
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11305,7 +11305,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 560
+              "line": 561
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11316,7 +11316,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 581
+              "line": 582
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11327,7 +11327,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 668
+              "line": 669
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11338,7 +11338,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 791
+              "line": 792
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11349,7 +11349,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 891
+              "line": 892
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11360,7 +11360,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2219
+              "line": 2522
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11371,7 +11371,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1419
+              "line": 1420
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11382,7 +11382,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1582
+              "line": 1583
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11393,7 +11393,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1629
+              "line": 1630
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11404,7 +11404,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1664
+              "line": 1665
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11415,7 +11415,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1696
+              "line": 1697
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11426,7 +11426,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1728
+              "line": 1928
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11437,7 +11437,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1764
+              "line": 1964
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11448,7 +11448,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1807
+              "line": 2007
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11459,7 +11459,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1867
+              "line": 2067
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11470,7 +11470,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1905
+              "line": 2105
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11481,7 +11481,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2020
+              "line": 2220
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11492,7 +11492,84 @@
           "source": [
             {
               "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-              "line": 2869
+              "line": 2870
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1730
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1772
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1819
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1854
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1888
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 2322
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
+              "line": 2966
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11554,16 +11631,6 @@
             "P6.5-T01"
           ],
           "follow_up": "P6.5-T01"
-        },
-        {
-          "kind": "test",
-          "aspect": "lifecycle",
-          "item": "停止时 PIN 调用仍在等待：Legacy SimManager::Stop 先等已接纳的 UnlockPin 返回再封闭，没有用例。Target 停止时取消等待，设备不再应答时原调用者没有结果。",
-          "blocks": "T3",
-          "tasks": [
-            "P6.5-T01"
-          ],
-          "follow_up": "P6.5-T01"
         }
       ],
       "decisions": [
@@ -11617,7 +11684,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "50276a2f2b20b90ad283884cc262d20e653f5625",
+          "evidence_commit": "58f802fe04cf8575bbaa9d0738becfeebc79fa03",
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
             "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
@@ -11645,7 +11712,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "50276a2f2b20b90ad283884cc262d20e653f5625",
+          "evidence_commit": "58f802fe04cf8575bbaa9d0738becfeebc79fa03",
           "mutations": [
             "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
             "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
@@ -11669,8 +11736,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "58f802fe04cf8575bbaa9d0738becfeebc79fa03",
           "mutations": [
             "BV-PIN-STOP-GIVES-UP-LEGACY",
             "BV-PIN-STOP-IGNORES-CALLER-TARGET",
@@ -28496,14 +28563,21 @@
         "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
         "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
         "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
-        "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds"
+        "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
+        "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+        "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+        "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
+        "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
+        "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
+        "MigrationP65T01.StopWaitsForPinAndPukCallers",
+        "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers"
       ],
       "existing_both": [
         "SIM-REQUEST-WAIT-RECEIPT-ISOLATION"
       ],
       "suggested_target_case": "MigrationP65T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED; HOST_BOTH_sim-al7h77uy_8_ROWS_PASS_2_DECISION_OPEN_LD35; HOST_MUTATION_sim-hdns7d1p_5_DETECTED; HOST_TARGET_sim-g64tp16m_PASS; HOST_BOTH_sim-vok1cdre_16_ROWS_PASS; HOST_MUTATION_sim-kng8vu1h_9_DETECTED; HOST_TARGET_sim-auhj9fgu_PASS",
+      "test_status": "HOST_MUTATION_5_DETECTED; HOST_LEGACY_5_PASS; HOST_TARGET_9_PASS; HOST_TARGET_TSAN_5_PASS; PRODUCT_BLOCKED; HOST_BOTH_sim-al7h77uy_8_ROWS_PASS_2_DECISION_OPEN_LD35; HOST_MUTATION_sim-hdns7d1p_5_DETECTED; HOST_TARGET_sim-g64tp16m_PASS; HOST_BOTH_sim-vok1cdre_16_ROWS_PASS; HOST_MUTATION_sim-kng8vu1h_9_DETECTED; HOST_TARGET_sim-auhj9fgu_PASS; HOST_BOTH_sim-mipjuzqp_PIN_ROWS_PASS; HOST_MUTATION_sim-1ccy77_w_12_DETECTED; HOST_TARGET_sim-s8c3o1bz_PASS",
       "product_gate": "FFRT/Binder/真实回调",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -28680,7 +28754,7 @@
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_HOST_PIN_WAIT_VERIFIED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
@@ -28700,7 +28774,10 @@
           "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPin 等待 20 秒超时后误返回 TELEPHONY_SUCCESS。",
           "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY：SimStateManager::UnlockPuk 等待 20 秒超时后误返回 TELEPHONY_SUCCESS。",
           "BV-PIN-WAIT-END-DROPPED-TARGET：SimPinUnlockRuntime::ExpireWait 丢弃到期，未应答的原调用者一直没有结果。",
-          "BV-PIN-WAIT-THREE-SECONDS-TARGET：SimPinUnlockRuntime::StartWait 误用 UnlockPin2 的 3 秒等待。"
+          "BV-PIN-WAIT-THREE-SECONDS-TARGET：SimPinUnlockRuntime::StartWait 误用 UnlockPin2 的 3 秒等待。",
+          "BV-PIN-STOP-GIVES-UP-LEGACY：SimManager::Stop 不等仍在等待的 PIN 调用者就返回。",
+          "BV-PIN-STOP-IGNORES-CALLER-TARGET：SimModule::StopAcceptingAndDrain 不询问是否有 PIN 调用者在等，停止时取消其等待。",
+          "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET：SimPrimaryHostLifecycle::SealGates 在调用者仍需要调度时就封闭它。"
         ],
         "commands": {
           "both": [
@@ -28729,13 +28806,20 @@
           "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
           "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
           "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
-          "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds"
+          "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
+          "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+          "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+          "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
+          "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
+          "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
+          "MigrationP65T01.StopWaitsForPinAndPukCallers",
+          "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers"
         ],
         "stage_evidence": {
-          "t2_commit": "f8f982463a4755633b7d1f44506e517cf87ae00e",
-          "t3_commit": "50276a2f2b20b90ad283884cc262d20e653f5625"
+          "t2_commit": "a9bd7a83e84f7de69b87851f73f4f697cfc1fb3f",
+          "t3_commit": "4c39de01b52369140d18b87e1df4ac7b0167ec3d"
         },
-        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。停止时 PIN 调用仍在等待：先补 Legacy 用例，再让停止在原调用者得到结果前保留等待调度，原调用者最多等满 20 秒。停止仍立即拒绝新请求，返回值分类不变。MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply 中与等待被取消有关的断言随本项更新，其他已有停止用例的断言不变。"
+        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT"
       }
     },
     "P6.6-T01": {

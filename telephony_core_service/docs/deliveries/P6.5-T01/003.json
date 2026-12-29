@@ -1,0 +1,75 @@
+{
+  "format": "delivery_note/1",
+  "task": "P6.5-T01",
+  "stages": [
+    "T3"
+  ],
+  "done": [
+    "停止时已经下发、调用者仍在等待的 UnlockPin 和 UnlockPuk，调用者先得到原应答，或在满 20 秒时得到一次超时失败，之后才封闭宿主调度。实现在 4c39de01b，依据是 docs/SIM_Pin_Wait_Decision.md 的“停止时仍在等待的调用者”一节",
+    "先补 Legacy 用例 RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers：SimManager::Stop 立即拒绝新调用，等已接纳的调用者返回后才完成。它按真实时间运行约 20 秒，追加在 primary_initialization_test.cpp 末尾，旧用例一字不改",
+    "新增双端场景 SIM-058.PIN-UNLOCK-STOP 五行，双端报告 sim-mipjuzqp 全部一致。原有两个 PIN 场景的行、输入和期望值没有改动，同一报告中也全部一致",
+    "新增三个变体，Legacy 一个，Target 两个，连同原有 PIN 变体在报告 sim-1ccy77_w 中全部检出。Target 全部用例通过，报告 sim-s8c3o1bz",
+    "没有 PIN 调用者等待时，停止的步骤、次序和返回值不变，其他停止用例的断言没有改动。唯一改变期望的是本卡自己的用例：PinEntryStopCancelsTheWaitAndKeepsTheReply 描述旧的停止顺序，现改名为 PinEntryStopKeepsTheWaitAndTheReply，原应答仍交付一次、之后 Drained 的断言保留",
+    "本记录取代 002.json 的两条剩余项：停止时的等待原交 P6.1-T02，现由本卡完成；超时后的隔离原交 P2.2-T02，现按登记分给 P2.3-T01、P6.1-T01 和 P7.3",
+    "primary_host_lifecycle 是共享装配文件，editors 不含本卡，修改依据是同一节记录的范围确认。P6.1-T02 以后调整停止顺序时，须保留“有 PIN 调用者等待就不封闭调度”，由 SIM-058.PIN-UNLOCK-STOP 和本卡的停止用例核对",
+    "另外改坏停止顺序 18 处，相关用例检出 17 处。没有检出的一处只把“仍有人等待”的中间结果改为业务未结清，只要命令还没有结清，模块层仍报告 DeviceEffectsUnresolved。PIN、停止和卡装配用例在 TSan（报告 sim-z7uh9sf8，提交 4c39de01b，此后生产代码中本卡的文件没有变化）和 ASan（报告 sim-0187j2wx）下通过"
+  ],
+  "scope": "PARTIAL",
+  "tests": [
+    "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
+    "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+    "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+    "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
+    "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
+    "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
+    "MigrationP65T01.StopWaitsForPinAndPukCallers",
+    "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT",
+      "task": "P6.5-T01",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "超时后同一卡域拒绝新的 PIN 命令，直到收到确认命令已结束、当前状态已核实的收据。设备晚回时由 PIN Owner 读取当前锁状态并提交收据，按登记由 P2.3-T01 承接",
+      "task": "P2.3-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "设备端口的生产适配器在仓内还没有，PIN 端口也只有测试替身，按登记记入 P6.1-T01 的产品集成计划",
+      "task": "P6.1-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "设备一直不应答时，原命令已经结束的凭据只能在真实设备上取得",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "PIN2 和 PUK2 在 Target 还没有入口，接入时使用 Legacy 的 3 秒等待",
+      "task": "P2.3-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实 FFRT、Binder 与设备结束的先后，以及 PIN 等待超时在真实设备上的时延和回执形态",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P6.5-T01 续领 T3 时处理 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 的 Target 入口。P2.3-T01 接入 PIN2 和 PUK2 时，停止顺序经 HasWaitingCaller 一并生效，不需要再改生命周期"
+}
