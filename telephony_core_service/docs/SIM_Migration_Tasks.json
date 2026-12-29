@@ -9698,7 +9698,7 @@
           "scenario_id": "SIM-EUICC-CHANNEL-OPEN",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::ObtainChannelSuccessAllowSameAidReuse",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
           "target_trigger": [
             "services/multisim/card/esim/channel/*.[ch]*"
           ],
@@ -9713,7 +9713,10 @@
           "evidence_commit": null,
           "mutations": [
             "BV-EUICC-AID-CONFLICT",
-            "BV-EUICC-LOST-WAKE"
+            "BV-EUICC-LOST-WAKE",
+            "BV-TARGET-EUICC-LATE-SUCCESS",
+            "BV-TARGET-EUICC-ZERO-ID",
+            "BV-TARGET-EUICC-REUSE"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 真实 EsimManager 和 EsimFile，受控 RIL。APDU 仅用于观察通道，通知仅验证文件分离。真实设备共享关系、普通关闭重试及产品接线另验。",
@@ -24975,7 +24978,10 @@
       ],
       "acceptance_assertions": "失败也结清等待；迟到成功走原清理，通道合法性另验",
       "target_directory": "services/multisim/card/esim/channel",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/esim/channel/euicc_channel.cpp",
+        "services/multisim/card/esim/channel/euicc_channel.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/esim/channel/",
         "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp"
@@ -24984,9 +24990,15 @@
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
       "status": "PLANNED",
       "existing_tests": [
-        "EuiccChannelTestFixture.OpenAndReuseChannel"
+        "EuiccChannelTestFixture.OpenAndReuseChannel",
+        "MigrationP51T01.PreservesCharacterizedBehavior",
+        "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+        "MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute",
+        "MigrationP51T01.DeadlineRacesDeviceReply"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ],
       "suggested_target_case": "MigrationP51T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
       "test_status": "Legacy Host 9 行及通知、关闭反例通过，见 t2/sim-7216lxsc/result.json。",
@@ -25028,11 +25040,13 @@
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
-        "target": [],
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T01.*\""
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter EuiccChannelTestFixture.OpenAndReuseChannel --full-evidence"
         ],
-        "both": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-CHANNEL-OPEN --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -25074,11 +25088,11 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-CHANNEL-OPEN --full-evidence"
           ],
           "replay": null,
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-AID-CONFLICT:BV-EUICC-LOST-WAKE",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-AID-CONFLICT:BV-EUICC-LOST-WAKE:BV-TARGET-EUICC-LATE-SUCCESS:BV-TARGET-EUICC-ZERO-ID:BV-TARGET-EUICC-REUSE",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.1-T01 --report <Both result.json> --report <mutation result.json>"
         },
         "missing_evidence": [
-          "Target 与双端、变体未执行"
+          "待干净提交双端和变体复核"
         ],
         "completion_rule": "全体行为经双端及变体验证并由 admit 准入。"
       }

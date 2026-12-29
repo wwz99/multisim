@@ -2136,6 +2136,23 @@
               }
             }
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+          "sites": {
+            "BV-TARGET-EUICC-LATE-SUCCESS": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+            "BV-TARGET-EUICC-ZERO-ID": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+            "BV-TARGET-EUICC-REUSE": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::Submit"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-REUSE": {
+              "stage": {
+                "driver": "target/migration/p5_1_t01_test.cpp",
+                "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::OpenForAid",
+                "method": "Run"
+              }
+            }
+          }
         }
       },
       "row_sources": {
@@ -2150,13 +2167,12 @@
         "reason": "Real EsimManager and EsimFile with controlled RIL channel and APDU replies."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
+        "test": "MigrationP51T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Card channel protocol pending."
+        "reason": "Card open protocol with real resource barrier and controlled device events."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     }
   ]
 }
