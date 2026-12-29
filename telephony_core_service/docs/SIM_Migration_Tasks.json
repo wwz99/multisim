@@ -5359,17 +5359,6 @@
             "P1.4-T02"
           ],
           "follow_up": "P6.3-T02、P7.3"
-        },
-        {
-          "kind": "test",
-          "aspect": "persistence",
-          "item": "号码写卡成功的返回和顺序回退没有完整用例，LD-16 的疑点也由此用例确认。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.4-T01",
-            "P1.4-T02"
-          ],
-          "follow_up": "P1.4-T01、P1.4-T02"
         }
       ],
       "decisions": [
@@ -5451,7 +5440,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "43a26d850",
+          "evidence_commit": "59c6166de",
           "mutations": [
             "BV-TARGET-FALLBACK-CACHE-SKIP"
           ],
