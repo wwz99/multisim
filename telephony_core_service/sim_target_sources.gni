@@ -65,4 +65,5 @@ sim_target_core_sources = [
   "$sim_target_root/role_assignment/assignment_service.cpp",
   "$sim_target_root/role_assignment/assignment_store_adapter.cpp",
   "$sim_target_root/role_assignment/primary/primary_switch_plan.cpp",
+  "$sim_target_root/role_assignment/primary/vendor_switch_policy.cpp",
 ]

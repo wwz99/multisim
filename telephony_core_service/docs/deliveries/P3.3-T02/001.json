@@ -1,0 +1,55 @@
+{
+  "format": "delivery_note/1",
+  "task": "P3.3-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "从真实 Legacy 入口刻画单槽与多槽 DSDS、独立 M0/M2、特殊槽和两种 VSIM 门禁。",
+    "Primary 规划换槽等待与复查，按当前绑定、成员和路由修订校验稀疏槽位。复核旧参数恢复、通知和重试时机。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyPrimaryPolicy.DsdsMode",
+    "LegacyPrimaryPolicy.VendorSwitch",
+    "LegacyPrimaryPolicy.VsimGuards",
+    "MigrationP33T02.DsdsMode",
+    "MigrationP33T02.PreservesCharacterizedBehavior",
+    "MigrationP33T02.VsimGuards",
+    "MigrationP33T02.SparseMappedTarget",
+    "MigrationP33T02.RecoveryOrder",
+    "MigrationP33T02.ConcurrentModeReads",
+    "MigrationP33T02.DeferredPrimaryCheck"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P6.3-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "由 Role Assignment、Account 和 EXT 桥协作，在 role_assignment/assignment_service.cpp 与 account/topology_service.cpp 接通 VendorRouteMapping、厂商 EXT 调用、等待调度和映射回执。",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "核对产品 DSDS 初始化参数、VSIM 能力、厂商 EXT 库和真实槽位到 Modem 成员的映射及装配。",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "在真实设备核对换槽结束、旧回执隔离、角色持久化和默认 Data 联动，独立验证驻网及数据稳定。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由独立 T4 核对 Host 兼容证据与跨 Owner 接线边界。产品联验前保持 Legacy 写权。"
+}

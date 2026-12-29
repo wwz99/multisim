@@ -1,0 +1,112 @@
+{
+  "format": "task_design/1",
+  "task": "P3.3-T02",
+  "stage": "T3",
+  "base": "c22fbda31bc74b9d82b65bac18d76fac883e8a2b",
+  "owner": "Role Assignment",
+  "goal": "刻画 DSDS、两种 EXT 返回及 VSIM 门禁。在 Primary 内生成可复核的兼容计划，产品执行留在原边界。",
+  "compatibility_basis": [
+    "SIM-028 SetPrimarySlotId、IsSetPrimarySlotIdAllowed、SetPrimarySlotIdWithoutModemReboot 和 SavePrimarySlotIdInfo",
+    "SIM-029 RadioProtocolController::SetRadioProtocol 的会话、失败恢复与五次重试",
+    "SIM-030 SimManager::GetDsdsMode/SetDsdsMode、SwapM0M2SimCards，MultiSimController::NeedSwitchSimCard → SwapTwoModemSimCards → SetTargetPrimarySlotId"
+  ],
+  "single_writer": "Role Assignment 只保存本实例 DSDS 值并规划角色意图。Account 提供有效 Binding 和映射，Device 提供路由与真实结束。保持原写权。",
+  "files": [
+    {
+      "path": "services/multisim/role_assignment/primary/primary_switch_plan.cpp",
+      "gn_target": "assignment_protocols"
+    },
+    {
+      "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+      "gn_target": "assignment_protocols"
+    },
+    {
+      "path": "services/multisim/role_assignment/primary/vendor_switch_policy.h",
+      "gn_target": "assignment_protocols"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 追加三个独立用例，外部 VSIM 查询仅在测试调用期间注入并立即恢复。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "登记本卡三组双端轨迹，保留原场景。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加本卡变体，验证单槽、换槽结果和 VSIM 优先级。"
+    },
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "在 assignment_protocols 登记新增文件，不加依赖。"
+    },
+    {
+      "path": "sim_target_sources.gni",
+      "reason": "按源表重新生成。"
+    }
+  ],
+  "reuse": [
+    "PlanPrimarySwitch",
+    "SimPrimaryTargetFacts",
+    "SimSlotCatalog",
+    "SimPrimaryRadioObservation",
+    "SimPrimarySwitchPlan"
+  ],
+  "failure_and_concurrency": "DSDS 单个原子值隔离实例。VSIM 普通与免重启分支分别检查。特殊换槽无卡拒绝，EXT 缺失仍记录 -1 与等待，不能提交角色。仅三阶段失败恢复有效旧参数并按原规则重试。规划不下发命令、不持有异步对象。 对照 CheckIfNeedSwitchMainSlotId，卫星开启或映射中优先延后 5 秒，自动复查才消费非负待选目标，真实调度仍归原 Owner。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "仅规划，既有 Assignment、Account 与 Device 入口保持原样。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "复用现有 GN 分组和窄契约，合法槽按目录成员判定。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P3.3-T02（task_board.py --task P3.3-T02 --focus contract）",
+      "how": "生产只改 primary，P6.3-T02/P7.1 跟进跨 Owner 和 EXT 实际接线。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文函数头列明输入、结果与约束。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核对哨兵值、同步可见性、延后意图和设备证据。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "LegacyPrimaryPolicy.DsdsMode",
+      "LegacyPrimaryPolicy.VendorSwitch",
+      "MigrationP33T02.PreservesCharacterizedBehavior"
+    ],
+    "negative": [
+      "LegacyPrimaryPolicy.VsimGuards",
+      "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary",
+      "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
+      "MigrationP33T02.DeferredPrimaryCheck"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "原 Binding 比较稀疏订阅，独立验证槽身份。",
+    "slot": "显式传入厂商分支和 Manager 单槽视图。多端点稀疏目录用 Find，禁止以数量判界。",
+    "identity_generation": "只接受本代 active Binding 和已验证路由。",
+    "card_swap": "换卡或重绑后不采纳原目标。",
+    "late_reply": "规划不接受异步回调，复跑既有协议旧会话与免重启超时用例。",
+    "stop_drain": "不引入工作线程或资源租约。Manager Stop 后旧端拒绝，产品关闭与对账仍由原 Owner 管理。"
+  },
+  "objections": []
+}

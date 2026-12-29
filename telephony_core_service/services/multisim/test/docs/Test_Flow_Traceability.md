@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 150 |
 | `object_graph_integration` | 191 |
-| `production_function_unit` | 12 |
+| `production_function_unit` | 19 |
 | `service_integration` | 210 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -3123,6 +3123,83 @@
 - 断言　Voice、SMS 和 Data 仍可写且偏好票据不变
 - 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
 - 断点　[`SimAssignmentService::AcceptLocalProfilePreference`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP33T02.ConcurrentModeReads`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L374) · [`SimDsdsModeState::SetDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　DSDS 并发读写。同一实例跨线程设置，读取两种投影
+- 生产路径　SimDsdsModeState::SetDsdsMode
+- 替身　显式产品与账户观察输入
+- 断言　读值仅来自该实例，单槽掩码不变，线程在销毁前退出
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`SimDsdsModeState::SetDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.DeferredPrimaryCheck`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L219) · [`PlanMappedPrimaryCheck`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　换槽后自动选主复查。待选目标、卫星能力、映射状态和请求来源
+- 生产路径　PlanMappedPrimaryCheck
+- 替身　显式产品与账户观察输入
+- 断言　复查延时独立于协议重试，手动请求不消费目标，负值回落普通选择
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanMappedPrimaryCheck`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.DsdsMode`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L78) · [`SimDsdsModeState::ReadDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　DSDS 内存存取和单槽读投影。独立的单槽与多槽 Manager 视图
+- 生产路径　SimDsdsModeState::ReadDsdsMode
+- 替身　显式产品与账户观察输入
+- 断言　原样保存整数，单槽固定 V2，实例隔离
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`SimDsdsModeState::ReadDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L109) · [`PlanVendorSwitch`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　M0/M2 与双调制解调器换槽返回。无 Controller、无 EXT、缺卡和有卡
+- 生产路径　PlanVendorSwitch
+- 替身　显式产品与账户观察输入
+- 断言　缺失 EXT 返回 -1 或延后成功，换槽不发布主卡或默认 Data
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanVendorSwitch`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.RecoveryOrder`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L327) · [`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　主卡切换写入、恢复与重试。同一目标选择免重启、三阶段和已主卡分支
+- 生产路径　PlanGuardedPrimarySwitch → PlanPrimarySwitch
+- 替身　显式产品与账户观察输入
+- 断言　仅普通失败恢复和重试，成功后再联动默认 Data
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.SparseMappedTarget`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L264) · [`SelectMappedPrimaryTarget`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　稀疏槽与原始映射身份复核。五端点、两协议成员和已核验映射
+- 生产路径　SelectMappedPrimaryTarget
+- 替身　显式产品与账户观察输入
+- 断言　拒绝哨兵、失活、同卡重插、非成员、旧路由与重复成员
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`SelectMappedPrimaryTarget`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.VsimGuards`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L163) · [`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　VSIM 处理态与禁用查询门禁。缺卡且产品支持免重启，切换请求来源和禁用观察
+- 生产路径　PlanGuardedPrimarySwitch → PlanPrimarySwitch
+- 替身　显式产品与账户观察输入
+- 断言　特殊槽优先，免重启与普通门禁独立，拒绝时无设备动作
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp)
 
 ### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
 

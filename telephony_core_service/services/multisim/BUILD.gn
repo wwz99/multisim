@@ -173,6 +173,8 @@ source_set("assignment_protocols") {
     "role_assignment/account_role_protocol.h",
     "role_assignment/primary/primary_switch_plan.cpp",
     "role_assignment/primary/primary_switch_plan.h",
+    "role_assignment/primary/vendor_switch_policy.cpp",
+    "role_assignment/primary/vendor_switch_policy.h",
   ]
   public = [
     "role_assignment/account_role_protocol.h",
