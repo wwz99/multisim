@@ -9708,7 +9708,7 @@
           "scenario_id": "SIM-EUICC-PROFILE-READS",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Finish",
           "target_trigger": [
             "services/multisim/card/esim/profile/*.[ch]*"
           ],
@@ -9722,7 +9722,9 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-EUICC-PORT-RESET"
+            "BV-EUICC-PORT-RESET",
+            "BV-TARGET-EUICC-PORT",
+            "BV-TARGET-EUICC-INVENTORY"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 共享行验证普通文件和低优先级文件、APDU 及回读。Feature、保留槽、真实超时另有定向断言。排除 Profile 变更、服务编排和真机。",
@@ -10753,7 +10755,7 @@
           "scenario_id": "SIM-EUICC-PROFILE-READS",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Finish",
           "target_trigger": [
             "services/multisim/card/esim/profile/*.[ch]*"
           ],
@@ -10767,7 +10769,9 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-EUICC-BULK-OUTPUT"
+            "BV-EUICC-BULK-OUTPUT",
+            "BV-TARGET-EUICC-SEQUENCE",
+            "BV-TARGET-EUICC-REMOVAL"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 共享行验证普通文件和低优先级文件、APDU 及回读。Feature、保留槽、真实超时另有定向断言。排除 Profile 变更、服务编排和真机。",
@@ -26230,12 +26234,22 @@
       "existing_tests": [
         "LegacyEsimHost.ProfileReads",
         "LegacyEsimHost.ProfileAvailability",
-        "LegacyEsimHost.ProfileReadTimeouts"
+        "LegacyEsimHost.ProfileReadTimeouts",
+        "MigrationP52T01.PreservesCharacterizedBehavior",
+        "MigrationP52T01.FeatureAndSlotChecks",
+        "MigrationP52T01.BothFileDeadlines",
+        "MigrationP52T01.EarlyAndReplacedSession",
+        "MigrationP52T01.StopAndLateResponse",
+        "MigrationP52T01.MepAndResponseBoundaries",
+        "MigrationP52T01.CacheAndFailedReadbacks",
+        "MigrationP52T01.SparseAndAbandonedOpens"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-EUICC-PROFILE-READS"
+      ],
       "suggested_target_case": "MigrationP52T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
-      "test_status": "Legacy 真实 EsimManager 两种编译配置已验证。Target 未运行。",
+      "test_status": "T2 已完成，已接入 Target 和逐行差分，待干净提交取证。",
       "product_gate": "真 eUICC、标签/偏好协议",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26270,9 +26284,13 @@
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter 'MigrationP52T01.*'"
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter 'LegacyEsimHost.Profile*'"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-PROFILE-READS --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -26313,8 +26331,12 @@
           "卡侧移除失败"
         ],
         "commands": {
-          "both": [],
-          "replay": null
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-PROFILE-READS --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-PORT-RESET:BV-EUICC-BULK-OUTPUT:BV-TARGET-EUICC-PORT:BV-TARGET-EUICC-INVENTORY:BV-TARGET-EUICC-SEQUENCE:BV-TARGET-EUICC-REMOVAL",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.2-T01 --report <Both result.json> --report <behavior-mutate/result.json>"
         },
         "missing_evidence": [
           "Target、Both 与变体"

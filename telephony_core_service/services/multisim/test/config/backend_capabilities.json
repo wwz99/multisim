@@ -2344,6 +2344,42 @@
               }
             }
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Finish",
+          "sites": {
+            "BV-TARGET-EUICC-PORT": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Begin",
+            "BV-TARGET-EUICC-INVENTORY": "services/multisim/card/esim/profile/profile_codec.cpp#DecodeInventory",
+            "BV-TARGET-EUICC-SEQUENCE": "services/multisim/card/esim/profile/profile_codec.cpp#Notice",
+            "BV-TARGET-EUICC-REMOVAL": "services/multisim/card/esim/profile/profile_codec.cpp#DecodeEuiccBody"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-PORT": {
+              "stage": {
+                "driver": "target/migration/p5_2_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Begin"
+              }
+            },
+            "BV-TARGET-EUICC-INVENTORY": {
+              "via": [
+                "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Decode",
+                "services/multisim/card/esim/profile/profile_codec.cpp#DecodeEuiccBody"
+              ]
+            },
+            "BV-TARGET-EUICC-SEQUENCE": {
+              "via": [
+                "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Decode",
+                "services/multisim/card/esim/profile/profile_codec.cpp#DecodeEuiccBody",
+                "services/multisim/card/esim/profile/profile_codec.cpp#DecodeNotices"
+              ]
+            },
+            "BV-TARGET-EUICC-REMOVAL": {
+              "via": [
+                "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Decode"
+              ]
+            }
+          }
         }
       },
       "row_sources": {
@@ -2358,13 +2394,12 @@
         "reason": "Real manager and ordinary and low priority files with scoped RIL replies."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP52T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Card profile queries."
+        "reason": "Card profile and notification owner with two real channels, synthetic wire events and termination evidence."
       },
-      "differential": "BLOCKED",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     }
   ]
 }

@@ -13,12 +13,12 @@
  * limitations under the License.
  */
 
-
 #ifndef SIM_TEST_EUICC_PROFILE_COMPATIBILITY_SCENARIO_H
 #define SIM_TEST_EUICC_PROFILE_COMPATIBILITY_SCENARIO_H
 
-#include <functional>
+#include <cstdint>
 #include <string>
+
 #include "behavior_trace.h"
 
 namespace SimGuard {
@@ -35,11 +35,12 @@ struct ProfileReadTestScenario {
 };
 
 /** @brief Compares card outputs and the ordinary file's cached port after every operation.
+ * @tparam Driver Callable returning the observed output for one row.
  * @param[in] side Actual backend.
  * @param[in] run Synchronous adapter borrowing the current row until all of its replies have joined.
  */
-inline void ExerciseProfileReads(BehaviorSide side,
-    const std::function<std::string(const ProfileReadTestScenario &)> &run)
+template<class Driver>
+void ExerciseProfileReads(BehaviorSide side, const Driver &run)
 {
     BehaviorTrace trace(side);
     // Bind the wire input and synthetic reply to each reviewed row alongside the operation arguments.

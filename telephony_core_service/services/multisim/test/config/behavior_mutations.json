@@ -1458,6 +1458,62 @@
       "guards": [
         "SIM-EUICC-PROFILE-READS"
       ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-PORT",
+      "risk": "Discard the last requested ordinary port.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "simPort_ = query.simPort_;",
+      "variant": "simPort_ = 0;",
+      "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=port ",
+      "guards": [
+        "SIM-EUICC-PROFILE-READS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-INVENTORY",
+      "risk": "Drop the reported inventory port.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/profile_codec.cpp",
+      "original": "item.simPort_ = Integer(Child(node, 0x9F24), 0);",
+      "variant": "item.simPort_ = 0;",
+      "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stock ",
+      "guards": [
+        "SIM-EUICC-PROFILE-READS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-SEQUENCE",
+      "risk": "Lose a notification sequence.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/profile_codec.cpp",
+      "original": "notice.simSequence_ = Integer(sequence);",
+      "variant": "notice.simSequence_ = 0;",
+      "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=item ",
+      "guards": [
+        "SIM-EUICC-PROFILE-READS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-REMOVAL",
+      "risk": "Turn a negative removal acknowledgement into success.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/profile_codec.cpp",
+      "original": "output.simCardCode_ = Integer(code);",
+      "variant": "output.simCardCode_ = 0;",
+      "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=remove ",
+      "guards": [
+        "SIM-EUICC-PROFILE-READS"
+      ]
     }
   ]
 }
