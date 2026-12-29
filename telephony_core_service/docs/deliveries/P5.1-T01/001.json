@@ -1,0 +1,50 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.1-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核对两种开通、空或非正应答、占用、迟到清理、通知文件及原始请求关联。",
+    "Legacy 经真实管理器和文件路径完成九行刻画。Card 核对原请求与卡代次后向等待方交付结果，共享资源屏障在清理结束前持续拒绝冲突。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "EuiccChannelTestFixture.OpenAndReuseChannel",
+    "MigrationP51T01.PreservesCharacterizedBehavior",
+    "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+    "MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute",
+    "MigrationP51T01.DeadlineRacesDeviceReply"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P5.1-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "APDU 发送、普通关闭和重试接入原通道协议。",
+      "task": "P5.1-T02",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "通知清单与序号、错误保持原业务语义。",
+      "task": "P5.2-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "RIL/HDI 核实普通、低优先级与 ARA-M 的物理通道关系及真实结束。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交独立 T4 复核 Host 证据、场景和变体。产品接线前按设备证据确认共享域和资源终止。"
+}
