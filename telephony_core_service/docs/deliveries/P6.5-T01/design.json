@@ -28,13 +28,13 @@
       "path": "services/multisim/infrastructure/assembly/primary_host_lifecycle.h",
       "gn_target": "assembly_core",
       "change": "新增 SchedulerSeal，ObserveClose、SealGates 和 ObserveRemainingWork 由调用者说明调度是否仍被需要",
-      "impact": "三个函数都是私有的，只有 SimModule 和本类使用"
+      "impact": "共享装配文件，按 docs/SIM_Pin_Wait_Decision.md 的“停止时仍在等待的调用者”一节列入本卡范围。三个函数都是私有的，只有 SimModule 和本类使用，公开接口不变"
     },
     {
       "path": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
       "gn_target": "assembly_core",
       "change": "仍有调用者等待时，照常封闭 Assignment 和 Radio，只留下调度，并报告 DeviceEffectsUnresolved。没有等待者的下一次停止封闭调度",
-      "impact": "没有 PIN 调用者等待时，停止的步骤、次序和结果与原来相同"
+      "impact": "共享装配文件，依据同上。影响所有停止路径，但没有 PIN 调用者等待时，封闭的次序、次数和返回值都与原来相同，由已有停止用例核对。P6.1-T02 以后调整停止顺序时须保留这一等待"
     },
     {
       "path": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
@@ -57,14 +57,6 @@
   ],
   "new_dependencies": [],
   "shared_files": [
-    {
-      "path": "services/multisim/infrastructure/assembly/primary_host_lifecycle.h",
-      "reason": "共享装配文件，按 docs/SIM_Pin_Wait_Decision.md 的“停止时仍在等待的调用者”一节列入本卡范围。只改私有声明，公开的 StopAcceptingAndDrain 和 IsStopped 不变。"
-    },
-    {
-      "path": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
-      "reason": "同上。影响所有停止路径，但没有 PIN 调用者等待时，封闭的次序、次数和返回值都与原来相同，由已有停止用例核对。"
-    },
     {
       "path": "services/multisim/test/cases/shared/pin_unlock_stop_compatibility_scenario.h",
       "reason": "新文件。两端共用的停止步骤和五行观察，复用等待场景的时长判断。"
