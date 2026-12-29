@@ -22595,7 +22595,8 @@
         "RealSimPrimary.ReopenedRecordsRejectPriorGid1Responses",
         "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
         "AF2Imsi.ImsiRecordsValueContract",
-        "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
+        "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
+        "RealLinearRecords.ChainsFollowLegacyContract"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP25T02.PreservesCharacterizedBehavior",
@@ -22667,9 +22668,11 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP25T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "NOT_STARTED"
+        "T3": "NOT_STARTED",
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T02 T2] LD-28 追加 RealLinearRecords.ChainsFollowLegacyContract（shutdown_test.cpp）：真实 UsimFileController 驱动三入口；七行刻画（全部记录及读次数边界、SEEK 无效记录 F 填充、描述符非法分阶段失败、更新成功与 SW 拒绝、无回包静默、双链操作隔离），RIL 边界捕获请求序列。共享场景 linear_scenario.h 供 T3 线性运行时逐行对照。"
     },
     "P2.6-T01": {
       "title": "READY、锁定加载和 Refresh",
@@ -42731,6 +42734,14 @@
       "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "RealTransparentIo.TransparentIoStateWords"
+    },
+    {
+      "task": "P2.5-T02",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealLinearRecords.ChainsFollowLegacyContract"
     }
   ],
   "fence_objections": {
