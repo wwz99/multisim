@@ -23095,9 +23095,10 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP26T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_EF_IMSI"
+        "T3": "PARTIAL_HOST_EF_IMSI",
+        "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "已实现：EF IMSI 读取、校验与刷新隔离（ReadImsi/Mcc/Mnc）。剩余：RIL IMSI 空值延时重取、有值后按旧序通知及 MSISDN 桥。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：EF IMSI 读取、校验与刷新隔离（ReadImsi/Mcc/Mnc）。剩余：RIL IMSI 空值延时重取、有值后按旧序通知及 MSISDN 桥。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T02 T2] LD-28 追加 RealImsiReload.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行——空回包与有值回包均实测 imsi=1：RELOAD_IMSI_EVENT 定时器已装弹但未注册进 memberFuncMap_（派发死路径），延迟重取不可观测，划入覆盖边界并记录死派发事实；串号挡板对直投 string 回包的处理亦属该边界。RADIO_IMSI_LOADED_READY 通知次序为源码确认。"
     },
     "P2.6-T03": {
       "title": "卡侧语音邮箱、计数和呼转",
