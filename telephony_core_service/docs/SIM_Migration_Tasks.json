@@ -5440,7 +5440,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "59c6166de",
+          "evidence_commit": "59c6166de132b66e41967c5dee08485d43832099",
           "mutations": [
             "BV-TARGET-FALLBACK-CACHE-SKIP"
           ],
@@ -39896,7 +39896,7 @@
       },
       "LD-16": {
         "title": "写本机号码的结果类型可能不匹配",
-        "handling": "NEEDS_TEST",
+        "handling": "DECISION_REQUIRED",
         "tasks": [
           "P1.4-T01",
           "P1.4-T02"
@@ -39918,7 +39918,7 @@
         ],
         "finding": "回调按 ControllerToFileMsg 取对象，发送方投递的是 DiallingNumbersHandlerResult。源码上看写入结果可能总被当作失败，尚未用测试证实。",
         "question": "无，先取证。",
-        "recommendation": "由 P1.4 的 T2 用例确认，再决定是否转为裁决项。",
+        "recommendation": "2026-12-30 装配图取证完成：set-fail 行证实卡写失败仍 ret=83886080（假成功），证据随 RealSimPrimary.NumberFallbackFollowsLegacyOrder 与 record.json 登记；写结果类型对齐与否待架构负责人裁决。",
         "decider_role": "架构负责人",
         "blocks": "P1.4 的写卡成功返回分支",
         "resolution": null,
