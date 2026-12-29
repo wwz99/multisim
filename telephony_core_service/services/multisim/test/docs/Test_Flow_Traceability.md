@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 126 |
+| `component_integration` | 134 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3343,6 +3343,94 @@
 - 断言　Do not reopen or drain until original device evidence, then admit low priority only once
 - 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
 - 断点　[`SimEuiccChannel::ExpireClose`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::ConfirmEnd`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP53T01.BuilderAndResponseBoundaries`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L540) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Bound the ASN.1 child and response fields。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Distinguish context failure from empty STORE DATA, close on oversized hash and reject truncated fields
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) → [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.CrossMappedEndpointsAndStaleReplies`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L263) · [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Isolate simultaneous endpoints across card replacement。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Verify TAC, IMEI, stale cleanup and current result
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.MissingAmbiguousAndStaleMappingsSendNothing`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L220) · [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Require a unique current product IMEI。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　No opens or completions for stale, invalid or ambiguous mappings
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.ParentAndWaiterSurviveFragmentAndRetry`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L315) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Preserve parent and waiter through GET RESPONSE and close retry。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Only the current attempt returns the original result and route
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L198) · [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Single endpoint server authentication and Prepare。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Compare 17 command, response, deadline and close observations
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.RefusedLeaseAndLateOpen`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L378) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Handle refusal, timeout and late open。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　One waiter, one spare close and explicit device end
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.StopRacesOpenAndClose`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L420) · [`SimEuiccProvisioning::Stop`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Race shutdown with open completion。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::Stop → SimEuiccChannel::Stop
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Complete only original cleanup and drain after device end
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::Stop`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.SuccessorRejectsOldDeadlineAndClose`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L589) · [`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Reuse a channel number only after device end。Two consecutive downloads on one live session with distinct original waiters
+- 生产路径　SimEuiccProvisioning::CompleteClose → SimEuiccChannel::CompleteClose
+- 替身　RecordingProvisioningPort supplies the same channel number twice
+- 断言　Duplicate open, timer and close cannot consume a successor or restore its prior output
+- 边界　Local file and device barrier only. No physical modem or remote service.
+- 断点　[`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 

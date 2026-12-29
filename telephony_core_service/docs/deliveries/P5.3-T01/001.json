@@ -1,0 +1,50 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.3-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核查服务入口、卡侧双返回、认证与 Prepare 错误分支和超时，保留既有远端编排边界。",
+    "在 Card 普通文件复用独占通道与分片机制，显式校验产品映射，按原请求和会话结清结果。",
+    "修正认证上下文编码。matchingId 超过 10236 字节时，即使首个服务端字段缺失，开通道成功后也直接关闭，按原请求返回 10006。外层构造失败仍发送空 STORE DATA，开通道失败仍优先返回原码。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.AuthenticateAndPrepare",
+    "LegacyEsimHost.ProvisioningNeedsFile",
+    "MigrationP53T01.PreservesCharacterizedBehavior",
+    "MigrationP53T01.MissingAmbiguousAndStaleMappingsSendNothing",
+    "MigrationP53T01.CrossMappedEndpointsAndStaleReplies",
+    "MigrationP53T01.ParentAndWaiterSurviveFragmentAndRetry",
+    "MigrationP53T01.RefusedLeaseAndLateOpen",
+    "MigrationP53T01.StopRacesOpenAndClose",
+    "MigrationP53T01.BuilderAndResponseBoundaries",
+    "MigrationP53T01.SuccessorRejectsOldDeadlineAndClose"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P5.4-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "按既有 66250 主编排接入卡侧下载步骤，核实外部任务路由。",
+      "task": "P5.4-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "验证产品映射、失败码、重试、证书、原生安装和 RIL 真实结束证据。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "独立 T4 复核认证内外层的长度边界、发送次数、错误优先级和关停回执，并核对双端及变体证据。产品接入前保留 Legacy 写权。"
+}

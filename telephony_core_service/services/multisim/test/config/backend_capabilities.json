@@ -2325,6 +2325,98 @@
         "device": "BLOCKED",
         "reason": "Role Assignment Host internal entry and actual parameter adapter."
       }
+    },
+    {
+      "id": "SIM-EUICC-PROVISIONING",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::AuthenticateServer",
+          "sites": {
+            "BV-EUICC-AUTH-CODE": "services/sim/src/esim_file.cpp#EsimFile::RealProcessAuthenticateServerDone",
+            "BV-EUICC-PREPARE-ZERO": "services/sim/src/esim_file.cpp#EsimFile::RealProcessPrepareDownloadDone"
+          },
+          "paths": {
+            "BV-EUICC-AUTH-CODE": {
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::AuthenticateServer",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessAuthenticateServer"
+              ],
+              "event": {
+                "id": "MSG_ESIM_AUTHENTICATE_SERVER",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessAuthenticateServerDone"
+              }
+            },
+            "BV-EUICC-PREPARE-ZERO": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Run",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::PrepareDownload"
+              },
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ObtainPrepareDownload",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownload"
+              ],
+              "event": {
+                "id": "MSG_ESIM_PREPARE_DOWNLOAD_DONE",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownloadDone"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::AuthenticateServer",
+          "sites": {
+            "BV-TARGET-EUICC-AUTH-CODE": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodeAuthentication",
+            "BV-TARGET-EUICC-PREPARE-ZERO": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodePrepare",
+            "BV-TARGET-EUICC-AUTH-IDENTITY": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DeviceContext"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-AUTH-CODE": {
+              "stage": {
+                "driver": "target/migration/p5_3_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-PREPARE-ZERO": {
+              "stage": {
+                "driver": "target/migration/p5_3_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-AUTH-IDENTITY": {
+              "via": [
+                "services/multisim/card/esim/provisioning/provisioning_codec.cpp#EncodeAuthentication"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Provisioning"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.AuthenticateAndPrepare",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager, file, ASN.1, RIL callbacks and wait deadlines with a synthetic IMEI."
+      },
+      "target": {
+        "test": "MigrationP53T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card provisioning over the real eUICC channel and device barrier with controlled modem replies."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

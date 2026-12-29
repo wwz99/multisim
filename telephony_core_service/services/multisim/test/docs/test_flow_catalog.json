@@ -7671,6 +7671,194 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP53T01.BuilderAndResponseBoundaries",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 540,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::PrepareDownload"
+        },
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::AuthenticateServer"
+        }
+      ],
+      "business": "Bound the ASN.1 child and response fields",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::PrepareDownload",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "Distinguish context failure from empty STORE DATA, close on oversized hash and reject truncated fields",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.CrossMappedEndpointsAndStaleReplies",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 263,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::AuthenticateServer"
+        }
+      ],
+      "business": "Isolate simultaneous endpoints across card replacement",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::AuthenticateServer",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "Verify TAC, IMEI, stale cleanup and current result",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.MissingAmbiguousAndStaleMappingsSendNothing",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 220,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::AuthenticateServer"
+        }
+      ],
+      "business": "Require a unique current product IMEI",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::AuthenticateServer",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "No opens or completions for stale, invalid or ambiguous mappings",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.ParentAndWaiterSurviveFragmentAndRetry",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 315,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::PrepareDownload"
+        }
+      ],
+      "business": "Preserve parent and waiter through GET RESPONSE and close retry",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::PrepareDownload",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "Only the current attempt returns the original result and route",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 198,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::AuthenticateServer"
+        }
+      ],
+      "business": "Single endpoint server authentication and Prepare",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::AuthenticateServer",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "Compare 17 command, response, deadline and close observations",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.RefusedLeaseAndLateOpen",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 378,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::PrepareDownload"
+        }
+      ],
+      "business": "Handle refusal, timeout and late open",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::PrepareDownload",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "One waiter, one spare close and explicit device end",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.StopRacesOpenAndClose",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 420,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::Stop"
+        }
+      ],
+      "business": "Race shutdown with open completion",
+      "preconditions": "Verified sparse Card session and controlled modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::Stop",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::Stop → SimEuiccChannel::Stop",
+      "test_doubles": "RecordingProvisioningPort with a real device barrier",
+      "assertions": "Complete only original cleanup and drain after device end",
+      "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T01.SuccessorRejectsOldDeadlineAndClose",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t01_test.cpp",
+      "test_line": 589,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::CompleteClose"
+        }
+      ],
+      "business": "Reuse a channel number only after device end",
+      "preconditions": "Two consecutive downloads on one live session with distinct original waiters",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::CompleteClose",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::CompleteClose → SimEuiccChannel::CompleteClose",
+      "test_doubles": "RecordingProvisioningPort supplies the same channel number twice",
+      "assertions": "Duplicate open, timer and close cannot consume a successor or restore its prior output",
+      "coverage_boundary": "Local file and device barrier only. No physical modem or remote service.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",
