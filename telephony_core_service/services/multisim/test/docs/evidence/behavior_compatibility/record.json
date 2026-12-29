@@ -274,6 +274,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "af414184e09d03cd9d84f4fe41ce0ce322661c44": {
+      "SIM-IMSI-RELOAD": {
+        "legacy": {
+          "case": "RealImsiReload.ChainsFollowLegacyContract",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "a3c8f3658f476be30ead185bb4d44a317b5e5df5b6c3337c438251121a2f5602"
+        },
+        "target": {
+          "case": "MigrationP26T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "a3c8f3658f476be30ead185bb4d44a317b5e5df5b6c3337c438251121a2f5602"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
       "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
@@ -929,23 +946,6 @@
         },
         "verdict": "BOTH_PASS"
       }
-    },
-    "af414184e09d03cd9d84f4fe41ce0ce322661c44": {
-      "SIM-IMSI-RELOAD": {
-        "legacy": {
-          "case": "RealImsiReload.ChainsFollowLegacyContract",
-          "status": "PASS",
-          "rows": 2,
-          "outputs_sha256": "a3c8f3658f476be30ead185bb4d44a317b5e5df5b6c3337c438251121a2f5602"
-        },
-        "target": {
-          "case": "MigrationP26T02.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 2,
-          "outputs_sha256": "a3c8f3658f476be30ead185bb4d44a317b5e5df5b6c3337c438251121a2f5602"
-        },
-        "verdict": "BOTH_PASS"
-      }
     }
   },
   "proofs": {
@@ -1488,6 +1488,11 @@
       "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
       "status": "DETECTED",
       "proves": "ec27317200e3bcfcf40fbd952917af34eef7ad582522a76d839bc368c805c13e"
+    },
+    "BV-TARGET-FALLBACK-CACHE-SKIP": {
+      "commit": "43a26d850aaacff42fccf6f526ab154e1d8fb079",
+      "status": "DETECTED",
+      "proves": "0e36e748048c8208bdfdcbb6d59a6b4711bcd08ecbef1306717ad1d47a89cbdd"
     },
     "BV-TARGET-IMSI-COUNT-WIRING": {
       "commit": "af414184e09d03cd9d84f4fe41ce0ce322661c44",
