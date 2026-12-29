@@ -2926,6 +2926,39 @@
         "reason": "SimLoadSession replays the measured load and refresh digests over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-IMSI-RELOAD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file.cpp#SimFile::ProcessObtainIMSIDone",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_imsi_reload_view.cpp#SimImsiReloadView::RequestCount",
+          "sites": {
+            "BV-TARGET-IMSI-COUNT-WIRING": "services/multisim/card/records/sim_imsi_reload_view.cpp#SimImsiReloadView::RequestCount"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveImsiReload"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealImsiReload.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the empty and valid IMSI replies captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP26T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimImsiReloadView replays the measured request counts under the characterized wiring."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

@@ -1948,6 +1948,20 @@
       "guards": [
         "SIM-LOAD-REFRESH"
       ]
+    },
+    {
+      "id": "BV-TARGET-IMSI-COUNT-WIRING",
+      "risk": "The view would count the armed retry regardless of the dispatcher wiring, double counting on the empty reply.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_imsi_reload_view.cpp",
+      "original": "    return reply + (decision.requestDelta_ > 0 && reloadDispatched ? 1 : 0);",
+      "variant": "    return reply + (decision.requestDelta_ > 0 ? 1 : 0); // BV-TARGET-IMSI-COUNT-WIRING",
+      "case": "MigrationP26T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=imsi-empty",
+      "guards": [
+        "SIM-IMSI-RELOAD"
+      ]
     }
   ]
 }
