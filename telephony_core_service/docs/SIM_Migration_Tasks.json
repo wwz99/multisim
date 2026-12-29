@@ -9885,7 +9885,7 @@
           "scenario_id": "SIM-EUICC-APDU-CLOSE",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::SendApduData",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteApdu",
           "target_trigger": [
             "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::StartApdu"
           ],
@@ -9900,7 +9900,11 @@
           "evidence_commit": null,
           "mutations": [
             "BV-EUICC-CLOSE-LIMIT",
-            "BV-EUICC-FRAGMENT-TIMEOUT"
+            "BV-EUICC-FRAGMENT-TIMEOUT",
+            "BV-TARGET-EUICC-GET-RESPONSE",
+            "BV-TARGET-EUICC-SILENT-TIMEOUT",
+            "BV-TARGET-EUICC-CLOSE-RETRY",
+            "BV-TARGET-EUICC-RAW-STATUS"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host EsimFile 和 Card 通道。长数据以 PrepareDownload 的传输层为界，排除 ASN.1 业务体解析、通知内容和产品路由。",
@@ -25405,7 +25409,10 @@
       ],
       "acceptance_assertions": "真实资源共享、分片、失败 Close、晚 Close、重复 Stop",
       "target_directory": "services/multisim/card/esim/channel",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/esim/channel/euicc_channel.cpp",
+        "services/multisim/card/esim/channel/euicc_channel.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/esim/channel/",
         "services/multisim/test/cases/target/migration/p5_1_t02_test.cpp"
@@ -25414,9 +25421,18 @@
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
       "status": "PLANNED",
       "existing_tests": [
-        "LegacyEsimHost.ApduAndClose"
+        "LegacyEsimHost.ApduAndClose",
+        "MigrationP51T02.PreservesCharacterizedBehavior",
+        "MigrationP51T02.SharedLeaseSurvivesLocalClose",
+        "MigrationP51T02.OneDeadlineAcrossReads",
+        "MigrationP51T02.SameAidKeepsOriginalRoute",
+        "MigrationP51T02.DeadlineAndStopRaceReply",
+        "MigrationP51T02.FileWakeupsPreserveBlockOrder",
+        "MigrationP51T02.NotificationReadPreservesPayload"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-EUICC-APDU-CLOSE"
+      ],
       "suggested_target_case": "MigrationP51T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t02_test.cpp",
       "test_status": "T2 Host 实测 EsimFile 五行。原始 APDU、提交失败、分片及续读、状态错误、分片超时和关闭未确认。",
@@ -25458,11 +25474,13 @@
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
-        "target": [],
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T02.*\""
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter LegacyEsimHost.ApduAndClose --full-evidence"
         ],
-        "both": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-APDU-CLOSE --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -25489,7 +25507,7 @@
         "T3": "NOT_STARTED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "只刻画 Legacy。真实共享域及终止证据留待 P7.3 与 RIL/HDI 联验。",
+      "claim_notes": "T2 已刻画。Card 传输与关闭按原票结清，设备域和复用资格须外部联验，未接管生产写权。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-048.APDU-CLOSE"
@@ -25506,7 +25524,7 @@
           ],
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.1-T02 --report <Both result.json> --report <mutation result.json>",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-CLOSE-LIMIT:BV-EUICC-FRAGMENT-TIMEOUT"
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-CLOSE-LIMIT:BV-EUICC-FRAGMENT-TIMEOUT:BV-TARGET-EUICC-GET-RESPONSE:BV-TARGET-EUICC-SILENT-TIMEOUT:BV-TARGET-EUICC-CLOSE-RETRY:BV-TARGET-EUICC-RAW-STATUS"
         },
         "missing_evidence": [],
         "completion_rule": "双端逐行、变体和 admit 准入。"

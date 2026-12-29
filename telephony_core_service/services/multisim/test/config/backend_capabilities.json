@@ -2195,6 +2195,31 @@
               ]
             }
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteApdu",
+          "sites": {
+            "BV-TARGET-EUICC-GET-RESPONSE": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::MergeReply",
+            "BV-TARGET-EUICC-SILENT-TIMEOUT": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireApdu",
+            "BV-TARGET-EUICC-CLOSE-RETRY": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireClose",
+            "BV-TARGET-EUICC-RAW-STATUS": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteApdu"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-SILENT-TIMEOUT": {
+              "stage": {
+                "driver": "target/migration/p5_1_t02_test.cpp",
+                "method": "RunBlocks",
+                "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireApdu"
+              }
+            },
+            "BV-TARGET-EUICC-CLOSE-RETRY": {
+              "stage": {
+                "driver": "target/migration/p5_1_t02_test.cpp",
+                "method": "RunDirect",
+                "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireClose"
+              }
+            }
+          }
         }
       },
       "row_sources": {
@@ -2209,13 +2234,12 @@
         "reason": "Real EsimFile with controlled RIL replies and real deadlines."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP51T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Target transfer pending."
+        "reason": "Real Card transfer with controlled deadlines and shared device barrier."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     }
   ]
 }

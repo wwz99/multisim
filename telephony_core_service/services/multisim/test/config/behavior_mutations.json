@@ -1304,6 +1304,62 @@
       "guards": [
         "SIM-EUICC-APDU-CLOSE"
       ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-GET-RESPONSE",
+      "risk": "Drop the requested response length.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "{0, GET_RESPONSE, 0, 0, reply.simSw2_}",
+      "variant": "{0, GET_RESPONSE, 0, 0, 0}",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=read-more ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-SILENT-TIMEOUT",
+      "risk": "Report the raw caller timeout for a split transfer.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "mode == SimEuiccApduMode::RAW ? WAIT_TIMEOUT : 0",
+      "variant": "mode == SimEuiccApduMode::RAW ? WAIT_TIMEOUT : WAIT_TIMEOUT",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fragment-timeout ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-CLOSE-RETRY",
+      "risk": "Omit a device-qualified retry after a refused submission.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "elapsedMilliseconds >= 2 * CLOSE_WAIT_MILLISECONDS",
+      "variant": "elapsedMilliseconds >= CLOSE_WAIT_MILLISECONDS",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=raw-close ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-RAW-STATUS",
+      "risk": "Lose the second status byte on a raw APDU.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "SimEuiccApduStatus::COMPLETE, 0, reply.simSw1_, reply.simSw2_, reply.simHex_",
+      "variant": "SimEuiccApduStatus::COMPLETE, 0, reply.simSw1_, 0, reply.simHex_",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=raw-close ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
     }
   ]
 }
