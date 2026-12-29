@@ -6,9 +6,9 @@
   ],
   "level": "full",
   "base": "d21623623d768b41710e518cbcfab9b8049ce815",
-  "candidate": "427ad0bdb6c9a683f81fe6c7f24e5826af56c937",
+  "candidate": "4da385633b4cb315f0fc7ce1c7514daac5fe6936",
   "verdict": "ACCEPT",
-  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 427ad0bdb 包含 T2 f8145d65b、T3 e31f9ff3c、证据 427ad0bdb 与本回执；范围、设计、台账与报告一致，AUTH-05 共享文件改动逐项说明。 追加：跨任务一行修复 euicc_provisioning.cpp 的可移植性构建缺陷（用户 2026-12-29 授权）。",
+  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 4da385633 包含 T2 f8145d65b、T3 e31f9ff3c、证据 4da385633 与本回执；范围、设计、台账与报告一致，AUTH-05 共享文件改动逐项说明。",
   "items": [
     {
       "digest": "bb2f2f21a35fd5283a9a022fefc76d9e7a592ad1b794ee8c7757a0558db7cd63",
@@ -41,9 +41,9 @@
       "reason": "[services/multisim/test/config/backend_capabilities.json] [impact] 新增场景；[editors] P4.3-T02；[approval] 登记；[gate] check/admit PASS"
     },
     {
-      "digest": "3ebe13ceea88952eb3d5288a66d54edd8e46db73c5790b00f1abb1f25a4a7e51",
+      "digest": "e185707a783bbf760f1af2150456d61ba21902a44f38844d9ca3f5cfe8f6f885",
       "result": "ACCEPT",
-      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增两变体；[editors] P4.3-T02；[approval] 登记；[gate] sim-sim-ieyue1kn 两变体 DETECTED"
+      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增两变体；[editors] P4.3-T02；[approval] 登记；[gate] sim-sim-dnn1asn2 两变体 DETECTED"
     },
     {
       "digest": "1d59cf07785deda7144bff55fb5a364fdaed869e863699d27fd4c7926aa7b41c",
@@ -73,12 +73,7 @@
     {
       "digest": "67d35554c1f60638d6d72a0edc045450a841f7efabe0f9843b7e653499094538",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-sim-vh_hlfa5 PASS、mutation sim-sim-ieyue1kn 两变体 DETECTED 并恢复；admit PASS"
-    },
-    {
-      "digest": "204844217c27879cc35a169d3bb0a578a26064a51d908a54fe66c66085098ec6",
-      "result": "ACCEPT",
-      "reason": "[card/esim/provisioning/euicc_provisioning.cpp] [impact] simInstallation_.emplace() 改为 emplace(Installation{})——P5.3-T02 引入的无参 emplace 在聚合类型上被 libstdc++-14 依赖的标准要求拒绝，本机工具链无法构建 main；[editors] P4.3-T02 交付链（跨任务一行修复，经仓库所有者 2026-12-29 授权）；[approval] 同前授权；[gate] target 构建恢复 PASS，语义不变（移动构造全新聚合值）"
+      "reason": "[evidence] both sim-sim-hy_fw2y1 PASS、mutation sim-sim-dnn1asn2 两变体 DETECTED 并恢复；admit PASS"
     }
   ],
   "blocking": [],
@@ -86,8 +81,8 @@
     "调度器与 BMS 接线归 P6.4-T01。"
   ],
   "evidence": [
-    "both sim-sim-vh_hlfa5",
-    "mutation sim-sim-ieyue1kn",
+    "both sim-sim-hy_fw2y1",
+    "mutation sim-sim-dnn1asn2",
     "behavior_evidence admit PASS",
     "integrity PASS"
   ],
@@ -107,10 +102,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (no leader review required per user on 2026-12-27)",
-    "id": "cookie-p43t02-t4-selfreview-2026-12-29T11:49:01Z",
-    "reviewed_on": "2026-12-29T11:49:01Z",
+    "id": "cookie-p43t02-t4-selfreview-2026-12-29T12:36:05Z",
+    "reviewed_on": "2026-12-29T12:36:05Z",
     "prompt_sha256": "bc760b09a4ad1ed927bc9283d3ff355779c20896f99f29e84258a1a40902f48d",
-    "record_sha256": "a62e4f6c3c800fb7e8fe9bf40893974da08c015276894d9e12e54de3d722dc43"
+    "record_sha256": "b60393b0d6bbb8a7c4c896c29bb56cff74d764459bcf093d448739431fe00e09"
   },
   "returned_before": []
 }

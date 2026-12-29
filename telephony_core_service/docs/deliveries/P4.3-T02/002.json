@@ -5,7 +5,7 @@
     "T4"
   ],
   "done": [
-    "复核 T2（f8145d65b）与 T3（e31f9ff3c）：Legacy 真实图 5 行与 Target 事件运行时逐行一致，双端 sim-sim-vh_hlfa5 PASS，变体 sim-sim-ieyue1kn 两变体检出并恢复",
+    "复核 T2（f8145d65b）与 T3（e31f9ff3c）：Legacy 真实图 5 行与 Target 事件运行时逐行一致，双端 sim-sim-hy_fw2y1 PASS，变体 sim-sim-dnn1asn2 两变体检出并恢复",
     "自审：在候选上重跑 task_board.py --check/--check-decisions/--check-changes，behavior_evidence check/admit，test_flow_catalog/update_case_sources --check，test.py integrity 与架构检查；逐项核对 AUTH-05 共享文件改动",
     "授权说明：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。"
   ],
