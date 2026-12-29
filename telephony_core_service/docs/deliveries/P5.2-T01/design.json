@@ -1,0 +1,113 @@
+{
+  "format": "task_design/1",
+  "task": "P5.2-T01",
+  "stage": "T3",
+  "base": "1cd956dfb540f7954a544e1a7a4599869e565461",
+  "owner": "Card",
+  "goal": "同一卡应用会话内查询 EID、库存、Info2 和缓存端口，另经低优先级文件列举、取回及移除卡通知。",
+  "compatibility_basis": [
+    "SIM-047",
+    "SIM-052",
+    "LD-19",
+    "SIM_Development_Guide.md#p52-t01"
+  ],
+  "single_writer": "Card 的 SimEuiccProfile 在会话内写普通端口、EID 和低优先级清单，两个 SimEuiccChannel 分别写原票通道状态。设备端口负责物理域，不改账户、角色或绑定。",
+  "files": [
+    {
+      "path": "services/multisim/card/esim/profile/euicc_profile.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/profile/profile_codec.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "按本卡授权只追加独立 TEST 和必要 include。保持已有断言、Host 特性与所有编译选项。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/euicc_profile_compatibility_scenario.h",
+      "reason": "新增本卡唯一的双端输入、期望和摘要。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "仅登记本卡行为、生产入口和变体路径。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加端口、库存和通知负控。"
+    },
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "只给既有 runtime_contracts 追加本卡生产源码和头登记。Host 的 BUILD.gn 与 host_build_contract.py 均不改。"
+    }
+  ],
+  "reuse": [
+    "SimEuiccChannel 的独占、SINGLE、超时和关闭",
+    "SimEuiccOpenRef 和 SimSessionRef",
+    "BehaviorTrace、真实 EsimManager 及受控 RIL"
+  ],
+  "failure_and_concurrency": "按显式能力和会话接纳，先登记再锁外发令。无通道时保留外层和卡侧双结果，普通端口先写。低优先级独立缓存。按原请求及会话核验关闭结果，换卡和 Stop 后拒绝新请求与过期写入，设备结束证据交原通道。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "Card 持有会话内缓存。由设备供应共享资源准入和真实结束。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "复用 runtime_contracts 及原依赖，端口号不决定槽合法性。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P5.2-T01（task_board.py --task P5.2-T01 --focus contract）",
+      "how": "按开发指导仅做查询和卡通知，Profile 变更、参数、CA 及产品接线归后续任务。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen 记录状态、副作用、输出及寿命。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核对早回、锁和关闭释放，拒绝无效代次。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "有效 EID 和命中缓存",
+      "库存清空和换端口",
+      "两类列表、按号取回和移除"
+    ],
+    "negative": [
+      "特性关闭、保留和不支持槽",
+      "两组超时与开通失败",
+      "通知错误、换代、重复关闭和 Stop 竞态"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "不使用账户 ID 或槽下标",
+    "slot": "按显式能力和稀疏会话槽核对",
+    "identity_generation": "核对完整请求、步骤、尝试和卡应用代次",
+    "card_swap": "新会话无旧缓存",
+    "late_reply": "异票与重复应答不写缓存",
+    "stop_drain": "封口后原通道清理，设备证据到达才可排空"
+  },
+  "objections": []
+}

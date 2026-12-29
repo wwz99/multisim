@@ -9595,7 +9595,7 @@
       "label": "eUICC EID/库存/能力/Port/合约查询",
       "legacy_entry_inventory": "EsimManager→EsimFile；GetEuiccInfo2/GetEsimPortIndex/GetContractInfo",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "未编译 eSIM Feature 时各查询返回 NOT_SUPPORTED_ESIM。编译后只为支持 eSIM 的槽创建卡文件，槽 2 除外；非法槽或空对象返回 LOCAL_PTR_NULL。内部错误放在结果对象，外层返回成功；默认 SMDP 地址为空和取 Profile 失败时外层返回失败。每次查询依次执行：取得通道、发命令、最长等待 20 秒、关闭通道。EID 和清单超时返回空，Info 类返回上次的结构。GetEsimPortIndex 返回最近一次请求缓存的端口，不从卡读取。",
+      "confirmed_behavior": "未编译特性时查询返回 NOT_SUPPORTED_ESIM，支持槽排除保留槽，非法或无文件返回 LOCAL_PTR_NULL。普通文件缓存非空 EID。库存每次重置，开通错误写入内部结果，超时清空并返回内部 10007。Info2 先重置并缓存请求端口，开通失败也不回滚。Info1 也按次重置。默认 SMDP 为空或取 Profile 状态非 disabled 时外层失败。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_manager.cpp",
@@ -9621,6 +9621,21 @@
           "path": "services/sim/src/esim_file.cpp",
           "line": 156,
           "symbol": "EsimFile::ObtainEid"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 184,
+          "symbol": "EsimFile::GetEuiccProfileInfoList"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 743,
+          "symbol": "EsimFile::GetEsimPortIndex"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2935,
+          "symbol": "EsimFile::ObtainEuiccInfo2"
         }
       ],
       "legacy_reference_history": [
@@ -9658,7 +9673,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "Host 双端取证，产品 Feature、真卡与物理域在 P7 联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9671,16 +9686,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "Feature 关闭、空清单、超时和端口切换没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.2-T01"
-          ],
-          "follow_up": "P5.2-T01"
-        },
         {
           "kind": "external",
           "aspect": "config",
@@ -9695,6 +9700,34 @@
       "decisions": [
         "LD-07",
         "LD-19"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-047.INVENTORY",
+          "task_id": "P5.2-T01",
+          "scenario_id": "SIM-EUICC-PROFILE-READS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/profile/*.[ch]*"
+          ],
+          "observable_effects": [
+            "Feature-off 优先于槽判定且不写输出，Feature-on 排除保留槽及不支持槽",
+            "EID 命中缓存，库存从有到空，普通端口在开通失败后仍可读，库存回包 Port 不改请求缓存",
+            "库存无回包关闭后返回空和 10007"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-EUICC-PORT-RESET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 共享行验证普通文件和低优先级文件、APDU 及回读。Feature、保留槽、真实超时另有定向断言。排除 Profile 变更、服务编排和真机。",
+          "human_review": "复核真实终端输出、卡侧错误、关闭次数和缓存影响。"
+        }
       ]
     },
     "SIM-048": {
@@ -10559,7 +10592,7 @@
       "label": "eUICC 通知清单/读取/取回/移除",
       "legacy_entry_inventory": "EsimManager 低优先级组→EsimFile::*Notifications",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "通知清单、读取、取回和移除使用独立的低优先级卡文件对象，与普通操作分开等待。各操作仍按通道打开、发送、20 秒等待、关闭执行。清单超时返回空。 Host 在普通通道已占用时观察到另一 EsimFile 提交通知开通请求，失败后清单为空。",
+      "confirmed_behavior": "通知均走低优先级文件，独立等待并关闭。批量取回完成写入列举缓存，但返回另一个空清单。列举卡错误可见该缓存，列举超时返回空。单条按序号读取，返回首条签名通知。移除将卡结果或开通错误写入 enumResult，外层成功。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_manager.cpp",
@@ -10585,6 +10618,21 @@
           "path": "services/sim/src/esim_file.cpp",
           "line": 2414,
           "symbol": "EsimFile::RetrieveNotificationList"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2442,
+          "symbol": "EsimFile::ObtainRetrieveNotification"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2470,
+          "symbol": "EsimFile::RemoveNotificationFromList"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2546,
+          "symbol": "EsimFile::RetrieveNotificationParseCompTag"
         }
       ],
       "legacy_reference_history": [
@@ -10668,7 +10716,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "已验证低优先级文件分离及共享域互斥。通知序号、错误和内容处理交 P5.2-T01，物理映射留 P7.3。",
+      "remaining": "Host 双端取证，产品 Feature、真卡与物理域在 P7 联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -10684,16 +10732,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "通知清单、按序号取回、移除和超时没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.2-T01"
-          ],
-          "follow_up": "P5.2-T01"
-        },
-        {
           "kind": "external",
           "aspect": "neighbour",
           "item": "普通与低优先级对象是否共用物理通道。",
@@ -10707,6 +10745,34 @@
       ],
       "decisions": [
         "LD-19"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-052.CARD-NOTICES",
+          "task_id": "P5.2-T01",
+          "scenario_id": "SIM-EUICC-PROFILE-READS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/profile/*.[ch]*"
+          ],
+          "observable_effects": [
+            "低优先级独立文件按事件筛选、按序号取回及移除，均不改普通端口",
+            "批量取回更新列举缓存但本次读回为空，后续列举卡错误沿用缓存，超时返回空",
+            "单条读取失败清零，移除保留卡侧错误和开通错误"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-EUICC-BULK-OUTPUT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 共享行验证普通文件和低优先级文件、APDU 及回读。Feature、保留槽、真实超时另有定向断言。排除 Profile 变更、服务编排和真机。",
+          "human_review": "复核真实终端输出、卡侧错误、关闭次数和缓存影响。"
+        }
       ]
     },
     "SIM-053": {
@@ -26161,11 +26227,15 @@
       "mechanism": "`card/esim/profile/`",
       "shared_interface": "P1.3 资料键及 P3.2/P3.3 角色/偏好契约；产品联验在 P7。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.ProfileReads",
+        "LegacyEsimHost.ProfileAvailability",
+        "LegacyEsimHost.ProfileReadTimeouts"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP52T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Legacy 真实 EsimManager 两种编译配置已验证。Target 未运行。",
       "product_gate": "真 eUICC、标签/偏好协议",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26223,7 +26293,34 @@
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP52T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
-      "multi_card_contract": "Profile 启用与 Port 选择复用 SimVerifiedPortRoute；容量由主机能力中的 Port 池和共享池表达，端点是否必须经 Port 激活由能力声明的 simRequiresPortRoute_ 决定。Device 准入统一计数，不新增 Port 计数，也不按槽号或端点类型推断 eSIM。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
+      "multi_card_contract": "Profile 启用与 Port 选择复用 SimVerifiedPortRoute；容量由主机能力中的 Port 池和共享池表达，端点是否必须经 Port 激活由能力声明的 simRequiresPortRoute_ 决定。Device 准入统一计数，不新增 Port 计数，也不按槽号或端点类型推断 eSIM。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_RUN",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "仅 Card 查询和通知。Feature-off 独立编译命令与实际输出见 docs/deliveries/P5.2-T01/verification.md。保留产品、写权和相邻任务。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-047.INVENTORY",
+          "SIM-052.CARD-NOTICES"
+        ],
+        "counterexamples": [
+          "非空库存后返回空库存",
+          "开通失败仍缓存普通请求端口",
+          "低优先级批量取回后的列举错误",
+          "卡侧移除失败"
+        ],
+        "commands": {
+          "both": [],
+          "replay": null
+        },
+        "missing_evidence": [
+          "Target、Both 与变体"
+        ],
+        "completion_rule": "双端逐行一致，变体检出并恢复，admit 通过。"
+      }
     },
     "P5.2-T02": {
       "title": "Profile 变更及恢复键",
@@ -36759,7 +36856,6 @@
         "P4.5-T02",
         "P4.6-T01",
         "P4.6-T02",
-        "P5.2-T01",
         "P5.2-T02",
         "P5.3-T01",
         "P5.3-T02",
@@ -39962,6 +40058,25 @@
       "rollback": "保留 Legacy 写权与原始证据，撤回组件交付。未结写入由原票核对，禁止无证重发。",
       "evidence": "docs/deliveries/P3.2-T02/verification.md",
       "commit": "59ba566369b9911f64d4011c14d9721205c31b5c"
+    },
+    {
+      "id": "P52T01-list-observation",
+      "previous": null,
+      "task": "P5.2-T01",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "PLANNED",
+      "actor": "Codex",
+      "date": "2026-12-29",
+      "context": "低优先级文件先列举再批量取回，调用方随后可能收到一条列举错误。仅在原会话内保持已定义输出。",
+      "choice": "批量成功更新列举缓存，批量调用自身返回空。列举解析错误返回同代缓存，超时和开通失败返回空。",
+      "alternative": "直接返回批量解析结果，或每次都清空列举缓存。",
+      "basis": "EsimFile::RetrieveNotificationList 返回 retrieveNotificationList_，RetrieveNotificationParseCompTag 写入 eUiccNotificationList_。ListNotifications 在失败和超时走不同出口。",
+      "risk": "混淆失败出口导致陈旧内容泄到其他会话或覆盖缓存。",
+      "counterexample": "批量 38 后列举卡错误读 38，单条 37 后空响应清零。新会话及超时不得返回旧通知。",
+      "rollback": "撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。",
+      "evidence": "LegacyEsimHost.ProfileReads 和同输入 Target 逐行验证，并核对超时与换代。",
+      "commit": null
     }
   ],
   "legacy_test_claims": [

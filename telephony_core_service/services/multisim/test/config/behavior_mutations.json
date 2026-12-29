@@ -1430,6 +1430,34 @@
       "guards": [
         "SIM-028.CORE-PROFILE-PREFERENCE"
       ]
+    },
+    {
+      "id": "BV-EUICC-PORT-RESET",
+      "risk": "Forget the last ordinary request port.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "return esimProfile_.portIndex;",
+      "variant": "return 0;",
+      "case": "LegacyEsimHost.ProfileReads",
+      "expected_failure": "BEHAVIOR_MISMATCH row=port ",
+      "guards": [
+        "SIM-EUICC-PROFILE-READS"
+      ]
+    },
+    {
+      "id": "BV-EUICC-BULK-OUTPUT",
+      "risk": "Return the list cache instead of the separate bulk result.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "return retrieveNotificationList_;",
+      "variant": "return eUiccNotificationList_;",
+      "case": "LegacyEsimHost.ProfileReads",
+      "expected_failure": "BEHAVIOR_MISMATCH row=bulk ",
+      "guards": [
+        "SIM-EUICC-PROFILE-READS"
+      ]
     }
   ]
 }

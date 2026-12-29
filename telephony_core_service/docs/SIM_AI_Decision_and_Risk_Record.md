@@ -459,3 +459,14 @@
 - 撤销或纠正办法为保留 Legacy 写权与原始证据，撤回组件交付。未结写入由原票核对，禁止无证重发。
 - 验证依据为 `docs/deliveries/P3.2-T02/verification.md`，提交 `59ba566369b9911f64d4011c14d9721205c31b5c`
 - P3.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P32T02-LOCAL-01 · 前一条 无
+
+### 低优先级文件先列举再批量取回，调用方随后可能收到一条列举错误。仅在原会话内保持已定义输出。 · PLANNED
+
+选择了批量成功更新列举缓存，批量调用自身返回空。列举解析错误返回同代缓存，超时和开通失败返回空。。另一个选项是直接返回批量解析结果，或每次都清空列举缓存。。
+
+- 依据为EsimFile::RetrieveNotificationList 返回 retrieveNotificationList_，RetrieveNotificationParseCompTag 写入 eUiccNotificationList_。ListNotifications 在失败和超时走不同出口。
+- 可能的误判为混淆失败出口导致陈旧内容泄到其他会话或覆盖缓存。
+- 反例与检验方法为批量 38 后列举卡错误读 38，单条 37 后空响应清零。新会话及超时不得返回旧通知。
+- 撤销或纠正办法为撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。
+- 验证依据为 `LegacyEsimHost.ProfileReads 和同输入 Target 逐行验证，并核对超时与换代。`，提交 `未验证`
+- P5.2-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T01-list-observation · 前一条 无

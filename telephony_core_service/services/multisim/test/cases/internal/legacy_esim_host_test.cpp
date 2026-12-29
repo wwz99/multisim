@@ -17,6 +17,7 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <thread>
 #include <type_traits>
 
 #include "gmock/gmock.h"
@@ -34,6 +35,7 @@
 #include "telephony_errors.h"
 #include "../shared/euicc_channel_compatibility_scenario.h"
 #include "../shared/euicc_apdu_compatibility_scenario.h"
+#include "../shared/euicc_profile_compatibility_scenario.h"
 
 namespace {
 using namespace OHOS::Telephony;
@@ -520,5 +522,239 @@ TEST(LegacyEsimHost, PreferenceRequiresEntryChecks)
     EXPECT_CALL(identity, Verify(101, Permission::SET_TELEPHONY_STATE))
         .WillOnce(testing::Return(PrimarySlotHost::PERMISSION_DENIED));
     EXPECT_EQ(core.SetPrimarySlotId(0), TELEPHONY_ERR_PERMISSION_ERR);
+}
+
+/** @brief Unsupported service and reserved slot both keep caller outputs and issue no modem work. */
+TEST(LegacyEsimHost, ProfileAvailability)
+{
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    EXPECT_CALL(parameters, Read(_, _, _, _)).Times(3)
+        .WillRepeatedly([](const char *key, const char *, char *value, unsigned int size) {
+            return SimHost::CopyParameterValue(std::string(key) == "sim.host.esim.supported.2" ?
+                "true" : "false", value, size);
+        });
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager manager(ril);
+    ASSERT_TRUE(manager.OnInit(3));
+    for (const int slot : {-1, 0, 2, 3}) {
+        std::u16string eid = u"seed";
+        int32_t port = 71;
+        EuiccNotification item;
+        item.seq_ = 88;
+        GetEuiccProfileInfoListInnerResult inventory;
+        inventory.result_ = 55;
+        EXPECT_EQ(manager.GetEid(slot, eid), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(manager.GetEsimPortIndex(slot, port), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(manager.GetEuiccProfileInfoList(slot, inventory), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(manager.RetrieveNotification(slot, 3, 37, item), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(eid, u"seed");
+        EXPECT_EQ(port, 71);
+        EXPECT_EQ(inventory.result_, 55);
+        EXPECT_EQ(item.seq_, 88);
+    }
+}
+
+/** @brief Drives the same manager across inventory replacement, port changes and notification errors.
+ * @note The local driver keeps mock actions and both files alive through all synchronous calls and worker joins.
+ */
+TEST(LegacyEsimHost, ProfileReads)
+{
+    using SimGuard::ProfileRead;
+    using SimGuard::ProfileReadTestScenario;
+    /** @brief One manager owns both files. Each row observes the real APDU and joins its reply before returning. */
+    struct ProfileReadTestDriver {
+        StrictMock<SimHost::MockParameterService> simParameters_;
+        SimHost::ScopedParameterService simScope_ {simParameters_};
+        std::shared_ptr<StrictMock<MockTelRilManager>> simRil_ = std::make_shared<StrictMock<MockTelRilManager>>();
+        EsimManager simManager_ {simRil_};
+        std::shared_ptr<OHOS::AppExecFwk::EventHandler> simOrdinary_;
+        std::shared_ptr<OHOS::AppExecFwk::EventHandler> simLow_;
+        std::future<void> simReply_;
+
+        /** @brief Enables one non-MEP slot for this invocation. */
+        void Start()
+        {
+            EXPECT_CALL(simParameters_, Read(StrEq("sim.host.esim.supported.0"), _, _, _))
+                .WillOnce([](const char *, const char *, char *value, unsigned int size) {
+                    return SimHost::CopyParameterValue("true", value, size);
+                });
+            ASSERT_TRUE(simManager_.OnInit(1));
+            EXPECT_CALL(simParameters_, Read(StrEq("const.ril.sim.esim_support_mep"), _, _, _))
+                .Times(testing::AtLeast(1)).WillRepeatedly([](const char *, const char *, char *value, unsigned size) {
+                    return SimHost::CopyParameterValue("false", value, size);
+                });
+        }
+
+        /** @brief Installs only the expected wire actions. A cache hit has no RIL expectations.
+         * @param[in] row Current command and external reply, copied for delayed dispatch.
+         */
+        void ExpectWire(const ProfileReadTestScenario &row)
+        {
+            const bool refused = row.simResponse_ == "refused";
+            if (row.simCommand_.empty() && !refused) {
+                return;
+            }
+            const bool ordinary = row.simRead_ == ProfileRead::EID || row.simRead_ == ProfileRead::INVENTORY ||
+                row.simRead_ == ProfileRead::INFO;
+            EXPECT_CALL(*simRil_, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+                .WillOnce([this, ordinary, refused](int32_t, const std::string &, int32_t,
+                    const InnerEvent::Pointer &request) {
+                    auto &file = ordinary ? simOrdinary_ : simLow_;
+                    if (!file) {
+                        file = request->GetOwner();
+                    }
+                    EXPECT_EQ(file, request->GetOwner());
+                    EXPECT_NE(simOrdinary_, simLow_);
+                    ReplyToOpen(file, refused ? 0 : 7);
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+            if (refused) {
+                return;
+            }
+            EXPECT_CALL(*simRil_, SimTransmitApduLogicalChannel(0, _, _))
+                .WillOnce([this, row](int32_t, const ApduSimIORequestInfo &info, const InnerEvent::Pointer &request) {
+                    EXPECT_EQ(info.data, row.simCommand_);
+                    EXPECT_EQ(info.channelId, 7);
+                    // Legacy arms its flag after submission. Deliver a normal deferred modem reply on the original file.
+                    simReply_ = std::async(std::launch::async,
+                        [owner = request->GetOwner(), id = request->GetInnerEventId(), bytes = row.simResponse_] {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                            std::shared_ptr<IccControllerHolder> holder;
+                            auto reply = std::make_unique<IccFromRilMsg>(holder);
+                            reply->fileData.sw1 = 0x90;
+                            reply->fileData.sw2 = 0;
+                            reply->fileData.resultData = bytes;
+                            owner->ProcessEvent(InnerEvent::Get(id, reply));
+                        });
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+            EXPECT_CALL(*simRil_, SimCloseLogicalChannel(0, 7, _))
+                .WillOnce([](int32_t, int32_t, const InnerEvent::Pointer &request) {
+                    request->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+        }
+
+        /** @brief Reads only synthetic notification fields from the production result.
+         * @param[in] item Card metadata or cleared error result.
+         * @return Sequence, address, event and complete signed node.
+         */
+        std::string Text(const EuiccNotification &item)
+        {
+            return std::to_string(item.seq_) + "/" + std::string(item.targetAddr_.begin(), item.targetAddr_.end()) +
+                "/" + std::to_string(item.event_) + "/" + std::string(item.data_.begin(), item.data_.end());
+        }
+
+        /** @brief Runs the low-priority operation and records both result layers.
+         * @param[in] row Requested port and event mask or sequence.
+         * @return Manager status and returned body.
+         */
+        std::string Notify(const ProfileReadTestScenario &row)
+        {
+            const auto port = row.simPort_;
+            const auto arg = row.simArgument_;
+            if (row.simRead_ == ProfileRead::REMOVE) {
+                int32_t result = -1;
+                const auto code = simManager_.RemoveNotificationFromList(0, port, arg, result);
+                return std::to_string(code) + " " + std::to_string(result);
+            }
+            if (row.simRead_ == ProfileRead::RETRIEVE) {
+                EuiccNotification item;
+                const auto code = simManager_.RetrieveNotification(0, port, arg, item);
+                return std::to_string(code) + " " + Text(item);
+            }
+            EuiccNotificationList list;
+            const auto events = static_cast<EsimEvent>(arg);
+            const auto code = row.simRead_ == ProfileRead::LIST ? simManager_.ListNotifications(0, port, events, list) :
+                simManager_.RetrieveNotificationList(0, port, events, list);
+            auto output = std::to_string(code) + " " + std::to_string(list.euiccNotification_.size());
+            for (const auto &item : list.euiccNotification_) {
+                output += " " + Text(item);
+            }
+            return output;
+        }
+
+        /** @brief Observes the caller output before reading back the ordinary file's port.
+         * @param[in] row Synthetic command and response.
+         * @return Public and nested results plus the cached port after the operation.
+         */
+        std::string Run(const ProfileReadTestScenario &row)
+        {
+            ExpectWire(row);
+            std::string output;
+            if (row.simRead_ == ProfileRead::EID) {
+                std::u16string eid;
+                const auto code = simManager_.GetEid(0, eid);
+                output = std::to_string(code) + " " + std::string(eid.begin(), eid.end());
+            } else if (row.simRead_ == ProfileRead::INFO) {
+                EuiccInfo2 info;
+                const auto code = simManager_.GetEuiccInfo2(0, row.simPort_, info);
+                output = std::to_string(code) + " " + std::to_string(info.resultCode_) + " " + info.response_;
+            } else if (row.simRead_ == ProfileRead::INVENTORY) {
+                GetEuiccProfileInfoListInnerResult inventory;
+                const auto code = simManager_.GetEuiccProfileInfoList(0, inventory);
+                output = std::to_string(code) + " " + std::to_string(inventory.result_) + " " +
+                    std::to_string(inventory.profiles_.size());
+                for (const auto &profile : inventory.profiles_) {
+                    output += " " + std::string(profile.iccId_.begin(), profile.iccId_.end()) + "/" +
+                        std::to_string(profile.portIndex);
+                }
+            } else {
+                output = Notify(row);
+            }
+            if (simReply_.valid()) {
+                simReply_.get();
+            }
+            int32_t port = -1;
+            EXPECT_EQ(simManager_.GetEsimPortIndex(0, port), TELEPHONY_ERR_SUCCESS);
+            return output + " " + std::to_string(port);
+        }
+    };
+    ProfileReadTestDriver driver;
+    ASSERT_NO_FATAL_FAILURE(driver.Start());
+    SimGuard::ExerciseProfileReads(SimGuard::BehaviorSide::Legacy,
+        [&driver](const ProfileReadTestScenario &row) { return driver.Run(row); });
+}
+
+/** @brief Silent ordinary and notification APDUs each consume their real deadline and close the original channel. */
+TEST(LegacyEsimHost, ProfileReadTimeouts)
+{
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    EXPECT_CALL(parameters, Read(_, _, _, _)).Times(4)
+        .WillRepeatedly([](const char *key, const char *, char *value, unsigned int size) {
+            return SimHost::CopyParameterValue(std::string(key) == "sim.host.esim.supported.0" ?
+                "true" : "false", value, size);
+        });
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager manager(ril);
+    ASSERT_TRUE(manager.OnInit(1));
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+        .Times(2).WillRepeatedly([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &request) {
+            ReplyToOpen(request->GetOwner(), 7);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_CALL(*ril, SimTransmitApduLogicalChannel(0, _, _)).Times(2)
+        .WillRepeatedly(testing::Return(TELEPHONY_ERR_SUCCESS));
+    EXPECT_CALL(*ril, SimCloseLogicalChannel(0, 7, _)).Times(2)
+        .WillRepeatedly([](int32_t, int32_t, const InnerEvent::Pointer &request) {
+            request->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    using Clock = std::chrono::steady_clock;
+    GetEuiccProfileInfoListInnerResult profiles;
+    profiles.profiles_.push_back({});
+    const auto start = Clock::now();
+    ASSERT_EQ(manager.GetEuiccProfileInfoList(0, profiles), TELEPHONY_ERR_SUCCESS);
+    EXPECT_GE(Clock::now() - start, std::chrono::seconds(20));
+    EXPECT_TRUE(profiles.profiles_.empty());
+    EXPECT_EQ(profiles.result_, static_cast<int32_t>(ResultInnerCode::RESULT_EUICC_CARD_WAIT_TIMEOUT));
+    EuiccNotificationList list;
+    list.euiccNotification_.push_back({});
+    const auto next = Clock::now();
+    ASSERT_EQ(manager.ListNotifications(0, 4, EsimEvent::EVENT_ALL, list), TELEPHONY_ERR_SUCCESS);
+    EXPECT_GE(Clock::now() - next, std::chrono::seconds(20));
+    EXPECT_TRUE(list.euiccNotification_.empty());
 }
 } // namespace

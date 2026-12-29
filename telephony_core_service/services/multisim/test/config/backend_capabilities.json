@@ -2325,6 +2325,46 @@
         "device": "BLOCKED",
         "reason": "Role Assignment Host internal entry and actual parameter adapter."
       }
+    },
+    {
+      "id": "SIM-EUICC-PROFILE-READS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
+          "sites": {
+            "BV-EUICC-PORT-RESET": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
+            "BV-EUICC-BULK-OUTPUT": "services/sim/src/esim_file.cpp#EsimFile::RetrieveNotificationList"
+          },
+          "paths": {
+            "BV-EUICC-BULK-OUTPUT": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Notify",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::RetrieveNotificationList"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ProfileRead"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ProfileReads",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager and ordinary and low priority files with scoped RIL replies."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Card profile queries."
+      },
+      "differential": "BLOCKED",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
     }
   ]
 }
