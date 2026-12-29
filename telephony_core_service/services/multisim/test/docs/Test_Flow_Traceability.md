@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 163 |
+| `component_integration` | 165 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2848,6 +2848,28 @@
 - 断言　串号边界丢弃/回绕与无 serial 保留；MBDN 等计数 +1、FDN/CFIS/CFF 为 0、默认整轮；边界=声明记录数且 SEEK 跳过
 - 边界　邻槽隔离由账户图跨槽断言覆盖；迟到回包仅写缓存不唤醒
 - 断点　[`SimLoadSession::StaleSerial`](../../card/records/sim_load_session.cpp)
+
+### `MigrationP26T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t02_test.cpp#L55) · [`SimImsiReloadView::RequestCount`](../../card/records/sim_imsi_reload_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　IMSI 回包请求计数对照 / IMSI Reply Request Count。派发线路按刻画事实固定为不派发
+- 生产路径　SimImsiReloadView::RequestCount → SimImsiReloadView::OnImsiReply
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结两行（空/有值均一次请求）
+- 边界　装弹重取的派发死路径与串号挡板为源码确认边界；通知次序为源码确认
+- 断点　[`SimImsiReloadView::RequestCount`](../../card/records/sim_imsi_reload_view.cpp)
+
+### `MigrationP26T02.ReplyDecisionSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t02_test.cpp#L80) · [`SimImsiReloadView::OnImsiReply`](../../card/records/sim_imsi_reload_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　IMSI 回包决策语义 / IMSI Reply Decision Semantics。回包值与已重取标志按行受控
+- 生产路径　SimImsiReloadView::OnImsiReply
+- 替身　无（纯决策视图）
+- 断言　有值=按旧序通知并保存国家码；空值首回=延迟重取装弹；重复空值=静默；派发后计数 +1
+- 边界　EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认
+- 断点　[`SimImsiReloadView::OnImsiReply`](../../card/records/sim_imsi_reload_view.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

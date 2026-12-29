@@ -6460,6 +6460,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP26T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t02_test.cpp",
+      "test_line": 55,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_imsi_reload_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimImsiReloadView::RequestCount"
+        }
+      ],
+      "business": "IMSI 回包请求计数对照 / IMSI Reply Request Count",
+      "preconditions": "派发线路按刻画事实固定为不派发",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimImsiReloadView::RequestCount",
+      "production_source": "card/records/sim_imsi_reload_view.cpp",
+      "call_chain": "SimImsiReloadView::RequestCount → SimImsiReloadView::OnImsiReply",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结两行（空/有值均一次请求）",
+      "coverage_boundary": "装弹重取的派发死路径与串号挡板为源码确认边界；通知次序为源码确认",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T02.ReplyDecisionSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t02_test.cpp",
+      "test_line": 80,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_imsi_reload_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimImsiReloadView::OnImsiReply"
+        }
+      ],
+      "business": "IMSI 回包决策语义 / IMSI Reply Decision Semantics",
+      "preconditions": "回包值与已重取标志按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimImsiReloadView::OnImsiReply",
+      "production_source": "card/records/sim_imsi_reload_view.cpp",
+      "call_chain": "SimImsiReloadView::OnImsiReply",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "有值=按旧序通知并保存国家码；空值首回=延迟重取装弹；重复空值=静默；派发后计数 +1",
+      "coverage_boundary": "EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",

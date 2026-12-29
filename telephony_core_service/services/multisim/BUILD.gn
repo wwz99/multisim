@@ -377,6 +377,8 @@ source_set("runtime_core") {
   check_includes = true
   public_configs = [ ":skeleton_includes" ]
   sources = [
+    "card/records/sim_imsi_reload_view.cpp",
+    "card/records/sim_imsi_reload_view.h",
     "card/records/sim_load_session.cpp",
     "card/records/sim_load_session.h",
     "card/records/files/sim_linear_record_runtime.cpp",
