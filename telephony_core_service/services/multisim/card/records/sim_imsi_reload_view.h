@@ -30,13 +30,13 @@ namespace OHOS::Telephony::MultiSim {
 /** @brief One IMSI reply decision: what the session does next and how many requests it costs. */
 struct SimImsiDecision {
     /** @brief "notify" for a valid value, "retry-delayed" for the first empty reply, "silent" after. */
-    std::string action_;
+    std::string simAction_;
     /** @brief Number of RIL requests the decision adds (0 or 1). */
-    int requestDelta_ = 0;
+    int simRequestDelta_ = 0;
     /** @brief True when the loaded-ready notification path runs (valid values only). */
-    bool notifyReady_ = false;
+    bool simNotifyReady_ = false;
     /** @brief True when the country code save runs (valid values only). */
-    bool saveCountry_ = false;
+    bool simSaveCountry_ = false;
 };
 
 /** @brief Encodes the Legacy IMSI reply decisions and the observed request accounting. */

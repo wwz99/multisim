@@ -20,23 +20,23 @@ SimImsiDecision SimImsiReloadView::OnImsiReply(const std::string &value, bool ha
 {
     SimImsiDecision decision;
     if (!value.empty()) {
-        decision.action_ = "notify";
-        decision.notifyReady_ = true;
-        decision.saveCountry_ = true;
+        decision.simAction_ = "notify";
+        decision.simNotifyReady_ = true;
+        decision.simSaveCountry_ = true;
         return decision;
     }
     if (hasReloaded) {
-        decision.action_ = "silent";
+        decision.simAction_ = "silent";
         return decision;
     }
-    decision.action_ = "retry-delayed";
-    decision.requestDelta_ = 1;
+    decision.simAction_ = "retry-delayed";
+    decision.simRequestDelta_ = 1;
     return decision;
 }
 
 int SimImsiReloadView::RequestCount(const SimImsiDecision &decision, bool reloadDispatched)
 {
     const int reply = 1;
-    return reply + (decision.requestDelta_ > 0 && reloadDispatched ? 1 : 0);
+    return reply + (decision.simRequestDelta_ > 0 && reloadDispatched ? 1 : 0);
 }
 } // namespace OHOS::Telephony::MultiSim

@@ -80,18 +80,18 @@ TEST(MigrationP26T02, PreservesCharacterizedBehavior)
 TEST(MigrationP26T02, ReplyDecisionSemantics)
 {
     const auto valid = SimImsiReloadView::OnImsiReply("460012345678901", false);
-    EXPECT_EQ("notify", valid.action_);
-    EXPECT_TRUE(valid.notifyReady_);
-    EXPECT_TRUE(valid.saveCountry_);
-    EXPECT_EQ(0, valid.requestDelta_);
+    EXPECT_EQ("notify", valid.simAction_);
+    EXPECT_TRUE(valid.simNotifyReady_);
+    EXPECT_TRUE(valid.simSaveCountry_);
+    EXPECT_EQ(0, valid.simRequestDelta_);
     const auto firstEmpty = SimImsiReloadView::OnImsiReply("", false);
-    EXPECT_EQ("retry-delayed", firstEmpty.action_);
-    EXPECT_FALSE(firstEmpty.notifyReady_);
-    EXPECT_FALSE(firstEmpty.saveCountry_);
-    EXPECT_EQ(1, firstEmpty.requestDelta_);
+    EXPECT_EQ("retry-delayed", firstEmpty.simAction_);
+    EXPECT_FALSE(firstEmpty.simNotifyReady_);
+    EXPECT_FALSE(firstEmpty.simSaveCountry_);
+    EXPECT_EQ(1, firstEmpty.simRequestDelta_);
     const auto secondEmpty = SimImsiReloadView::OnImsiReply("", true);
-    EXPECT_EQ("silent", secondEmpty.action_);
-    EXPECT_EQ(0, secondEmpty.requestDelta_);
+    EXPECT_EQ("silent", secondEmpty.simAction_);
+    EXPECT_EQ(0, secondEmpty.simRequestDelta_);
     // With the timer dispatched the armed retry costs exactly one more request.
     EXPECT_EQ(2, SimImsiReloadView::RequestCount(firstEmpty, true));
     EXPECT_EQ(1, SimImsiReloadView::RequestCount(firstEmpty, false));
