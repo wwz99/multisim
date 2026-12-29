@@ -2576,6 +2576,107 @@
         "reason": "Real Card BPP, per-segment channel grants, write-effect barrier and controlled replies."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PRIMARY-DSDS-MODE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_manager.cpp#SimManager::GetDsdsMode",
+          "sites": {
+            "BV-LEGACY-PRIMARY-DSDS-MODE": "services/sim/src/sim_manager.cpp#SimManager::GetDsdsMode"
+          }
+        }
+      },
+      "row_sources": {
+        "initial": "GetDsdsMode",
+        "raw": "GetDsdsMode",
+        "overwrite": "GetDsdsMode",
+        "single": "GetDsdsMode"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyPrimaryPolicy.DsdsMode",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimManager mode storage and read projection."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Primary policy implementation."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
+    },
+    {
+      "id": "SIM-PRIMARY-VENDOR-SWITCH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetPrimarySlotId",
+          "sites": {
+            "BV-LEGACY-PRIMARY-VENDOR-SWITCH": "services/sim/src/multi_sim_controller.cpp#MultiSimController::NeedSwitchSimCard"
+          }
+        }
+      },
+      "row_sources": {
+        "no-controller": "SetPrimarySlotId",
+        "m0m2": "SetPrimarySlotId",
+        "empty": "SetPrimarySlotId",
+        "missing": "SetPrimarySlotId"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyPrimaryPolicy.VendorSwitch",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager and special-slot controller with the stock wrapper and no vendor library."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Primary policy implementation."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
+    },
+    {
+      "id": "SIM-PRIMARY-VSIM-GUARDS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetPrimarySlotId",
+          "sites": {
+            "BV-LEGACY-PRIMARY-VSIM-GUARDS": "services/sim/src/multi_sim_controller.cpp#MultiSimController::IsSetPrimarySlotIdAllowed"
+          }
+        }
+      },
+      "row_sources": {
+        "dedicated": "SetPrimarySlotId",
+        "ordinary": "SetPrimarySlotId",
+        "outside": "SetPrimarySlotId",
+        "no-query": "SetPrimarySlotId",
+        "idle": "SetPrimarySlotId",
+        "vendor": "SetPrimarySlotId"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyPrimaryPolicy.VsimGuards",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller with scoped VSIM predicates and no card."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Primary policy implementation."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }
