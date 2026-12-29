@@ -7225,6 +7225,102 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP51T01.DeadlineRacesDeviceReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t01_test.cpp",
+      "test_line": 349,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::ExpireWait"
+        }
+      ],
+      "business": "开通成功与超时并发时只结清一个等待",
+      "preconditions": "新请求已取得物理租约，两个线程分别递交超时和成功",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::ExpireWait",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::ExpireWait → SimEuiccChannel::CompleteOpen",
+      "test_doubles": "RecordingChannelPort 在两线程汇合后读取结果",
+      "assertions": "客户端仅收到一次结果，超时胜出才关闭多余通道，旧回包与计时器不能结清下一票",
+      "coverage_boundary": "使用 Host 线程和显式截止时间，未测平台定时器",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t01_test.cpp",
+      "test_line": 189,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::OpenForAid"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteOpen"
+        }
+      ],
+      "business": "eUICC 独占开通、同 AID 复用及迟到清理",
+      "preconditions": "原卡应用会话、共享物理域、可控开通回包",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::OpenForAid",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::OpenForAid → SimEuiccChannel::Submit → SimEuiccChannel::CompleteOpen",
+      "test_doubles": "RecordingChannelPort 记录开通、结清与多余通道关闭",
+      "assertions": "九步原返回值、发送次数、通道号与多余关闭目标逐行一致，非正 ID 也结清且无重复交付",
+      "coverage_boundary": "Host 通道协议。普通关闭与 APDU 分片、真实 RIL 接线由后续任务验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t01_test.cpp",
+      "test_line": 283,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteOpen"
+        }
+      ],
+      "business": "换卡、过期票据和停止后保留原清理责任",
+      "preconditions": "稀疏槽位卡应用换代，旧请求仍有设备回执",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::CompleteOpen",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::CompleteOpen → SimEuiccChannel::Stop → SimEuiccChannel::ConfirmEnd",
+      "test_doubles": "RecordingChannelPort 交错原会话和后继会话的回包",
+      "assertions": "错误票不唤醒，换卡成功仅清原通道，停止后迟到拒绝不重复通知，真实结束前不排空",
+      "coverage_boundary": "会话代次由驱动提供，产品换卡观察另验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t01_test.cpp",
+      "test_line": 217,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::OpenExclusive"
+        }
+      ],
+      "business": "普通和通知路径共用物理资源，超时和本地关闭不证明可复用",
+      "preconditions": "两个独立通道对象、同一个设备域、通知走 MEP",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::OpenExclusive",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::OpenExclusive → SimEuiccChannel::ExpireWait → SimEuiccChannel::ConfirmEnd",
+      "test_doubles": "RecordingChannelPort 分别记录普通和低优先级请求，使用真实 SimResourceBarrier",
+      "assertions": "8 秒前不超时，迟到成功只关闭一次，证据不全时低优先级不得发令，原通道结清后内联回包可唤醒",
+      "coverage_boundary": "物理域由 Host 明确提供，产品映射留待 RIL 与 HDI 联验",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",

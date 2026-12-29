@@ -1208,6 +1208,76 @@
       ]
     },
     {
+      "id": "BV-EUICC-AID-CONFLICT",
+      "risk": "Collapse a conflicting AID into a generic open failure.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "        return ResultInnerCode::RESULT_EUICC_CARD_CHANNEL_OTHER_AID;",
+      "variant": "        return ResultInnerCode::RESULT_EUICC_CARD_CHANNEL_OPEN_FAILED;",
+      "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+      "expected_failure": "BEHAVIOR_MISMATCH row=other-aid ",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
+    },
+    {
+      "id": "BV-EUICC-LOST-WAKE",
+      "risk": "Rejected channel replies no longer complete the open wait.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "        openChannelReady_ = true;\n        openChannelCv_.notify_all();\n        return false;\n    }\n\n    {",
+      "variant": "        openChannelReady_ = false;\n        openChannelCv_.notify_all();\n        return false;\n    }\n\n    {",
+      "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+      "expected_failure": "OPEN_REPLY_DID_NOT_WAKE",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-LATE-SUCCESS",
+      "risk": "Treat a late success as an owned channel and omit its spare close.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "            if (notify && current && *current == simSession_) {",
+      "variant": "            if (current && *current == simSession_) {",
+      "case": "MigrationP51T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=late-success ",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-ZERO-ID",
+      "risk": "Grant a zero ID on a completed open.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "        if (*channelId > 0) {",
+      "variant": "        if (*channelId >= 0) {",
+      "case": "MigrationP51T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=zero-exclusive ",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-REUSE",
+      "risk": "Lose the selected channel when the same AID asks for reuse.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "                immediate = SimEuiccOpenResult {SimEuiccOpenCode::OK, simChannelId_};",
+      "variant": "                immediate = SimEuiccOpenResult {SimEuiccOpenCode::CHANNEL_IN_USE};",
+      "case": "MigrationP51T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=same-aid ",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
+    },
+    {
       "id": "BV-PIN-STOP-GIVES-UP-LEGACY",
       "risk": "SimManager::Stop returns at once while an accepted PIN caller still waits.",
       "backend": "legacy",

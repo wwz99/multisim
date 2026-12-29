@@ -131,3 +131,12 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - Target TSan 和 ASan 各 49 项通过，见 `r3-tsan/sim-163xllnr/result.json`、`r3-asan/sim-d9ac8dx0/result.json`。两端全量回归均通过，未设筛选条件，未启用 Sanitizer。Target 485 项、8 项执行审计及 514 项技术自测见 `r3-target/sim-kdmjsqze/result.json`。Legacy 238 项、9 项执行审计及 514 项技术自测见 `r3-legacy/sim-7z084wx0/result.json`。
 - 独立架构检查含 GN 和迁移检查，完整性与静态检查通过，见 `r3-arch.log`、`r3-integrity/sim-3qcii7ik/result.json`、`r3-static.log`。仅验证 Account Host。接线时观察源须保证按原步骤和会话发布结束，标记存活至结算完成。SimCardRuntime、产品 Provider 与系统通知未接入，未验证设备端到端。真实 Assignment 仍拒绝冲突，激活与主卡切换策略待产品确认。
 - 修订轮次已耗尽，按[交接记录](deliveries/P3.1-T01/001.json)转人工复核。T4 未签收，禁止合并。
+
+## 2026-12-29 P5.1-T01 开通道与同 AID 复用
+
+- T2 提交 `a1b7c1352303ba6ec4056e1cb5374d011c3a8aba` 通过真实 EsimManager 和 EsimFile 刻画开通道，Host RIL 控制回包。原有测试断言未变。零和负通道号均提前唤醒，五秒超时后到达的成功回包触发原文件关闭通道 13。另验证普通文件持有通道时由低优先级文件提交通知请求。T2 定向报告见 `t2/sim-7216lxsc/result.json`。
+- T3 提交 `00d686f8e88a3aa169adc9f51ba9756f3b13043f` 按 LD-19 在发令前登记等待。Card 根据原请求、尝试和会话代次核对回包，锁外通知，等待结束与通道合法性分别判断。独占等待八秒，允许同 AID 复用时等待五秒。清理期间保留原设备责任，核实结束和可复用证据后方可再次准入。已核对[设计](deliveries/P5.1-T01/design.json)、函数契约、所有权、锁与回调、停止与排空。在现有 runtime_contracts 登记源文件，无新增依赖边。
+- 下列 Host 验证均基于上述干净 T3 提交。报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/`。`SIM-EUICC-CHANNEL-OPEN` 两端九行结果、开通次数、可用通道和多余关闭目标一致，Oracle 通过，见 `both/sim-yo895bwf/result.json`。Legacy 的异 AID 冲突和失败唤醒、Target 的迟到成功、零通道号和复用共五个变体均命中预期断言，恢复后通过，见 `mutation/sim-3hpel7ll/behavior-mutate/result.json`。保留历史回放证据，未执行回放。
+- Target 四项用例分别通过 TSan 和 ASan，覆盖超时与回包竞争、换卡、停止、内联应答和真实 SimResourceBarrier 上的共享域互斥，见 `tsan/sim-rz_s4fte/result.json`、`asan/sim-4mybs8q7/result.json`。全量回归未设筛选条件，未启用 Sanitizer。Target 531 项、8 项执行审计和 587 项技术自测通过，见 `target-full/sim-jewl7h5a/result.json`。Legacy 257 项、9 项执行审计和 587 项技术自测通过，见 `legacy-full/sim-fxws0s5_/result.json`。
+- 独立架构检查含 GN 与迁移检查，完整性及静态检查通过，见 `architecture.log`、`integrity/sim-8i4nfh8d/result.json`、`static.log`。双端及变体复验命令在任务台账的 `compatibility_testing.commands` 中。准入时使用上列双端报告和 `behavior-mutate/result.json`。
+- [交接记录](deliveries/P5.1-T01/001.json)仅覆盖 Card Host 组件。P5.1-T02 负责 APDU 分片、正常关闭与重试，P5.2-T01 负责通知内容、序号及错误。未接入产品，普通、低优先级和 ARA-M 的实际物理域与终止证据留待 P7.3 和 RIL/HDI 联验。Legacy 保持生产写权，T4 由 sim-task 独立审核。

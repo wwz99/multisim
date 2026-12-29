@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 108 |
+| `component_integration` | 112 |
 | `object_graph_integration` | 190 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3145,6 +3145,50 @@
 - 断言　trace.Check(envelope-ril-error) == "SUCCESS ril=1 ext=0" | trace.Check(call-setup-ril-error) == "FAIL ril=1 ext=0" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << "STK_LATE_REPLY_SETTLED_NEXT" | VerifyModemRequest：类型、内容、用户应答 | VerifyRefusedTerminalResponse：先槽后卡，不看前缀 | VerifyReplyOwnership：错误槽、重复应答、只读一次、不影响其他命令
 - 边界　真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）
 - 断点　[`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp)
+
+### `MigrationP51T01.DeadlineRacesDeviceReply`
+
+[测试源码](../cases/target/migration/p5_1_t01_test.cpp#L349) · [`SimEuiccChannel::ExpireWait`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　开通成功与超时并发时只结清一个等待。新请求已取得物理租约，两个线程分别递交超时和成功
+- 生产路径　SimEuiccChannel::ExpireWait → SimEuiccChannel::CompleteOpen
+- 替身　RecordingChannelPort 在两线程汇合后读取结果
+- 断言　客户端仅收到一次结果，超时胜出才关闭多余通道，旧回包与计时器不能结清下一票
+- 边界　使用 Host 线程和显式截止时间，未测平台定时器
+- 断点　[`SimEuiccChannel::ExpireWait`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_1_t01_test.cpp#L189) · [`SimEuiccChannel::OpenForAid`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　eUICC 独占开通、同 AID 复用及迟到清理。原卡应用会话、共享物理域、可控开通回包
+- 生产路径　SimEuiccChannel::OpenForAid → SimEuiccChannel::Submit → SimEuiccChannel::CompleteOpen
+- 替身　RecordingChannelPort 记录开通、结清与多余通道关闭
+- 断言　九步原返回值、发送次数、通道号与多余关闭目标逐行一致，非正 ID 也结清且无重复交付
+- 边界　Host 通道协议。普通关闭与 APDU 分片、真实 RIL 接线由后续任务验证
+- 断点　[`SimEuiccChannel::OpenForAid`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::CompleteOpen`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute`
+
+[测试源码](../cases/target/migration/p5_1_t01_test.cpp#L283) · [`SimEuiccChannel::CompleteOpen`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　换卡、过期票据和停止后保留原清理责任。稀疏槽位卡应用换代，旧请求仍有设备回执
+- 生产路径　SimEuiccChannel::CompleteOpen → SimEuiccChannel::Stop → SimEuiccChannel::ConfirmEnd
+- 替身　RecordingChannelPort 交错原会话和后继会话的回包
+- 断言　错误票不唤醒，换卡成功仅清原通道，停止后迟到拒绝不重复通知，真实结束前不排空
+- 边界　会话代次由驱动提供，产品换卡观察另验
+- 断点　[`SimEuiccChannel::CompleteOpen`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T01.SharedDomainStaysHeldThroughSpareClose`
+
+[测试源码](../cases/target/migration/p5_1_t01_test.cpp#L217) · [`SimEuiccChannel::OpenExclusive`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　普通和通知路径共用物理资源，超时和本地关闭不证明可复用。两个独立通道对象、同一个设备域、通知走 MEP
+- 生产路径　SimEuiccChannel::OpenExclusive → SimEuiccChannel::ExpireWait → SimEuiccChannel::ConfirmEnd
+- 替身　RecordingChannelPort 分别记录普通和低优先级请求，使用真实 SimResourceBarrier
+- 断言　8 秒前不超时，迟到成功只关闭一次，证据不全时低优先级不得发令，原通道结清后内联回包可唤醒
+- 边界　物理域由 Host 明确提供，产品映射留待 RIL 与 HDI 联验
+- 断点　[`SimEuiccChannel::OpenExclusive`](../../card/esim/channel/euicc_channel.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
