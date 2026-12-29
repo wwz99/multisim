@@ -163,6 +163,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "9034674eaeed488529d62a50f4e4ad946ba35584": {
+      "SIM-LOAD-REFRESH": {
+        "legacy": {
+          "case": "RealLoadRefresh.ChainsFollowLegacyContract",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "e4eefb13368fd295d141e44116535a878e1b0fb0a2dc12747f2e0ebbe3598809"
+        },
+        "target": {
+          "case": "MigrationP26T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 2,
+          "outputs_sha256": "e4eefb13368fd295d141e44116535a878e1b0fb0a2dc12747f2e0ebbe3598809"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "1fa9c3072de9eee523f09022619255c3c910d632": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
@@ -913,19 +930,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "9034674eaeed488529d62a50f4e4ad946ba35584": {
-      "SIM-LOAD-REFRESH": {
+    "c2445bc0a81543203c37f1cc08cc368550336171": {
+      "SIM-IMSI-RELOAD": {
         "legacy": {
-          "case": "RealLoadRefresh.ChainsFollowLegacyContract",
+          "case": "RealImsiReload.ChainsFollowLegacyContract",
           "status": "PASS",
           "rows": 2,
-          "outputs_sha256": "e4eefb13368fd295d141e44116535a878e1b0fb0a2dc12747f2e0ebbe3598809"
+          "outputs_sha256": "a3c8f3658f476be30ead185bb4d44a317b5e5df5b6c3337c438251121a2f5602"
         },
         "target": {
-          "case": "MigrationP26T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP26T02.PreservesCharacterizedBehavior",
           "status": "PASS",
           "rows": 2,
-          "outputs_sha256": "e4eefb13368fd295d141e44116535a878e1b0fb0a2dc12747f2e0ebbe3598809"
+          "outputs_sha256": "a3c8f3658f476be30ead185bb4d44a317b5e5df5b6c3337c438251121a2f5602"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1471,6 +1488,11 @@
       "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
       "status": "DETECTED",
       "proves": "ec27317200e3bcfcf40fbd952917af34eef7ad582522a76d839bc368c805c13e"
+    },
+    "BV-TARGET-IMSI-COUNT-WIRING": {
+      "commit": "c2445bc0a81543203c37f1cc08cc368550336171",
+      "status": "DETECTED",
+      "proves": "f077a6bdd638f07b0632823923567c5a919e27b98f203e669e1803fea943648b"
     },
     "BV-TARGET-IO-CACHE-CLEARED": {
       "commit": "2e64537b0f832eb301f25a320af91acb6ed60618",

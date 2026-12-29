@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.6-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
+  "candidate": "35db9115ae4f166537f71a370560c1158114ca94",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 35db9115a 实现 card/records/ IMSI 回包决策视图，双端逐行一致、变体检出。",
+  "items": [
+    {
+      "digest": "c8dcc727a80b071d309316c10af6f741ddf2e75ac0f01a8136d5e13fe1c4e7ba",
+      "result": "ACCEPT",
+      "reason": "[scope] 相对 7e4b665be 的生产改动仅 card/records/ 两文件（sim_imsi_reload_view 新文件）；Target 用例 p2_6_t02_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp 共享文件"
+    },
+    {
+      "digest": "1b0cc3e902817121376a44aff0fd995405b02b19f386a5a9d004c3f0d4c61b09",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-016.EF-IMSI-RELOAD 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "cf4c95120eeb4f0cd5dea4725a36e032a3e0ffc12bc617c45054099d4a219e1e",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-xgspt0oj（空/有值回包均一次请求两行逐行一致）双端 PASS；mutation sim-sim-scxatkp3 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "64dd16c24a4850cd05a8b34a7349a125b0211869b5c0d4567d398b28d4e14881",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏允许清单内的标准库头（string；无线程与条件变量）；派发线路显式入参=刻画事实的诚实建模"
+    },
+    {
+      "digest": "494cda11d184665a84f7fef8224123a02e466ff70bf302e7186d8501f218eb6e",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡不触及既有决策语义，无新决策事件；死派发事实（RELOAD_IMSI_EVENT 未注册 memberFuncMap）已记录于覆盖边界"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "初始化号码与顺序回退由 P1.4-T01 接续；后台号码回写由 P1.4-T02 接续。"
+  ],
+  "evidence": [
+    "both sim-sim-xgspt0oj",
+    "mutation sim-sim-scxatkp3",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-IMSI-RELOAD --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-IMSI-COUNT-WIRING",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.6-T02",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p26t02-selfreview-2026-12-29T19:35:22Z",
+    "reviewed_on": "2026-12-29T19:35:22Z",
+    "prompt_sha256": "8a92528bd4d9195264d1bfed05da67bbe1f7846e5c11f23f305d2c29e8ea6c62",
+    "record_sha256": "b29f8108c2d76cf11fdabf18424d765def37cfb042b250594ef8e680ee79b98c"
+  },
+  "returned_before": []
+}
