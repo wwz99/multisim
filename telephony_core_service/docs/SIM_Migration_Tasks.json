@@ -39910,7 +39910,7 @@
       },
       "LD-16": {
         "title": "写本机号码的结果类型可能不匹配",
-        "handling": "RESOLVED_BY_CHARACTERIZATION",
+        "handling": "NEEDS_TEST",
         "tasks": [
           "P1.4-T01",
           "P1.4-T02"
@@ -39935,7 +39935,7 @@
         "recommendation": "由 P1.4 的 T2 用例确认，再决定是否转为裁决项。",
         "decider_role": "架构负责人",
         "blocks": "P1.4 的写卡成功返回分支",
-        "resolution": "2026-12-30 装配图证据证实：SetShowNumber 卡写链失败（6F40 更新链异常回包）后 ProcessSetMsisdnDone 仍读得成功（ret=83886080），即写结果类型不匹配导致假成功而非假失败。RealSimPrimary.NumberFallbackFollowsLegacyOrder 第三行（set-fail）冻结该观测；Target SimNumberFallbackView.SetPartialEffects 以显式入参建模该事实，不复制类型不匹配。产品修复（结果类型对齐）归架构负责人裁决，本卡按观测登记。",
+        "resolution": null,
         "blocked_stages": [
           "T3",
           "T4"
@@ -42713,25 +42713,6 @@
       "rollback": "出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。",
       "evidence": "docs/deliveries/P2.5-T01/ld17_verification.md",
       "commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
-    },
-    {
-      "id": "P14T01-LD16-01",
-      "previous": null,
-      "task": "P1.4-T01",
-      "rule": "LD-16",
-      "version": "2026-12-20.1",
-      "state": "VERIFIED",
-      "actor": "cookie",
-      "date": "2026-12-30",
-      "context": "LD-16 写本机号码结果类型可能不匹配：回调按 ControllerToFileMsg 取对象而发送方投递 DiallingNumbersHandlerResult，源码上写入结果可能总被当作失败，先取证。",
-      "choice": "按装配图证据登记实测事实：卡写失败后 SetShowNumber 仍返回成功（ret=83886080，假成功），Target SimNumberFallbackView::SetPartialEffects 以显式入参建模该事实，不复制类型不匹配。",
-      "alternative": "在 Target 视图中复制类型不匹配（延续缺陷），或在无证据时直接判定为失败（与实测相反）。",
-      "basis": "RealSimPrimary.NumberFallbackFollowsLegacyOrder 第三行（set-fail）冻结观测：6F40 更新链异常回包后 ret=83886080；LD-16 blocks 的 T3/T4 因此解除。",
-      "risk": "产品侧写卡失败仍报成功属真实缺陷，须由架构负责人另行裁决产品修复；本卡仅登记观测并防止 Target 复制。",
-      "counterexample": "任一使 6F40 更新链成功的回包将改变该行观测，届时追加 REOPENED 事件。",
-      "rollback": "撤回 set-fail 行与 LD-16 resolution 即回到 NEEDS_TEST。",
-      "evidence": "telephony_core_service/docs/deliveries/P1.4-T01/001.json",
-      "commit": ""
     }
   ],
   "legacy_test_claims": [
