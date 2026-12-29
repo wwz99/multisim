@@ -2576,6 +2576,46 @@
         "reason": "Real Card BPP, per-segment channel grants, write-effect barrier and controlled replies."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-PROFILE-CHANGES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::DisableProfile",
+          "sites": {
+            "BV-EUICC-DISABLE-KEY": "services/sim/src/esim_file.cpp#EsimFile::DisableProfile",
+            "BV-EUICC-CANCEL-OUTER": "services/sim/src/esim_manager.cpp#EsimManager::CancelSession"
+          },
+          "paths": {
+            "BV-EUICC-CANCEL-OUTER": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Invoke",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::CancelSession"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ProfileChange"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ProfileChanges",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager and files with deferred card replies, parameter reads and writes."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Ordinary profile changes pending."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }

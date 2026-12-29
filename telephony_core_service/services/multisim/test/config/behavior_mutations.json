@@ -1668,6 +1668,34 @@
       "guards": [
         "SIM-EUICC-BPP"
       ]
+    },
+    {
+      "id": "BV-EUICC-DISABLE-KEY",
+      "risk": "Write the second slot hint under the first key.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "LAST_DEACTIVE_PROFILE_SLOT1, std::to_string(CoreManagerInner::GetInstance().GetSimId(slotId_))",
+      "variant": "LAST_DEACTIVE_PROFILE_SLOT0, std::to_string(CoreManagerInner::GetInstance().GetSimId(slotId_))",
+      "case": "LegacyEsimHost.ProfileChanges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=disabled1 ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-EUICC-CANCEL-OUTER",
+      "risk": "Hide a failed cancellation behind outer success.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "if (responseResult.resultCode_ != static_cast<int32_t>(EsimResultCode::RESULT_OK)) {",
+      "variant": "if (responseResult.resultCode_ < 0) {",
+      "case": "LegacyEsimHost.ProfileChanges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=cancel-refused ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
     }
   ]
 }

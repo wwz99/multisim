@@ -53,7 +53,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.6-T01](SIM_Development_Guide.md#p46-t01) | ARA-M 规则与证书匹配 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.6-T02](SIM_Development_Guide.md#p46-t02) | ARA-M 通道与退订 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
-| [P5.2-T02](SIM_Development_Guide.md#p52-t02) | Profile 变更及恢复键 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | — |
+| [P5.2-T02](SIM_Development_Guide.md#p52-t02) | Profile 变更及恢复键 | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | 装配与 SO 接口维护人、公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
@@ -96,10 +96,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - SIM-043 通道打开失败、换卡清规则和重入没有 Legacy 用例。（本任务补齐）
 
-**[P5.2-T02](SIM_Development_Guide.md#p52-t02) Profile 变更及恢复键**：先完成本卡 T2
+**[P5.2-T02](SIM_Development_Guide.md#p52-t02) Profile 变更及恢复键**：可以开始
 
-- SIM-051 参数先写、卡侧失败、超时与默认错误值没有 Legacy 用例。（本任务补齐）
-- SIM-053 地址为空、取消会话和重置的返回没有 Legacy 用例。（本任务补齐）
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
@@ -253,8 +251,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
+| 可以开始 | 1 |
 | 部分可以开始 | 1 |
-| 先完成本卡 T2 | 8 |
+| 先完成本卡 T2 | 7 |
 | 不能开始 | 19 |
 | Host 已实现 | 30 |
 | Host 部分实现 | 1 |
@@ -264,10 +263,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 阶段 | 有登记的任务 | 登记值 |
 | --- | ---: | --- |
-| T1 | 31 | `BASELINE_CAPTURED_WITH_GAPS` 10、`SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED` 7、`SOURCE_AUDIT_COMPLETED` 3、`SOURCE_CONFIRMED_PARTIAL` 1 |
-| T2 | 31 | `HOST_EVIDENCE_CAPTURED` 27、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
-| T3 | 40 | `HOST_EVIDENCE_VERIFIED` 9、`HOST_COMPONENT_VERIFIED` 7、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
-| T4 | 25 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 19、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
+| T1 | 32 | `BASELINE_CAPTURED_WITH_GAPS` 10、`SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED` 8、`SOURCE_AUDIT_COMPLETED` 3、`SOURCE_CONFIRMED_PARTIAL` 1 |
+| T2 | 32 | `HOST_EVIDENCE_CAPTURED` 28、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
+| T3 | 41 | `HOST_EVIDENCE_VERIFIED` 9、`HOST_COMPONENT_VERIFIED` 7、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 4、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
+| T4 | 26 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 19、`NOT_RUN` 5、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 
@@ -310,6 +309,6 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [默认语音、短信与数据角色](SIM_Development_Guide.md#role-tasks) | 2 | 0 | 0 | 2 | 0 | 0 | 2 |
 | [卡内电话簿、短信与 STK](SIM_Development_Guide.md#card-app-tasks) | 6 | 1 | 4 | 1 | 0 | 0 | 3 |
 | [运营商配置、IMS 能力与权限](SIM_Development_Guide.md#carrier-tasks) | 6 | 2 | 4 | 0 | 0 | 0 | 0 |
-| [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 1 | 2 | 5 | 0 | 0 | 5 |
+| [eSIM 卡侧与 vSIM/外仓协作](SIM_Development_Guide.md#esim-tasks) | 8 | 1 | 2 | 5 | 0 | 0 | 6 |
 | [生命周期、异步机制与公开兼容](SIM_Development_Guide.md#integration-tasks) | 9 | 1 | 0 | 4 | 4 | 0 | 5 |
 | [产品验收与生产切换](SIM_Development_Guide.md#product-tasks) | 4 | 0 | 0 | 0 | 4 | 0 | 0 |

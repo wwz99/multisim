@@ -1,0 +1,103 @@
+{
+  "format": "task_design/1",
+  "task": "P5.2-T02",
+  "stage": "T3",
+  "base": "c22fbda31bc74b9d82b65bac18d76fac883e8a2b",
+  "owner": "Card",
+  "goal": "在现有普通 eUICC 文件执行切换、停用、删除、改名、取消、地址读写与卡内重置。按原调用点输出恢复提示。",
+  "compatibility_basis": [
+    "SIM-051 EsimManager 与 EsimFile 的双结果、MEP、参数顺序和独占通道",
+    "SIM-053 取消、地址及卡内 Reset 的不同失败出口",
+    "LD-19 先登记等待，LD-26 保留失败后的两次取值节点。目标架构第 1222 行和用户方案 2 限定 Card 输出。"
+  ],
+  "single_writer": "SimEuiccProfile 独写普通文件等待、端口和同代地址。SimEuiccChannel 管理命令和关闭，Device 结算原预留。Card 只输出键及取值时点，Account 持有订阅视图和标签，偏好归 Role Assignment。",
+  "files": [
+    {
+      "path": "services/multisim/card/esim/profile/euicc_profile.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/profile/profile_codec.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p5_2_t02_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "按 USER_DECISION_T2_LEGACY_ESIM_TEST 仅追加独立 TEST，保持所有原测试。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "登记同一输入和固定摘要的双端场景。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "追加两端恢复键及错误折叠变体。"
+    }
+  ],
+  "reuse": [
+    "SimEuiccProfile 普通和低优先级等待、SimEuiccChannel 独占 ISD-R 及原请求关联",
+    "现有 Profile BER 编解码及 SimEuiccPrimitiveResult",
+    "SimActivationCapacityAdmission 和 SimResourceBarrier 在 Host 设备边界校验路由与结算",
+    "BehaviorTrace 逐行对照命令与实际回调"
+  ],
+  "failure_and_concurrency": "锁内校验身份和登记，锁外通知与申请通道。开放前按槽提示，停用返回后重新取值，开失败和卡错也保留。切换在有效文件返回后报告偏好节点。超时仅取消等待，迟到命令按原票清理。停止后封口，保留原设备结束证据直至排空。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只扩展 Card 组件，禁写账户、参数与偏好，不承接 66250。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "保持 runtime_contracts 原依赖，使用产品端点与独立路由。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P5.2-T02（task_board.py --task P5.2-T02 --focus contract）",
+      "how": "核对 Legacy 真实写点、双结果、卡命令与超时，真实接线留后续任务。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen 说明输入、结果、所有权和错误。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核实等待、锁外回调、旧代隔离和释放条件。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "普通和 MEP 两槽恢复，切换偏好和卡命令",
+      "SM-DP+ 十六进制、SM-DS 文本和取消原文"
+    ],
+    "negative": [
+      "开失败、卡错、空地址、发送拒绝与真实超时",
+      "缺文件、会话换代、过期 Port 路由和晚回"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "两次动态读取不同稀疏订阅，禁止缓存绑定",
+    "slot": "两槽历史键单独映射，稀疏槽可操作且无额外按槽键",
+    "identity_generation": "原票、尝试和会话代次精确匹配",
+    "card_swap": "回执重新核验代次，禁止污染后继",
+    "late_reply": "超时后只结清原通道",
+    "stop_drain": "先封口，未确认设备终结不排空"
+  },
+  "objections": []
+}
