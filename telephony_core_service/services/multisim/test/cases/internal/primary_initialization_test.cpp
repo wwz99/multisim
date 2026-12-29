@@ -3157,7 +3157,7 @@ TEST_F(RealSimPrimary, NumberFallbackFollowsLegacyOrder)
             operations + "\",\"source\":\"ObserveNumberFallback\",\"status\":\"DEFINED\",\"output\":\"" + output +
             "\",\"expected\":\"" + row.simExpected_ + "\"}";
     }
-    constexpr unsigned long long kReviewedInputs = 0x11D11661C558446DULL; // reviewed corpus
+    constexpr unsigned long long kReviewedInputs = 0xD3D12D5A5820174FULL; // reviewed corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }

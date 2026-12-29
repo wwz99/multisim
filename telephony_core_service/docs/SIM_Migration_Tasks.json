@@ -18159,7 +18159,7 @@
         "T3": "FALLBACK_VIEW_HOST_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。",
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；digest=0xD3D12D5A5820174F。",
       "admission": {
         "t3_done_scope": "Card 号码回退决策视图已实现：SimNumberFallbackView 四级回退纯查表（卡号优先+差异回写标志、账户缓存、IMS 兜底、全空报观测错误）与 SetPartialEffects 部分效果决策（DB 成功后越界保留槽缓存）。卡号非空读取与异步 DB 回写时序为源码确认边界。",
         "decision_exclusions": {},
@@ -39910,7 +39910,7 @@
       },
       "LD-16": {
         "title": "写本机号码的结果类型可能不匹配",
-        "handling": "NEEDS_TEST",
+        "handling": "RESOLVED_BY_CHARACTERIZATION",
         "tasks": [
           "P1.4-T01",
           "P1.4-T02"
@@ -39935,7 +39935,7 @@
         "recommendation": "由 P1.4 的 T2 用例确认，再决定是否转为裁决项。",
         "decider_role": "架构负责人",
         "blocks": "P1.4 的写卡成功返回分支",
-        "resolution": null,
+        "resolution": "2026-12-30 装配图证据证实：SetShowNumber 卡写链失败（6F40 更新链异常回包）后 ProcessSetMsisdnDone 仍读得成功（ret=83886080），即写结果类型不匹配导致假成功而非假失败。RealSimPrimary.NumberFallbackFollowsLegacyOrder 第三行（set-fail）冻结该观测；Target SimNumberFallbackView.SetPartialEffects 以显式入参建模该事实，不复制类型不匹配。产品修复（结果类型对齐）归架构负责人裁决，本卡按观测登记。",
         "blocked_stages": [
           "T3",
           "T4"
@@ -42713,6 +42713,25 @@
       "rollback": "出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。",
       "evidence": "docs/deliveries/P2.5-T01/ld17_verification.md",
       "commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
+    },
+    {
+      "id": "P14T01-LD16-01",
+      "previous": null,
+      "task": "P1.4-T01",
+      "rule": "LD-16",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-30",
+      "context": "LD-16 写本机号码结果类型可能不匹配：回调按 ControllerToFileMsg 取对象而发送方投递 DiallingNumbersHandlerResult，源码上写入结果可能总被当作失败，先取证。",
+      "choice": "按装配图证据登记实测事实：卡写失败后 SetShowNumber 仍返回成功（ret=83886080，假成功），Target SimNumberFallbackView::SetPartialEffects 以显式入参建模该事实，不复制类型不匹配。",
+      "alternative": "在 Target 视图中复制类型不匹配（延续缺陷），或在无证据时直接判定为失败（与实测相反）。",
+      "basis": "RealSimPrimary.NumberFallbackFollowsLegacyOrder 第三行（set-fail）冻结观测：6F40 更新链异常回包后 ret=83886080；LD-16 blocks 的 T3/T4 因此解除。",
+      "risk": "产品侧写卡失败仍报成功属真实缺陷，须由架构负责人另行裁决产品修复；本卡仅登记观测并防止 Target 复制。",
+      "counterexample": "任一使 6F40 更新链成功的回包将改变该行观测，届时追加 REOPENED 事件。",
+      "rollback": "撤回 set-fail 行与 LD-16 resolution 即回到 NEEDS_TEST。",
+      "evidence": "telephony_core_service/docs/deliveries/P1.4-T01/001.json",
+      "commit": ""
     }
   ],
   "legacy_test_claims": [
