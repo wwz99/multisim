@@ -6372,8 +6372,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "59ba566369b9911f64d4011c14d9721205c31b5c",
           "mutations": [
             "BV-ESIM-FAILURE-SKIPS-PREFERENCE",
             "BV-PROFILE-WRONG-PREFERENCE"
@@ -22278,7 +22278,7 @@
       ],
       "suggested_target_case": "MigrationP32T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
-      "test_status": "SIM-028 Legacy Host 单跑和合跑验证 Core、File 失败、Core 连续三次写同键及入口早退。产品未验。",
+      "test_status": "SIM-028 Legacy 和 Role Assignment Host 组件对照通过，两个变体命中，TSan 与 Legacy、Target 全量含审计通过。T4 和产品验收未执行。",
       "product_gate": "Provider 写域、Core/eSIM 键",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -22370,12 +22370,12 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP32T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "AWAIT_HOST_VERIFICATION",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "Role Assignment 内部 Host 实现待干净提交双端取证。AF1-13 和真实 Core/eSIM 接入仍开放。",
+      "claim_notes": "Role Assignment 内部两个偏好入口已按键接纳，父步骤复用，冲突提示留存，按原写票核对迟到回执。未切换生产写权。AF1-13 冲突最终写入时点须产品与架构取证，真实 services/core/ 与 eSIM 入口接线留给 P6.3-T02/P7.3。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-028.CORE-PROFILE-PREFERENCE"
@@ -22392,10 +22392,26 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-FAILURE-SKIPS-PREFERENCE:BV-PROFILE-WRONG-PREFERENCE",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.2-T02 --report \"$BOTH_REPORT\" --report \"$MUTATION_REPORT\""
         },
-        "missing_evidence": [
-          "干净实现提交 Both 及变体报告"
-        ],
+        "missing_evidence": [],
         "completion_rule": "同一干净提交通过原写点差分、两项变体、TSan 和两后端全量审计。生产权未切换。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "0cdbea799a824756476251c2d36a61361f1a2709",
+          "t3_commit": "59ba566369b9911f64d4011c14d9721205c31b5c"
+        },
+        "t3_evidence": [
+          "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+          "LegacyEsimHost.PreferenceRequiresEntryChecks",
+          "MigrationP32T02.CoreAndProfilePreferenceOrder",
+          "MigrationP32T02.OnlyCurrentPrimaryStepBorrowsPreference",
+          "MigrationP32T02.BorrowedTicketOutlivesPrimary",
+          "MigrationP32T02.UnsettledPreferenceAllowsOtherRoles",
+          "MigrationP32T02.LateReceiptCannotSettleSuccessor",
+          "MigrationP32T02.ConflictReturnsDuringStoreCall",
+          "MigrationP32T02.CallerOwnedPrimaryKeepsEntryWrite"
+        ],
+        "t3_done_scope": "Role Assignment 内部两个偏好入口已按键接纳，父步骤复用，冲突提示留存，按原写票核对迟到回执。未切换生产写权。AF1-13 冲突最终写入时点须产品与架构取证，真实 services/core/ 与 eSIM 入口接线留给 P6.3-T02/P7.3。"
       }
     },
     "P3.3-T01": {
@@ -39109,6 +39125,25 @@
       "rollback": "停止接入该适配器，保留原 Monitor。若需新增补发行为，另行评估并重新登记对照轨迹。",
       "evidence": "docs/deliveries/P6.4-T02/restart.md",
       "commit": "49b2c3b90a956d281da73944aa9bd763d1511e8d"
+    },
+    {
+      "id": "P32T02-LOCAL-01",
+      "previous": null,
+      "task": "P3.2-T02",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-29",
+      "context": "Role Assignment Host 在同键提示与主卡步骤交错时核对原请求的写入资格，覆盖同步参数、协议在途和 Stop 后原票。产品写权与补写时点排除。",
+      "choice": "在提交锁内核对完整来源步骤及父请求写集，使用原票，父操作先完成时保留未结偏好键。独立写复用现有请求和参数端口，冲突提示保留在关闭快照，锁外 I/O。",
+      "alternative": "只比数字请求号可能借错资格，主卡结束时一起释放偏好可能允许下一笔覆盖未结效果。",
+      "basis": "SIM_Target_Architecture_Design_v1.2.md §13.2、SC-03、SimStepRef 完整相等语义和 LegacyEsimHost 的同键观察。",
+      "risk": "同号异源、跨代回执或提前释放可越过写集，持锁执行外部调用会令提示错过冲突窗口。保留事项在产品接入前尚无最终消解时点。",
+      "counterexample": "同一主卡请求分别改变 Owner、代次、步骤或尝试。再让父请求先完成，迟到的旧票和重复回执不得清除后继。暂停同步 Store 时独立提示应先返回。",
+      "rollback": "保留 Legacy 写权与原始证据，撤回组件交付。未结写入由原票核对，禁止无证重发。",
+      "evidence": "docs/deliveries/P3.2-T02/verification.md",
+      "commit": "59ba566369b9911f64d4011c14d9721205c31b5c"
     }
   ],
   "legacy_test_claims": [
