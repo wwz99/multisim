@@ -8,7 +8,7 @@
   "done": [
     "T1：IMSI 回包链源码事实（ProcessObtainIMSIDone 空值延迟重取闸、RELOAD_IMSI_EVENT=2000ms、GetImsiResponse 直转发 string、通知旧序）。",
     "T2：shutdown_test.cpp 追加 RealImsiReload（LD-28，装配图）：空/有值两行冻结（均 imsi=1）；RELOAD_IMSI_EVENT 派发死路径发现划入覆盖边界。",
-    "T3：card/records/ 新建 SimImsiReloadView 三态决策表（派发线路显式入参），Target 两用例经共享场景与直验逐行复刻；双端 sim-sim-xgspt0oj PASS；变体 sim-sim-scxatkp3 DETECTED。"
+    "T3：card/records/ 新建 SimImsiReloadView 三态决策表（派发线路显式入参），Target 两用例经共享场景与直验逐行复刻；双端 sim-sim-hy0wffg1 PASS；变体 sim-sim-6sm6bee7 DETECTED。"
   ],
   "scope": "COMPONENT",
   "tests": [

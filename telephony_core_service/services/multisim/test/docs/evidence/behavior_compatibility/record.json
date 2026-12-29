@@ -930,7 +930,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "c2445bc0a81543203c37f1cc08cc368550336171": {
+    "af414184e09d03cd9d84f4fe41ce0ce322661c44": {
       "SIM-IMSI-RELOAD": {
         "legacy": {
           "case": "RealImsiReload.ChainsFollowLegacyContract",
@@ -1490,9 +1490,9 @@
       "proves": "ec27317200e3bcfcf40fbd952917af34eef7ad582522a76d839bc368c805c13e"
     },
     "BV-TARGET-IMSI-COUNT-WIRING": {
-      "commit": "c2445bc0a81543203c37f1cc08cc368550336171",
+      "commit": "af414184e09d03cd9d84f4fe41ce0ce322661c44",
       "status": "DETECTED",
-      "proves": "f077a6bdd638f07b0632823923567c5a919e27b98f203e669e1803fea943648b"
+      "proves": "eef32692ca418649e5f848a705bcc218f21c7b245707e9e7964a383675972908"
     },
     "BV-TARGET-IO-CACHE-CLEARED": {
       "commit": "2e64537b0f832eb301f25a320af91acb6ed60618",

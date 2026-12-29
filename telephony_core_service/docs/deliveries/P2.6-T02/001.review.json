@@ -22,9 +22,9 @@
       "reason": "[consistency] 台账 SIM-016.EF-IMSI-RELOAD 行、compatibility_testing、capability/变体登记与 record.json 一致"
     },
     {
-      "digest": "cf4c95120eeb4f0cd5dea4725a36e032a3e0ffc12bc617c45054099d4a219e1e",
+      "digest": "a5a9e71d197b5594bad4f8e63e5e9b0438b4bc9f87902032c92c57548b801666",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-sim-xgspt0oj（空/有值回包均一次请求两行逐行一致）双端 PASS；mutation sim-sim-scxatkp3 变体 DETECTED 并恢复"
+      "reason": "[evidence] both sim-sim-hy0wffg1（空/有值回包均一次请求两行逐行一致）双端 PASS；mutation sim-sim-6sm6bee7 变体 DETECTED 并恢复"
     },
     {
       "digest": "64dd16c24a4850cd05a8b34a7349a125b0211869b5c0d4567d398b28d4e14881",
@@ -42,8 +42,8 @@
     "初始化号码与顺序回退由 P1.4-T01 接续；后台号码回写由 P1.4-T02 接续。"
   ],
   "evidence": [
-    "both sim-sim-xgspt0oj",
-    "mutation sim-sim-scxatkp3",
+    "both sim-sim-hy0wffg1",
+    "mutation sim-sim-6sm6bee7",
     "record.json"
   ],
   "commands": [
@@ -62,10 +62,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p26t02-selfreview-2026-12-29T19:35:22Z",
-    "reviewed_on": "2026-12-29T19:35:22Z",
+    "id": "cookie-p26t02-selfreview-2026-12-29T20:39:28Z",
+    "reviewed_on": "2026-12-29T20:39:28Z",
     "prompt_sha256": "8a92528bd4d9195264d1bfed05da67bbe1f7846e5c11f23f305d2c29e8ea6c62",
-    "record_sha256": "b29f8108c2d76cf11fdabf18424d765def37cfb042b250594ef8e680ee79b98c"
+    "record_sha256": "f892f3012fe7158a13dbdcd25a949daafe0753af706bd68a88af63e68a592a7f"
   },
   "returned_before": []
 }
