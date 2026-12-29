@@ -28452,7 +28452,7 @@
           "t2_commit": "f8f982463a4755633b7d1f44506e517cf87ae00e",
           "t3_commit": "50276a2f2b20b90ad283884cc262d20e653f5625"
         },
-        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。停止时 PIN 调用仍在等待：先补 Legacy 用例，再让停止在原调用者得到结果前保留等待调度，原调用者最多等满 20 秒。停止立即拒绝新请求、返回值分类和已有停止用例的断言不变。"
+        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。停止时 PIN 调用仍在等待：先补 Legacy 用例，再让停止在原调用者得到结果前保留等待调度，原调用者最多等满 20 秒。停止仍立即拒绝新请求，返回值分类不变。MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply 中与等待被取消有关的断言随本项更新，其他已有停止用例的断言不变。"
       }
     },
     "P6.6-T01": {
