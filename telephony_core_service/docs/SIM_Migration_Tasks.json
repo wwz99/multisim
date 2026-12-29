@@ -8827,6 +8827,16 @@
           "path": "services/sim/src/stk_controller.cpp",
           "line": 181,
           "symbol": "StkController::OnReceiveBms"
+        },
+        {
+          "path": "services/sim/src/stk_controller.cpp",
+          "line": 538,
+          "symbol": "StkController::OnIccRefresh"
+        },
+        {
+          "path": "services/sim/src/stk_controller.cpp",
+          "line": 761,
+          "symbol": "StkController::SendStkIsReady"
         }
       ],
       "legacy_reference_history": [
@@ -8868,19 +8878,19 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "发布失败、重试耗尽、应用就绪重启和会话结束没有 Legacy 用例。",
-          "blocks": "T3",
+          "kind": "external",
+          "aspect": "result",
+          "item": "扩展发布在 Legacy Host 被空 bundle 名守卫拦截，队列/重试/发布次数不可观察，仅源码确认；Target 单测覆盖。",
+          "blocks": "T4",
           "tasks": [
             "P4.3-T02"
           ],
-          "follow_up": "P4.3-T02"
+          "follow_up": "P7.3"
         },
         {
           "kind": "external",
           "aspect": "notify",
-          "item": "真实 STK 应用与 EXT 的消费。",
+          "item": "应用就绪（BMS）触发的重启在 Legacy Host 不可达；真实扩展与 EXT 消费未接。",
           "blocks": "T4",
           "tasks": [
             "P4.3-T02"
@@ -25450,11 +25460,13 @@
       "mechanism": "`card/stk/`",
       "shared_interface": "P6.4 事件端口先冻结；真实 STK 通知在产品集成共同验证。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "RealStkEvents.OutputsFollowLegacyContract"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP43T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "STK_EVENT_LEGACY_CHARACTERIZED_5_ROWS; TARGET_NOT_IMPLEMENTED",
       "product_gate": "STK/EXT、原通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25508,7 +25520,14 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_RUN",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": " [P4.3-T02 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画 STK 事件侧：shutdown_test.cpp 追加 RealStkEvents.OutputsFollowLegacyContract（LD-28，真实图，槽 1 先归一为缺卡，经 StkController 自身 handler （TelEventHandler 队列）注入会话结束/刷新/主动命令，经受控 RIL 驱动卡态，计数 SimStkIsReady）。扩展发布在 Host 被空 bundle 名守卫拦截（PublishStkEvent 提前 false），队列/重试/发布次数不可观察，故共享场景只保留调制解调器可见的 5 行；队列/重试预算/重启由 Target 单测对照源码事实覆盖。新共享场景 stk_event_scenario.h 供 T3 Target 用例。"
     },
     "P4.4-T01": {
       "title": "配置加载、APN 重试与重连",
@@ -41373,6 +41392,14 @@
       "source": "cospan sim-task P3.1-T01 T1–T3 delegation, USER_DECISION_OPTION_2, feat/b-p3-1-t01, 015c6f892a80",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
+    },
+    {
+      "task": "P4.3-T02",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealStkEvents.OutputsFollowLegacyContract"
     }
   ],
   "fence_objections": {
