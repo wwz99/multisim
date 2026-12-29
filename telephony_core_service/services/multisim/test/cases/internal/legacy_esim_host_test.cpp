@@ -33,6 +33,7 @@
 #include "tel_ril_sim_parcel.h"
 #include "telephony_errors.h"
 #include "../shared/euicc_channel_compatibility_scenario.h"
+#include "../shared/euicc_apdu_compatibility_scenario.h"
 
 namespace {
 using namespace OHOS::Telephony;
@@ -271,5 +272,158 @@ TEST_F(EuiccChannelTestFixture, OpenAndReuseChannel)
         });
     EXPECT_EQ(simManager_.SendApduData(0, u"A000", data, response), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(response.resultCode_, static_cast<int32_t>(ResultInnerCode::RESULT_EUICC_CARD_OK));
+}
+
+/** @brief Exercises the original file, including two real close deadlines and a silent split sender.
+ * @note Each invocation owns its RIL and joins its reply tasks before releasing the file.
+ */
+TEST(LegacyEsimHost, ApduAndClose)
+{
+    using SimGuard::ApduOperation;
+    using Clock = std::chrono::steady_clock;
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService parameterScope(parameters);
+    EXPECT_CALL(parameters, Read(StrEq("const.ril.sim.esim_support_mep"), _, _, _))
+        .Times(5).WillRepeatedly([](const char *, const char *fallback, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue(fallback, value, length);
+        });
+
+    /** @brief Each row owns a fresh file and joins every asynchronous reply before leaving Run. */
+    struct ApduTestDriver {
+        ApduOperation simOperation_;
+        bool simRaw_ = simOperation_ == ApduOperation::RAW;
+        bool simDirect_ = simRaw_ || simOperation_ == ApduOperation::REJECT;
+        std::shared_ptr<StrictMock<MockTelRilManager>> simRil_ = std::make_shared<StrictMock<MockTelRilManager>>();
+        std::shared_ptr<EsimFile> simFile_ = std::make_shared<EsimFile>(simRil_);
+        SimGuard::ApduObservation simObserved_;
+        std::shared_ptr<OHOS::AppExecFwk::EventHandler> simDelayedClose_;
+        std::future<void> simReplies_[3];
+        size_t simSends_ = 0;
+
+        /** @brief Binds all actions to this row. The final acknowledgement on the raw route stays pending. */
+        void ExpectCommands()
+        {
+            EXPECT_CALL(*simRil_, SimOpenLogicalChannel(0, simDirect_ ? "A000" : ISDR_AID, -1, _))
+                .WillOnce([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &request) {
+                    ReplyToOpen(request->GetOwner(), 7);
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+            EXPECT_CALL(*simRil_, SimCloseLogicalChannel(0, 7, _)).Times(simRaw_ ? 2 : 1)
+                .WillRepeatedly([this](int32_t, int32_t, const InnerEvent::Pointer &request) {
+                    EXPECT_EQ(request->GetInnerEventId(), MSG_ESIM_CLOSE_CHANNEL_DONE);
+                    ++simObserved_.simCloses_;
+                    if (simRaw_ && simObserved_.simCloses_ == 2) {
+                        simDelayedClose_ = request->GetOwner();
+                    }
+                    if (!simRaw_) {
+                        request->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+                    }
+                    return simRaw_ && simObserved_.simCloses_ == 1 ? TELEPHONY_ERR_FAIL : TELEPHONY_ERR_SUCCESS;
+                });
+            EXPECT_CALL(*simRil_, SimTransmitApduLogicalChannel(0, _, _)).Times(testing::AtLeast(1))
+                .WillRepeatedly([this](int32_t, const ApduSimIORequestInfo &info, const InnerEvent::Pointer &request) {
+                    return Respond(info, request);
+                });
+        }
+
+        /** @brief Records wire values and hands each reply to the original event owner.
+         * @param[in] info Borrowed command, read only during submission.
+         * @param[in] request Original event whose owner is retained through asynchronous dispatch.
+         * @return Immediate rejection only on the explicit failure row.
+         */
+        int32_t Respond(const ApduSimIORequestInfo &info, const InnerEvent::Pointer &request)
+        {
+            EXPECT_EQ(info.channelId, 7);
+            EXPECT_EQ(request->GetInnerEventId(),
+                simDirect_ ? MSG_ESIM_SEND_APUD_DATA : MSG_ESIM_PREPARE_DOWNLOAD_DONE);
+            simObserved_.Record(info.instruction, info.p1, info.p2, info.p3);
+            if (simOperation_ == ApduOperation::REJECT) {
+                return TELEPHONY_ERR_FAIL;
+            }
+            if (simOperation_ == ApduOperation::SILENT || simSends_ >= 3) {
+                return TELEPHONY_ERR_SUCCESS;
+            }
+            const size_t index = simSends_++;
+            EXPECT_EQ(info.type, simRaw_ ? 0x81 : (index == 2 ? 0 : 0x80));
+            if (index == 2) {
+                EXPECT_TRUE(info.data.empty());
+            } else {
+                EXPECT_EQ(info.data.size(), static_cast<size_t>(info.p3) * 2);
+            }
+            // The waiting caller holds its completion mutex during submission. Dispatch on another thread.
+            simReplies_[index] = std::async(std::launch::async,
+                [owner = request->GetOwner(), id = request->GetInnerEventId(), index, this] {
+                    ASSERT_NE(owner, nullptr);
+                    std::shared_ptr<IccControllerHolder> holder;
+                    auto reply = std::make_unique<IccFromRilMsg>(holder);
+                    const bool error = index == 1 && simOperation_ == ApduOperation::ERROR;
+                    const bool more = simRaw_ || (index == 1 && !error);
+                    reply->fileData.sw1 = more ? 0x61 : 0x90;
+                    reply->fileData.sw2 = more ? 3 : (error ? 1 : 0);
+                    reply->fileData.resultData = simRaw_ || error ? "AB" : (index == 0 ? "" :
+                        (index == 1 ? "BF2103" : "020101"));
+                    owner->ProcessEvent(InnerEvent::Get(id, reply));
+                });
+            return TELEPHONY_ERR_SUCCESS;
+        }
+
+        /** @brief Observes the file through real wait deadlines, then delivers the delayed close.
+         * @return Actual commands, card result and caller-visible output.
+         */
+        std::string Run()
+        {
+            ExpectCommands();
+            EsimApduData data;
+            data.data_ = u"0102";
+            data.unusedDefaultReqHeadFlag_ = simRaw_;
+            data.instructionType_ = 0x81;
+            data.instruction_ = 0xCA;
+            data.p1_ = 4;
+            data.p2_ = 5;
+            data.p3_ = 2;
+            // Three integer nodes and a 258-byte OCTET STRING produce two real STORE DATA packets.
+            DownLoadConfigInfo download;
+            download.smdpSigned2_ = u"AgEB";
+            download.smdpSignature2_ = u"AgEB";
+            download.smdpCertificate_ = u"AgEB";
+            download.hashCc_ = std::u16string(344, u'A');
+            const auto start = Clock::now();
+            const auto result = simDirect_ ? simFile_->SendApduData(u"A000", data) :
+                simFile_->ObtainPrepareDownload(download);
+            for (auto &reply : simReplies_) {
+                if (reply.valid()) {
+                    reply.get();
+                }
+            }
+            simObserved_.simCode_ = result.resultCode_;
+            if (simOperation_ == ApduOperation::SILENT) {
+                EXPECT_GE(Clock::now() - start, std::chrono::seconds(20));
+            }
+            if (!simDirect_) {
+                EXPECT_TRUE(result.response_.empty() || result.response_ == u"vyEDAgEB");
+                simObserved_.simDetails_ = " merged=" + std::to_string(!result.response_.empty());
+            } else if (simRaw_) {
+                EXPECT_EQ(result.response_, u"AB");
+                data.closeChannelFlag_ = true;
+                const auto wrong = simFile_->SendApduData(u"B000", data);
+                const auto closing = Clock::now();
+                const auto closed = simFile_->SendApduData(u"A000", data);
+                EXPECT_GE(Clock::now() - closing, std::chrono::seconds(8));
+                const auto again = simFile_->SendApduData(u"A000", data);
+                EXPECT_NE(simDelayedClose_, nullptr);
+                if (simDelayedClose_) {
+                    simDelayedClose_->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+                }
+                simObserved_.simDetails_ = " sw=" + std::to_string(result.sw1_) + "/" + std::to_string(result.sw2_) +
+                    " bytes=" + std::to_string(result.response_.size()) + " wrong=" +
+                    std::to_string(wrong.resultCode_) +
+                    " close=" + std::to_string(closed.resultCode_) + " again=" + std::to_string(again.resultCode_);
+            }
+            return simObserved_.Text();
+        }
+    };
+    SimGuard::ExerciseApdu(SimGuard::BehaviorSide::Legacy, [](ApduOperation operation) {
+        return ApduTestDriver {operation}.Run();
+    });
 }
 } // namespace

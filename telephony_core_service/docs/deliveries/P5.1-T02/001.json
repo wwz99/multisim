@@ -1,0 +1,53 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.1-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核对 EsimFile 原始发送、分片、低优先级文件和普通关闭，补齐旧端超时与未确认样本。",
+    "Card 复用原通道及设备屏障，以原请求、会话和命令序号隔离晚回执，按块续读并限制关闭重试。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.ApduAndClose",
+    "MigrationP51T02.PreservesCharacterizedBehavior",
+    "MigrationP51T02.SharedLeaseSurvivesLocalClose",
+    "MigrationP51T02.OneDeadlineAcrossReads",
+    "MigrationP51T02.SameAidKeepsOriginalRoute",
+    "MigrationP51T02.DeadlineAndStopRaceReply",
+    "MigrationP51T02.FileWakeupsPreserveBlockOrder",
+    "MigrationP51T02.NotificationReadPreservesPayload"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P5.2-T01"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "按通知原请求解码序号与卡错误。",
+      "task": "P5.2-T01",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "接入 Prepare 业务体与 APDU 结果。",
+      "task": "P5.3-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "与 RIL/HDI 核实 eUICC、ARA-M 共享域、真实结束与重试许可。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交独立 T4 复核五行轨迹、六项变体及并发和排空反例。保持 Legacy 写权。"
+}

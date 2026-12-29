@@ -12,11 +12,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** @file Card's per-file open protocol. Device retains the shared physical lease across wait expiry and cleanup. */
+/** @file Card's per-file eUICC protocol. Device retains the shared physical lease across wait expiry and cleanup. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_CARD_ESIM_CHANNEL_EUICC_CHANNEL_H
 #define OHOS_TELEPHONY_MULTISIM_CARD_ESIM_CHANNEL_EUICC_CHANNEL_H
 
+#include <cstddef>
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -73,6 +74,85 @@ struct SimEuiccChannelEnd {
     bool simResourceReusable_;
 };
 
+/** @brief RAW returns the first response unchanged. SPLIT waits per block. SINGLE merges a file read first. */
+enum class SimEuiccApduMode { RAW, SPLIT, SINGLE };
+
+/** @brief The original wire values are signed RIL parameters, including explicit client overrides. */
+struct SimEuiccApduHeader {
+    int32_t simType_ = 0;
+    int32_t simInstruction_ = 0;
+    int32_t simP1_ = 0;
+    int32_t simP2_ = 0;
+    int32_t simP3_ = 0;
+};
+
+/** @brief Card supplies encoded STORE DATA hex. Only RAW may replace the default instruction header. */
+struct SimEuiccApdu {
+    SimEuiccApduMode simMode_;
+    std::string simHex_;
+    std::optional<SimEuiccApduHeader> simOverride_ {};
+};
+
+/** @brief Correlates the client's step with the original open lease and a single wire submission. */
+struct SimEuiccCommandRef {
+    SimEuiccOpenRef simLease_ {};
+    SimEuiccOpenRef simCaller_ {};
+    int32_t simChannelId_ = 0;
+    uint64_t simSequence_ = 0;
+
+    /** @brief Separates duplicate replies, reused channel numbers and session replacements.
+     * @param[in] other Captured association to compare.
+     * @return True only for the same wire operation.
+     */
+    bool operator==(const SimEuiccCommandRef &other) const
+    {
+        return simLease_ == other.simLease_ && simCaller_ == other.simCaller_ &&
+            simChannelId_ == other.simChannelId_ && simSequence_ == other.simSequence_;
+    }
+};
+
+/** @brief Submission failure denotes the exact legacy FAIL return. Unknown handoff stays pending. */
+enum class SimEuiccApduEvent { RESPONSE, MISSING_PAYLOAD, SUBMISSION_FAILED };
+
+/** @brief Decoded RIL fields. An absent payload wakes a different path from a missing event. */
+struct SimEuiccApduReply {
+    SimEuiccApduEvent simEvent_;
+    int32_t simSw1_ = 0;
+    int32_t simSw2_ = 0;
+    std::string simHex_ {};
+};
+
+/** @brief Local outcomes separate silent file failures from the numeric result returned by the raw interface. */
+enum class SimEuiccApduStatus { COMPLETE, CARD_ERROR, NO_PAYLOAD, TIMEOUT, INVALIDATED, REJECTED };
+
+/** @brief Only a completed raw exchange or a fully merged file response exposes data. */
+struct SimEuiccApduResult {
+    SimEuiccApduStatus simStatus_ = SimEuiccApduStatus::COMPLETE;
+    int32_t simCode_ = 0;
+    int32_t simSw1_ = 0;
+    int32_t simSw2_ = 0;
+    std::string simHex_ {};
+};
+
+/** @brief NONE rejects a stale input or busy admission. FINISH delivers one wait outcome, independent of release. */
+enum class SimEuiccAction { NONE, TRANSMIT, CLOSE, FINISH };
+
+/** @brief Owned handoff to the original route after the channel lock is released.
+ * @note The host submits each command once. A zero transmit budget continues the current block's timer.
+ * Only FINISH carries a client result. The lease survives close until ConfirmEnd accepts device evidence.
+ */
+struct SimEuiccChannelAction {
+    SimEuiccAction simAction_ = SimEuiccAction::NONE;
+    SimEuiccCommandRef simRef_ {};
+    uint32_t simWaitMilliseconds_ = 0;
+    SimEuiccApduHeader simHeader_ {};
+    std::string simHex_ {};
+    SimEuiccApduResult simResult_ {};
+};
+
+/** @brief Device may authorize one retry only after proving the previous close ended without effect. */
+enum class SimEuiccCloseRetry { UNRESOLVED, SAFE_ON_ORIGINAL_LEASE };
+
 /** @brief Binds one file to its original device route and caller completions. The host owns all call leases. */
 class SimEuiccChannelPort {
 public:
@@ -109,7 +189,8 @@ protected:
 /**
  * @brief Owns one session's ordinary or notification file. Other files arbitrate through the device port.
  * @note The host registers a fresh local step before each call, seals a replaced session with Stop and keeps both
- * objects alive through outstanding calls and device drain. APDU execution and normal close belong to the user.
+ * objects alive through outstanding calls and device drain. The host executes returned commands on that lease.
+ * Serialize each file's selection through StartApdu, as the next grant supersedes an unused selection.
  */
 class SimEuiccChannel final {
 public:
@@ -157,13 +238,64 @@ public:
      */
     bool ExpireWait(const SimEuiccOpenRef &original, uint64_t elapsedMilliseconds);
 
+    /** @brief Consumes the selected open or reuse step and registers its first APDU before handoff.
+     * @param[in] request Freshly granted LocalCard step. File operation identity stays with this caller.
+     * @param[in] apdu Encoded bytes and optional raw header borrowed for the call.
+     * @return TRANSMIT on admission, NONE for a stale grant, busy channel or sealed file.
+     * @pre The host retains this channel and its original route through device drain.
+     */
+    SimEuiccChannelAction StartApdu(const SimEuiccOpenRef &request, const SimEuiccApdu &apdu);
+
+    /** @brief Accepts one original RIL result and reserves any continuation before returning.
+     * @param[in] command Association copied from the submitted APDU.
+     * @param[in] reply Decoded payload, missing payload indication or explicit submission failure.
+     * @param[in] current Current application session, absent after removal.
+     * @return Next command or completion. NONE leaves a stale or unacknowledged step without a new handoff.
+     * @note A replaced session can only clean up the old route. The host must not publish invalidated data.
+     */
+    SimEuiccChannelAction CompleteApdu(const SimEuiccCommandRef &command, const SimEuiccApduReply &reply,
+        const std::optional<SimSessionRef> &current);
+
+    /** @brief Stops a block after its original twenty-second wait, including all GET RESPONSE calls.
+     * @param[in] block Timer association from the initial TRANSMIT of this block.
+     * @param[in] elapsedMilliseconds Monotonic time since the block began.
+     * @return CLOSE for a winning deadline, NONE otherwise. Only RAW exposes WAIT_TIMEOUT to the caller.
+     */
+    SimEuiccChannelAction ExpireApdu(const SimEuiccCommandRef &block, uint64_t elapsedMilliseconds);
+
+    /** @brief Checks the requested AID before closing the current selection.
+     * @param[in] request Fresh close step. After Stop only the original lease may initiate cleanup.
+     * @param[in] aid Exact selected application identifier.
+     * @return CLOSE on admission, FINISH for AID errors or NONE for stale, busy or stopped requests.
+     */
+    SimEuiccChannelAction CloseChannel(const SimEuiccOpenRef &request, const std::u16string &aid);
+
+    /** @brief Settles local selection when the original close is acknowledged, regardless of response payload.
+     * @param[in] command Original close attempt.
+     * @return FINISH with the pending result, NONE for a stale or already settled attempt.
+     * @see ConfirmEnd
+     */
+    SimEuiccChannelAction CompleteClose(const SimEuiccCommandRef &command);
+
+    /** @brief Bounds normal close to two four-second waits while keeping unknown device effects isolated.
+     * @param[in] command Timer association for the current close attempt.
+     * @param[in] elapsedMilliseconds Monotonic duration since that attempt began.
+     * @param[in] retry Device qualification for this exact command. A timeout cannot supply it.
+     * @return CLOSE for a permitted retry or FINISH once the local wait ends. NONE leaves the wait pending.
+     * @note Without retry clearance keep the first timer through the entire eight-second budget.
+     */
+    SimEuiccChannelAction ExpireClose(const SimEuiccCommandRef &command, uint64_t elapsedMilliseconds,
+        SimEuiccCloseRetry retry);
+
     /** @brief Retires local ownership only on exact device evidence, including normal or spare close.
      * @param[in] evidence Device-confirmed termination and reuse for the lease. Zero ID denotes no open channel.
      * @return True when the original responsibility was cleared.
      */
     bool ConfirmEnd(const SimEuiccChannelEnd &evidence);
 
-    /** @brief Seals new calls and abandons a pending wait. Previously delivered channels still need normal close. */
+    /** @brief Seals admission and abandons a pending open. A delivered idle channel still needs normal close.
+     * @note Continue routing admitted APDU deadlines, replies, close attempts and device end evidence until drain.
+     */
     void Stop();
 
     /** @brief Checks the Card obligations after sealing.
@@ -173,7 +305,7 @@ public:
 
 private:
     /** @brief Only OPEN grants reuse. ABANDONED still awaits a device result and RETIRING awaits end evidence. */
-    enum class Phase { IDLE, WAITING, ABANDONED, OPEN, RETIRING };
+    enum class Phase { IDLE, WAITING, ABANDONED, OPEN, TRANSMITTING, CLOSING, RETIRING };
     /** @brief Exclusive access must reject even an identical selected AID. */
     enum class Access { EXCLUSIVE, ALLOW_SAME_AID };
 
@@ -184,6 +316,23 @@ private:
      */
     bool Submit(const SimEuiccOpenCommand &command, Access access);
 
+    bool IsLocalRequest(const SimEuiccOpenRef &request) const;
+    SimEuiccChannelAction NextBlock();
+    SimEuiccChannelAction BeginClose();
+    SimEuiccChannelAction FinishClose();
+    SimEuiccChannelAction MergeReply(const SimEuiccApduReply &reply);
+
+    // One admitted transfer under simChannelMutex_. A continuation advances the wire ID but keeps the block timer.
+    struct Transfer {
+        SimEuiccCommandRef simCommand_ {};
+        SimEuiccCommandRef simBlock_ {};
+        SimEuiccApdu simApdu_ {};
+        size_t simOffset_ = 0;
+        std::string simMerged_;
+        SimEuiccApduResult simResult_ {};
+        bool simRetried_ = false;
+    };
+
     const SimSessionRef simSession_;
     SimEuiccChannelPort &simPort_;
     const std::optional<int32_t> simCommandPort_;
@@ -193,7 +342,13 @@ private:
     Phase simPhase_ = Phase::IDLE;
     // Meaningful from registration until original end evidence, even after the waiter has left.
     SimEuiccOpenCommand simOpen_ {};
+    // Only OPEN grants use. During retirement this ID is solely a key for physical end evidence.
     int32_t simChannelId_ = 0;
+    // Never restart numbering on raw reuse or shutdown cleanup under the same lease.
+    uint64_t simWireSequence_ = 0;
+    // The most recent successful open or reuse grants one APDU. The underlying lease remains unchanged.
+    std::optional<SimEuiccOpenRef> simGrant_;
+    Transfer simTransfer_ {};
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif // OHOS_TELEPHONY_MULTISIM_CARD_ESIM_CHANNEL_EUICC_CHANNEL_H
