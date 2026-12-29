@@ -157,6 +157,50 @@ class BoundaryGuard(unittest.TestCase):
         finally:
             path.rmdir()
 
+    def test_planned_carrier_privilege_directory_targets(self):
+        # Planned ARA-M privilege directory accepts runtime_core while rejecting foreign targets,
+        # forbidden edges, and unregistered sibling/parent directories.
+        privilege_dir = self.source / "card/carrier/privilege"
+        created_privilege = not privilege_dir.exists()
+        created_carrier = not (self.source / "card/carrier").exists()
+        privilege_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            self.with_new_source(
+                "card/carrier/privilege/probe.cpp",
+                '#include "card/esim/channel/euicc_channel.h"\n'
+                '#include "card/runtime/card_command_transport.h"\n',
+                "runtime_core",
+            )
+            self.with_new_source(
+                "card/carrier/privilege/probe.cpp",
+                "namespace {}\n",
+                "assembly_core",
+                "already owns its directory",
+            )
+            self.with_new_source(
+                "card/carrier/privilege/probe.cpp",
+                "namespace {}\n",
+                "assignment_cases",
+                "already owns its directory",
+            )
+            self.with_new_source(
+                "card/carrier/privilege/probe.cpp",
+                '#include "account/topology_service.h"\n',
+                "runtime_core",
+                "Forbidden include",
+            )
+            self.with_new_source(
+                "card/carrier/unregistered_probe.cpp",
+                "namespace {}\n",
+                "runtime_core",
+                "already owns its directory",
+            )
+        finally:
+            if created_privilege and privilege_dir.exists():
+                privilege_dir.rmdir()
+            if created_carrier and (self.source / "card/carrier").exists():
+                (self.source / "card/carrier").rmdir()
+
     def test_new_source_without_gn_target(self):
         path = self.source / "card/records/linear_ef_reader.cpp"
         try:

@@ -228,6 +228,13 @@ def category(name):
     return None
 
 
+# Planned business subdirectories authorized by SIM_Migration_Tasks.json that held no files at handoff.
+# Explicit entries preserve strict directory-to-target isolation without relaxing sibling or parent directories.
+PLANNED_DIRECTORY_TARGETS = {
+    "card/carrier/privilege": frozenset({"runtime_core"}),
+}
+
+
 def directory_targets(name):
     """Return the targets registered for the nearest ancestor directory that held files at the handoff.
 
@@ -239,6 +246,7 @@ def directory_targets(name):
         found = {target for target, files in SOURCE_GROUPS.items()
                  for registered in files if registered.rsplit("/", 1)[0] == directory or
                  (not directory and "/" not in registered)}
+        found |= set(PLANNED_DIRECTORY_TARGETS.get(directory, ()))
         if found or not directory:
             return found
         directory = directory.rsplit("/", 1)[0] if "/" in directory else ""
