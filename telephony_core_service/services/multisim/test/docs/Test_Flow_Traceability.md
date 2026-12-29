@@ -2411,7 +2411,7 @@
 
 ### `MigrationP14T01.FallbackBranchSemantics`
 
-[测试源码](../cases/target/migration/p1_4_t01_test.cpp#L84) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p1_4_t01_test.cpp#L90) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　回退分支与部分效果语义 / Fallback Branch and Partial Effects。三个读值按行受控
 - 生产路径　SimNumberFallbackView::SetPartialEffects → SimNumberFallbackView::Resolve
