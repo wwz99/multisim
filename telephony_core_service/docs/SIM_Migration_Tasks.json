@@ -11711,7 +11711,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2522
+              "line": 2558
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11777,7 +11777,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1928
+              "line": 1964
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11788,7 +11788,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1964
+              "line": 2000
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11799,7 +11799,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2007
+              "line": 2043
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11810,7 +11810,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2067
+              "line": 2103
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11821,7 +11821,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2105
+              "line": 2141
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11832,7 +11832,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2220
+              "line": 2256
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11861,7 +11861,7 @@
           "historical_results": []
         },
         {
-          "case": "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+          "case": "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
@@ -11872,11 +11872,22 @@
           "historical_results": []
         },
         {
+          "case": "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
+              "line": 1808
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
           "case": "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1819
+              "line": 1855
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11887,7 +11898,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1854
+              "line": 1890
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11898,7 +11909,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 1888
+              "line": 1924
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -11909,7 +11920,7 @@
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
-              "line": 2322
+              "line": 2358
             }
           ],
           "status": "SOURCE_PRESENT",
@@ -29047,6 +29058,7 @@
         "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
         "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
         "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+        "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
         "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
         "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
         "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
@@ -29290,6 +29302,7 @@
           "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
           "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
           "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+          "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
           "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
           "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
           "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",

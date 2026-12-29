@@ -8211,7 +8211,7 @@
       "test_id": "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2220,
+      "test_line": 2256,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8238,7 +8238,7 @@
       "test_id": "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2067,
+      "test_line": 2103,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8292,7 +8292,7 @@
       "test_id": "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1928,
+      "test_line": 1964,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8346,7 +8346,7 @@
       "test_id": "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2105,
+      "test_line": 2141,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8400,7 +8400,7 @@
       "test_id": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2522,
+      "test_line": 2558,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8431,7 +8431,7 @@
       "test_id": "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1888,
+      "test_line": 1924,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8458,7 +8458,7 @@
       "test_id": "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1819,
+      "test_line": 1855,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8540,10 +8540,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
-      "test_id": "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+      "test_id": "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
       "test_line": 1772,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "card/security/pin_unlock_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPinUnlockRuntime::HasWaitingCaller"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Keeps The Wait Of Puk Alone（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时只有一个 UnlockPuk 调用者在等待，设备一直不应答",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "首次停止报告 DeviceEffectsUnresolved，等待和调度都保留；19,999 ms 时没有结果，满 20 s 时原调用者得到一次超时失败；核实的收据结清命令后 Drained，没有第二个结果",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1808,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8570,7 +8597,7 @@
       "test_id": "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1854,
+      "test_line": 1890,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8597,7 +8624,7 @@
       "test_id": "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1964,
+      "test_line": 2000,
       "breakpoints": [
         {
           "source": "card/security/pin_unlock_runtime.cpp",
@@ -8663,7 +8690,7 @@
       "test_id": "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2007,
+      "test_line": 2043,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8783,7 +8810,7 @@
       "test_id": "MigrationP65T01.StopWaitsForPinAndPukCallers",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2322,
+      "test_line": 2358,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",

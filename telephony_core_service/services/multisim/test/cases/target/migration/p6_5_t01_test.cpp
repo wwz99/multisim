@@ -1753,6 +1753,42 @@ TEST(MigrationP65T01, PinEntryStopEndsTheWaitAfterTwentySeconds)
     EXPECT_EQ(stop(), SimModule::DrainResult::Drained);
 }
 
+/** @brief A stop also leaves the wait of an UnlockPuk caller alone when no UnlockPin caller waits. */
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone
+// business: P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Keeps The Wait Of Puk Alone（SIM-058，LD-35）
+// preconditions: 真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时只有一个 UnlockPuk 调用者在等待，设备一直不应答
+// level: object_graph_integration
+// entry_type: formal_host_entry
+// production_entry: SimModule::StopAcceptingAndDrain
+// production_source: infrastructure/assembly/sim_module_factory.cpp
+// call_chain: SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+// test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+// assertions: 首次停止报告 DeviceEffectsUnresolved，等待和调度都保留；19,999 ms 时没有结果，满 20 s 时原调用者得到一次超时失败；核实的收据结清命令后 Drained，没有第二个结果
+// breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain | card/security/pin_unlock_runtime.cpp#SimPinUnlockRuntime::HasWaitingCaller
+// coverage_boundary: 虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP65T01, PinEntryStopKeepsTheWaitOfPukAlone)
+{
+    PinEntryWaitTestFixture fixture;
+    ASSERT_NO_FATAL_FAILURE(fixture.Start());
+    auto &scheduler = *fixture.simHost_.simScheduler_;
+    ASSERT_EQ(fixture.simModule_->UnlockPuk(0, u"2468", u"12345678", CALLER, {63}), 0);
+    fixture.simHost_.simPinHost_->RunNext();
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::DeviceEffectsUnresolved);
+    EXPECT_EQ(scheduler.Audit().simPending_, 1u);
+    EXPECT_TRUE(scheduler.Audit().simAccepting_);
+    scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS - 1);
+    EXPECT_TRUE(fixture.simHost_.simPinHost_->Results().empty());
+    EXPECT_EQ(scheduler.Advance(1), 1u);
+    EXPECT_TRUE(fixture.OnlyTimedOut(63));
+    EXPECT_TRUE(fixture.LateReply(0, SimPinReplyStatus::Unlocked));
+    EXPECT_TRUE(fixture.OnlyTimedOut(63));
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
+    EXPECT_FALSE(scheduler.Audit().simAccepting_);
+}
+
 /** @brief The scheduler closes only when the last accepted caller has its result, and new calls are refused before. */
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller

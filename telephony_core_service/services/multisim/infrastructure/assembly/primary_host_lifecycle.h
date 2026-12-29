@@ -88,7 +88,11 @@ private:
     bool PostOwnerSeal();
     /** @brief Runs on the Radio owner thread and cancels the retries that were scheduled before the gates closed. */
     static void SealOnOwnerThread(SimAssignmentService &assignment, State &state);
-    /** @brief Classifies the callbacks, device effects and business effects that are left after all seals. */
+    /**
+     * @brief Classifies the callbacks, device effects and business effects that are left after the seals.
+     * @param[in] schedulerSeal `AFTER_CALLER_WAIT` reports the command of the waiting caller as unresolved.
+     * @return Never `Drained` while a caller waits.
+     */
     CloseObservation ObserveRemainingWork(SchedulerSeal schedulerSeal) const;
 
     std::weak_ptr<SimAssignmentService> simAssignmentService_;

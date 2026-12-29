@@ -12,12 +12,15 @@
     "没有 PIN 调用者等待时，停止的步骤、次序和返回值不变，其他停止用例的断言没有改动。唯一改变期望的是本卡自己的用例：PinEntryStopCancelsTheWaitAndKeepsTheReply 描述旧的停止顺序，现改名为 PinEntryStopKeepsTheWaitAndTheReply，原应答仍交付一次、之后 Drained 的断言保留",
     "本记录取代 002.json 的两条剩余项：停止时的等待原交 P6.1-T02，现由本卡完成；超时后的隔离原交 P2.2-T02，现按登记分给 P2.3-T01、P6.1-T01 和 P7.3",
     "primary_host_lifecycle 是共享装配文件，editors 不含本卡，修改依据是同一节记录的范围确认。P6.1-T02 以后调整停止顺序时，须保留“有 PIN 调用者等待就不封闭调度”，由 SIM-058.PIN-UNLOCK-STOP 和本卡的停止用例核对",
-    "另外改坏停止顺序 18 处，相关用例检出 17 处。没有检出的一处只把“仍有人等待”的中间结果改为业务未结清，只要命令还没有结清，模块层仍报告 DeviceEffectsUnresolved。PIN、停止和卡装配用例在 TSan（报告 sim-z7uh9sf8，提交 4c39de01b，此后生产代码中本卡的文件没有变化）和 ASan（报告 sim-0187j2wx）下通过"
+    "另外改坏停止顺序 18 处，相关用例检出 17 处。没有检出的一处只把“仍有人等待”的中间结果改为业务未结清，只要命令还没有结清，模块层仍报告 DeviceEffectsUnresolved。PIN、停止和卡装配用例在 TSan（报告 sim-z7uh9sf8，提交 4c39de01b，此后生产代码中本卡的文件没有变化）和 ASan（报告 sim-0187j2wx）下通过",
+    "独立审核（候选 087bc7c30）指出：只统计 UnlockPin 等待的改坏版本没有用例发现，因为已有用例中 PUK 总与 PIN 同时等待。新增 PinEntryStopKeepsTheWaitOfPukAlone，只有 UnlockPuk 调用者等待时，停止后仍在满 20 秒得到一次超时，之后 Drained",
+    "同一次审核还指出：有人等待时推迟封闭 Radio 的改坏版本没有用例发现。差别只在 PIN 等待与主卡切换同时在途时出现，本卡没有这一组合用例，已列入剩余项"
   ],
   "scope": "PARTIAL",
   "tests": [
     "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
     "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+    "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
     "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
     "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
     "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
@@ -37,6 +40,12 @@
       "kind": "host",
       "item": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT",
       "task": "P6.5-T01",
+      "blocks": []
+    },
+    {
+      "kind": "host",
+      "item": "PIN 调用者等待与主卡切换同时在途时停止，Radio 照常封闭，没有组合用例证明",
+      "task": "P6.1-T02",
       "blocks": []
     },
     {

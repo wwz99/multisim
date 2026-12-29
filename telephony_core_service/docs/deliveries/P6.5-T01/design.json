@@ -118,6 +118,7 @@
       "MigrationP65T01.StopWaitsForPinAndPukCallers",
       "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
       "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+      "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
       "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller"
     ],
     "negative": [
