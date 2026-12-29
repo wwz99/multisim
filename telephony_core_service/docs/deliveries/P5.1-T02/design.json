@@ -1,0 +1,100 @@
+{
+  "format": "task_design/1",
+  "task": "P5.1-T02",
+  "stage": "T3",
+  "base": "d5e4a815a2d59f2910e621e85de696bcfa492e0e",
+  "owner": "Card",
+  "goal": "在 Card 既有通道上提交原始 APDU、长数据分片、续读和普通关闭，保留结果与真实释放的区别。",
+  "compatibility_basis": [
+    "SIM-048.APDU-CLOSE",
+    "SIM-052 低优先级通道共享设备域，通知体由业务入口解释",
+    "LD-19"
+  ],
+  "single_writer": "SimEuiccChannel 在同一锁内写本会话本文件的选择、传输、关闭和等待。原路 Device 负责真实资源接纳、重试资格与结束证据。",
+  "files": [
+    {
+      "path": "services/multisim/card/esim/channel/euicc_channel.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p5_1_t02_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "依本次 USER_DECISION_T2_LEGACY_ESIM_TEST 在文件末尾追加独立 TEST 和共享场景引用。原有断言与夹具保持原样。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/euicc_apdu_compatibility_scenario.h",
+      "reason": "双端复用同一输入、顺序、期望及摘要。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "仅登记本通道场景和两端变体定位。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "追加通道负控，不改历史断言。"
+    }
+  ],
+  "reuse": [
+    "SimEuiccOpenRef 与 SimStepRef 关联原通道、操作和分片",
+    "既有 SimEuiccChannel 和设备 SimResourceBarrier",
+    "EsimFile、MockTelRilManager 和 BehaviorTrace"
+  ],
+  "failure_and_concurrency": "发令前登记等待，锁外提交与结清。原始发送保留状态字，长数据 61xx 原路续读，9000 结束，分片超时静默停止。关闭每次四秒，第二次须原设备许可，未确认只撤本地选择。Stop 拒新并保留原清理路径，换代和重复回包不影响新请求，真实结束前不得释放。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "Card 协议不拥有物理资源，设备端口接纳和结束，不扩展公共接口。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "在原有 runtime_contracts 登记通道协议，复用 request_protocol，不增加依赖边。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P5.1-T01（task_board.py --task P5.1-T01 --focus contract）",
+      "how": "仅扩展已有 Card 通道协议。通知序号与错误按原请求透传，排除业务体解析、外部路由和写权切换。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文函数契约说明身份、结果、资源和调用约束。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "逐项核实等待与结束、回调、锁边界、借用和停止。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "原始状态字及自定义报头",
+      "分片发送与多次续读",
+      "普通关闭和低优先级共享"
+    ],
+    "negative": [
+      "分片超时与非 9000",
+      "错误 AID 及未确认关闭",
+      "迟到与重复回执、换代、重复 Stop"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "N/A 通道按卡应用定位，不用订阅号",
+    "slot": "用稀疏槽和真实资源键，不从槽推断设备域",
+    "identity_generation": "校验代次、请求、步骤和尝试",
+    "card_swap": "失效会话封口，旧票清理不改新卡",
+    "late_reply": "原票只关一次，验证跨优先级共享冲突",
+    "stop_drain": "拒绝新开，保留未结设备责任直至证据确认"
+  },
+  "objections": []
+}

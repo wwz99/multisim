@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 112 |
+| `component_integration` | 119 |
 | `object_graph_integration` | 184 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3189,6 +3189,83 @@
 - 断言　8 秒前不超时，迟到成功只关闭一次，证据不全时低优先级不得发令，原通道结清后内联回包可唤醒
 - 边界　物理域由 Host 明确提供，产品映射留待 RIL 与 HDI 联验
 - 断点　[`SimEuiccChannel::OpenExclusive`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.DeadlineAndStopRaceReply`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L459) · [`SimEuiccChannel::ExpireApdu`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Stop and APDU deadline race a final reply。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::ExpireApdu → SimEuiccChannel::CompleteClose
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　Exactly one wire cleanup and one client outcome survive each race
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::ExpireApdu`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::CompleteClose`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.FileWakeupsPreserveBlockOrder`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L503) · [`SimEuiccChannel::CompleteApdu`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　File submission failure and wakeup distinctions。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::CompleteApdu → SimEuiccChannel::CompleteClose
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　An immediate split return keeps the timer, a missing payload advances one block, and Stop seals the next read
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::CompleteApdu`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::CompleteClose`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.NotificationReadPreservesPayload`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L541) · [`SimEuiccChannel::StartApdu`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Low-priority notification response remains opaque to the channel。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::StartApdu → SimEuiccChannel::CompleteApdu
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　Keep encoded sequence and protocol error bytes with the original caller and retire failed single sends
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::StartApdu`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::CompleteApdu`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.OneDeadlineAcrossReads`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L354) · [`SimEuiccChannel::CompleteApdu`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Nested GET RESPONSE and swapped session。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::CompleteApdu → SimEuiccChannel::ExpireApdu
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　Only the current wire reply advances and the initial timer still expires the entire block
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::CompleteApdu`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::ExpireApdu`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L272) · [`SimEuiccChannel::StartApdu`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Raw APDU, long data and unconfirmed close。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::StartApdu → SimEuiccChannel::CompleteApdu
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　Compare five actual traces of wire commands, response data, failure and close effects
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::StartApdu`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::CompleteApdu`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.SameAidKeepsOriginalRoute`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L410) · [`SimEuiccChannel::OpenForAid`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Single grant per raw caller and failure ordering。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::OpenForAid → SimEuiccChannel::StartApdu
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　Reject stale grants, retain the open lease on reuse and close the selected AID exactly once
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::OpenForAid`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::StartApdu`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP51T02.SharedLeaseSurvivesLocalClose`
+
+[测试源码](../cases/target/migration/p5_1_t02_test.cpp#L294) · [`SimEuiccChannel::ExpireClose`](../../card/esim/channel/euicc_channel.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Shared domain under close timeout and repeated Stop。Per-file grants on one verified physical eUICC domain with controlled replies and deadlines
+- 生产路径　SimEuiccChannel::ExpireClose → SimEuiccChannel::ConfirmEnd
+- 替身　RecordingApduPort observes grants from a real SimResourceBarrier
+- 断言　Do not reopen or drain until original device evidence, then admit low priority only once
+- 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
+- 断点　[`SimEuiccChannel::ExpireClose`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::ConfirmEnd`](../../card/esim/channel/euicc_channel.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 

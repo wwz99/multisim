@@ -7321,6 +7321,195 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP51T02.DeadlineAndStopRaceReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 459,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::ExpireApdu"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteClose"
+        }
+      ],
+      "business": "Stop and APDU deadline race a final reply",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::ExpireApdu",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::ExpireApdu → SimEuiccChannel::CompleteClose",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "Exactly one wire cleanup and one client outcome survive each race",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T02.FileWakeupsPreserveBlockOrder",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 503,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteApdu"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteClose"
+        }
+      ],
+      "business": "File submission failure and wakeup distinctions",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::CompleteApdu",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::CompleteApdu → SimEuiccChannel::CompleteClose",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "An immediate split return keeps the timer, a missing payload advances one block, and Stop seals the next read",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T02.NotificationReadPreservesPayload",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 541,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::StartApdu"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteApdu"
+        }
+      ],
+      "business": "Low-priority notification response remains opaque to the channel",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::StartApdu",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::StartApdu → SimEuiccChannel::CompleteApdu",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "Keep encoded sequence and protocol error bytes with the original caller and retire failed single sends",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T02.OneDeadlineAcrossReads",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 354,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteApdu"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::ExpireApdu"
+        }
+      ],
+      "business": "Nested GET RESPONSE and swapped session",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::CompleteApdu",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::CompleteApdu → SimEuiccChannel::ExpireApdu",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "Only the current wire reply advances and the initial timer still expires the entire block",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 272,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::StartApdu"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::CompleteApdu"
+        }
+      ],
+      "business": "Raw APDU, long data and unconfirmed close",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::StartApdu",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::StartApdu → SimEuiccChannel::CompleteApdu",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "Compare five actual traces of wire commands, response data, failure and close effects",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T02.SameAidKeepsOriginalRoute",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 410,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::OpenForAid"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::StartApdu"
+        }
+      ],
+      "business": "Single grant per raw caller and failure ordering",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::OpenForAid",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::OpenForAid → SimEuiccChannel::StartApdu",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "Reject stale grants, retain the open lease on reuse and close the selected AID exactly once",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP51T02.SharedLeaseSurvivesLocalClose",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_1_t02_test.cpp",
+      "test_line": 294,
+      "breakpoints": [
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::ExpireClose"
+        },
+        {
+          "source": "card/esim/channel/euicc_channel.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccChannel::ConfirmEnd"
+        }
+      ],
+      "business": "Shared domain under close timeout and repeated Stop",
+      "preconditions": "Per-file grants on one verified physical eUICC domain with controlled replies and deadlines",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccChannel::ExpireClose",
+      "production_source": "card/esim/channel/euicc_channel.cpp",
+      "call_chain": "SimEuiccChannel::ExpireClose → SimEuiccChannel::ConfirmEnd",
+      "test_doubles": "RecordingApduPort observes grants from a real SimResourceBarrier",
+      "assertions": "Do not reopen or drain until original device evidence, then admit low priority only once",
+      "coverage_boundary": "Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",
