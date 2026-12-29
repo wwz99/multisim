@@ -8043,6 +8043,144 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP53T02.CardReplacementAndLateOpen",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t02_test.cpp",
+      "test_line": 371,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::LoadBoundProfilePackage"
+        }
+      ],
+      "business": "Replacement and open abandonment",
+      "preconditions": "Sparse Card session and controlled device evidence",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::LoadBoundProfilePackage",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingBppPort with a real write-qualified barrier",
+      "assertions": "No invalidated output, one spare close and separate resource drain",
+      "coverage_boundary": "Local Card Host only. External download and native installation remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T02.OriginalDeadlineCoversContinuation",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t02_test.cpp",
+      "test_line": 321,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::LoadBoundProfilePackage"
+        }
+      ],
+      "business": "Original block budget across GET RESPONSE",
+      "preconditions": "Sparse Card session and controlled device evidence",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::LoadBoundProfilePackage",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingBppPort with a real write-qualified barrier",
+      "assertions": "One close and a silent default even during inline grant reentry",
+      "coverage_boundary": "Local Card Host only. External download and native installation remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T02.PackageAndMetadataBounds",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t02_test.cpp",
+      "test_line": 466,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/provisioning_codec.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::EncodeBppSegments"
+        }
+      ],
+      "business": "Package length and metadata boundaries",
+      "preconditions": "Synthetic package and response fields",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "EncodeBppSegments",
+      "production_source": "card/esim/provisioning/provisioning_codec.cpp",
+      "call_chain": "EncodeBppSegments → ReadNode",
+      "test_doubles": "None",
+      "assertions": "Reject excess and truncated ranges while keeping the original response",
+      "coverage_boundary": "Local Card Host only. External download and native installation remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t02_test.cpp",
+      "test_line": 231,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::LoadBoundProfilePackage"
+        }
+      ],
+      "business": "BPP wire and response parity",
+      "preconditions": "Sparse Card session and controlled device evidence",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::LoadBoundProfilePackage",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingBppPort with a real write-qualified barrier",
+      "assertions": "Check 24 ordered exchanges and complete or partial outputs",
+      "coverage_boundary": "Local Card Host only. External download and native installation remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T02.StaleWireAndLeaseCannotSettleSuccessor",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t02_test.cpp",
+      "test_line": 258,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::LoadBoundProfilePackage"
+        }
+      ],
+      "business": "Repeated channel number and a delayed reply",
+      "preconditions": "Sparse Card session and controlled device evidence",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::LoadBoundProfilePackage",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingBppPort with a real write-qualified barrier",
+      "assertions": "Reject incorrect attempts, duplicate fragments and predecessor timers",
+      "coverage_boundary": "Local Card Host only. External download and native installation remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP53T02.StopAndDeadlineRaceLastReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_3_t02_test.cpp",
+      "test_line": 422,
+      "breakpoints": [
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::LoadBoundProfilePackage"
+        }
+      ],
+      "business": "Concurrent Stop and final block settlement",
+      "preconditions": "Sparse Card session and controlled device evidence",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProvisioning::LoadBoundProfilePackage",
+      "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
+      "call_chain": "SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingBppPort with a real write-qualified barrier",
+      "assertions": "Exactly one cleanup and no caller data after shutdown",
+      "coverage_boundary": "Local Card Host only. External download and native installation remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",

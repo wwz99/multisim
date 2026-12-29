@@ -894,3 +894,140 @@ TEST(LegacyEsimHost, ProvisioningNeedsFile)
     }
 }
 } // namespace
+
+#include "../shared/euicc_bpp_scenario.h"
+
+namespace {
+/** @brief Captures the real file's ordered APDUs, asynchronous wakeups and partially updated installation output. */
+TEST(LegacyEsimHost, LoadBoundProfilePackage)
+{
+    using Row = SimGuard::BppTestScenario;
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    EXPECT_CALL(parameters, Read(StrEq("sim.host.esim.supported.0"), _, _, _))
+        .WillOnce([](const char *, const char *, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue("true", value, length);
+        });
+    const auto rows = SimGuard::BppRows();
+    EXPECT_CALL(parameters, Read(StrEq("const.ril.sim.esim_support_mep"), _, _, _))
+        .Times(rows.size()).WillRepeatedly([](const char *, const char *fallback, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue(fallback, value, length);
+        });
+
+    /** @brief Keeps one set of expectations and reply workers until the manager returns and all events have left. */
+    struct BppTestDriver {
+        const Row &simRow_;
+        SimGuard::BppObservation simObserved_ {};
+        std::vector<std::future<void>> simReplies_ {};
+
+        /** @brief Supplies synthetic events via the real file dispatcher, including reentrant GET RESPONSE.
+         * @param[in] info Command borrowed from the synchronous RIL call.
+         * @param[in] request Event whose original owner stays alive through dispatch.
+         * @return Immediate RIL status. A rejected split submission still waits for its deadline.
+         */
+        int32_t Respond(const ApduSimIORequestInfo &info, const InnerEvent::Pointer &request)
+        {
+            EXPECT_EQ(info.channelId, 7);
+            EXPECT_EQ(request->GetInnerEventId(), MSG_ESIM_LOAD_BOUND_PROFILE_PACKAGE);
+            const size_t index = simObserved_.simSends_;
+            simObserved_.Record(simRow_, {info.type, info.instruction, info.p1, info.p2, info.p3}, info.data);
+            if (index == 1 && simRow_.simReply_ == Row::Reply::TIMEOUT) {
+                return TELEPHONY_ERR_FAIL;
+            }
+            const bool missing = index == 0 && simRow_.simReply_ == Row::Reply::MISSING;
+            // Each worker owns the reply and event route. Only GET RESPONSE can nest on a worker, so deliver
+            // that event inline after the original submission has released the file wait mutex.
+            auto dispatch = [owner = request->GetOwner(), id = request->GetInnerEventId(),
+                                response = simRow_.Respond(index), missing] {
+                ASSERT_NE(owner, nullptr);
+                if (missing) {
+                    owner->ProcessEvent(InnerEvent::Get(id));
+                    return;
+                }
+                std::shared_ptr<IccControllerHolder> holder;
+                auto reply = std::make_unique<IccFromRilMsg>(holder);
+                reply->fileData.sw1 = response.simSw1_;
+                reply->fileData.sw2 = response.simSw2_;
+                reply->fileData.resultData = response.simBody_;
+                owner->ProcessEvent(InnerEvent::Get(id, reply));
+            };
+            if (info.instruction == 0xC0) {
+                dispatch();
+            } else {
+                simReplies_.push_back(std::async(std::launch::async, dispatch));
+            }
+            return TELEPHONY_ERR_SUCCESS;
+        }
+
+        /** @brief Reuses the manager across rows to distinguish failed opens from a newly cleared file result.
+         * @param[in,out] manager Initialized Legacy manager borrowed through the call.
+         * @param[in,out] ril Scoped modem mock cleared after all workers have joined.
+         */
+        void Run(EsimManager &manager, MockTelRilManager &ril)
+        {
+            const bool refused = simRow_.simReply_ == Row::Reply::OPEN_FAILURE;
+            EXPECT_CALL(ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+                .WillOnce([refused](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &request) {
+                    ReplyToOpen(request->GetOwner(), refused ? 0 : 7);
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+            // Expect all sends including continuations. The trace checks their exact count and order.
+            EXPECT_CALL(ril, SimTransmitApduLogicalChannel(0, _, _)).Times(testing::AnyNumber())
+                .WillRepeatedly([this](int32_t, const ApduSimIORequestInfo &info, const InnerEvent::Pointer &request) {
+                    return Respond(info, request);
+                });
+            if (refused) {
+                EXPECT_CALL(ril, SimCloseLogicalChannel(_, _, _)).Times(0);
+            } else {
+                EXPECT_CALL(ril, SimCloseLogicalChannel(0, 7, _))
+                    .WillOnce([this](int32_t, int32_t, const InnerEvent::Pointer &request) {
+                        ++simObserved_.simCloses_;
+                        request->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+                        return TELEPHONY_ERR_SUCCESS;
+                    });
+            }
+
+            const std::u16string package(simRow_.simPackage_.begin(), simRow_.simPackage_.end());
+            ResponseEsimBppResult result {89, u"prior", 2, 3, u"before", u"old"};
+            const auto start = std::chrono::steady_clock::now();
+            EXPECT_EQ(manager.LoadBoundProfilePackage(0, 3, package, result), TELEPHONY_ERR_SUCCESS);
+            if (simRow_.simReply_ == Row::Reply::TIMEOUT) {
+                EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::seconds(20));
+            }
+            for (auto &reply : simReplies_) {
+                reply.get();
+            }
+            EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(&ril));
+            simObserved_.simOutput_ = {result.resultCode_, {result.response_.begin(), result.response_.end()},
+                result.seqNumber_, result.profileManagementOperation_,
+                {result.notificationAddress_.begin(), result.notificationAddress_.end()},
+                {result.iccId_.begin(), result.iccId_.end()}};
+        }
+    };
+
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager manager(ril);
+    ASSERT_TRUE(manager.OnInit(1));
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    for (const auto &row : rows) {
+        BppTestDriver driver {row};
+        driver.Run(manager, *ril);
+        driver.simObserved_.Check(row, trace);
+    }
+    trace.Publish(0, SimGuard::BPP_INPUT_DIGEST);
+}
+
+/** @brief A missing file or invalid slot leaves the entire public response untouched. */
+TEST(LegacyEsimHost, BppRequiresFile)
+{
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager manager(ril);
+    ResponseEsimBppResult result {89, u"prior", 2, 3, u"before", u"old"};
+    for (int32_t slot : {-1, 0, 2}) {
+        EXPECT_EQ(manager.LoadBoundProfilePackage(slot, 3, u"!", result), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_TRUE(result.resultCode_ == 89 && result.response_ == u"prior" && result.seqNumber_ == 2 &&
+            result.profileManagementOperation_ == 3 && result.notificationAddress_ == u"before" &&
+            result.iccId_ == u"old");
+    }
+}
+} // namespace

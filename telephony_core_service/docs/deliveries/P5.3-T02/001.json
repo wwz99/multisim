@@ -1,0 +1,53 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.3-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "核对服务、卡侧准备、BPP 与事件的实际边界，补齐 Legacy 分片和安装结果刻画。",
+    "在原文件和设备租约上分段发送，按原会话和步骤交付结果，覆盖续读、超时、旧结果、换卡及关停。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.LoadBoundProfilePackage",
+    "LegacyEsimHost.BppRequiresFile",
+    "MigrationP53T02.PreservesCharacterizedBehavior",
+    "MigrationP53T02.StaleWireAndLeaseCannotSettleSuccessor",
+    "MigrationP53T02.OriginalDeadlineCoversContinuation",
+    "MigrationP53T02.CardReplacementAndLateOpen",
+    "MigrationP53T02.StopAndDeadlineRaceLastReply",
+    "MigrationP53T02.PackageAndMetadataBounds"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P5.4-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "核对本地双返回和 Profile 事件，对卡侧回执和上层结果分别处理。",
+      "task": "P5.4-T01",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "在既有 66250 外部任务路径接入本地安装。",
+      "task": "P5.4-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "验证 66250 唯一主编排、原生安装与 Profile 实际可用性及真实设备释放。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "独立 T4 核对双端、变体及资源释放证据。产品联验前保持 Legacy 唯一写权。"
+}
