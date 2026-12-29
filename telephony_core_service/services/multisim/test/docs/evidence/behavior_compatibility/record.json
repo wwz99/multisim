@@ -114,6 +114,38 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "2e64537b0f832eb301f25a320af91acb6ed60618": {
+      "SIM-TRANSPARENT-IO": {
+        "legacy": {
+          "case": "RealTransparentIo.TransparentIoStateWords",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "18e0d9e99f6fd0f9652b49075638c5992aa07ddf02ee80db3b89cf1469fe89b1"
+        },
+        "target": {
+          "case": "MigrationP25T01.TransparentIoStateWords",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "18e0d9e99f6fd0f9652b49075638c5992aa07ddf02ee80db3b89cf1469fe89b1"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-EF-PATH-TABLE": {
+        "legacy": {
+          "case": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "fd577fb30d0190ad4da93ac42037a15f688bfbc7f2a6cc32a2ea9dcf0f762c19"
+        },
+        "target": {
+          "case": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "fd577fb30d0190ad4da93ac42037a15f688bfbc7f2a6cc32a2ea9dcf0f762c19"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "1fa9c3072de9eee523f09022619255c3c910d632": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
@@ -864,34 +896,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "2e64537b0f832eb301f25a320af91acb6ed60618": {
-      "SIM-EF-PATH-TABLE": {
+    "89c6ad047892cac2bc8e1f9992dd6d372f1232b9": {
+      "SIM-LINEAR-RECORDS": {
         "legacy": {
-          "case": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+          "case": "RealLinearRecords.ChainsFollowLegacyContract",
           "status": "PASS",
           "rows": 4,
-          "outputs_sha256": "fd577fb30d0190ad4da93ac42037a15f688bfbc7f2a6cc32a2ea9dcf0f762c19"
+          "outputs_sha256": "9845ed7a9a374b5724664c46b217302eb9e4b2ac207b1e5624cdcd05c33c992e"
         },
         "target": {
-          "case": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+          "case": "MigrationP25T02.PreservesCharacterizedBehavior",
           "status": "PASS",
           "rows": 4,
-          "outputs_sha256": "fd577fb30d0190ad4da93ac42037a15f688bfbc7f2a6cc32a2ea9dcf0f762c19"
-        },
-        "verdict": "BOTH_PASS"
-      },
-      "SIM-TRANSPARENT-IO": {
-        "legacy": {
-          "case": "RealTransparentIo.TransparentIoStateWords",
-          "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "18e0d9e99f6fd0f9652b49075638c5992aa07ddf02ee80db3b89cf1469fe89b1"
-        },
-        "target": {
-          "case": "MigrationP25T01.TransparentIoStateWords",
-          "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "18e0d9e99f6fd0f9652b49075638c5992aa07ddf02ee80db3b89cf1469fe89b1"
+          "outputs_sha256": "9845ed7a9a374b5724664c46b217302eb9e4b2ac207b1e5624cdcd05c33c992e"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1442,6 +1459,11 @@
       "commit": "2e64537b0f832eb301f25a320af91acb6ed60618",
       "status": "DETECTED",
       "proves": "b5eedf6589aa7ee0795e601307d00dc3257423339117e602340211daf82c95ea"
+    },
+    "BV-TARGET-LINEAR-FAMILY-IGNORE": {
+      "commit": "89c6ad047892cac2bc8e1f9992dd6d372f1232b9",
+      "status": "DETECTED",
+      "proves": "6ad343ad2c01c4f369e61acfbd35ff631903a368a35f880360eeea98a8a59f8a"
     },
     "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT": {
       "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
