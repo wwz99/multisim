@@ -946,6 +946,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "59c6166de132b66e41967c5dee08485d43832099": {
+      "SIM-NUMBER-FALLBACK": {
+        "legacy": {
+          "case": "RealSimPrimary.NumberFallbackFollowsLegacyOrder",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "e0b5f6dce5c88929b967fb99d9e6b6f37d7cf65c8f6f77a96ddefd1bc4dee522"
+        },
+        "target": {
+          "case": "MigrationP14T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "e0b5f6dce5c88929b967fb99d9e6b6f37d7cf65c8f6f77a96ddefd1bc4dee522"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1490,7 +1507,7 @@
       "proves": "ec27317200e3bcfcf40fbd952917af34eef7ad582522a76d839bc368c805c13e"
     },
     "BV-TARGET-FALLBACK-CACHE-SKIP": {
-      "commit": "43a26d850aaacff42fccf6f526ab154e1d8fb079",
+      "commit": "59c6166de132b66e41967c5dee08485d43832099",
       "status": "DETECTED",
       "proves": "0e36e748048c8208bdfdcbb6d59a6b4711bcd08ecbef1306717ad1d47a89cbdd"
     },
