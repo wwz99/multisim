@@ -10585,7 +10585,7 @@
           "scenario_id": "SIM-EUICC-BPP",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::LoadBoundProfilePackage",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::LoadBoundProfilePackage",
           "target_trigger": [
             "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::LoadBoundProfilePackage"
           ],
@@ -10600,7 +10600,11 @@
           "evidence_commit": null,
           "mutations": [
             "BV-EUICC-BPP-UNKNOWN",
-            "BV-EUICC-BPP-EVENT"
+            "BV-EUICC-BPP-EVENT",
+            "BV-TARGET-EUICC-BPP-ELEMENT",
+            "BV-TARGET-EUICC-BPP-RECEIPT",
+            "BV-TARGET-EUICC-BPP-OLD",
+            "BV-TARGET-EUICC-BPP-WAIT"
           ],
           "historical_defects": [],
           "coverage_boundary": "单文件合成 BPP，真实 EsimManager 和 Card 文件入口。换卡和晚回隔离另在 Target 检验。产品安装、远端下载和 Profile 可用性不在 Host 证据范围。",
@@ -27065,7 +27069,7 @@
           ],
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.3-T02 --report <Both result.json> --report <mutation result.json>",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-BPP-UNKNOWN:BV-EUICC-BPP-EVENT"
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-BPP-UNKNOWN:BV-EUICC-BPP-EVENT:BV-TARGET-EUICC-BPP-ELEMENT:BV-TARGET-EUICC-BPP-RECEIPT:BV-TARGET-EUICC-BPP-OLD:BV-TARGET-EUICC-BPP-WAIT"
         },
         "missing_evidence": [],
         "completion_rule": "双端逐行、变体和 admit 准入。"

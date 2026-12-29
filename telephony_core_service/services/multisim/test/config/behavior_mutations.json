@@ -1528,6 +1528,62 @@
       "guards": [
         "SIM-EUICC-BPP"
       ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-BPP-ELEMENT",
+      "risk": "Select the wrong child for the last STORE DATA sequence.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+      "original": "AppendBppSequence(*profile, 0x86, segments);",
+      "variant": "AppendBppSequence(*profile, 0x88, segments);",
+      "case": "MigrationP53T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ordered ",
+      "guards": [
+        "SIM-EUICC-BPP"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-BPP-RECEIPT",
+      "risk": "Lose the installation error when metadata is present.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+      "original": "body.simCode_ = ReadCode(*code);",
+      "variant": "body.simCode_ = 0;",
+      "case": "MigrationP53T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=error-first ",
+      "guards": [
+        "SIM-EUICC-BPP"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-BPP-OLD",
+      "risk": "Erase the last installation fields when exclusive open fails.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+      "original": "outcome.simBody_ = simLastBpp_;\n                outcome.simBody_->simNotification_->simComplete_ = false;",
+      "variant": "outcome.simBody_ = SimProvisioningBody {0, {}, SimBppNotification {}};\n                outcome.simBody_->simNotification_->simComplete_ = false;",
+      "case": "MigrationP53T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=open-after-install ",
+      "guards": [
+        "SIM-EUICC-BPP"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-BPP-WAIT",
+      "risk": "Convert the silent split deadline to a client timeout code.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+      "original": "outcome.simLastBppTransfer_ = install.simLastTransfer_;",
+      "variant": "outcome.simLastBppTransfer_ = install.simLastTransfer_;\n        if (install.simLastTransfer_ == SimEuiccApduStatus::TIMEOUT) {\n            simLastBpp_.simCode_ = 10007;\n        }",
+      "case": "MigrationP53T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=timeout ",
+      "guards": [
+        "SIM-EUICC-BPP"
+      ]
     }
   ]
 }

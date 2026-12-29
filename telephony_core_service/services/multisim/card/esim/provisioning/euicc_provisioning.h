@@ -12,11 +12,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** @file Local eUICC authentication and Prepare steps. The external service owns the download and network exchange. */
+/** @file Local eUICC authentication, Prepare and package installation. Network steps remain external. */
 
 #ifndef OHOS_TELEPHONY_MULTISIM_CARD_ESIM_EUICC_PROVISIONING_H
 #define OHOS_TELEPHONY_MULTISIM_CARD_ESIM_EUICC_PROVISIONING_H
 
+#include <cstddef>
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -49,6 +50,8 @@ enum class SimProvisioningAdmission { ACCEPTED, UNMAPPED, REJECTED };
 struct SimProvisioningResult {
     SimDownloadRequest simOriginal_;
     std::optional<SimProvisioningBody> simBody_;
+    // Last BPP exchange, absent before transmission or after invalidation. It cannot prove profile availability.
+    std::optional<SimEuiccApduStatus> simLastBppTransfer_ {};
 };
 
 /** @brief An open or close transition yields one device action, one caller outcome, or neither for a stale event. */
@@ -61,7 +64,8 @@ struct SimProvisioningUpdate {
  * @brief Tracks one ordinary file's download step across exclusive open, split transfer and close.
  *
  * The host supplies the enabled file after slot validation. Register a fresh step for every invocation.
- * Route the channel port's FinishWait here, transmit through SimEuiccChannel and return close events here.
+ * Route FinishWait and close events here. Authentication and Prepare use channel split callbacks directly.
+ * BPP owns segment boundaries, so its APDU replies and deadlines must pass through this file.
  * Keep this object, the borrowed channel and its port alive until stopped, drained and free of call frames.
  */
 class SimEuiccProvisioning final {
@@ -100,6 +104,32 @@ public:
      */
     SimProvisioningAdmission PrepareDownload(const SimDownloadRequest &request, const SimPrepareConfig &config);
 
+    /** @brief Loads one bound package under a single exclusive ISD-R lease.
+     * @param[in] request Original LocalCard request with its parent and completion route.
+     * @param[in] package Borrowed Base64 package. No server work or profile publication occurs here.
+     * @return ACCEPTED for one completion, including inline failures, REJECTED for no admission.
+     * @pre Reserve a fresh LocalCard request for this operation and its consecutive wire steps.
+     * @note The device port must retain write-effect qualification until actual installation effects are known.
+     */
+    SimProvisioningAdmission LoadBoundProfilePackage(const SimDownloadRequest &request, const std::string &package);
+
+    /** @brief Settles one exact BPP wire submission and advances the original installation.
+     * @param[in] command Captured lease, caller and wire sequence.
+     * @param[in] reply Borrowed modem fields. A failed submission still waits for the block timer.
+     * @param[in] current Live session or absence at dispatch.
+     * @return Cleanup or no direct action. The port delivers each new selection via OnOpen, possibly inline.
+     * @note Submit returned actions outside the file lock and only once. Reuse never opens a second lease.
+     */
+    SimProvisioningUpdate CompleteBppApdu(const SimEuiccCommandRef &command, const SimEuiccApduReply &reply,
+        const std::optional<SimSessionRef> &current);
+
+    /** @brief Ends the split wait without confirming device termination or erasing earlier card data.
+     * @param[in] block Initial STORE DATA association retained across GET RESPONSE.
+     * @param[in] elapsedMilliseconds Time since the original block was handed off.
+     * @return Cleanup if the deadline wins, no action for stale timers or during an inline selection.
+     */
+    SimProvisioningUpdate ExpireBppApdu(const SimEuiccCommandRef &block, uint64_t elapsedMilliseconds);
+
     /** @brief Consumes the channel's original open wait once, including reentrant completion.
      * @param[in] original Registered association from FinishWait.
      * @param[in] result Channel grant or file error.
@@ -135,7 +165,29 @@ public:
     bool IsDrained() const;
 
 private:
-    enum class Operation { AUTHENTICATE, PREPARE };
+    /** @brief Only LOAD_BPP has separately numbered segments and retained file output. */
+    enum class Operation { AUTHENTICATE, PREPARE, LOAD_BPP };
+
+    /** @brief The file keeps one BPP cursor across same-AID grants. The channel owns all wire identities.
+     * The download mutex protects the cursor and the handoff between a reply and the next inline selection.
+     */
+    struct Installation {
+        std::vector<std::string> simSegments_;
+        size_t simSegment_ = 0;
+        size_t simHexOffset_ = 0;
+        SimEuiccOpenRef simSelection_ {};
+        bool simAwaitingGrant_ = false;
+        // GET RESPONSE changes the wire command but retains the original block timer.
+        std::optional<SimEuiccCommandRef> simWire_ {};
+        std::optional<SimEuiccCommandRef> simTimer_ {};
+        uint32_t simBlockWaitMilliseconds_ = 0;
+        std::optional<int32_t> simMoreBytes_ {};
+        std::optional<SimEuiccApduStatus> simLastTransfer_ {};
+        std::string simMerged_ {};
+        // Legacy dispatches only a nonempty 9000. A later unfinished response must stay invisible.
+        size_t simDispatchedLength_ = 0;
+    };
+
     /** @brief An engaged command marks a pending open, including requests that must close without sending. */
     struct Pending {
         SimDownloadRequest simRequest_;
@@ -143,11 +195,17 @@ private:
         std::optional<std::string> simCommand_;
         bool simEncodingFailed_ = false;
         bool simDiscard_ = false;
+        std::optional<Installation> simInstallation_ {};
     };
 
     SimProvisioningAdmission Submit(const SimDownloadRequest &request, Operation operation,
-        std::optional<std::string> command);
+        std::optional<std::string> command, std::vector<std::string> segments = {});
+    SimProvisioningUpdate StartBppCommand(Installation &install);
+    SimProvisioningUpdate ResumeBpp(const SimEuiccOpenRef &original, SimEuiccOpenResult result,
+        const std::optional<SimSessionRef> &current);
+    bool MergeBppReply(Installation &install, const SimEuiccApduResult &transfer);
     bool Matches(const SimEuiccOpenRef &original) const;
+    bool MatchesClose(const SimEuiccCommandRef &command) const;
     SimProvisioningUpdate Finish(SimEuiccChannelAction action, const std::optional<SimSessionRef> &current);
 
     SimEuiccChannel &simChannel_;
@@ -157,6 +215,8 @@ private:
     mutable std::mutex simDownloadMutex_;
     bool simStopped_ = false;
     std::optional<Pending> simPending_;
+    // Same-file compatibility output under the download mutex. Only a successful BPP open clears the prefix.
+    SimProvisioningBody simLastBpp_ {0, {}, SimBppNotification {}};
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif // OHOS_TELEPHONY_MULTISIM_CARD_ESIM_EUICC_PROVISIONING_H

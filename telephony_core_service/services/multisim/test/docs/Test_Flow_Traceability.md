@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 134 |
+| `component_integration` | 140 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3431,6 +3431,72 @@
 - 断言　Duplicate open, timer and close cannot consume a successor or restore its prior output
 - 边界　Local file and device barrier only. No physical modem or remote service.
 - 断点　[`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T02.CardReplacementAndLateOpen`
+
+[测试源码](../cases/target/migration/p5_3_t02_test.cpp#L371) · [`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Replacement and open abandonment。Sparse Card session and controlled device evidence
+- 生产路径　SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive
+- 替身　RecordingBppPort with a real write-qualified barrier
+- 断言　No invalidated output, one spare close and separate resource drain
+- 边界　Local Card Host only. External download and native installation remain open.
+- 断点　[`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T02.OriginalDeadlineCoversContinuation`
+
+[测试源码](../cases/target/migration/p5_3_t02_test.cpp#L321) · [`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Original block budget across GET RESPONSE。Sparse Card session and controlled device evidence
+- 生产路径　SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive
+- 替身　RecordingBppPort with a real write-qualified barrier
+- 断言　One close and a silent default even during inline grant reentry
+- 边界　Local Card Host only. External download and native installation remain open.
+- 断点　[`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T02.PackageAndMetadataBounds`
+
+[测试源码](../cases/target/migration/p5_3_t02_test.cpp#L466) · [`EncodeBppSegments`](../../card/esim/provisioning/provisioning_codec.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Package length and metadata boundaries。Synthetic package and response fields
+- 生产路径　EncodeBppSegments → ReadNode
+- 替身　None
+- 断言　Reject excess and truncated ranges while keeping the original response
+- 边界　Local Card Host only. External download and native installation remain open.
+- 断点　[`EncodeBppSegments`](../../card/esim/provisioning/provisioning_codec.cpp)
+
+### `MigrationP53T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_3_t02_test.cpp#L231) · [`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　BPP wire and response parity。Sparse Card session and controlled device evidence
+- 生产路径　SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive
+- 替身　RecordingBppPort with a real write-qualified barrier
+- 断言　Check 24 ordered exchanges and complete or partial outputs
+- 边界　Local Card Host only. External download and native installation remain open.
+- 断点　[`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T02.StaleWireAndLeaseCannotSettleSuccessor`
+
+[测试源码](../cases/target/migration/p5_3_t02_test.cpp#L258) · [`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Repeated channel number and a delayed reply。Sparse Card session and controlled device evidence
+- 生产路径　SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive
+- 替身　RecordingBppPort with a real write-qualified barrier
+- 断言　Reject incorrect attempts, duplicate fragments and predecessor timers
+- 边界　Local Card Host only. External download and native installation remain open.
+- 断点　[`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T02.StopAndDeadlineRaceLastReply`
+
+[测试源码](../cases/target/migration/p5_3_t02_test.cpp#L422) · [`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Concurrent Stop and final block settlement。Sparse Card session and controlled device evidence
+- 生产路径　SimEuiccProvisioning::LoadBoundProfilePackage → Submit → SimEuiccChannel::OpenExclusive
+- 替身　RecordingBppPort with a real write-qualified barrier
+- 断言　Exactly one cleanup and no caller data after shutdown
+- 边界　Local Card Host only. External download and native installation remain open.
+- 断点　[`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 

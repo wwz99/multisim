@@ -2444,6 +2444,43 @@
               }
             }
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::LoadBoundProfilePackage",
+          "sites": {
+            "BV-TARGET-EUICC-BPP-ELEMENT": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#EncodeBppSegments",
+            "BV-TARGET-EUICC-BPP-RECEIPT": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodeBppReceipt",
+            "BV-TARGET-EUICC-BPP-OLD": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::OnOpen",
+            "BV-TARGET-EUICC-BPP-WAIT": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-BPP-RECEIPT": {
+              "stage": {
+                "driver": "target/migration/p5_3_t02_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-BPP-OLD": {
+              "stage": {
+                "driver": "target/migration/p5_3_t02_test.cpp",
+                "method": "FinishWait",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::OnOpen"
+              },
+              "via": []
+            },
+            "BV-TARGET-EUICC-BPP-WAIT": {
+              "stage": {
+                "driver": "target/migration/p5_3_t02_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": []
+            }
+          }
         }
       },
       "row_sources": {
@@ -2458,13 +2495,12 @@
         "reason": "Real manager, file, BER, modem events and split wait."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP53T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Card install pending."
+        "reason": "Real Card BPP, per-segment channel grants, write-effect barrier and controlled replies."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     }
   ]
 }

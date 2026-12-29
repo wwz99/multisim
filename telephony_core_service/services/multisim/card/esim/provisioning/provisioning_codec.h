@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Original server fields in Base64 except for the literal matching identifier. */
@@ -39,11 +40,36 @@ struct SimPrepareConfig {
     std::string simSmdpCertificate_;
 };
 
+/** @brief Legacy notification fields are written in order, even on a partial installation response.
+ * A complete notification belongs to this exchange only. Profile availability requires separate evidence.
+ */
+struct SimBppNotification {
+    int32_t simSequence_ = 0;
+    int32_t simOperation_ = 0;
+    std::string simAddress_ {};
+    std::string simIccid_ {};
+    bool simComplete_ = false;
+};
+
 /** @brief Inner result only. The silent split default has code zero and no response. */
 struct SimProvisioningBody {
     int32_t simCode_ = 0;
     std::string simResponse_ {};
+    // Present only for BPP. Open failure can carry old fields but never confirms a new installation.
+    std::optional<SimBppNotification> simNotification_ {};
 };
+
+/** @brief Validates the first package root and separates independently numbered STORE DATA sequences.
+ * @param[in] package Borrowed Base64 from the local download caller.
+ * @return Ordered hexadecimal segments, empty on a decode failure, C9 or missing or empty A3.
+ */
+std::vector<std::string> EncodeBppSegments(const std::string &package);
+
+/** @brief Projects the last dispatched installation response, preserving spelling and partial metadata.
+ * @param[in] hex Accumulated bytes through the last nonempty normal response, borrowed during conversion.
+ * @return Raw response with the card error or the notification prefix decoded before the first missing field.
+ */
+SimProvisioningBody DecodeBppReceipt(const std::string &hex);
 
 /** @brief Encodes BF38 with device capabilities from the verified endpoint.
  * @param[in] config Borrowed server fields.
