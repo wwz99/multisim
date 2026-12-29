@@ -2427,4 +2427,146 @@ TEST(RealLinearRecords, ChainsFollowLegacyContract)
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
 
+
+TEST(RealLoadRefresh, ChainsFollowLegacyContract)
+{
+    struct Req {
+        unsigned simFid_;
+        int simCmd_;
+    };
+    std::mutex reqMutex;
+    std::vector<Req> reqLog;
+    std::atomic<int> imsiCount {0};
+    auto recordReq = [&](unsigned fid, int cmd) {
+        std::lock_guard<std::mutex> lock(reqMutex);
+        reqLog.push_back({fid, cmd});
+    };
+    constexpr unsigned probes[] = {0x6FAD, 0x6F38, 0x6F3E, 0x6F3F, 0x6F13, 0x6FCB, 0x6F11, 0x6F02, 0x6F07};
+    auto digestOf = [&]() {
+        std::lock_guard<std::mutex> lock(reqMutex);
+        std::string digest = "imsi=" + std::to_string(imsiCount.load());
+        for (const unsigned file : probes) {
+            std::string seq;
+            for (const auto &entry : reqLog) {
+                if (entry.simFid_ != file) {
+                    continue;
+                }
+                seq += std::string(seq.empty() ? "" : ",") + (entry.simCmd_ == 0xC0 ? "c0"
+                    : entry.simCmd_ == 0xA2 ? "a2" : entry.simCmd_ == 0xB2 ? "b2"
+                    : entry.simCmd_ == 0xB4 ? "b4" : entry.simCmd_ == 0xDC ? "dc" : "x");
+            }
+            static const char *digits = "0123456789abcdef";
+            std::string hex;
+            hex += digits[(file >> 12) & 0xF];
+            hex += digits[(file >> 8) & 0xF];
+            hex += digits[(file >> 4) & 0xF];
+            hex += digits[file & 0xF];
+            digest += " " + hex + "=" + (seq.empty() ? std::string("-") : seq);
+        }
+        return digest;
+    };
+    PrimaryEnvironment rig(false, nullptr, false);
+    auto state = std::make_shared<SimStateManager>(rig.simRil_);
+    std::shared_ptr<SimFileManager> files;
+    std::shared_ptr<AppExecFwk::EventHandler> refreshHandler;
+    EXPECT_CALL(*rig.simRil_, GetSimStatus(1, _)).WillRepeatedly([&](int slot, const auto &event) {
+        auto response = PrimaryEnvironment::CardStatus(slot);
+        response->simType = 2;
+        response->simState = OHOS::Telephony::ICC_CONTENT_READY;
+        PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+            response);
+        return 0;
+    });
+    EXPECT_CALL(*rig.simRil_, RegisterCoreNotify(1, _, RadioEvent::RADIO_ICC_REFRESH, _))
+        .WillOnce([&](int slot, const auto &owner, int id, int *) {
+            refreshHandler = owner;
+            return 0;
+        });
+    EXPECT_CALL(*rig.simRil_, GetImsi(1, _)).WillRepeatedly([&](int slot, const auto &event) {
+        ++imsiCount;
+        auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+        if (!request) {
+            return 0;
+        }
+        auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+        auto error = std::make_shared<RadioResponseInfo>();
+        error->error = ErrType::ERR_GENERIC_FAILURE;
+        response->fileData.exception = error;
+        PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+            response);
+        return 0;
+    });
+    EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+        recordReq(static_cast<unsigned>(info.fileId), info.command);
+        auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+        if (!request) {
+            return 0;
+        }
+        auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+        auto error = std::make_shared<RadioResponseInfo>();
+        error->error = ErrType::ERR_GENERIC_FAILURE;
+        response->fileData.exception = error;
+        auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+        EXPECT_TRUE(owner);
+        AppExecFwk::InnerEvent::Pointer done = AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response);
+        TelEventHandler::SendTelEvent(owner, done);
+        return 0;
+    });
+    struct Row {
+        const char *simName_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"ready-usim", "stage=ready-usim imsi=1 6fad=c0 6f38=c0 6f3e=c0 6f3f=c0 6f13=c0 6fcb=c0 6f11=c0 6f02=- 6f07=-"},
+        {"refresh-usim", "stage=refresh-usim imsi=1 6fad=c0 6f38=c0 6f3e=c0 6f3f=c0 6f13=c0 6fcb=c0 6f11=c0 6f02=- 6f07=-"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        std::string output = std::string("stage=") + row.simName_;
+        if (row.simName_ == std::string("ready-usim")) {
+            state->Init(1);
+            state->RefreshSimState(1);
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+            files = std::make_shared<SimFileManager>(rig.simRil_, state);
+            files->Init(1);
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        } else {
+            ASSERT_TRUE(refreshHandler != nullptr);
+            {
+                std::lock_guard<std::mutex> lock(reqMutex);
+                reqLog.clear();
+            }
+            imsiCount = 0;
+            AppExecFwk::InnerEvent::Pointer refresh =
+                OHOS::AppExecFwk::InnerEvent::Get(RadioEvent::RADIO_ICC_REFRESH);
+            refreshHandler->SendEvent(refresh);
+        }
+        int quiet = 0;
+        for (int spin = 0; spin < 400 && quiet < 60; ++spin) {
+            const size_t now = reqLog.size();
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            quiet = reqLog.size() == now ? quiet + 1 : 0;
+        }
+        output += " " + digestOf();
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveLoadRefresh\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x3520938321EF8853ULL; // reviewed corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+    refreshHandler.reset();
+    if (files) {
+        EXPECT_TRUE(files->Shutdown());
+    }
+    EXPECT_TRUE(state->Shutdown());
+}
 } // namespace
