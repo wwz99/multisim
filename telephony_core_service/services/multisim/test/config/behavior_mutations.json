@@ -1276,6 +1276,34 @@
       "guards": [
         "SIM-EUICC-CHANNEL-OPEN"
       ]
+    },
+    {
+      "id": "BV-EUICC-CLOSE-LIMIT",
+      "risk": "Omit the second close after a refused first submission.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "        if (tryCnt >= NUMBER_TWO) {",
+      "variant": "        if (tryCnt >= 1) {",
+      "case": "LegacyEsimHost.ApduAndClose",
+      "expected_failure": "BEHAVIOR_MISMATCH row=raw-close ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-EUICC-FRAGMENT-TIMEOUT",
+      "risk": "Transmit the remaining blocks after missing a fragment response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "            [&flag]() { return flag; })) {\n            return;",
+      "variant": "            [&flag]() { return flag; })) {\n            continue;",
+      "case": "LegacyEsimHost.ApduAndClose",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fragment-timeout ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
     }
   ]
 }

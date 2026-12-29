@@ -2173,6 +2173,49 @@
         "reason": "Card open protocol with real resource barrier and controlled device events."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-APDU-CLOSE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_file.cpp#EsimFile::SendApduData",
+          "sites": {
+            "BV-EUICC-CLOSE-LIMIT": "services/sim/src/esim_file.cpp#EsimFile::SyncCloseChannel",
+            "BV-EUICC-FRAGMENT-TIMEOUT": "services/sim/src/esim_file.cpp#EsimFile::SplitSendLongData"
+          },
+          "paths": {
+            "BV-EUICC-FRAGMENT-TIMEOUT": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Run",
+                "entry": "services/sim/src/esim_file.cpp#EsimFile::ObtainPrepareDownload"
+              },
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownload"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ApduClose"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ApduAndClose",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real EsimFile with controlled RIL replies and real deadlines."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Target transfer pending."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }

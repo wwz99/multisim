@@ -9580,7 +9580,7 @@
       "label": "eUICC 通道、APDU 分片、关闭和同 AID 复用",
       "legacy_entry_inventory": "EsimFile::ObtainChannelSuccessExclusive/SendApduData/SyncCloseChannel",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。独占打开遇通道已占用返回 CHANNEL_IN_USE，等待 8 秒，失败应答也会唤醒。等待方离开后到达的成功应答会触发关闭多余通道。同 AID 复用等待 5 秒，AID 不同返回 CHANNEL_OTHER_AID。关闭最多两次，每次 4 秒，未确认也在本地清零通道号。61xx 走 GET RESPONSE 续读，9000 结束，其余按错误处理。 空 AID 先报 CHANNEL_AID_EMPTY。空事件或缺载荷不置完成标志。回包 ID 非正会唤醒并报打开失败。晚到正 ID 按原对象发送 CLOSE_SPARE，收到关闭回执才清本地 ID。已选非空 AID 决定复用资格。",
+      "confirmed_behavior": "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。独占打开遇通道已占用返回 CHANNEL_IN_USE，等待 8 秒，失败应答也会唤醒。等待方离开后到达的成功应答会触发关闭多余通道。同 AID 复用等待 5 秒，AID 不同返回 CHANNEL_OTHER_AID。关闭最多两次，每次 4 秒，未确认也在本地清零通道号。61xx 走 GET RESPONSE 续读，9000 结束，其余按错误处理。 空 AID 先报 CHANNEL_AID_EMPTY。空事件或缺载荷不置完成标志。回包 ID 非正会唤醒并报打开失败。晚到正 ID 按原对象发送 CLOSE_SPARE，收到关闭回执才清本地 ID。已选非空 AID 决定复用资格。 SendApduData 只发首个 STORE DATA，可覆盖五个头字段，原样返回 SW 和数据。提交 FAIL 关闭后报 10006，等待超时报 10007。长数据每片等 20 秒，61xx 按 SW2 续读，9000 才完成，其他状态不合入。PrepareDownload 首片超时静默退出后关闭。显式关闭先判空 AID，再验相等，未确认也清本地选择并返回默认结果。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_file.cpp",
@@ -9611,6 +9611,41 @@
           "path": "services/tel_ril/src/tel_ril_base.cpp",
           "line": 47,
           "symbol": "TelRilBase::CreateTelRilRequest"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1698,
+          "symbol": "EsimFile::ProcessSendApduData"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1734,
+          "symbol": "EsimFile::ProcessSendApduDataDone"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1761,
+          "symbol": "EsimFile::ObtainPrepareDownload"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1887,
+          "symbol": "EsimFile::SplitSendLongData"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1922,
+          "symbol": "EsimFile::ProcessIfNeedMoreResponse"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1951,
+          "symbol": "EsimFile::MergeRecvLongDataComplete"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 443,
+          "symbol": "EsimFile::ProcessEsimCloseChannelDone"
         }
       ],
       "legacy_reference_history": [
@@ -9799,16 +9834,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "分片续读、分片超时静默返回和关闭未确认没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.1-T02"
-          ],
-          "follow_up": "P5.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "lifecycle",
           "item": "真实逻辑通道的占用与结束。",
@@ -9853,6 +9878,33 @@
           "historical_defects": [],
           "coverage_boundary": "Host 真实 EsimManager 和 EsimFile，受控 RIL。APDU 仅用于观察通道，通知仅验证文件分离。真实设备共享关系、普通关闭重试及产品接线另验。",
           "human_review": "逐行核对返回码、开通次数、APDU 目标和多余关闭目标。失败唤醒另核对耗时。"
+        },
+        {
+          "behavior_id": "SIM-048.APDU-CLOSE",
+          "task_id": "P5.1-T02",
+          "scenario_id": "SIM-EUICC-APDU-CLOSE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::SendApduData",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::StartApdu"
+          ],
+          "observable_effects": [
+            "原始 APDU 传递报头、状态字和响应，发令失败触发关闭",
+            "分片顺序、续读长度、错误与超时输出",
+            "关闭调用次数、错误 AID 与关闭后的选择"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-EUICC-CLOSE-LIMIT",
+            "BV-EUICC-FRAGMENT-TIMEOUT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host EsimFile 和 Card 通道。长数据以 PrepareDownload 的传输层为界，排除 ASN.1 业务体解析、通知内容和产品路由。",
+          "human_review": "核对 RIL 指令头、调用方结果、分片和关闭时序。真实域与安全重试由设备提供证据。"
         }
       ]
     },
@@ -25361,11 +25413,13 @@
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.ApduAndClose"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP51T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "T2 Host 实测 EsimFile 五行。原始 APDU、提交失败、分片及续读、状态错误、分片超时和关闭未确认。",
       "product_gate": "eUICC/ARA-M 真实资源关系",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25405,7 +25459,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter LegacyEsimHost.ApduAndClose --full-evidence"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -25426,6 +25482,34 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP51T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP51T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_STARTED",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "只刻画 Legacy。真实共享域及终止证据留待 P7.3 与 RIL/HDI 联验。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-048.APDU-CLOSE"
+        ],
+        "counterexamples": [
+          "原始 61xx 不续读",
+          "首片超时不发尾片",
+          "非 9000 不合入",
+          "关闭未确认清本地选择但不证明设备结束"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-APDU-CLOSE --full-evidence"
+          ],
+          "replay": null,
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.1-T02 --report <Both result.json> --report <mutation result.json>",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-CLOSE-LIMIT:BV-EUICC-FRAGMENT-TIMEOUT"
+        },
+        "missing_evidence": [],
+        "completion_rule": "双端逐行、变体和 admit 准入。"
       }
     },
     "P5.2-T01": {
@@ -36092,7 +36176,6 @@
         "P4.5-T02",
         "P4.6-T01",
         "P4.6-T02",
-        "P5.1-T02",
         "P5.2-T01",
         "P5.2-T02",
         "P5.3-T01",
