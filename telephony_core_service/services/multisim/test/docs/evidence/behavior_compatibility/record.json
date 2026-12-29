@@ -481,6 +481,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "59c6166de132b66e41967c5dee08485d43832099": {
+      "SIM-NUMBER-FALLBACK": {
+        "legacy": {
+          "case": "RealSimPrimary.NumberFallbackFollowsLegacyOrder",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "e0b5f6dce5c88929b967fb99d9e6b6f37d7cf65c8f6f77a96ddefd1bc4dee522"
+        },
+        "target": {
+          "case": "MigrationP14T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "e0b5f6dce5c88929b967fb99d9e6b6f37d7cf65c8f6f77a96ddefd1bc4dee522"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "fc473763e303fb3c0969855c0b00fa3132e219b1": {
       "SIM-ACTIVATION-ORDINARY-FORCE": {
         "legacy": {
@@ -947,19 +964,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "59c6166de132b66e41967c5dee08485d43832099": {
-      "SIM-NUMBER-FALLBACK": {
+    "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd": {
+      "SIM-NUMBER-WRITEBACK": {
         "legacy": {
-          "case": "RealSimPrimary.NumberFallbackFollowsLegacyOrder",
+          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
           "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "e0b5f6dce5c88929b967fb99d9e6b6f37d7cf65c8f6f77a96ddefd1bc4dee522"
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
         },
         "target": {
-          "case": "MigrationP14T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "e0b5f6dce5c88929b967fb99d9e6b6f37d7cf65c8f6f77a96ddefd1bc4dee522"
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1595,6 +1612,11 @@
       "commit": "7ddb51430b16ee4fb2cb65de761353c90c561e71",
       "status": "DETECTED",
       "proves": "263c9c7f4639731e611640516023758cb1c8ed17d065b561937a1a47e5f2366a"
+    },
+    "BV-TARGET-WRITEBACK-OR-MERGE": {
+      "commit": "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd",
+      "status": "DETECTED",
+      "proves": "b0862bf134beb234227fa3e496ad928133334a478edaa8ddeeded4ab7e3c81ea"
     },
     "BV-TLV-END-TAG-ACCEPTED": {
       "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",

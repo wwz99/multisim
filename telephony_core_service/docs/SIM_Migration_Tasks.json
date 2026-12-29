@@ -5452,7 +5452,7 @@
           "behavior_id": "SIM-023.EF-NUMBER-WRITEBACK",
           "task_id": "P1.4-T02",
           "scenario_id": "SIM-NUMBER-WRITEBACK",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::UpdateMsisdnNumber",
           "target_entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects",
           "target_trigger": [
@@ -5465,8 +5465,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd",
           "mutations": [
             "BV-TARGET-WRITEBACK-OR-MERGE"
           ],
@@ -18378,7 +18378,7 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。",
+      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。 [P1.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）：双端 sim-sim-2nhwnz4d、变体 sim-sim-ibocopcb 通过并登记 record；001.json/001.review.json/002.review.json 就绪；T3/T4 状态登记按 GOV-04 保持缺省，待 LD-16 架构裁决后回填。",
       "admission": {
         "t3_done_scope": "Card 后台号码回写决策已复用 SimNumberFallbackView：SetPartialEffects 以显式入参刻画卡写先行失败的三态部分效果（卡写先行失败=无效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更）。卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决。",
         "decision_exclusions": {},
@@ -18386,7 +18386,10 @@
           "T3": "WRITEBACK_VIEW_HOST_VERIFIED",
           "T4": "WRITEBACK_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "c2680d2e302e25f4d505b1b902322a9e7fa16148",
+          "t3_commit": "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -39417,7 +39420,6 @@
       "pending_tasks": [
         "P1.3-T01",
         "P1.3-T02",
-        "P1.4-T02",
         "P2.3-T01",
         "P2.3-T02",
         "P2.6-T03",
