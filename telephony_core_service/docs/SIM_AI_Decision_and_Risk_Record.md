@@ -481,3 +481,14 @@
 - 撤销或纠正办法为撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。
 - 验证依据为 `docs/deliveries/P5.2-T01/risk.md`，提交 `e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7`
 - P5.2-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T01-list-verified · 前一条 P52T01-list-observation
+
+### P4.3-T02 重试耗尽分支：Legacy isProactiveCommandSucc 首次成功后不复位，重试耗尽后应用就绪不会重启队列，后续主动命令一直排队（decision_register LD-12）。 · VERIFIED
+
+选择了采纳登记建议：Target 以显式返回值表达耗尽与重启——预算 10 次 tick 耗尽返回 EXHAUSTED 且后续 tick 保持耗尽，应用就绪返回 RESTART_SCHEDULED 恢复预算（重试中为 ALREADY_RETRYING），成功锁存不复位，Drain 清空队列。。另一个选项是照搬 Legacy 成功后不复位语义（应用就绪无法重启），或队列非空即重启（迟到的就绪信号会重放旧命令）。。
+
+- 依据为Target 单测 MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains 逐分支断言；共享场景五行双端一致；扩展发布在 Legacy Host 不可观察，队列/重试为源码事实加 Target 单验。
+- 可能的误判为应用就绪误触发会反复重启预算；以 ALREADY_RETRYING 门控与成功锁存防重放。真实调度器与 BMS 事件交模块装配（P6.4-T01），真实扩展与 EXT（P7.3）。
+- 反例与检验方法为队列重入、再次就绪和 Drain 不复制资源泄漏；单测断言耗尽后 tick 保持 EXHAUSTED、重启后预算恢复、Drain 清空且 RetryTick 返回 IDLE。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回重启分支；核对 SimStkEventRuntime 的 OnApplicationReady/RetryTick 消费点与 SIM-040.STK-EVENT-OUTPUTS 证据行。
+- 验证依据为 `services/multisim/test/docs/evidence/p4_3_t02_ld12_review.md`，提交 `427ad0bdb6c9a683f81fe6c7f24e5826af56c937`
+- P4.3-T02 · LD-12 · 版本 2026-12-20.1 · 2026-12-29 · cookie · 记录 AI-P43T02-LD12-RESTART-VERIFIED-20261229 · 前一条 无
