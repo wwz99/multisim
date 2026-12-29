@@ -1,0 +1,93 @@
+{
+  "format": "self_review_receipt/1",
+  "task": "P2.6-T02",
+  "stage": "T4",
+  "level": "full",
+  "base": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
+  "candidate": "315f351e5ee4f9d54cb566f3361115a7b36522a1",
+  "verdict": "ACCEPT",
+  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 315f351e5 含台账证据行、record 与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
+  "items": [
+    {
+      "digest": "ac56b099c66e6a67a88a2ee14360fa614e8c65749ea00ab4545405c7183f3c74",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/records/ 两文件（sim_imsi_reload_view）；无 SO 接口、依赖、装配或账户写权变化"
+    },
+    {
+      "digest": "439b7025e1e83943972bb19667a1575ab537281665914b9caf0c95972e26bb4b",
+      "result": "ACCEPT",
+      "reason": "[card/records/sim_imsi_reload_view.cpp] [impact] IMSI 回包三态决策表（notify/retry-delayed/silent）与派发线路显式入参计数 [editors] P2.6-T02 交付链 [approval] 自审授权 [gate] Target 两行逐行 PASS"
+    },
+    {
+      "digest": "31cc6882d924b8d19dbb6222362d0f11b529515c02443c784d7d2211d0c1fc45",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/BUILD.gn] [impact] runtime 目标追加 records/ 两源 [editors] P2.6-T02 交付链 [approval] 自审授权 [gate] target_sources 清单 PASS（57 admitted CPP）"
+    },
+    {
+      "digest": "7e28d0197269462907ad19ab0b55c7f50b26e56a76809fcf8ed461791b35a57a",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/internal/shutdown_test.cpp] [impact] LD-28 追加 RealImsiReload（本卡新增期望内）；未改既有用例 [editors] P2.6-T02 交付链 [approval] 自审授权 [gate] legacy 全量 PASS"
+    },
+    {
+      "digest": "6fe12afda08eef63dc733aabec4e6f4a54475e7247217ef08f5eafa9ee24ede0",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/shared/imsi_reload_scenario.h] [impact] 新共享场景（空/有值两行，Legacy 冻结期望） [editors] P2.6-T02 交付链 [approval] 自审授权 [gate] 双端逐行一致"
+    },
+    {
+      "digest": "a8e992a1f25a34679127132c086c8f7178c3076eb283a753eaecae7b95de1e10",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/config/backend_capabilities.json] [impact] 新增 SIM-IMSI-RELOAD [editors] P2.6-T02 交付链 [approval] 自审授权 [gate] catalog PASS（585）"
+    },
+    {
+      "digest": "d7e414af88a65867284a92fea592dce3b38ce875df90b91c998b47dab13b21d7",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增变体 BV-TARGET-IMSI-COUNT-WIRING（无视派发线路装弹即计） [editors] P2.6-T02 交付链 [approval] 自审授权 [gate] mutation DETECTED+recovered"
+    },
+    {
+      "digest": "c85e664be3c3cef2a1ef7a29e1cf253b50ccad5dc54155b30edbf4575b04739e",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-016.EF-IMSI-RELOAD 行 BOTH_PASS、record.json、compatibility_testing 与 capability/变体登记一致"
+    },
+    {
+      "digest": "e3a9c46f3fb371a9739ef829cd33e1960f04b4460e02f28b84cd77c575ed72ec",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-xgspt0oj 双端 PASS；mutation sim-sim-scxatkp3 DETECTED 并恢复；admit --task P2.6-T02 返回 0"
+    },
+    {
+      "digest": "84e906bb7f136d9e069d321d454dc0e5e5316042406cbdf7be05a0e1a68912c9",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡不触及既有决策语义，无新决策事件；LD-28 追加块无 #include（内联）"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "初始化号码与顺序回退由 P1.4-T01 接续；号码回写由 P1.4-T02 接续。"
+  ],
+  "evidence": [
+    "both sim-sim-xgspt0oj",
+    "mutation sim-sim-scxatkp3",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-IMSI-RELOAD --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-IMSI-COUNT-WIRING",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.6-T02",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p26t02-selfreview-t4-2026-12-29T19:35:32Z",
+    "reviewed_on": "2026-12-29T19:35:32Z",
+    "prompt_sha256": "21116a5bf4f8fccaf8e63be4619e61a2a5afc84536d5fcd202444ca13103658f",
+    "record_sha256": "522560cbf47af1871bb4f02273d21603a0a263951102e9c55bbf815bd1e54e15"
+  },
+  "returned_before": []
+}
