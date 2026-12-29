@@ -3185,13 +3185,12 @@
         {
           "kind": "test",
           "aspect": "result",
-          "item": "GID2、IST、MSISDN 等读视图的空值和卡型差异没有 Legacy 用例。",
+          "item": "IST、MSISDN 等读视图的空值没有 Legacy 用例（GID1/GID2 的卡型装载路径差已由 P2.5-T01 T2/T3 刻画覆盖，空装载即空值语义随之固定）。",
           "blocks": "T3",
           "tasks": [
-            "P2.5-T01",
             "P2.6-T02"
           ],
-          "follow_up": "P2.5-T01、P2.6-T02"
+          "follow_up": "P2.6-T02"
         },
         {
           "kind": "external",
