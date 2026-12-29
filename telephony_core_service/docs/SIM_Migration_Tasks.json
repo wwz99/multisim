@@ -18155,11 +18155,9 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "FALLBACK_VIEW_HOST_VERIFIED",
-        "T4": "NOT_RUN"
+        "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。",
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。 [P1.4-T01 GOV-04 合规] LD-16 未裁决期间 T3/T4 不得标记已验证：实现与双端证据已登记（sim-uca5wxwu/sim-w8ov6zoy），LD-16 decider=架构负责人；裁决后按证据回填状态。 [P1.4-T01 GOV-04 合规] LD-16（decider=架构负责人）未裁决期间 blocked_stages T3/T4 不得登记任何状态；实现与双端证据已随 claim 注记登记（T3 视图 7a3402c9b、both sim-uca5wxwu、mutation sim-w8ov6zoy），裁决后回填状态。",
       "admission": {
         "t3_done_scope": "Card 号码回退决策视图已实现：SimNumberFallbackView 四级回退纯查表（卡号优先+差异回写标志、账户缓存、IMS 兜底、全空报观测错误）与 SetPartialEffects 部分效果决策（DB 成功后越界保留槽缓存）。卡号非空读取与异步 DB 回写时序为源码确认边界。",
         "decision_exclusions": {},
