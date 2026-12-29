@@ -2368,7 +2368,7 @@
           "behavior_id": "SIM-013.EF-LINEAR-RECORDS",
           "task_id": "P2.5-T02",
           "scenario_id": "SIM-LINEAR-RECORDS",
-          "verification_mode": null,
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/icc_file_controller.cpp#IccFileController::ObtainAllLinearFixedFile",
           "target_entry": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest",
           "target_trigger": [
