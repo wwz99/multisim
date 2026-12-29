@@ -4,9 +4,9 @@
   "stage": "T4",
   "level": "full",
   "base": "e4a0492f072b44385fed6b44e23d02bfcfe83e6a",
-  "candidate": "3c0e0f01e4800becd913275b9d4918bdfdc00580",
+  "candidate": "80486580635189bcc0fef2fdefe026f34abbc2d7",
   "verdict": "ACCEPT",
-  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 3c0e0f01e 含台账证据行、record、LD-17 事件与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
+  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 804865806 含台账证据行、record、LD-17 事件与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
   "items": [
     {
       "digest": "62d6a25bcca5ead05eeea981f03d8cf76afa33b5fa07e231ee9b422e6fe7a863",
@@ -59,9 +59,9 @@
       "reason": "[consistency] 台账两证据行 BOTH_PASS、record.json、compatibility_testing 与 capability/变体登记一致"
     },
     {
-      "digest": "30e3c157ba9cbd9d9837768f1a9baa5db4629ea296215db9a89ea29f5ccafcb8",
+      "digest": "31f7fa74c11cf4185c53b01d62520af0dbe824e74cc04b14c62d85e9fbd6522e",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-sim-n037hycf/sim-sim-k0qzfh_6 双端 PASS；mutation sim-sim-0ijune_j 三变体 DETECTED 并恢复；admit --task P2.5-T01 返回 0"
+      "reason": "[evidence] both sim-sim-4qlorajk/sim-sim-23h3rssm 双端 PASS；mutation sim-sim-bkn4wi5u 三变体 DETECTED 并恢复；admit --task P2.5-T01 返回 0"
     },
     {
       "digest": "0c6ab21fd07c1acf1a84e1f342884289fbed6cba10923f362f92c2d8bb346ab8",
@@ -74,9 +74,9 @@
     "P2.5-T02 实现线性 EF 时复用本卡路由器；IST 视图实现须按届时有效 LD-17 版本另行登记。"
   ],
   "evidence": [
-    "both sim-sim-n037hycf",
-    "both sim-sim-k0qzfh_6",
-    "mutation sim-sim-0ijune_j",
+    "both sim-sim-4qlorajk",
+    "both sim-sim-23h3rssm",
+    "mutation sim-sim-bkn4wi5u",
     "record.json",
     "check_structure PASS"
   ],
@@ -100,10 +100,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p25t01-selfreview-t4-2026-12-29T14:47:26Z",
-    "reviewed_on": "2026-12-29T14:47:26Z",
+    "id": "cookie-p25t01-selfreview-t4-2026-12-29T14:55:24Z",
+    "reviewed_on": "2026-12-29T14:55:24Z",
     "prompt_sha256": "1fc4e332a881ed71bb815cd0a8bdeae92aea29bb2f6285ed45b40f3d0bb2e2a5",
-    "record_sha256": "cb6ae52081459a3553961e84a4a14f8f4d9095f3bd4e048536f8322498db6a99"
+    "record_sha256": "b8edfb0fdd55737a3e65d66ce9a3ec044131f4e9db1f591d00391ed008716598"
   },
   "returned_before": []
 }
