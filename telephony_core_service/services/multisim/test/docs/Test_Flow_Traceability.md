@@ -2785,7 +2785,7 @@
 
 ### `MigrationP25T01.EfPathsFollowLegacyCardTypeTables`
 
-[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L116) · [`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L118) · [`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　卡型路径表逐行对照 / Card Family Path Table。每家族独立运行时实例，无跨家族状态
 - 生产路径　SimEfPathRouter::BuildLoadSet → 行比对
@@ -2796,10 +2796,10 @@
 
 ### `MigrationP25T01.TransparentIoStateWords`
 
-[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L148) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L150) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　透明 IO 状态字与缓存语义 / Transparent IO Words and Cache。脚本化端口按行受控回包
-- 生产路径　SimTransparentIoRunner::SubmitIo → ScriptedIoPort::Submit
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit
 - 替身　ScriptedIoPort（即时回包或不应答）
 - 断言　trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
 - 边界　载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）

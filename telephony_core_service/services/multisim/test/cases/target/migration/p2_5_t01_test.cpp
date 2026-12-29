@@ -108,14 +108,13 @@ private:
 // entry_type: direct_component
 // production_entry: SimEfPathRouter::BuildLoadSet
 // production_source: card/records/files/sim_ef_path_router.cpp
-// call_chain: SimGuard::ExerciseEfPaths → SimEfPathRouter::BuildLoadSet → 行比对
+// call_chain: SimEfPathRouter::BuildLoadSet → 行比对
 // test_doubles: 无（纯查表运行时）
 // assertions: trace.Check(family-sim|family-usim|family-isim|family-ruim) == Legacy 冻结路径表行
 // breakpoints: card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet
 // coverage_boundary: CSIM 与双模家族、IST/PCSCF 等 ISIM 专属初始装载、逐 EF 全量对照
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
-/** @brief Replays the measured per-family placement table through the router. */
 TEST(MigrationP25T01, EfPathsFollowLegacyCardTypeTables)
 {
     std::vector<std::pair<unsigned, std::string>> loadSet;
@@ -141,14 +140,13 @@ TEST(MigrationP25T01, EfPathsFollowLegacyCardTypeTables)
 // entry_type: direct_component
 // production_entry: SimTransparentIoRunner::SubmitIo
 // production_source: card/records/files/sim_transparent_io_runner.cpp
-// call_chain: SimGuard::ExerciseSimIo → SimTransparentIoRunner::SubmitIo → ScriptedIoPort::Submit
+// call_chain: SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit
 // test_doubles: ScriptedIoPort（即时回包或不应答）
 // assertions: trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
 // breakpoints: card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo
 // coverage_boundary: 载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
-/** @brief Replays the measured transparent IO contract through the runner and a scripted port. */
 TEST(MigrationP25T01, TransparentIoStateWords)
 {
     SimTransparentIoRunner runner;
