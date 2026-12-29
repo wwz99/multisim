@@ -59,7 +59,7 @@
     "SimPrimaryRadioObservation",
     "SimPrimarySwitchPlan"
   ],
-  "failure_and_concurrency": "DSDS 单个原子值隔离实例。VSIM 普通与免重启分支分别检查。特殊换槽无卡拒绝，EXT 缺失仍记录 -1 与等待，不能提交角色。仅三阶段失败恢复有效旧参数并按原规则重试。规划不下发命令、不持有异步对象。",
+  "failure_and_concurrency": "DSDS 单个原子值隔离实例。VSIM 普通与免重启分支分别检查。特殊换槽无卡拒绝，EXT 缺失仍记录 -1 与等待，不能提交角色。仅三阶段失败恢复有效旧参数并按原规则重试。规划不下发命令、不持有异步对象。 对照 CheckIfNeedSwitchMainSlotId，卫星开启或映射中优先延后 5 秒，自动复查才消费非负待选目标，真实调度仍归原 Owner。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -96,7 +96,8 @@
     "negative": [
       "LegacyPrimaryPolicy.VsimGuards",
       "RealSimPrimary.BDirectRilFailureKeepsPreviousPrimary",
-      "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries"
+      "TargetPrimaryB.C1CheckFailureRestoresAndExhaustsFiveRetries",
+      "MigrationP33T02.DeferredPrimaryCheck"
     ]
   },
   "multi_card": {

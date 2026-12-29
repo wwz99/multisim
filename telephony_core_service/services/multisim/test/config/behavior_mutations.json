@@ -1710,6 +1710,48 @@
       "guards": [
         "SIM-PRIMARY-VSIM-GUARDS"
       ]
+    },
+    {
+      "id": "BV-TARGET-PRIMARY-DSDS-MODE",
+      "risk": "单槽错误返回写入值。",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+      "original": "return simReadMode_ == SimDsdsReadMode::SINGLE_SLOT ? DSDS_V2 : simStoredMode_.load();",
+      "variant": "return simStoredMode_.load();",
+      "case": "MigrationP33T02.DsdsMode",
+      "expected_failure": "BEHAVIOR_MISMATCH row=single ",
+      "guards": [
+        "SIM-PRIMARY-DSDS-MODE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PRIMARY-VENDOR-SWITCH",
+      "risk": "把缺失扩展的延后成功改为失败。",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+      "original": "SimVendorSwitchPlan {0, mappedSlot.value_or(MISSING_SWAP_HOOK), VENDOR_READY_WAIT_MS}",
+      "variant": "SimVendorSwitchPlan {mappedSlot ? 0 : -1, mappedSlot.value_or(MISSING_SWAP_HOOK), VENDOR_READY_WAIT_MS}",
+      "case": "MigrationP33T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=missing ",
+      "guards": [
+        "SIM-PRIMARY-VENDOR-SWITCH"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PRIMARY-VSIM-GUARDS",
+      "risk": "把缺失 VSIM 查询当作明确禁用外。",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+      "original": "guards.simVsimDisabling_ == false",
+      "variant": "!guards.simVsimDisabling_.value_or(false)",
+      "case": "MigrationP33T02.VsimGuards",
+      "expected_failure": "BEHAVIOR_MISMATCH row=no-query ",
+      "guards": [
+        "SIM-PRIMARY-VSIM-GUARDS"
+      ]
     }
   ]
 }

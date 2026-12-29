@@ -22,8 +22,9 @@ std::optional<SimPrimarySwitchPlan> PlanPrimarySwitch(const SimPrimaryDecisionFa
     }
     using Action = SimPrimaryAction;
     if (facts.simVendorMappingRequired_) {
+        // Routing schedules a later Primary decision. Only that subsequent save may also select default Data.
         return SimPrimarySwitchPlan {facts.simTarget_.simSlot_, *facts.simTarget_.simRadioDomain_,
-            SimPrimarySwitchMode::VendorRouteMapping, SimParameterWritePosition::AfterDevice, true,
+            SimPrimarySwitchMode::VendorRouteMapping, SimParameterWritePosition::AfterDevice, false,
             {Action::RequestThirdCardRoute}, {Action::ReturnOriginalResult}, {Action::ReturnOriginalResult}};
     }
     if (facts.simUserSet_ && facts.simDedicatedPrimaryRilSupported_) {

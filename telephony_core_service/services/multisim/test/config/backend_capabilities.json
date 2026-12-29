@@ -2585,6 +2585,12 @@
           "sites": {
             "BV-LEGACY-PRIMARY-DSDS-MODE": "services/sim/src/sim_manager.cpp#SimManager::GetDsdsMode"
           }
+        },
+        "target": {
+          "entry": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#SimDsdsModeState::ReadDsdsMode",
+          "sites": {
+            "BV-TARGET-PRIMARY-DSDS-MODE": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#SimDsdsModeState::ReadDsdsMode"
+          }
         }
       },
       "row_sources": {
@@ -2602,13 +2608,12 @@
         "reason": "Real SimManager mode storage and read projection."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP33T02.DsdsMode",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Primary policy implementation."
+        "reason": "Instance-local atomic mode and single-slot projection."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-PRIMARY-VENDOR-SWITCH",
@@ -2617,6 +2622,12 @@
           "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetPrimarySlotId",
           "sites": {
             "BV-LEGACY-PRIMARY-VENDOR-SWITCH": "services/sim/src/multi_sim_controller.cpp#MultiSimController::NeedSwitchSimCard"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#PlanVendorSwitch",
+          "sites": {
+            "BV-TARGET-PRIMARY-VENDOR-SWITCH": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#PlanVendorSwitch"
           }
         }
       },
@@ -2635,13 +2646,12 @@
         "reason": "Real manager and special-slot controller with the stock wrapper and no vendor library."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP33T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Primary policy implementation."
+        "reason": "M0/M2 forwarding plan and deferred vendor target with no product execution."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-PRIMARY-VSIM-GUARDS",
@@ -2650,6 +2660,12 @@
           "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetPrimarySlotId",
           "sites": {
             "BV-LEGACY-PRIMARY-VSIM-GUARDS": "services/sim/src/multi_sim_controller.cpp#MultiSimController::IsSetPrimarySlotIdAllowed"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#PlanGuardedPrimarySwitch",
+          "sites": {
+            "BV-TARGET-PRIMARY-VSIM-GUARDS": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#PlanGuardedPrimarySwitch"
           }
         }
       },
@@ -2670,13 +2686,12 @@
         "reason": "Real controller with scoped VSIM predicates and no card."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP33T02.VsimGuards",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Primary policy implementation."
+        "reason": "Primary policy driven by explicit VSIM and presence observations."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     }
   ]
 }

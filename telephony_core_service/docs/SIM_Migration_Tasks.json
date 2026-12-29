@@ -6416,11 +6416,13 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-LEGACY-PRIMARY-VSIM-GUARDS"
+            "BV-LEGACY-PRIMARY-VSIM-GUARDS",
+            "BV-TARGET-PRIMARY-VSIM-GUARDS"
           ],
           "historical_defects": [],
           "coverage_boundary": "双端对照非三模空卡与 VSIM 钩子。三模产品分支由源码与 Target 专项覆盖，真实设备另验。",
-          "human_review": "核对真实入口、EXT 缺省、隔离与角色副作用，产品接线前复核厂商能力。"
+          "human_review": "核对真实入口、EXT 缺省、隔离与角色副作用，产品接线前复核厂商能力。",
+          "target_entry": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#PlanGuardedPrimarySwitch"
         }
       ]
     },
@@ -6987,11 +6989,13 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-LEGACY-PRIMARY-DSDS-MODE"
+            "BV-LEGACY-PRIMARY-DSDS-MODE",
+            "BV-TARGET-PRIMARY-DSDS-MODE"
           ],
           "historical_defects": [],
           "coverage_boundary": "Manager 初始化模式独立于当前 active 数。Host 不接管产品 DSDS 管理或生命周期。",
-          "human_review": "核对真实入口、EXT 缺省、隔离与角色副作用，产品接线前复核厂商能力。"
+          "human_review": "核对真实入口、EXT 缺省、隔离与角色副作用，产品接线前复核厂商能力。",
+          "target_entry": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#SimDsdsModeState::ReadDsdsMode"
         },
         {
           "behavior_id": "SIM-030.VENDOR-SWITCH",
@@ -7011,11 +7015,13 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-LEGACY-PRIMARY-VENDOR-SWITCH"
+            "BV-LEGACY-PRIMARY-VENDOR-SWITCH",
+            "BV-TARGET-PRIMARY-VENDOR-SWITCH"
           ],
           "historical_defects": [],
           "coverage_boundary": "只对照无 EXT 结果和等待意图，正向厂商路由为 Target 输入测试。P6.3-T02/P7.1 跟进实际 EXT 调用、映射执行与设备稳定。",
-          "human_review": "核对真实入口、EXT 缺省、隔离与角色副作用，产品接线前复核厂商能力。"
+          "human_review": "核对真实入口、EXT 缺省、隔离与角色副作用，产品接线前复核厂商能力。",
+          "target_entry": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp#PlanVendorSwitch"
         }
       ]
     },
@@ -24195,7 +24201,9 @@
       "target_directory": "services/multisim/role_assignment/primary",
       "target_existing_files": [
         "services/multisim/role_assignment/primary/primary_switch_plan.cpp",
-        "services/multisim/role_assignment/assignment_service.cpp"
+        "services/multisim/role_assignment/assignment_service.cpp",
+        "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+        "services/multisim/role_assignment/primary/vendor_switch_policy.h"
       ],
       "permitted_scope": [
         "services/multisim/role_assignment/primary/",
@@ -24210,14 +24218,21 @@
         "TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound",
         "LegacyPrimaryPolicy.DsdsMode",
         "LegacyPrimaryPolicy.VendorSwitch",
-        "LegacyPrimaryPolicy.VsimGuards"
+        "LegacyPrimaryPolicy.VsimGuards",
+        "MigrationP33T02.DsdsMode",
+        "MigrationP33T02.PreservesCharacterizedBehavior",
+        "MigrationP33T02.VsimGuards",
+        "MigrationP33T02.SparseMappedTarget",
+        "MigrationP33T02.RecoveryOrder",
+        "MigrationP33T02.ConcurrentModeReads",
+        "MigrationP33T02.DeferredPrimaryCheck"
       ],
       "existing_both": [
         "SIM028-LEGACY-C0-DUAL-PRIMARY0"
       ],
       "suggested_target_case": "MigrationP33T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
-      "test_status": "LegacyPrimaryPolicy 三例和真实免重启成功、错误已在 Host 验证，Target 差分待 T3。",
+      "test_status": "Target 策略和 Legacy 刻画已注册，待干净提交的 Host 证据。",
       "product_gate": "实际成员、设备效果、COMPLETE 门禁",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -24252,7 +24267,10 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"TargetPrimary.C0AssignmentServiceAlreadyPrimary\"",
         "target": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimary.C0AssignmentServiceAlreadyPrimary\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP33T02.DsdsMode\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP33T02.PreservesCharacterizedBehavior\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP33T02.VsimGuards\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.C0CoreToRealManagerAndController\" --full-evidence",
@@ -24261,7 +24279,10 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"LegacyPrimaryPolicy.VsimGuards\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM028-LEGACY-C0-DUAL-PRIMARY0\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM028-LEGACY-C0-DUAL-PRIMARY0\" --compare-with-oracle --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PRIMARY-DSDS-MODE --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PRIMARY-VENDOR-SWITCH --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PRIMARY-VSIM-GUARDS --full-evidence"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"TargetPrimary.C0AssignmentServiceAlreadyPrimary\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -24289,7 +24310,7 @@
         "T3": "NOT_RUN",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "T2 已刻画。原 PlanPrimarySwitch 仅有分支排序，T3 本次新增策略待验证。实际 VendorRouteMapping 由 P6.3-T02/P7.1 跨 Owner 接线。",
+      "claim_notes": "Host Primary 策略已实现，旧路径与新路径逐行取证中。真实 VendorRouteMapping 由 P6.3-T02/P7.1 跨 Owner 接线。",
       "multi_card_contract": "DSDS/M0/M2 与厂商换槽同样只消费 active 集合和已验证路由；槽值合法性按目录成员，不以配置数判界。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
       "compatibility_testing": {
         "required_behaviors": [
@@ -24300,7 +24321,10 @@
         "counterexamples": [
           "BV-LEGACY-PRIMARY-DSDS-MODE 单槽错误泄露写入值。",
           "BV-LEGACY-PRIMARY-VENDOR-SWITCH 把 EXT 缺失误作换槽调用失败。",
-          "BV-LEGACY-PRIMARY-VSIM-GUARDS 反转非三模禁用门禁。"
+          "BV-LEGACY-PRIMARY-VSIM-GUARDS 反转非三模禁用门禁。",
+          "BV-TARGET-PRIMARY-DSDS-MODE 单槽错误返回写入值。",
+          "BV-TARGET-PRIMARY-VENDOR-SWITCH 把缺失扩展的延后成功改为失败。",
+          "BV-TARGET-PRIMARY-VSIM-GUARDS 把缺失 VSIM 查询当作明确禁用外。"
         ],
         "commands": {
           "both": [
@@ -24310,7 +24334,7 @@
           ],
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.3-T02 --report <Both result.json> --report <变体 result.json>",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-LEGACY-PRIMARY-DSDS-MODE:BV-LEGACY-PRIMARY-VENDOR-SWITCH:BV-LEGACY-PRIMARY-VSIM-GUARDS"
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-LEGACY-PRIMARY-DSDS-MODE:BV-LEGACY-PRIMARY-VENDOR-SWITCH:BV-LEGACY-PRIMARY-VSIM-GUARDS:BV-TARGET-PRIMARY-DSDS-MODE:BV-TARGET-PRIMARY-VENDOR-SWITCH:BV-TARGET-PRIMARY-VSIM-GUARDS"
         },
         "missing_evidence": [
           "Target 同输入差分及变体待 T3 验证"
