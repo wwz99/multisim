@@ -1934,6 +1934,20 @@
       "guards": [
         "SIM-LINEAR-RECORDS"
       ]
+    },
+    {
+      "id": "BV-TARGET-LOAD-SET-IGNORE",
+      "risk": "The session would walk files the card family never loads, blurring family digests.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_load_session.cpp",
+      "original": "            loaded |= entry.first == fileId;",
+      "variant": "            loaded = true; // BV-TARGET-LOAD-SET-IGNORE",
+      "case": "MigrationP26T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ready-usim",
+      "guards": [
+        "SIM-LOAD-REFRESH"
+      ]
     }
   ]
 }

@@ -2390,6 +2390,33 @@
           "historical_defects": [],
           "coverage_boundary": "成功数据回包在 Legacy 测试桩不可达（ProcessErrorResponse 消费一切回包），READ_RECORD 循环边界、SEEK 无效跳过、更新 SW 与迟到回包语义为 Target 运行时直验（MigrationP25T02.ChainLoopSemantics）加源码确认；CSIM 与双模卡家族、记录载荷逐字节未刻画（外部开放项 P7.1/P7.3）。",
           "human_review": "T2 装配图逐家族实测线性链摘要（路径+GET_RESPONSE+读计数），T3 运行时经共享场景逐行复刻；变体忽略家族装载判定在 family-sim 行检出。"
+        },
+        {
+          "behavior_id": "SIM-013.EF-LOAD-REFRESH",
+          "task_id": "P2.6-T01",
+          "scenario_id": "SIM-LOAD-REFRESH",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::LoadSimFiles",
+          "target_entry": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest",
+          "target_trigger": [
+            "services/multisim/card/records/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "READY 整轮：IMSI 走 RIL GetImsi 且计数 1，共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全部 GET_RESPONSE 开链",
+            "ICC Refresh 重放同一整轮序列（默认分支 ClearData→DeleteOperatorCache→LoadSimFiles）",
+            "家族装载集之外的探测文件读得 -，不发起链请求",
+            "描述符无回包（Legacy 桩语义）时链中止"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-LOAD-SET-IGNORE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "ICCID(2FE2) 重载计数随定时器竞争（RELOAD_ICCID_COUNT 链）与锁定态 LI/PL/ICCID 局部装载为源码确认；串号挡板窗口、刷新分支计数表与边界循环由 Target SimLoadSession 直验；邻槽隔离由账户图跨槽断言覆盖。",
+          "human_review": "T2 装配图实测 READY/Refresh 两行链摘要，T3 运行时经共享场景逐行复刻；变体忽略家族装载判定在 ready-usim 行检出。"
         }
       ]
     },
@@ -22894,7 +22921,34 @@
         "T3": "LOAD_SESSION_HOST_VERIFIED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "已实现：SimLoadSession 加载轮次与成员失效、单字段 Refresh 不影响同卡其他字段和邻槽。剩余：READY 驱动整轮加载、锁定加载、serial 边界/回绕。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T01 T2] LD-28 追加 RealLoadRefresh.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行刻画——ready-usim 整轮装载摘要（imsi=1 + 共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全 c0；IMPI/IMSI 未在 USIM 装载）与 refresh-usim 整轮重放（RADIO_ICC_REFRESH 经 RegisterCoreNotify 捕获通道注入，序列与 READY 一致）；ICCID(2FE2) 重载计数随定时器竞争不稳定，移出探测列表并记覆盖边界；锁定状态 LI/PL/ICCID 局部装载与串号挡板窗口为源码确认加 Target 直验边界。 [P2.6-T01 T3] card/records/ 新增 SimLoadSession（READY 整轮/Refresh 重放/串号挡板半窗/刷新分支计数表/边界循环），Target 两用例经共享场景与直验全 PASS；串号边界/回绕/无 serial 三态与 MBDN 等计数表直验。"
+      "claim_notes": "已实现：SimLoadSession 加载轮次与成员失效、单字段 Refresh 不影响同卡其他字段和邻槽。剩余：READY 驱动整轮加载、锁定加载、serial 边界/回绕。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T01 T2] LD-28 追加 RealLoadRefresh.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行刻画——ready-usim 整轮装载摘要（imsi=1 + 共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全 c0；IMPI/IMSI 未在 USIM 装载）与 refresh-usim 整轮重放（RADIO_ICC_REFRESH 经 RegisterCoreNotify 捕获通道注入，序列与 READY 一致）；ICCID(2FE2) 重载计数随定时器竞争不稳定，移出探测列表并记覆盖边界；锁定状态 LI/PL/ICCID 局部装载与串号挡板窗口为源码确认加 Target 直验边界。 [P2.6-T01 T3] card/records/ 新增 SimLoadSession（READY 整轮/Refresh 重放/串号挡板半窗/刷新分支计数表/边界循环），Target 两用例经共享场景与直验全 PASS；串号边界/回绕/无 serial 三态与 MBDN 等计数表直验。 [P2.6-T01 T3 登记] SIM-LOAD-REFRESH 场景（row_sources=ObserveLoadRefresh）与变体 BV-TARGET-LOAD-SET-IGNORE（忽略家族装载判定在 ready-usim 行检出）；required_behaviors=SIM-013.EF-LOAD-REFRESH。",
+      "admission": {
+        "t3_done_scope": "Card 装载会话运行时已实现：SimLoadSession 复放 READY 整轮与 ICC Refresh 重放（链=开链+边界循环+SEEK 跳过+中止），串号挡板半窗（边界丢弃/无 serial/回绕/超锚保留）与刷新分支计数表（MBDN/CPHS 邮箱/CSP/MSISDN 计数、FDN/CFIS/CFF 不动、默认整轮）直验。ICCID 重载计数定时器竞争与锁定态局部装载为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "LOAD_SESSION_HOST_VERIFIED",
+          "T4": "LOAD_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-013.EF-LOAD-REFRESH"
+        ],
+        "counterexamples": [
+          "BV-TARGET-LOAD-SET-IGNORE：SimLoadSession::BuildLoadDigest 忽略家族装载判定，未装载文件也被回放链。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-LOAD-REFRESH --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-LOAD-SET-IGNORE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.6-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.6-T02": {
       "title": "RIL IMSI 重取与记录输出",

@@ -2893,6 +2893,39 @@
         "reason": "SimLinearRecordRuntime replays the measured per-family chain digests over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-LOAD-REFRESH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file.cpp#SimFile::LoadSimFiles",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest",
+          "sites": {
+            "BV-TARGET-LOAD-SET-IGNORE": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveLoadRefresh"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealLoadRefresh.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the READY full round and the ICC refresh captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP26T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimLoadSession replays the measured load and refresh digests over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
