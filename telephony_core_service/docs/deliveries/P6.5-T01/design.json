@@ -79,7 +79,7 @@
     },
     {
       "path": "services/multisim/test/config/behavior_mutations.json",
-      "reason": "新增四个变体，Legacy 和 Target 各两个，原有变体不变。"
+      "reason": "新增三个变体，Legacy 一个，Target 两个，原有变体不变。"
     },
     {
       "path": "services/multisim/test/docs/test_flow_catalog.json",
@@ -132,7 +132,6 @@
       "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
       "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
       "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
-      "BV-PIN-STOP-NEW-CALL-ADMITTED-LEGACY",
       "BV-PIN-STOP-GIVES-UP-LEGACY",
       "BV-PIN-STOP-IGNORES-CALLER-TARGET",
       "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET"

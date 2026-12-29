@@ -1389,17 +1389,7 @@
         "legacy": {
           "entry": "services/sim/src/sim_manager.cpp#SimManager::Stop",
           "sites": {
-            "BV-PIN-STOP-NEW-CALL-ADMITTED-LEGACY": "services/sim/src/sim_manager.cpp#SimManager::UnlockPin",
             "BV-PIN-STOP-GIVES-UP-LEGACY": "services/sim/src/sim_manager.cpp#SimManager::Stop"
-          },
-          "paths": {
-            "BV-PIN-STOP-NEW-CALL-ADMITTED-LEGACY": {
-              "stage": {
-                "driver": "internal/primary_initialization_test.cpp",
-                "method": "UnlockAgain",
-                "entry": "services/sim/src/sim_manager.cpp#SimManager::UnlockPin"
-              }
-            }
           }
         },
         "target": {

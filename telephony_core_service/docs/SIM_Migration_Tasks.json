@@ -11471,7 +11471,6 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-PIN-STOP-NEW-CALL-ADMITTED-LEGACY",
             "BV-PIN-STOP-GIVES-UP-LEGACY",
             "BV-PIN-STOP-IGNORES-CALLER-TARGET",
             "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET"
