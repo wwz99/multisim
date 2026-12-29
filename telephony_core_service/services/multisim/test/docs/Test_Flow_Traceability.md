@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 165 |
+| `component_integration` | 167 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2408,6 +2408,28 @@
 - 断言　比较独立返回、标签与反查，失败保留原视图，发现、其他账户写和角色参数写均为零
 - 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 - 断点　[`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
+
+### `MigrationP14T01.FallbackBranchSemantics`
+
+[测试源码](../cases/target/migration/p1_4_t01_test.cpp#L84) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　回退分支与部分效果语义 / Fallback Branch and Partial Effects。三个读值按行受控
+- 生产路径　SimNumberFallbackView::SetPartialEffects → SimNumberFallbackView::Resolve
+- 替身　无（纯查表视图）
+- 断言　卡号优先且差异触发回写；缓存次之；IMS 兜底；全空报空；DB 成功后越界保留部分效果
+- 边界　异步 DB 回写时序与真实 Provider 写入为源码确认边界
+- 断点　[`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp)
+
+### `MigrationP14T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_4_t01_test.cpp#L48) · [`SimNumberFallbackView::Resolve`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　号码回退顺序对照 / Number Fallback Order。纯查表视图，无外部状态
+- 生产路径　SimNumberFallbackView::Resolve
+- 替身　无（纯查表视图）
+- 断言　行为追踪 rows == Legacy 冻结两行（库值缓存回退 / 库值空错误返回）
+- 边界　卡号非空读取与异步 DB 回写、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界
+- 断点　[`SimNumberFallbackView::Resolve`](../../account/number/sim_number_fallback_view.cpp)
 
 ### `MigrationP21T01.PersonalizedLockReasonProjection`
 

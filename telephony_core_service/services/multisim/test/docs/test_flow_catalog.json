@@ -5444,6 +5444,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP14T01.FallbackBranchSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t01_test.cpp",
+      "test_line": 84,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::SetPartialEffects"
+        }
+      ],
+      "business": "回退分支与部分效果语义 / Fallback Branch and Partial Effects",
+      "preconditions": "三个读值按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::SetPartialEffects",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::SetPartialEffects → SimNumberFallbackView::Resolve",
+      "test_doubles": "无（纯查表视图）",
+      "assertions": "卡号优先且差异触发回写；缓存次之；IMS 兜底；全空报空；DB 成功后越界保留部分效果",
+      "coverage_boundary": "异步 DB 回写时序与真实 Provider 写入为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP14T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t01_test.cpp",
+      "test_line": 48,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::Resolve"
+        }
+      ],
+      "business": "号码回退顺序对照 / Number Fallback Order",
+      "preconditions": "纯查表视图，无外部状态",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::Resolve",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::Resolve",
+      "test_doubles": "无（纯查表视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结两行（库值缓存回退 / 库值空错误返回）",
+      "coverage_boundary": "卡号非空读取与异步 DB 回写、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PersonalizedLockReasonProjection",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t01_test.cpp",
