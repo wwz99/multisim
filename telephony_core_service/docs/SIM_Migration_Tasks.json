@@ -1950,7 +1950,7 @@
           "behavior_id": "SIM-011.TRANSPARENT-IO",
           "task_id": "P2.5-T01",
           "scenario_id": "SIM-TRANSPARENT-IO",
-          "verification_mode": null,
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO",
           "target_entry": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo",
           "target_trigger": [
@@ -2125,7 +2125,7 @@
           "behavior_id": "SIM-012.EF-PATH-TABLE",
           "task_id": "P2.5-T01",
           "scenario_id": "SIM-EF-PATH-TABLE",
-          "verification_mode": null,
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::ChangeSimFileByCardType",
           "target_entry": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet",
           "target_trigger": [
