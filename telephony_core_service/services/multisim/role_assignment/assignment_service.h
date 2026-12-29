@@ -205,7 +205,10 @@ public:
         /** @brief Returns whether Store or completed-device reconciliation remains. */
         bool HasBusinessEffects() const { return simStore_ || simCompletedDeviceNeedsReconciliation_; }
     };
-    /** @brief Returns a synchronized snapshot of close-relevant effects. */
+    /**
+     * @brief Reports retained business responsibilities under the commit lock.
+     * @return Store work includes unsent preference conflicts as well as writes awaiting evidence.
+     */
     PrimaryCloseEffects ReadPrimaryCloseEffects() const;
     /** @brief Audit snapshot of one live Primary step, protocol identity, tasks, and device end. */
     struct PendingPrimaryWork {
@@ -222,6 +225,19 @@ public:
         /** @brief Whether the protocol device end has been observed. */
         bool simDeviceEnded_;
     };
+    /** @brief Preference intent at the original entry. Only a Profile result carries a source step and slot. */
+    struct SimPreferenceHint {
+        std::optional<SimStepRef> simSource_;
+        std::optional<SimSlotId> simSlot_;
+        bool simUserSet_;
+    };
+    /** @brief One reserved preference write. Its ticket stays valid even when a lending Primary request ends. */
+    struct SimPreferenceWrite {
+        SimPreferenceHint simHint_;
+        SimTrackedParameterEvidence simEvidence_;
+        // Evidence cannot settle an operation until the original Store call has returned.
+        bool simInFlight_ {true};
+    };
     /** @brief Aggregate close audit receipt across Primary, parameter, Provider, and discovery work. */
     struct CloseReceipt {
         /** @brief Pending Primary rounds and their scheduler/device-end audit state. */
@@ -232,14 +248,23 @@ public:
         std::vector<SimRoleProviderEvidence> simProviderWrites_;
         /** @brief Retained asynchronous account discovery role reservations. */
         std::vector<SimAccountRoleFragment> simDiscoveryRoles_;
+        /** @brief Preference I/O or unresolved effect, separate from independent Data projection. */
+        std::optional<SimPreferenceWrite> simPreferenceWrite_;
+        /** @brief Unsent hints retained in arrival order. No retry time has been authorized. */
+        std::vector<SimPreferenceHint> simPendingPreferences_;
     };
-    /** @brief Returns a synchronized value snapshot of all retained close responsibilities. */
+    /**
+     * @brief Copies outstanding work under the commit lock for close and reconciliation.
+     * @return Independent value snapshot separating unsent preferences from issued parameter tickets.
+     */
     CloseReceipt ReadCloseReceipt() const;
     /** @brief Reads the retained Primary write receipt, excluding default-Data-only receipts. */
     std::optional<SimPrimaryProjectionReceipt> ReadPrimaryProjectionReceipt() const;
     /**
      * @brief Reconciles one exact parameter operation against Store evidence.
-     * @return True when the operation matched and the evidence was accepted for retry/settlement.
+     * @param[in] operation Original write ticket, borrowed for this call.
+     * @return True only for matched, settled evidence. An obsolete or in-flight operation returns false.
+     * @note Evidence reads run outside the commit lock. Settlement remains available after Stop.
      */
     bool ReconcileTrackedParameter(const SimTrackedParameterOperation &operation);
     /** @brief Returns the accepted legacy-observable assignment projection. */
@@ -267,11 +292,20 @@ public:
     /** @brief Rejects conflict transfer because this service admits no activation leases. */
     bool TransferActivationConflictToReconciliation(const SimActivationConflictLease &lease,
         SimEffectKnowledge effect) override;
-    /** @brief Forwards an entry preference update to the Store without role-state caching. */
+    /**
+     * @brief Reserves the preference key at the Core entry without changing its downstream result.
+     * @param[in] userSet Value requested by the caller before its Manager operation.
+     * @note Conflicts remain unsent. This call never waits for the other writer to finish.
+     */
     void AcceptEntryPrimaryPreference(bool userSet) override;
     /** @brief Returns without starting a Primary recheck. */
     void RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &cause) override;
-    /** @brief Writes the local profile result as user-set preference after the original File call. */
+    /**
+     * @brief Accepts the preference hint after a valid File call, including a returned card error.
+     * @param[in] source Original step copied on admission. Only its live Primary owner may lend the key.
+     * @param[in] slot Profile route for correlation, never a Primary selection.
+     * @post The caller keeps both File results. No role notification is emitted by the hint.
+     */
     void AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot) override;
     /** @brief Reserves an initial account-role fragment under the commit mutex. */
     std::optional<SimAccountRoleFragment> PrepareAccountRoleFragment(const SimAccountRolePlanningInput &input) override;
@@ -458,7 +492,8 @@ private:
         std::unique_lock<std::recursive_mutex> &guard);
     bool PrepareThreePhaseParameters(SimPrimarySwitchStartContext &context, SimStepRef &step,
         const SimPrimaryParameterSnapshot &oldParameters, std::unique_lock<std::recursive_mutex> &guard);
-    void ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwitchStartContext &context);
+    void ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwitchStartContext &context,
+        std::unique_lock<std::recursive_mutex> &guard);
     void CompleteOnce(SimRequestId request, const SimCompletionPlan &plan, int32_t result,
         SimTerminalState terminal, std::unique_lock<std::recursive_mutex> *commit = nullptr);
     bool WriteTrackedParameter(SimTrackedParameterKey key, SimStepRef &step, const SimPrimaryTargetFacts *facts,
@@ -555,6 +590,18 @@ private:
     std::optional<SimPrimaryProjectionReceipt> simPrimaryProjectionReceipt_;
     /** @brief Non-thread-safe aggregate state owned under the commit mutex. */
     SimAssignmentAggregate simAssignmentAggregate_;
+    // A live Primary step lends its ticket at most once, even across duplicate File callbacks.
+    std::optional<SimStepRef> simBorrowedPreferenceStep_;
+    // The commit mutex protects the single occupied preference key and every unsent hint, including across Stop.
+    std::optional<SimPreferenceWrite> simPreferenceWrite_;
+    std::vector<SimPreferenceHint> simPendingPreferences_;
+    void AcceptPreferenceHint(const SimPreferenceHint &hint);
+    std::optional<SimStepRef> AdmitPreferenceHint(const SimPreferenceHint &hint, SimSlotId slot);
+    bool CanBorrowPreference(const SimStepRef &source) const;
+    void ReleaseProjectionWriteSet(SimRequestId request, uint32_t members);
+    void FinishPreferenceWrite();
+    bool ReconcilePreferenceWrite(const SimTrackedParameterOperation &operation,
+        std::unique_lock<std::recursive_mutex> &guard);
     /** @brief Request/step terminal and evidence-retention owner for this assignment epoch. */
     SimRuntimeOperationStore simRuntimeOperationStore_;
     /** @brief Borrowed Store boundary; caller retains it for the service lifetime. */

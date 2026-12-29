@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 119 |
+| `component_integration` | 126 |
 | `object_graph_integration` | 184 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3046,6 +3046,83 @@
 - 断言　保持隔离并拒绝排空，异票无效，原票补证只结算租约
 - 边界　Account Host 端口，未接真实设备、Provider 或厂商库
 - 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::Finish`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP32T02.BorrowedTicketOutlivesPrimary`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L189) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 父请求结束后的原写责任。主卡已是目标，参数写入时收到父步骤提示，偏好效果未知
+- 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ SimAssignmentService::AcceptLocalProfilePreference ⇢ SimAssignmentService::ReconcileTrackedParameter
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　主卡与 Data 通知内可读投影，父先结束仍不能旁路偏好
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP32T02.CallerOwnedPrimaryKeepsEntryWrite`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L402) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 同步主卡的独立前写。调用方已写偏好，同步主卡槽位写入尚未返回
+- 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ SimAssignmentService::AcceptLocalProfilePreference
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　冲突提示先返回且未落盘，主卡只写自己的参数并完成一次
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP32T02.ConflictReturnsDuringStoreCall`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L343) · [`SimAssignmentService::AcceptEntryPrimaryPreference`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 参数回调与独立提示交错。原参数调用已登记但仍阻塞在受控端口
+- 生产路径　SimAssignmentService::AcceptEntryPrimaryPreference ⇢ SimAssignmentService::AcceptLocalProfilePreference
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　并发提示无需等待 Store，保留原步骤和值，原调用返回不触发补写
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::AcceptEntryPrimaryPreference`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP32T02.CoreAndProfilePreferenceOrder`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L85) · [`SimAssignmentService::AcceptEntryPrimaryPreference`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 前置偏好与 File 返回提示。Core 写成功，File 返回卡错误，其后两次参数写明确未生效
+- 生产路径　SimAssignmentService::AcceptEntryPrimaryPreference ⇢ SimAssignmentService::AcceptLocalProfilePreference
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　三个原节点均尝试写入同一键，提示不发布主卡
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::AcceptEntryPrimaryPreference`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP32T02.LateReceiptCannotSettleSuccessor`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L289) · [`SimAssignmentService::AcceptEntryPrimaryPreference`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 迟到回执与关闭。先后两个偏好写入均缺原效果证明
+- 生产路径　SimAssignmentService::AcceptEntryPrimaryPreference ⇢ SimAssignmentService::ReconcileTrackedParameter
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　异票、旧回执和重复回执均不结清后继，Stop 仍可对账
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::AcceptEntryPrimaryPreference`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP32T02.OnlyCurrentPrimaryStepBorrowsPreference`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L132) · [`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 三阶段主卡切换中的父资格。主卡已发 CHECK，调用者持有前置写责任
+- 生产路径　SimAssignmentService::StartPrimarySwitch ⇢ SimAssignmentService::AcceptLocalProfilePreference
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　原步骤只写一次，同号异源、过期步骤及独立提示均保留
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp)
+
+### `MigrationP32T02.UnsettledPreferenceAllowsOtherRoles`
+
+[测试源码](../cases/target/migration/p3_2_t02_test.cpp#L241) · [`SimAssignmentService::AcceptLocalProfilePreference`](../../role_assignment/assignment_service.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　主卡偏好 / 偏好未结期间的独立角色。稀疏订阅已绑定，偏好效果未知，Provider 独立事务
+- 生产路径　SimAssignmentService::AcceptLocalProfilePreference ⇢ SimAssignmentService::SetDefaultRole
+- 替身　FakeAssignmentParameterPort 记录原写，RecordingRadioExecutionPort 隔离设备
+- 断言　Voice、SMS 和 Data 仍可写且偏好票据不变
+- 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
+- 断点　[`SimAssignmentService::AcceptLocalProfilePreference`](../../role_assignment/assignment_service.cpp)
 
 ### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
 

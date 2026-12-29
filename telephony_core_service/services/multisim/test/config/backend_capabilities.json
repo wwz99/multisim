@@ -2240,6 +2240,43 @@
         "reason": "Real Card transfer with controlled deadlines and shared device barrier."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM028-CORE-PROFILE-PREFERENCE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::SwitchToProfile",
+          "sites": {
+            "BV-ESIM-FAILURE-SKIPS-PREFERENCE": "services/sim/src/esim_manager.cpp#EsimManager::SwitchToProfile"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::AcceptLocalProfilePreference",
+          "sites": {
+            "BV-PROFILE-WRONG-PREFERENCE": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::AcceptLocalProfilePreference"
+          }
+        }
+      },
+      "row_sources": {
+        "core-first": "Core",
+        "profile": "Profile",
+        "core-last": "Core"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "differential": "SUPPORTED",
+      "legacy": {
+        "test": "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Core entry and eSIM manager with synchronous channel rejection."
+      },
+      "target": {
+        "test": "MigrationP32T02.CoreAndProfilePreferenceOrder",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Role Assignment Host internal entry and actual parameter adapter."
+      }
     }
   ]
 }
