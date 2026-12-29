@@ -2959,6 +2959,39 @@
         "reason": "SimImsiReloadView replays the measured request counts under the characterized wiring."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-NUMBER-FALLBACK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetShowNumber",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve",
+          "sites": {
+            "BV-TARGET-FALLBACK-CACHE-SKIP": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveNumberFallback"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.NumberFallbackFollowsLegacyOrder",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the library-value read and the empty-provider error captured."
+      },
+      "target": {
+        "test": "MigrationP14T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimNumberFallbackView replays the measured fallback rows over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

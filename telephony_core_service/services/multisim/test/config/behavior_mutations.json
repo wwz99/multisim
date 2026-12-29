@@ -1962,6 +1962,20 @@
       "guards": [
         "SIM-IMSI-RELOAD"
       ]
+    },
+    {
+      "id": "BV-TARGET-FALLBACK-CACHE-SKIP",
+      "risk": "The view would skip the account cache fallback and answer empty while the library value exists.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/number/sim_number_fallback_view.cpp",
+      "original": "    if (!cacheNumber.empty()) {",
+      "variant": "    if (false) { // BV-TARGET-FALLBACK-CACHE-SKIP",
+      "case": "MigrationP14T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=library-cache",
+      "guards": [
+        "SIM-NUMBER-FALLBACK"
+      ]
     }
   ]
 }

@@ -5432,6 +5432,32 @@
           ],
           "coverage_boundary": "同一账户在 Current 有效且 Historical 无可寻址记录。两视图均存在的稀疏 ID 及通知次数另做 Host 分支验证。",
           "human_review": "核查两类身份、写入顺序和实际通知，不能以预授权替代 Oracle 或双端证据。"
+        },
+        {
+          "behavior_id": "SIM-023.EF-NUMBER-FALLBACK",
+          "task_id": "P1.4-T01",
+          "scenario_id": "SIM-NUMBER-FALLBACK",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetShowNumber",
+          "target_entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve",
+          "target_trigger": [
+            "services/multisim/account/number/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "Provider 库值 555123 经账户缓存回退读取（ret=0）",
+            "库值空时返回观测错误 83886087 且值为空（IMS 回退在桩图不可用为真实观测）",
+            "卡号非空读取与异步 DB 回写分支为源码确认"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-FALLBACK-CACHE-SKIP"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "卡号非空读取与异步 DB 回写时序、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认；SetPartialEffects 由 Target 直验；EF/MSISDN/IMPU 多源同值对照未刻画。",
+          "human_review": "T2 装配图实测库值缓存回退与空值错误返回两行，T3 决策视图经共享场景逐行复刻；变体跳过缓存回退在 library-cache 行检出。"
         }
       ]
     },
@@ -18133,7 +18159,34 @@
         "T3": "FALLBACK_VIEW_HOST_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。"
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。",
+      "admission": {
+        "t3_done_scope": "Card 号码回退决策视图已实现：SimNumberFallbackView 四级回退纯查表（卡号优先+差异回写标志、账户缓存、IMS 兜底、全空报观测错误）与 SetPartialEffects 部分效果决策（DB 成功后越界保留槽缓存）。卡号非空读取与异步 DB 回写时序为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "FALLBACK_VIEW_HOST_VERIFIED",
+          "T4": "FALLBACK_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-023.EF-NUMBER-FALLBACK"
+        ],
+        "counterexamples": [
+          "BV-TARGET-FALLBACK-CACHE-SKIP：SimNumberFallbackView::Resolve 跳过账户缓存回退，库值存在却报空。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-NUMBER-FALLBACK --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-FALLBACK-CACHE-SKIP",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.4-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P1.4-T02": {
       "title": "后台号码回写",
