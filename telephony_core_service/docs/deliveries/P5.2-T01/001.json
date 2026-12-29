@@ -1,0 +1,56 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.2-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "从真实 EsimManager 获取双文件与超时行为，独立编译关闭特性，覆盖保留槽、非法槽和输出哨兵。",
+    "Card 复用原票通道，按代保存 EID、普通请求端口与列举缓存。保持空库存、通知序号、卡错误、关闭及迟到回执语义。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.ProfileReads",
+    "LegacyEsimHost.ProfileAvailability",
+    "LegacyEsimHost.ProfileReadTimeouts",
+    "MigrationP52T01.PreservesCharacterizedBehavior",
+    "MigrationP52T01.FeatureAndSlotChecks",
+    "MigrationP52T01.BothFileDeadlines",
+    "MigrationP52T01.EarlyAndReplacedSession",
+    "MigrationP52T01.StopAndLateResponse",
+    "MigrationP52T01.MepAndResponseBoundaries",
+    "MigrationP52T01.CacheAndFailedReadbacks",
+    "MigrationP52T01.SparseAndAbandonedOpens"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P5.4-T01"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "衔接变更、取消、地址、重置和偏好恢复。",
+      "task": "P5.2-T02",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "接入服务结果和配置变更事件，核对产品投影。",
+      "task": "P5.4-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "核实原生特性、真 eUICC、物理通道域和设备结束证据。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交独立 T4 复核两种特性配置、13 行读回、6 项变体和跨代排空。维持 Legacy 写权。"
+}

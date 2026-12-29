@@ -687,6 +687,84 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7": {
+      "SIM-EUICC-PROFILE-READS": {
+        "legacy": {
+          "case": "LegacyEsimHost.ProfileReads",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "db324988a43e4ee1e253c6c1f55f2184d74bc3fac8a164a14e14e3ba343c678f"
+        },
+        "target": {
+          "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 13,
+          "outputs_sha256": "db324988a43e4ee1e253c6c1f55f2184d74bc3fac8a164a14e14e3ba343c678f"
+        },
+        "verdict": "BOTH_PASS",
+        "legacy_feature_off": {
+          "source": "services/sim/src/esim_manager.cpp",
+          "working_directory": "/home/wwz/coreService/coreService20261228/multisim-b-p5-2-t01/telephony_core_service",
+          "command": "export TMPDIR=/home/wwz/coreService/coreService20261228/.sim-flow-runtime/tmp/p5-2-t01\nO=/home/wwz/coreService/coreService20261228/.sim-flow-runtime/build/out-p5-2-t01\nmkdir -p \"$TMPDIR\" \"$O\"\nenv -u SIM_GOVERNANCE_TRUSTED_BASE python3 -B services/multisim/test/scripts/test.py run \\\n    --backend legacy --target sim_primary_slot_real_test --filter LegacyEsimHost.SwitchToProfileReportsChannelOpenFailure \\\n    --jobs 3 --out \"$O\" --output \"$O/off-prerequisite\" --gtest-root /home/wwz/sim-host-deps/googletest \\\n    --openssl-root /home/wwz/coreService/multisim/.host-deps/openssl-root \\\n    --runtime-root /home/wwz/coreService/multisim/.host-deps/runtime-root\nset -eu\nexport TMPDIR=/home/wwz/coreService/coreService20261228/.sim-flow-runtime/tmp/p5-2-t01\ncd /home/wwz/coreService/coreService20261228/.sim-flow-runtime/build/out-p5-2-t01/build\ncat > off.cpp <<'CPP'\n#include \"esim_manager.h\"\n#include \"telephony_errors.h\"\n#include <cassert>\n#include <cstdio>\n#ifdef CORE_SERVICE_SUPPORT_ESIM\n#error Feature must be disabled\n#endif\nusing namespace OHOS::Telephony;\n// External parameter service is unavailable at bootstrap.\nextern \"C\" int GetParameter(const char *, const char *, char *, unsigned int) { return -1; }\nint main()\n{\n    EsimManager manager(nullptr);\n    assert(!manager.OnInit(1));\n    const int code = TELEPHONY_ERR_CORE_SERVICE_NOT_SUPPORTED_ESIM;\n    for (int slot : {0, 2, -1}) {\n        int port = 47;\n        std::u16string eid = u\"seed\";\n        GetEuiccProfileInfoListInnerResult inventory;\n        inventory.result_ = 17;\n        EuiccInfo2 info;\n        info.resultCode_ = 19;\n        EuiccNotificationList list;\n        list.euiccNotification_.push_back({});\n        EuiccNotification entry;\n        entry.seq_ = 52;\n        assert(manager.GetEid(slot, eid) == code && eid == u\"seed\");\n        assert(manager.GetEuiccProfileInfoList(slot, inventory) == code && inventory.result_ == 17);\n        assert(manager.GetEuiccInfo2(slot, 3, info) == code && info.resultCode_ == 19);\n        assert(manager.GetEsimPortIndex(slot, port) == code && port == 47);\n        assert(manager.ListNotifications(slot, 4, EsimEvent::EVENT_ALL, list) == code);\n        assert(manager.RetrieveNotificationList(slot, 4, EsimEvent::EVENT_ALL, list) == code);\n        assert(list.euiccNotification_.size() == 1);\n        assert(manager.RetrieveNotification(slot, 4, 37, entry) == code && entry.seq_ == 52);\n        assert(manager.RemoveNotificationFromList(slot, 4, 37, port) == code && port == 47);\n        std::printf(\"PASS Feature-off slot=%d code=%d outputs unchanged\\n\", slot, code);\n    }\n}\nCPP\npython3 -B - <<'PY'\nimport json, shlex, subprocess\nrow = next(r for r in json.load(open('compile_commands.json')) if r['file'].endswith('/esim_manager.cpp'))\nargs = shlex.split(row['command'])\nincludes = [a for a in args if a.startswith('-I')]\nprelude = args[args.index('-include') + 1]\nsubprocess.run(['clang++','-std=c++17','-DLOG_DOMAIN=0xD001F04',*includes,'-include',prelude,\n                row['file'],'off.cpp','-o','esim_off'],check=True)\nPY\n./esim_off",
+          "cases": [
+            "OnInit(1) returns false",
+            "Slots 0, 2, -1. GetEid, GetEuiccProfileInfoList, GetEuiccInfo2, GetEsimPortIndex, ListNotifications, RetrieveNotificationList, RetrieveNotification, RemoveNotificationFromList each return 83886123. Check output sentinels."
+          ],
+          "status": "PASS",
+          "output": "PASS Feature-off slot=0 code=83886123 outputs unchanged\nPASS Feature-off slot=2 code=83886123 outputs unchanged\nPASS Feature-off slot=-1 code=83886123 outputs unchanged\n",
+          "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/off-clean.log"
+        },
+        "direct_checks": {
+          "legacy": {
+            "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/legacy/sim-ag60oes6/result.json",
+            "passed": [
+              "LegacyEsimHost.ProfileAvailability",
+              "LegacyEsimHost.ProfileReads",
+              "LegacyEsimHost.ProfileReadTimeouts"
+            ]
+          },
+          "target": {
+            "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/target/sim-lez8e7ld/result.json",
+            "passed": [
+              "MigrationP52T01.PreservesCharacterizedBehavior",
+              "MigrationP52T01.FeatureAndSlotChecks",
+              "MigrationP52T01.BothFileDeadlines",
+              "MigrationP52T01.EarlyAndReplacedSession",
+              "MigrationP52T01.StopAndLateResponse",
+              "MigrationP52T01.MepAndResponseBoundaries",
+              "MigrationP52T01.CacheAndFailedReadbacks",
+              "MigrationP52T01.SparseAndAbandonedOpens"
+            ]
+          },
+          "tsan": {
+            "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json",
+            "passed": [
+              "MigrationP52T01.PreservesCharacterizedBehavior",
+              "MigrationP52T01.FeatureAndSlotChecks",
+              "MigrationP52T01.BothFileDeadlines",
+              "MigrationP52T01.EarlyAndReplacedSession",
+              "MigrationP52T01.StopAndLateResponse",
+              "MigrationP52T01.MepAndResponseBoundaries",
+              "MigrationP52T01.CacheAndFailedReadbacks",
+              "MigrationP52T01.SparseAndAbandonedOpens"
+            ]
+          },
+          "asan": {
+            "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/asan/sim-oqiqi832/result.json",
+            "passed": [
+              "MigrationP52T01.PreservesCharacterizedBehavior",
+              "MigrationP52T01.FeatureAndSlotChecks",
+              "MigrationP52T01.BothFileDeadlines",
+              "MigrationP52T01.EarlyAndReplacedSession",
+              "MigrationP52T01.StopAndLateResponse",
+              "MigrationP52T01.MepAndResponseBoundaries",
+              "MigrationP52T01.CacheAndFailedReadbacks",
+              "MigrationP52T01.SparseAndAbandonedOpens"
+            ]
+          }
+        }
+      }
     }
   },
   "proofs": {
@@ -1199,6 +1277,36 @@
       "commit": "096d0b1f82c94723af5630eb0609be7ca097f0f0",
       "status": "DETECTED",
       "proves": "c70257e92f0422bb1e8d68ef1b58c2595accef11f68e7a3363a66db71decd713"
+    },
+    "BV-EUICC-BULK-OUTPUT": {
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+      "status": "DETECTED",
+      "proves": "7d4bbfb5a170bd6483cdeb89e95b354ac69d64d3da66d9449653b4f7f28821fa"
+    },
+    "BV-EUICC-PORT-RESET": {
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+      "status": "DETECTED",
+      "proves": "85da101a55943dd0660e45310dbf8ed6abc2091593a2d10a3411848e5e2f6057"
+    },
+    "BV-TARGET-EUICC-INVENTORY": {
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+      "status": "DETECTED",
+      "proves": "e8b30849c5c1c99bef04fc443e67577d93f12409935ee11aff0ca979479fb547"
+    },
+    "BV-TARGET-EUICC-PORT": {
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+      "status": "DETECTED",
+      "proves": "95ebe4eec3c70e3a70f87d7af731f40a411181ff17a7e00c6cc245163a232dda"
+    },
+    "BV-TARGET-EUICC-REMOVAL": {
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+      "status": "DETECTED",
+      "proves": "72145f8a3c904bd6ab74d31d7012ec56b8da91ec733ca132d9ee5664ad8e0cf3"
+    },
+    "BV-TARGET-EUICC-SEQUENCE": {
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+      "status": "DETECTED",
+      "proves": "0418aa0cf68cf21faccea0efd993758e42b7abc3e6aa7f8b538432d6c62d1a10"
     }
   }
 }

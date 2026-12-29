@@ -2417,6 +2417,81 @@
         "reason": "Card provisioning over the real eUICC channel and device barrier with controlled modem replies."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-PROFILE-READS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
+          "sites": {
+            "BV-EUICC-PORT-RESET": "services/sim/src/esim_file.cpp#EsimFile::GetEsimPortIndex",
+            "BV-EUICC-BULK-OUTPUT": "services/sim/src/esim_file.cpp#EsimFile::RetrieveNotificationList"
+          },
+          "paths": {
+            "BV-EUICC-BULK-OUTPUT": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Notify",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::RetrieveNotificationList"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Finish",
+          "sites": {
+            "BV-TARGET-EUICC-PORT": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Begin",
+            "BV-TARGET-EUICC-INVENTORY": "services/multisim/card/esim/profile/profile_codec.cpp#DecodeInventory",
+            "BV-TARGET-EUICC-SEQUENCE": "services/multisim/card/esim/profile/profile_codec.cpp#Notice",
+            "BV-TARGET-EUICC-REMOVAL": "services/multisim/card/esim/profile/profile_codec.cpp#DecodeEuiccBody"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-PORT": {
+              "stage": {
+                "driver": "target/migration/p5_2_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Begin"
+              }
+            },
+            "BV-TARGET-EUICC-INVENTORY": {
+              "via": [
+                "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Decode",
+                "services/multisim/card/esim/profile/profile_codec.cpp#DecodeEuiccBody"
+              ]
+            },
+            "BV-TARGET-EUICC-SEQUENCE": {
+              "via": [
+                "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Decode",
+                "services/multisim/card/esim/profile/profile_codec.cpp#DecodeEuiccBody",
+                "services/multisim/card/esim/profile/profile_codec.cpp#DecodeNotices"
+              ]
+            },
+            "BV-TARGET-EUICC-REMOVAL": {
+              "via": [
+                "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::Decode"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ProfileRead"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ProfileReads",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager and ordinary and low priority files with scoped RIL replies."
+      },
+      "target": {
+        "test": "MigrationP52T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card profile and notification owner with two real channels, synthetic wire events and termination evidence."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
