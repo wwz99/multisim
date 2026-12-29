@@ -1950,7 +1950,7 @@
           "behavior_id": "SIM-011.TRANSPARENT-IO",
           "task_id": "P2.5-T01",
           "scenario_id": "SIM-TRANSPARENT-IO",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO",
           "target_entry": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo",
           "target_trigger": [
@@ -1963,8 +1963,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "9a17de032cfcb96e819db4e45c856c2779df240d",
           "mutations": [
             "BV-LEGACY-IO-STALE-CLEARED",
             "BV-TARGET-IO-CACHE-CLEARED"
@@ -2125,7 +2125,7 @@
           "behavior_id": "SIM-012.EF-PATH-TABLE",
           "task_id": "P2.5-T01",
           "scenario_id": "SIM-EF-PATH-TABLE",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::ChangeSimFileByCardType",
           "target_entry": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet",
           "target_trigger": [
@@ -2139,8 +2139,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "9a17de032cfcb96e819db4e45c856c2779df240d",
           "mutations": [
             "BV-EF-PATH-CONST-TELECOM"
           ],
@@ -22361,7 +22361,10 @@
           "T3": "EF_PATH_RUNTIME_HOST_VERIFIED",
           "T4": "EF_PATH_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "e361f03455760976a8830a4b50463874612ffab8",
+          "t3_commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -39183,7 +39186,6 @@
         "P1.4-T02",
         "P2.3-T01",
         "P2.3-T02",
-        "P2.5-T01",
         "P2.5-T02",
         "P2.6-T01",
         "P2.6-T02",
