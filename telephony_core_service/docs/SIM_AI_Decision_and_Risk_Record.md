@@ -482,6 +482,17 @@
 - 验证依据为 `docs/deliveries/P5.2-T01/risk.md`，提交 `e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7`
 - P5.2-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T01-list-verified · 前一条 P52T01-list-observation
 
+### 同一文件内的 BPP 安装与原请求关联 · VERIFIED
+
+选择了在独占 ISD-R 租约内逐段编号，通过同一 AID 的新步骤发送 RAW 命令，续读沿用分片期限。开通道失败时仅保留同一文件的旧字段，换卡和停机只清理原请求。另一个选项是拼接全部段后统一分块。这会丢失段边界，每块重新开通道也会改变租约和命令顺序。
+
+- 依据为EsimFile::ObtainLoadBoundProfilePackage、SplitSendLongData、CommMergeRecvData、RequestApduBuild::BuildStoreData 和原通道的 RAW 完成语义。
+- 可能的误判为续读延长等待期限，旧命令或上次安装的字段被误当作本次成功。
+- 反例与检验方法为开失败保留旧字段但无新回执。同通道号新请求不接受旧计时器。续读授权内和发送后的超时均只关闭一次。
+- 撤销或纠正办法为撤回卡侧组件，保留原实现写权。已提交命令须核对原设备效果后再释放，禁止因超时重发。
+- 验证依据为 `docs/deliveries/P5.3-T02/verification.md`，提交 `306efe3afe2b8342d0a143b3d7844b348e8c01ff`
+- P5.3-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P53T02-LOCAL-01 · 前一条 无
+
 ### P4.3-T02 重试耗尽分支：Legacy isProactiveCommandSucc 首次成功后不复位，重试耗尽后应用就绪不会重启队列，后续主动命令一直排队（decision_register LD-12）。 · VERIFIED
 
 选择了采纳登记建议：Target 以显式返回值表达耗尽与重启——预算 10 次 tick 耗尽返回 EXHAUSTED 且后续 tick 保持耗尽，应用就绪返回 RESTART_SCHEDULED 恢复预算（重试中为 ALREADY_RETRYING），成功锁存不复位，Drain 清空队列。。另一个选项是照搬 Legacy 成功后不复位语义（应用就绪无法重启），或队列非空即重启（迟到的就绪信号会重放旧命令）。。

@@ -8781,7 +8781,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "ffc9bce7c25e81e4d8440f017fbf04c1f78103c8",
+          "evidence_commit": "8d7b71ae9e78eb997a2175f93f583734258d66df",
           "mutations": [
             "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY",
             "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT"
@@ -10653,42 +10653,42 @@
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::OnOpen",
-          "line": 123
+          "line": 304
         },
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::CompleteClose",
-          "line": 151
+          "line": 362
         },
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::ExpireClose",
-          "line": 161
+          "line": 372
         },
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::Finish",
-          "line": 177
+          "line": 388
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "EncodeAuthentication",
-          "line": 291
+          "line": 422
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "EncodePrepare",
-          "line": 309
+          "line": 440
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "DecodeAuthentication",
-          "line": 325
+          "line": 456
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "DecodePrepare",
-          "line": 345
+          "line": 476
         }
       ],
       "evidence_label_historical": null,
@@ -10794,7 +10794,7 @@
       "label": "BPP 解码、分片装载与安装结果",
       "legacy_entry_inventory": "EsimFile::ProcessLoadBoundProfilePackage/RealProcessLoadBoundProfilePackageDone",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "已绑定配置包按安全通道、87、88、可选第二个 87、86 的次序分片；未知段、缺 86 或长度错误即失败。结果先取安装成功或错误节点，再取通知元数据（序号、安装事件、地址、ICCID）。分片超时静默返回，调用方得到默认结果。",
+      "confirmed_behavior": "启用时缺文件或非法槽返回 LOCAL_PTR_NULL 且不改输出，正常委托外层 SUCCESS，关闭特性返回 NOT_SUPPORTED_ESIM。独占开失败仅覆盖原文件内码，成功先清结果。按根头与 BF23、A0、A1 头和 88 子项、A2、A3 头和 86 子项顺序各自分块。C9、缺 A3、空 A3 或根解码失败时关闭并返回 10006。非空 A3 即使没有有效 86 也发送头。卡错或空事件仍唤醒下一片，61xx 续读，20 秒未唤醒静默结束。非空 9000 先保留累计原文，BF27 下 A2/A1/81 错误优先，否则按 BF2F 下 80、81、0C、5A 顺序写序号、1152、地址和半字节互换 ICCID，缺项保留已写前缀。关闭不覆盖结果。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_file.cpp",
@@ -10810,6 +10810,41 @@
           "path": "services/sim/src/esim_file.cpp",
           "line": 1787,
           "symbol": "EsimFile::ObtainLoadBoundProfilePackage"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 245,
+          "symbol": "EsimManager::LoadBoundProfilePackage"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 543,
+          "symbol": "EsimManager::LoadBoundProfilePackage"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1887,
+          "symbol": "EsimFile::SplitSendLongData"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2159,
+          "symbol": "EsimFile::ProcessLoadBoundProfilePackageDone"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2208,
+          "symbol": "EsimFile::LoadBoundProfilePackageParseNotificationMetadata"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2251,
+          "symbol": "EsimFile::LoadBoundProfilePackageParseProfileInstallResult"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 3555,
+          "symbol": "EsimFile::CommMergeRecvData"
         }
       ],
       "legacy_reference_history": [
@@ -10825,13 +10860,86 @@
       "approved_contracts": [],
       "design_owner": "R",
       "design_line": 459,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_COMPONENT",
+      "target_source": [
+        "card/esim/provisioning/euicc_provisioning.cpp",
+        "card/esim/provisioning/provisioning_codec.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::LoadBoundProfilePackage",
+          "line": 75
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::CompleteBppApdu",
+          "line": 176
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::ExpireBppApdu",
+          "line": 226
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::OnOpen",
+          "line": 304
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::CompleteClose",
+          "line": 362
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::ExpireClose",
+          "line": 372
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "SimEuiccProvisioning::Finish",
+          "line": 388
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+          "symbol": "EncodeBppSegments",
+          "line": 367
+        },
+        {
+          "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+          "symbol": "DecodeBppReceipt",
+          "line": 398
+        }
+      ],
       "evidence_label_historical": null,
-      "existing_tests": [],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_tests": [
+        "LegacyEsimHost.LoadBoundProfilePackage",
+        "LegacyEsimHost.BppRequiresFile",
+        "MigrationP53T02.PreservesCharacterizedBehavior",
+        "MigrationP53T02.StaleWireAndLeaseCannotSettleSuccessor",
+        "MigrationP53T02.OriginalDeadlineCoversContinuation",
+        "MigrationP53T02.CardReplacementAndLateOpen",
+        "MigrationP53T02.StopAndDeadlineRaceLastReply",
+        "MigrationP53T02.PackageAndMetadataBounds"
+      ],
+      "existing_scenario": "SIM-EUICC-BPP",
+      "current_capability": {
+        "id": "SIM-EUICC-BPP",
+        "legacy": {
+          "test": "LegacyEsimHost.LoadBoundProfilePackage",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real manager, file, BER, modem events and split wait."
+        },
+        "target": {
+          "test": "MigrationP53T02.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real Card BPP, per-segment channel grants, write-effect barrier and controlled replies."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P5.3",
         "P5.4"
@@ -10840,7 +10948,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "Host 卡侧分片、响应和原票隔离已验证。外部 66250 编排、原生安装及实际 Profile 可用性由外部服务与 P7.3 联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -10854,16 +10962,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "order",
-          "item": "分段次序、缺段、长度错误、中断和安装结果没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.3-T02"
-          ],
-          "follow_up": "P5.3-T02"
-        },
-        {
           "kind": "external",
           "aspect": "persistence",
           "item": "真实下载安装与高层服务驱动。",
@@ -10876,6 +10974,39 @@
       ],
       "decisions": [
         "LD-19"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-050.BPP",
+          "task_id": "P5.3-T02",
+          "scenario_id": "SIM-EUICC-BPP",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::LoadBoundProfilePackage",
+          "target_entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::LoadBoundProfilePackage",
+          "target_trigger": [
+            "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::LoadBoundProfilePackage"
+          ],
+          "observable_effects": [
+            "外层成功、独占开失败和旧结果",
+            "各段命令、块号、续读、部分失败、超时与关闭次数",
+            "原始响应、错误优先和部分通知字段"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+          "mutations": [
+            "BV-EUICC-BPP-UNKNOWN",
+            "BV-EUICC-BPP-EVENT",
+            "BV-TARGET-EUICC-BPP-ELEMENT",
+            "BV-TARGET-EUICC-BPP-RECEIPT",
+            "BV-TARGET-EUICC-BPP-OLD",
+            "BV-TARGET-EUICC-BPP-WAIT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单文件合成 BPP，真实 EsimManager 和 Card 文件入口。换卡和晚回隔离另在 Target 检验。产品安装、远端下载和 Profile 可用性不在 Host 证据范围。",
+          "human_review": "核对分段头、唤醒与超时、旧结果作用域、原票交付和设备真实结束。"
+        }
       ]
     },
     "SIM-051": {
@@ -25396,7 +25527,7 @@
         "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
         "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": " [P4.3-T01 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画三条 STK 命令：shutdown_test.cpp 追加 RealStkCommands.ResultsFollowLegacyContract（LD-28，真实图 SimManager→StkManager→StkController，受控 RIL 回包，先对 slot 0 注入 ABSENT 使 no-card 行不依赖初始模型；EXT 钩子用自清除 lambda 观察被调用）。期望行、behavior_trace/1 与输入摘要内联；新共享场景 stk_command_scenario.h 供 T3 Target 用例。core_legacy_host.h 追加 telephony_ext_wrapper.h 包含，使 LD-28 追加块可观察厂商钩子。单跑 sim-huefbtfq PASS；双端运行器下（dual-active-primary0）slot 0 原有卡，故改为注入缺卡后 16 行全部固定。 [P4.3-T01 T3] 新建 card/stk/stk_command_runtime.{h,cpp}（SimStkCommandRuntime，收据式非阻塞：Submit*/Complete/ReadResult/IsWaiting；仅 mutex/map/optional，架构检查 PASS），注册到 BUILD.gn runtime_mechanisms 与 check_structure 分组，sim_target_sources.gni 再生成。Target 用例 p4_3_t01_test.cpp：StkCommandResults 走共享场景并在同一用例内验证 LD-20 晚回隔离（变体用例须属于场景用例）。阻塞等待与公开 API 接线交 P6.3-T02/P6.5；主动命令交 P4.3-T02。 LD-20 为 Target 已有契约（TARGET_CONTRACT），按序号隔离晚回即满足，不作为本任务的排除项。 [P4.3-T01 证据] 台账证据行与交接记录在后续提交中指向最终 T3 a24069c51（T3 提交内含的中间文档以本提交为准）。 双端与变体在 0da18a489（含变体锚点修正）上重跑并以该提交登记。 [P4.3-T01 T4] 自审回执 docs/deliveries/P4.3-T01/002.review.json（候选 882eb7994）；整卡 Host 范围完成。 [P4.3-T01 T3 命名整改] 153311da6 把 InFlight 的 slot、kind、settled、accepted 改为 simSlot_、simKind_、simSettled_、simAccepted_，变体 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 引用的原文同步更新。8d7b71ae9 按两轮独立审核意见补齐 StkCommandResults 的漏测。双端 sim-gofqjynr 与变体 sim-s00_yzdz 在 8d7b71ae9 上重跑并登记。 [P4.3-T01 命名整改完成] 独立会话 74d0c52c 接受的 e6ac3724b 已在 main，admission.host_remaining 中的命名整改一条已删除。 [P4.3-T02 期间刷新] 生产 InFlight 字段的 sim 前缀改名经主线集成完成（行为不变）；双端与变体在 ffc9bce7c 重跑通过（both sim-sim-0wy_6i3n，mutation sim-sim-ieyue1kn），证据行指向该提交。",
+      "claim_notes": " [P4.3-T01 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画三条 STK 命令：shutdown_test.cpp 追加 RealStkCommands.ResultsFollowLegacyContract（LD-28，真实图 SimManager→StkManager→StkController，受控 RIL 回包，先对 slot 0 注入 ABSENT 使 no-card 行不依赖初始模型；EXT 钩子用自清除 lambda 观察被调用）。期望行、behavior_trace/1 与输入摘要内联；新共享场景 stk_command_scenario.h 供 T3 Target 用例。core_legacy_host.h 追加 telephony_ext_wrapper.h 包含，使 LD-28 追加块可观察厂商钩子。单跑 sim-huefbtfq PASS；双端运行器下（dual-active-primary0）slot 0 原有卡，故改为注入缺卡后 16 行全部固定。 [P4.3-T01 T3] 新建 card/stk/stk_command_runtime.{h,cpp}（SimStkCommandRuntime，收据式非阻塞：Submit*/Complete/ReadResult/IsWaiting；仅 mutex/map/optional，架构检查 PASS），注册到 BUILD.gn runtime_mechanisms 与 check_structure 分组，sim_target_sources.gni 再生成。Target 用例 p4_3_t01_test.cpp：StkCommandResults 走共享场景并在同一用例内验证 LD-20 晚回隔离（变体用例须属于场景用例）。阻塞等待与公开 API 接线交 P6.3-T02/P6.5；主动命令交 P4.3-T02。 LD-20 为 Target 已有契约（TARGET_CONTRACT），按序号隔离晚回即满足，不作为本任务的排除项。 [P4.3-T01 证据] 台账证据行与交接记录在后续提交中指向最终 T3 a24069c51（T3 提交内含的中间文档以本提交为准）。 双端与变体在 0da18a489（含变体锚点修正）上重跑并以该提交登记。 [P4.3-T01 T4] 自审回执 docs/deliveries/P4.3-T01/002.review.json（候选 882eb7994）；整卡 Host 范围完成。 [P4.3-T01 T3 命名整改] 153311da6 把 InFlight 的 slot、kind、settled、accepted 改为 simSlot_、simKind_、simSettled_、simAccepted_，变体 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 引用的原文同步更新。8d7b71ae9 按两轮独立审核意见补齐 StkCommandResults 的漏测。双端 sim-gofqjynr 与变体 sim-s00_yzdz 在 8d7b71ae9 上重跑并登记。 [P4.3-T01 命名整改完成] 独立会话 74d0c52c 接受的 e6ac3724b 已在 main，admission.host_remaining 中的命名整改一条已删除。",
       "admission": {
         "t3_done_scope": "Card STK 命令运行时已实现：三条命令的准入（槽位、卡态）、Envelope/TR 应答后 SUCCESS、CallSetup 按应答、超时收据、用户确认前缀仅送厂商钩子，以及按序号隔离晚回。阻塞等待与公开 API 接线不在本卡。",
         "decision_exclusions": {},
@@ -27638,19 +27769,35 @@
       ],
       "acceptance_assertions": "中途失败、旧结果、完成回执；外部任务由现有任务 Owner 驱动",
       "target_directory": "services/multisim/card/esim/provisioning",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+        "services/multisim/card/esim/provisioning/euicc_provisioning.h",
+        "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+        "services/multisim/card/esim/provisioning/provisioning_codec.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/esim/provisioning/",
         "services/multisim/test/cases/target/migration/p5_3_t02_test.cpp"
       ],
       "mechanism": "`card/esim/provisioning/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "LegacyEsimHost.LoadBoundProfilePackage",
+        "LegacyEsimHost.BppRequiresFile",
+        "MigrationP53T02.PreservesCharacterizedBehavior",
+        "MigrationP53T02.StaleWireAndLeaseCannotSettleSuccessor",
+        "MigrationP53T02.OriginalDeadlineCoversContinuation",
+        "MigrationP53T02.CardReplacementAndLateOpen",
+        "MigrationP53T02.StopAndDeadlineRaceLastReply",
+        "MigrationP53T02.PackageAndMetadataBounds"
+      ],
+      "existing_both": [
+        "SIM-EUICC-BPP"
+      ],
       "suggested_target_case": "MigrationP53T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Host 306efe3afe2b8342d0a143b3d7844b348e8c01ff。BPP 双端 24 行与 Oracle 一致，6 个定点变体检出。TSan、ASan 各 6 项。Target 全量 566 项、Legacy 全量 265 项含执行审计通过。",
       "product_gate": "66250 唯一主编排和原生安装证据",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27684,11 +27831,16 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
-        "debug": "",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP53T02.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP53T02.*\""
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.LoadBoundProfilePackage",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.BppRequiresFile"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-BPP --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP53T02.PreservesCharacterizedBehavior --debug-build --breakpoint SimEuiccProvisioning::LoadBoundProfilePackage",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -27707,6 +27859,52 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-050.BPP"
+        ],
+        "counterexamples": [
+          "C9、缺段和空段",
+          "开失败保留旧字段",
+          "中途失败和超时",
+          "错误节点优先和部分元数据",
+          "换代与迟到回执"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-BPP --full-evidence"
+          ],
+          "replay": null,
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.3-T02 --report <Both result.json> --report <mutation result.json>",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-BPP-UNKNOWN:BV-EUICC-BPP-EVENT:BV-TARGET-EUICC-BPP-ELEMENT:BV-TARGET-EUICC-BPP-RECEIPT:BV-TARGET-EUICC-BPP-OLD:BV-TARGET-EUICC-BPP-WAIT"
+        },
+        "missing_evidence": [],
+        "completion_rule": "双端逐行、变体和 admit 准入。"
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "claim_notes": "仅 Card Host 组件。LD-19 先登记后提交。复用独占通道和同 AID 原租约，按原步骤交付，超时和迟到回执不证明安装效果或设备结束。原生安装、66250 编排及生产写权保持外部边界，待独立审核。",
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.LoadBoundProfilePackage",
+          "LegacyEsimHost.BppRequiresFile",
+          "MigrationP53T02.PreservesCharacterizedBehavior",
+          "MigrationP53T02.StaleWireAndLeaseCannotSettleSuccessor",
+          "MigrationP53T02.OriginalDeadlineCoversContinuation",
+          "MigrationP53T02.CardReplacementAndLateOpen",
+          "MigrationP53T02.StopAndDeadlineRaceLastReply",
+          "MigrationP53T02.PackageAndMetadataBounds"
+        ],
+        "t3_done_scope": "BPP 解码、逐段分块、卡侧安装回执、缺字段及中断、换卡和迟到回执隔离。仅 Host 组件。",
+        "stage_evidence": {
+          "t2_commit": "dab0486c6e4d7351022e9391c52feb7f61282821",
+          "t3_commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff"
+        }
       }
     },
     "P5.4-T01": {
@@ -37043,10 +37241,12 @@
       ],
       "owner": "Card",
       "linked_SIM": [
-        "SIM-049"
+        "SIM-049",
+        "SIM-050"
       ],
       "linked_tasks": [
-        "P5.3-T01"
+        "P5.3-T01",
+        "P5.3-T02"
       ],
       "candidate_packages": [
         "P5.3"
@@ -37065,36 +37265,64 @@
           "line": 69
         },
         {
+          "symbol": "SimEuiccProvisioning::LoadBoundProfilePackage",
+          "line": 75
+        },
+        {
+          "symbol": "SimEuiccProvisioning::StartBppCommand",
+          "line": 87
+        },
+        {
+          "symbol": "SimEuiccProvisioning::ResumeBpp",
+          "line": 127
+        },
+        {
+          "symbol": "SimEuiccProvisioning::MergeBppReply",
+          "line": 149
+        },
+        {
+          "symbol": "SimEuiccProvisioning::CompleteBppApdu",
+          "line": 176
+        },
+        {
+          "symbol": "SimEuiccProvisioning::ExpireBppApdu",
+          "line": 226
+        },
+        {
           "symbol": "SimEuiccProvisioning::Submit",
-          "line": 81
+          "line": 256
         },
         {
           "symbol": "SimEuiccProvisioning::Matches",
-          "line": 117
+          "line": 298
         },
         {
           "symbol": "SimEuiccProvisioning::OnOpen",
-          "line": 123
+          "line": 304
+        },
+        {
+          "symbol": "SimEuiccProvisioning::MatchesClose",
+          "line": 353
         },
         {
           "symbol": "SimEuiccProvisioning::CompleteClose",
-          "line": 151
+          "line": 362
         },
         {
           "symbol": "SimEuiccProvisioning::ExpireClose",
-          "line": 161
+          "line": 372
         },
         {
           "symbol": "SimEuiccProvisioning::Finish",
-          "line": 177
+          "line": 388
         },
         {
           "symbol": "SimEuiccProvisioning::Stop",
-          "line": 203
+          "line": 426
         },
         {
           "symbol": "SimEuiccProvisioning::IsDrained",
-          "line": 213
+          "line": 436
         }
       ],
       "status": "FILE_LINKED"
@@ -37108,10 +37336,12 @@
       ],
       "owner": "Card",
       "linked_SIM": [
-        "SIM-049"
+        "SIM-049",
+        "SIM-050"
       ],
       "linked_tasks": [
-        "P5.3-T01"
+        "P5.3-T01",
+        "P5.3-T02"
       ],
       "candidate_packages": [
         "P5.3"
@@ -37128,30 +37358,40 @@
       ],
       "owner": "Card",
       "linked_SIM": [
-        "SIM-049"
+        "SIM-049",
+        "SIM-050"
       ],
       "linked_tasks": [
-        "P5.3-T01"
+        "P5.3-T01",
+        "P5.3-T02"
       ],
       "candidate_packages": [
         "P5.3"
       ],
       "definitions": [
         {
+          "symbol": "EncodeBppSegments",
+          "line": 367
+        },
+        {
+          "symbol": "DecodeBppReceipt",
+          "line": 398
+        },
+        {
           "symbol": "EncodeAuthentication",
-          "line": 291
+          "line": 422
         },
         {
           "symbol": "EncodePrepare",
-          "line": 309
+          "line": 440
         },
         {
           "symbol": "DecodeAuthentication",
-          "line": 325
+          "line": 456
         },
         {
           "symbol": "DecodePrepare",
-          "line": 345
+          "line": 476
         }
       ],
       "status": "FILE_LINKED"
@@ -37165,10 +37405,12 @@
       ],
       "owner": "Card",
       "linked_SIM": [
-        "SIM-049"
+        "SIM-049",
+        "SIM-050"
       ],
       "linked_tasks": [
-        "P5.3-T01"
+        "P5.3-T01",
+        "P5.3-T02"
       ],
       "candidate_packages": [
         "P5.3"
@@ -38048,6 +38290,7 @@
         "P4.1-T02",
         "P4.2-T01",
         "P4.2-T02",
+        "P4.3-T02",
         "P4.4-T01",
         "P4.4-T02",
         "P4.5-T01",
@@ -38055,7 +38298,6 @@
         "P4.6-T01",
         "P4.6-T02",
         "P5.2-T02",
-        "P5.3-T02",
         "P5.4-T01",
         "P5.4-T02",
         "P6.1-T01",
@@ -41293,6 +41535,25 @@
       "rollback": "撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。",
       "evidence": "docs/deliveries/P5.2-T01/risk.md",
       "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7"
+    },
+    {
+      "id": "P53T02-LOCAL-01",
+      "previous": null,
+      "task": "P5.3-T02",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-29",
+      "context": "同一文件内的 BPP 安装与原请求关联",
+      "choice": "在独占 ISD-R 租约内逐段编号，通过同一 AID 的新步骤发送 RAW 命令，续读沿用分片期限。开通道失败时仅保留同一文件的旧字段，换卡和停机只清理原请求",
+      "alternative": "拼接全部段后统一分块。这会丢失段边界，每块重新开通道也会改变租约和命令顺序",
+      "basis": "EsimFile::ObtainLoadBoundProfilePackage、SplitSendLongData、CommMergeRecvData、RequestApduBuild::BuildStoreData 和原通道的 RAW 完成语义。",
+      "risk": "续读延长等待期限，旧命令或上次安装的字段被误当作本次成功。",
+      "counterexample": "开失败保留旧字段但无新回执。同通道号新请求不接受旧计时器。续读授权内和发送后的超时均只关闭一次。",
+      "rollback": "撤回卡侧组件，保留原实现写权。已提交命令须核对原设备效果后再释放，禁止因超时重发。",
+      "evidence": "docs/deliveries/P5.3-T02/verification.md",
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff"
     },
     {
       "id": "AI-P43T02-LD12-RESTART-VERIFIED-20261229",
