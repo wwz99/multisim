@@ -2325,6 +2325,64 @@
         "device": "BLOCKED",
         "reason": "Role Assignment Host internal entry and actual parameter adapter."
       }
+    },
+    {
+      "id": "SIM-EUICC-PROVISIONING",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::AuthenticateServer",
+          "sites": {
+            "BV-EUICC-AUTH-CODE": "services/sim/src/esim_file.cpp#EsimFile::RealProcessAuthenticateServerDone",
+            "BV-EUICC-PREPARE-ZERO": "services/sim/src/esim_file.cpp#EsimFile::RealProcessPrepareDownloadDone"
+          },
+          "paths": {
+            "BV-EUICC-AUTH-CODE": {
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::AuthenticateServer",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessAuthenticateServer"
+              ],
+              "event": {
+                "id": "MSG_ESIM_AUTHENTICATE_SERVER",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessAuthenticateServerDone"
+              }
+            },
+            "BV-EUICC-PREPARE-ZERO": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Run",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::PrepareDownload"
+              },
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ObtainPrepareDownload",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownload"
+              ],
+              "event": {
+                "id": "MSG_ESIM_PREPARE_DOWNLOAD_DONE",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownloadDone"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Provisioning"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.AuthenticateAndPrepare",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager, file, ASN.1, RIL callbacks and wait deadlines with a synthetic IMEI."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Pending Card provisioning."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }

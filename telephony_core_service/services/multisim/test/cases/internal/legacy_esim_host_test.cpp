@@ -522,3 +522,139 @@ TEST(LegacyEsimHost, PreferenceRequiresEntryChecks)
     EXPECT_EQ(core.SetPrimarySlotId(0), TELEPHONY_ERR_PERMISSION_ERR);
 }
 } // namespace
+
+#include "core_manager_inner.h"
+#include "../../../../../test/mock/mock_i_network_search_manager.h"
+#include "../shared/euicc_provisioning_scenario.h"
+
+namespace {
+/** @brief Drives both real manager entries with one synthetic identifier and the original asynchronous file handler. */
+TEST(LegacyEsimHost, AuthenticateAndPrepare)
+{
+    using Row = SimGuard::ProvisioningTestScenario;
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    EXPECT_CALL(parameters, Read(StrEq("sim.host.esim.supported.0"), _, _, _))
+        .WillOnce([](const char *, const char *, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue("true", value, length);
+        });
+    EXPECT_CALL(parameters, Read(StrEq("const.ril.sim.esim_support_mep"), _, _, _))
+        .Times(17).WillRepeatedly([](const char *, const char *fallback, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue(fallback, value, length);
+        });
+
+    /** @brief Retains one callback until the file returns and its dispatcher has joined. */
+    struct ProvisioningTestDriver {
+        const Row &simRow_;
+        SimGuard::ProvisioningObservation simObserved_ {};
+        std::future<void> simReply_ {};
+
+        /** @brief Supplies a reply on the registered route after the file releases its wait mutex.
+         * @param[in] info Wire command borrowed for the submission.
+         * @param[in] request Event whose owner is retained by the reply worker.
+         * @return The modem accepts submission even when the event never arrives.
+         */
+        int32_t Respond(const ApduSimIORequestInfo &info, const InnerEvent::Pointer &request)
+        {
+            ++simObserved_.simSends_;
+            EXPECT_EQ(request->GetInnerEventId(), simRow_.simOperation_ == Row::Operation::AUTH ?
+                MSG_ESIM_AUTHENTICATE_SERVER : MSG_ESIM_PREPARE_DOWNLOAD_DONE);
+            simObserved_.simWireMatches_ = info.channelId == 7 && info.instruction == 0xE2 &&
+                info.p1 == 0x91 && info.p2 == 0 && simRow_.MatchesCommand(info.data);
+            if (simRow_.simReply_ != Row::Reply::SILENT) {
+                // Copy the synthetic body and route. No test driver is borrowed across the wait.
+                simReply_ = std::async(std::launch::async,
+                    [owner = request->GetOwner(), id = request->GetInnerEventId(), row = simRow_] {
+                        ASSERT_NE(owner, nullptr);
+                        std::shared_ptr<IccControllerHolder> holder;
+                        auto reply = std::make_unique<IccFromRilMsg>(holder);
+                        reply->fileData.sw1 = 0x90;
+                        reply->fileData.sw2 = row.simReply_ == Row::Reply::BAD_STATUS ? 1 : 0;
+                        reply->fileData.resultData = row.simBody_;
+                        owner->ProcessEvent(InnerEvent::Get(id, reply));
+                    });
+            }
+            return TELEPHONY_ERR_SUCCESS;
+        }
+
+        /** @brief Checks the channel, call order and the two independent result layers.
+         * @param[in,out] manager Real initialized manager reused to detect stale caller output.
+         * @param[in,out] ril Scoped modem mock with one set of expectations per row.
+         * @return Observed result with all reply workers joined.
+         */
+        SimGuard::ProvisioningObservation Run(EsimManager &manager, MockTelRilManager &ril)
+        {
+            const bool rejected = simRow_.simReply_ == Row::Reply::REJECT_OPEN;
+            EXPECT_CALL(ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+                .WillOnce([rejected](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &request) {
+                    ReplyToOpen(request->GetOwner(), rejected ? 0 : 7);
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+            if (rejected) {
+                EXPECT_CALL(ril, SimTransmitApduLogicalChannel(_, _, _)).Times(0);
+                EXPECT_CALL(ril, SimCloseLogicalChannel(_, _, _)).Times(0);
+            } else {
+                // Submission and close run synchronously inside the manager call.
+                EXPECT_CALL(ril, SimTransmitApduLogicalChannel(0, _, _))
+                    .WillOnce([this](int32_t, const auto &info, const InnerEvent::Pointer &request) {
+                        return Respond(info, request);
+                    });
+                EXPECT_CALL(ril, SimCloseLogicalChannel(0, 7, _))
+                    .WillOnce([this](int32_t, int32_t, const InnerEvent::Pointer &request) {
+                        ++simObserved_.simCloses_;
+                        request->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+                        return TELEPHONY_ERR_SUCCESS;
+                    });
+            }
+
+            ResponseEsimInnerResult result {89, u"prior", 2, 3};
+            const auto start = std::chrono::steady_clock::now();
+            if (simRow_.simOperation_ == Row::Operation::AUTH) {
+                AuthenticateConfigInfo auth {3, u"m", u"AgEB", u"AgEC", u"AgED", u"AgEE"};
+                EXPECT_EQ(manager.AuthenticateServer(0, auth, result), TELEPHONY_ERR_SUCCESS);
+            } else {
+                DownLoadConfigInfo prepare {3, simRow_.simOperation_ == Row::Operation::WITH_HASH ? u"qrs=" : u"",
+                    u"AgEB", u"AgEC", u"AgEE"};
+                EXPECT_EQ(manager.PrepareDownload(0, prepare, result), TELEPHONY_ERR_SUCCESS);
+            }
+            if (simReply_.valid()) {
+                simReply_.get();
+            } else if (!rejected) {
+                EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::seconds(20));
+            }
+            EXPECT_TRUE(testing::Mock::VerifyAndClearExpectations(&ril));
+            simObserved_.simCode_ = result.resultCode_;
+            const auto &expected = simRow_.simResponse_;
+            simObserved_.simResponseMatches_ = result.response_ == std::u16string(expected.begin(), expected.end()) &&
+                result.sw1_ == 0 && result.sw2_ == 0;
+            return simObserved_;
+        }
+    };
+
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager manager(ril);
+    ASSERT_TRUE(manager.OnInit(1));
+    auto network = std::make_shared<StrictMock<MockINetworkSearch>>();
+    EXPECT_CALL(*network, GetImei(1, _)).Times(9).WillRepeatedly(testing::DoAll(
+        testing::SetArgReferee<1>(std::u16string(u"123456789012345")), testing::Return(TELEPHONY_ERR_SUCCESS)));
+    // The isolated Host process has no network service. Release the mock after all manager calls and workers.
+    CoreManagerInner::GetInstance().OnInit(network, nullptr, nullptr);
+    SimGuard::ExerciseProvisioning(SimGuard::BehaviorSide::Legacy, [&](const Row &row) {
+        return ProvisioningTestDriver {row}.Run(manager, *ril);
+    });
+    CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+}
+
+/** @brief An invalid route returns before the file can overwrite any caller fields or send a command. */
+TEST(LegacyEsimHost, ProvisioningNeedsFile)
+{
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager manager(ril);
+    ResponseEsimInnerResult result {89, u"prior", 2, 3};
+    for (int32_t slot : {-1, 0, 2}) {
+        EXPECT_EQ(manager.AuthenticateServer(slot, {}, result), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_EQ(manager.PrepareDownload(slot, {}, result), TELEPHONY_ERR_LOCAL_PTR_NULL);
+        EXPECT_TRUE(result.resultCode_ == 89 && result.response_ == u"prior" && result.sw1_ == 2 && result.sw2_ == 3);
+    }
+}
+} // namespace

@@ -1430,6 +1430,34 @@
       "guards": [
         "SIM-028.CORE-PROFILE-PREFERENCE"
       ]
+    },
+    {
+      "id": "BV-EUICC-AUTH-CODE",
+      "risk": "Discard the server authentication error after decoding a valid transaction.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "authServerResp.errCode = errCodeNode->Asn1AsInteger();",
+      "variant": "authServerResp.errCode = 0;",
+      "case": "LegacyEsimHost.AuthenticateAndPrepare",
+      "expected_failure": "BEHAVIOR_MISMATCH row=auth-error ",
+      "guards": [
+        "SIM-EUICC-PROVISIONING"
+      ]
+    },
+    {
+      "id": "BV-EUICC-PREPARE-ZERO",
+      "risk": "Treat a zero prepare error as a failure and suppress the Base64 response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "if (protocolErr > 0) {\n                TELEPHONY_LOGE(\"Prepare download error",
+      "variant": "if (protocolErr >= 0) {\n                TELEPHONY_LOGE(\"Prepare download error",
+      "case": "LegacyEsimHost.AuthenticateAndPrepare",
+      "expected_failure": "BEHAVIOR_MISMATCH row=prepare-zero ",
+      "guards": [
+        "SIM-EUICC-PROVISIONING"
+      ]
     }
   ]
 }
