@@ -25593,7 +25593,7 @@
       ],
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.ApduAndClose",
         "MigrationP51T02.PreservesCharacterizedBehavior",
@@ -25679,7 +25679,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "按 LD-19 在返回设备命令前保存等待和关联。独立文件共用设备租约域，关闭重试须设备确认，等待结清不释放真实资源。通知体与真实 RIL 路由留待接入。",
       "compatibility_testing": {
