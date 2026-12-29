@@ -8,7 +8,7 @@
   "done": [
     "T1：SIM-011/SIM-012 源码事实补 legacy_current_definitions（GetSimIO 链、五控制器路径表、ChangeSimFileByCardType、CheckRightPath 空路径守卫）。",
     "T2：shutdown_test.cpp 追加 RealTransparentIo 两用例（LD-28，真实图）：每家族独立整图捕获 11 探测文件装载路径（同文件集 GSM 3F007F20、USIM 3F007FFF；ISIM 仅 IMPI+IMSI；RUIM 加 3F007F25）；GetSimIO 三行（正常/超时缓存/恢复）。",
-    "T3：card/records/files/ 新建 SimEfPathRouter 与 SimTransparentIoRunner，Target 两用例经共享场景逐行复刻；双端 sim-sim-n037hycf/sim-sim-k0qzfh_6 PASS；变体 sim-sim-0ijune_j 三变体 DETECTED。"
+    "T3：card/records/files/ 新建 SimEfPathRouter 与 SimTransparentIoRunner，Target 两用例经共享场景逐行复刻；双端 sim-sim-4qlorajk/sim-sim-23h3rssm PASS；变体 sim-sim-bkn4wi5u 三变体 DETECTED。"
   ],
   "scope": "COMPONENT",
   "tests": [
