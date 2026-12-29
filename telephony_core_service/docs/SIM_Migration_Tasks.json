@@ -9580,7 +9580,7 @@
       "label": "eUICC 通道、APDU 分片、关闭和同 AID 复用",
       "legacy_entry_inventory": "EsimFile::ObtainChannelSuccessExclusive/SendApduData/SyncCloseChannel",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。独占打开遇通道已占用返回 CHANNEL_IN_USE，等待 8 秒，失败应答也会唤醒。等待方离开后到达的成功应答会触发关闭多余通道。同 AID 复用等待 5 秒，AID 不同返回 CHANNEL_OTHER_AID。关闭最多两次，每次 4 秒，未确认也在本地清零通道号。61xx 走 GET RESPONSE 续读，9000 结束，其余按错误处理。",
+      "confirmed_behavior": "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。独占打开遇通道已占用返回 CHANNEL_IN_USE，等待 8 秒，失败应答也会唤醒。等待方离开后到达的成功应答会触发关闭多余通道。同 AID 复用等待 5 秒，AID 不同返回 CHANNEL_OTHER_AID。关闭最多两次，每次 4 秒，未确认也在本地清零通道号。61xx 走 GET RESPONSE 续读，9000 结束，其余按错误处理。 空 AID 先报 CHANNEL_AID_EMPTY。空事件或缺载荷不置完成标志。回包 ID 非正会唤醒并报打开失败。晚到正 ID 按原对象发送 CLOSE_SPARE，收到关闭回执才清本地 ID。已选非空 AID 决定复用资格。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_file.cpp",
@@ -9637,7 +9637,9 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "EuiccChannelTestFixture.OpenAndReuseChannel"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -9649,7 +9651,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "开通道已补 Legacy 刻画。APDU 与普通关闭留 P5.1-T02，真实终止与共享关系待设备联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9664,16 +9666,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "打开失败、超时后成功、同 AID 复用和 AID 冲突没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.1-T01"
-          ],
-          "follow_up": "P5.1-T01"
-        },
         {
           "kind": "test",
           "aspect": "retry_timeout",
@@ -9698,6 +9690,35 @@
       ],
       "decisions": [
         "LD-19"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-048.CHANNEL-OPEN",
+          "task_id": "P5.1-T01",
+          "scenario_id": "SIM-EUICC-CHANNEL-OPEN",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::ObtainChannelSuccessAllowSameAidReuse",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/channel/*.[ch]*"
+          ],
+          "observable_effects": [
+            "开通失败及时结清，合法性以正通道号判断",
+            "五秒等待超时后原文件发起一次多余通道关闭",
+            "独占占用、空 AID 和 AID 冲突分别返回 10001、10005 和 10003，同 AID 不重开"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-EUICC-AID-CONFLICT",
+            "BV-EUICC-LOST-WAKE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 真实 EsimManager 和 EsimFile，受控 RIL。APDU 仅用于观察通道，通知仅验证文件分离。真实设备共享关系、普通关闭重试及产品接线另验。",
+          "human_review": "逐行核对返回码、开通次数、APDU 目标和多余关闭目标。失败唤醒另核对耗时。"
+        }
       ]
     },
     "SIM-049": {
@@ -10052,7 +10073,7 @@
       "label": "eUICC 通知清单/读取/取回/移除",
       "legacy_entry_inventory": "EsimManager 低优先级组→EsimFile::*Notifications",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "通知清单、读取、取回和移除使用独立的低优先级卡文件对象，与普通操作分开等待。各操作仍按通道打开、发送、20 秒等待、关闭执行。清单超时返回空。",
+      "confirmed_behavior": "通知清单、读取、取回和移除使用独立的低优先级卡文件对象，与普通操作分开等待。各操作仍按通道打开、发送、20 秒等待、关闭执行。清单超时返回空。 Host 在普通通道已占用时观察到另一 EsimFile 提交通知开通请求，失败后清单为空。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_manager.cpp",
@@ -10104,7 +10125,9 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "EuiccChannelTestFixture.OpenAndReuseChannel"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -24960,11 +24983,13 @@
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "EuiccChannelTestFixture.OpenAndReuseChannel"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP51T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Legacy Host 9 行及通知、关闭反例通过，见 t2/sim-7216lxsc/result.json。",
       "product_gate": "eUICC/ARA-M 真实资源关系",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25004,7 +25029,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter EuiccChannelTestFixture.OpenAndReuseChannel --full-evidence"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -25025,6 +25052,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_STARTED",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "sim-task 委派，Legacy 用例追加在无归属的已有 eSIM Host 测试中，按设计由独立审核核对。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-048.CHANNEL-OPEN"
+        ],
+        "counterexamples": [
+          "零与负 ID 应提前唤醒",
+          "超时成功仅关闭原多余通道",
+          "同 AID 不重开、异 AID 不占用"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-CHANNEL-OPEN --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-AID-CONFLICT:BV-EUICC-LOST-WAKE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.1-T01 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [
+          "Target 与双端、变体未执行"
+        ],
+        "completion_rule": "全体行为经双端及变体验证并由 admit 准入。"
       }
     },
     "P5.1-T02": {
@@ -35751,7 +35807,6 @@
         "P4.5-T02",
         "P4.6-T01",
         "P4.6-T02",
-        "P5.1-T01",
         "P5.1-T02",
         "P5.2-T01",
         "P5.2-T02",

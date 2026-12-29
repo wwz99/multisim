@@ -1206,6 +1206,34 @@
       "guards": [
         "the PIN wait has the 20 seconds of Legacy UnlockPin"
       ]
+    },
+    {
+      "id": "BV-EUICC-AID-CONFLICT",
+      "risk": "Collapse a conflicting AID into a generic open failure.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "        return ResultInnerCode::RESULT_EUICC_CARD_CHANNEL_OTHER_AID;",
+      "variant": "        return ResultInnerCode::RESULT_EUICC_CARD_CHANNEL_OPEN_FAILED;",
+      "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+      "expected_failure": "BEHAVIOR_MISMATCH row=other-aid ",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
+    },
+    {
+      "id": "BV-EUICC-LOST-WAKE",
+      "risk": "Rejected channel replies no longer complete the open wait.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "        openChannelReady_ = true;\n        openChannelCv_.notify_all();\n        return false;\n    }\n\n    {",
+      "variant": "        openChannelReady_ = false;\n        openChannelCv_.notify_all();\n        return false;\n    }\n\n    {",
+      "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+      "expected_failure": "OPEN_REPLY_DID_NOT_WAKE",
+      "guards": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ]
     }
   ]
 }
