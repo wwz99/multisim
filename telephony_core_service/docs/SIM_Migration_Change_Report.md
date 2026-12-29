@@ -240,3 +240,29 @@ T2 保留 `aaaed51341deefbe0308be79a9198c36d9ea0f55`。T3 以 `096d0b1f82c94723a
 - `sim_test_target_host` 为 `3b79f29eac43cd053a0c426df87ed063bd23e9f86568f029bab121e12e1bcef5`。
 
 独立 T4 仍待执行。验证范围限于 Host 组件，未接入产品编排，未验证原生平台、真实证书或设备，生产写权仍归 Legacy。
+
+## 2026-12-29 P5.3-T02 BPP 解析及分片安装
+
+T2 `dab0486c6e4d7351022e9391c52feb7f61282821` 在原 [Legacy 用例](../services/multisim/test/cases/internal/legacy_esim_host_test.cpp) 末尾追加两项刻画。受控 RIL 驱动真实 EsimManager 和 EsimFile，包含 20 秒无回包等待。T3 `306efe3afe2b8342d0a143b3d7844b348e8c01ff` 在 Card 普通文件内实现 SIM-050.BPP。外部 66250 任务继续持有上层调用者。
+
+- 依据 [开通道与重置顺序](../services/sim/src/esim_file.cpp#L1787) 和 [分段规则](../services/sim/src/esim_file.cpp#L2114)，[编解码](../services/multisim/card/esim/provisioning/provisioning_codec.cpp#L367) 拒绝 C9、缺失或空 A3。非空 A3 无有效 86 时仍发送段头。按协议顺序取各段，每段独立按 255 字节分块和编号。
+- [本地安装](../services/multisim/card/esim/provisioning/euicc_provisioning.cpp#L75) 先登记再发送，复用同一 ISD-R 租约。续读保留首块期限。状态字错误和空回调唤醒后可继续，等待超时停发。开失败只更新同文件旧结果的错误码，开成功重置。保留安装错误优先级和逐字段输出，单独标记本次完整通知。
+- [Target 用例](../services/multisim/test/cases/target/migration/p5_3_t02_test.cpp) 覆盖换卡、同通道号重用、关闭与回执竞争、错步骤和过时计时器。核对函数注释、锁外重入和设备释放。停机后只结清原请求，设备结束和写入效果仍需各自确认。见 [P53T02-LOCAL-01](deliveries/P5.3-T02/verification.md)。
+
+以下结果来自干净 T3 提交，位置相对 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-3-t02`。Host 使用磁盘缓存和 `--jobs 3`。两端全量均使用 `test.py all --backend` 指定单端，未加筛选或 Sanitizer。BPP 定点变体仅运行本任务登记的六项。Legacy 全量自带的基线变异和恢复检查通过，已有历史回放记录保留。
+
+| 验证 | 实测结果 | 记录 |
+| --- | --- | --- |
+| Both 全证据 | SIM-EUICC-BPP 双端 24 行与 Oracle 一致 | `sim-yzu88e4i/result.json` |
+| 定点变体 | Legacy 2 项、Target 4 项均检出，两端恢复后通过 | `sim-8dmru71u/behavior-mutate/result.json` |
+| TSan | 6 项通过 | `sim-yxi5y5yb/result.json` |
+| ASan | 6 项通过 | `sim-ka5gt406/result.json` |
+| Target 全量 | 566 项通过，8 组执行审计通过 | `sim-3l0u435l/result.json` |
+| Legacy 全量 | 265 项通过，9 组执行审计通过 | `sim-qzhmjj33/result.json` |
+| 完整性 | 文档引用及完整性通过 | `sim-ncgglea8/result.json` |
+| 静态检查 | 命名、架构、索引、任务板及证据等 12 项通过 | `static-code.log` |
+| 架构及 GN | 独立 `--with-gn --migration` 通过 | `architecture.log` |
+
+双端实测二进制 SHA-256 为 `sim_primary_slot_real_test` 的 `61c7fa308b6612d62a5c44b000a529428572b8b3089862aff740f9f3b61f5094` 和 `sim_test_target_host` 的 `d9ba4abc9d55c0eada310d558b0d4190e25c89334ad69392478106d906a31ac9`。
+
+范围为 Host 组件，待独立 T4。P5.4-T01 核对双返回和 Profile 事件，P5.4-T02 核对外仓接线。P7.3 联验原生安装和 Profile 实际可用性。生产写权仍归 Legacy。
