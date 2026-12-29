@@ -11353,6 +11353,16 @@
             "P6.5-T01"
           ],
           "follow_up": "P6.5-T01"
+        },
+        {
+          "kind": "test",
+          "aspect": "lifecycle",
+          "item": "停止时 PIN 调用仍在等待：Legacy SimManager::Stop 先等已接纳的 UnlockPin 返回再封闭，没有用例。Target 停止时取消等待，设备不再应答时原调用者没有结果。",
+          "blocks": "T3",
+          "tasks": [
+            "P6.5-T01"
+          ],
+          "follow_up": "P6.5-T01"
         }
       ],
       "decisions": [
@@ -19266,7 +19276,7 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security)"
+      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) PIN1、PUK1、PIN2、PUK2 超时后的状态核实由本任务承接：收到原命令的晚回后，由 PIN Owner 读取当前锁状态，再向运输层提交已核实的收据，解除同一卡域的隔离。设备一直不应答时不得自行解除，命令结束的凭据归 P7.3。模块转发处的接线不在本任务的允许范围内，实施前另行申请。"
     },
     "P2.3-T02": {
       "title": "个性化锁、认证及 SIM IO",
@@ -26745,7 +26755,8 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP61T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP61T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP61T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "claim_notes": "产品集成计划（2026-12-28）：建设设备端口的生产适配器，把 SimPinIoPort、SimEfIoPort、SimRadioPlatformPort、SimMsisdnPlatformPort 和 SimRetrySchedulerPort 接到 Core 持有的共享 RIL 与宿主调度。仓内目前只有测试替身，不能作为产品适配证据。"
     },
     "P6.1-T02": {
       "title": "生产 Stop/Drain/重建",
@@ -28175,6 +28186,8 @@
         "services/multisim/card/security/",
         "services/multisim/infrastructure/assembly/sim_module.h",
         "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+        "services/multisim/infrastructure/assembly/primary_host_lifecycle.h",
+        "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
         "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp"
       ],
       "mechanism": "`infrastructure/request/`：SimRuntimeOperationStore、SimRequestContext/Ref",
@@ -28439,7 +28452,7 @@
           "t2_commit": "f8f982463a4755633b7d1f44506e517cf87ae00e",
           "t3_commit": "50276a2f2b20b90ad283884cc262d20e653f5625"
         },
-        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT"
+        "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT。停止时 PIN 调用仍在等待：先补 Legacy 用例，再让停止在原调用者得到结果前保留等待调度，原调用者最多等满 20 秒。停止立即拒绝新请求、返回值分类和已有停止用例的断言不变。"
       }
     },
     "P6.6-T01": {
