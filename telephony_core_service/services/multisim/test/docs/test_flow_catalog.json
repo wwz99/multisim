@@ -6322,6 +6322,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 116,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_ef_path_router.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEfPathRouter::BuildLoadSet"
+        }
+      ],
+      "business": "卡型路径表逐行对照 / Card Family Path Table",
+      "preconditions": "每家族独立运行时实例，无跨家族状态",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEfPathRouter::BuildLoadSet",
+      "production_source": "card/records/files/sim_ef_path_router.cpp",
+      "call_chain": "SimEfPathRouter::BuildLoadSet → 行比对",
+      "test_doubles": "无（纯查表运行时）",
+      "assertions": "trace.Check(family-sim|family-usim|family-isim|family-ruim) == Legacy 冻结路径表行",
+      "coverage_boundary": "CSIM 与双模家族、IST/PCSCF 等 ISIM 专属初始装载、逐 EF 全量对照",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.TransparentIoStateWords",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 148,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 状态字与缓存语义 / Transparent IO Words and Cache",
+      "preconditions": "脚本化端口按行受控回包",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → ScriptedIoPort::Submit",
+      "test_doubles": "ScriptedIoPort（即时回包或不应答）",
+      "assertions": "trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行",
+      "coverage_boundary": "载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",

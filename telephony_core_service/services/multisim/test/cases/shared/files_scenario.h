@@ -32,7 +32,8 @@
 
 namespace SimGuard {
 /** @brief Probed elementary files, in fixed output order (hex ids). */
-inline constexpr unsigned EF_PATH_PROBES[] = {0x2FE2, 0x6F46, 0x6F3C, 0x6F3A, 0x6F3B, 0x4F30, 0x4F08, 0x6F02};
+inline constexpr unsigned EF_PATH_PROBES[] = {0x2FE2, 0x6FAD, 0x6F38, 0x6F3E, 0x6F3F, 0x6FCB, 0x6F13, 0x6F11, 0x6F41,
+    0x6F02, 0x6F07};
 
 /** @brief Card families under test; value is the status-reply simType the real chain parses. */
 struct EfPathFamily {
@@ -46,10 +47,16 @@ struct EfPathFamily {
  * file the family never sends at build time.
  */
 inline constexpr EfPathFamily kEfPathFamilies[] = {
-    {"family-sim", 1, "family=family-sim 2fe2=3F00 6fad=3F007F20 6f38=3F007F20 6f3e=3F007F20 6f3f=3F007F20 6fcb=3F007F20 6f13=3F007F20 6f11=3F007F20 6f41=- 6f02=- 6f07=-"},
-    {"family-usim", 2, "family=family-usim 2fe2=3F00 6fad=3F007FFF 6f38=3F007FFF 6f3e=3F007FFF 6f3f=3F007FFF 6fcb=3F007FFF 6f13=3F007FFF 6f11=3F007FFF 6f41=- 6f02=- 6f07=-"},
-    {"family-isim", 11, "family=family-isim 2fe2=- 6fad=- 6f38=- 6f3e=- 6f3f=- 6fcb=- 6f13=- 6f11=- 6f41=- 6f02=3F007FFF 6f07=3F007FFF"},
-    {"family-ruim", 4, "family=family-ruim 2fe2=3F00 6fad=- 6f38=- 6f3e=- 6f3f=- 6fcb=- 6f13=- 6f11=- 6f41=3F007F25 6f02=- 6f07=-"},
+    {"family-sim", 1,
+        "family=family-sim 2fe2=3F00 6fad=3F007F20 6f38=3F007F20 6f3e=3F007F20 6f3f=3F007F20 6fcb=3F007F20 "
+        "6f13=3F007F20 6f11=3F007F20 6f41=- 6f02=- 6f07=-"},
+    {"family-usim", 2,
+        "family=family-usim 2fe2=3F00 6fad=3F007FFF 6f38=3F007FFF 6f3e=3F007FFF 6f3f=3F007FFF 6fcb=3F007FFF "
+        "6f13=3F007FFF 6f11=3F007FFF 6f41=- 6f02=- 6f07=-"},
+    {"family-isim", 11,
+        "family=family-isim 2fe2=- 6fad=- 6f38=- 6f3e=- 6f3f=- 6fcb=- 6f13=- 6f11=- 6f41=- 6f02=3F007FFF 6f07=3F007FFF"},
+    {"family-ruim", 4,
+        "family=family-ruim 2fe2=3F00 6fad=- 6f38=- 6f3e=- 6f3f=- 6fcb=- 6f13=- 6f11=- 6f41=3F007F25 6f02=- 6f07=-"},
 };
 
 /** @brief One transparent IO case with its controlled reply and the Legacy-measured contract. */
@@ -66,7 +73,7 @@ struct SimIoCase {
 inline constexpr SimIoCase kSimIoCases[] = {
     {"io-ok", 1, 144, 0, "0102", "ret=0 sw1=144 sw2=0 resp=0102"},
     {"io-timeout-stale", 2, 0, 0, "", "ret=0 sw1=144 sw2=0 resp=0102"},
-    {"io-ok-again", 1, 0x6D, 0x3A, "", ""},
+    {"io-ok-again", 1, 109, 58, "", "ret=0 sw1=109 sw2=58 resp="},
 };
 
 /** @brief Source label of the path-table rows; backend_capabilities.json row_sources binds it. */
@@ -83,7 +90,8 @@ inline constexpr uint64_t SIM_IO_INPUTS = 0x53075C16A67050B8ULL;
  * @param[in] family Family under test.
  * @param[in] readPath Returns the captured request path of a probed file id, or "" when absent.
  */
-inline std::string FormatEfPathRow(const EfPathFamily &family, const std::string &readPath(unsigned))
+template<class ReadPath>
+inline std::string FormatEfPathRow(const EfPathFamily &family, ReadPath &&readPath)
 {
     static const char *hexDigits = "0123456789abcdef";
     std::string row = std::string("family=") + family.simName_;

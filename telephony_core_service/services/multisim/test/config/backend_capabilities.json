@@ -2792,6 +2792,74 @@
         "reason": "Ordinary Card file, real channel, synthetic recovery observer and preference continuation."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EF-PATH-TABLE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::ChangeSimFileByCardType",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet",
+          "sites": {
+            "BV-EF-PATH-CONST-TELECOM": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveEfPath"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimFileManager per fresh family graph with the load paths captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimEfPathRouter replays the measured per-family placement tables over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-TRANSPARENT-IO",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO",
+          "sites": {
+            "BV-LEGACY-IO-STALE-CLEARED": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo",
+          "sites": {
+            "BV-TARGET-IO-CACHE-CLEARED": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSimIo"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealTransparentIo.TransparentIoStateWords",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimStateManager::GetSimIO with a controlled reply and the unanswered-timeout row."
+      },
+      "target": {
+        "test": "MigrationP25T01.TransparentIoStateWords",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimTransparentIoRunner over a scripted port reproduces the submit value and cache semantics."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

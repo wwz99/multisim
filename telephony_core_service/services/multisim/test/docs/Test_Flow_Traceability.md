@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 157 |
+| `component_integration` | 159 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2782,6 +2782,28 @@
 - 断言　核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值
 - 边界　仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务
 - 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP25T01.EfPathsFollowLegacyCardTypeTables`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L116) · [`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　卡型路径表逐行对照 / Card Family Path Table。每家族独立运行时实例，无跨家族状态
+- 生产路径　SimEfPathRouter::BuildLoadSet → 行比对
+- 替身　无（纯查表运行时）
+- 断言　trace.Check(family-sim|family-usim|family-isim|family-ruim) == Legacy 冻结路径表行
+- 边界　CSIM 与双模家族、IST/PCSCF 等 ISIM 专属初始装载、逐 EF 全量对照
+- 断点　[`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp)
+
+### `MigrationP25T01.TransparentIoStateWords`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L148) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　透明 IO 状态字与缓存语义 / Transparent IO Words and Cache。脚本化端口按行受控回包
+- 生产路径　SimTransparentIoRunner::SubmitIo → ScriptedIoPort::Submit
+- 替身　ScriptedIoPort（即时回包或不应答）
+- 断言　trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
+- 边界　载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）
+- 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

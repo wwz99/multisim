@@ -377,6 +377,10 @@ source_set("runtime_core") {
   check_includes = true
   public_configs = [ ":skeleton_includes" ]
   sources = [
+    "card/records/files/sim_ef_path_router.cpp",
+    "card/records/files/sim_ef_path_router.h",
+    "card/records/files/sim_transparent_io_runner.cpp",
+    "card/records/files/sim_transparent_io_runner.h",
     "card/records/codec/cphs_codec.cpp",
     "card/records/codec/cphs_codec.h",
     "card/records/codec/gsm_ucs_name_codec.cpp",

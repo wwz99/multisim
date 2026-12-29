@@ -21,6 +21,7 @@ sim_target_case_sources = [
   "$sim_case_root/target/migration/p2_2_t02_test.cpp",
   "$sim_case_root/target/migration/p2_4_t01_test.cpp",
   "$sim_case_root/target/migration/p2_4_t02_test.cpp",
+  "$sim_case_root/target/migration/p2_5_t01_test.cpp",
   "$sim_case_root/target/migration/p3_1_t01_test.cpp",
   "$sim_case_root/target/migration/p3_2_t02_test.cpp",
   "$sim_case_root/target/migration/p3_3_t02_test.cpp",

@@ -1878,6 +1878,48 @@
       "guards": [
         "SIM-EUICC-PROFILE-CHANGES"
       ]
+    },
+    {
+      "id": "BV-EF-PATH-CONST-TELECOM",
+      "risk": "The GSM family would answer the shared build set with the telecom dedicated file.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/files/sim_ef_path_router.cpp",
+      "original": "                AppendLoad(set, shared, \"3F007F20\");\n",
+      "variant": "                AppendLoad(set, shared, \"3F007F10\");\n",
+      "case": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+      "expected_failure": "BEHAVIOR_MISMATCH row=family-sim",
+      "guards": [
+        "SIM-EF-PATH-TABLE"
+      ]
+    },
+    {
+      "id": "BV-LEGACY-IO-STALE-CLEARED",
+      "risk": "A timed-out transparent IO would lose the previous response words instead of the stale view.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_manager.cpp",
+      "original": "    SimAuthenticationResponse retResponse = simStateHandle_->GetSimIOResponse();\n",
+      "variant": "    SimAuthenticationResponse retResponse {};\n",
+      "case": "RealTransparentIo.TransparentIoStateWords",
+      "expected_failure": "BEHAVIOR_MISMATCH row=io-timeout-stale",
+      "guards": [
+        "SIM-TRANSPARENT-IO"
+      ]
+    },
+    {
+      "id": "BV-TARGET-IO-CACHE-CLEARED",
+      "risk": "The runner cache would reset per submission and lose the stale words on timeout.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/files/sim_transparent_io_runner.cpp",
+      "original": "        simReplied_ = false;\n",
+      "variant": "        simCached_ = SimEfIoResponse {};\n        simReplied_ = false;\n",
+      "case": "MigrationP25T01.TransparentIoStateWords",
+      "expected_failure": "BEHAVIOR_MISMATCH row=io-timeout-stale",
+      "guards": [
+        "SIM-TRANSPARENT-IO"
+      ]
     }
   ]
 }

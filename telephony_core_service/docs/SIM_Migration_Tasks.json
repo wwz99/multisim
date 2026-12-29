@@ -1944,6 +1944,35 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-011.TRANSPARENT-IO",
+          "task_id": "P2.5-T01",
+          "scenario_id": "SIM-TRANSPARENT-IO",
+          "verification_mode": null,
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO",
+          "target_entry": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo",
+          "target_trigger": [
+            "services/multisim/card/records/files/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "正常回包把 sw1/sw2/载荷拷入缓存并返回提交值 0",
+            "无回包 3 秒超时仍返回提交值且状态词保持上一次缓存（发令前不清空）",
+            "新回包覆盖缓存（io-ok-again 行 109/58/空载荷）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-LEGACY-IO-STALE-CLEARED",
+            "BV-TARGET-IO-CACHE-CLEARED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "载荷十六进制解析与过短 ERR_FAIL 分支在 Legacy 构造层未定位到可驱动入口，保持源码确认（SIM-011 事实），本卡运行器不实现该分支；迟到回包仅写缓存不唤醒。",
+          "human_review": "T2 刻画固定三行（正常/超时/恢复），T3 运行器经共享场景逐行复刻；变体在超时缓存行分别于两端检出。"
+        }
       ]
     },
     "SIM-012": {
@@ -2078,17 +2107,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "entry",
-          "item": "逐卡型、逐 EF 的路径表没有 Legacy 用例，空路径分支也未固定。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.5-T01",
-            "P2.5-T02"
-          ],
-          "follow_up": "P2.5-T01、P2.5-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "CSIM、ISIM 及双模卡在产品中的可达性。",
@@ -2101,6 +2119,35 @@
       ],
       "decisions": [
         "LD-11"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-012.EF-PATH-TABLE",
+          "task_id": "P2.5-T01",
+          "scenario_id": "SIM-EF-PATH-TABLE",
+          "verification_mode": null,
+          "legacy_entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::ChangeSimFileByCardType",
+          "target_entry": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet",
+          "target_trigger": [
+            "services/multisim/card/records/files/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "同一共享装载集 GSM 解析 3F007F20、USIM 解析 3F007FFF（相同 EF 不同文件路径）",
+            "ISIM 家族仅装载 IMPI(6F02) 与 IMSI(6F07)，均走 3F007FFF",
+            "RUIM 家族装载 ICCID(3F00) 与 DF_CDMA 文件(3F007F25)",
+            "家族未装载或未登记的文件读得空路径"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-EF-PATH-CONST-TELECOM"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "CSIM 与双模卡家族未在刻画中驱动（外部开放项，P7.1/P7.3）；IST/PCSCF 等 ISIM 专属路径不在初始装载集内观测；逐 EF 全量对照仅覆盖 11 个探测文件。",
+          "human_review": "T2 刻画逐家族独立整图实测装载集与请求路径，T3 路由器经共享场景逐行复刻；变体固定 GSM 表值在 family-sim 行检出。"
+        }
       ]
     },
     "SIM-013": {
@@ -22302,11 +22349,42 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP25T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_ICCID_GID1_IMSI_EF",
+        "T3": "EF_PATH_RUNTIME_HOST_VERIFIED",
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T01 T2] LD-28 追加 RealTransparentIo 两用例（shutdown_test.cpp）：状态回包 simType 驱动真实卡型（SIM/USIM/ISIM/RUIM 各自独立整图），捕获 11 个探测文件的请求路径表（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、ICCID 恒 3F00）；真实 GetSimIO 受控回包：正常拷贝 sw1/sw2/载荷，无回包 3 秒超时返回提交值且状态词保持旧缓存，新回包覆盖。共享场景 files_scenario.h 供 T3 路由器逐行对照。"
+      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T01 T2] LD-28 追加 RealTransparentIo 两用例（shutdown_test.cpp）：状态回包 simType 驱动真实卡型（SIM/USIM/ISIM/RUIM 各自独立整图），捕获 11 个探测文件的请求路径表（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、ICCID 恒 3F00）；真实 GetSimIO 受控回包：正常拷贝 sw1/sw2/载荷，无回包 3 秒超时返回提交值且状态词保持旧缓存，新回包覆盖。共享场景 files_scenario.h 供 T3 路由器逐行对照。 [P2.5-T01 T3] card/records/files/ 新增 SimEfPathRouter（四家族路径表+装载集，逐行对照 T2 实测）与 SimTransparentIoRunner（GetSimIO 语义），Target 用例 MigrationP25T01 经共享场景全行 PASS；登记 SIM-EF-PATH-TABLE/SIM-TRANSPARENT-IO 两场景与三条变体（GSM 表固定值、Legacy/Target 超时缓存清除）。",
+      "admission": {
+        "t3_done_scope": "Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "EF_PATH_RUNTIME_HOST_VERIFIED",
+          "T4": "EF_PATH_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-012.EF-PATH-TABLE",
+          "SIM-011.TRANSPARENT-IO"
+        ],
+        "counterexamples": [
+          "BV-EF-PATH-CONST-TELECOM：SimEfPathRouter::BuildLoadSet 把 GSM 共享装载集固定为 3F007F10。",
+          "BV-LEGACY-IO-STALE-CLEARED：SimStateManager::GetSimIO 超时行改为返回空回包。",
+          "BV-TARGET-IO-CACHE-CLEARED：SimTransparentIoRunner::SubmitIo 在提交前清空缓存。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EF-PATH-TABLE --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-TRANSPARENT-IO --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EF-PATH-CONST-TELECOM:BV-LEGACY-IO-STALE-CLEARED:BV-TARGET-IO-CACHE-CLEARED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.5-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.5-T02": {
       "title": "线性 EF 读写",
