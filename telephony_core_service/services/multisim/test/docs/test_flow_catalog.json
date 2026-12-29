@@ -7861,7 +7861,7 @@
       "test_id": "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2218,
+      "test_line": 2220,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7888,7 +7888,7 @@
       "test_id": "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2065,
+      "test_line": 2067,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7942,7 +7942,7 @@
       "test_id": "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1926,
+      "test_line": 1928,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7996,7 +7996,7 @@
       "test_id": "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2103,
+      "test_line": 2105,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8050,7 +8050,7 @@
       "test_id": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2520,
+      "test_line": 2522,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8081,7 +8081,7 @@
       "test_id": "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1886,
+      "test_line": 1888,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8127,7 +8127,7 @@
       "production_source": "infrastructure/assembly/sim_module_factory.cpp",
       "call_chain": "SimModule::StopAcceptingAndDrain → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::PostOwnerSeal → SimPrimaryHostLifecycle::SealOnOwnerThread → SimAssignmentService::StopAcceptingAndObserveScheduledRetries",
       "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
-      "assertions": "首次停止取消 Assignment 的任务，PIN 等待仍在；PIN 调用者之后按期得到超时",
+      "assertions": "首次停止取消 Assignment 的任务，PIN 等待仍在；PIN 调用者之后按期得到超时；命令结清后 Drained",
       "coverage_boundary": "Assignment 的任务由测试直接登记，只证明取消按 Owner 区分；真实主卡切换的重试与期限由各自用例覆盖",
       "binary_target": "sim_test_target_host"
     },
@@ -8220,7 +8220,7 @@
       "test_id": "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1852,
+      "test_line": 1854,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8247,7 +8247,7 @@
       "test_id": "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1962,
+      "test_line": 1964,
       "breakpoints": [
         {
           "source": "card/security/pin_unlock_runtime.cpp",
@@ -8313,7 +8313,7 @@
       "test_id": "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2005,
+      "test_line": 2007,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8433,7 +8433,7 @@
       "test_id": "MigrationP65T01.StopWaitsForPinAndPukCallers",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2320,
+      "test_line": 2322,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",

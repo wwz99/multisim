@@ -1811,7 +1811,7 @@ TEST(MigrationP65T01, PinEntryStopSealsTheSchedulerAfterTheLastCaller)
 // production_source: infrastructure/assembly/sim_module_factory.cpp
 // call_chain: SimModule::StopAcceptingAndDrain → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::PostOwnerSeal → SimPrimaryHostLifecycle::SealOnOwnerThread → SimAssignmentService::StopAcceptingAndObserveScheduledRetries
 // test_doubles: RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
-// assertions: 首次停止取消 Assignment 的任务，PIN 等待仍在；PIN 调用者之后按期得到超时
+// assertions: 首次停止取消 Assignment 的任务，PIN 等待仍在；PIN 调用者之后按期得到超时；命令结清后 Drained
 // breakpoints: infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain | infrastructure/assembly/primary_host_lifecycle.cpp#SimPrimaryHostLifecycle::SealOnOwnerThread
 // coverage_boundary: Assignment 的任务由测试直接登记，只证明取消按 Owner 区分；真实主卡切换的重试与期限由各自用例覆盖
 // binary_target: sim_test_target_host
@@ -1831,6 +1831,8 @@ TEST(MigrationP65T01, PinEntryStopCancelsAssignmentWorkOnly)
     EXPECT_EQ(scheduler.Audit().simCancelled_, 1u);
     EXPECT_EQ(scheduler.Advance(WAIT_BUDGET_TWENTY_SECONDS_MS), 1u);
     EXPECT_TRUE(fixture.OnlyTimedOut(62));
+    EXPECT_TRUE(fixture.LateReply(0, SimPinReplyStatus::Unlocked));
+    EXPECT_EQ(fixture.simModule_->StopAcceptingAndDrain(), SimModule::DrainResult::Drained);
 }
 
 /** @brief Without a waiting caller the first stop still seals the scheduler at once. */
