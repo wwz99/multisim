@@ -10335,7 +10335,7 @@
           "scenario_id": "SIM-EUICC-PROVISIONING",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::AuthenticateServer",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::AuthenticateServer",
           "target_trigger": [
             "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::AuthenticateServer"
           ],
@@ -10350,7 +10350,10 @@
           "evidence_commit": null,
           "mutations": [
             "BV-EUICC-AUTH-CODE",
-            "BV-EUICC-PREPARE-ZERO"
+            "BV-EUICC-PREPARE-ZERO",
+            "BV-TARGET-EUICC-AUTH-CODE",
+            "BV-TARGET-EUICC-PREPARE-ZERO",
+            "BV-TARGET-EUICC-AUTH-IDENTITY"
           ],
           "historical_defects": [],
           "coverage_boundary": "单端点等价映射的卡侧步骤。LD-15 多端点和缺失、歧义另由 Target 检验，产品路由与失败码待联验。",
@@ -26661,7 +26664,7 @@
           ],
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.3-T01 --report <Both result.json> --report <mutation result.json>",
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-AUTH-CODE:BV-EUICC-PREPARE-ZERO"
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-AUTH-CODE:BV-EUICC-PREPARE-ZERO:BV-TARGET-EUICC-AUTH-CODE:BV-TARGET-EUICC-PREPARE-ZERO:BV-TARGET-EUICC-AUTH-IDENTITY"
         },
         "missing_evidence": [],
         "completion_rule": "双端逐行、变体和 admit 准入。"

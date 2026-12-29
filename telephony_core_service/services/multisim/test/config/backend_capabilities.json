@@ -2362,6 +2362,41 @@
               }
             }
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::AuthenticateServer",
+          "sites": {
+            "BV-TARGET-EUICC-AUTH-CODE": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodeAuthentication",
+            "BV-TARGET-EUICC-PREPARE-ZERO": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodePrepare",
+            "BV-TARGET-EUICC-AUTH-IDENTITY": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DeviceContext"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-AUTH-CODE": {
+              "stage": {
+                "driver": "target/migration/p5_3_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-PREPARE-ZERO": {
+              "stage": {
+                "driver": "target/migration/p5_3_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-AUTH-IDENTITY": {
+              "via": [
+                "services/multisim/card/esim/provisioning/provisioning_codec.cpp#EncodeAuthentication"
+              ]
+            }
+          }
         }
       },
       "row_sources": {
@@ -2376,13 +2411,12 @@
         "reason": "Real manager, file, ASN.1, RIL callbacks and wait deadlines with a synthetic IMEI."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP53T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Pending Card provisioning."
+        "reason": "Card provisioning over the real eUICC channel and device barrier with controlled modem replies."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     }
   ]
 }

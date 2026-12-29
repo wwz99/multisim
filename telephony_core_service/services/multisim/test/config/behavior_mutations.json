@@ -1458,6 +1458,48 @@
       "guards": [
         "SIM-EUICC-PROVISIONING"
       ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-AUTH-CODE",
+      "risk": "Replace a transaction error with the default result.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+      "original": "    return {ReadCode(*code)};",
+      "variant": "    return {};",
+      "case": "MigrationP53T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=auth-error ",
+      "guards": [
+        "SIM-EUICC-PROVISIONING"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-PREPARE-ZERO",
+      "risk": "Suppress the prepare response for protocol code zero.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+      "original": "        if (errorCode > 0) {",
+      "variant": "        if (errorCode >= 0) {",
+      "case": "MigrationP53T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=prepare-zero ",
+      "guards": [
+        "SIM-EUICC-PROVISIONING"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-AUTH-IDENTITY",
+      "risk": "Drop the terminal digit of the encoded device identifier.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+      "original": "((imei.back() - '0') << 4) | 15",
+      "variant": "(0 << 4) | 15",
+      "case": "MigrationP53T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=auth-ok ",
+      "guards": [
+        "SIM-EUICC-PROVISIONING"
+      ]
     }
   ]
 }
