@@ -788,6 +788,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "00d686f8e88a3aa169adc9f51ba9756f3b13043f": {
+      "SIM-EUICC-CHANNEL-OPEN": {
+        "legacy": {
+          "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+          "status": "PASS",
+          "rows": 9,
+          "outputs_sha256": "d5bb1d068437ef7b7d302ea5347c102daefa170526f57c35c4b3ea87d4897add"
+        },
+        "target": {
+          "case": "MigrationP51T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 9,
+          "outputs_sha256": "d5bb1d068437ef7b7d302ea5347c102daefa170526f57c35c4b3ea87d4897add"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1195,6 +1212,31 @@
       "commit": "50276a2f2b20b90ad283884cc262d20e653f5625",
       "status": "DETECTED",
       "proves": "7d6220dd8ac30dd0ed9e4469dc6464b58ddfd2bdafb0b46599119e84fc1d4c31"
+    },
+    "BV-EUICC-AID-CONFLICT": {
+      "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+      "status": "DETECTED",
+      "proves": "52d813684b76de929023922ef5311d77c10e35b632496ec1270b025cde694aa5"
+    },
+    "BV-EUICC-LOST-WAKE": {
+      "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+      "status": "DETECTED",
+      "proves": "bb407fc0bfd30e7063bd641286b828a2578f8c50cd5e986aa4aa9c9431270b86"
+    },
+    "BV-TARGET-EUICC-LATE-SUCCESS": {
+      "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+      "status": "DETECTED",
+      "proves": "bd36ba41216f46df1a82e1f13a8a8e410965687a2737f6c3e846053093950937"
+    },
+    "BV-TARGET-EUICC-ZERO-ID": {
+      "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+      "status": "DETECTED",
+      "proves": "ec27317200e3bcfcf40fbd952917af34eef7ad582522a76d839bc368c805c13e"
+    },
+    "BV-TARGET-EUICC-REUSE": {
+      "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+      "status": "DETECTED",
+      "proves": "f736bbd1d5d6b5b43021c5aaaf46a23d0d07aaff2fcde5dddcafd4e265b6d9c6"
     }
   }
 }
