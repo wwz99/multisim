@@ -1208,6 +1208,48 @@
       ]
     },
     {
+      "id": "BV-PIN-STOP-GIVES-UP-LEGACY",
+      "risk": "SimManager::Stop returns at once while an accepted PIN caller still waits.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_manager.cpp",
+      "original": "auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(75);",
+      "variant": "auto deadline=std::chrono::steady_clock::now();",
+      "case": "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stop/state ",
+      "guards": [
+        "a stop waits for accepted PIN callers"
+      ]
+    },
+    {
+      "id": "BV-PIN-STOP-IGNORES-CALLER-TARGET",
+      "risk": "SimModule::StopAcceptingAndDrain does not ask for waiting PIN callers, so a stop cancels their waits.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "original": "    const auto schedulerSeal = simPinUnlockRuntime_ && simPinUnlockRuntime_->HasWaitingCaller() ?\n",
+      "variant": "    const auto schedulerSeal = false ?\n",
+      "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "guards": [
+        "an accepted PIN caller gets its timeout during a stop"
+      ]
+    },
+    {
+      "id": "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET",
+      "risk": "SimPrimaryHostLifecycle::SealGates seals the scheduler although a caller still needs it.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
+      "original": "            (!schedulerStaysOpen && simRetrySchedulerPort_.StopAcceptingAndCancel());\n",
+      "variant": "            simRetrySchedulerPort_.StopAcceptingAndCancel();\n",
+      "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "guards": [
+        "the scheduler stays open until the last PIN caller has its result"
+      ]
+    },
+    {
       "id": "BV-EUICC-AID-CONFLICT",
       "risk": "Collapse a conflicting AID into a generic open failure.",
       "backend": "legacy",
@@ -1278,45 +1320,115 @@
       ]
     },
     {
-      "id": "BV-PIN-STOP-GIVES-UP-LEGACY",
-      "risk": "SimManager::Stop returns at once while an accepted PIN caller still waits.",
+      "id": "BV-EUICC-CLOSE-LIMIT",
+      "risk": "Omit the second close after a refused first submission.",
       "backend": "legacy",
       "target": "sim_primary_slot_real_test",
-      "file": "services/sim/src/sim_manager.cpp",
-      "original": "auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(75);",
-      "variant": "auto deadline=std::chrono::steady_clock::now();",
-      "case": "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
-      "expected_failure": "BEHAVIOR_MISMATCH row=stop/state ",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "        if (tryCnt >= NUMBER_TWO) {",
+      "variant": "        if (tryCnt >= 1) {",
+      "case": "LegacyEsimHost.ApduAndClose",
+      "expected_failure": "BEHAVIOR_MISMATCH row=raw-close ",
       "guards": [
-        "a stop waits for accepted PIN callers"
+        "SIM-EUICC-APDU-CLOSE"
       ]
     },
     {
-      "id": "BV-PIN-STOP-IGNORES-CALLER-TARGET",
-      "risk": "SimModule::StopAcceptingAndDrain does not ask for waiting PIN callers, so a stop cancels their waits.",
-      "backend": "target",
-      "target": "sim_test_target_host",
-      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
-      "original": "    const auto schedulerSeal = simPinUnlockRuntime_ && simPinUnlockRuntime_->HasWaitingCaller() ?\n",
-      "variant": "    const auto schedulerSeal = false ?\n",
-      "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
-      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "id": "BV-EUICC-FRAGMENT-TIMEOUT",
+      "risk": "Transmit the remaining blocks after missing a fragment response.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "            [&flag]() { return flag; })) {\n            return;",
+      "variant": "            [&flag]() { return flag; })) {\n            continue;",
+      "case": "LegacyEsimHost.ApduAndClose",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fragment-timeout ",
       "guards": [
-        "an accepted PIN caller gets its timeout during a stop"
+        "SIM-EUICC-APDU-CLOSE"
       ]
     },
     {
-      "id": "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET",
-      "risk": "SimPrimaryHostLifecycle::SealGates seals the scheduler although a caller still needs it.",
+      "id": "BV-TARGET-EUICC-GET-RESPONSE",
+      "risk": "Drop the requested response length.",
       "backend": "target",
       "target": "sim_test_target_host",
-      "file": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
-      "original": "            (!schedulerStaysOpen && simRetrySchedulerPort_.StopAcceptingAndCancel());\n",
-      "variant": "            simRetrySchedulerPort_.StopAcceptingAndCancel();\n",
-      "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
-      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "{0, GET_RESPONSE, 0, 0, reply.simSw2_}",
+      "variant": "{0, GET_RESPONSE, 0, 0, 0}",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=read-more ",
       "guards": [
-        "the scheduler stays open until the last PIN caller has its result"
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-SILENT-TIMEOUT",
+      "risk": "Report the raw caller timeout for a split transfer.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "mode == SimEuiccApduMode::RAW ? WAIT_TIMEOUT : 0",
+      "variant": "mode == SimEuiccApduMode::RAW ? WAIT_TIMEOUT : WAIT_TIMEOUT",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=fragment-timeout ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-CLOSE-RETRY",
+      "risk": "Omit a device-qualified retry after a refused submission.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "elapsedMilliseconds >= 2 * CLOSE_WAIT_MILLISECONDS",
+      "variant": "elapsedMilliseconds >= CLOSE_WAIT_MILLISECONDS",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=raw-close ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-RAW-STATUS",
+      "risk": "Lose the second status byte on a raw APDU.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/channel/euicc_channel.cpp",
+      "original": "SimEuiccApduStatus::COMPLETE, 0, reply.simSw1_, reply.simSw2_, reply.simHex_",
+      "variant": "SimEuiccApduStatus::COMPLETE, 0, reply.simSw1_, 0, reply.simHex_",
+      "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=raw-close ",
+      "guards": [
+        "SIM-EUICC-APDU-CLOSE"
+      ]
+    },
+    {
+      "id": "BV-ESIM-FAILURE-SKIPS-PREFERENCE",
+      "risk": "A returned card failure suppresses the preference.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "    SetParameter(USER_PREFER_PRIMARY_SLOT.c_str(), \"true\");",
+      "variant": "    if (enumResult == 0) { SetParameter(USER_PREFER_PRIMARY_SLOT.c_str(), \"true\"); }",
+      "case": "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+      "expected_failure": "BEHAVIOR_MISMATCH row=profile ",
+      "guards": [
+        "SIM-028.CORE-PROFILE-PREFERENCE"
+      ]
+    },
+    {
+      "id": "BV-PROFILE-WRONG-PREFERENCE",
+      "risk": "A local Profile hint clears the preference.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/role_assignment/assignment_service.cpp",
+      "original": "    AcceptPreferenceHint({source, slot, true});",
+      "variant": "    AcceptPreferenceHint({source, slot, false});",
+      "case": "MigrationP32T02.CoreAndProfilePreferenceOrder",
+      "expected_failure": "BEHAVIOR_MISMATCH row=profile ",
+      "guards": [
+        "SIM-028.CORE-PROFILE-PREFERENCE"
       ]
     }
   ]

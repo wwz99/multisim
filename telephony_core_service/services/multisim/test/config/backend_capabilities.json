@@ -2221,6 +2221,110 @@
         "reason": "Card open protocol with real resource barrier and controlled device events."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-APDU-CLOSE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_file.cpp#EsimFile::SendApduData",
+          "sites": {
+            "BV-EUICC-CLOSE-LIMIT": "services/sim/src/esim_file.cpp#EsimFile::SyncCloseChannel",
+            "BV-EUICC-FRAGMENT-TIMEOUT": "services/sim/src/esim_file.cpp#EsimFile::SplitSendLongData"
+          },
+          "paths": {
+            "BV-EUICC-FRAGMENT-TIMEOUT": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Run",
+                "entry": "services/sim/src/esim_file.cpp#EsimFile::ObtainPrepareDownload"
+              },
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownload"
+              ]
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteApdu",
+          "sites": {
+            "BV-TARGET-EUICC-GET-RESPONSE": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::MergeReply",
+            "BV-TARGET-EUICC-SILENT-TIMEOUT": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireApdu",
+            "BV-TARGET-EUICC-CLOSE-RETRY": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireClose",
+            "BV-TARGET-EUICC-RAW-STATUS": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteApdu"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-SILENT-TIMEOUT": {
+              "stage": {
+                "driver": "target/migration/p5_1_t02_test.cpp",
+                "method": "RunBlocks",
+                "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireApdu"
+              }
+            },
+            "BV-TARGET-EUICC-CLOSE-RETRY": {
+              "stage": {
+                "driver": "target/migration/p5_1_t02_test.cpp",
+                "method": "RunDirect",
+                "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::ExpireClose"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ApduClose"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ApduAndClose",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real EsimFile with controlled RIL replies and real deadlines."
+      },
+      "target": {
+        "test": "MigrationP51T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Card transfer with controlled deadlines and shared device barrier."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM028-CORE-PROFILE-PREFERENCE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::SwitchToProfile",
+          "sites": {
+            "BV-ESIM-FAILURE-SKIPS-PREFERENCE": "services/sim/src/esim_manager.cpp#EsimManager::SwitchToProfile"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::AcceptLocalProfilePreference",
+          "sites": {
+            "BV-PROFILE-WRONG-PREFERENCE": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::AcceptLocalProfilePreference"
+          }
+        }
+      },
+      "row_sources": {
+        "core-first": "Core",
+        "profile": "Profile",
+        "core-last": "Core"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "differential": "SUPPORTED",
+      "legacy": {
+        "test": "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Core entry and eSIM manager with synchronous channel rejection."
+      },
+      "target": {
+        "test": "MigrationP32T02.CoreAndProfilePreferenceOrder",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Role Assignment Host internal entry and actual parameter adapter."
+      }
     }
   ]
 }

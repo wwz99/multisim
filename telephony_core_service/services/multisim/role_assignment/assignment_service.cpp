@@ -108,9 +108,31 @@ void SimAssignmentService::RetainForReconciliation(SimRequestId request, const S
     simRuntimeOperationStore_.MarkTerminal(request, SimTerminalState::NeedsReconciliation);
 }
 
+/**
+ * @brief Releases a completed projection while keeping any borrowed preference ticket reserved.
+ * @param[in] request Original projection owner.
+ * @param[in] members Members held by this projection before release.
+ * @pre The commit lock protects both the aggregate and the separate hint receipt.
+ */
+void SimAssignmentService::ReleaseProjectionWriteSet(SimRequestId request, uint32_t members)
+{
+    if (simPreferenceWrite_ && simPreferenceWrite_->simEvidence_.simOperation_.simOriginal_.simRequest_ == request) {
+        members &= ~kUserPreference;
+    }
+    if (simBorrowedPreferenceStep_ && simBorrowedPreferenceStep_->simRequest_ == request) {
+        simBorrowedPreferenceStep_.reset();
+    }
+    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, members);
+}
+
+/**
+ * @brief Retires the Primary operation after its own effects end, independently of any borrowed preference.
+ * @param[in] request Original Primary identity.
+ * @pre The commit lock is held.
+ */
 void SimAssignmentService::ReleasePrimaryRequest(SimRequestId request)
 {
-    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
+    ReleaseProjectionWriteSet(request, kPrimaryRoleWriteSet);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request, true);
     simPendingPrimarySwitches_.erase(request.simValue_);
 }
@@ -326,7 +348,9 @@ SimAssignmentService::PrimaryCloseEffects SimAssignmentService::ReadPrimaryClose
 {
     std::lock_guard<std::recursive_mutex> guard(simPrimaryCommitMutex_);
     PrimaryCloseEffects effects {false,
-        simPrimaryProjectionReceipt_ && simPrimaryProjectionReceipt_->simWriteSet_ == kPrimaryRoleWriteSet, false};
+        simPreferenceWrite_.has_value() || !simPendingPreferences_.empty() ||
+            (simPrimaryProjectionReceipt_ && simPrimaryProjectionReceipt_->simWriteSet_ == kPrimaryRoleWriteSet),
+        false};
     for (const auto &entry : simPendingPrimarySwitches_) {
         effects.simDevice_ |= !entry.second.simProtocolDeviceEnded_;
         effects.simCompletedDeviceNeedsReconciliation_ |= entry.second.simProtocolDeviceEnded_;
@@ -345,6 +369,8 @@ SimAssignmentService::CloseReceipt SimAssignmentService::ReadCloseReceipt() cons
             pending.simRetrySchedulerTask_, pending.simProtocolDeadlineTask_, pending.simProtocolDeviceEnded_});
     }
     receipt.simParameterWrites_ = simPrimaryProjectionReceipt_;
+    receipt.simPreferenceWrite_ = simPreferenceWrite_;
+    receipt.simPendingPreferences_ = simPendingPreferences_;
     for (const auto &provider : simRoleProviderReceipts_) {
         if (provider) {
             receipt.simProviderWrites_.push_back(provider->simEvidence_);
@@ -469,7 +495,11 @@ bool SimAssignmentService::PlanPreparedPrimarySwitch(SimPrimarySwitchStartContex
     return true;
 }
 
-/** @brief Dispatches parameter-only, dedicated, or three-phase execution. */
+/**
+ * @brief Dispatches the admitted Primary route while retaining the entire write set.
+ * @param[in,out] context Original target, selected mode and device routing facts.
+ * @param[in,out] guard Commit lock released for external execution by the selected route.
+ */
 void SimAssignmentService::ExecutePreparedPrimarySwitch(SimPrimarySwitchStartContext &context,
     std::unique_lock<std::recursive_mutex> &guard)
 {
@@ -478,7 +508,7 @@ void SimAssignmentService::ExecutePreparedPrimarySwitch(SimPrimarySwitchStartCon
     } else if (context.simMode_ == SimPrimarySwitchMode::ThreePhaseProtocol) {
         ExecuteThreePhasePrimarySwitch(context, guard);
     } else if (simPrimarySwitchScope_ == SimPrimarySwitchScope::ExistingBranches) {
-        ExecuteParameterOnlyPrimarySwitch(context);
+        ExecuteParameterOnlyPrimarySwitch(context, guard);
     } else {
         RunTrackedPrimaryParameters({{context.simRequest_, 1, 0}, SimTransitionPhase::Admitted, context.simCommand_,
             *context.simTarget_, *context.simFacts_, nullptr}, guard);
@@ -559,8 +589,11 @@ std::optional<bool> SimAssignmentService::WritePrimaryPreferenceBeforeDedicatedS
         return true;
     }
     if (!simStorePort_.SupportsTrackedParameterEvidence()) {
+        // The full reservation remains visible to independent hints throughout the synchronous call.
+        simPrimaryCommitGuard.unlock();
         const auto simPrimaryPreferenceResult =
             simStorePort_.WriteUserPrimaryPreference(simPrimarySwitchContext.simCommand_.simUserSet_);
+        simPrimaryCommitGuard.lock();
         if (simPrimaryPreferenceResult.simCallFinished_) {
             return simPrimaryPreferenceResult.simParameterResult_ == 0;
         }
@@ -702,11 +735,14 @@ bool SimAssignmentService::PrepareThreePhaseParameters(SimPrimarySwitchStartCont
             context.simCommand_.simCompletion_, guard);
         return false;
     }
+    // Hold the write set rather than the mutex across both synchronous parameter calls.
+    guard.unlock();
     const auto preference = writesPreference ?
         simStorePort_.WriteUserPrimaryPreference(context.simCommand_.simUserSet_) :
         SimAssignmentParameterResult {0, true};
     const auto primary = simStorePort_.WritePrimaryParameters(context.simTarget_->simSlot_,
         context.simFacts_->simIccid_);
+    guard.lock();
     if (!preference.simCallFinished_ || !primary.simCallFinished_) {
         RetainForReconciliation(context.simRequest_, context.Domain(), SimTransitionPhase::Admitted,
             SimTransitionPhase::Reconciling);
@@ -716,14 +752,26 @@ bool SimAssignmentService::PrepareThreePhaseParameters(SimPrimarySwitchStartCont
     return true;
 }
 
-/** @brief Applies Primary/Data parameter projections without a device handoff. */
-void SimAssignmentService::ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwitchStartContext &context)
+/**
+ * @brief Projects Primary and Data before each notification on the component-only synchronous route.
+ * @param[in] context Admitted switch with the original preference writer and binding.
+ * @param[in,out] guard Released for Store, notifications and completion. The request retains the full write set.
+ * @pre The caller holds the Primary write set and commit lock.
+ */
+void SimAssignmentService::ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwitchStartContext &context,
+    std::unique_lock<std::recursive_mutex> &guard)
 {
     const auto request = context.simRequest_;
     const auto slot = context.simTarget_->simSlot_;
     const auto subscription = context.simFacts_->simBinding_.simSubscription_;
-    if (!simStorePort_.WriteUserPrimaryPreference(context.simCommand_.simUserSet_).simCallFinished_ ||
-        !simStorePort_.WritePrimaryParameters(slot, context.simFacts_->simIccid_).simCallFinished_) {
+    const bool writesPreference = context.simCommand_.simPreferenceWrite_ == SimPrimaryPreferenceWrite::ASSIGNMENT;
+    const bool userSet = context.simCommand_.simUserSet_;
+    // A hint arriving during Store must see this reservation before the switch completes.
+    guard.unlock();
+    const bool finished = (!writesPreference || simStorePort_.WriteUserPrimaryPreference(userSet).simCallFinished_) &&
+        simStorePort_.WritePrimaryParameters(slot, context.simFacts_->simIccid_).simCallFinished_;
+    guard.lock();
+    if (!finished) {
         RetainForReconciliation(request, context.Domain(), SimTransitionPhase::Admitted,
             SimTransitionPhase::Reconciling);
         return;
@@ -731,17 +779,22 @@ void SimAssignmentService::ExecuteParameterOnlyPrimarySwitch(const SimPrimarySwi
     simAssignmentAggregate_.AcceptPrimaryParameterProjection(slot);
     simAssignmentAggregate_.AcceptTransitionPhase(context.Domain(), request.simValue_, SimTransitionPhase::Admitted,
         SimTransitionPhase::ParametersWritten);
+    guard.unlock();
     simOutputPort_.PublishMainCardChanged(slot);
-    if (!simStorePort_.WriteDefaultData(slot).simCallFinished_) {
+    const auto data = simStorePort_.WriteDefaultData(slot);
+    guard.lock();
+    if (!data.simCallFinished_) {
         RetainForReconciliation(request, context.Domain(), SimTransitionPhase::ParametersWritten,
             SimTransitionPhase::Reconciling);
         return;
     }
     simAssignmentAggregate_.AcceptDataParameterProjection(slot, subscription);
+    guard.unlock();
     simOutputPort_.PublishDefaultDataChanged(slot, subscription);
+    guard.lock();
     simAssignmentAggregate_.AcceptTransitionPhase(context.Domain(), request.simValue_,
         SimTransitionPhase::ParametersWritten, SimTransitionPhase::Completed);
-    CompleteOnce(request, context.simCommand_.simCompletion_, 0, SimTerminalState::Succeeded);
+    CompleteOnce(request, context.simCommand_.simCompletion_, 0, SimTerminalState::Succeeded, &guard);
     ReleasePrimaryRequest(request);
 }
 
@@ -946,7 +999,14 @@ bool SimAssignmentService::PrepareTrackedProtocolParameters(SimStepRef &step, co
     return false;
 }
 
-/** @brief Completes failed or reconciliation-required preparation while retaining evidence. */
+/**
+ * @brief Returns a failed preparation while preserving unresolved parameter evidence.
+ * @param[in] request Primary write-set owner.
+ * @param[in] domain Radio domain reserved for the original transition.
+ * @param[in] phase Phase in which preparation failed.
+ * @param[in] completion Original caller route.
+ * @param[in,out] guard Commit lock released for completion and reacquired before releasing members.
+ */
 void SimAssignmentService::FailProtocolPreparation(SimRequestId request, const SimRadioDomainId &domain,
     SimTransitionPhase phase, const SimCompletionPlan &completion, std::unique_lock<std::recursive_mutex> &guard)
 {
@@ -964,7 +1024,7 @@ void SimAssignmentService::FailProtocolPreparation(SimRequestId request, const S
     }
     simAssignmentAggregate_.AcceptTransitionPhase(domain, request.simValue_, phase, SimTransitionPhase::Failed);
     CompleteOnce(request, completion, LEGACY_PRIMARY_DEVICE_FAILURE, SimTerminalState::Failed, &guard);
-    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet);
+    ReleaseProjectionWriteSet(request, kPrimaryRoleWriteSet);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request, true);
 }
 
@@ -1158,6 +1218,9 @@ SimTrackedParameterEvidence *SimAssignmentService::FindUnsettledWrite(const SimT
 bool SimAssignmentService::ReconcileTrackedParameter(const SimTrackedParameterOperation &operation)
 {
     std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
+    if (simPreferenceWrite_ && simPreferenceWrite_->simEvidence_.simOperation_ == operation) {
+        return ReconcilePreferenceWrite(operation, guard);
+    }
     const auto request = simRuntimeOperationStore_.Read(operation.simOriginal_.simRequest_);
     if (!FindUnsettledWrite(operation) || !request ||
         request->simTerminal_ != SimTerminalState::NeedsReconciliation) {
@@ -1220,7 +1283,7 @@ void SimAssignmentService::SettleReconciledParameters(SimStepRef step, std::uniq
             SimTransitionPhase::Reconciling,
             receipt.simBusinessSucceeded_ ? SimTransitionPhase::Completed : SimTransitionPhase::Failed);
     }
-    simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, receipt.simWriteSet_);
+    ReleaseProjectionWriteSet(request, receipt.simWriteSet_);
     simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
     simPrimaryProjectionReceipt_.reset();
 }
@@ -2495,16 +2558,156 @@ bool SimAssignmentService::TransferActivationConflictToReconciliation(const SimA
 
 void SimAssignmentService::AcceptEntryPrimaryPreference(bool userSet)
 {
-    simStorePort_.WriteUserPrimaryPreference(userSet);
+    AcceptPreferenceHint({std::nullopt, std::nullopt, userSet});
 }
 
 void SimAssignmentService::RecheckPrimaryAfterAccountChange(const SimPrimaryRecheck &)
 {}
 
-void SimAssignmentService::AcceptLocalProfilePreference(const SimStepRef &, SimSlotId)
+void SimAssignmentService::AcceptLocalProfilePreference(const SimStepRef &source, SimSlotId slot)
 {
-    // Written after the original File return; Store failure must not replace prior roles.
-    simStorePort_.WriteUserPrimaryPreference(true);
+    AcceptPreferenceHint({source, slot, true});
+}
+
+/**
+ * @brief Checks the full originating step before lending a Primary reservation.
+ * @param[in] source Profile source borrowed during admission.
+ * @return True only for the current step of an open Primary request holding the complete write set.
+ * @pre The commit lock is held. Equal numeric tokens from different owners are unrelated.
+ */
+bool SimAssignmentService::CanBorrowPreference(const SimStepRef &source) const
+{
+    const auto parent = simRuntimeOperationStore_.Read(source.simRequest_);
+    return parent && parent->simTerminal_ == SimTerminalState::Open && parent->simContext_.simStep_ == source &&
+        simAssignmentAggregate_.OwnsRoleWriteSet(source.simRequest_.simValue_, kPrimaryRoleWriteSet);
+}
+
+/**
+ * @brief Lends a live Primary reservation or registers a separate Assignment request for the global key.
+ * @param[in] hint Borrowed intent with the original source when available.
+ * @param[in] slot Profile route or the absent route for a Core preference.
+ * @return The unique step for Store, or no step for a conflict or duplicate.
+ * @pre The commit lock protects admission and the registration that immediately follows.
+ */
+std::optional<SimStepRef> SimAssignmentService::AdmitPreferenceHint(const SimPreferenceHint &hint, SimSlotId slot)
+{
+    if (simIsStopping_ || simPreferenceWrite_) {
+        simPendingPreferences_.push_back(hint);
+        return std::nullopt;
+    }
+    if (hint.simSource_ && CanBorrowPreference(*hint.simSource_)) {
+        if (simBorrowedPreferenceStep_ == hint.simSource_) {
+            return std::nullopt;
+        }
+        // Never overlap an unresolved Primary write, even when the caller presents its exact ticket.
+        if (simPrimaryProjectionReceipt_) {
+            const auto &write = simPrimaryProjectionReceipt_->simWrites_[
+                static_cast<size_t>(SimTrackedParameterKey::Preference)];
+            if (write && !IsTrackedParameterEffectSettled(write->simOutcome_)) {
+                simPendingPreferences_.push_back(hint);
+                return std::nullopt;
+            }
+        }
+        simBorrowedPreferenceStep_ = hint.simSource_;
+        return hint.simSource_;
+    }
+    const auto request = simRuntimeOperationStore_.Begin(SimSlotTarget {slot},
+        {SimInternalCompletionRoute {}, false}, hint.simSource_);
+    if (!simRuntimeOperationStore_.AdvanceStep({request, 0, 0}, 1, 0, std::nullopt) ||
+        !simAssignmentAggregate_.AdmitRoleWriteSet(request.simValue_, kUserPreference)) {
+        simPendingPreferences_.push_back(hint);
+        simRuntimeOperationStore_.MarkTerminal(request, SimTerminalState::Failed);
+        simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
+        return std::nullopt;
+    }
+    return SimStepRef {request, 1, 0};
+}
+
+/**
+ * @brief Writes one admitted preference without changing the originating result or selecting a role.
+ * @param[in] hint Entry value and optional File correlation, copied before leaving the commit lock.
+ * @note A parent may finish while Store executes. Its release leaves the borrowed key with this receipt.
+ */
+void SimAssignmentService::AcceptPreferenceHint(const SimPreferenceHint &hint)
+{
+    std::unique_lock<std::recursive_mutex> guard(simPrimaryCommitMutex_);
+    // The Core port is slotless. The adapter ignores the absent route for the global preference key.
+    const auto slot = hint.simSlot_.value_or(SimSlotId {-1});
+    const auto admitted = AdmitPreferenceHint(hint, slot);
+    if (!admitted) {
+        return;
+    }
+    const auto step = *admitted;
+    const bool borrowed = simBorrowedPreferenceStep_ == admitted;
+    const SimTrackedParameterOperation ticket {step, SimTrackedParameterKey::Preference};
+    simPreferenceWrite_.emplace(SimPreferenceWrite {hint, {ticket, {}}});
+    guard.unlock();
+    const bool tracked = simStorePort_.SupportsTrackedParameterEvidence();
+    SimTrackedParameterOutcome outcome;
+    if (tracked) {
+        outcome = simStorePort_.WriteTrackedParameter(ticket, slot, {}, hint.simUserSet_);
+    } else {
+        outcome.simCall_ = simStorePort_.WriteUserPrimaryPreference(hint.simUserSet_);
+    }
+    guard.lock();
+    // The in-flight flag excludes reconciliation until the original outcome has been attached.
+    if (!simPreferenceWrite_ || !(simPreferenceWrite_->simEvidence_.simOperation_ == ticket)) {
+        return;
+    }
+    simPreferenceWrite_->simInFlight_ = false;
+    simPreferenceWrite_->simEvidence_.simOutcome_ = outcome;
+    const bool settled = tracked ? IsTrackedParameterEffectSettled(outcome) : outcome.simCall_.simCallFinished_;
+    if (!borrowed) {
+        const auto terminal = outcome.simCall_.simParameterResult_ == 0 ?
+            SimTerminalState::Succeeded : SimTerminalState::Failed;
+        simRuntimeOperationStore_.MarkTerminal(step.simRequest_,
+            settled ? terminal : SimTerminalState::NeedsReconciliation);
+    }
+    if (settled) {
+        FinishPreferenceWrite();
+    }
+}
+
+/**
+ * @brief Releases the hint reservation only when no live Primary projection still owns the full set.
+ * @pre The commit lock is held and the original parameter effect is settled.
+ */
+void SimAssignmentService::FinishPreferenceWrite()
+{
+    const auto request = simPreferenceWrite_->simEvidence_.simOperation_.simOriginal_.simRequest_;
+    if (!simAssignmentAggregate_.OwnsRoleWriteSet(request.simValue_, kPrimaryRoleWriteSet)) {
+        simAssignmentAggregate_.ReleaseRoleWriteSet(request.simValue_, kUserPreference);
+        simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
+    }
+    simPreferenceWrite_.reset();
+}
+
+/**
+ * @brief Settles only the original preference effect, without publishing a role or replaying retained intents.
+ * @param[in] operation Exact ticket borrowed for the evidence lookup.
+ * @param[in,out] guard Commit lock released for Store I/O and reacquired before comparing the current receipt.
+ * @return False for incomplete, foreign, contradictory or already consumed evidence.
+ */
+bool SimAssignmentService::ReconcilePreferenceWrite(const SimTrackedParameterOperation &operation,
+    std::unique_lock<std::recursive_mutex> &guard)
+{
+    if (simPreferenceWrite_->simInFlight_) {
+        return false;
+    }
+    guard.unlock();
+    const auto evidence = simStorePort_.ReadTrackedParameterEvidence(operation);
+    guard.lock();
+    if (!simPreferenceWrite_ || !(simPreferenceWrite_->simEvidence_.simOperation_ == operation) ||
+        !evidence || !(evidence->simOperation_ == operation) ||
+        !IsTrackedParameterEffectSettled(evidence->simOutcome_)) {
+        return false;
+    }
+    const auto previous = simPreferenceWrite_->simEvidence_.simOutcome_.simEffect_;
+    if (previous != SimEffectKnowledge::Unknown && previous != evidence->simOutcome_.simEffect_) {
+        return false;
+    }
+    FinishPreferenceWrite();
+    return true;
 }
 
 std::optional<SimAccountRoleFragment> SimAssignmentService::PrepareAccountRoleFragment(
