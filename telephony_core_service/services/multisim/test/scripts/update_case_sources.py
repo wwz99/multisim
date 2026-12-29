@@ -33,6 +33,7 @@ groups = {
  'sim_primary_entry_case_sources': [root/'cases/internal/primary_entry_test.cpp'],
  'sim_primary_case_sources': [p for p in ordinary if classified[p]=='primary']+[root/'cases/internal'/name for name in ['primary_initialization_test.cpp','lifecycle_test.cpp','shutdown_test.cpp',
   'codec_compatibility_test.cpp', 'account_compatibility_test.cpp']],
+ 'sim_legacy_esim_host_case_sources': [root/'cases/internal/legacy_esim_host_test.cpp'],
  'sim_reference_case_sources': [root/'cases/internal/query/g2a_query_test.cpp'],
  'sim_upstream_case_sources': [root/'cases/internal/query/g2a_upstream_test.cpp'],
 }

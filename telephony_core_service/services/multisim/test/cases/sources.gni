@@ -86,6 +86,9 @@ sim_primary_case_sources = [
   "$sim_case_root/primary_protocol_test.cpp",
   "$sim_case_root/primary_test.cpp",
 ]
+sim_legacy_esim_host_case_sources = [
+  "$sim_case_root/internal/legacy_esim_host_test.cpp",
+]
 sim_reference_case_sources = [
   "$sim_case_root/internal/query/g2a_query_test.cpp",
 ]
