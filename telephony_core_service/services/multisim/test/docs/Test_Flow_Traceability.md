@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 161 |
+| `component_integration` | 163 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2826,6 +2826,28 @@
 - 断言　行为追踪 rows == Legacy 冻结 4 家族链摘要行
 - 边界　仅刻画链摘要；记录载荷逐字节、更新 SW 与迟到结果由 SIM-011 透明 IO 边界覆盖
 - 断点　[`SimLinearRecordRuntime::BuildFamilyDigest`](../../card/records/files/sim_linear_record_runtime.cpp)
+
+### `MigrationP26T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t01_test.cpp#L136) · [`SimLoadSession::BuildLoadDigest`](../../card/records/sim_load_session.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　装载会话整轮对照 / Load Session Full Round。每阶段独立运行时实例，Legacy 形状传输不回描述符
+- 生产路径　SimLoadSession::BuildLoadDigest → SimLoadSession::RunLoadChain → FakeLegacyLoadTransport
+- 替身　FakeLegacyLoadTransport（描述符不应答，链中止）
+- 断言　行为追踪 rows == Legacy 冻结 READY/Refresh 两行
+- 边界　ICCID 重载计数定时器竞争与锁定态 LI/PL/ICCID 局部装载为源码确认边界
+- 断点　[`SimLoadSession::BuildLoadDigest`](../../card/records/sim_load_session.cpp)
+
+### `MigrationP26T01.SerialAndRefreshSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t01_test.cpp#L161) · [`SimLoadSession::StaleSerial`](../../card/records/sim_load_session.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　串号挡板与刷新分支语义 / Serial Baffle and Refresh Branches。锚点与回包串号按行受控
+- 生产路径　SimLoadSession::StaleSerial → SimLoadSession::RefreshCountDelta → SimLoadSession::RunLoadChain
+- 替身　FakeScriptedLoadTransport（成功描述符+受控无效表）
+- 断言　串号边界丢弃/回绕与无 serial 保留；MBDN 等计数 +1、FDN/CFIS/CFF 为 0、默认整轮；边界=声明记录数且 SEEK 跳过
+- 边界　邻槽隔离由账户图跨槽断言覆盖；迟到回包仅写缓存不唤醒
+- 断点　[`SimLoadSession::StaleSerial`](../../card/records/sim_load_session.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

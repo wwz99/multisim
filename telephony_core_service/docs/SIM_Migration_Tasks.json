@@ -22891,10 +22891,10 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP26T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_FIELD_REFRESH",
+        "T3": "LOAD_SESSION_HOST_VERIFIED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "已实现：SimLoadSession 加载轮次与成员失效、单字段 Refresh 不影响同卡其他字段和邻槽。剩余：READY 驱动整轮加载、锁定加载、serial 边界/回绕。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T01 T2] LD-28 追加 RealLoadRefresh.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行刻画——ready-usim 整轮装载摘要（imsi=1 + 共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全 c0；IMPI/IMSI 未在 USIM 装载）与 refresh-usim 整轮重放（RADIO_ICC_REFRESH 经 RegisterCoreNotify 捕获通道注入，序列与 READY 一致）；ICCID(2FE2) 重载计数随定时器竞争不稳定，移出探测列表并记覆盖边界；锁定状态 LI/PL/ICCID 局部装载与串号挡板窗口为源码确认加 Target 直验边界。"
+      "claim_notes": "已实现：SimLoadSession 加载轮次与成员失效、单字段 Refresh 不影响同卡其他字段和邻槽。剩余：READY 驱动整轮加载、锁定加载、serial 边界/回绕。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T01 T2] LD-28 追加 RealLoadRefresh.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行刻画——ready-usim 整轮装载摘要（imsi=1 + 共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全 c0；IMPI/IMSI 未在 USIM 装载）与 refresh-usim 整轮重放（RADIO_ICC_REFRESH 经 RegisterCoreNotify 捕获通道注入，序列与 READY 一致）；ICCID(2FE2) 重载计数随定时器竞争不稳定，移出探测列表并记覆盖边界；锁定状态 LI/PL/ICCID 局部装载与串号挡板窗口为源码确认加 Target 直验边界。 [P2.6-T01 T3] card/records/ 新增 SimLoadSession（READY 整轮/Refresh 重放/串号挡板半窗/刷新分支计数表/边界循环），Target 两用例经共享场景与直验全 PASS；串号边界/回绕/无 serial 三态与 MBDN 等计数表直验。"
     },
     "P2.6-T02": {
       "title": "RIL IMSI 重取与记录输出",

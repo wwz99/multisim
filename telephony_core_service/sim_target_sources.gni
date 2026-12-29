@@ -40,6 +40,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/records/files/sim_transparent_io_runner.cpp",
   "$sim_target_root/card/records/iccid_records_runtime.cpp",
   "$sim_target_root/card/records/load_session.cpp",
+  "$sim_target_root/card/records/sim_load_session.cpp",
   "$sim_target_root/card/runtime/card_command_transport.cpp",
   "$sim_target_root/card/runtime/card_observation_runtime.cpp",
   "$sim_target_root/card/runtime/msisdn_runtime.cpp",
