@@ -8,7 +8,7 @@
   "base": "d21623623d768b41710e518cbcfab9b8049ce815",
   "candidate": "427ad0bdb6c9a683f81fe6c7f24e5826af56c937",
   "verdict": "ACCEPT",
-  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 427ad0bdb 包含 T2 f8145d65b、T3 e31f9ff3c、证据 427ad0bdb 与本回执；范围、设计、台账与报告一致，AUTH-05 共享文件改动逐项说明。",
+  "summary": "T4 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 427ad0bdb 包含 T2 f8145d65b、T3 e31f9ff3c、证据 427ad0bdb 与本回执；范围、设计、台账与报告一致，AUTH-05 共享文件改动逐项说明。 追加：跨任务一行修复 euicc_provisioning.cpp 的可移植性构建缺陷（用户 2026-12-29 授权）。",
   "items": [
     {
       "digest": "bb2f2f21a35fd5283a9a022fefc76d9e7a592ad1b794ee8c7757a0558db7cd63",
@@ -74,6 +74,11 @@
       "digest": "67d35554c1f60638d6d72a0edc045450a841f7efabe0f9843b7e653499094538",
       "result": "ACCEPT",
       "reason": "[evidence] both sim-sim-vh_hlfa5 PASS、mutation sim-sim-ieyue1kn 两变体 DETECTED 并恢复；admit PASS"
+    },
+    {
+      "digest": "204844217c27879cc35a169d3bb0a578a26064a51d908a54fe66c66085098ec6",
+      "result": "ACCEPT",
+      "reason": "[card/esim/provisioning/euicc_provisioning.cpp] [impact] simInstallation_.emplace() 改为 emplace(Installation{})——P5.3-T02 引入的无参 emplace 在聚合类型上被 libstdc++-14 依赖的标准要求拒绝，本机工具链无法构建 main；[editors] P4.3-T02 交付链（跨任务一行修复，经仓库所有者 2026-12-29 授权）；[approval] 同前授权；[gate] target 构建恢复 PASS，语义不变（移动构造全新聚合值）"
     }
   ],
   "blocking": [],
