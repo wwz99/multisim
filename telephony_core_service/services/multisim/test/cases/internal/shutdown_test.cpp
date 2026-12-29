@@ -1813,4 +1813,105 @@ TEST(AccountProviderHost, MigrationP31T01ActivationWaitsForPrimary)
     }
     EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
 }
+// P4.3-T02 T2: Legacy characterization of the STK event side on the real graph. Independent
+// LD-28 append: the real StkController receives session end, refresh and a proactive command
+// through its own handler while the card state of slot 1 changes over the controlled RIL, and
+// the modem-visible STK application-ready notification (SimStkIsReady) is counted. The
+// extension publish path is guarded by an empty bundle name on the Host, so queue, retry and
+// publish results stay source facts; the Target unit tests cover them. Rows, the
+// behavior_trace/1 property and the input digest are inline and mirror stk_event_scenario.h.
+TEST(RealStkEvents, OutputsFollowLegacyContract)
+{
+    WithRealGraph([](auto &environment, auto &manager, const auto &baseline) {
+        using testing::_;
+        std::atomic<int> stkReadyCalls {0};
+        std::weak_ptr<AppExecFwk::EventHandler> stkHandler;
+        EXPECT_CALL(*environment.simRil_, SendEnvelopeCmd(_, _, _)).WillRepeatedly([&](int slot, const auto &,
+            const auto &event) {
+            stkHandler = event->GetOwner();
+            auto response = std::make_shared<RadioResponseInfo>();
+            response->error = ErrType::NONE;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                response);
+            return OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+        });
+        EXPECT_CALL(*environment.simRil_, SimStkIsReady(_, _)).WillRepeatedly([&](int slot, const auto &) {
+            if (slot == 1) { ++stkReadyCalls; }
+            return OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+        });
+        // Reach the slot 1 StkController handler through the envelope bootstrap.
+        ASSERT_EQ(manager->SendEnvelopeCmd(1, "80"), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+        ASSERT_FALSE(stkHandler.expired());
+        std::shared_ptr<TelEventHandler> handler = std::dynamic_pointer_cast<TelEventHandler>(stkHandler.lock());
+        ASSERT_NE(handler, nullptr);
+        // The card state of slot 1 follows rawStatus so the rows hold in both bootstrap models.
+        std::atomic<int> rawStatus {OHOS::Telephony::ICC_CONTENT_PIN};
+        EXPECT_CALL(*environment.simRil_, GetSimStatus(1, _)).WillRepeatedly([&](int slot, const auto &event) {
+            auto response = PrimaryEnvironment::CardStatus(slot);
+            response->simState = rawStatus.load();
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                response);
+            return OHOS::Telephony::TELEPHONY_ERR_SUCCESS;
+        });
+        struct Case { const char *simName_; int simStep_; const char *simExpected_; };
+        constexpr Case cases[] = {
+            {"session-end", 0, "stkReady=0"},
+            {"card-absent", 1, "stkReady=0"},
+            {"card-present", 2, "stkReady=1"},
+            {"refresh", 3, "stkReady=1"},
+            {"proactive", 4, "stkReady=1"},
+        };
+        // Normalize slot 1 to absent first: the first present transition then belongs to the rows.
+        rawStatus = OHOS::Telephony::ICC_CARD_ABSENT;
+        ASSERT_EQ(manager->RefreshSimState(1), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+        // Card reports reach the controller the way the RIL delivers them: as a queued notification.
+        handler->SendEvent(RadioEvent::RADIO_SIM_STATE_CHANGE);
+        stkReadyCalls = 0;
+        std::string operations;
+        std::string rows;
+        unsigned long long digest = 0xCBF29CE484222325ULL;
+        for (const auto &eventCase : cases) {
+            SCOPED_TRACE(eventCase.simName_);
+            if (eventCase.simStep_ == 0) {
+                handler->SendEvent(RadioEvent::RADIO_STK_SESSION_END);
+            } else if (eventCase.simStep_ == 1) {
+                ASSERT_EQ(manager->RefreshSimState(1), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+                handler->SendEvent(RadioEvent::RADIO_SIM_STATE_CHANGE);
+            } else if (eventCase.simStep_ == 2) {
+                rawStatus = OHOS::Telephony::ICC_CONTENT_PIN;
+                ASSERT_EQ(manager->RefreshSimState(1), OHOS::Telephony::TELEPHONY_ERR_SUCCESS);
+                handler->SendEvent(RadioEvent::RADIO_SIM_STATE_CHANGE);
+                for (int spin = 0; spin < 500 && stkReadyCalls.load() < 1; ++spin) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                }
+            } else if (eventCase.simStep_ == 3) {
+                handler->SendEvent(RadioEvent::RADIO_ICC_REFRESH, std::make_shared<int32_t>(0));
+            } else {
+                handler->SendEvent(RadioEvent::RADIO_STK_PROACTIVE_COMMAND, std::make_shared<std::string>("cmd-1"));
+            }
+            const std::string output = "stkReady=" + std::to_string(stkReadyCalls.load());
+            operations += std::string(operations.empty() ? "" : " > ") + eventCase.simName_;
+            for (const unsigned char byte : std::string(eventCase.simName_) + '\n' + operations + "\nDEFINED\n") {
+                digest = (digest ^ byte) * 0x100000001B3ULL;
+            }
+            EXPECT_EQ(output, eventCase.simExpected_) << "BEHAVIOR_MISMATCH row=" << eventCase.simName_ <<
+                " input=" << operations;
+            rows += std::string(rows.empty() ? "" : ",") + "{\"id\":\"" + eventCase.simName_ + "\",\"input\":\"" +
+                operations + "\",\"source\":\"ObserveStkEvent\",\"status\":\"DEFINED\",\"output\":\"" + output +
+                "\",\"expected\":\"" + eventCase.simExpected_ + "\"}";
+        }
+        constexpr unsigned long long kReviewedInputs = 0x154DD832BC199D6BULL;
+        testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+            std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rows + "]}");
+        // The real controller keeps retrying the rejected proactive command on its three-second
+        // timer; let the budget run out before Stop so no retry fires during teardown.
+        std::this_thread::sleep_for(std::chrono::milliseconds(31000));
+        // Release the controller so its RIL registrations die with the graph instead of the test.
+        handler.reset();
+        stkHandler.reset();
+        EXPECT_TRUE(manager->Stop());
+        VerifyStopped(environment, manager, baseline);
+    });
+}
+
 } // namespace
