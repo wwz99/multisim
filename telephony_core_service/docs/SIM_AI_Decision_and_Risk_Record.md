@@ -514,3 +514,14 @@
 - 撤销或纠正办法为撤回 Card 组件及兼容声明，保留 Legacy 唯一写权。在途请求核对原设备结果，禁止按超时直接重发。
 - 验证依据为 `docs/deliveries/P5.2-T02/verification.md`，提交 `ef6e1e6951afab167120cb7923012160ab9cfd87`
 - P5.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T02-LOCAL-01 · 前一条 无
+
+### P2.5-T01 卡型/AID 与透明 EF：LD-17 L2 限定 GetSimIst 只返回本代已加载有效 ISIM 数据、其余空串（非 ISIM 卡转换读取属未定义行为，decision_register LD-17）。 · VERIFIED
+
+选择了本卡不引入任何 IST 读取路径或 IsimFile 转换写点：card/records/files/ 为纯路径查表与透明 IO 语义，Legacy IsimFile 保持 IST 唯一写者与读取路径。。另一个选项是在本卡运行时顺带实现 IST 视图（扩大任务范围并复制类型转换风险），或无条件照搬 Legacy 的无守卫转换。。
+
+- 依据为T2 刻画四家族路径表与透明 IO 三行均不含 IST 行为；T3 Target 用例逐行复刻且无 IST 断言；ld17_verification.md 随 T3 提交落库并保持不变。
+- 可能的误判为后续任务实现 IST 视图时误用本记录作为通用授权；回退：撤回 files/ 运行时即回到 Legacy 唯一写者。
+- 反例与检验方法为合法 ISIM、非 ISIM、换代、数据未加载四类反例仍由 LD-17 登记范围约束，本卡不改变其中任何可观察行为。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。
+- 验证依据为 `docs/deliveries/P2.5-T01/ld17_verification.md`，提交 `536e04c852a37067ffcd2fb9ea00552a34f31dd0`
+- P2.5-T01 · LD-17 · 版本 2026-12-20.1 · 2026-12-29 · cookie · 记录 P25T01-LD17-01 · 前一条 无

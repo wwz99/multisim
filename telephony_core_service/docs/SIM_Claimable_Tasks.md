@@ -47,7 +47,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人（只读） |
-| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
+| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | 本卡刻画 1 项 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
 | [P4.6-T01](SIM_Development_Guide.md#p46-t01) | ARA-M 规则与证书匹配 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.6-T02](SIM_Development_Guide.md#p46-t02) | ARA-M 通道与退订 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
@@ -68,9 +68,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 - SIM-010 认证类型校验、各卡型 AID 选择、状态字与超时残留没有 Legacy 用例。（本任务补齐）
 - SIM-011 SIM IO 的短载荷、路径和 P 参数编码、超时残留没有 Legacy 用例。（本任务补齐）
 
-**[P2.5-T01](SIM_Development_Guide.md#p25-t01) 卡型/AID 与透明 EF**：先完成本卡 T2
+**[P2.5-T01](SIM_Development_Guide.md#p25-t01) 卡型/AID 与透明 EF**：组件已实现
 
-- SIM-012 逐卡型、逐 EF 的路径表没有 Legacy 用例，空路径分支也未固定。（本任务补齐）
+- Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。
 - SIM-016 GID2、IST、MSISDN 等读视图的空值和卡型差异没有 Legacy 用例。（本任务补齐）
 
 **[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：不能开始
@@ -109,7 +109,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P1.4-T01](SIM_Development_Guide.md#p14-t01) | 初始化号码与顺序回退 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
 | [P1.4-T02](SIM_Development_Guide.md#p14-t02) | 后台号码回写 | Account | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T02；本卡刻画 1 项 | 装配与 SO 接口维护人（只读） |
-| [P2.5-T02](SIM_Development_Guide.md#p25-t02) | 线性 EF 读写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 1 项 | — |
+| [P2.5-T02](SIM_Development_Guide.md#p25-t02) | 线性 EF 读写 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01 | — |
 | [P2.6-T01](SIM_Development_Guide.md#p26-t01) | READY、锁定加载和 Refresh | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T02](SIM_Development_Guide.md#p26-t02) | RIL IMSI 重取与记录输出 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01；本卡刻画 2 项 | Card Records 维护人 |
 | [P2.6-T03](SIM_Development_Guide.md#p26-t03) | 卡侧语音邮箱、计数和呼转 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T01、P2.5-T02；本卡刻画 2 项 | Card Records 维护人 |
@@ -248,10 +248,11 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | T3 状态 | 任务数 |
 | --- | ---: |
 | 部分可以开始 | 1 |
-| 先完成本卡 T2 | 6 |
+| 先完成本卡 T2 | 5 |
 | 不能开始 | 18 |
 | Host 已实现 | 33 |
 | Host 部分实现 | 1 |
+| 组件已实现 | 1 |
 | 仅限产品验证 | 8 |
 
 **阶段记录。** 各阶段分别统计台账登记值，同一任务会出现在多个阶段。有记录不等于该阶段完成。
@@ -260,8 +261,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | ---: | --- |
 | T1 | 35 | `BASELINE_CAPTURED_WITH_GAPS` 11、`BASELINE_CAPTURED` 10、`SOURCE_AUDIT_STARTED` 10、`SOURCE_AUDIT_COMPLETED` 3、`SOURCE_CONFIRMED_PARTIAL` 1 |
 | T2 | 35 | `HOST_EVIDENCE_CAPTURED` 31、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
-| T3 | 42 | `HOST_COMPONENT_VERIFIED` 9、`HOST_EVIDENCE_VERIFIED` 9、`HOST_IMPLEMENTED_AND_VERIFIED` 8、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
-| T4 | 28 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 22、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
+| T3 | 42 | `HOST_COMPONENT_VERIFIED` 9、`HOST_EVIDENCE_VERIFIED` 9、`HOST_IMPLEMENTED_AND_VERIFIED` 8、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`EF_PATH_RUNTIME_HOST_VERIFIED` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
+| T4 | 29 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 23、`NOT_RUN` 4、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
 

@@ -1,0 +1,109 @@
+{
+  "format": "self_review_receipt/1",
+  "task": "P2.5-T01",
+  "stage": "T4",
+  "level": "full",
+  "base": "e4a0492f072b44385fed6b44e23d02bfcfe83e6a",
+  "candidate": "ce327181e7c700eeb6aa22f36592b4bd2974b0b7",
+  "verdict": "ACCEPT",
+  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 ce327181e 含台账证据行、record、LD-17 事件与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
+  "items": [
+    {
+      "digest": "62d6a25bcca5ead05eeea981f03d8cf76afa33b5fa07e231ee9b422e6fe7a863",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/records/files/ 四文件（sim_ef_path_router/sim_transparent_io_runner）；无 SO 接口、依赖、装配或账户写权变化"
+    },
+    {
+      "digest": "7d7571f2cdda9a91107f2dff1996f3fe8c703636e87382d7afa2f7f12605ce37",
+      "result": "ACCEPT",
+      "reason": "[card/records/files/sim_ef_path_router.cpp] [impact] 四家族路径表与装载集为 T2 实测值；未知文件返回空路径 [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] Target 场景逐行 PASS"
+    },
+    {
+      "digest": "aac65ace3ee3c6805a6d2f7161fe3750d08b7dc76f50aa5ccff19703af043aef",
+      "result": "ACCEPT",
+      "reason": "[card/records/files/sim_transparent_io_runner.cpp] [impact] 有界自旋等待、超时返回提交值、缓存跨请求保留、迟到回包仅写缓存 [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] IO 三行双端一致"
+    },
+    {
+      "digest": "03bce9b9b5d38726a763fa7a51609d6e3727d264b276315632cdde9b08dbb6ec",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/BUILD.gn] [impact] runtime 目标追加 files/ 四源 [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] target_sources 清单 PASS（54 admitted CPP）"
+    },
+    {
+      "digest": "598b950946fac1fe8fb2fdea5c2090f17ca1d85d9314ed5eac13cdb49940c140",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/architecture/check_structure.py] [impact] runtime_core 组登记 files/ 四文件；未改依赖边 [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] check_structure PASS"
+    },
+    {
+      "digest": "dfe6a365d455735b998a03a4c0f151f8a7d21477ec91cbfcced32ddb5548803e",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/internal/shutdown_test.cpp] [impact] LD-28 追加 RealTransparentIo 两用例与 GetImsi 受控回包（本卡新增期望内）；未改既有用例 [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] legacy 全量 PASS"
+    },
+    {
+      "digest": "8cbb822bb93dfe93ef609aaf30a6762fd34b46f128c27b712ced092baff809ee",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/shared/files_scenario.h] [impact] 新共享场景（四家族行+IO 三行，Legacy 冻结期望） [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] 双端逐行一致"
+    },
+    {
+      "digest": "0d559a832d3c4686f8cebcf93c9886a807b2db91d7c731d5837d8334d68e7231",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/config/backend_capabilities.json] [impact] 新增 SIM-EF-PATH-TABLE 与 SIM-TRANSPARENT-IO [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] catalog PASS（579）"
+    },
+    {
+      "digest": "b396502cdf18a941488aef9ac44522cd0825a9e24bca257c13802c33c2624002",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增三条变体（GSM 表固定值、两端超时缓存清除） [editors] P2.5-T01 交付链 [approval] 自审授权 [gate] mutation DETECTED+recovered"
+    },
+    {
+      "digest": "9b6d4a6aca9028a50b58bad865fa517cdce52a56bbc2cc0019e3876fd2eb56b9",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账两证据行 BOTH_PASS、record.json、compatibility_testing 与 capability/变体登记一致"
+    },
+    {
+      "digest": "437a01e30119b25bc39bbc4d008020f11f5747b964c217abd519b0a54fba9550",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-mc71sr5b/sim-sim-vpooou_1 双端 PASS；mutation sim-sim-ofbylfva 三变体 DETECTED 并恢复；admit --task P2.5-T01 返回 0"
+    },
+    {
+      "digest": "0c6ab21fd07c1acf1a84e1f342884289fbed6cba10923f362f92c2d8bb346ab8",
+      "result": "ACCEPT",
+      "reason": "[decisions] LD-17 范围限定事件 P25T01-LD17-01 引用 T3 提交内的验证报告；LD-11/LD-17 既定语义未被本卡改变"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "P2.5-T02 实现线性 EF 时复用本卡路由器；IST 视图实现须按届时有效 LD-17 版本另行登记。"
+  ],
+  "evidence": [
+    "both sim-sim-mc71sr5b",
+    "both sim-sim-vpooou_1",
+    "mutation sim-sim-ofbylfva",
+    "record.json",
+    "check_structure PASS"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-EF-PATH-TABLE --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py run --backend both --filter SIM-TRANSPARENT-IO --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-EF-PATH-CONST-TELECOM:BV-LEGACY-IO-STALE-CLEARED:BV-TARGET-IO-CACHE-CLEARED",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.5-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p25t01-selfreview-t4-2026-12-29T14:39:26Z",
+    "reviewed_on": "2026-12-29T14:39:26Z",
+    "prompt_sha256": "1fc4e332a881ed71bb815cd0a8bdeae92aea29bb2f6285ed45b40f3d0bb2e2a5",
+    "record_sha256": "0833f7aa30fd5d14b964da4fd1e3f400c4e0a14383d948c8ab680ecfeafca739"
+  },
+  "returned_before": []
+}

@@ -22351,9 +22351,10 @@
       "stage_status": {
         "T3": "EF_PATH_RUNTIME_HOST_VERIFIED",
         "T1": "BASELINE_CAPTURED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T01 T2] LD-28 追加 RealTransparentIo 两用例（shutdown_test.cpp）：状态回包 simType 驱动真实卡型（SIM/USIM/ISIM/RUIM 各自独立整图），捕获 11 个探测文件的请求路径表（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、ICCID 恒 3F00）；真实 GetSimIO 受控回包：正常拷贝 sw1/sw2/载荷，无回包 3 秒超时返回提交值且状态词保持旧缓存，新回包覆盖。共享场景 files_scenario.h 供 T3 路由器逐行对照。 [P2.5-T01 T3] card/records/files/ 新增 SimEfPathRouter（四家族路径表+装载集，逐行对照 T2 实测）与 SimTransparentIoRunner（GetSimIO 语义），Target 用例 MigrationP25T01 经共享场景全行 PASS；登记 SIM-EF-PATH-TABLE/SIM-TRANSPARENT-IO 两场景与三条变体（GSM 表固定值、Legacy/Target 超时缓存清除）。",
+      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T01 T2] LD-28 追加 RealTransparentIo 两用例（shutdown_test.cpp）：状态回包 simType 驱动真实卡型（SIM/USIM/ISIM/RUIM 各自独立整图），捕获 11 个探测文件的请求路径表（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、ICCID 恒 3F00）；真实 GetSimIO 受控回包：正常拷贝 sw1/sw2/载荷，无回包 3 秒超时返回提交值且状态词保持旧缓存，新回包覆盖。共享场景 files_scenario.h 供 T3 路由器逐行对照。 [P2.5-T01 T3] card/records/files/ 新增 SimEfPathRouter（四家族路径表+装载集，逐行对照 T2 实测）与 SimTransparentIoRunner（GetSimIO 语义），Target 用例 MigrationP25T01 经共享场景全行 PASS；登记 SIM-EF-PATH-TABLE/SIM-TRANSPARENT-IO 两场景与三条变体（GSM 表固定值、Legacy/Target 超时缓存清除）。 [P2.5-T01 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-mc71sr5b/sim-sim-vpooou_1、变体 sim-sim-ofbylfva 全部通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。",
       "admission": {
         "t3_done_scope": "Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。",
         "decision_exclusions": {},
@@ -42502,6 +42503,25 @@
       "rollback": "撤回 Card 组件及兼容声明，保留 Legacy 唯一写权。在途请求核对原设备结果，禁止按超时直接重发。",
       "evidence": "docs/deliveries/P5.2-T02/verification.md",
       "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87"
+    },
+    {
+      "id": "P25T01-LD17-01",
+      "previous": null,
+      "task": "P2.5-T01",
+      "rule": "LD-17",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-29",
+      "context": "P2.5-T01 卡型/AID 与透明 EF：LD-17 L2 限定 GetSimIst 只返回本代已加载有效 ISIM 数据、其余空串（非 ISIM 卡转换读取属未定义行为，decision_register LD-17）。",
+      "choice": "本卡不引入任何 IST 读取路径或 IsimFile 转换写点：card/records/files/ 为纯路径查表与透明 IO 语义，Legacy IsimFile 保持 IST 唯一写者与读取路径。",
+      "alternative": "在本卡运行时顺带实现 IST 视图（扩大任务范围并复制类型转换风险），或无条件照搬 Legacy 的无守卫转换。",
+      "basis": "T2 刻画四家族路径表与透明 IO 三行均不含 IST 行为；T3 Target 用例逐行复刻且无 IST 断言；ld17_verification.md 随 T3 提交落库并保持不变。",
+      "risk": "后续任务实现 IST 视图时误用本记录作为通用授权；回退：撤回 files/ 运行时即回到 Legacy 唯一写者。",
+      "counterexample": "合法 ISIM、非 ISIM、换代、数据未加载四类反例仍由 LD-17 登记范围约束，本卡不改变其中任何可观察行为。",
+      "rollback": "出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。",
+      "evidence": "docs/deliveries/P2.5-T01/ld17_verification.md",
+      "commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
     }
   ],
   "legacy_test_claims": [
