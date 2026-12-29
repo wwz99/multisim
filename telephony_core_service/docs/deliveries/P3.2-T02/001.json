@@ -1,0 +1,50 @@
+{
+  "format": "delivery_note/1",
+  "task": "P3.2-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Legacy 同键顺序和早退刻画。",
+    "Role Assignment 偏好独立准入、父请求原写票复用、未结冲突留存与通知内读取投影。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+    "LegacyEsimHost.PreferenceRequiresEntryChecks",
+    "MigrationP32T02.CoreAndProfilePreferenceOrder",
+    "MigrationP32T02.OnlyCurrentPrimaryStepBorrowsPreference",
+    "MigrationP32T02.BorrowedTicketOutlivesPrimary",
+    "MigrationP32T02.UnsettledPreferenceAllowsOtherRoles",
+    "MigrationP32T02.LateReceiptCannotSettleSuccessor",
+    "MigrationP32T02.ConflictReturnsDuringStoreCall",
+    "MigrationP32T02.CallerOwnedPrimaryKeepsEntryWrite"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P6.3-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "真实 Core 和 eSIM 入口接入，原写者退出。",
+      "task": "P6.3-T02",
+      "blocks": [
+        "P7.3"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "AF1-13 冲突写入最终时点、原同步返回和参数服务时序。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "交由独立 T4 核对共享边界和 Host 证据。P6.3-T02/P7.3 在产品时序可证后再处理切换。"
+}

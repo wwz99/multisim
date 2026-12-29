@@ -1,0 +1,103 @@
+{
+  "format": "task_design/1",
+  "task": "P3.2-T02",
+  "stage": "T3",
+  "base": "c26c5c2368a46cbf554646a0b222d1c44c96cd6a",
+  "owner": "Role Assignment",
+  "goal": "SIM-028 在 Role Assignment 内封住 Core 前置偏好和本地 Profile 返回提示对同一键的旁路，保留原调用结果和通知顺序。",
+  "compatibility_basis": [
+    "CoreServiceSim::SetPrimarySlotId 检查通过后先写 true，再原样返回 Manager 结果。SetActiveSim 也前写，但不加在卡或激活检查。",
+    "EsimManager::SwitchToProfile 非法 File 早退，File 返回后即使卡错误仍写 true，保留内外层结果。",
+    "SIM_Target_Architecture_Design_v1.2.md §13.2 af1-preference-admission 和 SC-03 仅授权 Host 验证。AF1-13 最终时点及真实 services/core/ 入口切换留给 P6.3-T02/P7.3。"
+  ],
+  "single_writer": "SimAssignmentService 在原提交锁下通过 SimAssignmentAggregate 管理偏好资格。参数端口只执行并回报原写，Profile 不选主卡。产品仍由 Legacy 写。",
+  "files": [
+    {
+      "path": "services/multisim/role_assignment/assignment_service.cpp",
+      "gn_target": "assignment_cases"
+    },
+    {
+      "path": "services/multisim/role_assignment/assignment_service.h",
+      "gn_target": "assignment_cases"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/role_assignment/assignment_service.cpp",
+      "reason": "保持跨 Owner 端口不变，只在现有写集内处理偏好及结清。"
+    },
+    {
+      "path": "services/multisim/role_assignment/assignment_service.h",
+      "reason": "增加内部关闭快照的在途和冲突记录，核对 Assembly 只读消费。"
+    },
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "按用户单独授权，仅在原文之后追加独立 TEST 及所需既有测试头，不使用 LD-28。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "仅登记本卡的三行实测写入差分。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加偏好漏写或值错误的定点反例。"
+    }
+  ],
+  "reuse": [
+    "SimRuntimeOperationStore、SimStepRef 和 kUserPreference",
+    "SimAssignmentStoreAdapter 的原写证据与 ReconcileTrackedParameter",
+    "ReadCloseReceipt 和 ReadPrimaryCloseEffects、既有 Host 端口"
+  ],
+  "failure_and_concurrency": "锁内核验完整原步骤与父资格。独立提示只占偏好键，冲突保留原来源、槽和值，不等待、不丢弃、不自动补写。锁外执行参数 I/O，未知结果在原写票上核对。父请求先结束时保留未结偏好。Stop 后禁止新写，保留对账。无关角色可继续。 同步主卡路径尊重 CALLER_OWNED，保留整组资格并在锁外调用参数端口和通知，防止冲突提示等到释放后才直接写入。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只修改 Role Assignment，沿用现有写集和参数端口。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用 assignment_cases，避免按槽号或卡数量推导资格。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P3.2-T02（task_board.py --task P3.2-T02 --focus contract）",
+      "how": "仅本卡 Host 和单独授权的 Legacy 追加，保留生产写权。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "按英文 Doxygen 说明输入、返回、持锁点和未结责任。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核对原步骤、失效与重复证据及 Store 重入。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "LegacyEsimHost.CoreAndProfilePreferenceOrder 与 MigrationP32T02.CoreAndProfilePreferenceOrder",
+      "父请求原步骤复用，独立偏好与 Data 并行，通知内读投影"
+    ],
+    "negative": [
+      "LegacyEsimHost.PreferenceRequiresEntryChecks",
+      "异 Owner、旧代次、错误步骤及尝试、冲突、Stop 和重复回执"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "用稀疏订阅核对通知时的角色。",
+    "slot": "偏好键为全局参数，稀疏槽仅作提示来源。",
+    "identity_generation": "Owner、epoch、步骤、尝试完整相等才可复用。",
+    "card_swap": "偏好回执不解析新 Binding 或更新角色。",
+    "late_reply": "错票和重复收据不得清除后继。",
+    "stop_drain": "封口保留未了项，原票仍可结清。"
+  },
+  "objections": []
+}

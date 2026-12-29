@@ -822,6 +822,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "59ba566369b9911f64d4011c14d9721205c31b5c": {
+      "SIM028-CORE-PROFILE-PREFERENCE": {
+        "legacy": {
+          "case": "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "b64cec91efb5838b98e67fb7438dbdadf9b239290a79980a2ea16cea60ddd2a8"
+        },
+        "target": {
+          "case": "MigrationP32T02.CoreAndProfilePreferenceOrder",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "b64cec91efb5838b98e67fb7438dbdadf9b239290a79980a2ea16cea60ddd2a8"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1284,6 +1301,16 @@
       "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
       "status": "DETECTED",
       "proves": "114c9ef670ec5e4e3e9a67da7d1aede20f43d7082b54bff6f7e4226a86476a50"
+    },
+    "BV-ESIM-FAILURE-SKIPS-PREFERENCE": {
+      "commit": "59ba566369b9911f64d4011c14d9721205c31b5c",
+      "status": "DETECTED",
+      "proves": "6d60e73f4bb28d47ee9823cd00c93d2c2b69bf100e8766629371da1d80fc38b1"
+    },
+    "BV-PROFILE-WRONG-PREFERENCE": {
+      "commit": "59ba566369b9911f64d4011c14d9721205c31b5c",
+      "status": "DETECTED",
+      "proves": "57890abae94a8fd56c57dcb15bae54919048295865b861be0d3765ac644555a7"
     }
   }
 }

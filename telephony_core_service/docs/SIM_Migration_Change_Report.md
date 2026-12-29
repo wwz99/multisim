@@ -173,3 +173,12 @@ Card 在 `addbbd518832ef0ecb856db78a8477ba0dace1fb` 先刻画 Legacy，再以干
 - `sim_test_target_host` 的 SHA-256 为 `3a461f68b04a696f00b0ec33a759ecd692531a15b8a5b79e488f9adeb35e342d`。
 
 P5.2-T01 继续通知内容、序号及错误解码，P5.3 继续 Profile 操作。P7.3 需与 RIL/HDI 核实普通文件、低优先级文件与 ARA-M 的物理域、终止和复用证据。没有运行产品树、原生平台或真机验证。
+
+## 2026-12-29 P3.2-T02 Core 与 eSIM 同键偏好
+
+- T2 提交 `0cdbea799a824756476251c2d36a61361f1a2709` 仅追加两项 Legacy Host 刻画并登记结果。Core、Profile、Core 在原调用节点依次写入 true。有效 File 返回卡错误后仍有偏好写入，权限或入口条件不满足时无写入。保留 Manager 错误与 Profile 外层结果，见[原始观察与并发反例](deliveries/P3.2-T02/verification.md)。
+- T3 被测提交 `59ba566369b9911f64d4011c14d9721205c31b5c` 在 Role Assignment 内核对原 `SimStepRef` 的 Owner、运行代次、步骤及尝试号。持有写集的原步骤沿用父资格，独立提示只申请偏好键。相交提示保存在关闭快照中，未增加等待、丢弃提示、旁路写入或改变外部返回。父请求先完成时仍按原写票核对迟到回执。通知内已可读 Primary、Data 投影，独立 Voice、SMS、Data 可继续写入。
+- 干净提交的报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-2-t02/`，汇总见 `verification-summary.json`。九个 Both 场景和 Oracle 均通过。新场景 `SIM028-CORE-PROFILE-PREFERENCE` 三行一致，见 `both/sim-7ewd88km/result.json`。其余含 SIM-025 至 SIM-028 四个既有场景及四个 SIM-CMI 场景，空槽 Data 仅有 CD-ROLE-02 已批准的两条 Legacy 广播差异。
+- Legacy 变体 `BV-ESIM-FAILURE-SKIPS-PREFERENCE` 与 Target 变体 `BV-PROFILE-WRONG-PREFERENCE` 均命中预期断言，恢复后通过，见 `mutation-legacy/sim-my4rcjjn/behavior-mutate/result.json`、`mutation-target/sim-zs7dnpc4/behavior-mutate/result.json`。历史回放证明原样保留。七项 Target TSan 通过，见 `tsan/sim-96amgsv7/result.json`。
+- 无筛选、无 Sanitizer 的两端全量回归通过。Target 534 项、8 项执行审计和 587 项技术自测见 `all-target/sim-rwizepir/result.json`。Legacy 258 项、9 项执行审计和 587 项技术自测见 `all-legacy/sim-to_y98zf/result.json`。独立 GN 与迁移架构检查、完整性及八项静态检查通过，见 `architecture.log`、`integrity/sim-8cpyjwcl/result.json`、`static-summary.txt`。
+- [交接记录](deliveries/P3.2-T02/001.json)限于 Host 组件。依[偏好键准入约束](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#af1-preference-admission)，AF1-13 冲突提示最终何时写入仍需产品时序证据和架构确认。真实 `services/core/` 与 eSIM 入口接线、写权切换和设备验收留给 P6.3-T02/P7.3。T4 待独立审核。
