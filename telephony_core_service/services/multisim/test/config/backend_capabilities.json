@@ -2992,6 +2992,39 @@
         "reason": "SimNumberFallbackView replays the measured fallback rows over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-NUMBER-WRITEBACK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file.cpp#SimFile::UpdateMsisdnNumber",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects",
+          "sites": {
+            "BV-TARGET-WRITEBACK-OR-MERGE": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveNumberWriteback"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.NumberWritebackSetPartialEffects",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the set chain captured at the MSISDN update boundary."
+      },
+      "target": {
+        "test": "MigrationP14T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimNumberFallbackView replays the measured partial effects under the characterized wiring."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

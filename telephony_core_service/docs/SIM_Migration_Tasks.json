@@ -5447,6 +5447,32 @@
           "historical_defects": [],
           "coverage_boundary": "卡号非空读取与异步 DB 回写时序、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认；SetPartialEffects 由 Target 直验；EF/MSISDN/IMPU 多源同值对照未刻画。",
           "human_review": "T2 装配图实测库值缓存回退与空值错误返回两行，T3 决策视图经共享场景逐行复刻；变体跳过缓存回退在 library-cache 行检出。"
+        },
+        {
+          "behavior_id": "SIM-023.EF-NUMBER-WRITEBACK",
+          "task_id": "P1.4-T02",
+          "scenario_id": "SIM-NUMBER-WRITEBACK",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::UpdateMsisdnNumber",
+          "target_entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects",
+          "target_trigger": [
+            "services/multisim/account/number/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "SetShowNumber 假成功（ret=83886080）且 MSISDN 更新链未发 0xDC 命令",
+            "Provider 单元格未变（假成功未产生任何部分效果）",
+            "DB 成功后越界保留 DB 与槽缓存（Target 决策视图直验）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-WRITEBACK-OR-MERGE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "卡写成功路径与真实 Provider 写入为源码确认边界；异步 DB 回写时序为源码确认；假成功归 LD-16 裁决。",
+          "human_review": "T2 装配图实测卡写失败三重事实（假成功/无 0xDC/DB 未变），T3 决策视图经共享场景逐行复刻；变体或合并条件在语义行检出。"
         }
       ]
     },
@@ -18352,7 +18378,34 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
+      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。",
+      "admission": {
+        "t3_done_scope": "Card 后台号码回写决策已复用 SimNumberFallbackView：SetPartialEffects 以显式入参刻画卡写先行失败的三态部分效果（卡写先行失败=无效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更）。卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "WRITEBACK_VIEW_HOST_VERIFIED",
+          "T4": "WRITEBACK_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-023.EF-NUMBER-WRITEBACK"
+        ],
+        "counterexamples": [
+          "BV-TARGET-WRITEBACK-OR-MERGE：SimNumberFallbackView::SetPartialEffects 或合并条件，掩盖卡写先行失败次序。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-NUMBER-WRITEBACK --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-WRITEBACK-OR-MERGE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.4-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.1-T01": {
       "title": "卡状态、锁因与卡型查询",

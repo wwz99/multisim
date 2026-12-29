@@ -5490,6 +5490,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP14T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t02_test.cpp",
+      "test_line": 44,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::SetPartialEffects"
+        }
+      ],
+      "business": "写卡失败部分效果对照 / Set Partial Effects on Failed Card Write",
+      "preconditions": "派发线路按刻画事实固定为卡写先行失败",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::SetPartialEffects",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::SetPartialEffects",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结单行（假成功且无部分效果）",
+      "coverage_boundary": "卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP14T02.WritebackEffectsSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t02_test.cpp",
+      "test_line": 72,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::SetPartialEffects"
+        }
+      ],
+      "business": "回写效果语义 / Writeback Effects Semantics",
+      "preconditions": "DB 与越界标志按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::SetPartialEffects",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::SetPartialEffects",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "卡写先行失败=无部分效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更",
+      "coverage_boundary": "异步 DB 回写时序与历史缓存真实写入为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PersonalizedLockReasonProjection",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t01_test.cpp",

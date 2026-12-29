@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 167 |
+| `component_integration` | 169 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2430,6 +2430,28 @@
 - 断言　行为追踪 rows == Legacy 冻结两行（库值缓存回退 / 库值空错误返回）
 - 边界　卡号非空读取与异步 DB 回写、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界
 - 断点　[`SimNumberFallbackView::Resolve`](../../account/number/sim_number_fallback_view.cpp)
+
+### `MigrationP14T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_4_t02_test.cpp#L44) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写卡失败部分效果对照 / Set Partial Effects on Failed Card Write。派发线路按刻画事实固定为卡写先行失败
+- 生产路径　SimNumberFallbackView::SetPartialEffects
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结单行（假成功且无部分效果）
+- 边界　卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决
+- 断点　[`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp)
+
+### `MigrationP14T02.WritebackEffectsSemantics`
+
+[测试源码](../cases/target/migration/p1_4_t02_test.cpp#L72) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　回写效果语义 / Writeback Effects Semantics。DB 与越界标志按行受控
+- 生产路径　SimNumberFallbackView::SetPartialEffects
+- 替身　无（纯决策视图）
+- 断言　卡写先行失败=无部分效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更
+- 边界　异步 DB 回写时序与历史缓存真实写入为源码确认边界
+- 断点　[`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp)
 
 ### `MigrationP21T01.PersonalizedLockReasonProjection`
 
