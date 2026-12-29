@@ -22,9 +22,9 @@
       "reason": "[consistency] 台账 SIM-012.EF-PATH-TABLE/SIM-011.TRANSPARENT-IO 行、compatibility_testing、capability/变体登记与 record.json 一致"
     },
     {
-      "digest": "4a07e80d2ae212bf0ec57414f165cc47c4db402513933eee327dcbf77da94217",
+      "digest": "dcf7fb8f8da2cb807ecd1f15c82ba535ddc3b6f9db7a7b9c71c4e873cc94d9e2",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-sim-mc71sr5b（路径表四家族逐行一致：GSM 3F007F20/USIM 3F007FFF/ISIM 仅 IMPI+IMSI/RUIM 3F007F25）与 sim-sim-vpooou_1（IO 三行含超时缓存语义）双端 PASS；mutation sim-sim-ofbylfva 三变体 DETECTED 并恢复"
+      "reason": "[evidence] both sim-sim-n037hycf（路径表四家族逐行一致：GSM 3F007F20/USIM 3F007FFF/ISIM 仅 IMPI+IMSI/RUIM 3F007F25）与 sim-sim-k0qzfh_6（IO 三行含超时缓存语义）双端 PASS；mutation sim-sim-0ijune_j 三变体 DETECTED 并恢复"
     },
     {
       "digest": "218f335dadec9ccc0eed59861e9cbca8e6c80af823267922667416789da010af",
@@ -42,9 +42,9 @@
     "线性 EF 递增读/更新留给 P2.5-T02；CSIM/双模家族可达性由 P7.1 另审。"
   ],
   "evidence": [
-    "both sim-sim-mc71sr5b",
-    "both sim-sim-vpooou_1",
-    "mutation sim-sim-ofbylfva",
+    "both sim-sim-n037hycf",
+    "both sim-sim-k0qzfh_6",
+    "mutation sim-sim-0ijune_j",
     "check_structure PASS",
     "record.json"
   ],
@@ -68,10 +68,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p25t01-selfreview-2026-12-29T14:39:17Z",
-    "reviewed_on": "2026-12-29T14:39:17Z",
+    "id": "cookie-p25t01-selfreview-2026-12-29T14:47:17Z",
+    "reviewed_on": "2026-12-29T14:47:17Z",
     "prompt_sha256": "24c73032df69f642856c9805f5d9142bd1a02f8f6db319c13ca8fc3b37a9d3fb",
-    "record_sha256": "f935fb3eb33e4349aa070ae4aa289c49729e601b2c7aa8e2cf3503d9b5e63d67"
+    "record_sha256": "e325cf4c97749825aafabb807f911becf8b4eff77096f47b63279641ec56d58e"
   },
   "returned_before": []
 }

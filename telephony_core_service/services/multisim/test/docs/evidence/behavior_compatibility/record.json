@@ -864,7 +864,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "9a17de032cfcb96e819db4e45c856c2779df240d": {
+    "12baa37dc62b725720e0eb5d5cd22d5c679200b0": {
       "SIM-EF-PATH-TABLE": {
         "legacy": {
           "case": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
@@ -909,7 +909,7 @@
       "proves": "57b3cf19c4f59e697da2f954f81e7b8a4beedaa26ac401b6bf11e4f5fb99d2b5"
     },
     "BV-EF-PATH-CONST-TELECOM": {
-      "commit": "9a17de032cfcb96e819db4e45c856c2779df240d",
+      "commit": "12baa37dc62b725720e0eb5d5cd22d5c679200b0",
       "status": "DETECTED",
       "proves": "bb6e44333ba28b2b6c97bd6a23dbfede8176ec7f070448223e61221deafe0977"
     },
@@ -994,7 +994,7 @@
       "proves": "eccf0b6c4666f5bb07ad087a17be327082c302d96ad425638595b1097f1b2c38"
     },
     "BV-LEGACY-IO-STALE-CLEARED": {
-      "commit": "9a17de032cfcb96e819db4e45c856c2779df240d",
+      "commit": "12baa37dc62b725720e0eb5d5cd22d5c679200b0",
       "status": "DETECTED",
       "proves": "828dbaf4927800940176c23f033e4fbfc8e656c7cda8942005db1f4b22150aa1"
     },
@@ -1439,7 +1439,7 @@
       "proves": "ec27317200e3bcfcf40fbd952917af34eef7ad582522a76d839bc368c805c13e"
     },
     "BV-TARGET-IO-CACHE-CLEARED": {
-      "commit": "9a17de032cfcb96e819db4e45c856c2779df240d",
+      "commit": "12baa37dc62b725720e0eb5d5cd22d5c679200b0",
       "status": "DETECTED",
       "proves": "b5eedf6589aa7ee0795e601307d00dc3257423339117e602340211daf82c95ea"
     },

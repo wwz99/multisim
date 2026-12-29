@@ -47,7 +47,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 2 项 | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 3 项 | Card 运行时维护人（只读） |
-| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | 本卡刻画 1 项 | Card 运行时维护人（只读）、Card Records 维护人（只读） |
+| [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读）、Card Records 维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
 | [P4.6-T01](SIM_Development_Guide.md#p46-t01) | ARA-M 规则与证书匹配 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.6-T02](SIM_Development_Guide.md#p46-t02) | ARA-M 通道与退订 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
@@ -71,7 +71,6 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 **[P2.5-T01](SIM_Development_Guide.md#p25-t01) 卡型/AID 与透明 EF**：组件已实现
 
 - Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。
-- SIM-016 GID2、IST、MSISDN 等读视图的空值和卡型差异没有 Legacy 用例。（本任务补齐）
 
 **[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：不能开始
 
