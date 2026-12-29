@@ -27557,7 +27557,7 @@
       ],
       "mechanism": "`card/esim/profile/`",
       "shared_interface": "P1.3 资料键及 P3.2/P3.3 角色/偏好契约；产品联验在 P7。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.ProfileChanges",
         "LegacyEsimHost.ProfileChangeTimeouts",
@@ -27642,7 +27642,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "普通 eUICC 文件的切换、停用、删除、改名、取消、地址与卡内重置，恢复提示顺序、双结果及原请求隔离。仅 Linux Host Card 组件。LD-26 保留失败后的输出时点，LD-19 在发令前登记等待。低优先级通知沿用 P5.2-T01，外部 66250 编排和生产写权保持不变。P1.3-T01 接入标签恢复。P5.4-T01、P6.3-T02 接入参数和偏好写点及服务回调。P7.3 联验 eUICC 和实际恢复。",
       "compatibility_testing": {
