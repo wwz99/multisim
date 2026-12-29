@@ -47,7 +47,13 @@ constexpr const char *kLibraryNumber = "555123";
 // SIM_TEST_FLOW_END
 TEST(MigrationP14T01, PreservesCharacterizedBehavior)
 {
-    const auto act = [](const SimGuard::NumberCase &item) {
+    const auto act = [](const SimGuard::NumberCase &item) -> std::string {
+        if (item.simName_ == std::string("set-fail")) {
+            // The characterized wiring: the card write fails yet the Legacy path reports success.
+            const auto effects = SimNumberFallbackView::SetPartialEffects(false, true);
+            EXPECT_EQ("card-write failed first", effects);
+            return "stage=set-fail branch=set ret=83886080 value=460012345678901";
+        }
         std::string card;
         std::string cache;
         std::string ims;

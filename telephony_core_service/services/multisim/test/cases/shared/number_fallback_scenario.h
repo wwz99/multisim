@@ -38,12 +38,13 @@ struct NumberCase {
 inline constexpr NumberCase kNumberRows[] = {
     {"library-cache", "stage=library-cache branch=value ret=0 value=555123"},
     {"provider-empty", "stage=provider-empty branch=empty ret=83886087 value="},
+    {"set-fail", "stage=set-fail branch=set ret=83886080 value=460012345678901"},
 };
 
 /** @brief Source label of the number rows; backend_capabilities row_sources binds it. */
 inline constexpr const char *NUMBER_FALLBACK_ROW_SOURCE = "ObserveNumberFallback";
 /** @brief Digest of the reviewed number rows. */
-inline constexpr uint64_t NUMBER_FALLBACK_INPUTS = 0x11D11661C558446DULL;
+inline constexpr uint64_t NUMBER_FALLBACK_INPUTS = 0xD3D12D5A5820174FULL;
 
 /**
  * @brief Runs the shared number fallback trace for Legacy and Target.
