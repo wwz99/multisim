@@ -4,9 +4,9 @@
   "stage": "T4",
   "level": "full",
   "base": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
-  "candidate": "315f351e5ee4f9d54cb566f3361115a7b36522a1",
+  "candidate": "cfcd9b7cedc9cfabfe9ade7160cb82fbbe8d0944",
   "verdict": "ACCEPT",
-  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 315f351e5 含台账证据行、record 与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
+  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 cfcd9b7ce 含台账证据行、record 与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
   "items": [
     {
       "digest": "ac56b099c66e6a67a88a2ee14360fa614e8c65749ea00ab4545405c7183f3c74",
@@ -49,9 +49,9 @@
       "reason": "[consistency] 台账 SIM-016.EF-IMSI-RELOAD 行 BOTH_PASS、record.json、compatibility_testing 与 capability/变体登记一致"
     },
     {
-      "digest": "e3a9c46f3fb371a9739ef829cd33e1960f04b4460e02f28b84cd77c575ed72ec",
+      "digest": "49d7b3848006905d80511623ed7794d15f2f47a23b3f7adcff62ac75b2a3fafa",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-sim-xgspt0oj 双端 PASS；mutation sim-sim-scxatkp3 DETECTED 并恢复；admit --task P2.6-T02 返回 0"
+      "reason": "[evidence] both sim-sim-hy0wffg1 双端 PASS；mutation sim-sim-6sm6bee7 DETECTED 并恢复；admit --task P2.6-T02 返回 0"
     },
     {
       "digest": "84e906bb7f136d9e069d321d454dc0e5e5316042406cbdf7be05a0e1a68912c9",
@@ -64,8 +64,8 @@
     "初始化号码与顺序回退由 P1.4-T01 接续；号码回写由 P1.4-T02 接续。"
   ],
   "evidence": [
-    "both sim-sim-xgspt0oj",
-    "mutation sim-sim-scxatkp3",
+    "both sim-sim-hy0wffg1",
+    "mutation sim-sim-6sm6bee7",
     "record.json"
   ],
   "commands": [
@@ -84,10 +84,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p26t02-selfreview-t4-2026-12-29T19:35:32Z",
-    "reviewed_on": "2026-12-29T19:35:32Z",
+    "id": "cookie-p26t02-selfreview-t4-2026-12-29T20:39:38Z",
+    "reviewed_on": "2026-12-29T20:39:38Z",
     "prompt_sha256": "21116a5bf4f8fccaf8e63be4619e61a2a5afc84536d5fcd202444ca13103658f",
-    "record_sha256": "522560cbf47af1871bb4f02273d21603a0a263951102e9c55bbf815bd1e54e15"
+    "record_sha256": "bc275cd262dd62258a859eb4a7188f847406819c30b20c9fe1c0bea9b17283be"
   },
   "returned_before": []
 }
