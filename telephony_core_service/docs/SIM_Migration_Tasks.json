@@ -6141,7 +6141,8 @@
       "target_source": [
         "role_assignment/assignment_service.cpp",
         "role_assignment/primary/primary_switch_plan.cpp",
-        "role_assignment/assignment_aggregate.cpp"
+        "role_assignment/assignment_aggregate.cpp",
+        "role_assignment/primary/vendor_switch_policy.cpp"
       ],
       "target_current_definitions": [
         {
@@ -6158,6 +6159,11 @@
           "path": "services/multisim/role_assignment/assignment_aggregate.cpp",
           "line": 78,
           "symbol": "SimAssignmentAggregate::AdmitTransitionWithRoleWriteSet"
+        },
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 53,
+          "symbol": "PlanGuardedPrimarySwitch"
         }
       ],
       "evidence_label_historical": "SIM028-LEGACY-C0-DUAL-PRIMARY0",
@@ -6318,6 +6324,28 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.VsimGuards",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 163
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.RecoveryOrder",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 327
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": "SIM028-LEGACY-C0-DUAL-PRIMARY0",
@@ -6413,8 +6441,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "8f6e0cec40775f0190cc445cad6e71e6e6990aa0",
           "mutations": [
             "BV-LEGACY-PRIMARY-VSIM-GUARDS",
             "BV-TARGET-PRIMARY-VSIM-GUARDS"
@@ -6902,9 +6930,42 @@
       "approved_contracts": [],
       "design_owner": "T/A 各自事实用例",
       "design_line": 439,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_COMPONENT",
+      "target_source": [
+        "role_assignment/primary/vendor_switch_policy.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 31,
+          "symbol": "SimDsdsModeState::SetDsdsMode"
+        },
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 37,
+          "symbol": "SimDsdsModeState::ReadDsdsMode"
+        },
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 42,
+          "symbol": "PlanM0M2Swap"
+        },
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 74,
+          "symbol": "PlanVendorSwitch"
+        },
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 83,
+          "symbol": "PlanMappedPrimaryCheck"
+        },
+        {
+          "path": "services/multisim/role_assignment/primary/vendor_switch_policy.cpp",
+          "line": 97,
+          "symbol": "SelectMappedPrimaryTarget"
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
         {
@@ -6928,10 +6989,80 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.DsdsMode",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 78
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 109
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.DeferredPrimaryCheck",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 219
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.SparseMappedTarget",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 264
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP33T02.ConcurrentModeReads",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
+              "line": 374
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_scenario": "SIM-PRIMARY-DSDS-MODE",
+      "current_capability": {
+        "id": "SIM-PRIMARY-DSDS-MODE",
+        "legacy": {
+          "test": "LegacyPrimaryPolicy.DsdsMode",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real SimManager mode storage and read projection."
+        },
+        "target": {
+          "test": "MigrationP33T02.DsdsMode",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Instance-local atomic mode and single-slot projection."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P3.2",
         "P3.3",
@@ -6942,7 +7073,7 @@
         "WU-07"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "P6.3-T02/P7.1 核实 DSDS 初始化入口、外部 EXT 和产品槽位拓扑，接通厂商换槽与映射回执。P7.3 验证设备稳定。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -6986,8 +7117,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "8f6e0cec40775f0190cc445cad6e71e6e6990aa0",
           "mutations": [
             "BV-LEGACY-PRIMARY-DSDS-MODE",
             "BV-TARGET-PRIMARY-DSDS-MODE"
@@ -7012,8 +7143,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "8f6e0cec40775f0190cc445cad6e71e6e6990aa0",
           "mutations": [
             "BV-LEGACY-PRIMARY-VENDOR-SWITCH",
             "BV-TARGET-PRIMARY-VENDOR-SWITCH"
@@ -24228,11 +24359,19 @@
         "MigrationP33T02.DeferredPrimaryCheck"
       ],
       "existing_both": [
-        "SIM028-LEGACY-C0-DUAL-PRIMARY0"
+        "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+        "SIM-PRIMARY-DSDS-MODE",
+        "SIM-PRIMARY-VENDOR-SWITCH",
+        "SIM-PRIMARY-VSIM-GUARDS",
+        "SIM028-LEGACY-B-ERROR-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-SUCCESS-DUAL-PRIMARY0",
+        "SIM028-LEGACY-B-TIMEOUT-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C1-CHECK-ERROR-RETRY-DUAL-PRIMARY0",
+        "SIM028-LEGACY-C1-SUCCESS-STALE-DUAL-PRIMARY0"
       ],
       "suggested_target_case": "MigrationP33T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_3_t02_test.cpp",
-      "test_status": "Target 策略和 Legacy 刻画已注册，待干净提交的 Host 证据。",
+      "test_status": "三项新增 Both 共 14 行与 Oracle 一致，六项变体均检出并恢复通过。主卡既有六项 Both、TSan 和两端全量执行审计通过。",
       "product_gate": "实际成员、设备效果、COMPLETE 门禁",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -24307,10 +24446,10 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "Host Primary 策略已实现，旧路径与新路径逐行取证中。真实 VendorRouteMapping 由 P6.3-T02/P7.1 跨 Owner 接线。",
+      "claim_notes": "Host 组件证据已登记，待独立 T4。P6.3-T02/P7.1 跨 Owner 接入 assignment_service.cpp、account/topology_service.cpp 与外部厂商 EXT 的 VendorRouteMapping，P7.3 验证设备稳定。",
       "multi_card_contract": "DSDS/M0/M2 与厂商换槽同样只消费 active 集合和已验证路由；槽值合法性按目录成员，不以配置数判界。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
       "compatibility_testing": {
         "required_behaviors": [
@@ -24336,10 +24475,27 @@
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.3-T02 --report <Both result.json> --report <变体 result.json>",
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-LEGACY-PRIMARY-DSDS-MODE:BV-LEGACY-PRIMARY-VENDOR-SWITCH:BV-LEGACY-PRIMARY-VSIM-GUARDS:BV-TARGET-PRIMARY-DSDS-MODE:BV-TARGET-PRIMARY-VENDOR-SWITCH:BV-TARGET-PRIMARY-VSIM-GUARDS"
         },
-        "missing_evidence": [
-          "Target 同输入差分及变体待 T3 验证"
-        ],
+        "missing_evidence": [],
         "completion_rule": "三项 Host 行为双端通过，变体检出并恢复，admit 返回 0。实际 EXT、产品拓扑及设备稳定另验。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyPrimaryPolicy.DsdsMode",
+          "LegacyPrimaryPolicy.VendorSwitch",
+          "LegacyPrimaryPolicy.VsimGuards",
+          "MigrationP33T02.DsdsMode",
+          "MigrationP33T02.PreservesCharacterizedBehavior",
+          "MigrationP33T02.VsimGuards",
+          "MigrationP33T02.SparseMappedTarget",
+          "MigrationP33T02.RecoveryOrder",
+          "MigrationP33T02.ConcurrentModeReads",
+          "MigrationP33T02.DeferredPrimaryCheck"
+        ],
+        "t3_done_scope": "Host Primary 组件的 DSDS 读写、M0/M2 转发条件、VSIM 门禁、换槽等待与复查、稀疏目录和路由校验。保留原主卡失败恢复及重试顺序。未接入产品执行。",
+        "stage_evidence": {
+          "t2_commit": "9a9f8212fc38a72de10b6d6575b4d155f81dd4c8",
+          "t3_commit": "8f6e0cec40775f0190cc445cad6e71e6e6990aa0"
+        }
       }
     },
     "P3.4-T01": {
@@ -37732,6 +37888,77 @@
       ],
       "candidate_packages": [
         "P5.2"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/role_assignment/primary/vendor_switch_policy.cpp": {
+      "gn": [
+        {
+          "target": "assignment_protocols",
+          "line": 176
+        }
+      ],
+      "owner": "Role Assignment",
+      "linked_SIM": [
+        "SIM-028",
+        "SIM-030"
+      ],
+      "linked_tasks": [
+        "P3.3-T02"
+      ],
+      "candidate_packages": [
+        "P3.3"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimDsdsModeState::SetDsdsMode",
+          "line": 31
+        },
+        {
+          "symbol": "SimDsdsModeState::ReadDsdsMode",
+          "line": 37
+        },
+        {
+          "symbol": "PlanM0M2Swap",
+          "line": 42
+        },
+        {
+          "symbol": "PlanGuardedPrimarySwitch",
+          "line": 53
+        },
+        {
+          "symbol": "PlanVendorSwitch",
+          "line": 74
+        },
+        {
+          "symbol": "PlanMappedPrimaryCheck",
+          "line": 83
+        },
+        {
+          "symbol": "SelectMappedPrimaryTarget",
+          "line": 97
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/role_assignment/primary/vendor_switch_policy.h": {
+      "gn": [
+        {
+          "target": "assignment_protocols",
+          "line": 177
+        }
+      ],
+      "owner": "Role Assignment",
+      "linked_SIM": [
+        "SIM-028",
+        "SIM-030"
+      ],
+      "linked_tasks": [
+        "P3.3-T02"
+      ],
+      "candidate_packages": [
+        "P3.3"
       ],
       "definitions": [],
       "status": "FILE_LINKED"
