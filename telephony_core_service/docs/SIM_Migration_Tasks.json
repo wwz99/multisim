@@ -27058,7 +27058,7 @@
       ],
       "mechanism": "`card/esim/provisioning/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.LoadBoundProfilePackage",
         "LegacyEsimHost.BppRequiresFile",
@@ -27163,7 +27163,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "仅 Card Host 组件。LD-19 先登记后提交。复用独占通道和同 AID 原租约，按原步骤交付，超时和迟到回执不证明安装效果或设备结束。原生安装、66250 编排及生产写权保持外部边界，待独立审核。",
       "admission": {
