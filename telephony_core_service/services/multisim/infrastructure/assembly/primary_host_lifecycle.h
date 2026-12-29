@@ -41,6 +41,13 @@ public:
     bool IsStopped() const;
 private:
     friend class SimModule;
+    /** @brief When a close observation seals the retry scheduler. */
+    enum class SchedulerSeal {
+        /** No caller needs the scheduler any more. */
+        NOW,
+        /** A caller still waits, and only the scheduler can end that wait. A later observation seals the scheduler. */
+        AFTER_CALLER_WAIT
+    };
     /**
      * @brief Immutable snapshot used by SimModule to reject a close observation that raced with Owner activity.
      */
@@ -62,10 +69,18 @@ private:
         bool simGatesSealed_ {false}; // Assignment, scheduler, and Radio gates have all sealed.
         bool simStopped_ {false}; // Latched only after ObserveClose reports Drained.
     };
-    /** @brief Performs the multi-stage seal/observe sequence and returns one close snapshot. */
-    CloseObservation ObserveClose();
-    /** @brief Closes Assignment, the retry scheduler and Radio to new work. Returns whether all three are closed. */
-    bool SealGates();
+    /**
+     * @brief Performs the multi-stage seal/observe sequence and returns one close snapshot.
+     * @param[in] schedulerSeal Whether a caller still needs the scheduler.
+     * @return Never `Drained` while the scheduler stays open for a caller.
+     */
+    CloseObservation ObserveClose(SchedulerSeal schedulerSeal);
+    /**
+     * @brief Closes Assignment, the retry scheduler and Radio to new work.
+     * @param[in] schedulerSeal `AFTER_CALLER_WAIT` leaves the scheduler open and closes the other two.
+     * @return Whether every gate that has to close now is closed.
+     */
+    bool SealGates(SchedulerSeal schedulerSeal);
     /**
      * @brief Reserves and posts the one Owner seal task.
      * @return False if the dispatcher did not take the task, so that the next observation posts it again.
@@ -73,8 +88,12 @@ private:
     bool PostOwnerSeal();
     /** @brief Runs on the Radio owner thread and cancels the retries that were scheduled before the gates closed. */
     static void SealOnOwnerThread(SimAssignmentService &assignment, State &state);
-    /** @brief Classifies the callbacks, device effects and business effects that are left after all seals. */
-    CloseObservation ObserveRemainingWork() const;
+    /**
+     * @brief Classifies the callbacks, device effects and business effects that are left after the seals.
+     * @param[in] schedulerSeal `AFTER_CALLER_WAIT` reports the command of the waiting caller as unresolved.
+     * @return Never `Drained` while a caller waits.
+     */
+    CloseObservation ObserveRemainingWork(SchedulerSeal schedulerSeal) const;
 
     std::weak_ptr<SimAssignmentService> simAssignmentService_;
     SimResourceRadioRuntime &simRadioRuntime_;

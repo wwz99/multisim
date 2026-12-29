@@ -2,65 +2,76 @@
   "format": "task_design/1",
   "task": "P6.5-T01",
   "stage": "T3",
-  "base": "c0dea12af96243d0691270008356cb35853d1d8b",
+  "base": "858164555ec0ddab9528c3d1d4667d7ba4155325",
   "owner": "Infrastructure",
-  "goal": "按 LD-35 为 Target 的 UnlockPin 和 UnlockPuk 补上 Legacy 的 20 秒等待：到时仍无设备应答，原调用者得到一次超时失败。设备命令仍由带原票据的晚回收据结清，不影响后续命令。",
+  "goal": "停止时已经下发、调用者仍在等待的 UnlockPin 和 UnlockPuk，按 Legacy 的做法让调用者先得到结果：原设备应答，或在满 20 秒时得到一次超时失败。停止仍立即拒绝新请求，返回值分类不变。",
   "compatibility_basis": [
-    "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
-    "SIM-058.PIN-UNLOCK-WAIT-TIME"
+    "SIM-058.PIN-UNLOCK-STOP",
+    "SIM-058.PIN-UNLOCK-WAIT-TIME",
+    "SIM-058.PIN-ENTRY-WAIT-RECEIPT"
   ],
-  "single_writer": "SimPinUnlockRuntime 是 PIN 等待记录 simWaits_ 的唯一写者。命令、资源和效果仍只由 SimCardCommandTransport 记录，到期只向它提交带原票据、效果未知的收据，由它决定调用者的首个结果。",
+  "single_writer": "SimPinUnlockRuntime 仍是等待记录 simWaits_ 的唯一写者，新增的 HasWaitingCaller 只读。何时封闭宿主调度仍只由 SimPrimaryHostLifecycle 决定，SimModule 只把“是否还有调用者在等”告诉它。",
   "files": [
     {
       "path": "services/multisim/card/security/pin_unlock_runtime.h",
       "gn_target": "runtime_core",
-      "change": "新增 20 秒常量、等待记录、BindWaitSink，并实现 SimScheduledRetrySink",
-      "impact": "构造函数增加调度端口。生产中只有装配处构造它"
+      "change": "新增只读查询 HasWaitingCaller，等待锁改为 mutable",
+      "impact": "没有改动已有接口"
     },
     {
       "path": "services/multisim/card/security/pin_unlock_runtime.cpp",
       "gn_target": "runtime_core",
-      "change": "下发前登记等待，首个结果取消等待，到期提交超时收据",
-      "impact": "UnlockPin 与 UnlockPuk 共用 UnlockCard，两者同时生效"
+      "change": "HasWaitingCaller 在等待锁内读取 simWaits_ 是否为空",
+      "impact": "等待的登记、取消和到期不变"
+    },
+    {
+      "path": "services/multisim/infrastructure/assembly/primary_host_lifecycle.h",
+      "gn_target": "assembly_core",
+      "change": "新增 SchedulerSeal，ObserveClose、SealGates 和 ObserveRemainingWork 由调用者说明调度是否仍被需要",
+      "impact": "共享装配文件，按 docs/SIM_Pin_Wait_Decision.md 的“停止时仍在等待的调用者”一节列入本卡范围。三个函数都是私有的，只有 SimModule 和本类使用，公开接口不变"
+    },
+    {
+      "path": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
+      "gn_target": "assembly_core",
+      "change": "仍有调用者等待时，照常封闭 Assignment 和 Radio，只留下调度，并报告 DeviceEffectsUnresolved。没有等待者的下一次停止封闭调度",
+      "impact": "共享装配文件，依据同上。影响所有停止路径，但没有 PIN 调用者等待时，封闭的次序、次数和返回值都与原来相同，由已有停止用例核对。P6.1-T02 以后调整停止顺序时须保留这一等待"
     },
     {
       "path": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
       "gn_target": "assembly_core",
-      "change": "把已有的调度端口交给 PIN 运行时，创建完成后绑定到期接收者",
-      "impact": "接收者与模块共享所有权，到期回调不会遇到已销毁的模块"
+      "change": "StopAcceptingAndDrain 在封闭新请求之后询问 PIN 运行时，再把结果交给生命周期",
+      "impact": "两次关闭观察使用同一个判断"
+    },
+    {
+      "path": "services/multisim/infrastructure/assembly/sim_module.h",
+      "gn_target": "assembly_core",
+      "change": "补充 StopAcceptingAndDrain 的注释：宿主重复调用直到 Drained",
+      "impact": "只有注释"
     },
     {
       "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
       "gn_target": null,
-      "change": "虚拟时钟调度替身、10 个新用例，其中一个是等待时间场景的 Target 一侧；双端驱动和真实入口用例改为观察 20 秒超时",
+      "change": "PinEntryStopCancelsTheWaitAndKeepsTheReply 改为 PinEntryStopKeepsTheWaitAndTheReply，期望值随确认的停止顺序改变；新增五个停止用例和双端场景的 Target 一侧",
       "impact": "Host 实例隔离"
     }
   ],
   "new_dependencies": [],
   "shared_files": [
     {
-      "path": "services/multisim/test/cases/shared/request_wait_receipt_compatibility_scenario.h",
-      "reason": "LD-35 裁决后，wait-timeout 两行由 DecisionOpen 改为双端断言。步骤、行名、输入和期望值不变。输入摘要包含行的状态，因此恢复为标记待裁决之前的值（1ef931298 的前一版）。"
-    },
-    {
-      "path": "services/multisim/test/cases/shared/pin_unlock_wait_compatibility_scenario.h",
-      "reason": "新文件。旧场景的 Legacy 一侧用 UnlockPin2 观察 3 秒超时，已登记的变体又不能移走，所以另设一个小场景，两端都用 UnlockPin 和 UnlockPuk，比较时限、超时和晚到应答。"
+      "path": "services/multisim/test/cases/shared/pin_unlock_stop_compatibility_scenario.h",
+      "reason": "新文件。两端共用的停止步骤和五行观察，复用等待场景的时长判断。"
     },
     {
       "path": "services/multisim/test/cases/internal/primary_initialization_test.cpp",
-      "reason": "末尾追加 RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds，并新增两行 #include，旧用例一字不改。LD-35 裁决要求 Legacy 一侧改用 UnlockPin 观察超时，新用例按真实时间等 20 秒。本卡是 CROSS_CUTTING，不适用 LD-28 的登记，按普通共享文件改动送审。"
-    },
-    {
-      "path": "services/multisim/test/cases/target/infrastructure/sim_module_integration_test.cpp",
-      "reason": "一处直接构造 SimPinUnlockRuntime，随构造函数补调度替身和绑定。断言不变。"
+      "reason": "末尾追加 RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers，并新增一行 #include，旧用例一字不改。登记要求先补 Legacy 用例，新用例按真实时间等 20 秒。"
     },
     {
       "path": "services/multisim/test/config/backend_capabilities.json",
-      "reason": "新增场景 SIM-PIN-UNLOCK-WAIT-TIME。SIM-PIN-ENTRY-WAIT-RECEIPT 去掉 DECISION_OPEN，登记一个新变体的位置和到达路径，Legacy 用例和原有变体不变。"
+      "reason": "新增场景 SIM-PIN-UNLOCK-STOP，已有场景不变。"
     },
     {
       "path": "services/multisim/test/config/behavior_mutations.json",
-      "reason": "新增四个变体，原有变体不变。"
+      "reason": "新增三个变体，Legacy 一个，Target 两个，原有变体不变。"
     },
     {
       "path": "services/multisim/test/docs/test_flow_catalog.json",
@@ -68,12 +79,12 @@
     }
   ],
   "reuse": [
-    "SimRetrySchedulerPort 与 SimScheduledRetrySink（已有的宿主调度端口，Primary 协议期限也用它）",
-    "SimCardCommandTransport 对未知效果收据的隔离和晚回结清",
-    "SimPinReplyStatus::TimedOut 到 WaitExpired 的已有错误映射",
-    "BehaviorTrace"
+    "SimPinUnlockRuntime 已有的等待记录和到期处理",
+    "SimAssignmentService 停止后不再排重试和期限的已有判断",
+    "SimPrimaryHostLifecycle 的重复观察：没有完成的步骤由下一次停止继续",
+    "BehaviorTrace 与 PinUnlockWaitSeconds"
   ],
-  "failure_and_concurrency": "等待在下发前登记。调度拒绝登记时不下发命令，原调用者得到一次失败，卡域不占用。应答与到期可能来自两个线程：simWaitMutex_ 只保护等待记录，调用调度、运输和平台时不持锁，谁先到由运输层裁定，后到的一方不再交付结果。平台接收命令期间到期时，先记下，返回后再交付，避免与同一时间的真实应答被判为互相矛盾。到期后命令仍占用卡域，直到带核实状态的收据结清。",
+  "failure_and_concurrency": "停止先在准入锁内拒绝新请求并封闭卡命令，此时没有调用仍在途，之后才询问是否有人在等，所以不会再出现新的等待者。询问为“有”之后等待恰好结束：本次停止不封闭调度，返回 DeviceEffectsUnresolved，由下一次停止封闭。询问为“没有”时，到期事件若正在另一线程交付，调度的在途计数使停止报告 CallbacksStillInFlight。调度留着时，Assignment 已处于停止状态，不再登记重试或期限，Owner 封口照常取消它以前登记的任务。询问时只持有等待锁，调用调度、Radio 和派发时不持锁。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -83,17 +94,17 @@
     {
       "rule": "源码分组、依赖边与多卡约束",
       "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
-      "how": "宿主实现已有的调度端口，本次不新增端口，也不在核心代码中等待或计时。"
+      "how": "沿用已有的宿主调度端口，不新增端口，也不在核心代码中等待或计时。"
     },
     {
       "rule": "任务范围、禁止项与验收",
       "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P6.5-T01（task_board.py --task P6.5-T01 --focus contract）",
-      "how": "到期收据和晚回都带原票据，只作用于原命令。"
+      "how": "只改登记允许的七个文件，停止的返回值分类和其他停止用例的断言不变。"
     },
     {
       "rule": "编码与函数注释",
       "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
-      "how": "只改用例所需的登记，断言和变体不减少。"
+      "how": "新参数用 enum class 表达何时封闭调度，不用含义不明的布尔实参。"
     },
     {
       "rule": "AI 注释围栏",
@@ -103,40 +114,34 @@
   ],
   "cases": {
     "positive": [
-      "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
-      "RealSimPrimary.RequestWaitAndReceiptIsolation",
-      "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
-      "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
-      "RealSimPrimary.MigrationP65T01PinAndPukUnlockWaitTwentySeconds",
-      "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds"
+      "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
+      "MigrationP65T01.StopWaitsForPinAndPukCallers",
+      "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
+      "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+      "MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone",
+      "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller"
     ],
     "negative": [
-      "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
-      "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
-      "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
-      "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
-      "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
-      "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
-      "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
-      "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
-      "BV-PIN-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
-      "BV-PIN-WAIT-END-DROPPED-TARGET",
-      "BV-PIN-WAIT-THREE-SECONDS-TARGET",
-      "BV-PUK-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY"
+      "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
+      "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
+      "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
+      "BV-PIN-STOP-GIVES-UP-LEGACY",
+      "BV-PIN-STOP-IGNORES-CALLER-TARGET",
+      "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET"
     ]
   },
   "multi_card": {
     "sparse_sim_id": "N/A，PIN 入口按槽位和卡会话寻址",
-    "slot": "两张卡各自计时：一张卡的命令得到应答、到期或结清，不影响另一张卡的等待",
+    "slot": "两张卡的调用者各按自己的期限结束，最后一个结束后才封闭调度",
     "identity_generation": "等待按请求编号记录，编号在一个模块代次内不重复",
-    "card_swap": "换卡后原调用者仍得到自己的超时，新卡保持 Locked",
-    "late_reply": "到期后的收据只结清原命令，原调用者没有第二个结果，不改变卡状态",
-    "stop_drain": "Stop 封闭调度并取消等待，命令仍由原设备应答结束。未应答时排空报告 DeviceEffectsUnresolved"
+    "card_swap": "停止不改变换卡后的处理：原调用者仍得到自己的超时，新卡保持 Locked",
+    "late_reply": "停止期间的晚回只结清原命令，原调用者没有第二个结果",
+    "stop_drain": "有人等待时报告 DeviceEffectsUnresolved，且调度保持开放；没有人等待时立即封闭。命令未结清时不会报告 Drained"
   },
   "objections": [],
   "known_limits": [
-    "停止时等待随调度一起取消，若设备此后一直不应答，原调用者得不到超时结果。已有断言要求停止后的原应答仍能结清命令，且 Primary 生命周期在停止时立即封闭调度，本卡范围不含该文件。",
-    "到期后同一卡域在命令结清前拒绝新的 PIN 命令，这是运输层原有的隔离规则，Legacy 没有这项限制。",
-    "宿主调度器的真实时延、原生 IPC 与真机 Modem 交 P7.3。PIN2 和 PUK2 的 3 秒等待交 P2.3-T01。"
+    "超时后到原命令结清前，停止一直报告 DeviceEffectsUnresolved，Legacy 在调用者返回后即完成停止。这是运输层原有的规则，已核实收据的来源按登记归 P2.3-T01、P6.1-T01 和 P7.3。",
+    "已入队但还没有下发的 PIN 调用在停止后以失败结束，不进入等待，与改动前相同。",
+    "产品进程由谁触发停止、多久重复一次，以及真实调度的时延，归 P6.1-T02 和 P7.3。"
   ]
 }

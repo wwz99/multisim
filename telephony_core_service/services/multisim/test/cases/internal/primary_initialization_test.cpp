@@ -13,6 +13,7 @@
 #include "../shared/radio_protocol_mutex_compatibility_scenario.h"
 #include "../shared/radio_protocol_timeout_isolation_compatibility_scenario.h"
 #include "../shared/request_wait_receipt_compatibility_scenario.h"
+#include "../shared/pin_unlock_stop_compatibility_scenario.h"
 #include "../shared/pin_unlock_wait_compatibility_scenario.h"
 #include "../shared/radio_protocol_member_route_freeze_compatibility_scenario.h"
 #include "../shared/mapping_compatibility_scenario.h"
@@ -2955,4 +2956,142 @@ TEST_F(RealSimPrimary, MigrationP65T01PinAndPukUnlockWaitTwentySeconds)
     LegacyPinUnlockWaitTestDriver driver(rig);
     SimGuard::ExercisePinUnlockWaitCompatibility(SimGuard::BehaviorSide::Legacy, driver);
     EXPECT_TRUE(rig.simManager_->Stop());
+}
+
+/**
+ * @brief Records what Legacy does when it stops while UnlockPin and UnlockPuk wait (SIM-058 / P6.5-T01).
+ *
+ * SimManager::Stop waits for the accepted calls. The PIN command gets no reply, so this case runs for about 20 seconds.
+ */
+TEST_F(RealSimPrimary, MigrationP65T01StopWaitsForPinAndPukCallers)
+{
+    using Environment = Sim028Host::PrimaryEnvironment;
+    using Response = OHOS::Telephony::LockStatusResponse;
+
+    /** @brief Stops SimManager with a waiting PIN caller of slot 1 and a waiting PUK caller of slot 0. */
+    class LegacyPinUnlockStopTestDriver final : public SimGuard::PinUnlockStopScenarioDriver {
+    public:
+        /** @brief Borrows the started environment and takes over the PIN and PUK commands of its RIL. */
+        explicit LegacyPinUnlockStopTestDriver(Environment &environment) : simEnvironment_(environment)
+        {
+            EXPECT_CALL(*simEnvironment_.simRil_, UnlockPin(1, testing::_, testing::_))
+                .WillOnce([this](int, const std::string &, const auto &) {
+                    simPinSent_.set_value();
+                    return 0;
+                });
+            EXPECT_CALL(*simEnvironment_.simRil_, UnlockPuk(0, testing::_, testing::_, testing::_))
+                .WillOnce([this](int slot, const std::string &, const std::string &, const auto &event) {
+                    simPuk_ = {slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()};
+                    simPukSent_.set_value();
+                    return 0;
+                });
+            // Only a stop that lets a new call through sends this command.
+            EXPECT_CALL(*simEnvironment_.simRil_, UnlockPin(0, testing::_, testing::_))
+                .WillRepeatedly([this](int slot, const std::string &, const auto &event) {
+                    ++simNewCommands_;
+                    Environment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                        MakeWrongCodeReply());
+                    return 0;
+                });
+        }
+
+        /** @brief Starts each caller and the stop on its own thread, in this order. */
+        void StopWhileBothWait() override
+        {
+            auto &manager = *simEnvironment_.simManager_;
+            simPinCaller_ = std::async(std::launch::async, [&manager] {
+                Response response {};
+                const auto start = std::chrono::steady_clock::now();
+                const bool timedOut =
+                    manager.UnlockPin(1, "1234", response) == OHOS::Telephony::CORE_ERR_SIM_CARD_UPDATE_FAILED;
+                const auto elapsed = std::chrono::steady_clock::now() - start;
+                return SimGuard::PinUnlockWaitObservation {timedOut,
+                    std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count()};
+            });
+            simPukCaller_ = std::async(std::launch::async, [&manager] {
+                Response response {};
+                const int32_t code = manager.UnlockPuk(0, "1234", "12345678", response);
+                return Describe(code, response);
+            });
+            EXPECT_EQ(simPinSent_.get_future().wait_for(3s), std::future_status::ready);
+            EXPECT_EQ(simPukSent_.get_future().wait_for(3s), std::future_status::ready);
+            simStop_ = std::async(std::launch::async, [&manager] { return manager.Stop(); });
+            const auto deadline = std::chrono::steady_clock::now() + 3s;
+            while (!manager.IsStopping() && std::chrono::steady_clock::now() < deadline) {
+                std::this_thread::yield();
+            }
+            EXPECT_TRUE(manager.IsStopping());
+        }
+
+        /** @brief Answers the PUK command and waits for its caller. */
+        std::string ReplyToPuk() override
+        {
+            Environment::Reply(simPuk_, MakeWrongCodeReply());
+            return simPukCaller_.get();
+        }
+
+        /** @return Whether SimManager::Stop has returned. */
+        bool HasStopFinished() override
+        {
+            return simStop_.wait_for(0s) == std::future_status::ready;
+        }
+
+        /** @brief Calls UnlockPin for slot 0, whose PUK command has ended. */
+        std::string UnlockAgain() override
+        {
+            Response response {};
+            const int32_t code = simEnvironment_.simManager_->UnlockPin(0, "1234", response);
+            const std::string label =
+                code == OHOS::Telephony::TELEPHONY_ERR_LOCAL_PTR_NULL ? "refused" : Describe(code, response);
+            return label + " commands=" + std::to_string(simNewCommands_.load());
+        }
+
+        /** @brief Waits for the PIN caller in real time. */
+        SimGuard::PinUnlockWaitObservation EndPinWait() override
+        {
+            return simPinCaller_.get();
+        }
+
+        /** @return Whether the stop succeeded once its last caller had returned. */
+        bool FinishStop()
+        {
+            return simStop_.get();
+        }
+
+    private:
+        /** @return A device reply for a wrong PIN or PUK with 2 attempts left. */
+        static std::shared_ptr<OHOS::Telephony::LockStatusResp> MakeWrongCodeReply()
+        {
+            auto reply = std::make_shared<OHOS::Telephony::LockStatusResp>();
+            reply->result = OHOS::Telephony::UNLOCK_PASSWORD_ERR;
+            reply->remain = 2;
+            return reply;
+        }
+
+        /** @return Outcome label and retry count of a caller. */
+        static std::string Describe(int32_t code, const Response &response)
+        {
+            const bool incorrect =
+                code == TELEPHONY_ERR_SUCCESS && response.result == OHOS::Telephony::UNLOCK_INCORRECT;
+            return std::string(incorrect ? "incorrect" : "other") + " remain=" + std::to_string(response.remain);
+        }
+
+        Environment &simEnvironment_;
+        Environment::Pending simPuk_ {};
+        std::promise<void> simPinSent_;
+        std::promise<void> simPukSent_;
+        std::atomic<unsigned> simNewCommands_ {0};
+        // The futures come last, so their threads end before the members that they use.
+        std::future<SimGuard::PinUnlockWaitObservation> simPinCaller_;
+        std::future<std::string> simPukCaller_;
+        std::future<bool> simStop_;
+    };
+
+    Environment rig(false, nullptr, true);
+    ASSERT_TRUE(rig.StartLockedCard());
+    rig.ClearObservations();
+    LegacyPinUnlockStopTestDriver driver(rig);
+    SimGuard::ExercisePinUnlockStopCompatibility(SimGuard::BehaviorSide::Legacy, driver);
+    EXPECT_TRUE(driver.FinishStop());
+    EXPECT_TRUE(rig.simManager_->IsStopped());
 }

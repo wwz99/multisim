@@ -989,6 +989,9 @@ bool SimModule::ReconcilePrimaryParameter(const SimTrackedParameterOperation &op
  * seals Primary Assignment, local card commands, discovery, and reload. The first close observation is followed by a
  * second stable observation; any frame admitted during verification invalidates the attempt. Module keep-alive is reset
  * only when both observations return `Drained`.
+ *
+ * As in Legacy, a caller of UnlockPin or UnlockPuk whose command was sent before the stop still gets its reply or its
+ * timeout. The retry scheduler is sealed by the first attempt that finds no such caller.
  */
 SimModule::DrainResult SimModule::StopAcceptingAndDrain()
 {
@@ -1017,8 +1020,11 @@ SimModule::DrainResult SimModule::StopAcceptingAndDrain()
         simModuleCallAdmittedDuringDrainVerification_ = false;
     }
 
+    // No new caller can start to wait after the seals above, so a caller that is not found here never appears later.
+    const auto schedulerSeal = simPinUnlockRuntime_ && simPinUnlockRuntime_->HasWaitingCaller() ?
+        SimPrimaryHostLifecycle::SchedulerSeal::AFTER_CALLER_WAIT : SimPrimaryHostLifecycle::SchedulerSeal::NOW;
     // Owner, scheduler, and Radio observations occur outside the admission lock so completion paths can enter.
-    const auto first = simPrimaryHostLifecycle_.ObserveClose();
+    const auto first = simPrimaryHostLifecycle_.ObserveClose(schedulerSeal);
     {
         std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
         const auto status = ReadCloseStatus(first.simResult_);
@@ -1028,7 +1034,7 @@ SimModule::DrainResult SimModule::StopAcceptingAndDrain()
         }
     }
     // Re-observation catches callbacks whose full enter-and-return occurred between counter checks.
-    const auto second = simPrimaryHostLifecycle_.ObserveClose();
+    const auto second = simPrimaryHostLifecycle_.ObserveClose(schedulerSeal);
     std::lock_guard<std::mutex> guard(simModuleAdmissionMutex_);
     simModuleDrainVerificationInProgress_ = false;
     const auto status = ReadCloseStatus(second.simResult_);

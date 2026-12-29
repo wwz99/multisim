@@ -1384,6 +1384,54 @@
       "comparison_boundary": "Legacy SimManager::UnlockPin and UnlockPuk and the same entries of the Target SimModule run for two locked cards. Legacy waits in real time, the Target with a clock that the test moves by 100 milliseconds. No caller waits while the late replies arrive, because by LD-20 the Target does not copy the shared reply flag of Legacy."
     },
     {
+      "id": "SIM-PIN-UNLOCK-STOP",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_manager.cpp#SimManager::Stop",
+          "sites": {
+            "BV-PIN-STOP-GIVES-UP-LEGACY": "services/sim/src/sim_manager.cpp#SimManager::Stop"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain",
+          "sites": {
+            "BV-PIN-STOP-IGNORES-CALLER-TARGET": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain",
+            "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp#SimPrimaryHostLifecycle::SealGates"
+          },
+          "paths": {
+            "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET": {
+              "via": [
+                "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp#SimPrimaryHostLifecycle::ObserveClose"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "puk-reply/result": "ReplyToPuk",
+        "stop/state": "HasStopFinished",
+        "new-call/outcome": "UnlockAgain",
+        "pin-wait/outcome": "EndPinWait",
+        "pin-wait/seconds": "EndPinWait"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original SimManager/SimStateManager/SimStateHandle: Stop refuses new calls and returns only after the accepted PIN caller has its timeout."
+      },
+      "target": {
+        "test": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimModule::StopAcceptingAndDrain through SimPrimaryHostLifecycle: it refuses new calls and keeps the scheduler open until the PIN caller has its timeout."
+      },
+      "differential": "SUPPORTED",
+      "comparison_boundary": "Legacy SimManager::Stop runs on its own thread in real time. The Target host repeats SimModule::StopAcceptingAndDrain and moves the clock by 100 milliseconds. The scenario ends with the result of the PIN caller. After that Legacy reports a finished stop, while the Target reports unresolved device effects until verified evidence ends the unanswered command; this rule of the transport is not compared."
+    },
+    {
       "id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
       "mutation_scope": {
         "legacy": {
@@ -2277,6 +2325,98 @@
         "device": "BLOCKED",
         "reason": "Role Assignment Host internal entry and actual parameter adapter."
       }
+    },
+    {
+      "id": "SIM-EUICC-PROVISIONING",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::AuthenticateServer",
+          "sites": {
+            "BV-EUICC-AUTH-CODE": "services/sim/src/esim_file.cpp#EsimFile::RealProcessAuthenticateServerDone",
+            "BV-EUICC-PREPARE-ZERO": "services/sim/src/esim_file.cpp#EsimFile::RealProcessPrepareDownloadDone"
+          },
+          "paths": {
+            "BV-EUICC-AUTH-CODE": {
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::AuthenticateServer",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessAuthenticateServer"
+              ],
+              "event": {
+                "id": "MSG_ESIM_AUTHENTICATE_SERVER",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessAuthenticateServerDone"
+              }
+            },
+            "BV-EUICC-PREPARE-ZERO": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Run",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::PrepareDownload"
+              },
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ObtainPrepareDownload",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownload"
+              ],
+              "event": {
+                "id": "MSG_ESIM_PREPARE_DOWNLOAD_DONE",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessPrepareDownloadDone"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::AuthenticateServer",
+          "sites": {
+            "BV-TARGET-EUICC-AUTH-CODE": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodeAuthentication",
+            "BV-TARGET-EUICC-PREPARE-ZERO": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DecodePrepare",
+            "BV-TARGET-EUICC-AUTH-IDENTITY": "services/multisim/card/esim/provisioning/provisioning_codec.cpp#DeviceContext"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-AUTH-CODE": {
+              "stage": {
+                "driver": "target/migration/p5_3_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-PREPARE-ZERO": {
+              "stage": {
+                "driver": "target/migration/p5_3_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::CompleteClose"
+              },
+              "via": [
+                "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::Finish"
+              ]
+            },
+            "BV-TARGET-EUICC-AUTH-IDENTITY": {
+              "via": [
+                "services/multisim/card/esim/provisioning/provisioning_codec.cpp#EncodeAuthentication"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Provisioning"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.AuthenticateAndPrepare",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager, file, ASN.1, RIL callbacks and wait deadlines with a synthetic IMEI."
+      },
+      "target": {
+        "test": "MigrationP53T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card provisioning over the real eUICC channel and device barrier with controlled modem replies."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

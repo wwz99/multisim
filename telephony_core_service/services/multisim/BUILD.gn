@@ -340,6 +340,10 @@ source_set("runtime_contracts") {
     "card/esim/channel/euicc_channel.h",
     "card/esim/local_card_requests.h",
     "card/esim/profile_requests.h",
+    "card/esim/provisioning/euicc_provisioning.cpp",
+    "card/esim/provisioning/euicc_provisioning.h",
+    "card/esim/provisioning/provisioning_codec.cpp",
+    "card/esim/provisioning/provisioning_codec.h",
     "card/records/ef_requests.h",
     "card/security/pin_requests.h",
   ]
@@ -347,6 +351,8 @@ source_set("runtime_contracts") {
     "card/esim/channel/euicc_channel.h",
     "card/esim/local_card_requests.h",
     "card/esim/profile_requests.h",
+    "card/esim/provisioning/euicc_provisioning.h",
+    "card/esim/provisioning/provisioning_codec.h",
     "card/records/ef_requests.h",
     "card/security/pin_requests.h",
   ]

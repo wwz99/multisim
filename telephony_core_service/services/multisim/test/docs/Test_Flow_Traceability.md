@@ -4,8 +4,8 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 126 |
-| `object_graph_integration` | 184 |
+| `component_integration` | 134 |
+| `object_graph_integration` | 191 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
 
@@ -3344,6 +3344,94 @@
 - 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
 - 断点　[`SimEuiccChannel::ExpireClose`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::ConfirmEnd`](../../card/esim/channel/euicc_channel.cpp)
 
+### `MigrationP53T01.BuilderAndResponseBoundaries`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L540) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Bound the ASN.1 child and response fields。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Distinguish context failure from empty STORE DATA, close on oversized hash and reject truncated fields
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) → [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.CrossMappedEndpointsAndStaleReplies`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L263) · [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Isolate simultaneous endpoints across card replacement。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Verify TAC, IMEI, stale cleanup and current result
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.MissingAmbiguousAndStaleMappingsSendNothing`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L220) · [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Require a unique current product IMEI。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　No opens or completions for stale, invalid or ambiguous mappings
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.ParentAndWaiterSurviveFragmentAndRetry`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L315) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Preserve parent and waiter through GET RESPONSE and close retry。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Only the current attempt returns the original result and route
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L198) · [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Single endpoint server authentication and Prepare。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::AuthenticateServer → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Compare 17 command, response, deadline and close observations
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.RefusedLeaseAndLateOpen`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L378) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Handle refusal, timeout and late open。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　One waiter, one spare close and explicit device end
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.StopRacesOpenAndClose`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L420) · [`SimEuiccProvisioning::Stop`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Race shutdown with open completion。Verified sparse Card session and controlled modem replies
+- 生产路径　SimEuiccProvisioning::Stop → SimEuiccChannel::Stop
+- 替身　RecordingProvisioningPort with a real device barrier
+- 断言　Complete only original cleanup and drain after device end
+- 边界　Local Card Host steps only. Native mapping and remote download remain external.
+- 断点　[`SimEuiccProvisioning::Stop`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP53T01.SuccessorRejectsOldDeadlineAndClose`
+
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L589) · [`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Reuse a channel number only after device end。Two consecutive downloads on one live session with distinct original waiters
+- 生产路径　SimEuiccProvisioning::CompleteClose → SimEuiccChannel::CompleteClose
+- 替身　RecordingProvisioningPort supplies the same channel number twice
+- 断言　Duplicate open, timer and close cannot consume a successor or restore its prior output
+- 边界　Local file and device barrier only. No physical modem or remote service.
+- 断点　[`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
 [测试源码](../cases/target/migration/p6_1_t01_test.cpp#L268) · [`CreateCoreSimModule`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
@@ -3588,7 +3676,7 @@
 
 ### `MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L668) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L669) · [`SimRuntimeOperationStore::AcceptLateEvidence`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 早回保留结果与晚回仅结算原票不唤醒后一命令（LD-20 Target 契约）。使用两个独立 SimLegacyCompletion 等待槽与 SimRuntimeOperationStore 构造超时后继请求交错
 - 生产路径　SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::AdvanceReconciliationStep → SimRuntimeOperationStore::ReadLateEvidence → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::TakeRoleResult
@@ -3599,7 +3687,7 @@
 
 ### `MigrationP65T01.PinAndPukUnlockWaitTwentySeconds`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2020) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2256) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 和 PUK 入口的等待期限与 Legacy 一致（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录，两张卡都为 PIN 锁定；PIN 设备替身只记录命令；调度替身的时钟由测试每次推进 100 ms
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3610,7 +3698,7 @@
 
 ### `MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1867) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2103) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / End During The Handoff Waits For Its Return（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；平台接收命令期间等待到期
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3621,7 +3709,7 @@
 
 ### `MigrationP65T01.PinEntryPukWaitsAsLongAsPin`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1629) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1630) · [`SimModule::UnlockPuk`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Puk Waits As Long As Pin（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进
 - 生产路径　SimModule::UnlockPuk → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3632,7 +3720,7 @@
 
 ### `MigrationP65T01.PinEntryRefusedWaitSendsNoCommand`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1728) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1964) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Refused Wait Sends No Command（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；调度替身拒绝登记
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3643,7 +3731,7 @@
 
 ### `MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1664) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1665) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Replaced Card Keeps Its Own State（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；等待期间换卡
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3654,7 +3742,7 @@
 
 ### `MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1905) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2141) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Reply And End On Two Threads Give One Result（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；应答与到期来自两个线程
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3665,7 +3753,7 @@
 
 ### `MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1582) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1583) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Reply Before The End Reaches The Caller Once（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3676,7 +3764,7 @@
 
 ### `MigrationP65T01.PinEntryRequestWaitReceiptIsolation`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2219) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2558) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
@@ -3685,20 +3773,86 @@
 - 边界　十行全部双端断言，Target 用虚拟时钟观察期限；Legacy 侧对照由 RealSimPrimary.RequestWaitAndReceiptIsolation 承担
 - 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPinUnlockRuntime::AcceptReply`](../../card/security/pin_unlock_runtime.cpp) → [`SimCardCommandTransport::AcceptEvidence`](../../card/runtime/card_command_transport.cpp)
 
-### `MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply`
+### `MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1696) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1924) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
-- 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Stop Cancels The Wait And Keeps The Reply（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时命令未应答
-- 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop And End On Two Threads Give One Result（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止线程与到期线程同时运行，重复 200 轮
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
 - 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
-- 断言　Stop 取消等待且报告 DeviceEffectsUnresolved；原设备应答仍原样交付一次，之后 Drained
-- 边界　虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证
-- 断点　[`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPinUnlockRuntime::CancelWait`](../../card/security/pin_unlock_runtime.cpp)
+- 断言　每轮原调用者恰好得到一次超时失败；命令结清后停止能够 Drained
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPinUnlockRuntime::HasWaitingCaller`](../../card/security/pin_unlock_runtime.cpp)
+
+### `MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1855) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Cancels Assignment Work Only（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身中另有一项属于 Assignment 的到期任务，由测试登记
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::PostOwnerSeal → SimPrimaryHostLifecycle::SealOnOwnerThread → SimAssignmentService::StopAcceptingAndObserveScheduledRetries
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　首次停止取消 Assignment 的任务，PIN 等待仍在；PIN 调用者之后按期得到超时；命令结清后 Drained
+- 边界　Assignment 的任务由测试直接登记，只证明取消按 Owner 区分；真实主卡切换的重试与期限由各自用例覆盖
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPrimaryHostLifecycle::SealOnOwnerThread`](../../infrastructure/assembly/primary_host_lifecycle.cpp)
+
+### `MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1730) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Ends The Wait After Twenty Seconds（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止后设备一直不应答，每次推进时钟后宿主都再次请求停止
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　满 20 s 前没有结果；满 20 s 时原调用者得到一次超时失败；此后停止封闭调度，仍报告 DeviceEffectsUnresolved；未核实的晚回被拒，核实的收据结清命令后 Drained，没有第二个结果
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPrimaryHostLifecycle::SealGates`](../../infrastructure/assembly/primary_host_lifecycle.cpp) → [`SimPinUnlockRuntime::AcceptScheduledProtocolRetry`](../../card/security/pin_unlock_runtime.cpp)
+
+### `MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1697) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Keeps The Wait And The Reply（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时命令未应答
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　首次停止报告 DeviceEffectsUnresolved，等待仍在；原设备应答原样交付一次并取消等待；下一次停止才封闭调度并 Drained
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPrimaryHostLifecycle::SealGates`](../../infrastructure/assembly/primary_host_lifecycle.cpp)
+
+### `MigrationP65T01.PinEntryStopKeepsTheWaitOfPukAlone`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1772) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Keeps The Wait Of Puk Alone（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时只有一个 UnlockPuk 调用者在等待，设备一直不应答
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　首次停止报告 DeviceEffectsUnresolved，等待和调度都保留；19,999 ms 时没有结果，满 20 s 时原调用者得到一次超时失败；核实的收据结清命令后 Drained，没有第二个结果
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPinUnlockRuntime::HasWaitingCaller`](../../card/security/pin_unlock_runtime.cpp)
+
+### `MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1808) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Seals The Scheduler After The Last Caller（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；两张卡各有一条命令，先后相差 1 s；停止后又有新调用
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　停止后新的 UnlockPin 和 UnlockPuk 被拒，设备没有收到命令；第一个调用者到期后调度仍开放，第二个调用者按自己的期限到期；之后调度封闭
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPrimaryHostLifecycle::SealGates`](../../infrastructure/assembly/primary_host_lifecycle.cpp)
+
+### `MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1890) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Without Caller Seals At Once（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时没有调用者等待：一次没有命令，一次命令已超时但设备仍未应答
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　两种情形下首次停止都立即封闭调度；没有命令时 Drained，命令未结清时 DeviceEffectsUnresolved
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPrimaryHostLifecycle::SealGates`](../../infrastructure/assembly/primary_host_lifecycle.cpp)
 
 ### `MigrationP65T01.PinEntryUnboundWaitSendsNoCommand`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1764) · [`SimPinUnlockRuntime::Unlock`](../../card/security/pin_unlock_runtime.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2000) · [`SimPinUnlockRuntime::Unlock`](../../card/security/pin_unlock_runtime.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Unbound Wait Sends No Command（SIM-058，LD-35）。独立装配 SimPinUnlockRuntime，未调用 BindWaitSink；卡应用已观察，卡域可用
 - 生产路径　SimPinUnlockRuntime::Unlock → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait ⇢ 未下发：SimCardCommandTransport::Submit → SimLegacyCompletion::CompletePin
@@ -3709,7 +3863,7 @@
 
 ### `MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1419) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1420) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待单位、晚回与重复回包隔离（SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，LD-20）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令、由测试显式投递回执；PIN 宿主替身把入口任务排队后逐步执行
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimCardCommandTransport::Submit → SimResourceBarrier::Acquire → SimCardCommandTransport::AcceptEvidence → SimPinUnlockRuntime::AcceptReply → SimLegacyCompletion::CompletePin → SimLegacyPinHostPort::TransferOriginalPinResult
@@ -3720,7 +3874,7 @@
 
 ### `MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L1807) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2043) · [`SimModule::UnlockPin`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 真实 PIN 入口的等待期限 / Waits Of Two Cards End Separately（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录，两张卡都为 PIN 锁定；PIN 设备替身只记录命令；调度替身的时钟由测试推进
 - 生产路径　SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin
@@ -3731,7 +3885,7 @@
 
 ### `MigrationP65T01.PreservesCharacterizedBehavior`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L560) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L561) · [`SimRuntimeOperationStore::AcceptResult`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 Target 请求存储与等待机制刻画（早回交付、跨代次拒绝、秒级超时、重复/晚回隔离、Stop 封口）。使用受控 WaitPort、RadioPlatformPort 和共享 BehaviorTrace 场景驱动真实 Target 生产组件
 - 生产路径　SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::AcceptLateEvidence → SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimLegacyCompletion::AwaitPrimaryResult → SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
@@ -3742,7 +3896,7 @@
 
 ### `MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L791) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L792) · [`SimRuntimeOperationStore::Begin`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 拒绝重复、错步、错重试次数、跨 epoch 与跨 Owner 回包及非法状态跃迁。构造同代次不同 Owner 及跨代次的 SimRuntimeOperationStore 实例
 - 生产路径　SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AdvanceStep → SimRuntimeOperationStore::RecordSent → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::ClaimEarlyCompletion → SimRuntimeOperationStore::TryMarkTerminal
@@ -3753,7 +3907,7 @@
 
 ### `MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L891) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L892) · [`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 RetireAfterEvidenceRetention 保留策略、Stop 封口及多线程 TSan 并发交付安全。在受控互斥域与 SimLegacyCompletion 上并发执行等待、交付、晚回结算与退休
 - 生产路径　SimRuntimeOperationStore::RetireAfterEvidenceRetention → SimRuntimeOperationStore::AcceptLateEvidence → SimLegacyCompletion::RetainRoleWaiter → SimLegacyCompletion::CompleteLegacyInt → SimLegacyCompletion::AwaitPrimaryResult → SimLegacyCompletion::TakeRoleResult；SimResourceRadioRuntime::StopAcceptingAndObserveCloseGate
@@ -3762,9 +3916,20 @@
 - 边界　受控 Host 多线程 TSan 并发压力验证；真实 FFRT/Binder 与设备退出先后归 P7.3
 - 断点　[`SimRuntimeOperationStore::RetireAfterEvidenceRetention`](../../infrastructure/request/runtime_operation_store.cpp) → [`SimLegacyCompletion::RetainRoleWaiter`](../../infrastructure/compatibility/events/legacy_completion.cpp) → [`SimLegacyCompletion::TakeRoleResult`](../../infrastructure/compatibility/events/legacy_completion.cpp)
 
+### `MigrationP65T01.StopWaitsForPinAndPukCallers`
+
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L2358) · [`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) · object_graph_integration · sim_test_target_host
+
+- 业务与输入　P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Waits For Pin And Puk Callers（SIM-058，LD-35）。真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；PIN 命令一直没有应答，PUK 命令在停止期间应答；时钟每次推进 100 ms，之后再次请求停止
+- 生产路径　SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates
+- 替身　RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort
+- 断言　与 Legacy 共用 5 行：PUK 调用者得到自己的应答，停止未完成，新调用被拒且没有设备命令，PIN 调用者在 20 s 时得到超时；另核对命令结清后停止完成
+- 边界　虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证
+- 断点　[`SimModule::StopAcceptingAndDrain`](../../infrastructure/assembly/sim_module_factory.cpp) → [`SimPrimaryHostLifecycle::SealGates`](../../infrastructure/assembly/primary_host_lifecycle.cpp)
+
 ### `MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState`
 
-[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L581) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p6_5_t01_test.cpp#L582) · [`SimRuntimeOperationStore::EndWait`](../../infrastructure/request/runtime_operation_store.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　P6.5-T01 投递拒绝与等待超时 EndWait 和业务终态严格分离。初始化 SimRuntimeOperationStore、SimCompletionCell和 SimLegacyCompletion
 - 生产路径　SimRuntimeOperationStore::EndWait → SimRuntimeOperationStore::Begin → SimRuntimeOperationStore::AcceptResult → SimRuntimeOperationStore::TryMarkTerminal → SimCompletionCell::EndWait → SimLegacyCompletion::AwaitPrimaryResult
