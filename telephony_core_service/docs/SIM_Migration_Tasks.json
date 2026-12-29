@@ -2001,6 +2001,16 @@
           "path": "services/sim/src/isim_file.cpp",
           "line": 118,
           "symbol": "IsimFile::ProcessIsimRefresh"
+        },
+        {
+          "path": "services/sim/src/icc_file_controller.cpp",
+          "line": 314,
+          "symbol": "IccFileController::ObtainElementFileForPublic"
+        },
+        {
+          "path": "services/sim/src/icc_file_controller.cpp",
+          "line": 754,
+          "symbol": "IccFileController::CheckRightPath"
         }
       ],
       "legacy_reference_history": [
@@ -21680,7 +21690,9 @@
         "AF2Imsi.ImsiRecordsValueContract",
         "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
         "AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField",
-        "AF2Iccid.InlineRepliesRetainEachOriginalIoStep"
+        "AF2Iccid.InlineRepliesRetainEachOriginalIoStep",
+        "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+        "RealTransparentIo.TransparentIoStateWords"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP25T01.PreservesCharacterizedBehavior",
@@ -21753,9 +21765,11 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP25T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_ICCID_GID1_IMSI_EF"
+        "T3": "PARTIAL_HOST_ICCID_GID1_IMSI_EF",
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T01 T2] 按领导授权直接合入 main、T4 自审。LD-28 追加 RealTransparentIo 两用例（shutdown_test.cpp）：① EfPathsFollowLegacyCardTypeTables——状态回包 simType 驱动真实卡型（SIM/USIM/ISIM/RUIM），重建控制器后逐 EF 装载请求在 RIL 边界捕获 8 个探测文件的请求路径表（未知文件记“-”）；② TransparentIoStateWords——真实 GetSimIO 入口受控回包：正常回包拷贝 sw1/sw2/载荷，无回包 3 秒超时返回提交值且状态词保持上一次缓存（发令前不清空）。共享场景 files_scenario.h 供 T3 files/ 路由器逐行对照。"
     },
     "P2.5-T02": {
       "title": "线性 EF 读写",
@@ -41742,6 +41756,22 @@
       "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "RealStkEvents.OutputsFollowLegacyContract"
+    },
+    {
+      "task": "P2.5-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables"
+    },
+    {
+      "task": "P2.5-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealTransparentIo.TransparentIoStateWords"
     }
   ],
   "fence_objections": {

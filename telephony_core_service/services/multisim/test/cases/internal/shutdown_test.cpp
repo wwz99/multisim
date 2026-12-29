@@ -549,9 +549,9 @@ TEST(RealStateQueries, RawUnknownWithPhysicalCard)
                 ELEMENTARY_FILE_AD, ELEMENTARY_FILE_SST, ELEMENTARY_FILE_GID1, ELEMENTARY_FILE_GID2,
                 ELEMENTARY_FILE_CFIS, ELEMENTARY_FILE_CFF_CPHS, ELEMENTARY_FILE_VOICE_MAIL_INDICATOR_CPHS));
             EXPECT_EQ(info.command, 0xc0);
-            auto request = event->template GetUniqueObject<IccToRilMsg>();
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
             if (!request) { throw std::logic_error("Missing Records I/O holder"); }
-            auto reply = std::make_shared<IccFromRilMsg>(request->controlHolder);
+            auto reply = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
             auto error = std::make_shared<RadioResponseInfo>();
             error->error = ErrType::ERR_GENERIC_FAILURE;
             reply->fileData.exception = error;
@@ -1505,9 +1505,9 @@ TEST(RealStateQueries, Pin2RawStatusKeepsUnknownProjection)
         using testing::_;
         EXPECT_CALL(*environment.simRil_, GetImsi(1, _)).WillRepeatedly(testing::Return(TELEPHONY_ERR_RIL_CMD_FAIL));
         EXPECT_CALL(*environment.simRil_, GetSimIO(1, _, _)).WillRepeatedly([](int slot, const auto &info, const auto &event) {
-            auto request = event->template GetUniqueObject<IccToRilMsg>();
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
             if (!request) { throw std::logic_error("Missing Records I/O holder"); }
-            auto reply = std::make_shared<IccFromRilMsg>(request->controlHolder);
+            auto reply = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
             auto error = std::make_shared<RadioResponseInfo>();
             error->error = ErrType::ERR_GENERIC_FAILURE;
             reply->fileData.exception = error;
@@ -1914,4 +1914,201 @@ TEST(RealStkEvents, OutputsFollowLegacyContract)
     });
 }
 
+
+// P2.5-T01 T2: Legacy characterization of the card-type path table and the transparent IO. Independent
+// LD-28 append: the status reply's simType drives the real card type so the rebuilt controllers send
+// their elementary-file loads, and every request path of the probed files is captured at the RIL
+// boundary; the transparent GetSimIO entry runs against a controlled reply and the stale-cache
+// behavior of an unanswered request is fixed as a row. Rows, the behavior_trace/1 properties and the
+// input digests are inline and mirror files_scenario.h.
+TEST(RealTransparentIo, EfPathsFollowLegacyCardTypeTables)
+{
+    constexpr unsigned probes[] = {0x2FE2, 0x6FAD, 0x6F38, 0x6F3E, 0x6F3F, 0x6FCB, 0x6F13, 0x6F11, 0x6F41, 0x6F02,
+        0x6F07};
+    static const char *hexDigits = "0123456789abcdef";
+    struct Row {
+        const char *simName_;
+        int simType_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"family-sim", 1,
+            "family=family-sim 2fe2=3F00 6fad=3F007F20 6f38=3F007F20 6f3e=3F007F20 6f3f=3F007F20 6fcb=3F007F20 "
+            "6f13=3F007F20 6f11=3F007F20 6f41=- 6f02=- 6f07=-"},
+        {"family-usim", 2,
+            "family=family-usim 2fe2=3F00 6fad=3F007FFF 6f38=3F007FFF 6f3e=3F007FFF 6f3f=3F007FFF 6fcb=3F007FFF "
+            "6f13=3F007FFF 6f11=3F007FFF 6f41=- 6f02=- 6f07=-"},
+        {"family-isim", 11,
+            "family=family-isim 2fe2=- 6fad=- 6f38=- 6f3e=- 6f3f=- 6fcb=- 6f13=- 6f11=- 6f41=- 6f02=3F007FFF 6f07=3F007FFF"},
+        {"family-ruim", 4,
+            "family=family-ruim 2fe2=3F00 6fad=- 6f38=- 6f3e=- 6f3f=- 6fcb=- 6f13=- 6f11=- 6f41=3F007F25 6f02=- "
+            "6f07=-"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        // One fresh graph per family: the initial build of that card type runs its whole load chain
+        // without window boundaries, and a long quiet settle absorbs the delayed IMSI continuation.
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        std::mutex seenMutex;
+        std::vector<std::pair<unsigned, std::string>> seenPaths;
+        std::atomic<int> simIoSeq {0};
+        EXPECT_CALL(*rig.simRil_, GetSimStatus(1, _)).WillRepeatedly([&](int slot, const auto &event) {
+            auto response = PrimaryEnvironment::CardStatus(slot);
+            response->simType = row.simType_;
+            response->simState = OHOS::Telephony::ICC_CONTENT_READY;
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()},
+                response);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetImsi(1, _)).WillRepeatedly([](int slot, const auto &event) {
+        auto response = std::make_shared<RadioResponseInfo>();
+        response->error = ErrType::ERR_GENERIC_FAILURE;
+        PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, response);
+        return 0;
+    });
+    EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            {
+                std::lock_guard<std::mutex> lock(seenMutex);
+                seenPaths.emplace_back(static_cast<unsigned>(info.fileId), info.path);
+            }
+            ++simIoSeq;
+            auto icc = std::make_shared<OHOS::Telephony::IccIoResultInfo>();
+            icc->sw1 = 0x90;
+            icc->sw2 = 0x00;
+            icc->response = "FFFFFF";
+            PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, icc);
+            return 0;
+        });
+        state->Init(1);
+        state->RefreshSimState(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        int quiet = 0;
+        for (int spin = 0; spin < 400 && quiet < 60; ++spin) {
+            const int seqNow = simIoSeq.load();
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            quiet = simIoSeq.load() == seqNow ? quiet + 1 : 0;
+        }
+        const auto readPath = [&](unsigned file) {
+            std::lock_guard<std::mutex> lock(seenMutex);
+            for (auto it = seenPaths.rbegin(); it != seenPaths.rend(); ++it) {
+                if (it->first == file) {
+                    return it->second;
+                }
+            }
+            return std::string();
+        };
+        std::string output = std::string("family=") + row.simName_;
+        for (unsigned file : probes) {
+            std::string hex {hexDigits[(file >> 12) & 0xF], hexDigits[(file >> 8) & 0xF], hexDigits[(file >> 4) & 0xF],
+                hexDigits[file & 0xF]};
+            const std::string path = readPath(file);
+            output += " ";
+            output += hex;
+            output += "=";
+            output += path.empty() ? "-" : path;
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveEfPath\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        EXPECT_TRUE(files->Shutdown());
+        EXPECT_TRUE(state->Shutdown());
+    }
+    constexpr unsigned long long kReviewedInputs = 0xA4632E085535657CULL;
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+TEST(RealTransparentIo, TransparentIoStateWords)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    auto state = std::make_shared<SimStateManager>(rig.simRil_);
+    std::atomic<int> simIoMode {1};
+    std::atomic<int> simIoSw1 {144};
+    std::atomic<int> simIoSw2 {0};
+    std::string simIoPayload = "0102";
+    std::atomic<int> simIoSeq {0};
+    EXPECT_CALL(*rig.simRil_, GetSimStatus(1, _)).WillRepeatedly([](int slot, const auto &event) {
+        auto response = PrimaryEnvironment::CardStatus(slot);
+        PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, response);
+        return 0;
+    });
+    EXPECT_CALL(*rig.simRil_, GetImsi(1, _)).WillRepeatedly([](int slot, const auto &event) {
+        auto response = std::make_shared<RadioResponseInfo>();
+        response->error = ErrType::ERR_GENERIC_FAILURE;
+        PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, response);
+        return 0;
+    });
+    EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &, const auto &event) {
+        if (simIoMode == 2) {
+            ++simIoSeq;
+            return 0;
+        }
+        ++simIoSeq;
+        auto icc = std::make_shared<OHOS::Telephony::IccIoResultInfo>();
+        icc->sw1 = simIoSw1.load();
+        icc->sw2 = simIoSw2.load();
+        icc->response = simIoPayload;
+        PrimaryEnvironment::Reply({slot, event->GetOwner(), event->GetInnerEventId(), 0, event->GetParam()}, icc);
+        return 0;
+    });
+    state->Init(1);
+    state->RefreshSimState(1);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    struct Row {
+        const char *simName_;
+        int simMode_;
+        int simSw1_;
+        int simSw2_;
+        const char *simPayload_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"io-ok", 1, 144, 0, "0102", "ret=0 sw1=144 sw2=0 resp=0102"},
+        {"io-timeout-stale", 2, 0, 0, "", "ret=0 sw1=144 sw2=0 resp=0102"},
+        {"io-ok-again", 1, 109, 58, "", "ret=0 sw1=109 sw2=58 resp="},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        simIoMode = row.simMode_;
+        simIoSw1 = row.simSw1_;
+        simIoSw2 = row.simSw2_;
+        simIoPayload = row.simPayload_;
+        const int before = simIoSeq.load();
+        OHOS::Telephony::SimIoRequestInfo request;
+        request.command = 0xC0;
+        request.fileId = 0x2FE2;
+        request.path = "3F00";
+        OHOS::Telephony::SimAuthenticationResponse response;
+        const int ret = state->GetSimIO(1, request, response);
+        std::string output = "ret=" + std::to_string(ret) + " sw1=" + std::to_string(response.sw1) +
+            " sw2=" + std::to_string(response.sw2) + " resp=" + response.response;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSimIo\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x53075C16A67050B8ULL;
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+    EXPECT_TRUE(state->Shutdown());
+}
 } // namespace
