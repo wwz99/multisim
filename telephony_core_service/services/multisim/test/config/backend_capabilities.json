@@ -2115,6 +2115,64 @@
         "reason": "Target SimLegacyDiagnostics::Dump using controlled Host inputs."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-CHANNEL-OPEN",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_file.cpp#EsimFile::ObtainChannelSuccessAllowSameAidReuse",
+          "sites": {
+            "BV-EUICC-AID-CONFLICT": "services/sim/src/esim_file.cpp#EsimFile::ObtainChannelSuccessAllowSameAidReuse",
+            "BV-EUICC-LOST-WAKE": "services/sim/src/esim_file.cpp#EsimFile::ProcessEsimOpenChannelDone"
+          },
+          "paths": {
+            "BV-EUICC-LOST-WAKE": {
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessEsimOpenChannel"
+              ],
+              "event": {
+                "id": "MSG_ESIM_OPEN_CHANNEL_DONE",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessEsimOpenChannelDone"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+          "sites": {
+            "BV-TARGET-EUICC-LATE-SUCCESS": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+            "BV-TARGET-EUICC-ZERO-ID": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+            "BV-TARGET-EUICC-REUSE": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::Submit"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-REUSE": {
+              "stage": {
+                "driver": "target/migration/p5_1_t01_test.cpp",
+                "entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::OpenForAid",
+                "method": "Run"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "OpenChannel"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "EuiccChannelTestFixture.OpenAndReuseChannel",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real EsimManager and EsimFile with controlled RIL channel and APDU replies."
+      },
+      "target": {
+        "test": "MigrationP51T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card open protocol with real resource barrier and controlled device events."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
