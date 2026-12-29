@@ -11210,7 +11210,7 @@
           "historical_results": []
         },
         {
-          "case": "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+          "case": "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
           "source": [
             {
               "path": "services/multisim/test/cases/target/migration/p6_5_t01_test.cpp",
@@ -11453,6 +11453,32 @@
           "historical_defects": [],
           "coverage_boundary": "Host 下两张 PIN 锁定卡各有一条未应答的命令，分别经 UnlockPin 和 UnlockPuk 入口。Legacy 按真实时间等待，Target 用虚拟时钟。场景在晚到的应答之后才提交下一条命令。超时后到命令结清前，Target 同一卡域拒绝新的 PIN 命令，Legacy 没有这项限制，本场景不比较这一点。原生 IPC、真机 Modem 应答时延与产品超时另行取证。",
           "human_review": "核对两端都经 UnlockPin 和 UnlockPuk 入口，时间由调用到结果测得，晚到的应答在没有调用者等待时投递。"
+        },
+        {
+          "behavior_id": "SIM-058.PIN-UNLOCK-STOP",
+          "task_id": "P6.5-T01",
+          "scenario_id": "SIM-PIN-UNLOCK-STOP",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_manager.cpp#SimManager::Stop",
+          "target_entry": "services/multisim/infrastructure/assembly/sim_module_factory.cpp#SimModule::StopAcceptingAndDrain",
+          "observable_effects": [
+            "停止期间，已接纳的 UnlockPuk 调用者仍得到自己的设备应答",
+            "停止期间，设备一直不应答的 UnlockPin 调用者在 20 秒时得到超时失败，此前停止没有完成",
+            "停止开始后，新的 UnlockPin 立即被拒，设备没有收到命令"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-PIN-STOP-NEW-CALL-ADMITTED-LEGACY",
+            "BV-PIN-STOP-GIVES-UP-LEGACY",
+            "BV-PIN-STOP-IGNORES-CALLER-TARGET",
+            "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 下两张 PIN 锁定卡各有一条已下发的命令，停止时两个调用者都在等待。Legacy 按真实时间，Target 用虚拟时钟并由宿主重复请求停止。场景到 UnlockPin 调用者得到结果为止。此后 Legacy 的停止即完成，Target 在原命令由已核实的收据结清前仍报告设备效果未结清，本场景不比较这一点。产品进程的停止入口、原生 IPC 与真机 Modem 另行取证。",
+          "human_review": "核对两端的停止都在两条命令下发之后开始，等待时间由调用到结果测得，新调用针对已空闲的卡，被拒只能来自停止。"
         }
       ]
     },
@@ -28207,7 +28233,7 @@
         "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
         "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
         "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
-        "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+        "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
         "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
         "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
         "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
@@ -28403,7 +28429,8 @@
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
           "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
-          "SIM-058.PIN-UNLOCK-WAIT-TIME"
+          "SIM-058.PIN-UNLOCK-WAIT-TIME",
+          "SIM-058.PIN-UNLOCK-STOP"
         ],
         "counterexamples": [
           "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY：SimStateHandle::GetUnlockResult 忽略 cardEpoch 校验错误放行旧代次 PIN 回包。",
@@ -28439,7 +28466,7 @@
           "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
           "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
           "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
-          "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+          "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
           "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
           "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
           "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",

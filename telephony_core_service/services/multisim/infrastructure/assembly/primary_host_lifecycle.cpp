@@ -29,7 +29,7 @@ SimPrimaryHostLifecycle::DrainResult SimPrimaryHostLifecycle::StopAcceptingAndDr
             return DrainResult::Drained;
         }
     }
-    const auto observation = ObserveClose();
+    const auto observation = ObserveClose(SchedulerSeal::NOW);
     if (observation.simResult_ == DrainResult::Drained) {
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
         simLifecycleState_->simStopped_ = true;
@@ -52,12 +52,16 @@ bool SimPrimaryHostLifecycle::CloseObservation::SameActivity(const CloseObservat
  * The order is fixed. New work is refused first. The last seal then runs on the Radio owner thread, behind the results
  * that were queued there before. Only after both can a zero counter mean that nothing will arrive any more.
  *
+ * A caller that already waits for the device keeps its wait, as in Legacy. The scheduler then stays open until a later
+ * observation finds no such caller. Nothing else can use it: Assignment schedules no work once it is stopping, and the
+ * Owner seal cancels what Assignment had scheduled before.
+ *
  * No lock is held while the scheduler, the Radio runtime or the dispatcher is called. An incomplete step is repeated
  * by the next observation.
  */
-SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose()
+SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(SchedulerSeal schedulerSeal)
 {
-    if (!SealGates() || !PostOwnerSeal()) {
+    if (!SealGates(schedulerSeal) || !PostOwnerSeal()) {
         return {DrainResult::CallbacksStillInFlight};
     }
     {
@@ -66,11 +70,12 @@ SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveClose(
             return {DrainResult::CallbacksStillInFlight};
         }
     }
-    return ObserveRemainingWork();
+    return ObserveRemainingWork(schedulerSeal);
 }
 
-bool SimPrimaryHostLifecycle::SealGates()
+bool SimPrimaryHostLifecycle::SealGates(SchedulerSeal schedulerSeal)
 {
+    const bool schedulerStaysOpen = schedulerSeal == SchedulerSeal::AFTER_CALLER_WAIT;
     bool schedulerSealed = false;
     {
         std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
@@ -85,14 +90,15 @@ bool SimPrimaryHostLifecycle::SealGates()
     const auto assignment = simAssignmentService_.lock();
     if (assignment) {
         assignment->RequestStopAccepting();
-        schedulerSealed = schedulerSealed || simRetrySchedulerPort_.StopAcceptingAndCancel();
+        schedulerSealed = schedulerSealed ||
+            (!schedulerStaysOpen && simRetrySchedulerPort_.StopAcceptingAndCancel());
     }
-    const bool sealed = assignment && schedulerSealed &&
+    const bool sealed = assignment && (schedulerSealed || schedulerStaysOpen) &&
         simRadioRuntime_.StopAcceptingAndObserveCloseGate().has_value();
     std::lock_guard<std::mutex> guard(simLifecycleState_->simMutex_);
     simLifecycleState_->simSchedulerSealed_ = schedulerSealed;
     simLifecycleState_->simGateSealStarted_ = false;
-    simLifecycleState_->simGatesSealed_ = sealed;
+    simLifecycleState_->simGatesSealed_ = sealed && schedulerSealed;
     return sealed;
 }
 
@@ -140,13 +146,18 @@ void SimPrimaryHostLifecycle::SealOnOwnerThread(SimAssignmentService &assignment
     }
 }
 
-SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveRemainingWork() const
+SimPrimaryHostLifecycle::CloseObservation SimPrimaryHostLifecycle::ObserveRemainingWork(
+    SchedulerSeal schedulerSeal) const
 {
     uint64_t radioOwnerActivity = 0;
     if (!simRadioRuntime_.OwnerCallbacksDrained(&radioOwnerActivity)) {
         return {DrainResult::CallbacksStillInFlight};
     }
     const auto scheduler = simRetrySchedulerPort_.Audit();
+    if (schedulerSeal == SchedulerSeal::AFTER_CALLER_WAIT) {
+        // The caller waits for the device, so its command is what this stop still depends on.
+        return {DrainResult::DeviceEffectsUnresolved, scheduler};
+    }
     if (scheduler.simAccepting_ || scheduler.simPending_ != 0 || scheduler.simRunning_ != 0) {
         return {DrainResult::CallbacksStillInFlight, scheduler};
     }

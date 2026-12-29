@@ -119,6 +119,11 @@ public:
      * @warning Async handlers borrow `this`; the enclosing owner must drain pending commands first.
      */
     void UnlockPuk(SimSlotId slot, const std::u16string &newPin, const std::u16string &puk, SimCompletionId callback);
+    /**
+     * @brief Tells whether a caller still depends on the scheduler for the end of its wait.
+     * @return True from the handoff of a command until its first reply or the end of its wait.
+     */
+    bool HasWaitingCaller() const;
 private:
     /** @brief One caller that waits for the device. It is removed by the first reply or by the end of the wait. */
     struct Wait {
@@ -163,7 +168,7 @@ private:
     SimRetrySchedulerPort &simRetrySchedulerPort_;
     std::weak_ptr<SimScheduledRetrySink> simWaitSink_;
     /** Protects simWaits_. It is not held while the scheduler, the transport or the platform is called. */
-    std::mutex simWaitMutex_;
+    mutable std::mutex simWaitMutex_;
     Waits simWaits_;
 };
 } // namespace OHOS::Telephony::MultiSim

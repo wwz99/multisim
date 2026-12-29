@@ -1206,6 +1206,62 @@
       "guards": [
         "the PIN wait has the 20 seconds of Legacy UnlockPin"
       ]
+    },
+    {
+      "id": "BV-PIN-STOP-NEW-CALL-ADMITTED-LEGACY",
+      "risk": "SimManager::UnlockPin sends a command for a call that arrives after Stop has begun.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_manager.cpp",
+      "original": "    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Business);if(!request){return TELEPHONY_ERR_LOCAL_PTR_NULL;}\n    if (!HasSimCardInner(slotId)) {\n        TELEPHONY_LOGE(\"UnlockPin has no sim card!\");\n",
+      "variant": "    TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Business);\n    if (!HasSimCardInner(slotId)) {\n        TELEPHONY_LOGE(\"UnlockPin has no sim card!\");\n",
+      "case": "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=new-call/outcome ",
+      "guards": [
+        "a stop refuses new PIN calls"
+      ]
+    },
+    {
+      "id": "BV-PIN-STOP-GIVES-UP-LEGACY",
+      "risk": "SimManager::Stop returns at once while an accepted PIN caller still waits.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_manager.cpp",
+      "original": "    auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(75);\n",
+      "variant": "    auto deadline=std::chrono::steady_clock::now();\n",
+      "case": "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=stop/state ",
+      "guards": [
+        "a stop waits for accepted PIN callers"
+      ]
+    },
+    {
+      "id": "BV-PIN-STOP-IGNORES-CALLER-TARGET",
+      "risk": "SimModule::StopAcceptingAndDrain does not ask for waiting PIN callers, so a stop cancels their waits.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/sim_module_factory.cpp",
+      "original": "    const auto schedulerSeal = simPinUnlockRuntime_ && simPinUnlockRuntime_->HasWaitingCaller() ?\n",
+      "variant": "    const auto schedulerSeal = false ?\n",
+      "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "guards": [
+        "an accepted PIN caller gets its timeout during a stop"
+      ]
+    },
+    {
+      "id": "BV-PIN-STOP-SEALS-SCHEDULER-EARLY-TARGET",
+      "risk": "SimPrimaryHostLifecycle::SealGates seals the scheduler although a caller still needs it.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/infrastructure/assembly/primary_host_lifecycle.cpp",
+      "original": "            (!schedulerStaysOpen && simRetrySchedulerPort_.StopAcceptingAndCancel());\n",
+      "variant": "            simRetrySchedulerPort_.StopAcceptingAndCancel();\n",
+      "case": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+      "expected_failure": "BEHAVIOR_MISMATCH row=pin-wait/outcome ",
+      "guards": [
+        "the scheduler stays open until the last PIN caller has its result"
+      ]
     }
   ]
 }

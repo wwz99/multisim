@@ -126,6 +126,12 @@ void SimPinUnlockRuntime::CancelWait(SimRequestId request)
     }
 }
 
+bool SimPinUnlockRuntime::HasWaitingCaller() const
+{
+    std::lock_guard<std::mutex> guard(simWaitMutex_);
+    return !simWaits_.empty();
+}
+
 bool SimPinUnlockRuntime::AcceptScheduledProtocolRetry(const SimScheduledRetryEvent &event)
 {
     Waits::node_type ended;

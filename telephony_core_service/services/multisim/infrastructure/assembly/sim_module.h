@@ -257,7 +257,8 @@ public:
     /**
      * @brief Seals new calls and observes in-flight callbacks, device effects, and business effects until drained.
      * @return `Drained` only after two stable close observations agree and no call entered verification.
-     * @note Stop does not unload or stop host-owned Core/RIL resources.
+     * @note Stop does not unload or stop host-owned Core/RIL resources. A caller that already waits for UnlockPin or
+     *       UnlockPuk still gets its reply or its timeout, so the host repeats the call until it returns `Drained`.
      */
     DrainResult StopAcceptingAndDrain();
     /**

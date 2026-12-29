@@ -7734,7 +7734,7 @@
       "test_id": "MigrationP65T01.EarlyDeliveryAndLateEvidenceSettleOriginalTicketWithoutWakingNextCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 668,
+      "test_line": 669,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -7765,7 +7765,7 @@
       "test_id": "MigrationP65T01.PinAndPukUnlockWaitTwentySeconds",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2020,
+      "test_line": 2218,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7792,7 +7792,7 @@
       "test_id": "MigrationP65T01.PinEntryEndDuringTheHandoffWaitsForItsReturn",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1867,
+      "test_line": 2065,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7819,7 +7819,7 @@
       "test_id": "MigrationP65T01.PinEntryPukWaitsAsLongAsPin",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1629,
+      "test_line": 1630,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7846,7 +7846,7 @@
       "test_id": "MigrationP65T01.PinEntryRefusedWaitSendsNoCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1728,
+      "test_line": 1926,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7873,7 +7873,7 @@
       "test_id": "MigrationP65T01.PinEntryReplacedCardKeepsItsOwnState",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1664,
+      "test_line": 1665,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7900,7 +7900,7 @@
       "test_id": "MigrationP65T01.PinEntryReplyAndEndOnTwoThreadsGiveOneResult",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1905,
+      "test_line": 2103,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7927,7 +7927,7 @@
       "test_id": "MigrationP65T01.PinEntryReplyBeforeTheEndReachesTheCallerOnce",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1582,
+      "test_line": 1583,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7954,7 +7954,7 @@
       "test_id": "MigrationP65T01.PinEntryRequestWaitReceiptIsolation",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 2219,
+      "test_line": 2520,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -7982,37 +7982,176 @@
       "binary_target": "sim_test_target_host"
     },
     {
-      "test_id": "MigrationP65T01.PinEntryStopCancelsTheWaitAndKeepsTheReply",
+      "test_id": "MigrationP65T01.PinEntryStopAndEndOnTwoThreadsGiveOneResult",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1696,
+      "test_line": 1886,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
-          "symbol": "OHOS::Telephony::MultiSim::SimModule::UnlockPin"
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
         },
         {
           "source": "card/security/pin_unlock_runtime.cpp",
-          "symbol": "OHOS::Telephony::MultiSim::SimPinUnlockRuntime::CancelWait"
+          "symbol": "OHOS::Telephony::MultiSim::SimPinUnlockRuntime::HasWaitingCaller"
         }
       ],
-      "business": "P6.5-T01 真实 PIN 入口的等待期限 / Stop Cancels The Wait And Keeps The Reply（SIM-058，LD-35）",
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop And End On Two Threads Give One Result（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止线程与到期线程同时运行，重复 200 轮",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "每轮原调用者恰好得到一次超时失败；命令结清后停止能够 Drained",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP65T01.PinEntryStopCancelsAssignmentWorkOnly",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1819,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "infrastructure/assembly/primary_host_lifecycle.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPrimaryHostLifecycle::SealOnOwnerThread"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Cancels Assignment Work Only（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身中另有一项属于 Assignment 的到期任务，由测试登记",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::PostOwnerSeal → SimPrimaryHostLifecycle::SealOnOwnerThread → SimAssignmentService::StopAcceptingAndObserveScheduledRetries",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "首次停止取消 Assignment 的任务，PIN 等待仍在；PIN 调用者之后按期得到超时",
+      "coverage_boundary": "Assignment 的任务由测试直接登记，只证明取消按 Owner 区分；真实主卡切换的重试与期限由各自用例覆盖",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP65T01.PinEntryStopEndsTheWaitAfterTwentySeconds",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1730,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "infrastructure/assembly/primary_host_lifecycle.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPrimaryHostLifecycle::SealGates"
+        },
+        {
+          "source": "card/security/pin_unlock_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPinUnlockRuntime::AcceptScheduledProtocolRetry"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Ends The Wait After Twenty Seconds（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止后设备一直不应答，每次推进时钟后宿主都再次请求停止",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "满 20 s 前没有结果；满 20 s 时原调用者得到一次超时失败；此后停止封闭调度，仍报告 DeviceEffectsUnresolved；未核实的晚回被拒，核实的收据结清命令后 Drained，没有第二个结果",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP65T01.PinEntryStopKeepsTheWaitAndTheReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1697,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "infrastructure/assembly/primary_host_lifecycle.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPrimaryHostLifecycle::SealGates"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Keeps The Wait And The Reply（SIM-058，LD-35）",
       "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时命令未应答",
       "level": "object_graph_integration",
       "entry_type": "formal_host_entry",
-      "production_entry": "SimModule::UnlockPin",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
       "production_source": "infrastructure/assembly/sim_module_factory.cpp",
-      "call_chain": "SimModule::UnlockPin → SimPinUnlockRuntime::UnlockCard → SimPinUnlockRuntime::StartWait → SimCardCommandTransport::Submit ⇢ 到期：SimPinUnlockRuntime::AcceptScheduledProtocolRetry → SimCardCommandTransport::AcceptEvidence → SimLegacyCompletion::CompletePin",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
       "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
-      "assertions": "Stop 取消等待且报告 DeviceEffectsUnresolved；原设备应答仍原样交付一次，之后 Drained",
-      "coverage_boundary": "虚拟时钟只证明期限和回执归属；真实调度器的时延、原生 IPC 与真机 Modem 另行取证",
+      "assertions": "首次停止报告 DeviceEffectsUnresolved，等待仍在；原设备应答原样交付一次并取消等待；下一次停止才封闭调度并 Drained",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP65T01.PinEntryStopSealsTheSchedulerAfterTheLastCaller",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1772,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "infrastructure/assembly/primary_host_lifecycle.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPrimaryHostLifecycle::SealGates"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Seals The Scheduler After The Last Caller（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；两张卡各有一条命令，先后相差 1 s；停止后又有新调用",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "停止后新的 UnlockPin 和 UnlockPuk 被拒，设备没有收到命令；第一个调用者到期后调度仍开放，第二个调用者按自己的期限到期；之后调度封闭",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP65T01.PinEntryStopWithoutCallerSealsAtOnce",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 1852,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "infrastructure/assembly/primary_host_lifecycle.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPrimaryHostLifecycle::SealGates"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Without Caller Seals At Once（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；停止时没有调用者等待：一次没有命令，一次命令已超时但设备仍未应答",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "两种情形下首次停止都立即封闭调度；没有命令时 Drained，命令未结清时 DeviceEffectsUnresolved",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
       "binary_target": "sim_test_target_host"
     },
     {
       "test_id": "MigrationP65T01.PinEntryUnboundWaitSendsNoCommand",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1764,
+      "test_line": 1962,
       "breakpoints": [
         {
           "source": "card/security/pin_unlock_runtime.cpp",
@@ -8039,7 +8178,7 @@
       "test_id": "MigrationP65T01.PinEntryWaitUnitLateReplyAndDuplicateReplyThroughRealEntry",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1419,
+      "test_line": 1420,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8078,7 +8217,7 @@
       "test_id": "MigrationP65T01.PinEntryWaitsOfTwoCardsEndSeparately",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 1807,
+      "test_line": 2005,
       "breakpoints": [
         {
           "source": "infrastructure/assembly/sim_module_factory.cpp",
@@ -8105,7 +8244,7 @@
       "test_id": "MigrationP65T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 560,
+      "test_line": 561,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -8136,7 +8275,7 @@
       "test_id": "MigrationP65T01.RejectsDuplicateWrongStepCrossEpochAndCrossOwnerReplies",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 791,
+      "test_line": 792,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -8167,7 +8306,7 @@
       "test_id": "MigrationP65T01.StopSealsAdmissionRetainsUnknownEvidenceAndStaysRaceFree",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 891,
+      "test_line": 892,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
@@ -8195,10 +8334,37 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP65T01.StopWaitsForPinAndPukCallers",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p6_5_t01_test.cpp",
+      "test_line": 2320,
+      "breakpoints": [
+        {
+          "source": "infrastructure/assembly/sim_module_factory.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimModule::StopAcceptingAndDrain"
+        },
+        {
+          "source": "infrastructure/assembly/primary_host_lifecycle.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPrimaryHostLifecycle::SealGates"
+        }
+      ],
+      "business": "P6.5-T01 停止时仍在等待的 PIN 调用者 / Stop Waits For Pin And Puk Callers（SIM-058，LD-35）",
+      "preconditions": "真实 SimModule 对象图 + 两卡域目录；PIN 设备替身只记录命令；调度替身的时钟由测试推进；PIN 命令一直没有应答，PUK 命令在停止期间应答；时钟每次推进 100 ms，之后再次请求停止",
+      "level": "object_graph_integration",
+      "entry_type": "formal_host_entry",
+      "production_entry": "SimModule::StopAcceptingAndDrain",
+      "production_source": "infrastructure/assembly/sim_module_factory.cpp",
+      "call_chain": "SimModule::StopAcceptingAndDrain → SimPinUnlockRuntime::HasWaitingCaller → SimPrimaryHostLifecycle::ObserveClose → SimPrimaryHostLifecycle::SealGates",
+      "test_doubles": "RecordingPinIoPort → SimPinIoPort；RecordingPinEntryHostPort → SimLegacyPinHostPort；FakePinWaitSchedulerPort → SimRetrySchedulerPort",
+      "assertions": "与 Legacy 共用 5 行：PUK 调用者得到自己的应答，停止未完成，新调用被拒且没有设备命令，PIN 调用者在 20 s 时得到超时；另核对命令结清后停止完成",
+      "coverage_boundary": "虚拟时钟只证明停止与等待的先后；真实调度器的时延、原生 IPC、真机 Modem 与产品停止入口另行取证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP65T01.SubmissionRejectionAndWaitTimeoutSeparateFromTerminalState",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_5_t01_test.cpp",
-      "test_line": 581,
+      "test_line": 582,
       "breakpoints": [
         {
           "source": "infrastructure/request/runtime_operation_store.cpp",
