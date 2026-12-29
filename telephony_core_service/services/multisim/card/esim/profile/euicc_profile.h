@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 #include "card/esim/channel/euicc_channel.h"
+#include "card/esim/profile_requests.h"
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief The last four commands address the notification file, including the destructive remove primitive. */
@@ -33,6 +34,9 @@ struct SimEuiccAccess {
     bool simSlotSupported_ = false;
     bool simReserved_ = false;
     bool simSupportsMep_ = false;
+    bool simMepRefresh_ = false;
+    // A missing product key defaults to true only when constructing the switch body.
+    bool simMepParameterAbsent_ = false;
 };
 
 /** @brief Caller port is retained for compatibility only. It never qualifies a physical route or a binding. */
@@ -82,6 +86,66 @@ struct SimEuiccReadResult {
 struct SimEuiccReadStep {
     SimEuiccChannelAction simAction_ {};
     std::optional<SimEuiccReadResult> simResult_ {};
+};
+
+/** @brief Card commands sharing the ordinary file. CANCEL_SESSION is an ISD-R operation with its own response. */
+enum class SimProfileOperation {
+    DISABLE, SWITCH, DELETE_PROFILE, NICKNAME, RESET_MEMORY, GET_SMDP, GET_SMDS, SET_SMDP, CANCEL_SESSION
+};
+
+/** @brief Caller values retained until command encoding. The requested port never authorizes device access. */
+struct SimProfileCommand {
+    SimProfileOperation simOperation_;
+    int32_t simPort_ = 0;
+    std::string simIccid_ {};
+    // UTF-8 nickname or address, or the transaction ID in hex for cancellation.
+    std::string simText_ {};
+    // Cancel reason or reset option. Reset uses the installed fixed bit string for every option.
+    int32_t simOption_ = 0;
+    // These legacy flags are accepted independently of the product's MEP refresh policy.
+    bool simRefresh_ = false;
+    bool simForceDisableProfile_ = false;
+};
+
+/** @brief Card observations at the two disable nodes. The receiver resolves the current subscription at each node.
+ * @note This observer owns no parameter store. Its owner must keep it alive through all original completion frames.
+ */
+class SimProfileRecoveryObserver {
+public:
+    /** @brief The caller retains ownership through drain. */
+    virtual ~SimProfileRecoveryObserver() = default;
+    /** @brief Observes the original output point without feeding a write result back into the card operation.
+     * @param[in] original Request and endpoint, borrowed during the unlocked call.
+     * @param[in] key Exact legacy parameter name with static lifetime.
+     * @param[in] cardCode Absent before open, present after file return including channel failure and timeout.
+     */
+    virtual void OnDisableHint(const SimEuiccOpenRef &original, const char *key, std::optional<int32_t> cardCode) = 0;
+
+protected:
+    /** @brief Only concrete receivers can be created. */
+    SimProfileRecoveryObserver() = default;
+    /** @brief The registered observer keeps a stable address. */
+    SimProfileRecoveryObserver(const SimProfileRecoveryObserver &) = delete;
+    /** @brief A registration cannot be replaced. */
+    SimProfileRecoveryObserver &operator=(const SimProfileRecoveryObserver &) = delete;
+    /** @brief Outstanding callbacks retain their original destination. */
+    SimProfileRecoveryObserver(SimProfileRecoveryObserver &&) = delete;
+    /** @brief Outstanding callbacks cannot be transferred. */
+    SimProfileRecoveryObserver &operator=(SimProfileRecoveryObserver &&) = delete;
+};
+
+/** @brief Original caller projection. Only a valid switch return reaches the existing preference continuation. */
+struct SimProfileChangeResult {
+    SimEuiccPrimitiveResult simLegacy_ {0, std::nullopt};
+    // Address or unmodified cancellation body. An empty address can still have outer success on SM-DS.
+    std::string simResponse_ {};
+    bool simReachedLegacyPreferenceNode_ = false;
+};
+
+/** @brief A command to submit after unlocking, or the file's one terminal result for this caller. */
+struct SimProfileChangeStep {
+    SimEuiccChannelAction simAction_ {};
+    std::optional<SimProfileChangeResult> simResult_ {};
 };
 
 /** @brief Owns ordinary and low-priority files for one application generation.
@@ -154,6 +218,40 @@ public:
     std::optional<SimEuiccReadResult> Finish(const SimEuiccChannelAction &finish,
         const std::optional<SimSessionRef> &current);
 
+    /** @brief Registers an ordinary-file operation before the disable hint and exclusive open.
+     * @param[in] original Fresh local step on this session. Device admission belongs to the original route.
+     * @pre Use the verified device route and original capacity reservation for switch and disable.
+     * @note Only Device can settle a write effect. A returned enum or local timeout cannot release capacity.
+     * @param[in] command Caller command copied before the first external handoff.
+     * @param[in,out] observer Borrowed until the last completion returns. Callbacks run without the file lock.
+     * @return Immediate refusal or failure, or no value when the grant callback owns delivery, possibly inline.
+     */
+    std::optional<SimProfileChangeResult> BeginChange(const SimEuiccOpenRef &original,
+        const SimProfileCommand &command, SimProfileRecoveryObserver &observer);
+
+    /** @brief Borrows the ordinary file for open, deadlines, close and final device evidence.
+     * @return The same channel used by inventory reads. Route APDU responses through Reply.
+     */
+    SimEuiccChannel &ChangeChannel();
+
+    /** @brief Consumes the original grant and prepares a single STORE DATA submission or cleanup.
+     * @param[in] original Original waiter from FinishWait.
+     * @param[in] result Device channel outcome.
+     * @param[in] current Current session, absent after removal.
+     * @return Empty for stale or duplicate grants, otherwise an action or immediate file failure.
+     */
+    SimProfileChangeStep ChangeOpened(const SimEuiccOpenRef &original, SimEuiccOpenResult result,
+        const std::optional<SimSessionRef> &current);
+
+    /** @brief Projects a closed operation once and emits the second disable hint after selecting its result.
+     * @param[in] finish Unmodified FINISH from this file's channel.
+     * @param[in] current Current session at publication, absent after removal.
+     * @return Original caller output or no value for an unrelated or repeated completion.
+     * @note Stop and stale sessions suppress new effects. Device release still requires separate evidence.
+     */
+    std::optional<SimProfileChangeResult> FinishChange(const SimEuiccChannelAction &finish,
+        const std::optional<SimSessionRef> &current);
+
     /** @brief Seals admission. Original callbacks, deadlines and cleanup must still be routed until drain. */
     void Stop();
     /** @brief Checks both file obligations after Stop.
@@ -169,6 +267,17 @@ private:
         bool simIssued_ = false;
     };
 
+    /** @brief At most one ordinary read or change can own the file. The observer is borrowed through drain. */
+    struct PendingChange {
+        SimEuiccOpenRef simOriginal_;
+        SimProfileCommand simCommand_;
+        SimProfileRecoveryObserver &simObserver_;
+        bool simIssued_ = false;
+        bool simInvalidated_ = false;
+        std::optional<SimEuiccCommandRef> simWire_ {};
+    };
+
+    SimProfileChangeResult DecodeChange(SimProfileOperation operation, const SimEuiccApduResult &response);
     int32_t CheckAccess(const SimSessionRef &session) const;
     std::optional<Pending> *Find(const SimEuiccOpenRef &original);
     SimEuiccReadResult Decode(SimEuiccRead read, const SimEuiccApduResult &response);
@@ -182,6 +291,10 @@ private:
     bool simStopped_ = false;
     std::optional<Pending> simOrdinaryWait_;
     std::optional<Pending> simLowWait_;
+    std::optional<PendingChange> simChangeWait_;
+    // Parse failures after a wakeup can expose these values within this file generation only.
+    std::string simDefaultDpAddress_;
+    std::string simDsAddress_;
     int32_t simPort_ = 0;
     std::string simEid_;
     // Both successful list responses feed this cache. Only ListNotifications directly returns it.

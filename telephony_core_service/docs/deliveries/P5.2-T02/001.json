@@ -1,0 +1,60 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.2-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "普通 eUICC 文件的切换、停用、删除、改名、取消、地址与卡内重置，恢复提示顺序、双结果及原请求隔离。仅 Linux Host Card 组件。",
+    "对照真实 Legacy 参数和命令轨迹，验证独立设备效果和容量凭据。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.ProfileChanges",
+    "LegacyEsimHost.ProfileChangeTimeouts",
+    "MigrationP52T02.PreservesCharacterizedBehavior",
+    "MigrationP52T02.TimeoutAndSubmissionResults",
+    "MigrationP52T02.GenerationAndAccess",
+    "MigrationP52T02.StopAndLateGrant",
+    "MigrationP52T02.RaceDeadlineAndReply",
+    "MigrationP52T02.PortCapacityAndDisable",
+    "MigrationP52T02.EncodingAndWakeup"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P5.4-T01"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "按槽提示接入账户标签的持久化和恢复。",
+      "task": "P1.3-T01",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "接入本地双返回、切换偏好及服务事件。",
+      "task": "P5.4-T01",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "跨 Owner 桥按两个时点取 simId 并完成实际参数写入。",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实 eUICC 切换、卡内重置、外部 66250 和恢复联验。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "独立 T4 复核两端输入、恢复节点、变体和原设备释放证据。正式接线前保持 Legacy 写权。"
+}

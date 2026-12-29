@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 148 |
+| `component_integration` | 155 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -3508,6 +3508,83 @@
 - 断言　Close once and await device evidence after Stop
 - 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
 - 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.EncodingAndWakeup`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L607) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Preserve file defaults and MEP encoding at boundary values。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　ProfileChangeTestDriver supplies channel events and observes subscription reads
+- 断言　Check odd BCD, unsigned port, long BER length, missing payload and malformed response.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.GenerationAndAccess`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L391) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Reject invalid callers and stale completions。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　No new output on stale, repeated, wrong-step or stopped requests. Only the original lease can drain.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.PortCapacityAndDisable`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L551) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Qualify switch and disable on a sparse endpoint using the same occupancy fence。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Reject a stale route and retain capacity until independent device effect evidence arrives.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L265) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Change eUICC profiles and observe both recovery nodes。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Compare wire commands, dual results, address cache and output order across twenty rows
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.RaceDeadlineAndReply`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L491) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Resolve a single ordinary operation while the file is shared。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Only one close wins. A late response cannot change a new command with the same channel number.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.StopAndLateGrant`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L452) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Keep an abandoned selection alive until the device returns。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Stop seals admission. A late positive grant is closed as a spare without a successor command.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.TimeoutAndSubmissionResults`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L336) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Separate card cancellation from local timeout and submission failure。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Only cancellation reports 10007 on expiry. The address setter waits after refusal.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
 
 ### `MigrationP53T01.BuilderAndResponseBoundaries`
 

@@ -360,7 +360,127 @@ bool DecodeNotices(SimEuiccRead read, const SimCardNode &root, SimEuiccReadResul
     }
     return true;
 }
+/** @brief Emits the minimum unsigned width used for the MEP port, cancel reason and long BER lengths.
+ * @param[in] value Original unsigned representation.
+ * @return One to four octets in network order.
+ */
+std::string UnsignedBytes(uint32_t value)
+{
+    std::string bytes;
+    do {
+        bytes.insert(bytes.begin(), static_cast<char>(value & 0xFF));
+        value >>= 8;
+    } while (value != 0);
+    return bytes;
+}
+
+/** @brief Wraps a bounded, already encoded primitive or container with a definite BER length.
+ * @param[in] tag ISD-R tag in hex.
+ * @param[in] hex Complete pairs from the command encoder, bounded by the file payload limit.
+ * @return Encoded field, including the length of an empty value.
+ */
+std::string Field(const std::string &tag, const std::string &hex)
+{
+    const auto size = static_cast<uint32_t>(hex.size() / 2);
+    auto length = UnsignedBytes(size);
+    if (size >= 0x80) {
+        length.insert(length.begin(), static_cast<char>(0x80 | length.size()));
+    }
+    return tag + ToHex(length) + hex;
+}
+
+/** @brief Matches the original byte-pair conversion including odd BCD padding and partial hex pairs.
+ * @param[in] input ICCID digits or hexadecimal transaction identifier.
+ * @param[in] swapDigits True only for the legacy BCD conversion.
+ * @return Uppercase hex of the resulting bytes. Overlong or unpaired hex becomes an empty field.
+ */
+std::string Identifier(std::string input, bool swapDigits)
+{
+    if (swapDigits) {
+        if (input.size() > UINT8_MAX * 2) {
+            return {};
+        }
+        if (input.size() % 2 != 0) {
+            input += '0';
+        }
+    } else if (input.size() % 2 != 0 || input.size() > RESPONSE_BYTES * 2) {
+        return {};
+    }
+    std::string output;
+    for (size_t i = 0; i < input.size(); i += 2) {
+        const auto high = Digit(input[i + (swapDigits ? 1 : 0)]);
+        const auto low = Digit(input[i + (swapDigits ? 0 : 1)]);
+        // The old hex conversion stops at the first non-digit within each pair.
+        output += HEX[high < 0 || low < 0 ? 0 : high];
+        output += HEX[high < 0 ? 0 : (low < 0 ? high : low)];
+    }
+    return output;
+}
+
 } // namespace
+
+std::string EncodeProfileCommand(const SimProfileCommand &command, const SimEuiccAccess &access)
+{
+    const auto operation = command.simOperation_;
+    const auto iccid = Field("5A", Identifier(command.simIccid_, /* swapDigits = */ true));
+    const auto &text = command.simText_;
+    switch (operation) {
+        case SimProfileOperation::SWITCH:
+        case SimProfileOperation::DISABLE: {
+            const bool enable = operation == SimProfileOperation::SWITCH;
+            const bool mep = access.simSupportsMep_ || (enable && access.simMepParameterAbsent_);
+            // Neither caller flag selects refresh. Only enable carries a port in the MEP branch.
+            auto body = Field("A0", iccid) + (mep && !access.simMepRefresh_ ? "810100" : "8101FF");
+            if (enable && mep) {
+                body += Field("82", ToHex(UnsignedBytes(static_cast<uint32_t>(command.simPort_))));
+            }
+            return Field(enable ? "BF31" : "BF32", body);
+        }
+        case SimProfileOperation::DELETE_PROFILE:
+            return Field("BF33", iccid);
+        case SimProfileOperation::NICKNAME:
+            return Field("BF29", iccid + Field("90", text.size() <= RESPONSE_BYTES ? ToHex(text) : ""));
+        case SimProfileOperation::RESET_MEMORY:
+            return "BF3404820205A0";
+        case SimProfileOperation::GET_SMDP:
+        case SimProfileOperation::GET_SMDS:
+            return Field("BF3C", {});
+        case SimProfileOperation::SET_SMDP:
+            return Field("BF3F", Field("0C", text.size() <= RESPONSE_BYTES ? ToHex(text) : ""));
+        case SimProfileOperation::CANCEL_SESSION:
+            return Field("BF41", Field("80", Identifier(text, /* swapDigits = */ false)) +
+                Field("81", ToHex(UnsignedBytes(static_cast<uint32_t>(command.simOption_)))));
+        default:
+            return {};
+    }
+}
+
+void DecodeProfileResponse(SimProfileOperation operation, const std::string &hex, SimProfileChangeResult &output)
+{
+    if (operation == SimProfileOperation::CANCEL_SESSION) {
+        output.simResponse_ = hex;
+        return;
+    }
+    const auto bytes = FromHex(hex);
+    std::string_view remaining(bytes);
+    SimCardNode root;
+    if (!Next(remaining, root)) {
+        return;
+    }
+    const auto field = Child(root, operation == SimProfileOperation::GET_SMDS ? 0x81 : 0x80);
+    if (field.simEncoded_.empty()) {
+        return;
+    }
+    if (operation == SimProfileOperation::GET_SMDS) {
+        output.simResponse_ = std::string(field.simValue_);
+    } else if (operation == SimProfileOperation::GET_SMDP) {
+        if (!field.simValue_.empty()) {
+            output.simResponse_ = ToHex(field.simValue_);
+        }
+    } else {
+        output.simLegacy_.simCardEnumResult_ = Integer(field);
+    }
+}
 
 std::string EncodeEuiccQuery(const SimEuiccQuery &query, bool supportsMep)
 {

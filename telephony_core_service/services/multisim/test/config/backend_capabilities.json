@@ -2692,6 +2692,71 @@
         "reason": "Primary policy driven by explicit VSIM and presence observations."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-PROFILE-CHANGES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::DisableProfile",
+          "sites": {
+            "BV-EUICC-DISABLE-KEY": "services/sim/src/esim_file.cpp#EsimFile::DisableProfile",
+            "BV-EUICC-CANCEL-OUTER": "services/sim/src/esim_manager.cpp#EsimManager::CancelSession"
+          },
+          "paths": {
+            "BV-EUICC-CANCEL-OUTER": {
+              "stage": {
+                "driver": "internal/legacy_esim_host_test.cpp",
+                "method": "Invoke",
+                "entry": "services/sim/src/esim_manager.cpp#EsimManager::CancelSession"
+              }
+            }
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::BeginChange",
+          "sites": {
+            "BV-TARGET-EUICC-EARLY-KEY": "services/multisim/card/esim/profile/euicc_profile.cpp#BeforeDisable",
+            "BV-TARGET-EUICC-LATE-KEY": "services/multisim/card/esim/profile/euicc_profile.cpp#AfterFile",
+            "BV-TARGET-EUICC-PREFERENCE": "services/multisim/card/esim/profile/euicc_profile.cpp#FileResult",
+            "BV-TARGET-EUICC-DP-CACHE": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::DecodeChange",
+            "BV-TARGET-EUICC-RESET-BITS": "services/multisim/card/esim/profile/profile_codec.cpp#EncodeProfileCommand"
+          },
+          "paths": {
+            "BV-TARGET-EUICC-DP-CACHE": {
+              "stage": {
+                "driver": "target/migration/p5_2_t02_test.cpp",
+                "method": "Execute",
+                "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::FinishChange"
+              }
+            },
+            "BV-TARGET-EUICC-RESET-BITS": {
+              "stage": {
+                "driver": "target/migration/p5_2_t02_test.cpp",
+                "method": "FinishWait",
+                "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::ChangeOpened"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ProfileChange"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ProfileChanges",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager and files with deferred card replies, parameter reads and writes."
+      },
+      "target": {
+        "test": "MigrationP52T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Ordinary Card file, real channel, synthetic recovery observer and preference continuation."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
