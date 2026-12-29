@@ -22245,7 +22245,7 @@
       ],
       "mechanism": "`role_assignment/`：SimAssignmentService、SimAssignmentAggregate、StoreAdapter、SimAccountRoleProtocol",
       "shared_interface": "P5.2 偏好键，建行用 SimAccountRoleProtocol，不从 eSIM 库存直接选主卡。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.DefaultVoiceProviderAndNotificationContract",
         "AF2VoiceSms.DefaultVoiceProviderAndNotificationContract",
@@ -22373,7 +22373,7 @@
         "T3": "HOST_COMPONENT_VERIFIED",
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "Role Assignment 内部两个偏好入口已按键接纳，父步骤复用，冲突提示留存，按原写票核对迟到回执。未切换生产写权。AF1-13 冲突最终写入时点须产品与架构取证，真实 services/core/ 与 eSIM 入口接线留给 P6.3-T02/P7.3。",
       "compatibility_testing": {
