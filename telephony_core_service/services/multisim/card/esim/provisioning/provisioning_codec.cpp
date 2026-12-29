@@ -183,6 +183,25 @@ std::optional<SimProvisioningNode> ReadNode(std::string_view &input)
     return SimProvisioningNode {tag, value};
 }
 
+/** @brief Finds the first direct child of a constructed node, including multi-byte ES10b tags.
+ * @param[in] parent Borrowed BER node.
+ * @param[in] tag Exact binary tag.
+ * @return Borrowed view of the first match, or absence on exhaustion or malformed input.
+ */
+std::optional<SimProvisioningNode> FindChild(const SimProvisioningNode &parent, std::string_view tag)
+{
+    if ((parent.simTag_.front() & 32) == 0) {
+        return std::nullopt;
+    }
+    auto children = parent.simValue_;
+    while (const auto node = ReadNode(children)) {
+        if (node->simTag_ == tag) {
+            return node;
+        }
+    }
+    return std::nullopt;
+}
+
 /** @brief Looks up the first direct child only, stopping at a malformed sibling.
  * @param[in] parent Borrowed root or error context.
  * @param[in] tag Single-byte field identifier.
@@ -190,15 +209,8 @@ std::optional<SimProvisioningNode> ReadNode(std::string_view &input)
  */
 std::optional<SimProvisioningNode> FindChild(const SimProvisioningNode &parent, uint8_t tag)
 {
-    if ((parent.simTag_.front() & 32) != 0) {
-        auto children = parent.simValue_;
-        while (auto node = ReadNode(children)) {
-            if (node->simTag_.size() == 1 && static_cast<uint8_t>(node->simTag_.front()) == tag) {
-                return node;
-            }
-        }
-    }
-    return std::nullopt;
+    const char field = static_cast<char>(tag);
+    return FindChild(parent, std::string_view(&field, 1));
 }
 
 /** @brief Matches Asn1AsInteger's big-endian projection and invalid-width sentinel.
@@ -217,23 +229,36 @@ int32_t ReadCode(const SimProvisioningNode &node)
     return static_cast<int32_t>(value);
 }
 
+/** @brief Rebuilds the minimal tag and length used by the card encoder.
+ * @param[in] node Borrowed node within the card payload limit.
+ * @return Binary header without any value bytes.
+ */
+std::string NodeHeader(const SimProvisioningNode &node)
+{
+    const size_t length = node.simValue_.size();
+    std::string header(node.simTag_);
+    if (length > UINT16_MAX) {
+        header += static_cast<char>(0x83);
+        header += static_cast<char>(length >> 16);
+        header += static_cast<char>(length >> 8);
+    } else if (length > UINT8_MAX) {
+        header += static_cast<char>(0x82);
+        header += static_cast<char>(length >> 8);
+    } else if (length >= 128) {
+        header += static_cast<char>(0x81);
+    }
+    header += static_cast<char>(length);
+    return header;
+}
+
 /** @brief Emits a minimal definite-length field.
  * @param[in] tag Encoded tag bytes.
- * @param[in] bytes Value bounded to at most four builder children plus the small device context.
+ * @param[in] bytes Borrowed value within the card payload limit.
  * @return Complete node in binary form.
  */
 std::string Wrap(std::string_view tag, std::string_view bytes)
 {
-    std::string result(tag);
-    if (bytes.size() > 255) {
-        result += static_cast<char>(0x82);
-        result += static_cast<char>(bytes.size() >> 8);
-    } else if (bytes.size() >= 128) {
-        result += static_cast<char>(0x81);
-    }
-    result += static_cast<char>(bytes.size());
-    result.append(bytes);
-    return result;
+    return NodeHeader({tag, bytes}).append(bytes);
 }
 
 /** @brief Adds only the first decoded node, matching the original builder's stop at a missing child.
@@ -286,7 +311,113 @@ std::string DeviceContext(const std::string &matchingId, const std::string &imei
     const auto device = Wrap("\x80", bcd.substr(0, 4)) + Wrap("\xA1", capabilities) + Wrap("\x82", bcd);
     return Wrap("\xA0", Wrap("\x80", matchingId) + Wrap("\xA1", device));
 }
+/** @brief Emits a sequence header and each matching direct child as independent STORE DATA commands.
+ * @param[in] sequence A1 or A3 node borrowed through conversion.
+ * @param[in] tag Expected single-byte element, 88 for metadata or 86 for profile data.
+ * @param[in,out] segments Ordered commands. A truncated element stops this sequence after its valid prefix.
+ */
+void AppendBppSequence(const SimProvisioningNode &sequence, uint8_t tag, std::vector<std::string> &segments)
+{
+    segments.push_back(ToHex(NodeHeader(sequence)));
+    auto children = sequence.simValue_;
+    while (const auto node = ReadNode(children)) {
+        if (node->simTag_.size() == 1 && static_cast<uint8_t>(node->simTag_.front()) == tag) {
+            segments.push_back(ToHex(Wrap(node->simTag_, node->simValue_)));
+        }
+    }
+}
+
+/** @brief Preserves the file's incremental notification writes and BCH digit order.
+ * @param[in] metadata Borrowed BF2F notification.
+ * @param[out] notification Fresh fields, populated only through the first missing child.
+ */
+void ReadBppNotification(const SimProvisioningNode &metadata, SimBppNotification &notification)
+{
+    const auto sequence = FindChild(metadata, 0x80);
+    if (!sequence) {
+        return;
+    }
+    notification.simSequence_ = ReadCode(*sequence);
+    if (!FindChild(metadata, 0x81)) {
+        return;
+    }
+    // The public installation response uses EVENT_INSTALL, independent of the operation's encoded value.
+    constexpr int32_t INSTALL_EVENT = 1152;
+    notification.simOperation_ = INSTALL_EVENT;
+    const auto address = FindChild(metadata, 0x0C);
+    if (!address) {
+        return;
+    }
+    notification.simAddress_ = address->simValue_;
+    const auto iccid = FindChild(metadata, 0x5A);
+    if (!iccid) {
+        return;
+    }
+    // The original pair swap returns empty beyond 255 bytes and retains a trailing filler digit.
+    if (iccid->simValue_.size() <= UINT8_MAX) {
+        for (unsigned char byte : iccid->simValue_) {
+            notification.simIccid_ += HEX[byte & 15];
+            notification.simIccid_ += HEX[byte >> 4];
+        }
+    }
+    notification.simComplete_ = true;
+}
 } // namespace
+
+std::vector<std::string> EncodeBppSegments(const std::string &package)
+{
+    const auto bytes = FromBase64(package);
+    std::string_view cursor(bytes);
+    const auto root = ReadNode(cursor);
+    if (!root || FindChild(*root, 0xC9)) {
+        return {};
+    }
+    const auto profile = FindChild(*root, 0xA3);
+    if (!profile || profile->simValue_.empty()) {
+        return {};
+    }
+
+    // Validate before handing off any prefix. Wire order follows the named fields, not input order.
+    std::vector<std::string> segments;
+    if (const auto secure = FindChild(*root, "\xBF\x23")) {
+        segments.push_back(ToHex(NodeHeader(*root) + Wrap(secure->simTag_, secure->simValue_)));
+    }
+    if (const auto first = FindChild(*root, 0xA0)) {
+        segments.push_back(ToHex(Wrap(first->simTag_, first->simValue_)));
+    }
+    if (const auto metadata = FindChild(*root, 0xA1)) {
+        AppendBppSequence(*metadata, 0x88, segments);
+    }
+    if (const auto second = FindChild(*root, 0xA2)) {
+        segments.push_back(ToHex(Wrap(second->simTag_, second->simValue_)));
+    }
+    AppendBppSequence(*profile, 0x86, segments);
+    return segments;
+}
+
+SimProvisioningBody DecodeBppReceipt(const std::string &hex)
+{
+    SimProvisioningBody body {0, hex, SimBppNotification {}};
+    const auto bytes = FromHex(hex);
+    std::string_view cursor(bytes);
+    const auto root = ReadNode(cursor);
+    const auto result = root ? FindChild(*root, "\xBF\x27") : std::nullopt;
+    if (!result) {
+        return body;
+    }
+    // A protocol error wins even when the same result contains valid notification metadata.
+    const auto finalResult = FindChild(*result, 0xA2);
+    const auto failure = finalResult ? FindChild(*finalResult, 0xA1) : std::nullopt;
+    const auto code = failure ? FindChild(*failure, 0x81) : std::nullopt;
+    if (code) {
+        body.simCode_ = ReadCode(*code);
+        return body;
+    }
+    if (const auto metadata = FindChild(*result, "\xBF\x2F")) {
+        ReadBppNotification(*metadata, *body.simNotification_);
+    }
+    return body;
+}
 
 std::optional<std::string> EncodeAuthentication(const SimAuthenticateConfig &config, const std::string &imei)
 {

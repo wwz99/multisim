@@ -765,6 +765,23 @@
           }
         }
       }
+    },
+    "306efe3afe2b8342d0a143b3d7844b348e8c01ff": {
+      "SIM-EUICC-BPP": {
+        "legacy": {
+          "case": "LegacyEsimHost.LoadBoundProfilePackage",
+          "status": "PASS",
+          "rows": 24,
+          "outputs_sha256": "39c7cb767a163eb6e4a472f17165863bb3bb7a53738805bc0760bbb2455fda2b"
+        },
+        "target": {
+          "case": "MigrationP53T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 24,
+          "outputs_sha256": "39c7cb767a163eb6e4a472f17165863bb3bb7a53738805bc0760bbb2455fda2b"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1307,6 +1324,36 @@
       "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
       "status": "DETECTED",
       "proves": "0418aa0cf68cf21faccea0efd993758e42b7abc3e6aa7f8b538432d6c62d1a10"
+    },
+    "BV-EUICC-BPP-EVENT": {
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+      "status": "DETECTED",
+      "proves": "f85ddee305a729ed5d9d864a327f26eaaed076b54f25d04f34aac8e29f97f8b7"
+    },
+    "BV-EUICC-BPP-UNKNOWN": {
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+      "status": "DETECTED",
+      "proves": "30b92931c665bd81117ef307e7db647284844fcf688ba8f511954bd3af90ccbc"
+    },
+    "BV-TARGET-EUICC-BPP-ELEMENT": {
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+      "status": "DETECTED",
+      "proves": "e06c0af0e0ab411289c792fd82befef1d8c8c74b3eb91ff8d469e8e527ee85f4"
+    },
+    "BV-TARGET-EUICC-BPP-OLD": {
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+      "status": "DETECTED",
+      "proves": "160059bb8d44bcc203759a391642301adf67e609b5175c48370f562b0f7c767b"
+    },
+    "BV-TARGET-EUICC-BPP-RECEIPT": {
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+      "status": "DETECTED",
+      "proves": "2f8709ac3f087dd7fe223919f6f27032416b1e34b941d921db34fc118da9b3d4"
+    },
+    "BV-TARGET-EUICC-BPP-WAIT": {
+      "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
+      "status": "DETECTED",
+      "proves": "11acfa4dfbcb32a08bcf99a5607d8f0e019a77511765f3b04342c9edae4a8872"
     }
   }
 }

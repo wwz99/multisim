@@ -1,0 +1,105 @@
+{
+  "format": "task_design/1",
+  "task": "P5.3-T02",
+  "stage": "T3",
+  "base": "391475cfc76f12a9cc920aa50443a637b832d915",
+  "owner": "Card",
+  "goal": "在普通 eUICC 文件中完成绑定配置包的解析、按段安装和原请求结果交付，保持外部下载任务归属。",
+  "compatibility_basis": [
+    "SIM-050 EsimManager、EsimFile 及 RequestApduBuild 的分段、唤醒与部分输出",
+    "LD-19 原票先登记再发送",
+    "SIM-046、049、054 的外部编排、认证及事件边界不变"
+  ],
+  "single_writer": "SimEuiccProvisioning 持有会话内唯一的安装进度和结果。SimEuiccChannel 独写通道授权、命令关联、等待和关闭。Device 负责资源接纳和最终释放。",
+  "files": [
+    {
+      "path": "services/multisim/card/esim/provisioning/euicc_provisioning.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/provisioning/provisioning_codec.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p5_3_t02_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "按 USER_DECISION_T2_LEGACY_ESIM_TEST 仅在末尾追加独立用例和所需引用。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/euicc_bpp_scenario.h",
+      "reason": "两端共用合成输入、固定预期和无载荷摘要。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "登记本场景及实测入口。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加两端定点反例。"
+    }
+  ],
+  "reuse": [
+    "原 Card 认证和准备入口所在 SimEuiccProvisioning、BER 与 Base64 工具",
+    "SimEuiccChannel 独占 ISD-R，RAW 原样传输，段内分块和续读取同一已选 AID 的新步骤，原租约保持至关闭",
+    "SimResourceBarrier、SimEuiccCommandRef 和 BehaviorTrace"
+  ],
+  "failure_and_concurrency": "在发令前登记请求。开失败仅覆盖本会话先前结果码，开成功清空。各段独立编号，状态字错误仍唤醒，超时终止，部分输出保留。锁外申请授权，回锁检查步骤和卡代次。旧命令与重复回执无效，Stop 封口后保留原关闭和真实结束确认，排空后销毁。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "保留原 66250 编排，Card 仅执行本地步骤，不接线或切换写权。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "原 runtime_contracts 内登记，不扩展依赖。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P5.3-T02（task_board.py --task P5.3-T02 --focus contract）",
+      "how": "目录内复用通道，产品失败码与重试另验，不写敏感诊断。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "用英文 Doxygen 解释请求身份、结果和所有权。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "复核回调重入、失效、借用和排空。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "乱序输入按协议分段，可选段、长块、续读和完整安装回执"
+    ],
+    "negative": [
+      "C9、缺 A3、空段、长度截断、错误节点与部分元数据",
+      "中途卡错、漏回超时、旧结果、错票、换卡、Stop 和释放"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "N/A 卡应用会话不按订阅号寻址",
+    "slot": "稀疏槽和不同端口的显式映射",
+    "identity_generation": "来源、原票、步骤、尝试与卡代次",
+    "card_swap": "替换会话后旧端点失效",
+    "late_reply": "旧命令不得提交到后继请求",
+    "stop_drain": "封住新入口，保留清理及真实结束路径"
+  },
+  "objections": []
+}
