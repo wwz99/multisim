@@ -9658,13 +9658,266 @@
       "approved_contracts": [],
       "design_owner": "R",
       "design_line": 456,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_SLICE",
+      "target_source": [
+        "card/esim/profile/euicc_profile.cpp",
+        "card/esim/profile/profile_codec.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::Begin",
+          "line": 108
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::Finish",
+          "line": 229
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "EncodeEuiccQuery",
+          "line": 365
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "DecodeEuiccBody",
+          "line": 387
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::CheckAccess",
+          "line": 67
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::GetEsimPortIndex",
+          "line": 80
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "DecodeInventory",
+          "line": 267
+        }
+      ],
       "evidence_label_historical": null,
-      "existing_tests": [],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_tests": [
+        {
+          "case": "LegacyEsimHost.ProfileReads",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 561
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/both/sim-paridh7e/result.json"
+            }
+          ]
+        },
+        {
+          "case": "LegacyEsimHost.ProfileAvailability",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 528
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "legacy",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/legacy/sim-ag60oes6/result.json"
+            }
+          ]
+        },
+        {
+          "case": "LegacyEsimHost.ProfileReadTimeouts",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 721
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "legacy",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/legacy/sim-ag60oes6/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 272
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/both/sim-paridh7e/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.FeatureAndSlotChecks",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 294
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.BothFileDeadlines",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 330
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.EarlyAndReplacedSession",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 373
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.StopAndLateResponse",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 416
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.MepAndResponseBoundaries",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 457
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.CacheAndFailedReadbacks",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 499
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.SparseAndAbandonedOpens",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 546
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        }
+      ],
+      "existing_scenario": "SIM-EUICC-PROFILE-READS",
+      "current_capability": {
+        "id": "SIM-EUICC-PROFILE-READS",
+        "legacy": {
+          "test": "LegacyEsimHost.ProfileReads",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real manager and ordinary and low priority files with scoped RIL replies."
+        },
+        "target": {
+          "test": "MigrationP52T01.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Card profile and notification owner with two real channels, synthetic wire events and termination evidence."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P5.2",
         "P5.4"
@@ -9673,7 +9926,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Host 双端取证，产品 Feature、真卡与物理域在 P7 联验。",
+      "remaining": "P5.4 核对上层结果和协议字段，P7.1、P7.3 核对产品 Feature、真实 eUICC 与设备路由。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9719,8 +9972,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
           "mutations": [
             "BV-EUICC-PORT-RESET",
             "BV-TARGET-EUICC-PORT",
@@ -10659,13 +10912,50 @@
       "design_line": 461,
       "target_inventory_status": "HOST_SLICE",
       "target_source": [
-        "card/esim/channel/euicc_channel.cpp"
+        "card/esim/channel/euicc_channel.cpp",
+        "card/esim/profile/euicc_profile.cpp",
+        "card/esim/profile/profile_codec.cpp"
       ],
       "target_current_definitions": [
         {
           "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
           "symbol": "SimEuiccChannel::OpenExclusive",
           "line": 48
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::Begin",
+          "line": 108
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::Finish",
+          "line": 229
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "EncodeEuiccQuery",
+          "line": 365
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "DecodeEuiccBody",
+          "line": 387
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "symbol": "SimEuiccProfile::Decode",
+          "line": 203
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "Notice",
+          "line": 307
+        },
+        {
+          "path": "services/multisim/card/esim/profile/profile_codec.cpp",
+          "symbol": "DecodeNotices",
+          "line": 340
         }
       ],
       "evidence_label_historical": null,
@@ -10705,10 +10995,223 @@
               "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/tsan/sim-rz_s4fte/result.json"
             }
           ]
+        },
+        {
+          "case": "LegacyEsimHost.ProfileReads",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 561
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/both/sim-paridh7e/result.json"
+            }
+          ]
+        },
+        {
+          "case": "LegacyEsimHost.ProfileAvailability",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 528
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "legacy",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/legacy/sim-ag60oes6/result.json"
+            }
+          ]
+        },
+        {
+          "case": "LegacyEsimHost.ProfileReadTimeouts",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 721
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "legacy",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/legacy/sim-ag60oes6/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 272
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/both/sim-paridh7e/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.FeatureAndSlotChecks",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 294
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.BothFileDeadlines",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 330
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.EarlyAndReplacedSession",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 373
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.StopAndLateResponse",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 416
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.MepAndResponseBoundaries",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 457
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.CacheAndFailedReadbacks",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 499
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP52T01.SparseAndAbandonedOpens",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
+              "line": 546
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01/tsan/sim-aqogli16/result.json"
+            }
+          ]
         }
       ],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_scenario": "SIM-EUICC-PROFILE-READS",
+      "current_capability": {
+        "id": "SIM-EUICC-PROFILE-READS",
+        "legacy": {
+          "test": "LegacyEsimHost.ProfileReads",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real manager and ordinary and low priority files with scoped RIL replies."
+        },
+        "target": {
+          "test": "MigrationP52T01.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Card profile and notification owner with two real channels, synthetic wire events and termination evidence."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P5.1",
         "P5.2",
@@ -10718,7 +11221,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Host 双端取证，产品 Feature、真卡与物理域在 P7 联验。",
+      "remaining": "P5.4 核对上层接线。P7.3 与 RIL/HDI 核实普通、低优先级及 ARA-M 物理域和复用资格。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -10766,8 +11269,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7",
           "mutations": [
             "BV-EUICC-BULK-OUTPUT",
             "BV-TARGET-EUICC-SEQUENCE",
@@ -26249,7 +26752,7 @@
       ],
       "suggested_target_case": "MigrationP52T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_2_t01_test.cpp",
-      "test_status": "T2 已完成，已接入 Target 和逐行差分，待干净提交取证。",
+      "test_status": "Host e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7。双端 13 行与 Oracle 一致，6 项变体检出且恢复。TSan、ASan 各 8 项。Legacy 全量 264 项、Target 全量 560 项及执行审计通过。独立关闭特性复现见 docs/deliveries/P5.2-T01/verification.md。",
       "product_gate": "真 eUICC、标签/偏好协议",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26315,10 +26818,10 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "仅 Card 查询和通知。Feature-off 独立编译命令与实际输出见 docs/deliveries/P5.2-T01/verification.md。保留产品、写权和相邻任务。",
+      "claim_notes": "按 LD-19 复用两组通道和原票。设备域由端口提供，缓存不推导绑定。产品 Feature、物理域、真实卡和上层接线留待后续，T4 待独立审核。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-047.INVENTORY",
@@ -26338,10 +26841,28 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-PORT-RESET:BV-EUICC-BULK-OUTPUT:BV-TARGET-EUICC-PORT:BV-TARGET-EUICC-INVENTORY:BV-TARGET-EUICC-SEQUENCE:BV-TARGET-EUICC-REMOVAL",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.2-T01 --report <Both result.json> --report <behavior-mutate/result.json>"
         },
-        "missing_evidence": [
-          "Target、Both 与变体"
-        ],
+        "missing_evidence": [],
         "completion_rule": "双端逐行一致，变体检出并恢复，admit 通过。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.ProfileReads",
+          "LegacyEsimHost.ProfileAvailability",
+          "LegacyEsimHost.ProfileReadTimeouts",
+          "MigrationP52T01.PreservesCharacterizedBehavior",
+          "MigrationP52T01.FeatureAndSlotChecks",
+          "MigrationP52T01.BothFileDeadlines",
+          "MigrationP52T01.EarlyAndReplacedSession",
+          "MigrationP52T01.StopAndLateResponse",
+          "MigrationP52T01.MepAndResponseBoundaries",
+          "MigrationP52T01.CacheAndFailedReadbacks",
+          "MigrationP52T01.SparseAndAbandonedOpens"
+        ],
+        "t3_done_scope": "Card 两个文件的 EID、库存、Info2 响应与请求端口回读，卡通知列举、取回和移除。Host 组件，产品入口和写权未切换。",
+        "stage_evidence": {
+          "t2_commit": "dc3180289ae7df3fa8ae9781658cc1e93dedbfb6",
+          "t3_commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7"
+        }
       }
     },
     "P5.2-T02": {
@@ -36212,6 +36733,220 @@
         }
       ],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/profile/euicc_profile.cpp": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 341
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-047",
+        "SIM-052"
+      ],
+      "linked_tasks": [
+        "P5.2-T01"
+      ],
+      "candidate_packages": [
+        "P5.2"
+      ],
+      "definitions": [
+        {
+          "symbol": "IsNotification",
+          "line": 35
+        },
+        {
+          "symbol": "FileFailure",
+          "line": 46
+        },
+        {
+          "symbol": "SimEuiccProfile::SimEuiccProfile",
+          "line": 56
+        },
+        {
+          "symbol": "SimEuiccProfile::CheckAccess",
+          "line": 67
+        },
+        {
+          "symbol": "SimEuiccProfile::GetEsimPortIndex",
+          "line": 80
+        },
+        {
+          "symbol": "SimEuiccProfile::Channel",
+          "line": 90
+        },
+        {
+          "symbol": "SimEuiccProfile::Find",
+          "line": 100
+        },
+        {
+          "symbol": "SimEuiccProfile::Begin",
+          "line": 108
+        },
+        {
+          "symbol": "SimEuiccProfile::Opened",
+          "line": 151
+        },
+        {
+          "symbol": "SimEuiccProfile::Reply",
+          "line": 175
+        },
+        {
+          "symbol": "SimEuiccProfile::Decode",
+          "line": 203
+        },
+        {
+          "symbol": "SimEuiccProfile::Finish",
+          "line": 229
+        },
+        {
+          "symbol": "SimEuiccProfile::Stop",
+          "line": 249
+        },
+        {
+          "symbol": "SimEuiccProfile::IsDrained",
+          "line": 260
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/profile/euicc_profile.h": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 342
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-047",
+        "SIM-052"
+      ],
+      "linked_tasks": [
+        "P5.2-T01"
+      ],
+      "candidate_packages": [
+        "P5.2"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/profile/profile_codec.cpp": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 343
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-047",
+        "SIM-052"
+      ],
+      "linked_tasks": [
+        "P5.2-T01"
+      ],
+      "candidate_packages": [
+        "P5.2"
+      ],
+      "definitions": [
+        {
+          "symbol": "ToHex",
+          "line": 32
+        },
+        {
+          "symbol": "Digit",
+          "line": 42
+        },
+        {
+          "symbol": "FromHex",
+          "line": 57
+        },
+        {
+          "symbol": "Take",
+          "line": 78
+        },
+        {
+          "symbol": "Next",
+          "line": 97
+        },
+        {
+          "symbol": "Child",
+          "line": 139
+        },
+        {
+          "symbol": "Integer",
+          "line": 156
+        },
+        {
+          "symbol": "ReverseOctet",
+          "line": 171
+        },
+        {
+          "symbol": "Bits",
+          "line": 185
+        },
+        {
+          "symbol": "Sequence",
+          "line": 202
+        },
+        {
+          "symbol": "Events",
+          "line": 217
+        },
+        {
+          "symbol": "RequestBody",
+          "line": 236
+        },
+        {
+          "symbol": "DecodeOperator",
+          "line": 248
+        },
+        {
+          "symbol": "DecodeInventory",
+          "line": 267
+        },
+        {
+          "symbol": "Notice",
+          "line": 307
+        },
+        {
+          "symbol": "DecodeNotices",
+          "line": 340
+        },
+        {
+          "symbol": "EncodeEuiccQuery",
+          "line": 365
+        },
+        {
+          "symbol": "DecodeEuiccBody",
+          "line": 387
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/profile/profile_codec.h": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 344
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-047",
+        "SIM-052"
+      ],
+      "linked_tasks": [
+        "P5.2-T01"
+      ],
+      "candidate_packages": [
+        "P5.2"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -40099,6 +40834,25 @@
       "rollback": "撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。",
       "evidence": "LegacyEsimHost.ProfileReads 和同输入 Target 逐行验证，并核对超时与换代。",
       "commit": null
+    },
+    {
+      "id": "P52T01-list-verified",
+      "previous": "P52T01-list-observation",
+      "task": "P5.2-T01",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-29",
+      "context": "同代批量取回与列举失败后的回读",
+      "choice": "保留批量调用的空返回和更新后的列举缓存。列举解析错误返回同代缓存，超时和开通失败返回空",
+      "alternative": "直接返回批量解析结果，或每次都清空列举缓存",
+      "basis": "EsimFile::RetrieveNotificationList 返回 retrieveNotificationList_，RetrieveNotificationParseCompTag 写入 eUiccNotificationList_。ListNotifications 在失败和超时走不同出口。",
+      "risk": "混淆失败出口导致陈旧内容泄到其他会话或覆盖缓存。",
+      "counterexample": "双端先列举 37，批量取回 38 后列举卡错误仍读到 38。单条 37 后空响应清零。Target 在超时和会话换代时禁止发布旧结果。",
+      "rollback": "撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。",
+      "evidence": "docs/deliveries/P5.2-T01/risk.md",
+      "commit": "e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7"
     }
   ],
   "legacy_test_claims": [

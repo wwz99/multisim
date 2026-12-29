@@ -182,3 +182,10 @@ P5.2-T01 继续通知内容、序号及错误解码，P5.3 继续 Profile 操作
 - Legacy 变体 `BV-ESIM-FAILURE-SKIPS-PREFERENCE` 与 Target 变体 `BV-PROFILE-WRONG-PREFERENCE` 均命中预期断言，恢复后通过，见 `mutation-legacy/sim-my4rcjjn/behavior-mutate/result.json`、`mutation-target/sim-zs7dnpc4/behavior-mutate/result.json`。历史回放证明原样保留。七项 Target TSan 通过，见 `tsan/sim-96amgsv7/result.json`。
 - 无筛选、无 Sanitizer 的两端全量回归通过。Target 534 项、8 项执行审计和 587 项技术自测见 `all-target/sim-rwizepir/result.json`。Legacy 258 项、9 项执行审计和 587 项技术自测见 `all-legacy/sim-to_y98zf/result.json`。独立 GN 与迁移架构检查、完整性及八项静态检查通过，见 `architecture.log`、`integrity/sim-8cpyjwcl/result.json`、`static-summary.txt`。
 - [交接记录](deliveries/P3.2-T02/001.json)限于 Host 组件。依[偏好键准入约束](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#af1-preference-admission)，AF1-13 冲突提示最终何时写入仍需产品时序证据和架构确认。真实 `services/core/` 与 eSIM 入口接线、写权切换和设备验收留给 P6.3-T02/P7.3。T4 待独立审核。
+
+## 2026-12-29 P5.2-T01 EID、库存、端口及卡通知
+
+- T2 `dc3180289ae7df3fa8ae9781658cc1e93dedbfb6` 通过真实 EsimManager 刻画 EID 命中、库存清空、端口切换和两组文件各自超时。独立编译关闭特性后，槽 0、2 和 -1 的八个查询与通知入口均返回 83886123 并保留输出。见[复现脚本与原始输出](deliveries/P5.2-T01/verification.md)。
+- T3 `e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7` 在 Card 内按卡应用代次隔离请求与缓存。普通端口在开通失败后仍可读，低优先级批量取回更新列举缓存并交付空结果，单条按序号读回，移除保留卡错误。详见[同代回读反例](deliveries/P5.2-T01/risk.md)。
+- 报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01`。双端 13 行与 Oracle 一致，六个变体均检出并恢复。TSan 和 ASan 各八项通过。无筛选、无 Sanitizer 的 Legacy 全量 264 项、Target 全量 560 项及执行审计均通过。完整性、静态检查、独立 GN 与迁移架构验证通过。原始路径与二进制摘要见 `verification-summary.json`。
+- [交接记录](deliveries/P5.2-T01/001.json)限定 Host 组件。产品接线、实际特性矩阵、物理域及真卡仍待联验，保持 Legacy 写权。T4 待独立审核。

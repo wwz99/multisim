@@ -470,3 +470,14 @@
 - 撤销或纠正办法为撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。
 - 验证依据为 `LegacyEsimHost.ProfileReads 和同输入 Target 逐行验证，并核对超时与换代。`，提交 `未验证`
 - P5.2-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T01-list-observation · 前一条 无
+
+### 同代批量取回与列举失败后的回读 · VERIFIED
+
+选择了保留批量调用的空返回和更新后的列举缓存。列举解析错误返回同代缓存，超时和开通失败返回空。另一个选项是直接返回批量解析结果，或每次都清空列举缓存。
+
+- 依据为EsimFile::RetrieveNotificationList 返回 retrieveNotificationList_，RetrieveNotificationParseCompTag 写入 eUiccNotificationList_。ListNotifications 在失败和超时走不同出口。
+- 可能的误判为混淆失败出口导致陈旧内容泄到其他会话或覆盖缓存。
+- 反例与检验方法为双端先列举 37，批量取回 38 后列举卡错误仍读到 38。单条 37 后空响应清零。Target 在超时和会话换代时禁止发布旧结果。
+- 撤销或纠正办法为撤回本卡缓存实现及兼容声明，保留原端观测。没有产品写入。
+- 验证依据为 `docs/deliveries/P5.2-T01/risk.md`，提交 `e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7`
+- P5.2-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T01-list-verified · 前一条 P52T01-list-observation
