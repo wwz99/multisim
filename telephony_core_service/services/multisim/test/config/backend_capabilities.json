@@ -2417,6 +2417,54 @@
         "reason": "Card provisioning over the real eUICC channel and device barrier with controlled modem replies."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EUICC-BPP",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::LoadBoundProfilePackage",
+          "sites": {
+            "BV-EUICC-BPP-UNKNOWN": "services/sim/src/esim_file.cpp#EsimFile::ProcessLoadBoundProfilePackage",
+            "BV-EUICC-BPP-EVENT": "services/sim/src/esim_file.cpp#EsimFile::RealProcessLoadBoundProfilePackageDone"
+          },
+          "paths": {
+            "BV-EUICC-BPP-UNKNOWN": {
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ObtainLoadBoundProfilePackage"
+              ]
+            },
+            "BV-EUICC-BPP-EVENT": {
+              "via": [
+                "services/sim/src/esim_file.cpp#EsimFile::ObtainLoadBoundProfilePackage",
+                "services/sim/src/esim_file.cpp#EsimFile::ProcessLoadBoundProfilePackage"
+              ],
+              "event": {
+                "id": "MSG_ESIM_LOAD_BOUND_PROFILE_PACKAGE",
+                "handler": "services/sim/src/esim_file.cpp#EsimFile::ProcessLoadBoundProfilePackageDone"
+              }
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "*": "Bpp"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.LoadBoundProfilePackage",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager, file, BER, modem events and split wait."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Card install pending."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }

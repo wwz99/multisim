@@ -10467,7 +10467,7 @@
       "label": "BPP 解码、分片装载与安装结果",
       "legacy_entry_inventory": "EsimFile::ProcessLoadBoundProfilePackage/RealProcessLoadBoundProfilePackageDone",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "已绑定配置包按安全通道、87、88、可选第二个 87、86 的次序分片；未知段、缺 86 或长度错误即失败。结果先取安装成功或错误节点，再取通知元数据（序号、安装事件、地址、ICCID）。分片超时静默返回，调用方得到默认结果。",
+      "confirmed_behavior": "启用时缺文件或非法槽返回 LOCAL_PTR_NULL 且不改输出，正常委托外层 SUCCESS，关闭特性返回 NOT_SUPPORTED_ESIM。独占开失败仅覆盖原文件内码，成功先清结果。按根头与 BF23、A0、A1 头和 88 子项、A2、A3 头和 86 子项顺序各自分块。C9、缺 A3、空 A3 或根解码失败时关闭并返回 10006。非空 A3 即使没有有效 86 也发送头。卡错或空事件仍唤醒下一片，61xx 续读，20 秒未唤醒静默结束。非空 9000 先保留累计原文，BF27 下 A2/A1/81 错误优先，否则按 BF2F 下 80、81、0C、5A 顺序写序号、1152、地址和半字节互换 ICCID，缺项保留已写前缀。关闭不覆盖结果。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_file.cpp",
@@ -10483,6 +10483,41 @@
           "path": "services/sim/src/esim_file.cpp",
           "line": 1787,
           "symbol": "EsimFile::ObtainLoadBoundProfilePackage"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 245,
+          "symbol": "EsimManager::LoadBoundProfilePackage"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 543,
+          "symbol": "EsimManager::LoadBoundProfilePackage"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 1887,
+          "symbol": "EsimFile::SplitSendLongData"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2159,
+          "symbol": "EsimFile::ProcessLoadBoundProfilePackageDone"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2208,
+          "symbol": "EsimFile::LoadBoundProfilePackageParseNotificationMetadata"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 2251,
+          "symbol": "EsimFile::LoadBoundProfilePackageParseProfileInstallResult"
+        },
+        {
+          "path": "services/sim/src/esim_file.cpp",
+          "line": 3555,
+          "symbol": "EsimFile::CommMergeRecvData"
         }
       ],
       "legacy_reference_history": [
@@ -10502,7 +10537,10 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.LoadBoundProfilePackage",
+        "LegacyEsimHost.BppRequiresFile"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -10513,7 +10551,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "卡侧 T2 已刻画。待 Target 分片安装与回执隔离、外部任务和真机安装联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -10527,16 +10565,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "order",
-          "item": "分段次序、缺段、长度错误、中断和安装结果没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.3-T02"
-          ],
-          "follow_up": "P5.3-T02"
-        },
-        {
           "kind": "external",
           "aspect": "persistence",
           "item": "真实下载安装与高层服务驱动。",
@@ -10549,6 +10577,35 @@
       ],
       "decisions": [
         "LD-19"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-050.BPP",
+          "task_id": "P5.3-T02",
+          "scenario_id": "SIM-EUICC-BPP",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::LoadBoundProfilePackage",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::LoadBoundProfilePackage"
+          ],
+          "observable_effects": [
+            "外层成功、独占开失败和旧结果",
+            "各段命令、块号、续读、部分失败、超时与关闭次数",
+            "原始响应、错误优先和部分通知字段"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-EUICC-BPP-UNKNOWN",
+            "BV-EUICC-BPP-EVENT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "单文件合成 BPP，真实 EsimManager 和 Card 文件入口。换卡和晚回隔离另在 Target 检验。产品安装、远端下载和 Profile 可用性不在 Host 证据范围。",
+          "human_review": "核对分段头、唤醒与超时、旧结果作用域、原票交付和设备真实结束。"
+        }
       ]
     },
     "SIM-051": {
@@ -26923,11 +26980,14 @@
       "mechanism": "`card/esim/provisioning/`",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.LoadBoundProfilePackage",
+        "LegacyEsimHost.BppRequiresFile"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP53T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Legacy Host 实测 24 行安装交换，包括中断的 20 秒实际超时及独立缺文件用例。",
       "product_gate": "66250 唯一主编排和原生安装证据",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26963,7 +27023,10 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.LoadBoundProfilePackage",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.BppRequiresFile"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -26984,7 +27047,36 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP53T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-050.BPP"
+        ],
+        "counterexamples": [
+          "C9、缺段和空段",
+          "开失败保留旧字段",
+          "中途失败和超时",
+          "错误节点优先和部分元数据",
+          "换代与迟到回执"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-BPP --full-evidence"
+          ],
+          "replay": null,
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.3-T02 --report <Both result.json> --report <mutation result.json>",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-BPP-UNKNOWN:BV-EUICC-BPP-EVENT"
+        },
+        "missing_evidence": [],
+        "completion_rule": "双端逐行、变体和 admit 准入。"
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_STARTED",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "T1 逐入口核对，T2 由真实 EsimManager 和 EsimFile 处理合成事件，外部 66250 下载编排不迁入。"
     },
     "P5.4-T01": {
       "title": "本地双返回及 Profile 事件",
@@ -37120,7 +37212,6 @@
         "P4.6-T02",
         "P5.2-T01",
         "P5.2-T02",
-        "P5.3-T02",
         "P5.4-T01",
         "P5.4-T02",
         "P6.1-T01",

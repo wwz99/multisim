@@ -1500,6 +1500,34 @@
       "guards": [
         "SIM-EUICC-PROVISIONING"
       ]
+    },
+    {
+      "id": "BV-EUICC-BPP-UNKNOWN",
+      "risk": "Accept the unsupported C9 segment.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "if (unknownBppSegment != nullptr) {",
+      "variant": "if (unknownBppSegment != nullptr && slotId < 0) {",
+      "case": "LegacyEsimHost.LoadBoundProfilePackage",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unknown ",
+      "guards": [
+        "SIM-EUICC-BPP"
+      ]
+    },
+    {
+      "id": "BV-EUICC-BPP-EVENT",
+      "risk": "Skip metadata for a valid installation reply.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "if (!LoadBoundProfilePackageParseNotificationMetadata(nodeNotificationMetadata)) {",
+      "variant": "if (nodeNotificationMetadata != nullptr || !LoadBoundProfilePackageParseNotificationMetadata(nodeNotificationMetadata)) {",
+      "case": "LegacyEsimHost.LoadBoundProfilePackage",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ordered ",
+      "guards": [
+        "SIM-EUICC-BPP"
+      ]
     }
   ]
 }
