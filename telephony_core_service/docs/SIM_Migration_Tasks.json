@@ -2333,16 +2333,6 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "order",
-          "item": "READY 与锁定加载的文件集合、完成计数和缺回包场景没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T01"
-          ],
-          "follow_up": "P2.6-T01"
-        },
-        {
-          "kind": "test",
           "aspect": "retry_timeout",
           "item": "IMSI 空结果的延迟重取没有 Legacy 用例。",
           "blocks": "T3",
@@ -3071,16 +3061,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "order",
-          "item": "逐文件 Refresh 分支、计数更新与整轮重载的差别没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T01"
-          ],
-          "follow_up": "P2.6-T01"
-        },
         {
           "kind": "external",
           "aspect": "notify",
