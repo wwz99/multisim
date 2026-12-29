@@ -11130,7 +11130,7 @@
           "scenario_id": "SIM-EUICC-PROFILE-CHANGES",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::DisableProfile",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::BeginChange",
           "target_trigger": [
             "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::BeginChange"
           ],
@@ -11144,7 +11144,10 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-EUICC-DISABLE-KEY"
+            "BV-EUICC-DISABLE-KEY",
+            "BV-TARGET-EUICC-EARLY-KEY",
+            "BV-TARGET-EUICC-LATE-KEY",
+            "BV-TARGET-EUICC-PREFERENCE"
           ],
           "historical_defects": [],
           "coverage_boundary": "同一序列从停用开始，Legacy 真实文件对照 Card 普通通道。超时另测。Account 标签、实际参数写入、服务回调和产品编排待接线。",
@@ -11777,7 +11780,7 @@
           "scenario_id": "SIM-EUICC-PROFILE-CHANGES",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::DisableProfile",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::BeginChange",
           "target_trigger": [
             "services/multisim/card/esim/profile/euicc_profile.cpp#SimEuiccProfile::BeginChange"
           ],
@@ -11791,7 +11794,9 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-EUICC-CANCEL-OUTER"
+            "BV-EUICC-CANCEL-OUTER",
+            "BV-TARGET-EUICC-DP-CACHE",
+            "BV-TARGET-EUICC-RESET-BITS"
           ],
           "historical_defects": [],
           "coverage_boundary": "同一序列从停用开始，Legacy 真实文件对照 Card 普通通道。超时另测。Account 标签、实际参数写入、服务回调和产品编排待接线。",

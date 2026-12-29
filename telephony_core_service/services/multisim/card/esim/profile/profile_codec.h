@@ -20,6 +20,20 @@
 #include "card/esim/profile/euicc_profile.h"
 
 namespace OHOS::Telephony::MultiSim {
+/** @brief Encodes the ordinary profile command using the original file's MEP policy.
+ * @param[in] command Caller values, with text in UTF-8 and transaction identifiers in hex.
+ * @param[in] access Product facts for this operation.
+ * @return STORE DATA body in hex or empty for an unknown operation.
+ */
+std::string EncodeProfileCommand(const SimProfileCommand &command, const SimEuiccAccess &access);
+
+/** @brief Projects the first response without filtering the modem status words.
+ * @param[in] operation Original command.
+ * @param[in] hex Card body, returned verbatim for cancellation.
+ * @param[in,out] output Default result or same-generation address, preserved when a field is missing.
+ */
+void DecodeProfileResponse(SimProfileOperation operation, const std::string &hex, SimProfileChangeResult &output);
+
 /** @brief Encodes a single STORE DATA body without treating the requested port as a device route.
  * @param[in] query Card operation, event mask or notification sequence.
  * @param[in] supportsMep Whether the card should also return profile ports.
