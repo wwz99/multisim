@@ -22699,9 +22699,10 @@
       "stage_status": {
         "T3": "LINEAR_RUNTIME_HOST_VERIFIED",
         "T1": "BASELINE_CAPTURED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T02 T2] LD-28 追加 RealLinearRecords.ChainsFollowLegacyContract（shutdown_test.cpp）：真实 UsimFileController 驱动三入口；七行刻画（全部记录及读次数边界、SEEK 无效记录 F 填充、描述符非法分阶段失败、更新成功与 SW 拒绝、无回包静默、双链操作隔离），RIL 边界捕获请求序列。共享场景 linear_scenario.h 供 T3 线性运行时逐行对照。 [P2.5-T02 T3] 新增 SimLinearRecordRuntime（card/records/files）：GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环（止于声明边界）、SEEK 无效记录跳过、非法描述符与静默中止 r0；MigrationP25T02.PreservesCharacterizedBehavior 以 Legacy 形状传输逐家族复现 4 行冻结摘要，ChainLoopSemantics 直验循环语义。 [P2.5-T02 T3 登记] SIM-LINEAR-RECORDS 场景（row_sources=ObserveLinearRecord）与变体 BV-TARGET-LINEAR-FAMILY-IGNORE（忽略家族装载判定在 family-sim 行检出）；required_behaviors=SIM-013.EF-LINEAR-RECORDS。",
+      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T02 T2] LD-28 追加 RealLinearRecords.ChainsFollowLegacyContract（shutdown_test.cpp）：真实 UsimFileController 驱动三入口；七行刻画（全部记录及读次数边界、SEEK 无效记录 F 填充、描述符非法分阶段失败、更新成功与 SW 拒绝、无回包静默、双链操作隔离），RIL 边界捕获请求序列。共享场景 linear_scenario.h 供 T3 线性运行时逐行对照。 [P2.5-T02 T3] 新增 SimLinearRecordRuntime（card/records/files）：GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环（止于声明边界）、SEEK 无效记录跳过、非法描述符与静默中止 r0；MigrationP25T02.PreservesCharacterizedBehavior 以 Legacy 形状传输逐家族复现 4 行冻结摘要，ChainLoopSemantics 直验循环语义。 [P2.5-T02 T3 登记] SIM-LINEAR-RECORDS 场景（row_sources=ObserveLinearRecord）与变体 BV-TARGET-LINEAR-FAMILY-IGNORE（忽略家族装载判定在 family-sim 行检出）；required_behaviors=SIM-013.EF-LINEAR-RECORDS。 [P2.5-T02 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-6mwsdo6s、变体 sim-sim-wlmz213u 通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。",
       "admission": {
         "t3_done_scope": "Card 线性 EF 链运行时已实现：SimLinearRecordRuntime 复放线性链（GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环、止于声明记录边界、SEEK 无效记录跳过、非法描述符与静默中止 r0），并按家族装载集输出与 Legacy 实测一致的链摘要。记录载荷逐字节、更新 SW 与迟到回包不在本卡。",
         "decision_exclusions": {},

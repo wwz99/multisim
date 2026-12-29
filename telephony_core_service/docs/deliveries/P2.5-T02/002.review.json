@@ -1,0 +1,93 @@
+{
+  "format": "self_review_receipt/1",
+  "task": "P2.5-T02",
+  "stage": "T4",
+  "level": "full",
+  "base": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
+  "candidate": "b054d9648ce4aa5096de2626539183e40acaba6c",
+  "verdict": "ACCEPT",
+  "summary": "T4 由交付会话自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）。候选 b054d9648 含台账证据行、record 与交付文档；所有共享文件改动逐项登记并给出影响、编辑者、授权与门禁结果。待人工签收标志沿用既有流水。",
+  "items": [
+    {
+      "digest": "d5df69de464cbf9ece9e1f994f2cd6207447e2d7c6f006a4bc5f61247c671147",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/records/files/ 两文件（sim_linear_record_runtime）；无 SO 接口、依赖、装配或账户写权变化"
+    },
+    {
+      "digest": "c659f5b6ab756f9d9e2dde13e3816f83073a13a70ec797b82b32fdbb6f607b55",
+      "result": "ACCEPT",
+      "reason": "[card/records/files/sim_linear_record_runtime.cpp] [impact] 线性链复放：GET_RESPONSE 开链、合法描述符武装边界循环、SEEK 无效跳过、非法/静默中止 r0 [editors] P2.5-T02 交付链 [approval] 自审授权 [gate] Target 家族行逐行 PASS"
+    },
+    {
+      "digest": "ef5af57aaa6f0e7476a379a6ba05fde193c8973f4dde5d2894c30c1f5ef5cdcd",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/BUILD.gn] [impact] runtime 目标追加 files/ 两源 [editors] P2.5-T02 交付链 [approval] 自审授权 [gate] target_sources 清单 PASS（55 admitted CPP）"
+    },
+    {
+      "digest": "c8fc71790a4d98774941280ecff1aef9b7dfb747d16201c0ac594e17657cb0b6",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/internal/shutdown_test.cpp] [impact] LD-28 追加 RealLinearRecords 与 GetImsi 受控回包（本卡新增期望内）；修复并保持 P2.5-T01 既有行不变 [editors] P2.5-T02 交付链 [approval] 自审授权 [gate] legacy 全量 PASS"
+    },
+    {
+      "digest": "4b2613ca19f1ed7e2527323ecd066e92545ff7ef343b833099453e43a011a0c0",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/cases/shared/linear_scenario.h] [impact] 新共享场景（四家族链摘要行，Legacy 冻结期望） [editors] P2.5-T02 交付链 [approval] 自审授权 [gate] 双端逐行一致"
+    },
+    {
+      "digest": "79b1334d33cd79d8fc88fd06f2f6e9869303b58f2a6b9d9c1ca18881479d2840",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/config/backend_capabilities.json] [impact] 新增 SIM-LINEAR-RECORDS [editors] P2.5-T02 交付链 [approval] 自审授权 [gate] catalog PASS（581）"
+    },
+    {
+      "digest": "f555761535d0ca49da2418f9880b7d2478dab7df676de9d263722b383028f037",
+      "result": "ACCEPT",
+      "reason": "[services/multisim/test/config/behavior_mutations.json] [impact] 新增变体 BV-TARGET-LINEAR-FAMILY-IGNORE（忽略家族装载判定） [editors] P2.5-T02 交付链 [approval] 自审授权 [gate] mutation DETECTED+recovered"
+    },
+    {
+      "digest": "f3a1630f45317cbe5a919f0bfb816371a1010ea1914eb61375ff7067440a2472",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-013.EF-LINEAR-RECORDS 行 BOTH_PASS、record.json、compatibility_testing 与 capability/变体登记一致"
+    },
+    {
+      "digest": "2723420e62ab392f7fafc01a8e74f78265ffa06f14712783baa6cb535917f0c0",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-6mwsdo6s 双端 PASS；mutation sim-sim-wlmz213u DETECTED 并恢复；admit --task P2.5-T02 返回 0"
+    },
+    {
+      "digest": "84e906bb7f136d9e069d321d454dc0e5e5316042406cbdf7be05a0e1a68912c9",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡不触及既有决策语义，无新决策事件；LD-28 追加块无 #include（内联）"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "ADN 电话簿由 P2.6-T01 复用本卡线性链运行时；成功数据回包桩语义边界已记录于覆盖边界。"
+  ],
+  "evidence": [
+    "both sim-sim-6mwsdo6s",
+    "mutation sim-sim-wlmz213u",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-LINEAR-RECORDS --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-LINEAR-FAMILY-IGNORE",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.5-T02",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p25t02-selfreview-t4-2026-12-29T17:36:04Z",
+    "reviewed_on": "2026-12-29T17:36:04Z",
+    "prompt_sha256": "8099fc4950b5e24b55c75da7a4729380d0b5f10cd4232e3d45fdbca9609ae92e",
+    "record_sha256": "05f23ae93f0df251b51c30e199aefd8d45ac4fd963b3e3484ac2f14d81106547"
+  },
+  "returned_before": []
+}
