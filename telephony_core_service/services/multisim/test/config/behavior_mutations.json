@@ -2018,6 +2018,48 @@
       "guards": [
         "SIM-PERSO-AUTH"
       ]
+    },
+    {
+      "id": "BV-CARRIER-PREFIX",
+      "risk": "Discard completed rules on a malformed suffix.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_rule.cpp",
+      "original": "if (!DecodeTLVTagRule(strIt, hexStrEnd, rule, ruleLen)) {",
+      "variant": "if (!DecodeTLVTagRule(strIt, hexStrEnd, rule, ruleLen)) { result.clear();",
+      "case": "LegacyEsimHost.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=broken-tail ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-IDENTITY",
+      "risk": "Ignore the requested package when checking a restricted rule.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "if (rule.Matche(hash, package)) {",
+      "variant": "if (rule.Matche(hash, \"b\")) {",
+      "case": "LegacyEsimHost.CarrierPrivileges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wrong-package ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-NO-CARD",
+      "risk": "Treat a missing card as a successful query.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "return TELEPHONY_ERR_NO_SIM_CARD;",
+      "variant": "return TELEPHONY_ERR_SUCCESS;",
+      "case": "LegacyEsimHost.CarrierPrivileges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
     }
   ]
 }

@@ -9578,7 +9578,7 @@
       "label": "运营商权限、卡内规则与证书判断",
       "legacy_entry_inventory": "IccOperatorPrivilegeController/Rule",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "控制器在首次查询时创建。调用方最多等待约 5 秒，卡不可用时权限为 false 并返回 NO_SIM_CARD，规则不匹配时为 false 并返回成功。证书摘要与包名都参与匹配，规则包名为空时匹配任意包。打开逻辑通道失败时传输标志保持 true，距上次打开超过 15 秒后允许重开。卡进入 UNKNOWN、NOT_READY 或 NOT_PRESENT 时清除规则。",
+      "confirmed_behavior": "控制器由 SimAccountManager 首次查询时创建。无参身份重载使用固定摘要和 com.ohos.openharmony，显式身份仅去首尾空白。等待按整秒大于 5 判断，未加载且距打开的整秒数大于 15 时触发一次状态复查，随后单独按可用性判错。不可用返回 NO_SIM_CARD 并写 false，可用按序精确匹配摘要和非空包名，空包名通配，无匹配成功且写 false。FF40 标签或长度读取失败时清空并失败，内部首个坏规则停止并保留前缀。C1、DB 必须出现，值可空，DB 不作额外权限判断。同一列表缺 CA 沿用前一包名，显式空 CA 清除。UNKNOWN、NOT_READY、NOT_PRESENT 清规则，READY、LOADED 置可用并尝试打开，其他状态不变。打开空回执或非正通道不主动清传输标志，通道行为另由 P4.6-T02 刻画。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/icc_operator_privilege_controller.cpp",
@@ -9594,6 +9594,31 @@
           "path": "services/sim/src/icc_operator_rule.cpp",
           "line": 305,
           "symbol": "IccOperatorRule::Matche"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 92,
+          "symbol": "IccOperatorRule::CreateFromTLV"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 98,
+          "symbol": "IccOperatorRule::CreateFromTLV"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 134,
+          "symbol": "IccOperatorRule::DecodeTLVTagCertPkg"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 176,
+          "symbol": "IccOperatorRule::DecodeTLVTagLimits"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 214,
+          "symbol": "IccOperatorRule::DecodeTLVTagRule"
         }
       ],
       "legacy_reference_history": [
@@ -9613,7 +9638,10 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.CarrierRules",
+        "LegacyEsimHost.CarrierPrivileges"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -9621,7 +9649,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "P4.6-T01 待双端对照，P4.6-T02 待通道与退订，P7.3 待真实证书和卡内规则。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9632,16 +9660,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "规则解析、空规则、证书不匹配和卡不可用没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.6-T01"
-          ],
-          "follow_up": "P4.6-T01"
-        },
         {
           "kind": "test",
           "aspect": "lifecycle",
@@ -9666,6 +9684,59 @@
       ],
       "decisions": [
         "LD-24"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-043.RULES",
+          "task_id": "P4.6-T01",
+          "scenario_id": "SIM-CARRIER-RULES",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode"
+          ],
+          "observable_effects": [
+            "FF40 头错误清空并失败，内层失败保留已完成前缀",
+            "证书原文、包名字节、缺字段继承、重复字段和规则顺序"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-CARRIER-PREFIX"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
+          "human_review": "核对 E2 计数与实际消费长度，空 CA、缺 CA 和坏尾规则。"
+        },
+        {
+          "behavior_id": "SIM-043.PRIVILEGES",
+          "task_id": "P4.6-T01",
+          "scenario_id": "SIM-CARRIER-PRIVILEGES",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges"
+          ],
+          "observable_effects": [
+            "不可用返回 NO_SIM_CARD 且覆盖为 false，可用未命中返回成功和 false",
+            "固定与显式身份、首尾空白、精确摘要和空包名通配"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-CARRIER-IDENTITY",
+            "BV-CARRIER-NO-CARD"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
+          "human_review": "核对两个重载、不同输出初值、后续命中和规则拒绝。"
+        }
       ]
     },
     "SIM-044": {
@@ -27407,11 +27478,14 @@
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.CarrierRules",
+        "LegacyEsimHost.CarrierPrivileges"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP46T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Legacy Host 定向刻画已通过，双端及变体待执行。",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27444,7 +27518,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyEsimHost.Carrier*\" --full-evidence"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -27465,6 +27541,36 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_STARTED",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "P4.6-T01 T2 按 USER_DECISION_T2_LEGACY_ESIM_TEST 在 legacy_esim_host_test.cpp 末尾追加独立用例，真实规则解析和控制器查询，原测试不变。 t2-probe/gtest-gr4a3e16/result.json 两例通过，解析 28 行和查询 20 行输入摘要吻合。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-043.RULES",
+          "SIM-043.PRIVILEGES"
+        ],
+        "counterexamples": [
+          "错误包名、摘要大小写和缺卡均不能授权",
+          "省略包名与空包名不同，坏尾保留前缀",
+          "空规则与无卡返回不同"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CARRIER- --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-CARRIER-PREFIX:BV-CARRIER-IDENTITY:BV-CARRIER-NO-CARD",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.6-T01 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [
+          "Target、双端及变体"
+        ],
+        "completion_rule": "两组逐行双端比较、定点变体和报告准入均通过。"
       }
     },
     "P4.6-T02": {
@@ -39503,7 +39609,6 @@
         "P4.4-T02",
         "P4.5-T01",
         "P4.5-T02",
-        "P4.6-T01",
         "P4.6-T02",
         "P5.4-T01",
         "P5.4-T02",

@@ -3091,6 +3091,67 @@
         "reason": "SimPersoAuthView replays the measured perso mappings and the auth passthrough."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CARRIER-RULES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV",
+          "sites": {
+            "BV-CARRIER-PREFIX": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CreateFromTLV"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.CarrierRules",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real TLV decoder and ordered rule getters."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "BLOCKED",
+        "reason": "Card rule evaluation pending."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
+    },
+    {
+      "id": "SIM-CARRIER-PRIVILEGES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
+          "sites": {
+            "BV-CARRIER-IDENTITY": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
+            "BV-CARRIER-NO-CARD": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "HasOperatorPrivileges"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.CarrierPrivileges",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller with a state manager and synchronous mock RIL replies."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "BLOCKED",
+        "reason": "Card rule evaluation pending."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
     }
   ]
 }
