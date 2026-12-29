@@ -336,12 +336,15 @@ source_set("runtime_contracts") {
   check_includes = true
   public_configs = [ ":skeleton_includes" ]
   sources = [
+    "card/esim/channel/euicc_channel.cpp",
+    "card/esim/channel/euicc_channel.h",
     "card/esim/local_card_requests.h",
     "card/esim/profile_requests.h",
     "card/records/ef_requests.h",
     "card/security/pin_requests.h",
   ]
   public = [
+    "card/esim/channel/euicc_channel.h",
     "card/esim/local_card_requests.h",
     "card/esim/profile_requests.h",
     "card/records/ef_requests.h",

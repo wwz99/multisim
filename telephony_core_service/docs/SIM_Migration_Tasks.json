@@ -9580,7 +9580,7 @@
       "label": "eUICC 通道、APDU 分片、关闭和同 AID 复用",
       "legacy_entry_inventory": "EsimFile::ObtainChannelSuccessExclusive/SendApduData/SyncCloseChannel",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。独占打开遇通道已占用返回 CHANNEL_IN_USE，等待 8 秒，失败应答也会唤醒。等待方离开后到达的成功应答会触发关闭多余通道。同 AID 复用等待 5 秒，AID 不同返回 CHANNEL_OTHER_AID。关闭最多两次，每次 4 秒，未确认也在本地清零通道号。61xx 走 GET RESPONSE 续读，9000 结束，其余按错误处理。",
+      "confirmed_behavior": "开通道等待以完成标志结清，失败回包亦可唤醒；通道 ID 是否可用独立判断。超时后到达的成功走原路径清理，不能据等待结束释放真实资源或直接重试。需覆盖同 AID 与普通/低优先级共享。独占打开遇通道已占用返回 CHANNEL_IN_USE，等待 8 秒，失败应答也会唤醒。等待方离开后到达的成功应答会触发关闭多余通道。同 AID 复用等待 5 秒，AID 不同返回 CHANNEL_OTHER_AID。关闭最多两次，每次 4 秒，未确认也在本地清零通道号。61xx 走 GET RESPONSE 续读，9000 结束，其余按错误处理。 空 AID 先报 CHANNEL_AID_EMPTY。空事件或缺载荷不置完成标志。回包 ID 非正会唤醒并报打开失败。晚到正 ID 按原对象发送 CLOSE_SPARE，收到关闭回执才清本地 ID。已选非空 AID 决定复用资格。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_file.cpp",
@@ -9633,13 +9633,147 @@
       "approved_contracts": [],
       "design_owner": "R",
       "design_line": 457,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_COMPONENT",
+      "target_source": [
+        "card/esim/channel/euicc_channel.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+          "symbol": "SimEuiccChannel::OpenExclusive",
+          "line": 32
+        },
+        {
+          "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+          "symbol": "SimEuiccChannel::OpenForAid",
+          "line": 37
+        },
+        {
+          "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+          "symbol": "SimEuiccChannel::CompleteOpen",
+          "line": 94
+        },
+        {
+          "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+          "symbol": "SimEuiccChannel::ExpireWait",
+          "line": 129
+        },
+        {
+          "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+          "symbol": "SimEuiccChannel::ConfirmEnd",
+          "line": 143
+        }
+      ],
       "evidence_label_historical": null,
-      "existing_tests": [],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_tests": [
+        {
+          "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 243
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/both/sim-yo895bwf/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP51T01.PreservesCharacterizedBehavior",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
+              "line": 189
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/both/sim-yo895bwf/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
+              "line": 217
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/tsan/sim-rz_s4fte/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
+              "line": 283
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/tsan/sim-rz_s4fte/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP51T01.DeadlineRacesDeviceReply",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
+              "line": 349
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/tsan/sim-rz_s4fte/result.json"
+            }
+          ]
+        }
+      ],
+      "existing_scenario": "SIM-EUICC-CHANNEL-OPEN",
+      "current_capability": {
+        "id": "SIM-EUICC-CHANNEL-OPEN",
+        "legacy": {
+          "test": "EuiccChannelTestFixture.OpenAndReuseChannel",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real EsimManager and EsimFile with controlled RIL channel and APDU replies."
+        },
+        "target": {
+          "test": "MigrationP51T01.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Card open protocol with real resource barrier and controlled device events."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P2.2",
         "P5.1",
@@ -9649,7 +9783,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "P5.1-T02 继续 APDU 和普通关闭。P7.3 验证设备域、真实终止和重用资格。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9664,16 +9798,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "打开失败、超时后成功、同 AID 复用和 AID 冲突没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.1-T01"
-          ],
-          "follow_up": "P5.1-T01"
-        },
         {
           "kind": "test",
           "aspect": "retry_timeout",
@@ -9698,6 +9822,38 @@
       ],
       "decisions": [
         "LD-19"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-048.CHANNEL-OPEN",
+          "task_id": "P5.1-T01",
+          "scenario_id": "SIM-EUICC-CHANNEL-OPEN",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_file.cpp#EsimFile::ObtainChannelSuccessAllowSameAidReuse",
+          "target_entry": "services/multisim/card/esim/channel/euicc_channel.cpp#SimEuiccChannel::CompleteOpen",
+          "target_trigger": [
+            "services/multisim/card/esim/channel/*.[ch]*"
+          ],
+          "observable_effects": [
+            "开通失败及时结清，合法性以正通道号判断",
+            "五秒等待超时后原文件发起一次多余通道关闭",
+            "独占占用、空 AID 和 AID 冲突分别返回 10001、10005 和 10003，同 AID 不重开"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+          "mutations": [
+            "BV-EUICC-AID-CONFLICT",
+            "BV-EUICC-LOST-WAKE",
+            "BV-TARGET-EUICC-LATE-SUCCESS",
+            "BV-TARGET-EUICC-ZERO-ID",
+            "BV-TARGET-EUICC-REUSE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 真实 EsimManager 和 EsimFile，受控 RIL。APDU 仅用于观察通道，通知仅验证文件分离。真实设备共享关系、普通关闭重试及产品接线另验。",
+          "human_review": "逐行核对返回码、开通次数、APDU 目标和多余关闭目标。失败唤醒另核对耗时。"
+        }
       ]
     },
     "SIM-049": {
@@ -10052,7 +10208,7 @@
       "label": "eUICC 通知清单/读取/取回/移除",
       "legacy_entry_inventory": "EsimManager 低优先级组→EsimFile::*Notifications",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "通知清单、读取、取回和移除使用独立的低优先级卡文件对象，与普通操作分开等待。各操作仍按通道打开、发送、20 秒等待、关闭执行。清单超时返回空。",
+      "confirmed_behavior": "通知清单、读取、取回和移除使用独立的低优先级卡文件对象，与普通操作分开等待。各操作仍按通道打开、发送、20 秒等待、关闭执行。清单超时返回空。 Host 在普通通道已占用时观察到另一 EsimFile 提交通知开通请求，失败后清单为空。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_manager.cpp",
@@ -10100,11 +10256,56 @@
       "approved_contracts": [],
       "design_owner": "R",
       "design_line": 461,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_SLICE",
+      "target_source": [
+        "card/esim/channel/euicc_channel.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/esim/channel/euicc_channel.cpp",
+          "symbol": "SimEuiccChannel::OpenExclusive",
+          "line": 32
+        }
+      ],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        {
+          "case": "EuiccChannelTestFixture.OpenAndReuseChannel",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+              "line": 243
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "both",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/both/sim-yo895bwf/result.json"
+            }
+          ]
+        },
+        {
+          "case": "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
+              "line": 217
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": [
+            {
+              "status": "TEST_CONFIRMED",
+              "sha": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
+              "group": "tsan",
+              "report": "/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t01/tsan/sim-rz_s4fte/result.json"
+            }
+          ]
+        }
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -10116,7 +10317,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "已验证低优先级文件分离及共享域互斥。通知序号、错误和内容处理交 P5.2-T01，物理映射留 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -24952,19 +25153,30 @@
       ],
       "acceptance_assertions": "失败也结清等待；迟到成功走原清理，通道合法性另验",
       "target_directory": "services/multisim/card/esim/channel",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/esim/channel/euicc_channel.cpp",
+        "services/multisim/card/esim/channel/euicc_channel.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/esim/channel/",
         "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp"
       ],
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "EuiccChannelTestFixture.OpenAndReuseChannel",
+        "MigrationP51T01.PreservesCharacterizedBehavior",
+        "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+        "MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute",
+        "MigrationP51T01.DeadlineRacesDeviceReply"
+      ],
+      "existing_both": [
+        "SIM-EUICC-CHANNEL-OPEN"
+      ],
       "suggested_target_case": "MigrationP51T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_1_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Host 00d686f8e88a3aa169adc9f51ba9756f3b13043f。双端九行和 Oracle 通过，变体五项检出且恢复，TSan、ASan 各四项通过。全量 Target 531 项、Legacy 257 项和执行审计通过。见 docs/SIM_Migration_Change_Report.md。",
       "product_gate": "eUICC/ARA-M 真实资源关系",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25003,9 +25215,13 @@
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T01.*\""
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter EuiccChannelTestFixture.OpenAndReuseChannel --full-evidence"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-CHANNEL-OPEN --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -25025,6 +25241,47 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP51T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "claim_notes": "T1、T2、T3 为 Card Host 组件。按 LD-19 在发令前登记等待、关联原请求。真实设备域、终止证据与生产接线待联验，Legacy 写权不变。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-048.CHANNEL-OPEN"
+        ],
+        "counterexamples": [
+          "零与负 ID 应提前唤醒",
+          "超时成功仅关闭原多余通道",
+          "同 AID 不重开、异 AID 不占用"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EUICC-CHANNEL-OPEN --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EUICC-AID-CONFLICT:BV-EUICC-LOST-WAKE:BV-TARGET-EUICC-LATE-SUCCESS:BV-TARGET-EUICC-ZERO-ID:BV-TARGET-EUICC-REUSE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.1-T01 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "全体行为经双端及变体验证并由 admit 准入。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "EuiccChannelTestFixture.OpenAndReuseChannel",
+          "MigrationP51T01.PreservesCharacterizedBehavior",
+          "MigrationP51T01.SharedDomainStaysHeldThroughSpareClose",
+          "MigrationP51T01.SessionChangeAndStopPreserveOriginalRoute",
+          "MigrationP51T01.DeadlineRacesDeviceReply"
+        ],
+        "t3_done_scope": "Card 独占与同 AID 复用协议。已验证失败唤醒、超时后多余通道关闭、独立等待和真实资源屏障互斥。产品端口待接入。",
+        "stage_evidence": {
+          "t2_commit": "a1b7c1352303ba6ec4056e1cb5374d011c3a8aba",
+          "t3_commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f"
+        }
       }
     },
     "P5.1-T02": {
@@ -35084,6 +35341,90 @@
       ],
       "definitions": [],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/channel/euicc_channel.cpp": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 339
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-048",
+        "SIM-052"
+      ],
+      "linked_tasks": [
+        "P5.1-T01"
+      ],
+      "candidate_packages": [
+        "P5.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimEuiccChannel::SimEuiccChannel",
+          "line": 27
+        },
+        {
+          "symbol": "SimEuiccChannel::OpenExclusive",
+          "line": 32
+        },
+        {
+          "symbol": "SimEuiccChannel::OpenForAid",
+          "line": 37
+        },
+        {
+          "symbol": "SimEuiccChannel::Submit",
+          "line": 42
+        },
+        {
+          "symbol": "SimEuiccChannel::CompleteOpen",
+          "line": 94
+        },
+        {
+          "symbol": "SimEuiccChannel::ExpireWait",
+          "line": 129
+        },
+        {
+          "symbol": "SimEuiccChannel::ConfirmEnd",
+          "line": 143
+        },
+        {
+          "symbol": "SimEuiccChannel::Stop",
+          "line": 157
+        },
+        {
+          "symbol": "SimEuiccChannel::IsDrained",
+          "line": 172
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/channel/euicc_channel.h": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 340
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-048",
+        "SIM-052"
+      ],
+      "linked_tasks": [
+        "P5.1-T01"
+      ],
+      "candidate_packages": [
+        "P5.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimEuiccOpenRef::operator==",
+          "line": 46
+        }
+      ],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -35751,7 +36092,6 @@
         "P4.5-T02",
         "P4.6-T01",
         "P4.6-T02",
-        "P5.1-T01",
         "P5.1-T02",
         "P5.2-T01",
         "P5.2-T02",

@@ -13,7 +13,10 @@
  * limitations under the License.
  */
 
+#include <chrono>
+#include <future>
 #include <memory>
+#include <string>
 #include <type_traits>
 
 #include "gmock/gmock.h"
@@ -29,6 +32,7 @@
 #include "sim_constant.h"
 #include "tel_ril_sim_parcel.h"
 #include "telephony_errors.h"
+#include "../shared/euicc_channel_compatibility_scenario.h"
 
 namespace {
 using namespace OHOS::Telephony;
@@ -89,5 +93,183 @@ TEST(LegacyEsimHost, SwitchToProfileReportsChannelOpenFailure)
     int32_t observedPort = -1;
     ASSERT_EQ(manager.GetEsimPortIndex(0, observedPort), TELEPHONY_ERR_SUCCESS);
     EXPECT_EQ(observedPort, portIndex);
+}
+
+/** @brief Delivers the actual logical-channel payload to the original file, including after timeout.
+ * @param[in] owner Strong reference held through dispatch and spare-close submission.
+ * @param[in] channelId Raw modem value, including rejected identifiers.
+ */
+void ReplyToOpen(const std::shared_ptr<OHOS::AppExecFwk::EventHandler> &owner, int32_t channelId)
+{
+    ASSERT_NE(owner, nullptr);
+    auto response = std::make_shared<OpenLogicalChannelResponse>();
+    response->channelId = channelId;
+    owner->ProcessEvent(InnerEvent::Get(MSG_ESIM_OPEN_CHANNEL_DONE, response));
+}
+
+/** @brief Keeps one scoped parameter service, manager and pair of independent files for the trace.
+ * Inline mock actions borrow the fixture only during manager calls. Each asynchronous APDU is joined in Run.
+ */
+class EuiccChannelTestFixture : public testing::Test {
+protected:
+    /** @brief Enables one real pair of ordinary and notification files with the non-MEP route. */
+    void SetUp() override;
+    /** @brief Captures the selected channel from each transmitted APDU and replies on a separate thread. */
+    void ExpectTransmissions();
+    /** @brief Controls open replies and records which file submits the deferred spare close. */
+    void ExpectOpenRequests();
+    /** @brief Exercises the current row and waits for its APDU response before reusing the file.
+     * @param[in] step Original client operation and modem outcome.
+     * @return Actual result code, open count and channel observations.
+     */
+    std::string Run(const SimGuard::ChannelOpenCase &step);
+
+    StrictMock<SimHost::MockParameterService> simParameters_;
+    SimHost::ScopedParameterService simParameterScope_ {simParameters_};
+    std::shared_ptr<StrictMock<MockTelRilManager>> simRil_ = std::make_shared<StrictMock<MockTelRilManager>>();
+    EsimManager simManager_ {simRil_};
+    int simOpenCount_ = 0;
+    int simApduChannel_ = 0;
+    int simSpareChannel_ = 0;
+    int32_t simReplyId_ = 0;
+    bool simDelayOpen_ = false;
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> simHeldFile_;
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> simOrdinaryFile_;
+    std::future<void> simApduReply_;
+};
+
+void EuiccChannelTestFixture::SetUp()
+{
+    EXPECT_CALL(simParameters_, Read(StrEq("sim.host.esim.supported.0"), _, _, _))
+        .WillOnce([](const char *, const char *, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue("true", value, length);
+        });
+    ASSERT_TRUE(simManager_.OnInit(1));
+
+    EXPECT_CALL(simParameters_, Read(StrEq("const.ril.sim.esim_support_mep"), _, _, _))
+        .Times(5).WillRepeatedly([](const char *, const char *fallback, char *value, unsigned int length) {
+            return SimHost::CopyParameterValue(fallback, value, length);
+        });
+}
+
+void EuiccChannelTestFixture::ExpectTransmissions()
+{
+    // The file waits with its APDU mutex held until wait_for releases it. Reply on another thread and
+    // join before advancing the scenario. Only the original owner and event ID cross that boundary.
+    EXPECT_CALL(*simRil_, SimTransmitApduLogicalChannel(0, _, _)).Times(3)
+        .WillRepeatedly([this](int32_t, const ApduSimIORequestInfo &info,
+            const InnerEvent::Pointer &request) {
+            simApduChannel_ = info.channelId;
+            EXPECT_EQ(request->GetInnerEventId(), MSG_ESIM_SEND_APUD_DATA);
+            auto sendReply = [owner = request->GetOwner(), id = request->GetInnerEventId()] {
+                ASSERT_NE(owner, nullptr);
+                std::shared_ptr<IccControllerHolder> holder;
+                auto reply = std::make_unique<IccFromRilMsg>(holder);
+                reply->fileData.sw1 = 0x90;
+                reply->fileData.sw2 = 0;
+                owner->ProcessEvent(InnerEvent::Get(id, reply));
+            };
+            simApduReply_ = std::async(std::launch::async, sendReply);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+}
+
+void EuiccChannelTestFixture::ExpectOpenRequests()
+{
+    EXPECT_CALL(*simRil_, SimCloseLogicalChannel(0, 13, _))
+        .WillOnce([this](int32_t, int32_t channel, const InnerEvent::Pointer &request) {
+            EXPECT_EQ(request->GetOwner(), simHeldFile_);
+            EXPECT_EQ(request->GetInnerEventId(), MSG_ESIM_CLOSE_SPARE_CHANNEL_DONE);
+            simSpareChannel_ = channel;
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    // The Host uses pthread_mutex_trylock. Inline responses encounter the waiting caller's occupied mutex.
+    EXPECT_CALL(*simRil_, SimOpenLogicalChannel(0, _, -1, _)).Times(4)
+        .WillRepeatedly([this](int32_t, const std::string &aid,
+            int32_t, const InnerEvent::Pointer &request) {
+            EXPECT_EQ(request->GetInnerEventId(), MSG_ESIM_OPEN_CHANNEL_DONE);
+            EXPECT_EQ(aid, simOpenCount_ == 0 ? ISDR_AID : "A000");
+            ++simOpenCount_;
+            simOrdinaryFile_ = request->GetOwner();
+            if (simDelayOpen_) {
+                simHeldFile_ = simOrdinaryFile_;
+            } else {
+                ReplyToOpen(simOrdinaryFile_, simReplyId_);
+            }
+            return TELEPHONY_ERR_SUCCESS;
+        });
+}
+
+std::string EuiccChannelTestFixture::Run(const SimGuard::ChannelOpenCase &step)
+{
+    using Clock = std::chrono::steady_clock;
+    using SimGuard::ChannelOperation;
+    EsimApduData data;
+    data.data_ = u"0102";
+    simDelayOpen_ = step.simOperation_ == ChannelOperation::LATE;
+    simReplyId_ = step.simReplyId_;
+    simApduChannel_ = 0;
+    simSpareChannel_ = 0;
+    int32_t result = -1;
+    const auto start = Clock::now();
+    if (step.simOperation_ == ChannelOperation::EXCLUSIVE) {
+        GetEuiccProfileInfoListInnerResult profiles;
+        EXPECT_EQ(simManager_.GetEuiccProfileInfoList(0, profiles), TELEPHONY_ERR_SUCCESS);
+        result = profiles.result_;
+    } else {
+        ResponseEsimInnerResult response;
+        EXPECT_EQ(simManager_.SendApduData(0, step.simAid_, data, response), TELEPHONY_ERR_SUCCESS);
+        result = response.resultCode_;
+        if (simApduReply_.valid()) {
+            simApduReply_.get();
+            EXPECT_EQ(response.sw1_, 0x90);
+        }
+    }
+    if (simDelayOpen_) {
+        EXPECT_GE(Clock::now() - start, std::chrono::seconds(5));
+        EXPECT_EQ(simSpareChannel_, 0);
+        ReplyToOpen(simHeldFile_, simReplyId_);
+        if (simHeldFile_) {
+            simHeldFile_->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_SPARE_CHANNEL_DONE));
+        }
+    } else {
+        EXPECT_LT(Clock::now() - start, std::chrono::seconds(4)) << "OPEN_REPLY_DID_NOT_WAKE";
+    }
+    return std::to_string(result) + " " + std::to_string(simOpenCount_) + " " + std::to_string(simApduChannel_) +
+        " " + std::to_string(simSpareChannel_);
+}
+
+/** @brief Drives real manager and file entry points and observes independent notification routing. */
+TEST_F(EuiccChannelTestFixture, OpenAndReuseChannel)
+{
+    ExpectTransmissions();
+    ExpectOpenRequests();
+    SimGuard::ExerciseChannelOpen(SimGuard::BehaviorSide::Legacy,
+        [this](const SimGuard::ChannelOpenCase &step) { return Run(step); });
+    EsimApduData data;
+    // A low-priority notification has a separate file even while the ordinary AID is still selected.
+    EXPECT_CALL(*simRil_, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+        .WillOnce([this](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &request) {
+            EXPECT_NE(request->GetOwner(), simOrdinaryFile_);
+            ReplyToOpen(request->GetOwner(), 0);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EuiccNotificationList notifications;
+    notifications.euiccNotification_.push_back({});
+    EXPECT_EQ(simManager_.ListNotifications(0, 3, EsimEvent::EVENT_ALL, notifications), TELEPHONY_ERR_SUCCESS);
+    EXPECT_TRUE(notifications.euiccNotification_.empty());
+
+    data.closeChannelFlag_ = true;
+    ResponseEsimInnerResult response;
+    EXPECT_EQ(simManager_.SendApduData(0, u"B000", data, response), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(response.resultCode_, static_cast<int32_t>(ResultInnerCode::RESULT_EUICC_CARD_CHANNEL_CLOSE_FAILED));
+    EXPECT_CALL(*simRil_, SimCloseLogicalChannel(0, 7, _))
+        .WillOnce([](int32_t, int32_t, const InnerEvent::Pointer &request) {
+            EXPECT_EQ(request->GetInnerEventId(), MSG_ESIM_CLOSE_CHANNEL_DONE);
+            request->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_EQ(simManager_.SendApduData(0, u"A000", data, response), TELEPHONY_ERR_SUCCESS);
+    EXPECT_EQ(response.resultCode_, static_cast<int32_t>(ResultInnerCode::RESULT_EUICC_CARD_OK));
 }
 } // namespace
