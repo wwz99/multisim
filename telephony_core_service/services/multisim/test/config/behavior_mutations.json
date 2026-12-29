@@ -1206,6 +1206,34 @@
       "guards": [
         "the PIN wait has the 20 seconds of Legacy UnlockPin"
       ]
+    },
+    {
+      "id": "BV-ESIM-FAILURE-SKIPS-PREFERENCE",
+      "risk": "A returned card failure suppresses the preference.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "    SetParameter(USER_PREFER_PRIMARY_SLOT.c_str(), \"true\");",
+      "variant": "    if (enumResult == 0) { SetParameter(USER_PREFER_PRIMARY_SLOT.c_str(), \"true\"); }",
+      "case": "LegacyEsimHost.CoreAndProfilePreferenceOrder",
+      "expected_failure": "BEHAVIOR_MISMATCH row=profile ",
+      "guards": [
+        "SIM-028.CORE-PROFILE-PREFERENCE"
+      ]
+    },
+    {
+      "id": "BV-PROFILE-WRONG-PREFERENCE",
+      "risk": "A local Profile hint clears the preference.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/role_assignment/assignment_service.cpp",
+      "original": "    AcceptPreferenceHint({source, slot, true});",
+      "variant": "    AcceptPreferenceHint({source, slot, false});",
+      "case": "MigrationP32T02.CoreAndProfilePreferenceOrder",
+      "expected_failure": "BEHAVIOR_MISMATCH row=profile ",
+      "guards": [
+        "SIM-028.CORE-PROFILE-PREFERENCE"
+      ]
     }
   ]
 }

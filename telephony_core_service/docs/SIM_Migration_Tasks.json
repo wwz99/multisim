@@ -6222,6 +6222,76 @@
             }
           ],
           "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.CoreAndProfilePreferenceOrder",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 85
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.OnlyCurrentPrimaryStepBorrowsPreference",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 132
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.BorrowedTicketOutlivesPrimary",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 189
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.UnsettledPreferenceAllowsOtherRoles",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 241
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.LateReceiptCannotSettleSuccessor",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 289
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.ConflictReturnsDuringStoreCall",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 343
+            }
+          ],
+          "status": "SOURCE_PRESENT"
+        },
+        {
+          "case": "MigrationP32T02.CallerOwnedPrimaryKeepsEntryWrite",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
+              "line": 402
+            }
+          ],
+          "status": "SOURCE_PRESENT"
         }
       ],
       "existing_scenario": "SIM028-LEGACY-C0-DUAL-PRIMARY0",
@@ -6286,7 +6356,33 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-028.CORE-PROFILE-PREFERENCE",
+          "task_id": "P3.2-T02",
+          "scenario_id": "SIM028-CORE-PROFILE-PREFERENCE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::SwitchToProfile",
+          "target_entry": "services/multisim/role_assignment/assignment_service.cpp#SimAssignmentService::AcceptLocalProfilePreference",
+          "target_trigger": [],
+          "observable_effects": [
+            "Core 前置写 true，Profile 失败返回点仍写 true，再次 Core 前写 true",
+            "同一参数键依次写三次，已确认的写失败不补写，不更换原返回"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-ESIM-FAILURE-SKIPS-PREFERENCE",
+            "BV-PROFILE-WRONG-PREFERENCE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Both 只比对 Core、Profile、Core 三个无冲突写点的参数序列。Legacy 独验权限、File 双层返回和 Manager 调用顺序。Target 直接进入 Role Assignment，已知未生效与未知效果分测。AF1-13 最终写入时点和真实 Core/eSIM 接入待 P6.3-T02/P7.3。",
+          "human_review": "核对原写资格、冲突提示保留和未知回执归属。验证角色投影先于通知，产品仍由 Legacy 写入。"
+        }
+      ]
     },
     "SIM-029": {
       "label": "RadioProtocol/Modem 观察、三阶段切换",
@@ -22164,13 +22260,21 @@
         "AF2Data.ManagerRoleKeepsOriginalUnsettledParameterAcrossStop",
         "AF2VoiceSms.StaleUnknownVoiceEffectRetainsOnlyItsOriginalWriteSet",
         "LegacyEsimHost.CoreAndProfilePreferenceOrder",
-        "LegacyEsimHost.PreferenceRequiresEntryChecks"
+        "LegacyEsimHost.PreferenceRequiresEntryChecks",
+        "MigrationP32T02.CoreAndProfilePreferenceOrder",
+        "MigrationP32T02.OnlyCurrentPrimaryStepBorrowsPreference",
+        "MigrationP32T02.BorrowedTicketOutlivesPrimary",
+        "MigrationP32T02.UnsettledPreferenceAllowsOtherRoles",
+        "MigrationP32T02.LateReceiptCannotSettleSuccessor",
+        "MigrationP32T02.ConflictReturnsDuringStoreCall",
+        "MigrationP32T02.CallerOwnedPrimaryKeepsEntryWrite"
       ],
       "existing_both": [
         "SIM025-LEGACY-DEFAULT-VOICE-DUAL",
         "SIM026-LEGACY-DEFAULT-SMS-DUAL",
         "SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0",
-        "SIM028-LEGACY-C0-DUAL-PRIMARY0"
+        "SIM028-LEGACY-C0-DUAL-PRIMARY0",
+        "SIM028-CORE-PROFILE-PREFERENCE"
       ],
       "suggested_target_case": "MigrationP32T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_2_t02_test.cpp",
@@ -22228,7 +22332,8 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2VoiceSms.DefaultSmsProviderAndNotificationContract\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"AF2Data.LiveDualSimSetDefaultDataThroughLegacyEntry\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimary.C0AssignmentServiceAlreadyPrimary\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"TargetPrimaryB.C1InlineRepliesFinishWithoutAccessingRetiredRound\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP32T02.*\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter \"RealSimPrimary.DefaultVoiceProviderAndNotificationContract\" --full-evidence",
@@ -22241,7 +22346,8 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM025-LEGACY-DEFAULT-VOICE-DUAL\" --compare-with-oracle --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM026-LEGACY-DEFAULT-SMS-DUAL\" --compare-with-oracle --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM027-LEGACY-DATA-INDEPENDENT-DUAL-PRIMARY0\" --compare-with-oracle --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM028-LEGACY-C0-DUAL-PRIMARY0\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter \"SIM028-LEGACY-C0-DUAL-PRIMARY0\" --compare-with-oracle --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM028-CORE-PROFILE-PREFERENCE --full-evidence"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2VoiceSms.DefaultVoiceProviderAndNotificationContract\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -22264,12 +22370,33 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP32T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "CORE_PATH_HOST_IMPLEMENTED; ESIM_PATH_NOT_STARTED",
+        "T3": "AWAIT_HOST_VERIFICATION",
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "T2 已核对 Core 与有效 File 先后写入同键的结果，待接入 Role Assignment 内部写集。AF1-13 最终时点与真实入口切换留给 P6.3-T02/P7.3。"
+      "claim_notes": "Role Assignment 内部 Host 实现待干净提交双端取证。AF1-13 和真实 Core/eSIM 接入仍开放。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-028.CORE-PROFILE-PREFERENCE"
+        ],
+        "counterexamples": [
+          "有效 File 失败漏写",
+          "Profile 写错偏好值",
+          "错票释放同键或覆盖后继"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM028-CORE-PROFILE-PREFERENCE --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-FAILURE-SKIPS-PREFERENCE:BV-PROFILE-WRONG-PREFERENCE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.2-T02 --report \"$BOTH_REPORT\" --report \"$MUTATION_REPORT\""
+        },
+        "missing_evidence": [
+          "干净实现提交 Both 及变体报告"
+        ],
+        "completion_rule": "同一干净提交通过原写点差分、两项变体、TSan 和两后端全量审计。生产权未切换。"
+      }
     },
     "P3.3-T01": {
       "title": "B/C1 阶段成功与恢复",
@@ -35780,7 +35907,6 @@
         "P2.7-T01",
         "P3.1-T02",
         "P3.2-T01",
-        "P3.2-T02",
         "P3.3-T01",
         "P3.3-T02",
         "P3.4-T02",
