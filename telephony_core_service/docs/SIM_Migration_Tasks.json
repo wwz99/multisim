@@ -25163,7 +25163,7 @@
       ],
       "mechanism": "`card/esim/channel/`",
       "shared_interface": "与 P4.6 先冻结同一通道契约，通道层无需等待 ARA-M 业务。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "EuiccChannelTestFixture.OpenAndReuseChannel",
         "MigrationP51T01.PreservesCharacterizedBehavior",
@@ -25246,7 +25246,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "T1、T2、T3 为 Card Host 组件。按 LD-19 在发令前登记等待、关联原请求。真实设备域、终止证据与生产接线待联验，Legacy 写权不变。",
       "compatibility_testing": {
