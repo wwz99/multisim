@@ -3107,6 +3107,7 @@ TEST_F(RealSimPrimary, NumberFallbackFollowsLegacyOrder)
     constexpr Row rows[] = {
         {"library-cache", true, "stage=library-cache branch=value ret=0 value=555123"},
         {"provider-empty", false, "stage=provider-empty branch=empty ret=83886087 value="},
+        {"set-fail", true, "stage=set-fail branch=set ret=83886080 value=460012345678901"},
     };
     std::string operations;
     std::string rowsJson;
@@ -3117,6 +3118,7 @@ TEST_F(RealSimPrimary, NumberFallbackFollowsLegacyOrder)
         rig.simRow_.simCells_[SimData::PHONE_NUMBER] =
             std::string(row.simProviderNumber_ ? SimGuard::kStoredPhoneNumber : "");
         ASSERT_TRUE(rig.StartLockedCard());
+        const bool setProbe = row.simProviderNumber_ && row.simName_ == std::string("set-fail");
         unsigned msisdnCommands = 0;
         EXPECT_CALL(*rig.simRil_, GetSimIO(1, Field(&SimIoRequestInfo::fileId, ELEMENTARY_FILE_MSISDN), _))
             .WillRepeatedly([&](int slot, const auto &info, const auto &event) {
@@ -3142,12 +3144,19 @@ TEST_F(RealSimPrimary, NumberFallbackFollowsLegacyOrder)
             std::this_thread::sleep_for(std::chrono::milliseconds(50));
             quiet = msisdnCommands == now ? quiet + 1 : 0;
         }
-        std::u16string showNumber;
-        const int ret = rig.simManager_->GetShowNumber(1, showNumber);
-        const std::string value = OHOS::Str16ToStr8(showNumber);
-        const std::string branch = value.empty() ? std::string("empty") : "value";
-        const std::string output = "stage=" + std::string(row.simName_) + " branch=" + branch + " ret=" +
-            std::to_string(ret) + " value=" + value;
+        std::string output = "stage=" + std::string(row.simName_);
+        if (setProbe) {
+            int setResult = 83886085;
+            std::u16string number2 = OHOS::Str8ToStr16("460012345678901");
+            setResult = rig.simManager_->SetShowNumber(1, number2);
+            output += " branch=set ret=" + std::to_string(setResult) + " value=460012345678901";
+        } else {
+            std::u16string showNumber;
+            const int ret = rig.simManager_->GetShowNumber(1, showNumber);
+            const std::string value = OHOS::Str16ToStr8(showNumber);
+            const std::string branch = value.empty() ? std::string("empty") : "value";
+            output += " branch=" + branch + " ret=" + std::to_string(ret) + " value=" + value;
+        }
         operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
         for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
             digest = (digest ^ byte) * 0x100000001B3ULL;
