@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 159 |
+| `component_integration` | 161 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2804,6 +2804,28 @@
 - 断言　trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
 - 边界　载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）
 - 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
+
+### `MigrationP25T02.ChainLoopSemantics`
+
+[测试源码](../cases/target/migration/p2_5_t02_test.cpp#L168) · [`SimLinearRecordRuntime::RunChain`](../../card/records/files/sim_linear_record_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　线性链循环语义 / Linear Chain Loop Semantics。脚本化传输按行受控回包
+- 生产路径　SimLinearRecordRuntime::RunChain → FakeScriptedChainTransport
+- 替身　FakeScriptedChainTransport（描述符/无效表/记录载荷受控）
+- 断言　边界=声明记录数；SEEK 无效跳过不发请求；非法描述符与静默中止 r0
+- 边界　迟到回包与串号丢弃属 RIL 侧语义（SIM-011），此处只刻画链循环
+- 断点　[`SimLinearRecordRuntime::RunChain`](../../card/records/files/sim_linear_record_runtime.cpp)
+
+### `MigrationP25T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_5_t02_test.cpp#L143) · [`SimLinearRecordRuntime::BuildFamilyDigest`](../../card/records/files/sim_linear_record_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　线性链摘要逐家族对照 / Linear Chain Digest Per Family。每家族独立运行时实例，Legacy 形状传输不回描述符
+- 生产路径　SimLinearRecordRuntime::BuildFamilyDigest → SimLinearRecordRuntime::RunChain → FakeLegacyGraphTransport
+- 替身　FakeLegacyGraphTransport（描述符不应答，链中止）
+- 断言　行为追踪 rows == Legacy 冻结 4 家族链摘要行
+- 边界　仅刻画链摘要；记录载荷逐字节、更新 SW 与迟到结果由 SIM-011 透明 IO 边界覆盖
+- 断点　[`SimLinearRecordRuntime::BuildFamilyDigest`](../../card/records/files/sim_linear_record_runtime.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

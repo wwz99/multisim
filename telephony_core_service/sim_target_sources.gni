@@ -36,6 +36,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/records/codec/plmn_tlv_codec.cpp",
   "$sim_target_root/card/records/ef_records_runtime.cpp",
   "$sim_target_root/card/records/files/sim_ef_path_router.cpp",
+  "$sim_target_root/card/records/files/sim_linear_record_runtime.cpp",
   "$sim_target_root/card/records/files/sim_transparent_io_runner.cpp",
   "$sim_target_root/card/records/iccid_records_runtime.cpp",
   "$sim_target_root/card/records/load_session.cpp",

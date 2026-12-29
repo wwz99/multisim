@@ -31,12 +31,10 @@
 #include "behavior_trace.h"
 
 namespace SimGuard {
-/** @brief One linear-record case; the Legacy and Target drivers interpret the script fields. */
+/** @brief One linear-record case: one card family and its frozen chain digest. */
 struct LinearCase {
     const char *simName_;
-    int simRecords_;     // declared record count encoded into the descriptor
-    int simMode_;        // 0 = all records, 1 = all records with SEEK invalid set, 2 = invalid descriptor,
-                         // 3 = update accepted, 4 = update rejected, 5 = silent chain, 6 = two isolated chains
+    int simType_;        // card family type the boot drives (1 GSM, 2 USIM, 4 RUIM, 11 ISIM)
     const char *simExpected_;
 };
 
@@ -87,7 +85,7 @@ void ExerciseLinearRecords(BehaviorSide side, Act act)
     for (const auto &item : kLinearCases) {
         operations += std::string(operations.empty() ? "" : " > ") + item.simName_;
         const std::string body = act(item);
-        const std::string output = item.simName_ + std::string(":") + body;
+        const std::string output = body;
         trace.Check(LINEAR_ROW_SOURCE, item.simName_, operations, item.simExpected_, output);
     }
     trace.Publish(0, LINEAR_INPUTS);
