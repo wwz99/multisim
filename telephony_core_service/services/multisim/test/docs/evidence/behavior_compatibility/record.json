@@ -805,6 +805,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "41e35e9279fcf2b8c723a9aefd78a9b2807241ed": {
+      "SIM-EUICC-APDU-CLOSE": {
+        "legacy": {
+          "case": "LegacyEsimHost.ApduAndClose",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5cc4bd6c34e516043adcfb3a221eb8cc31f68730567c625f8cb85469e8e8f46e"
+        },
+        "target": {
+          "case": "MigrationP51T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5cc4bd6c34e516043adcfb3a221eb8cc31f68730567c625f8cb85469e8e8f46e"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1237,6 +1254,36 @@
       "commit": "00d686f8e88a3aa169adc9f51ba9756f3b13043f",
       "status": "DETECTED",
       "proves": "f736bbd1d5d6b5b43021c5aaaf46a23d0d07aaff2fcde5dddcafd4e265b6d9c6"
+    },
+    "BV-EUICC-CLOSE-LIMIT": {
+      "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
+      "status": "DETECTED",
+      "proves": "37c1360ea904b34bf5c6ee285f1d9a51d532f0c708ca1e98c2cfc7040f1097d7"
+    },
+    "BV-EUICC-FRAGMENT-TIMEOUT": {
+      "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
+      "status": "DETECTED",
+      "proves": "9ae37f8d3eb0b04a5937376a74a5810811f994e9f1a16e7e78c69e847b35b9fb"
+    },
+    "BV-TARGET-EUICC-CLOSE-RETRY": {
+      "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
+      "status": "DETECTED",
+      "proves": "402362fcfaaacf06ee5ffa4ddb9ac53232e71711236e3b57ee4fdb92ab4a3618"
+    },
+    "BV-TARGET-EUICC-GET-RESPONSE": {
+      "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
+      "status": "DETECTED",
+      "proves": "a4990fc4f36d7b625bac2d813921f9a7fd60395db5ad7bb42a922bc893ccd69d"
+    },
+    "BV-TARGET-EUICC-RAW-STATUS": {
+      "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
+      "status": "DETECTED",
+      "proves": "c1ede2938de43f757e4367b0898098fa26824bab1fe0766b0aee872f2e291bf9"
+    },
+    "BV-TARGET-EUICC-SILENT-TIMEOUT": {
+      "commit": "41e35e9279fcf2b8c723a9aefd78a9b2807241ed",
+      "status": "DETECTED",
+      "proves": "114c9ef670ec5e4e3e9a67da7d1aede20f43d7082b54bff6f7e4226a86476a50"
     }
   }
 }

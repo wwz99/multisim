@@ -140,3 +140,36 @@ Legacy 刻画提交为 `8bd9cee710dd9dd61c42995ba3b162d65d9b0203`。T3 被测提
 - Target 四项用例分别通过 TSan 和 ASan，覆盖超时与回包竞争、换卡、停止、内联应答和真实 SimResourceBarrier 上的共享域互斥，见 `tsan/sim-rz_s4fte/result.json`、`asan/sim-4mybs8q7/result.json`。全量回归未设筛选条件，未启用 Sanitizer。Target 531 项、8 项执行审计和 587 项技术自测通过，见 `target-full/sim-jewl7h5a/result.json`。Legacy 257 项、9 项执行审计和 587 项技术自测通过，见 `legacy-full/sim-fxws0s5_/result.json`。
 - 独立架构检查含 GN 与迁移检查，完整性及静态检查通过，见 `architecture.log`、`integrity/sim-8i4nfh8d/result.json`、`static.log`。双端及变体复验命令在任务台账的 `compatibility_testing.commands` 中。准入时使用上列双端报告和 `behavior-mutate/result.json`。
 - [交接记录](deliveries/P5.1-T01/001.json)仅覆盖 Card Host 组件。P5.1-T02 负责 APDU 分片、正常关闭与重试，P5.2-T01 负责通知内容、序号及错误。未接入产品，普通、低优先级和 ARA-M 的实际物理域与终止证据留待 P7.3 和 RIL/HDI 联验。Legacy 保持生产写权，T4 由 sim-task 独立审核。
+
+## 2026-12-29 P5.1-T02 APDU 与普通关闭
+
+Card 在 `addbbd518832ef0ecb856db78a8477ba0dace1fb` 先刻画 Legacy，再以干净的 `41e35e9279fcf2b8c723a9aefd78a9b2807241ed` 验证 T3。[短设计](deliveries/P5.1-T02/design.json)和[组件交接记录](deliveries/P5.1-T02/001.json)仅覆盖 Host。生产写权仍在 Legacy，T4 由独立会话处理。
+
+### 已核对的行为
+
+- `LegacyEsimHost.ApduAndClose` 经真实 `EsimFile::SendApduData` 与 `ObtainPrepareDownload` 验证五行。自定义头的原始发送保留 6103 与响应字节。立即 FAIL 关闭后报 10006。异 AID 关闭报 10004。首次关闭提交被拒、第二次回执迟到时，两次各等 4 秒，本地返回 0，随后再关报 10004。
+- 276 字节编码体发 255 和 21 字节两片。长响应 6103 原路续读 3 字节，9000 合并，9001 的载荷不合入。首片静默 20 秒后没有尾片，Prepare 返回默认空结果并发起关闭。该路径与原始发送等待超时的 10007 分开验证。
+- `SimEuiccChannel` 在同一锁内校验会话、原租约、调用步骤和设备序号。按 LD-19 先登记等待，再交给锁外执行方。续读不延长当前片的截止时间。接入时宿主须按文件串行完成选择和首次发送，新的同 AID 授权覆盖尚未使用的选择。
+- 本地关闭结清后只保留原路设备核对所需的身份。设备能证明第一次关闭已结束且未生效时才可再发。效果未知时留在原路等满本地预算，不因超时解除物理占用。Stop、等待返回、实体复用与最终 Drain 分别验证。对照范围不包含真实设备对重试资格的判定。
+- 搜索部件内通道构造、使用点和 GN 登记，原调用方为 P5.1-T01 的 Host 用例。没有改动公开接口、IDL、产品接线、设备屏障或编解码库。新增用例单独追加，未改旧夹具或断言。复核英文函数契约、锁边界、回调借用与线程汇合。共享测试场景、变体、能力登记和 SIM-048 测试缺口交独立审核。
+
+### Host 验证
+
+原始报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-1-t02`。以下相对位置均指向该目录。Host 测试使用 `test.py`、磁盘构建目录和 `--jobs 3`。独立 GN 检查使用脚本内置并行度。编译参数及依赖见各组的 `build.json` 或 `result.json`。
+
+| 验证 | 结果 | 原始记录 |
+| --- | --- | --- |
+| `run --backend both --filter SIM-EUICC-APDU-CLOSE --full-evidence --compare-with-oracle` | 5 行一致，Oracle 通过 | `both/sim-farq9joy/result.json` |
+| 同一通道的 `SIM-EUICC-CHANNEL-OPEN` 双端回归 | 九行和 Oracle 通过 | `open-regression/sim-ot0jquxg/result.json` |
+| `mutation --filter` 加本任务登记的六项变体 | 2 项 Legacy、4 项 Target 均被检出，恢复后通过 | `mutation/sim-8q5ilyuf/behavior-mutate/result.json` |
+| `run --backend target --filter 'MigrationP51T02.*' --sanitizer tsan` | 7 项通过 | `tsan/sim-u_iysot2/result.json` |
+| 同组 `--sanitizer asan` | 7 项通过 | `asan/sim-2n_8evzt/result.json` |
+| `all --backend target` | 538 项，执行审计及全流程通过 | `target/sim-ttkb2gsn/result.json` |
+| `all --backend legacy` | 258 项，执行审计及全流程通过 | `legacy/sim-3hfjaiwh/result.json` |
+| `integrity` 及静态检查 | 通过 | `integrity/sim-jhs75u49/result.json`、`static-code.log` |
+| `run_architecture.py --with-gn --migration` | 通过 | `architecture.log` |
+
+- `sim_primary_slot_real_test` 的 SHA-256 为 `63e787fae52a33584e274c36ba57b4e1474d79dcf75d32f8a510eb3703725bf5`。
+- `sim_test_target_host` 的 SHA-256 为 `3a461f68b04a696f00b0ec33a759ecd692531a15b8a5b79e488f9adeb35e342d`。
+
+P5.2-T01 继续通知内容、序号及错误解码，P5.3 继续 Profile 操作。P7.3 需与 RIL/HDI 核实普通文件、低优先级文件与 ARA-M 的物理域、终止和复用证据。没有运行产品树、原生平台或真机验证。
