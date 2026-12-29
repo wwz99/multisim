@@ -7131,6 +7131,167 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP33T02.ConcurrentModeReads",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 374,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDsdsModeState::SetDsdsMode"
+        }
+      ],
+      "business": "DSDS 并发读写",
+      "preconditions": "同一实例跨线程设置，读取两种投影",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimDsdsModeState::SetDsdsMode",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "SimDsdsModeState::SetDsdsMode",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "读值仅来自该实例，单槽掩码不变，线程在销毁前退出",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP33T02.DeferredPrimaryCheck",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 219,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::PlanMappedPrimaryCheck"
+        }
+      ],
+      "business": "换槽后自动选主复查",
+      "preconditions": "待选目标、卫星能力、映射状态和请求来源",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "PlanMappedPrimaryCheck",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "PlanMappedPrimaryCheck",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "复查延时独立于协议重试，手动请求不消费目标，负值回落普通选择",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP33T02.DsdsMode",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 78,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimDsdsModeState::ReadDsdsMode"
+        }
+      ],
+      "business": "DSDS 内存存取和单槽读投影",
+      "preconditions": "独立的单槽与多槽 Manager 视图",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimDsdsModeState::ReadDsdsMode",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "SimDsdsModeState::ReadDsdsMode",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "原样保存整数，单槽固定 V2，实例隔离",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP33T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 109,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::PlanVendorSwitch"
+        }
+      ],
+      "business": "M0/M2 与双调制解调器换槽返回",
+      "preconditions": "无 Controller、无 EXT、缺卡和有卡",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "PlanVendorSwitch",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "PlanVendorSwitch",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "缺失 EXT 返回 -1 或延后成功，换槽不发布主卡或默认 Data",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP33T02.RecoveryOrder",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 327,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::PlanGuardedPrimarySwitch"
+        }
+      ],
+      "business": "主卡切换写入、恢复与重试",
+      "preconditions": "同一目标选择免重启、三阶段和已主卡分支",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "PlanGuardedPrimarySwitch",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "PlanGuardedPrimarySwitch → PlanPrimarySwitch",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "仅普通失败恢复和重试，成功后再联动默认 Data",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP33T02.SparseMappedTarget",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 264,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SelectMappedPrimaryTarget"
+        }
+      ],
+      "business": "稀疏槽与原始映射身份复核",
+      "preconditions": "五端点、两协议成员和已核验映射",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SelectMappedPrimaryTarget",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "SelectMappedPrimaryTarget",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "拒绝哨兵、失活、同卡重插、非成员、旧路由与重复成员",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP33T02.VsimGuards",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_3_t02_test.cpp",
+      "test_line": 163,
+      "breakpoints": [
+        {
+          "source": "role_assignment/primary/vendor_switch_policy.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::PlanGuardedPrimarySwitch"
+        }
+      ],
+      "business": "VSIM 处理态与禁用查询门禁",
+      "preconditions": "缺卡且产品支持免重启，切换请求来源和禁用观察",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "PlanGuardedPrimarySwitch",
+      "production_source": "role_assignment/primary/vendor_switch_policy.cpp",
+      "call_chain": "PlanGuardedPrimarySwitch → PlanPrimarySwitch",
+      "test_doubles": "显式产品与账户观察输入",
+      "assertions": "特殊槽优先，免重启与普通门禁独立，拒绝时无设备动作",
+      "coverage_boundary": "Role Assignment 策略，不调用真实厂商库或切换设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_4_t01_test.cpp",
@@ -7898,6 +8059,167 @@
       "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
       "assertions": "Close once and await device evidence after Stop",
       "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.EncodingAndWakeup",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 607,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Preserve file defaults and MEP encoding at boundary values",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "ProfileChangeTestDriver supplies channel events and observes subscription reads",
+      "assertions": "Check odd BCD, unsigned port, long BER length, missing payload and malformed response.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.GenerationAndAccess",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 391,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Reject invalid callers and stale completions",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "No new output on stale, repeated, wrong-step or stopped requests. Only the original lease can drain.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.PortCapacityAndDisable",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 551,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Qualify switch and disable on a sparse endpoint using the same occupancy fence",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Reject a stale route and retain capacity until independent device effect evidence arrives.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 265,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Change eUICC profiles and observe both recovery nodes",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Compare wire commands, dual results, address cache and output order across twenty rows",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.RaceDeadlineAndReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 491,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Resolve a single ordinary operation while the file is shared",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Only one close wins. A late response cannot change a new command with the same channel number.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.StopAndLateGrant",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 452,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Keep an abandoned selection alive until the device returns",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Stop seals admission. A late positive grant is closed as a spare without a successor command.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.TimeoutAndSubmissionResults",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 336,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Separate card cancellation from local timeout and submission failure",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Only cancellation reports 10007 on expiry. The address setter waits after refusal.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
       "binary_target": "sim_test_target_host"
     },
     {

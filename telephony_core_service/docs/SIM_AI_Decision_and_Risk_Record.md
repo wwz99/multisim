@@ -503,3 +503,14 @@
 - 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回重启分支；核对 SimStkEventRuntime 的 OnApplicationReady/RetryTick 消费点与 SIM-040.STK-EVENT-OUTPUTS 证据行。
 - 验证依据为 `services/multisim/test/docs/evidence/p4_3_t02_ld12_review.md`，提交 `427ad0bdb6c9a683f81fe6c7f24e5826af56c937`
 - P4.3-T02 · LD-12 · 版本 2026-12-20.1 · 2026-12-29 · cookie · 记录 AI-P43T02-LD12-RESTART-VERIFIED-20261229 · 前一条 无
+
+### 停用恢复提示时点及同一会话内的地址读回 · VERIFIED
+
+选择了开通道前按原槽键提示，文件返回后按无后缀键再次提示。观察者独立取当时的订阅。默认地址缺字段时保留同代缓存。另一个选项是只取一次订阅或仅在卡成功后提示，每次查询都清空地址缓存。
+
+- 依据为LD-26，EsimFile::DisableProfile、EsimManager::DisableProfile 和 ProcessObtainDefaultSmdpAddressDone。按用户方案 2 仅输出 Card 提示，真实写入由跨 Owner 接线实现。
+- 可能的误判为把先写值当成功事实，向替换会话发送旧输出，或在开通失败时误用旧地址。
+- 反例与检验方法为两槽开前取值 401、402，之后改为 901、902。开失败或卡错仍取新值。缺文件无写点，过期回执只清理原请求。默认地址缺字段回读 41，SM-DS 开失败为空。
+- 撤销或纠正办法为撤回 Card 组件及兼容声明，保留 Legacy 唯一写权。在途请求核对原设备结果，禁止按超时直接重发。
+- 验证依据为 `docs/deliveries/P5.2-T02/verification.md`，提交 `ef6e1e6951afab167120cb7923012160ab9cfd87`
+- P5.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T02-LOCAL-01 · 前一条 无

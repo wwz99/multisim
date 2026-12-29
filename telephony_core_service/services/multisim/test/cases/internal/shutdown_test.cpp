@@ -2111,4 +2111,162 @@ TEST(RealTransparentIo, TransparentIoStateWords)
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
     EXPECT_TRUE(state->Shutdown());
 }
+/**
+ * @brief Observe raw mode storage on independent managers and the one-slot read override.
+ * @note The scoped Host owns external services until both real managers have stopped.
+ */
+TEST(LegacyPrimaryPolicy, DsdsMode)
+{
+    PrimaryEnvironment rig;
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    auto check = [&](const std::string &id, const std::string &input, int32_t expected, int32_t output) {
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        if (!rows.empty()) {
+            rows += ",";
+        }
+        rows += SimGuard::Primary::Json({{"source", "GetDsdsMode"}, {"id", id}, {"input", input},
+            {"status", "DEFINED"}, {"expected", std::to_string(expected)}, {"output", std::to_string(output)}});
+    };
+    auto multi = std::make_shared<SimManager>(nullptr);
+    ASSERT_TRUE(multi->OnInit(2));
+    int32_t mode = 42;
+    ASSERT_EQ(multi->GetDsdsMode(mode), TELEPHONY_ERR_SUCCESS);
+    check("initial", "multi read", 0, mode);
+    ASSERT_EQ(multi->SetDsdsMode(-37), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(multi->GetDsdsMode(mode), TELEPHONY_ERR_SUCCESS);
+    check("raw", "multi set -37", -37, mode);
+    ASSERT_EQ(multi->SetDsdsMode(91), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(multi->GetDsdsMode(mode), TELEPHONY_ERR_SUCCESS);
+    check("overwrite", "multi set 91", 91, mode);
+    EXPECT_TRUE(multi->Stop());
+    mode = 42;
+    EXPECT_EQ(multi->SetDsdsMode(1), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(multi->GetDsdsMode(mode), TELEPHONY_ERR_LOCAL_PTR_NULL);
+    EXPECT_EQ(mode, 42);
+    auto single = std::make_shared<SimManager>(nullptr);
+    ASSERT_TRUE(single->OnInit(1));
+    ASSERT_EQ(single->SetDsdsMode(-37), TELEPHONY_ERR_SUCCESS);
+    ASSERT_EQ(single->GetDsdsMode(mode), TELEPHONY_ERR_SUCCESS);
+    check("single", "single set -37", 0, mode);
+    EXPECT_TRUE(single->Stop());
+    ASSERT_EQ(digest, 0xE4585BA4C3BC1125ULL);
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\","
+        "\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
+}
+
+/**
+ * @brief Contrast raw M0/M2 failure with the controller's deferred target after a missing swap hook.
+ * @note A real state manager supplies the special slot. Shutdown cancels the pending readiness check.
+ */
+TEST(LegacyPrimaryPolicy, VendorSwitch)
+{
+    PrimaryEnvironment rig(true);
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    auto check = [&](const std::string &id, const std::string &input, int32_t expected, int32_t output) {
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        if (!rows.empty()) {
+            rows += ",";
+        }
+        rows += SimGuard::Primary::Json({{"source", "SetPrimarySlotId"}, {"id", id}, {"input", input},
+            {"status", "DEFINED"}, {"expected", std::to_string(expected)}, {"output", std::to_string(output)}});
+    };
+    auto manager = std::make_shared<SimManager>(nullptr);
+    check("no-controller", "swap before init", TELEPHONY_ERR_LOCAL_PTR_NULL, manager->SwapM0M2SimCards(1));
+    ASSERT_TRUE(manager->OnInit(2));
+    check("m0m2", "swap without EXT", -1, manager->SwapM0M2SimCards(1));
+    EXPECT_EQ(manager->SwapM0M2SimCards(-9), -1);
+    EXPECT_TRUE(manager->Stop());
+    constexpr int32_t vendorSlot = OHOS::Telephony::SIM_SLOT_3;
+    auto state = std::make_shared<SimStateManager>(rig.simRil_);
+    state->Init(vendorSlot);
+    std::vector<std::shared_ptr<SimStateManager>> states(vendorSlot + 1);
+    states[vendorSlot] = state;
+    auto controller = std::make_shared<MultiSimController>(nullptr, states,
+        std::vector<std::shared_ptr<SimFileManager>>(states.size()));
+    controller->Init();
+    ASSERT_EQ(state->SetIccCardState(vendorSlot, ICC_CARD_ABSENT), TELEPHONY_ERR_SUCCESS);
+    ASSERT_FALSE(state->HasSimCard());
+    check("empty", "vendor no card", TELEPHONY_ERR_NO_SIM_CARD, controller->SetPrimarySlotId(vendorSlot, true));
+    EXPECT_TRUE(SimHost::CapturePendingActions("MultiSimController").empty());
+    ASSERT_EQ(state->SetIccCardState(vendorSlot, ICC_CONTENT_PIN), TELEPHONY_ERR_SUCCESS);
+    ASSERT_TRUE(state->HasSimCard());
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    rig.ClearObservations();
+    const auto previous = controller->GetPrimarySlotId();
+    EXPECT_EQ(controller->SwapTwoModemSimCards(vendorSlot), -1);
+    check("missing", "vendor PIN without EXT", TELEPHONY_ERR_SUCCESS, controller->SetPrimarySlotId(vendorSlot, true));
+    EXPECT_EQ(SimHost::CapturePendingActions("MultiSimController").size(), 1u);
+    EXPECT_EQ(controller->GetPrimarySlotId(), previous);
+    EXPECT_FALSE(controller->IsSetPrimarySlotIdInProgress());
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(state->Shutdown());
+    EXPECT_TRUE(rig.simWrites_.empty());
+    EXPECT_TRUE(rig.simEvents_.empty());
+    ASSERT_EQ(digest, 0x9B960EDFB3A540A5ULL);
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\","
+        "\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
+}
+
+/**
+ * @brief Exercise the dedicated and ordinary VSIM gates before card validation on an empty controller.
+ * @note Only the synchronous controller call sees the local EXT substitutes. No work is dispatched.
+ */
+TEST(LegacyPrimaryPolicy, VsimGuards)
+{
+    using OHOS::Telephony::TelephonyExtWrapper;
+    using OHOS::Telephony::TELEPHONY_ERR_FAIL;
+    PrimaryEnvironment rig(true);
+    auto controller = std::make_shared<MultiSimController>(nullptr,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    auto check = [&](const std::string &id, const std::string &input, int32_t expected, int32_t output) {
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        if (!rows.empty()) {
+            rows += ",";
+        }
+        rows += SimGuard::Primary::Json({{"source", "SetPrimarySlotId"}, {"id", id}, {"input", input},
+            {"status", "DEFINED"}, {"expected", std::to_string(expected)}, {"output", std::to_string(output)}});
+    };
+    const auto enabled = +[] { return true; };
+    const auto disabled = +[] { return false; };
+    auto request = [&](int32_t slot, bool userSet, TelephonyExtWrapper::IS_HANDLE_VSIM handling,
+                       TelephonyExtWrapper::IS_VSIM_IN_DISABLE_PROCESS disabling) {
+        auto &ext = TELEPHONY_EXT_WRAPPER;
+        const auto oldHandling = ext.isHandleVSim_;
+        const auto oldDisabling = ext.isVSimInDisableProcess_;
+        ext.isHandleVSim_ = handling;
+        ext.isVSimInDisableProcess_ = disabling;
+        const auto result = controller->SetPrimarySlotId(slot, userSet);
+        ext.isHandleVSim_ = oldHandling;
+        ext.isVSimInDisableProcess_ = oldDisabling;
+        return result;
+    };
+    check("dedicated", "user handling disabling", TELEPHONY_ERR_FAIL, request(1, true, enabled, enabled));
+    check("ordinary", "auto handling disabling", TELEPHONY_ERR_NO_SIM_CARD, request(1, false, enabled, enabled));
+    check("outside", "auto handling outside disable", TELEPHONY_ERR_FAIL, request(1, false, enabled, disabled));
+    check("no-query", "auto handling unknown disable", TELEPHONY_ERR_NO_SIM_CARD, request(1, false, enabled, nullptr));
+    check("idle", "user idle", TELEPHONY_ERR_NO_SIM_CARD, request(1, true, disabled, disabled));
+    check("vendor", "user vendor handling", TELEPHONY_ERR_NO_SIM_CARD,
+        request(OHOS::Telephony::SIM_SLOT_3, true, enabled, disabled));
+    EXPECT_FALSE(controller->IsSetPrimarySlotIdInProgress());
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(rig.simWrites_.empty());
+    EXPECT_TRUE(rig.simEvents_.empty());
+    ASSERT_EQ(digest, 0x6817BBE6D8E79F43ULL);
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\","
+        "\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
+}
 } // namespace

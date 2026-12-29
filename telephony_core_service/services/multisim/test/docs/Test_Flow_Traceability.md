@@ -4,9 +4,9 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 150 |
+| `component_integration` | 157 |
 | `object_graph_integration` | 191 |
-| `production_function_unit` | 12 |
+| `production_function_unit` | 19 |
 | `service_integration` | 210 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -3124,6 +3124,83 @@
 - 边界　Role Assignment Host，真实 Core、Profile 入口切换和冲突最终时点未验
 - 断点　[`SimAssignmentService::AcceptLocalProfilePreference`](../../role_assignment/assignment_service.cpp)
 
+### `MigrationP33T02.ConcurrentModeReads`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L374) · [`SimDsdsModeState::SetDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　DSDS 并发读写。同一实例跨线程设置，读取两种投影
+- 生产路径　SimDsdsModeState::SetDsdsMode
+- 替身　显式产品与账户观察输入
+- 断言　读值仅来自该实例，单槽掩码不变，线程在销毁前退出
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`SimDsdsModeState::SetDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.DeferredPrimaryCheck`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L219) · [`PlanMappedPrimaryCheck`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　换槽后自动选主复查。待选目标、卫星能力、映射状态和请求来源
+- 生产路径　PlanMappedPrimaryCheck
+- 替身　显式产品与账户观察输入
+- 断言　复查延时独立于协议重试，手动请求不消费目标，负值回落普通选择
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanMappedPrimaryCheck`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.DsdsMode`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L78) · [`SimDsdsModeState::ReadDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　DSDS 内存存取和单槽读投影。独立的单槽与多槽 Manager 视图
+- 生产路径　SimDsdsModeState::ReadDsdsMode
+- 替身　显式产品与账户观察输入
+- 断言　原样保存整数，单槽固定 V2，实例隔离
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`SimDsdsModeState::ReadDsdsMode`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L109) · [`PlanVendorSwitch`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　M0/M2 与双调制解调器换槽返回。无 Controller、无 EXT、缺卡和有卡
+- 生产路径　PlanVendorSwitch
+- 替身　显式产品与账户观察输入
+- 断言　缺失 EXT 返回 -1 或延后成功，换槽不发布主卡或默认 Data
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanVendorSwitch`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.RecoveryOrder`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L327) · [`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　主卡切换写入、恢复与重试。同一目标选择免重启、三阶段和已主卡分支
+- 生产路径　PlanGuardedPrimarySwitch → PlanPrimarySwitch
+- 替身　显式产品与账户观察输入
+- 断言　仅普通失败恢复和重试，成功后再联动默认 Data
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.SparseMappedTarget`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L264) · [`SelectMappedPrimaryTarget`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　稀疏槽与原始映射身份复核。五端点、两协议成员和已核验映射
+- 生产路径　SelectMappedPrimaryTarget
+- 替身　显式产品与账户观察输入
+- 断言　拒绝哨兵、失活、同卡重插、非成员、旧路由与重复成员
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`SelectMappedPrimaryTarget`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
+### `MigrationP33T02.VsimGuards`
+
+[测试源码](../cases/target/migration/p3_3_t02_test.cpp#L163) · [`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　VSIM 处理态与禁用查询门禁。缺卡且产品支持免重启，切换请求来源和禁用观察
+- 生产路径　PlanGuardedPrimarySwitch → PlanPrimarySwitch
+- 替身　显式产品与账户观察输入
+- 断言　特殊槽优先，免重启与普通门禁独立，拒绝时无设备动作
+- 边界　Role Assignment 策略，不调用真实厂商库或切换设备
+- 断点　[`PlanGuardedPrimarySwitch`](../../role_assignment/primary/vendor_switch_policy.cpp)
+
 ### `MigrationP34T01.EnforcesProtocolMemberCountAndFreezesNativeMembersAcrossPhases`
 
 [测试源码](../cases/target/migration/p3_4_t01_test.cpp#L1021) · [`SimResourceRadioRuntime::SwitchPrimaryRadio`](../../device/resource/resource_radio_runtime.cpp) · component_integration · sim_test_target_host
@@ -3453,6 +3530,83 @@
 - 断言　Close once and await device evidence after Stop
 - 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
 - 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.EncodingAndWakeup`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L607) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Preserve file defaults and MEP encoding at boundary values。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　ProfileChangeTestDriver supplies channel events and observes subscription reads
+- 断言　Check odd BCD, unsigned port, long BER length, missing payload and malformed response.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.GenerationAndAccess`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L391) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Reject invalid callers and stale completions。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　No new output on stale, repeated, wrong-step or stopped requests. Only the original lease can drain.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.PortCapacityAndDisable`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L551) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Qualify switch and disable on a sparse endpoint using the same occupancy fence。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Reject a stale route and retain capacity until independent device effect evidence arrives.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L265) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Change eUICC profiles and observe both recovery nodes。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Compare wire commands, dual results, address cache and output order across twenty rows
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.RaceDeadlineAndReply`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L491) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Resolve a single ordinary operation while the file is shared。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Only one close wins. A late response cannot change a new command with the same channel number.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.StopAndLateGrant`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L452) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Keep an abandoned selection alive until the device returns。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Stop seals admission. A late positive grant is closed as a spare without a successor command.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T02.TimeoutAndSubmissionResults`
+
+[测试源码](../cases/target/migration/p5_2_t02_test.cpp#L336) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Separate card cancellation from local timeout and submission failure。Explicit application generation and ordinary file route with synthetic modem replies
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfileChannel supplies channel events and observes subscription reads
+- 断言　Only cancellation reports 10007 on expiry. The address setter waits after refusal.
+- 边界　Host Card commands only. No parameter persistence or product routing.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
 
 ### `MigrationP53T01.BuilderAndResponseBoundaries`
 

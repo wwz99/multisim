@@ -21,6 +21,7 @@
 namespace OHOS::Telephony::MultiSim {
 namespace {
 // Public telephony_errors.h values. The feature-disabled entry precedes any validation of the supplied slot.
+constexpr int32_t LEGACY_FAILURE = 83886080;
 constexpr int32_t NOT_SUPPORTED_ESIM = 83886123;
 constexpr int32_t LOCAL_PTR_NULL = 83886087;
 constexpr int32_t DEFAULT_CARD_ERROR = 10000;
@@ -51,7 +52,202 @@ SimEuiccReadResult FileFailure(SimEuiccRead read, int32_t code)
     }
     return output;
 }
+
+/** @brief Reproduces the two named legacy compatibility outputs without limiting eligible eUICC endpoints.
+ * @param[in] original Validated request before the ordinary file is opened.
+ * @param[in,out] observer Receiver that resolves the current subscription separately at each hint.
+ */
+void BeforeDisable(const SimEuiccOpenRef &original, SimProfileRecoveryObserver &observer)
+{
+    switch (original.simSession_.simApplication_.simSlot_.simLegacySlotId_) {
+        case 0:
+            observer.OnDisableHint(original, "persist.telephony.last_deactive_profile_slot0", std::nullopt);
+            break;
+        case 1:
+            observer.OnDisableHint(original, "persist.telephony.last_deactive_profile_slot1", std::nullopt);
+            break;
+        default:
+            break;
+    }
+}
+
+/** @brief Projects an ordinary file result, including the outer failure used only by cancellation and empty DP.
+ * @param[in] operation Validated card command.
+ * @param[in] code Channel, submission or card code.
+ * @return Caller defaults and the existing switch continuation flag, independent of card success.
+ */
+SimProfileChangeResult FileResult(SimProfileOperation operation, int32_t code)
+{
+    SimProfileChangeResult result;
+    if (operation == SimProfileOperation::GET_SMDP) {
+        result.simLegacy_.simOuterLegacyResult_ = LEGACY_FAILURE;
+    } else if (operation != SimProfileOperation::GET_SMDS) {
+        result.simLegacy_.simCardEnumResult_ = code;
+        if (operation == SimProfileOperation::CANCEL_SESSION && code != 0) {
+            result.simLegacy_.simOuterLegacyResult_ = LEGACY_FAILURE;
+        }
+    }
+    result.simReachedLegacyPreferenceNode_ = operation == SimProfileOperation::SWITCH;
+    return result;
+}
+
+/** @brief Emits the unsuffixed hint only after the file has selected its enum output, including failures.
+ * @param[in] original Original endpoint for a fresh subscription read.
+ * @param[in] operation Command that returned from the ordinary file.
+ * @param[in,out] observer Borrowed receiver called after releasing the file lock.
+ * @param[in] result Already projected caller values.
+ * @return Unchanged result irrespective of any downstream parameter failure.
+ */
+SimProfileChangeResult AfterFile(const SimEuiccOpenRef &original, SimProfileOperation operation,
+    SimProfileRecoveryObserver &observer, SimProfileChangeResult result)
+{
+    if (operation == SimProfileOperation::DISABLE) {
+        observer.OnDisableHint(original, "persist.telephony.last_deactive_profile",
+            result.simLegacy_.simCardEnumResult_);
+    }
+    return result;
+}
 } // namespace
+
+SimEuiccChannel &SimEuiccProfile::ChangeChannel()
+{
+    return simOrdinary_;
+}
+
+std::optional<SimProfileChangeResult> SimEuiccProfile::BeginChange(const SimEuiccOpenRef &original,
+    const SimProfileCommand &command, SimProfileRecoveryObserver &observer)
+{
+    const auto operation = command.simOperation_;
+    const auto port = command.simPort_;
+    bool busy = false;
+    {
+        std::lock_guard<std::mutex> guard(simProfileMutex_);
+        const auto access = CheckAccess(original.simSession_);
+        if (access != 0) {
+            return SimProfileChangeResult {{access, std::nullopt}};
+        }
+        const auto &id = original.simStep_.simRequest_;
+        if (operation < SimProfileOperation::DISABLE || operation > SimProfileOperation::CANCEL_SESSION ||
+            id.simOwner_ != SimRequestOwner::LocalCard || id.simValue_ == 0 ||
+            !(id.simEpoch_ == simSession_.simEpoch_) || Find(original) ||
+            (simChangeWait_ && simChangeWait_->simOriginal_ == original)) {
+            return SimProfileChangeResult {{LOCAL_PTR_NULL, std::nullopt}};
+        }
+        busy = simOrdinaryWait_ || simChangeWait_;
+        if (!busy) {
+            simChangeWait_.emplace(PendingChange {original, command, observer});
+        }
+    }
+    // Parameter failures never veto open. Reentrant observers see the original registration already installed.
+    if (operation == SimProfileOperation::DISABLE) {
+        BeforeDisable(original, observer);
+    }
+    {
+        std::lock_guard<std::mutex> guard(simProfileMutex_);
+        if (operation == SimProfileOperation::DISABLE || operation == SimProfileOperation::SWITCH ||
+            operation == SimProfileOperation::GET_SMDS) {
+            simPort_ = port;
+        }
+    }
+    if (busy) {
+        return AfterFile(original, operation, observer,
+            FileResult(operation, static_cast<int32_t>(SimEuiccOpenCode::CHANNEL_IN_USE)));
+    }
+    if (simOrdinary_.OpenExclusive(original)) {
+        return std::nullopt;
+    }
+    // A refused handoff has no callback. A concurrent Stop may already have completed this waiter.
+    return ChangeOpened(original, {SimEuiccOpenCode::OPEN_FAILED}, original.simSession_).simResult_;
+}
+
+SimProfileChangeStep SimEuiccProfile::ChangeOpened(const SimEuiccOpenRef &original, SimEuiccOpenResult result,
+    const std::optional<SimSessionRef> &current)
+{
+    std::unique_lock<std::mutex> lock(simProfileMutex_);
+    if (!simChangeWait_ || !(simChangeWait_->simOriginal_ == original) || simChangeWait_->simIssued_) {
+        return {};
+    }
+    auto &pending = *simChangeWait_;
+    pending.simInvalidated_ = simStopped_ || !current || !(*current == simSession_);
+    if (result.simCode_ != SimEuiccOpenCode::OK) {
+        const auto operation = pending.simCommand_.simOperation_;
+        auto &observer = pending.simObserver_;
+        const bool stale = pending.simInvalidated_;
+        simChangeWait_.reset();
+        lock.unlock();
+        if (stale) {
+            return {{}, SimProfileChangeResult {{LOCAL_PTR_NULL, std::nullopt}}};
+        }
+        const auto failure = FileResult(operation, static_cast<int32_t>(result.simCode_));
+        return {{}, AfterFile(original, operation, observer, failure)};
+    }
+    // A stopped or replaced application must still close an already selected channel.
+    pending.simIssued_ = true;
+    if (pending.simInvalidated_) {
+        return {simOrdinary_.CloseChannel(original, ISDR_AID)};
+    }
+    const auto body = EncodeProfileCommand(pending.simCommand_, simAccess_);
+    const auto action = simOrdinary_.StartApdu(original, {SimEuiccApduMode::SINGLE, body});
+    pending.simWire_ = action.simRef_;
+    return {action};
+}
+
+/** @brief Keeps the timeout, immediate submission failure and completed wakeup contracts separate.
+ * @param[in] operation Registered ordinary command.
+ * @param[in] response Original channel outcome after cleanup.
+ * @pre The file lock protects both same-session address caches and the caller has checked the generation.
+ * @return Two-layer result with address or cancellation payload when applicable.
+ */
+SimProfileChangeResult SimEuiccProfile::DecodeChange(SimProfileOperation operation, const SimEuiccApduResult &response)
+{
+    const bool cancel = operation == SimProfileOperation::CANCEL_SESSION;
+    if (response.simStatus_ == SimEuiccApduStatus::TIMEOUT || response.simStatus_ == SimEuiccApduStatus::REJECTED) {
+        const auto failure = response.simStatus_ == SimEuiccApduStatus::TIMEOUT ? WAIT_TIMEOUT : PROCESS_ERROR;
+        return FileResult(operation, cancel ? failure : DEFAULT_CARD_ERROR);
+    }
+    // An event without a body still wakes the waiter. Only cancellation starts with a zero inner code.
+    auto output = FileResult(operation, cancel ? 0 : DEFAULT_CARD_ERROR);
+    const bool dp = operation == SimProfileOperation::GET_SMDP;
+    const bool address = dp || operation == SimProfileOperation::GET_SMDS;
+    auto &cache = dp ? simDefaultDpAddress_ : simDsAddress_;
+    if (address) {
+        output.simResponse_ = cache;
+    }
+    if (response.simStatus_ == SimEuiccApduStatus::COMPLETE) {
+        DecodeProfileResponse(operation, response.simHex_, output);
+    }
+    if (address) {
+        cache = output.simResponse_;
+        output.simLegacy_.simOuterLegacyResult_ = dp && cache.empty() ? LEGACY_FAILURE : 0;
+    }
+    return output;
+}
+
+std::optional<SimProfileChangeResult> SimEuiccProfile::FinishChange(const SimEuiccChannelAction &finish,
+    const std::optional<SimSessionRef> &current)
+{
+    std::unique_lock<std::mutex> lock(simProfileMutex_);
+    const auto &ref = finish.simRef_;
+    // Close and its qualified retry advance the wire sequence while retaining the original channel.
+    if (finish.simAction_ != SimEuiccAction::FINISH || !(ref.simLease_ == ref.simCaller_) || !simChangeWait_ ||
+        !simChangeWait_->simIssued_ || !(simChangeWait_->simOriginal_ == ref.simCaller_) ||
+        (simChangeWait_->simWire_ && (simChangeWait_->simWire_->simChannelId_ != ref.simChannelId_ ||
+            simChangeWait_->simWire_->simSequence_ >= ref.simSequence_))) {
+        return std::nullopt;
+    }
+    const auto operation = simChangeWait_->simCommand_.simOperation_;
+    auto &observer = simChangeWait_->simObserver_;
+    const bool invalidated = simChangeWait_->simInvalidated_;
+    simChangeWait_.reset();
+    if (simStopped_ || invalidated || !current || !(*current == simSession_) ||
+        finish.simResult_.simStatus_ == SimEuiccApduStatus::INVALIDATED) {
+        return SimProfileChangeResult {{LOCAL_PTR_NULL, std::nullopt}};
+    }
+    auto result = DecodeChange(operation, finish.simResult_);
+    // Commit exactly once before the unlocked output can synchronously start another operation.
+    lock.unlock();
+    return AfterFile(ref.simCaller_, operation, observer, std::move(result));
+}
 
 SimEuiccProfile::SimEuiccProfile(const SimSessionRef &session, SimEuiccAccess access,
     SimEuiccChannelPort &ordinary, SimEuiccChannelPort &low)
@@ -117,7 +313,8 @@ std::optional<SimEuiccReadResult> SimEuiccProfile::Begin(const SimEuiccOpenRef &
         const auto &id = original.simStep_.simRequest_;
         if (read < SimEuiccRead::EID || read > SimEuiccRead::REMOVE ||
             id.simOwner_ != SimRequestOwner::LocalCard || id.simValue_ == 0 ||
-            !(id.simEpoch_ == simSession_.simEpoch_) || Find(original) != nullptr) {
+            !(id.simEpoch_ == simSession_.simEpoch_) ||
+            Find(original) != nullptr || (simChangeWait_ && simChangeWait_->simOriginal_ == original)) {
             return SimEuiccReadResult {LOCAL_PTR_NULL};
         }
         if (read == SimEuiccRead::EID && !simEid_.empty()) {
@@ -130,7 +327,7 @@ std::optional<SimEuiccReadResult> SimEuiccProfile::Begin(const SimEuiccOpenRef &
             simPort_ = query.simPort_;
         }
         auto &pending = IsNotification(read) ? simLowWait_ : simOrdinaryWait_;
-        if (pending) {
+        if (pending || (!IsNotification(read) && simChangeWait_)) {
             return FileFailure(read, static_cast<int32_t>(SimEuiccOpenCode::CHANNEL_IN_USE));
         }
         pending = Pending {original, query};
@@ -176,6 +373,18 @@ SimEuiccChannelAction SimEuiccProfile::Reply(const SimEuiccCommandRef &command, 
     const std::optional<SimSessionRef> &current)
 {
     std::lock_guard<std::mutex> guard(simProfileMutex_);
+    if (simChangeWait_ && simChangeWait_->simWire_ && *simChangeWait_->simWire_ == command) {
+        if (reply.simEvent_ == SimEuiccApduEvent::SUBMISSION_FAILED &&
+            simChangeWait_->simCommand_.simOperation_ == SimProfileOperation::SET_SMDP) {
+            // The address setter ignores immediate RIL failure and still waits for the original deadline.
+            return {};
+        }
+        if (reply.simEvent_ == SimEuiccApduEvent::RESPONSE) {
+            // These handlers parse the first raw event even for 61xx. They never issue GET RESPONSE.
+            return simOrdinary_.CompleteApdu(command, {reply.simEvent_, 0x90, 0, reply.simHex_}, current);
+        }
+        return simOrdinary_.CompleteApdu(command, reply, current);
+    }
     auto *pending = Find(command.simCaller_);
     if (pending == nullptr || !(*pending)->simIssued_) {
         return {};
@@ -260,6 +469,7 @@ void SimEuiccProfile::Stop()
 bool SimEuiccProfile::IsDrained() const
 {
     std::lock_guard<std::mutex> guard(simProfileMutex_);
-    return simStopped_ && !simOrdinaryWait_ && !simLowWait_ && simOrdinary_.IsDrained() && simLow_.IsDrained();
+    return simStopped_ && !simOrdinaryWait_ && !simLowWait_ && !simChangeWait_ &&
+        simOrdinary_.IsDrained() && simLow_.IsDrained();
 }
 } // namespace OHOS::Telephony::MultiSim

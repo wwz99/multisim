@@ -1031,3 +1031,323 @@ TEST(LegacyEsimHost, BppRequiresFile)
     }
 }
 } // namespace
+
+namespace {
+/** @brief Observes both parameter nodes through the real manager and file with a changing subscription view. */
+TEST(LegacyEsimHost, ProfileChanges)
+{
+    /** @brief Supplies the subscription currently visible at each read, independently of the profile port. */
+    struct StubProfileIdentity final : PrimarySlotHost::UnscriptedSimManager {
+        int32_t simBase_ = 401;
+
+        /** @brief Reads the current synthetic subscription.
+         * @param[in] slot Requested endpoint.
+         * @return Sparse identifier from the current view.
+         */
+        int32_t GetSimId(int32_t slot) override
+        {
+            return simBase_ + slot;
+        }
+    };
+
+    /** @brief Isolates parameter services and joins the deferred card reply before advancing to another row. */
+    struct ProfileChangeTestDriver {
+        StrictMock<SimHost::MockParameterService> simParameters_;
+        SimHost::ScopedParameterService simScope_ {simParameters_};
+        StrictMock<PrimarySlotHost::ExternalIdentity> simIdentity_;
+        PrimarySlotHost::IdentityScope simIdentityScope_ {simIdentity_};
+        std::shared_ptr<StubProfileIdentity> simView_ = std::make_shared<StubProfileIdentity>();
+        std::shared_ptr<StrictMock<MockTelRilManager>> simRil_ = std::make_shared<StrictMock<MockTelRilManager>>();
+        EsimManager simManager_ {simRil_};
+        std::string simEvents_;
+        std::string simResponse_;
+        std::future<void> simReply_;
+        int32_t simEnum_ = 89;
+        bool simMep_ = false;
+
+        /** @brief Restores the isolated process after the last synchronous entry and joined reply. */
+        ~ProfileChangeTestDriver()
+        {
+            CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+        }
+
+        /** @brief Enables both ordinary files and captures the output value already visible at each write. */
+        void Start()
+        {
+            CoreManagerInner::GetInstance().OnInit(nullptr, simView_, nullptr);
+            EXPECT_CALL(simParameters_, Read(_, _, _, _)).WillRepeatedly(
+                [this](const char *key, const char *, char *value, unsigned size) {
+                    const std::string name(key);
+                    const bool supported = name == "sim.host.esim.supported.0" || name == "sim.host.esim.supported.1";
+                    const bool mep = name == "const.ril.sim.esim_support_mep" && simMep_;
+                    return SimHost::CopyParameterValue(supported || mep ? "true" : "false", value, size);
+                });
+            ASSERT_TRUE(simManager_.OnInit(2));
+            EXPECT_CALL(simIdentity_, WriteParameter(_, _)).Times(9)
+                .WillRepeatedly([this](const std::string &key, const std::string &value) {
+                    if (simEvents_.empty()) {
+                        EXPECT_EQ(simEnum_, 89);
+                    } else {
+                        EXPECT_NE(simEnum_, 89);
+                        simEvents_ += " ";
+                    }
+                    simEvents_ += key + "=" + value;
+                    return -1;
+                });
+            ExpectWire();
+        }
+
+        /** @brief Changes the subscription between the two manager observations even when open fails.
+         * @param[in] event Original file event.
+         * @return RIL submission succeeds independently of the channel identifier.
+         */
+        int32_t Open(const InnerEvent::Pointer &event)
+        {
+            simEvents_ += simEvents_.empty() ? "open" : " open";
+            simView_->simBase_ = 901;
+            ReplyToOpen(event->GetOwner(), simResponse_ == "refused" ? 0 : 7);
+            return TELEPHONY_ERR_SUCCESS;
+        }
+
+        /** @brief Records the real command and dispatches a delayed response on its original file.
+         * @param[in] info APDU copied into the trace during submission.
+         * @param[in] event Owner retained until dispatch finishes.
+         * @return Immediate RIL result for this row.
+         */
+        int32_t Transmit(const ApduSimIORequestInfo &info, const InnerEvent::Pointer &event)
+        {
+            EXPECT_EQ(info.channelId, 7);
+            EXPECT_EQ(info.instruction, 0xE2);
+            simEvents_ += " " + info.data;
+            if (simResponse_ == "rejected") {
+                return TELEPHONY_ERR_FAIL;
+            }
+            // Legacy clears readiness after submission. Deliver through the original owner after that window.
+            simReply_ = std::async(std::launch::async,
+                [owner = event->GetOwner(), id = event->GetInnerEventId(), body = simResponse_] {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                    std::shared_ptr<IccControllerHolder> holder;
+                    auto reply = std::make_unique<IccFromRilMsg>(holder);
+                    reply->fileData.sw1 = 0x61;
+                    reply->fileData.sw2 = 1;
+                    reply->fileData.resultData = body;
+                    owner->ProcessEvent(InnerEvent::Get(id, reply));
+                });
+            return TELEPHONY_ERR_SUCCESS;
+        }
+
+        /** @brief Verifies the MEP command port separately from the requested profile port. */
+        void ExpectWire()
+        {
+            EXPECT_CALL(*simRil_, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+                .WillRepeatedly([this](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+                    return Open(event);
+                });
+            EXPECT_CALL(*simRil_, SimOpenLogicalChannelWithPort(1, ISDR_AID, -1, 0, _))
+                .WillRepeatedly([this](int32_t, const std::string &, int32_t, int32_t,
+                    const InnerEvent::Pointer &event) {
+                    return Open(event);
+                });
+            EXPECT_CALL(*simRil_, SimTransmitApduLogicalChannel(_, _, _))
+                .WillRepeatedly([this](int32_t slot, const ApduSimIORequestInfo &info,
+                    const InnerEvent::Pointer &event) {
+                    EXPECT_EQ(slot, simMep_ ? 1 : 0);
+                    return Transmit(info, event);
+                });
+            EXPECT_CALL(*simRil_, SimCloseLogicalChannel(_, 7, _))
+                .WillRepeatedly([this](int32_t slot, int32_t, const InnerEvent::Pointer &event) {
+                    EXPECT_EQ(slot, simMep_ ? 1 : 0);
+                    simEvents_ += " close";
+                    event->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+                    return TELEPHONY_ERR_SUCCESS;
+                });
+        }
+
+        /** @brief Exercises each real caller output including sentinel preservation on rejected access.
+         * @param[in] operation Manager operation.
+         * @param[in] slot Synthetic destination.
+         * @return Outer and inner values before reading the file port.
+         */
+        std::string Invoke(const std::string &operation, int32_t slot)
+        {
+            int32_t outer = -1;
+            if (operation == "disable") {
+                outer = simManager_.DisableProfile(slot, 3, u"1234", /* refresh = */ simMep_, simEnum_);
+            } else if (operation == "switch") {
+                outer = simManager_.SwitchToProfile(slot, 3, u"1234", /* forceDisableProfile = */ simMep_, simEnum_);
+            } else if (operation == "delete") {
+                outer = simManager_.DeleteProfile(slot, u"1234", simEnum_);
+            } else if (operation == "nickname") {
+                outer = simManager_.SetProfileNickname(slot, u"1234", u"A", simEnum_);
+            } else if (operation == "reset") {
+                outer = simManager_.ResetMemory(slot, ResetOption::RESET_DEFAULT_SMDP_ADDRESS, simEnum_);
+            } else if (operation == "set") {
+                outer = simManager_.SetDefaultSmdpAddress(slot, u"B", simEnum_);
+            } else if (operation == "cancel") {
+                ResponseEsimInnerResult result {89, u"prior", 2, 3};
+                outer = simManager_.CancelSession(slot, u"ABCD", CancelReason::CANCEL_REASON_TIMEOUT, result);
+                EXPECT_EQ(result.sw1_, 0);
+                EXPECT_EQ(result.sw2_, 0);
+                return std::to_string(outer) + " " + std::to_string(result.resultCode_) + "/" +
+                    std::string(result.response_.begin(), result.response_.end());
+            } else {
+                std::u16string address = u"prior";
+                outer = operation == "dp" ? simManager_.GetDefaultSmdpAddress(slot, address) :
+                    simManager_.GetSmdsAddress(slot, 9, address);
+                return std::to_string(outer) + " " + std::string(address.begin(), address.end());
+            }
+            return std::to_string(outer) + " " + std::to_string(simEnum_);
+        }
+
+        /** @brief Executes a single row with the same manager caches as the preceding row.
+         * @param[in] operation Requested entry.
+         * @param[in] slot Host slot, with MEP enabled on the second file.
+         * @param[in] reply Synthetic card response or refusal.
+         * @return Caller values, cached port and actual ordered side effects.
+         */
+        std::string Run(const std::string &operation, int32_t slot, const std::string &reply)
+        {
+            simMep_ = slot == 1;
+            simView_->simBase_ = 401;
+            simResponse_ = reply;
+            simEvents_.clear();
+            simEnum_ = 89;
+            const auto values = Invoke(operation, slot);
+            if (simReply_.valid()) {
+                simReply_.get();
+            }
+            int32_t port = -1;
+            EXPECT_EQ(simManager_.GetEsimPortIndex(slot, port), slot == 2 ? TELEPHONY_ERR_LOCAL_PTR_NULL : 0);
+            return values + " " + std::to_string(port) + " " + simEvents_;
+        }
+    };
+
+    ProfileChangeTestDriver driver;
+    driver.Start();
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    auto check = [&](const char *id, const std::string &operation, int32_t slot, const std::string &reply,
+        const std::string &arguments, const std::string &expected) {
+        const auto input = operation + " " + std::to_string(slot) + " " + reply + " " + arguments;
+        trace.Check("ProfileChange", id, input, expected, driver.Run(operation, slot, reply));
+    };
+    check("disabled0", "disable", 0, "BF3203800107", "1234/3 plain false",
+        "0 7 3 persist.telephony.last_deactive_profile_slot0=401 open BF3209A0045A0221438101FF close "
+        "persist.telephony.last_deactive_profile=901");
+    check("disabled1", "disable", 1, "refused", "1234/3 mep true",
+        "0 10002 3 persist.telephony.last_deactive_profile_slot1=402 open "
+        "persist.telephony.last_deactive_profile=902");
+    check("mep-disable", "disable", 1, "BF3203800100", "1234/3 mep true",
+        "0 0 3 persist.telephony.last_deactive_profile_slot1=402 open BF3209A0045A022143810100 close "
+        "persist.telephony.last_deactive_profile=902");
+    check("switch", "switch", 1, "BF3103800104", "1234/3 mep true",
+        "0 4 3 open BF310CA0045A022143810100820103 close "
+        "persist.telephony.userPreferPrimarySlot=true");
+    check("switch-open", "switch", 0, "refused", "1234/3 plain false",
+        "0 10002 3 open persist.telephony.userPreferPrimarySlot=true");
+    check("switch-ok", "switch", 0, "BF3103800100", "1234/3 plain false",
+        "0 0 3 open BF3109A0045A0221438101FF close persist.telephony.userPreferPrimarySlot=true");
+    check("delete", "delete", 0, "BF3303800102", "1234 plain",
+        "0 2 3 open BF33045A022143 close");
+    check("nickname", "nickname", 0, "BF2903800100", "1234/A plain",
+        "0 0 3 open BF29075A022143900141 close");
+    check("nickname-missing", "nickname", 0, "BF2903810101", "1234/A plain",
+        "0 10000 3 open BF29075A022143900141 close");
+    check("reset", "reset", 0, "BF3403800105", "4 plain",
+        "0 5 3 open BF3404820205A0 close");
+    check("set", "set", 0, "BF3F03800103", "B plain",
+        "0 3 3 open BF3F030C0142 close");
+    check("empty", "dp", 0, "BF3C00", "- plain",
+        "83886080  3 open BF3C00 close");
+    check("dp", "dp", 0, "BF3C06800141810142", "- plain",
+        "0 41 3 open BF3C00 close");
+    check("dp-retain", "dp", 0, "BF3C03810142", "- plain",
+        "0 41 3 open BF3C00 close");
+    check("ds", "ds", 0, "BF3C06800141810142", "9 plain",
+        "0 B 9 open BF3C00 close");
+    check("ds-open", "ds", 0, "refused", "9 plain",
+        "0  9 open");
+    check("cancel", "cancel", 0, "BF4103800103", "ABCD/2 plain",
+        "0 0/BF4103800103 9 open BF41078002ABCD810102 close");
+    check("cancel-refused", "cancel", 0, "refused", "ABCD/2 plain",
+        "83886080 10002/ 9 open");
+    check("cancel-send", "cancel", 0, "rejected", "ABCD/2 plain",
+        "83886080 10006/ 9 open BF41078002ABCD810102 close");
+    check("invalid", "disable", 2, "absent", "1234/3 plain false",
+        "83886087 89 -1 ");
+    trace.Publish(0, 0xe75d7e69ceb640f7ULL);
+}
+
+
+/** @brief Leaves six independent ordinary files unanswered through their real 20-second deadlines. */
+TEST(LegacyEsimHost, ProfileChangeTimeouts)
+{
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService parameterScope(parameters);
+    StrictMock<PrimarySlotHost::ExternalIdentity> identity;
+    PrimarySlotHost::IdentityScope identityScope(identity);
+    EXPECT_CALL(parameters, Read(_, _, _, _)).WillRepeatedly(
+        [](const char *key, const char *, char *value, unsigned size) {
+            return SimHost::CopyParameterValue(std::string(key) == "sim.host.esim.supported.0" ?
+                "true" : "false", value, size);
+        });
+    EXPECT_CALL(identity, WriteParameter("persist.telephony.last_deactive_profile_slot0", _));
+    EXPECT_CALL(identity, WriteParameter("persist.telephony.last_deactive_profile", _));
+    EXPECT_CALL(identity, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true"));
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _)).Times(6)
+        .WillRepeatedly([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+            ReplyToOpen(event->GetOwner(), 7);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_CALL(*ril, SimTransmitApduLogicalChannel(0, _, _)).Times(6)
+        .WillRepeatedly(testing::Return(TELEPHONY_ERR_SUCCESS));
+    EXPECT_CALL(*ril, SimCloseLogicalChannel(0, 7, _)).Times(6)
+        .WillRepeatedly([](int32_t, int32_t, const InnerEvent::Pointer &event) {
+            event->GetOwner()->ProcessEvent(InnerEvent::Get(MSG_ESIM_CLOSE_CHANNEL_DONE));
+            return TELEPHONY_ERR_SUCCESS;
+        });
+
+    // Each worker owns its manager. Join all of them before the scoped external services can disappear.
+    std::vector<std::future<void>> waits;
+    auto start = [&](const auto &invoke) {
+        waits.push_back(std::async(std::launch::async, [ril, invoke] {
+            EsimManager manager(ril);
+            ASSERT_TRUE(manager.OnInit(1));
+            int32_t code = 89;
+            const auto before = std::chrono::steady_clock::now();
+            invoke(manager, code);
+            EXPECT_GE(std::chrono::steady_clock::now() - before, std::chrono::seconds(20));
+        }));
+    };
+    start([](EsimManager &manager, int32_t &code) {
+        EXPECT_EQ(manager.DisableProfile(0, 3, u"1234", /* refresh = */ false, code), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(code, 10000);
+    });
+    start([](EsimManager &manager, int32_t &code) {
+        EXPECT_EQ(manager.SwitchToProfile(0, 3, u"1234", /* forceDisableProfile = */ true, code),
+            TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(code, 10000);
+    });
+    start([](EsimManager &manager, int32_t &code) {
+        EXPECT_EQ(manager.DeleteProfile(0, u"1234", code), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(code, 10000);
+    });
+    start([](EsimManager &manager, int32_t &code) {
+        EXPECT_EQ(manager.SetProfileNickname(0, u"1234", u"A", code), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(code, 10000);
+    });
+    start([](EsimManager &manager, int32_t &code) {
+        EXPECT_EQ(manager.ResetMemory(0, ResetOption::DELETE_OPERATIONAL_PROFILES, code), TELEPHONY_ERR_SUCCESS);
+        EXPECT_EQ(code, 10000);
+    });
+    start([](EsimManager &manager, int32_t &) {
+        ResponseEsimInnerResult result {89, u"prior", 2, 3};
+        EXPECT_EQ(manager.CancelSession(0, u"ABCD", CancelReason::CANCEL_REASON_TIMEOUT, result), TELEPHONY_ERR_FAIL);
+        EXPECT_EQ(result.resultCode_, 10007);
+        EXPECT_TRUE(result.response_.empty());
+    });
+    for (auto &wait : waits) {
+        wait.get();
+    }
+}
+} // namespace
