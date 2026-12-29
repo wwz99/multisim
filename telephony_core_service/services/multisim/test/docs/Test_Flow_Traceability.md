@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 134 |
+| `component_integration` | 142 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3343,6 +3343,94 @@
 - 断言　Do not reopen or drain until original device evidence, then admit low priority only once
 - 边界　Host Card and Device protocol only. Physical RIL mapping and notification decoding remain external.
 - 断点　[`SimEuiccChannel::ExpireClose`](../../card/esim/channel/euicc_channel.cpp) → [`SimEuiccChannel::ConfirmEnd`](../../card/esim/channel/euicc_channel.cpp)
+
+### `MigrationP52T01.BothFileDeadlines`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L330) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Expire two independent file reads and a removal。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Verify deadline, close, empty responses and distinct nested timeout codes
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.CacheAndFailedReadbacks`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L499) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Separate timeouts from malformed replies。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Keep notification cache on errors but suppress it on timeout
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.EarlyAndReplacedSession`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L373) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Handle inline open and replacement before publication。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Reject duplicate open, wrong attempt and prior generation data
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.FeatureAndSlotChecks`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L294) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Resolve disabled, unsupported and reserved access。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Preserve output sentinels and suppress commands before admission
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.MepAndResponseBoundaries`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L457) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Read MEP inventory, continuations and installation results。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Verify requested tags, bounded length handling and signed notification fallback
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L272) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Read two independent files on one application。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Verify wire bytes, inventory, cached port, metadata and removal errors in thirteen rows
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.SparseAndAbandonedOpens`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L546) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Expire opens across sparse application routes。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Hold every abandoned channel through its original spare close
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP52T01.StopAndLateResponse`
+
+[测试源码](../cases/target/migration/p5_2_t01_test.cpp#L416) · [`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Race the notification reply with expiry and seal admission。Explicit capability and sparse application session with two controlled device routes
+- 生产路径　SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess
+- 替身　RecordingProfilePort controls external replies and observes the actual file
+- 断言　Close once and await device evidence after Stop
+- 边界　Host Card protocol. Product wiring, chip and physical domain mapping remain external.
+- 断点　[`SimEuiccProfile::Begin`](../../card/esim/profile/euicc_profile.cpp)
 
 ### `MigrationP53T01.BuilderAndResponseBoundaries`
 

@@ -338,6 +338,10 @@ source_set("runtime_contracts") {
   sources = [
     "card/esim/channel/euicc_channel.cpp",
     "card/esim/channel/euicc_channel.h",
+    "card/esim/profile/euicc_profile.cpp",
+    "card/esim/profile/euicc_profile.h",
+    "card/esim/profile/profile_codec.cpp",
+    "card/esim/profile/profile_codec.h",
     "card/esim/local_card_requests.h",
     "card/esim/profile_requests.h",
     "card/esim/provisioning/euicc_provisioning.cpp",

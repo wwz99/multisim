@@ -7671,6 +7671,190 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP52T01.BothFileDeadlines",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 330,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Expire two independent file reads and a removal",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Verify deadline, close, empty responses and distinct nested timeout codes",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.CacheAndFailedReadbacks",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 499,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Separate timeouts from malformed replies",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Keep notification cache on errors but suppress it on timeout",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.EarlyAndReplacedSession",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 373,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Handle inline open and replacement before publication",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Reject duplicate open, wrong attempt and prior generation data",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.FeatureAndSlotChecks",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 294,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Resolve disabled, unsupported and reserved access",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Preserve output sentinels and suppress commands before admission",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.MepAndResponseBoundaries",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 457,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Read MEP inventory, continuations and installation results",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Verify requested tags, bounded length handling and signed notification fallback",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 272,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Read two independent files on one application",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Verify wire bytes, inventory, cached port, metadata and removal errors in thirteen rows",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.SparseAndAbandonedOpens",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 546,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Expire opens across sparse application routes",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Hold every abandoned channel through its original spare close",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T01.StopAndLateResponse",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t01_test.cpp",
+      "test_line": 416,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::Begin"
+        }
+      ],
+      "business": "Race the notification reply with expiry and seal admission",
+      "preconditions": "Explicit capability and sparse application session with two controlled device routes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::Begin",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::Begin → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfilePort controls external replies and observes the actual file",
+      "assertions": "Close once and await device evidence after Stop",
+      "coverage_boundary": "Host Card protocol. Product wiring, chip and physical domain mapping remain external.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP53T01.BuilderAndResponseBoundaries",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_3_t01_test.cpp",

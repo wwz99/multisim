@@ -240,3 +240,10 @@ T2 保留 `aaaed51341deefbe0308be79a9198c36d9ea0f55`。T3 以 `096d0b1f82c94723a
 - `sim_test_target_host` 为 `3b79f29eac43cd053a0c426df87ed063bd23e9f86568f029bab121e12e1bcef5`。
 
 独立 T4 仍待执行。验证范围限于 Host 组件，未接入产品编排，未验证原生平台、真实证书或设备，生产写权仍归 Legacy。
+
+## 2026-12-29 P5.2-T01 EID、库存、端口及卡通知
+
+- T2 `dc3180289ae7df3fa8ae9781658cc1e93dedbfb6` 通过真实 EsimManager 刻画 EID 命中、库存清空、端口切换和两组文件各自超时。独立编译关闭特性后，槽 0、2 和 -1 的八个查询与通知入口均返回 83886123 并保留输出。见[复现脚本与原始输出](deliveries/P5.2-T01/verification.md)。
+- T3 `e86c09e2ffa05f6c21a2d7df58f364c313b9cfa7` 在 Card 内按卡应用代次隔离请求与缓存。普通端口在开通失败后仍可读，低优先级批量取回更新列举缓存并交付空结果，单条按序号读回，移除保留卡错误。详见[同代回读反例](deliveries/P5.2-T01/risk.md)。
+- 报告根目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t01`。双端 13 行与 Oracle 一致，六个变体均检出并恢复。TSan 和 ASan 各八项通过。无筛选、无 Sanitizer 的 Legacy 全量 264 项、Target 全量 560 项及执行审计均通过。完整性、静态检查、独立 GN 与迁移架构验证通过。原始路径与二进制摘要见 `verification-summary.json`。
+- [交接记录](deliveries/P5.2-T01/001.json)限定 Host 组件。产品接线、实际特性矩阵、物理域及真卡仍待联验，保持 Legacy 写权。T4 待独立审核。
