@@ -22,9 +22,9 @@
       "reason": "[consistency] 台账 SIM-040.STK-EVENT-OUTPUTS 行、compatibility_testing、capability/变体登记与 record.json 一致"
     },
     {
-      "digest": "89b2491961514fb07762ffe560037bf71348d3395b5c7348f07b5d1cf67e2414",
+      "digest": "82fc01c319b16e21fc1480beb15f4a80c9a147c865cf707e7061f1c9a7e58c76",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-sim-hy_fw2y1 双端 PASS（5 行 SimStkIsReady 计数逐行一致；重试/重启/Drain 由 Target 单测覆盖）；mutation sim-sim-dnn1asn2 两变体 DETECTED 并恢复"
+      "reason": "[evidence] both sim-sim-h8wd_ol_ 双端 PASS（5 行 SimStkIsReady 计数逐行一致；重试/重启/Drain 由 Target 单测覆盖）；mutation sim-sim-ycsa237d 两变体 DETECTED 并恢复"
     },
     {
       "digest": "910bf6db23296291bffc7c1eaeeba2b8bf38af9cb767252172ce60247c457261",
@@ -37,8 +37,8 @@
     "Legacy 队列在 Stop 前不清空；Target 提供 Drain，模块停止时调用。调度器与 BMS 接线归 P6.4-T01。"
   ],
   "evidence": [
-    "both sim-sim-hy_fw2y1",
-    "mutation sim-sim-dnn1asn2",
+    "both sim-sim-h8wd_ol_",
+    "mutation sim-sim-ycsa237d",
     "check_structure PASS",
     "record.json"
   ],
@@ -58,10 +58,10 @@
   ],
   "session": {
     "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
-    "id": "cookie-p43t02-selfreview-2026-12-29T12:35:57Z",
-    "reviewed_on": "2026-12-29T12:35:57Z",
+    "id": "cookie-p43t02-selfreview-2026-12-29T12:43:17Z",
+    "reviewed_on": "2026-12-29T12:43:17Z",
     "prompt_sha256": "bd2132ddee5b4cd2810a21fef70151b662c45fe33c8a27f5bfe71dc65bf2adc7",
-    "record_sha256": "b60cacadb551f73c3eb9852af5c565ecf8d94f53ca7e57af174e63aead1f56b0"
+    "record_sha256": "df7b9644b40cf8d50d5f7411cecfe025010c3e9cbfebf28d2be253e1ffb2df39"
   },
   "returned_before": []
 }

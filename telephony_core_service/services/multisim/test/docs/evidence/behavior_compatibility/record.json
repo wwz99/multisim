@@ -783,22 +783,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "3e1f41c3833d9115a5052e4e914a1e4f3e1725bb": {
-      "SIM-STK-EVENT-OUTPUTS": {
-        "legacy": {
-          "case": "RealStkEvents.OutputsFollowLegacyContract",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "c8ac92376352bcf6b331a31c18dd092e77886d94345af2082a928415321199c7"
-        },
-        "target": {
-          "case": "MigrationP43T02.StkEventOutputs",
-          "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "c8ac92376352bcf6b331a31c18dd092e77886d94345af2082a928415321199c7"
-        },
-        "verdict": "BOTH_PASS"
-      },
+    "281989f567b22214c86750c2cc688aed1f8fea4c": {
       "SIM-STK-COMMAND-RESULTS": {
         "legacy": {
           "case": "RealStkCommands.ResultsFollowLegacyContract",
@@ -1173,12 +1158,12 @@
       "proves": "21db0e1c6f8df09bcbb6414a3b37998d538f0e33b5e2401a1b41da680ad717f8"
     },
     "BV-STK-CARD-READY-SKIPPED-LEGACY": {
-      "commit": "3e1f41c3833d9115a5052e4e914a1e4f3e1725bb",
+      "commit": "281989f567b22214c86750c2cc688aed1f8fea4c",
       "status": "DETECTED",
       "proves": "941d83b2d098e0b1859342be59589d8f5a09c1aeefb9112bea0251d4e3a25f7f"
     },
     "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY": {
-      "commit": "3e1f41c3833d9115a5052e4e914a1e4f3e1725bb",
+      "commit": "281989f567b22214c86750c2cc688aed1f8fea4c",
       "status": "DETECTED",
       "proves": "e26f3f61859470e6382f6e297363c9df91d9a53e063f08a84dfb5d6f78160966"
     },
@@ -1333,12 +1318,12 @@
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
     "BV-TARGET-STK-CARD-READY-SKIPPED": {
-      "commit": "3e1f41c3833d9115a5052e4e914a1e4f3e1725bb",
+      "commit": "281989f567b22214c86750c2cc688aed1f8fea4c",
       "status": "DETECTED",
       "proves": "faff0aa1260bcd1e6b7a877f6737b033a7debd134de0fa1250cb563ac6f03ad2"
     },
     "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT": {
-      "commit": "3e1f41c3833d9115a5052e4e914a1e4f3e1725bb",
+      "commit": "281989f567b22214c86750c2cc688aed1f8fea4c",
       "status": "DETECTED",
       "proves": "d2648d74f40563ecfe089292ee11e74ae60f6b975549d6c39465bc8bc4df0386"
     },
