@@ -53,7 +53,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P4.3-T02](SIM_Development_Guide.md#p43-t02) | 主动事件和 SessionEnd | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.6-T01](SIM_Development_Guide.md#p46-t01) | ARA-M 规则与证书匹配 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
 | [P4.6-T02](SIM_Development_Guide.md#p46-t02) | ARA-M 通道与退订 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
-| [P5.2-T02](SIM_Development_Guide.md#p52-t02) | Profile 变更及恢复键 | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
+| [P5.2-T02](SIM_Development_Guide.md#p52-t02) | Profile 变更及恢复键 | Card | 可以开始 | 可以开始 | 组件已实现 | — | — |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | 装配与 SO 接口维护人、公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
@@ -96,8 +96,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - SIM-043 通道打开失败、换卡清规则和重入没有 Legacy 用例。（本任务补齐）
 
-**[P5.2-T02](SIM_Development_Guide.md#p52-t02) Profile 变更及恢复键**：可以开始
+**[P5.2-T02](SIM_Development_Guide.md#p52-t02) Profile 变更及恢复键**：组件已实现
 
+- 普通 eUICC 文件的切换、停用、删除、改名、取消、地址与卡内重置，恢复提示顺序、双结果及原请求隔离。仅 Linux Host Card 组件。
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
@@ -251,12 +252,12 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 可以开始 | 1 |
 | 部分可以开始 | 1 |
 | 先完成本卡 T2 | 7 |
 | 不能开始 | 19 |
 | Host 已实现 | 30 |
 | Host 部分实现 | 1 |
+| 组件已实现 | 1 |
 | 仅限产品验证 | 8 |
 
 **阶段记录。** 各阶段分别统计台账登记值，同一任务会出现在多个阶段。有记录不等于该阶段完成。
@@ -265,7 +266,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | ---: | --- |
 | T1 | 32 | `BASELINE_CAPTURED_WITH_GAPS` 10、`SOURCE_AUDIT_STARTED` 10、`BASELINE_CAPTURED` 8、`SOURCE_AUDIT_COMPLETED` 3、`SOURCE_CONFIRMED_PARTIAL` 1 |
 | T2 | 32 | `HOST_EVIDENCE_CAPTURED` 28、`HOST_EXECUTED_WITH_OPEN_GAPS` 2、`NOT_RUN` 2 |
-| T3 | 41 | `HOST_EVIDENCE_VERIFIED` 9、`HOST_COMPONENT_VERIFIED` 7、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 4、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
+| T3 | 41 | `HOST_EVIDENCE_VERIFIED` 9、`HOST_COMPONENT_VERIFIED` 8、`HOST_IMPLEMENTED_AND_VERIFIED` 7、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 4、`NOT_STARTED` 3、`PARTIAL_HOST_DECISION_ONLY` 1、`PARTIAL_HOST_EF_IMSI` 1、`PARTIAL_HOST_FIELD_REFRESH` 1、`PARTIAL_HOST_ICCID_GID1_IMSI_EF` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
 | T4 | 26 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 19、`NOT_RUN` 5、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
@@ -279,7 +280,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | `INFERRED` | 0 | 只有设计描述或推断。相关任务不得进入 T3。 |
 | `DECISION_REQUIRED` | 0 | 旧行为已知，但 Target 的取舍未裁决。 |
 
-其中 28 条还没有经过核对的 Target 业务用例。这是行为事实的数量，与任务数口径不同：一张任务可以对应多条事实，一条事实也可以由多张任务承接。
+其中 26 条还没有经过核对的 Target 业务用例。这是行为事实的数量，与任务数口径不同：一张任务可以对应多条事实，一条事实也可以由多张任务承接。
 
 **待裁决与旧行为登记。**
 

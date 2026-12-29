@@ -782,6 +782,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "ef6e1e6951afab167120cb7923012160ab9cfd87": {
+      "SIM-EUICC-PROFILE-CHANGES": {
+        "legacy": {
+          "case": "LegacyEsimHost.ProfileChanges",
+          "status": "PASS",
+          "rows": 20,
+          "outputs_sha256": "6135b922dcaee31465e1a3fd896b6fd530f7a4e4a1e4e7a3fddfb658bbf17ff5"
+        },
+        "target": {
+          "case": "MigrationP52T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 20,
+          "outputs_sha256": "6135b922dcaee31465e1a3fd896b6fd530f7a4e4a1e4e7a3fddfb658bbf17ff5"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1354,6 +1371,41 @@
       "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff",
       "status": "DETECTED",
       "proves": "11acfa4dfbcb32a08bcf99a5607d8f0e019a77511765f3b04342c9edae4a8872"
+    },
+    "BV-EUICC-CANCEL-OUTER": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "f838f220624f4756bdb2907167f9076e676037a274a410411b6d18e1ede30543"
+    },
+    "BV-EUICC-DISABLE-KEY": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "eb2672f984e540bd74192bcb79bad75740f869abdd879a89caf595091f18da88"
+    },
+    "BV-TARGET-EUICC-DP-CACHE": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "d782fb48741055690c650e1a9ceb95036326e8fbeb8f1d98024f3ea7e0944c7a"
+    },
+    "BV-TARGET-EUICC-EARLY-KEY": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "c3817ba602bd3796fc8c0f409a8f038c812e1bb4a1eaa0e1d49f140d123d321c"
+    },
+    "BV-TARGET-EUICC-LATE-KEY": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "02b4e46194ffb56127b4b25c43678f5ca7e813bd0bc1d7f9d015cd9e36602487"
+    },
+    "BV-TARGET-EUICC-PREFERENCE": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "f1dd82d36c4e465f2f577078936c0c10671aea77b493a839e0a85c935ba86f56"
+    },
+    "BV-TARGET-EUICC-RESET-BITS": {
+      "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87",
+      "status": "DETECTED",
+      "proves": "189454c6dd183c7e2c3610b7efc4925277ad1e34fdae01ddb8258e749334507c"
     }
   }
 }
