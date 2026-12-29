@@ -26733,7 +26733,7 @@
       ],
       "mechanism": "`card/esim/profile/`",
       "shared_interface": "P1.3 资料键及 P3.2/P3.3 角色/偏好契约；产品联验在 P7。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.ProfileReads",
         "LegacyEsimHost.ProfileAvailability",
@@ -26819,7 +26819,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "按 LD-19 复用两组通道和原票。设备域由端口提供，缓存不推导绑定。产品 Feature、物理域、真实卡和上层接线留待后续，T4 待独立审核。",
       "compatibility_testing": {
