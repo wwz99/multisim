@@ -24342,7 +24342,7 @@
       ],
       "mechanism": "`role_assignment/primary/`，复用现有计划和执行契约",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.C0CoreToRealManagerAndController",
         "TargetPrimary.C0AssignmentServiceAlreadyPrimary",
@@ -24447,7 +24447,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "Host 组件证据已登记，待独立 T4。P6.3-T02/P7.1 跨 Owner 接入 assignment_service.cpp、account/topology_service.cpp 与外部厂商 EXT 的 VendorRouteMapping，P7.3 验证设备稳定。",
       "multi_card_contract": "DSDS/M0/M2 与厂商换槽同样只消费 active 集合和已验证路由；槽值合法性按目录成员，不以配置数判界。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
