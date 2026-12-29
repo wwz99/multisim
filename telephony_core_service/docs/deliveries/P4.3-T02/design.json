@@ -1,0 +1,121 @@
+{
+  "format": "task_design/1",
+  "task": "P4.3-T02",
+  "stage": "T3",
+  "base": "d21623623d768b41710e518cbcfab9b8049ce815",
+  "owner": "Card",
+  "goal": "在 card/stk 新建非阻塞 STK 事件运行时，保持 StkController 事件侧的可观察契约：卡从无到有恰好一次 STK 就绪通知、会话结束/刷新/主动命令不触发就绪通知（共享 5 行）；主动命令首发失败入队、队列非空只入队、预算 10 次耗尽后停止、应用就绪重启、事件单次发布、卡在位通知 RIL、Drain 不泄漏队列（LD-12，Target 单测对照 Legacy 源码事实）。",
+  "compatibility_basis": [
+    "SIM-040.STK-EVENT-OUTPUTS"
+  ],
+  "single_writer": "SimStkEventRuntime 是主动命令重试队列的唯一写者；发布与 RIL 就绪通知经 SimStkEventPort。调度器（3 秒 tick）与 BMS 事件由模块装配驱动，运行时不睡眠。",
+  "files": [
+    {
+      "path": "services/multisim/card/stk/stk_event_runtime.h",
+      "gn_target": "runtime_mechanisms",
+      "change": "SimStkEventKind/Dispatch/Port、SimStkEventRuntime",
+      "impact": "新文件；仅标准库 mutex/deque/string"
+    },
+    {
+      "path": "services/multisim/card/stk/stk_event_runtime.cpp",
+      "gn_target": "runtime_mechanisms",
+      "change": "入队/重试/耗尽/重启/单次发布/Drain",
+      "impact": "非阻塞"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p4_3_t02_test.cpp",
+      "gn_target": null,
+      "change": "StkEventOutputs（共享场景）与 RetryBudgetRestartsOnApplicationReadyAndDrains",
+      "impact": "Host 实例隔离"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "runtime_mechanisms 追加 card/stk 两文件。"
+    },
+    {
+      "path": "services/multisim/test/cases/architecture/check_structure.py",
+      "reason": "SOURCE_GROUPS runtime_mechanisms 追加两文件。"
+    },
+    {
+      "path": "telephony_core_service/sim_target_sources.gni",
+      "reason": "target_sources.py --update 再生成。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/stk_event_scenario.h",
+      "reason": "新共享场景 SIM-STK-EVENT-OUTPUTS（5 行 Legacy 实测期望）。"
+    },
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 仅追加 RealStkEvents.OutputsFollowLegacyContract。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "新增 SIM-STK-EVENT-OUTPUTS。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "新增两个变体。"
+    },
+    {
+      "path": "services/multisim/test/cases/sources.gni",
+      "reason": "update_case_sources.py 再生成。"
+    },
+    {
+      "path": "services/multisim/test/docs/test_flow_catalog.json",
+      "reason": "test_flow_catalog.py 再生成两条。"
+    },
+    {
+      "path": "services/multisim/test/docs/Test_Flow_Traceability.md",
+      "reason": "test_flow_catalog.py 再生成。"
+    }
+  ],
+  "reuse": [
+    "SimSlotId（sim_identity.h）",
+    "StkController 真实入口与 TelEventHandler 队列（Legacy 刻画）",
+    "BehaviorTrace"
+  ],
+  "failure_and_concurrency": "队列、剩余预算与成功锁存由一个 mutex 保护；发布在持锁下进行，与 Legacy 一致。预算按 tick 递减，第 10 次 tick 不发布即停止，耗尽后 tick 保持耗尽直至应用就绪重启预算；成功锁存不复位；Drain 清空队列并归零预算。",
+  "rules": [
+    {
+      "rule": "LD-12 仅保留重试耗尽后的可观察排队和重启条件，不复制资源泄漏",
+      "source": "task_board.py --decision LD-12",
+      "how": "耗尽/重启为显式返回值；Drain 丢弃队列不泄漏。"
+    },
+    {
+      "rule": "架构职责与依赖方向",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "运行时不睡眠不调度；调度与 BMS 归模块。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "MigrationP43T02.StkEventOutputs",
+      "MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains"
+    ],
+    "negative": [
+      "BV-STK-CARD-READY-SKIPPED-LEGACY",
+      "BV-TARGET-STK-CARD-READY-SKIPPED",
+      "成功锁存不被后续失败复位"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "不涉及",
+    "slot": "按 SimSlotId 发布与通知",
+    "identity_generation": "不涉及",
+    "card_swap": "卡在位→缺卡→在位分别断言（就绪计数仅在从无到有时 +1）",
+    "late_reply": "不涉及",
+    "stop_drain": "Drain 丢弃队列"
+  },
+  "objections": [],
+  "known_limits": [
+    "扩展发布在 Legacy Host 不可观察（空 bundle 名守卫），队列/重试为源码事实+Target 单验；3 秒调度器、BMS 就绪事件、真实扩展与 EXT、eSIM 绑定命令（Feature）不在 Host 覆盖。"
+  ]
+}
