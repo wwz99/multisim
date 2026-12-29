@@ -18,6 +18,7 @@
 #define OHOS_TELEPHONY_MULTISIM_CARD_ESIM_PROVISIONING_CODEC_H
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace OHOS::Telephony::MultiSim {
@@ -47,9 +48,10 @@ struct SimProvisioningBody {
 /** @brief Encodes BF38 with device capabilities from the verified endpoint.
  * @param[in] config Borrowed server fields.
  * @param[in] imei Validated decimal IMEI or IMEISV from the unique product mapping.
- * @return STORE DATA hexadecimal text, including the legacy empty command on builder failure.
+ * @return No value when the device context cannot be built. Otherwise STORE DATA hexadecimal text,
+ *         including an empty command if the outer builder fails.
  */
-std::string EncodeAuthentication(const SimAuthenticateConfig &config, const std::string &imei);
+std::optional<std::string> EncodeAuthentication(const SimAuthenticateConfig &config, const std::string &imei);
 
 /** @brief Encodes BF21 in card order, omitting the hash node only for an absent input.
  * @param[in] config Borrowed download fields.

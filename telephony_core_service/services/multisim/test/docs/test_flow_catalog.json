@@ -7674,11 +7674,15 @@
       "test_id": "MigrationP53T01.BuilderAndResponseBoundaries",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_3_t01_test.cpp",
-      "test_line": 467,
+      "test_line": 540,
       "breakpoints": [
         {
           "source": "card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::PrepareDownload"
+        },
+        {
+          "source": "card/esim/provisioning/euicc_provisioning.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProvisioning::AuthenticateServer"
         }
       ],
       "business": "Bound the ASN.1 child and response fields",
@@ -7689,7 +7693,7 @@
       "production_source": "card/esim/provisioning/euicc_provisioning.cpp",
       "call_chain": "SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive",
       "test_doubles": "RecordingProvisioningPort with a real device barrier",
-      "assertions": "Close on oversized hash and reject truncated fields",
+      "assertions": "Distinguish context failure from empty STORE DATA, close on oversized hash and reject truncated fields",
       "coverage_boundary": "Local Card Host steps only. Native mapping and remote download remain external.",
       "binary_target": "sim_test_target_host"
     },
@@ -7835,7 +7839,7 @@
       "test_id": "MigrationP53T01.SuccessorRejectsOldDeadlineAndClose",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_3_t01_test.cpp",
-      "test_line": 515,
+      "test_line": 589,
       "breakpoints": [
         {
           "source": "card/esim/provisioning/euicc_provisioning.cpp",

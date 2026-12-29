@@ -83,6 +83,7 @@ public:
     SimEuiccProvisioning &operator=(SimEuiccProvisioning &&) = delete;
 
     /** @brief Starts a local authentication only for one matching product identity.
+     * A failed device context closes a granted channel without transmitting and returns 10006 after close.
      * @param[in] request Original download step and source.
      * @param[in] config Borrowed server inputs.
      * @param[in] mappings Borrowed product snapshot for the current endpoints.
@@ -135,16 +136,17 @@ public:
 
 private:
     enum class Operation { AUTHENTICATE, PREPARE };
-    /** @brief An engaged command marks a pending open, even for an empty payload. */
+    /** @brief An engaged command marks a pending open, including requests that must close without sending. */
     struct Pending {
         SimDownloadRequest simRequest_;
         Operation simOperation_;
         std::optional<std::string> simCommand_;
-        bool simDiscard_ = false;
         bool simEncodingFailed_ = false;
+        bool simDiscard_ = false;
     };
 
-    SimProvisioningAdmission Submit(const SimDownloadRequest &request, Operation operation, std::string command);
+    SimProvisioningAdmission Submit(const SimDownloadRequest &request, Operation operation,
+        std::optional<std::string> command);
     bool Matches(const SimEuiccOpenRef &original) const;
     SimProvisioningUpdate Finish(SimEuiccChannelAction action, const std::optional<SimSessionRef> &current);
 

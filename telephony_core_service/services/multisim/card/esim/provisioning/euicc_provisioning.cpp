@@ -75,11 +75,11 @@ SimProvisioningAdmission SimEuiccProvisioning::PrepareDownload(const SimDownload
 /** @brief Registers the caller before device handoff and withdraws only a refused request.
  * @param[in] request Original local step and borrowed source route.
  * @param[in] operation Selects response interpretation for this request only.
- * @param[in] command Owned encoded command, retained until channel grant.
+ * @param[in] command Owned command or no value for a failed authentication context.
  * @return ACCEPTED when completion was delivered or is owed. REJECTED leaves no new obligation.
  */
 SimProvisioningAdmission SimEuiccProvisioning::Submit(const SimDownloadRequest &request, Operation operation,
-    std::string command)
+    std::optional<std::string> command)
 {
     const auto &context = request.simContext_;
     const auto *target = std::get_if<SimCardApplicationTarget>(&context.simOriginTarget_);
@@ -94,7 +94,9 @@ SimProvisioningAdmission SimEuiccProvisioning::Submit(const SimDownloadRequest &
         if (simStopped_ || simPending_) {
             return SimProvisioningAdmission::REJECTED;
         }
-        simPending_ = Pending {request, operation, std::move(command)};
+        // Preserve open error precedence. Even an encoding failure needs an engaged command until OnOpen.
+        const bool encodingFailed = !command || (operation == Operation::PREPARE && command->empty());
+        simPending_ = Pending {request, operation, std::move(command).value_or(""), encodingFailed};
     }
     // OpenExclusive may invoke FinishWait inline, including for an already occupied file.
     if (simChannel_.OpenExclusive(original)) {
@@ -136,8 +138,7 @@ SimProvisioningUpdate SimEuiccProvisioning::OnOpen(const SimEuiccOpenRef &origin
         return {{}, std::move(outcome)};
     }
 
-    // Only Prepare treats a zero-length builder result as a processing error. Always close an unused grant.
-    pending.simEncodingFailed_ = pending.simOperation_ == Operation::PREPARE && pending.simCommand_->empty();
+    // Consume the grant once. Only the outer authentication builder may yield an empty STORE DATA.
     auto command = std::move(*pending.simCommand_);
     pending.simCommand_.reset();
     if (pending.simDiscard_ || pending.simEncodingFailed_) {

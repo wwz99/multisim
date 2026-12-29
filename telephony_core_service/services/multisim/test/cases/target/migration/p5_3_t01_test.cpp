@@ -449,6 +449,79 @@ TEST(MigrationP53T01, StopRacesOpenAndClose)
     }
 }
 
+/** @brief Checks the first channel action and settles the original authentication after close.
+ * @param[in] config Synthetic server fields and matching identifier.
+ * @param[in] expectedCommand No value requires immediate close. An empty string requires one empty STORE DATA.
+ */
+void CheckAuthenticationBoundary(const SimAuthenticateConfig &config, const std::optional<std::string> &expectedCommand)
+{
+    SCOPED_TRACE(config.simMatchingId_.size());
+    SCOPED_TRACE(config.simServerSigned1_.size());
+    RecordingProvisioningPort port;
+    const auto request = Download(34, port.simSession_);
+    auto &card = port.simCard_;
+    ASSERT_EQ(card.AuthenticateServer(request, config, {port.simMapping_}), Admission::ACCEPTED);
+    EXPECT_EQ(port.simOpens_, 1);
+    EXPECT_EQ(port.simWaits_, 1);
+    EXPECT_FALSE(port.simUpdate_.simCompletion_);
+    auto action = port.simUpdate_.simAction_;
+    EXPECT_EQ(action.simAction_, expectedCommand ? Action::TRANSMIT : Action::CLOSE);
+    if (action.simAction_ == Action::TRANSMIT) {
+        EXPECT_EQ(action.simHeader_.simInstruction_, 0xE2);
+        EXPECT_EQ(action.simHeader_.simP1_, 0x91);
+        EXPECT_TRUE(expectedCommand && action.simHex_ == *expectedCommand);
+        action = port.simChannel_.CompleteApdu(action.simRef_, {RESPONSE, 0x90, 0, "BF3800"}, port.simSession_);
+    }
+    ASSERT_EQ(action.simAction_, Action::CLOSE);
+    const auto result = card.CompleteClose(action.simRef_, port.simSession_);
+    ASSERT_TRUE(result.simCompletion_ && result.simCompletion_->simBody_);
+    EXPECT_TRUE(result.simCompletion_->simOriginal_.simContext_.simStep_ == request.simContext_.simStep_);
+    const auto &body = *result.simCompletion_->simBody_;
+    EXPECT_EQ(body.simCode_, expectedCommand ? 0 : 10006);
+    EXPECT_TRUE(body.simResponse_ == (expectedCommand ? "BF3800" : ""));
+    port.End();
+    card.Stop();
+    EXPECT_TRUE(card.IsDrained());
+}
+
+/** @brief Exercises both encoded child limits, prefix termination and channel error precedence. */
+void CheckAuthenticationBuilders()
+{
+    RecordingProvisioningPort port;
+    auto auth = port.simAuth_;
+    // The complete context first exceeds the outer limit at 10198 bytes of matching ID.
+    auth.simMatchingId_.assign(10197, 'm');
+    const auto command = EncodeAuthentication(auth, port.simMapping_.simImei_);
+    EXPECT_TRUE(command && !command->empty());
+    auth.simMatchingId_ += 'm';
+    CheckAuthenticationBoundary(auth, "");
+    auth.simMatchingId_.assign(10236, 'm');
+    CheckAuthenticationBoundary(auth, "");
+    auth.simMatchingId_ += 'm';
+    CheckAuthenticationBoundary(auth, std::nullopt);
+
+    // Even with a failed context, an open rejection reaches the caller before any encoding error.
+    port.simChannelId_ = 0;
+    auto &card = port.simCard_;
+    ASSERT_EQ(card.AuthenticateServer(Download(35, port.simSession_), auth, {port.simMapping_}), Admission::ACCEPTED);
+    ASSERT_TRUE(port.simUpdate_.simCompletion_ && port.simUpdate_.simCompletion_->simBody_);
+    EXPECT_EQ(port.simUpdate_.simCompletion_->simBody_->simCode_, 10002);
+    EXPECT_EQ(port.simUpdate_.simAction_.simAction_, Action::NONE);
+    port.End();
+    card.Stop();
+    EXPECT_TRUE(card.IsDrained());
+
+    // A missing first server child stops the outer prefix but cannot mask a failed context.
+    auth.simServerSigned1_.clear();
+    CheckAuthenticationBoundary(auth, std::nullopt);
+    auth.simMatchingId_.pop_back();
+    CheckAuthenticationBoundary(auth, "BF3800");
+    auth = port.simAuth_;
+    // Base64 of an OCTET STRING with 10238 zero bytes and a four-byte header.
+    auth.simServerSigned1_ = "BIIn/gAA" + std::string(13648, 'A');
+    CheckAuthenticationBoundary(auth, "");
+}
+
 // SIM_TEST_FLOW_BEGIN
 // id: MigrationP53T01.BuilderAndResponseBoundaries
 // business: Bound the ASN.1 child and response fields
@@ -459,13 +532,14 @@ TEST(MigrationP53T01, StopRacesOpenAndClose)
 // production_source: card/esim/provisioning/euicc_provisioning.cpp
 // call_chain: SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
 // test_doubles: RecordingProvisioningPort with a real device barrier
-// assertions: Close on oversized hash and reject truncated fields
-// breakpoints: card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::PrepareDownload
+// assertions: Distinguish context failure from empty STORE DATA, close on oversized hash and reject truncated fields
+// breakpoints: card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::PrepareDownload | card/esim/provisioning/euicc_provisioning.cpp#SimEuiccProvisioning::AuthenticateServer
 // coverage_boundary: Local Card Host steps only. Native mapping and remote download remain external.
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
 TEST(MigrationP53T01, BuilderAndResponseBoundaries)
 {
+    CheckAuthenticationBuilders();
     RecordingProvisioningPort port;
     auto prepare = port.simPrepare_;
     prepare.simHashCc_ = std::string(13648, 'A');

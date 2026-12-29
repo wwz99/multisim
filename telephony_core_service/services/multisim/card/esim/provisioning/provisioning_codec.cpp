@@ -25,8 +25,8 @@ namespace OHOS::Telephony::MultiSim {
 namespace {
 // Match the original ASN.1 builder child limit and hexadecimal conversion limit, respectively.
 constexpr size_t MAX_CHILD_BYTES = 10240;
-// The largest admitted OCTET STRING has a tag and a three-byte length field.
-constexpr size_t MAX_HASH_BYTES = MAX_CHILD_BYTES - 4;
+// Both the matching ID and confirmation hash need a one-byte tag and three length bytes at the limit.
+constexpr size_t MAX_CHILD_VALUE_BYTES = MAX_CHILD_BYTES - 4;
 constexpr size_t MAX_BODY_BYTES = 245760;
 constexpr std::string_view HEX = "0123456789ABCDEF";
 constexpr std::string_view BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -269,7 +269,7 @@ bool AppendField(const std::string &field, std::optional<std::string> &body)
  */
 std::string DeviceContext(const std::string &matchingId, const std::string &imei)
 {
-    if (matchingId.size() > MAX_CHILD_BYTES || (imei.size() != 15 && imei.size() != 16) ||
+    if (matchingId.size() > MAX_CHILD_VALUE_BYTES || (imei.size() != 15 && imei.size() != 16) ||
         imei.find_first_not_of("0123456789") != std::string::npos) {
         return {};
     }
@@ -288,14 +288,18 @@ std::string DeviceContext(const std::string &matchingId, const std::string &imei
 }
 } // namespace
 
-std::string EncodeAuthentication(const SimAuthenticateConfig &config, const std::string &imei)
+std::optional<std::string> EncodeAuthentication(const SimAuthenticateConfig &config, const std::string &imei)
 {
+    // The context must build even when a missing server field ends the outer builder's prefix.
+    const auto context = DeviceContext(config.simMatchingId_, imei);
+    if (context.empty()) {
+        return std::nullopt;
+    }
     std::optional<std::string> body {std::in_place};
     if (AppendField(config.simServerSigned1_, body) && AppendField(config.simServerSignature1_, body) &&
         AppendField(config.simEuiccCiPkId_, body) && AppendField(config.simServerCertificate_, body)) {
-        const auto context = DeviceContext(config.simMatchingId_, imei);
-        if (context.empty() || context.size() > MAX_CHILD_BYTES) {
-            return {};
+        if (context.size() > MAX_CHILD_BYTES) {
+            return std::string {};
         }
         *body += context;
     }
@@ -308,7 +312,7 @@ std::string EncodePrepare(const SimPrepareConfig &config)
     if (AppendField(config.simSmdpSigned2_, body) && AppendField(config.simSmdpSignature2_, body)) {
         if (!config.simHashCc_.empty()) {
             const auto hash = FromBase64(config.simHashCc_);
-            if (hash.size() > MAX_HASH_BYTES) {
+            if (hash.size() > MAX_CHILD_VALUE_BYTES) {
                 return {};
             }
             *body += Wrap("\x04", hash);

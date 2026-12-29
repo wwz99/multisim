@@ -3346,14 +3346,14 @@
 
 ### `MigrationP53T01.BuilderAndResponseBoundaries`
 
-[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L467) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L540) · [`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Bound the ASN.1 child and response fields。Verified sparse Card session and controlled modem replies
 - 生产路径　SimEuiccProvisioning::PrepareDownload → SimEuiccChannel::OpenExclusive
 - 替身　RecordingProvisioningPort with a real device barrier
-- 断言　Close on oversized hash and reject truncated fields
+- 断言　Distinguish context failure from empty STORE DATA, close on oversized hash and reject truncated fields
 - 边界　Local Card Host steps only. Native mapping and remote download remain external.
-- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp)
+- 断点　[`SimEuiccProvisioning::PrepareDownload`](../../card/esim/provisioning/euicc_provisioning.cpp) → [`SimEuiccProvisioning::AuthenticateServer`](../../card/esim/provisioning/euicc_provisioning.cpp)
 
 ### `MigrationP53T01.CrossMappedEndpointsAndStaleReplies`
 
@@ -3423,7 +3423,7 @@
 
 ### `MigrationP53T01.SuccessorRejectsOldDeadlineAndClose`
 
-[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L515) · [`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p5_3_t01_test.cpp#L589) · [`SimEuiccProvisioning::CompleteClose`](../../card/esim/provisioning/euicc_provisioning.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　Reuse a channel number only after device end。Two consecutive downloads on one live session with distinct original waiters
 - 生产路径　SimEuiccProvisioning::CompleteClose → SimEuiccChannel::CompleteClose
