@@ -18,6 +18,22 @@ Primary 与 Data 共用 Data 槽及订阅投影、参数证据和写权。差分
 Host 使用 [统一入口](../scripts/test.py)。已知 ELF 时按所属后端和目标增量检查。精确 CLI 用例由当前 GN 编译数据库和测试声明缩小候选范围，再由所属 ELF 的 GoogleTest 枚举确认。Scenario ID 仍由 [能力矩阵](../config/backend_capabilities.json)映射。源码定位验证由 `editor` 负责，日常 Run/Debug 和完整验证入口见 [Host 使用说明](Host_Usage.md)。本轮实测及构建图见 [开发效率报告](../../../../docs/reference_archive/test_engineering/SIM_Host_Development_Efficiency_Optimization_Report.md)。
 
 
+## Legacy eSIM Host 证据边界
+
+当前 `utils/common/include/esim_service.h` 将 `EsimProfile::portIndex` 声明为 `std::u16string`，
+而 Legacy `EsimFile` 按整数读写并编码该字段。[Host 构建](../framework/internal/host/BUILD.gn)
+只在构建目录的 `gen/legacy_esim/esim_service.h` 中将该字段改为 `int32_t`，初值为 0。
+上游声明变化时须重新核对适配。Legacy 归档及测试通过同一条优先的 `-I` 路径解析
+`<esim_service.h>` 和 `"esim_service.h"`，避免头文件保护宏因包含顺序不同而保留不同的对象布局。
+[构建门禁](../scripts/host_build_contract.py)同时检查 GN 图和每条编译命令。完整 Legacy 归档、
+直接消费者及使用条件声明的两个源集开启 `CORE_SERVICE_SUPPORT_ESIM`。精简测试保留原有功能范围，
+Target 生产和测试均不使用该宏或适配头。
+
+P3.2-T02、P5.1～P5.4 引用 Legacy 结果时须注明上述整数端口假设和模拟的外部响应。
+[冒烟用例](../cases/internal/legacy_esim_host_test.cpp)在模拟 eSIM 能力与 RIL 拒绝打开逻辑通道的条件下，
+验证真实 `EsimManager::SwitchToProfile` 进入 `EsimFile` 并返回通道错误，且能读回端口号。
+该证据不覆盖产品 ABI、字符串端口转换、真实 eUICC 或设备切换成功。
+
 ## 阶段二现状（基于 bcb7ff742）
 
 | 项 | 实际状态 |
