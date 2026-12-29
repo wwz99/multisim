@@ -39896,7 +39896,7 @@
       },
       "LD-16": {
         "title": "写本机号码的结果类型可能不匹配",
-        "handling": "DECISION_REQUIRED",
+        "handling": "NEEDS_TEST",
         "tasks": [
           "P1.4-T01",
           "P1.4-T02"
