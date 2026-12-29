@@ -1920,6 +1920,20 @@
       "guards": [
         "SIM-TRANSPARENT-IO"
       ]
+    },
+    {
+      "id": "BV-TARGET-LINEAR-FAMILY-IGNORE",
+      "risk": "The runtime would replay chains for files the card family never loads, blurring families.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/files/sim_linear_record_runtime.cpp",
+      "original": "        if (!FamilyLoads(family, fileId)) {",
+      "variant": "        if (false) { // BV-TARGET-LINEAR-FAMILY-IGNORE",
+      "case": "MigrationP25T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=family-sim",
+      "guards": [
+        "SIM-LINEAR-RECORDS"
+      ]
     }
   ]
 }

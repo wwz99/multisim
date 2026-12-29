@@ -2362,7 +2362,36 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-013.EF-LINEAR-RECORDS",
+          "task_id": "P2.5-T02",
+          "scenario_id": "SIM-LINEAR-RECORDS",
+          "verification_mode": null,
+          "legacy_entry": "services/sim/src/icc_file_controller.cpp#IccFileController::ObtainAllLinearFixedFile",
+          "target_entry": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest",
+          "target_trigger": [
+            "services/multisim/card/records/files/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "同一线性 EF 集 GSM 解析 3F007F20、USIM 解析 3F007FFF（相同 EF 不同文件路径），链以 GET_RESPONSE 开链",
+            "ISIM 家族仅装载 IMPI(6F02) 与 IMSI(6F07)，均走 3F007FFF；RUIM 家族装载 DF_CDMA 文件(6F41@3F007F25) 与 ICCID(3F00)",
+            "家族装载集之外的探测文件读得 -，不发起链请求",
+            "描述符无回包（Legacy 桩语义）时链中止，读计数 r0"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-LINEAR-FAMILY-IGNORE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "成功数据回包在 Legacy 测试桩不可达（ProcessErrorResponse 消费一切回包），READ_RECORD 循环边界、SEEK 无效跳过、更新 SW 与迟到回包语义为 Target 运行时直验（MigrationP25T02.ChainLoopSemantics）加源码确认；CSIM 与双模卡家族、记录载荷逐字节未刻画（外部开放项 P7.1/P7.3）。",
+          "human_review": "T2 装配图逐家族实测线性链摘要（路径+GET_RESPONSE+读计数），T3 运行时经共享场景逐行复刻；变体忽略家族装载判定在 family-sim 行检出。"
+        }
+      ]
     },
     "SIM-014": {
       "label": "字符/号码/PLMN/TLV/ASN.1 解码与校验",
@@ -22668,11 +22697,38 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP25T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "TARGET_IMPLEMENTED",
+        "T3": "LINEAR_RUNTIME_HOST_VERIFIED",
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T02 T2] LD-28 追加 RealLinearRecords.ChainsFollowLegacyContract（shutdown_test.cpp）：真实 UsimFileController 驱动三入口；七行刻画（全部记录及读次数边界、SEEK 无效记录 F 填充、描述符非法分阶段失败、更新成功与 SW 拒绝、无回包静默、双链操作隔离），RIL 边界捕获请求序列。共享场景 linear_scenario.h 供 T3 线性运行时逐行对照。 [P2.5-T02 T3] 新增 SimLinearRecordRuntime（card/records/files）：GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环（止于声明边界）、SEEK 无效记录跳过、非法描述符与静默中止 r0；MigrationP25T02.PreservesCharacterizedBehavior 以 Legacy 形状传输逐家族复现 4 行冻结摘要，ChainLoopSemantics 直验循环语义。"
+      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T02 T2] LD-28 追加 RealLinearRecords.ChainsFollowLegacyContract（shutdown_test.cpp）：真实 UsimFileController 驱动三入口；七行刻画（全部记录及读次数边界、SEEK 无效记录 F 填充、描述符非法分阶段失败、更新成功与 SW 拒绝、无回包静默、双链操作隔离），RIL 边界捕获请求序列。共享场景 linear_scenario.h 供 T3 线性运行时逐行对照。 [P2.5-T02 T3] 新增 SimLinearRecordRuntime（card/records/files）：GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环（止于声明边界）、SEEK 无效记录跳过、非法描述符与静默中止 r0；MigrationP25T02.PreservesCharacterizedBehavior 以 Legacy 形状传输逐家族复现 4 行冻结摘要，ChainLoopSemantics 直验循环语义。 [P2.5-T02 T3 登记] SIM-LINEAR-RECORDS 场景（row_sources=ObserveLinearRecord）与变体 BV-TARGET-LINEAR-FAMILY-IGNORE（忽略家族装载判定在 family-sim 行检出）；required_behaviors=SIM-013.EF-LINEAR-RECORDS。",
+      "admission": {
+        "t3_done_scope": "Card 线性 EF 链运行时已实现：SimLinearRecordRuntime 复放线性链（GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环、止于声明记录边界、SEEK 无效记录跳过、非法描述符与静默中止 r0），并按家族装载集输出与 Legacy 实测一致的链摘要。记录载荷逐字节、更新 SW 与迟到回包不在本卡。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "LINEAR_RUNTIME_HOST_VERIFIED",
+          "T4": "LINEAR_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-013.EF-LINEAR-RECORDS"
+        ],
+        "counterexamples": [
+          "BV-TARGET-LINEAR-FAMILY-IGNORE：SimLinearRecordRuntime::BuildFamilyDigest 忽略家族装载判定，未装载文件也被回放链。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-LINEAR-RECORDS --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-LINEAR-FAMILY-IGNORE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.5-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.6-T01": {
       "title": "READY、锁定加载和 Refresh",

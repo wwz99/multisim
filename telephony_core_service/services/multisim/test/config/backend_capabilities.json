@@ -2860,6 +2860,39 @@
         "reason": "SimTransparentIoRunner over a scripted port reproduces the submit value and cache semantics."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-LINEAR-RECORDS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_file_controller.cpp#IccFileController::ObtainAllLinearFixedFile",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest",
+          "sites": {
+            "BV-TARGET-LINEAR-FAMILY-IGNORE": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveLinearRecord"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealLinearRecords.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled per-family graph with the linear chain requests captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP25T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimLinearRecordRuntime replays the measured per-family chain digests over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
