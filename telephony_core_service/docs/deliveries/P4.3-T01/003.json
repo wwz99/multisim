@@ -7,7 +7,7 @@
   ],
   "done": [
     "SimStkCommandRuntime 私有 InFlight 字段的 sim 前缀改名由主线集成（loop/p43-stk-naming 修复）完成，行为不变；本卡无本地改名提交。",
-    "证据刷新：双端与变体在 ffc9bce7c（含 P4.3-T02 合入后的树）重跑通过——both sim-sim-0wy_6i3n、mutation sim-sim-ieyue1kn（BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY 与 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 均 DETECTED 并恢复），SIM-039.STK-COMMAND-RESULTS 证据行与 record.json 指向该提交。"
+    "证据刷新：双端与变体在 3e1f41c38（含 P4.3-T02 合入后的树）重跑通过——both sim-sim-vil9kgeg、mutation sim-sim-dnn1asn2（BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY 与 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 均 DETECTED 并恢复），SIM-039.STK-COMMAND-RESULTS 证据行与 record.json 指向该提交。"
   ],
   "scope": "COMPONENT",
   "tests": [
