@@ -1780,6 +1780,104 @@
       "guards": [
         "SIM-PRIMARY-VSIM-GUARDS"
       ]
+    },
+    {
+      "id": "BV-EUICC-DISABLE-KEY",
+      "risk": "Write the second slot hint under the first key.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_file.cpp",
+      "original": "LAST_DEACTIVE_PROFILE_SLOT1, std::to_string(CoreManagerInner::GetInstance().GetSimId(slotId_))",
+      "variant": "LAST_DEACTIVE_PROFILE_SLOT0, std::to_string(CoreManagerInner::GetInstance().GetSimId(slotId_))",
+      "case": "LegacyEsimHost.ProfileChanges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=disabled1 ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-EUICC-CANCEL-OUTER",
+      "risk": "Hide a failed cancellation behind outer success.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "if (responseResult.resultCode_ != static_cast<int32_t>(EsimResultCode::RESULT_OK)) {",
+      "variant": "if (responseResult.resultCode_ < 0) {",
+      "case": "LegacyEsimHost.ProfileChanges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=cancel-refused ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-EARLY-KEY",
+      "risk": "Report a slot zero hint under the wrong key.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "\"persist.telephony.last_deactive_profile_slot0\"",
+      "variant": "\"persist.telephony.last_deactive_profile_slot1\"",
+      "case": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=disabled0 ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-LATE-KEY",
+      "risk": "Drop the unsuffixed output on a failed disable.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "if (operation == SimProfileOperation::DISABLE) {\n        observer.OnDisableHint",
+      "variant": "if (operation == SimProfileOperation::DISABLE && result.simLegacy_.simCardEnumResult_ == 0) {\n        observer.OnDisableHint",
+      "case": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=disabled0 ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-PREFERENCE",
+      "risk": "Require switch success before signalling the preference owner.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "result.simReachedLegacyPreferenceNode_ = operation == SimProfileOperation::SWITCH;",
+      "variant": "result.simReachedLegacyPreferenceNode_ = operation == SimProfileOperation::SWITCH && code == 0;",
+      "case": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=switch ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-DP-CACHE",
+      "risk": "Clear the same-generation DP address on missing data.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "output.simResponse_ = cache;",
+      "variant": "output.simResponse_.clear();",
+      "case": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=dp-retain ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EUICC-RESET-BITS",
+      "risk": "Change the fixed ResetMemory option bits.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/profile_codec.cpp",
+      "original": "\"BF3404820205A0\"",
+      "variant": "\"BF340482020580\"",
+      "case": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=reset ",
+      "guards": [
+        "SIM-EUICC-PROFILE-CHANGES"
+      ]
     }
   ]
 }

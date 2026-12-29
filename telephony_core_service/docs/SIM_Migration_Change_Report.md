@@ -301,3 +301,29 @@ T2 刻画提交为 `9a9f8212fc38a72de10b6d6575b4d155f81dd4c8`，T3 被测提交�
 新增 Both 的二进制 SHA-256 为 `sim_primary_slot_real_test` 的 `4fda3bf6d056eb8138afb26ab512a4e2aba7eea33505f27e51dd8248311b68f6` 和 `sim_test_target_host` 的 `03dffcd3c0e994f336ec2c8a1eeed192b2199f6c19c23e4975a175affb45fe23`。
 
 真实换槽执行仍未接入。`role_assignment/assignment_service.cpp:474` 拒绝 `VendorRouteMapping`，`account/topology_service.cpp:73` 的 `BeginRouteMapping` 返回空值。P6.3-T02 由 Role Assignment、Account 和 EXT 桥协作接入执行、调度和回执。P7.1 核对外部厂商 EXT 库、DSDS 与 VSIM 配置和真实映射。P7.3 联验设备稳定、驻网及默认 Data。Host 以显式输入覆盖厂商返回值和产品拓扑，未调用真实厂商库。生产写权保持在 Legacy。
+
+## 2026-12-29 P5.2-T02 Profile 变更及恢复键
+
+T2 `16ba98d5e4267003d43a599a4f8cb0dfa95b34ae` 在 [Legacy eSIM 用例](../services/multisim/test/cases/internal/legacy_esim_host_test.cpp) 末尾追加两项独立刻画，经过真实 EsimManager、EsimFile 和受控 RIL。六个独立文件实际等待 20 秒，取消超时为 10007，其他五项为 10000。T3 `ef6e1e6951afab167120cb7923012160ab9cfd87` 在 Card 普通文件实现 SIM-051.PROFILE 和 SIM-053.COMMANDS。
+
+- [文件停用](../services/sim/src/esim_file.cpp#L832) 在开通道前按槽选择 `persist.telephony.last_deactive_profile_slot0` 或 `persist.telephony.last_deactive_profile_slot1`。[管理入口](../services/sim/src/esim_manager.cpp#L108) 在文件返回后产生 `persist.telephony.last_deactive_profile`。Host 在两次输出之间更换订阅，核对 401、402 到 901、902 的变化。写入失败、开通失败、卡错仍保留两个时点。无文件时无输出。
+- [Card 普通文件](../services/multisim/card/esim/profile/euicc_profile.cpp) 按 LD-19 先登记再发送，按 LD-26 保留失败时的恢复提示。切换保留偏好继续条件。删除、改名、取消、地址和重置复用原请求和独占通道。[编解码](../services/multisim/card/esim/profile/profile_codec.cpp) 复核 MEP 刷新分支、取消原文、地址字段和重置位串。
+- [Target 用例](../services/multisim/test/cases/target/migration/p5_2_t02_test.cpp) 覆盖同代地址缓存、双结果、停止和晚回、换代、超时竞争、稀疏槽和原资源占用凭据。复核注释、借用期、锁外回调及清理职责。观察者与 Host 设备驱动的验证边界见 [P52T02-LOCAL-01](deliveries/P5.2-T02/verification.md)。
+
+下列证据来自干净 T3 代码提交。路径相对 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-2-t02`。Host 使用磁盘缓存和 `--jobs 3`。两端均单独执行 `test.py all --backend`，无过滤或 Sanitizer。变体仅选择本任务七项，保留原有历史回放证据。
+
+| 验证 | 实测结果 | 记录 |
+| --- | --- | --- |
+| Both 全证据 | SIM-EUICC-PROFILE-CHANGES 双端 20 行与 Oracle 一致，零差异 | `both/sim-ry0nm7lv/result.json` |
+| 定点变体 | Legacy 2 项、Target 5 项全部检出，两端恢复后通过 | `mutation/sim-ac6z7mbn/behavior-mutate/result.json` |
+| TSan | Profile 读写 15 项通过 | `tsan/sim-zngsk0rz/result.json` |
+| ASan | Profile 读写 15 项通过 | `asan/sim-4m1uenxs/result.json` |
+| Legacy 全量 | 270 项通过，9 组执行审计通过 | `legacy/sim-r5w50xyx/result.json` |
+| Target 全量 | 581 项通过，8 组执行审计通过 | `target/sim-vykfve8c/result.json` |
+| 完整性 | 文档引用及完整性通过 | `integrity/sim-iyzdnc76/result.json` |
+| 静态检查 | 命名、结构、源码列表、流程目录、任务板、决策、设计与证据等通过 | `static-code.log` |
+| 架构与 GN | 独立 `--with-gn --migration` 通过 | `architecture.log` |
+
+双端二进制 SHA-256 为 `sim_primary_slot_real_test` 的 `4fa84c9591c02d217e25ef84952be79972ac2c4875ca2989423d84d41a83304d` 和 `sim_test_target_host` 的 `12ceb1f5bd2a489b8db474836f884ecc72c5d2471ee26001300df64f83f5cf57`。
+
+本次交付止于 Linux Host Card 组件，待独立 T4。按用户方案 2，P1.3-T01 负责账户标签持久化及恢复，P5.4-T01 和 P6.3-T02 负责双返回、服务回调、偏好和实际跨 Owner 参数写入。66250 仍由外仓编排，真实 eUICC 与重置恢复留待 P7.3 联验。生产写权仍归 Legacy。

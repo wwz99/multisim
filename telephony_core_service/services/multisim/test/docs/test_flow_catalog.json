@@ -8062,6 +8062,167 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP52T02.EncodingAndWakeup",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 607,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Preserve file defaults and MEP encoding at boundary values",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "ProfileChangeTestDriver supplies channel events and observes subscription reads",
+      "assertions": "Check odd BCD, unsigned port, long BER length, missing payload and malformed response.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.GenerationAndAccess",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 391,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Reject invalid callers and stale completions",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "No new output on stale, repeated, wrong-step or stopped requests. Only the original lease can drain.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.PortCapacityAndDisable",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 551,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Qualify switch and disable on a sparse endpoint using the same occupancy fence",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Reject a stale route and retain capacity until independent device effect evidence arrives.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 265,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Change eUICC profiles and observe both recovery nodes",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Compare wire commands, dual results, address cache and output order across twenty rows",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.RaceDeadlineAndReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 491,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Resolve a single ordinary operation while the file is shared",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Only one close wins. A late response cannot change a new command with the same channel number.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.StopAndLateGrant",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 452,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Keep an abandoned selection alive until the device returns",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Stop seals admission. A late positive grant is closed as a spare without a successor command.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP52T02.TimeoutAndSubmissionResults",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_2_t02_test.cpp",
+      "test_line": 336,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Separate card cancellation from local timeout and submission failure",
+      "preconditions": "Explicit application generation and ordinary file route with synthetic modem replies",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingProfileChannel supplies channel events and observes subscription reads",
+      "assertions": "Only cancellation reports 10007 on expiry. The address setter waits after refusal.",
+      "coverage_boundary": "Host Card commands only. No parameter persistence or product routing.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP53T01.BuilderAndResponseBoundaries",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_3_t01_test.cpp",
