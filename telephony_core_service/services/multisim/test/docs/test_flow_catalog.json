@@ -7386,6 +7386,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_3_t02_test.cpp",
+      "test_line": 148,
+      "breakpoints": [
+        {
+          "source": "card/stk/stk_event_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimStkEventRuntime::OnApplicationReady"
+        }
+      ],
+      "business": "STK 重试耗尽后的重启与 Drain / STK Retry Restart on Application Ready and Drain",
+      "preconditions": "发布先失败后接受；预算耗尽后应用就绪",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimStkEventRuntime::OnApplicationReady",
+      "production_source": "card/stk/stk_event_runtime.cpp",
+      "call_chain": "SimStkEventRuntime::OnApplicationReady → SimStkEventRuntime::RetryTick → SimStkEventRuntime::Drain",
+      "test_doubles": "FakeStkEventPort（可控接受）",
+      "assertions": "EXPECT_EQ(runtime.RetryTick(), Dispatch::EXHAUSTED) | EXPECT_EQ(runtime.OnApplicationReady(), Dispatch::RESTART_SCHEDULED) | EXPECT_EQ(runtime.Drain(), 2u)",
+      "coverage_boundary": "真实 BMS 事件与调度器",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP43T02.StkEventOutputs",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_3_t02_test.cpp",
+      "test_line": 117,
+      "breakpoints": [
+        {
+          "source": "card/stk/stk_event_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimStkEventRuntime::OnCardStateChanged"
+        }
+      ],
+      "business": "STK 事件调制解调器可见效果 / STK Event Modem Visibility",
+      "preconditions": "拒绝发布的扩展通道与可控卡态",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimStkEventRuntime::OnCardStateChanged",
+      "production_source": "card/stk/stk_event_runtime.cpp",
+      "call_chain": "SimStkEventRuntime::OnCardStateChanged → SimStkEventRuntime::OnSessionEnd → SimStkEventRuntime::OnRefresh",
+      "test_doubles": "FakeStkEventPort（拒绝发布、记录尝试、计数就绪通知）",
+      "assertions": "trace.Check(card-present) == \"stkReady=1\" | trace.Check(session-end) == \"stkReady=0\" | EXPECT_EQ(port.simAttempts_.size(), 4u)",
+      "coverage_boundary": "真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP51T01.DeadlineRacesDeviceReply",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_1_t01_test.cpp",

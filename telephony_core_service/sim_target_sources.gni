@@ -44,6 +44,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/state/card_status_protocol.cpp",
   "$sim_target_root/card/state/session_registry.cpp",
   "$sim_target_root/card/stk/stk_command_runtime.cpp",
+  "$sim_target_root/card/stk/stk_event_runtime.cpp",
   "$sim_target_root/device/resource/activation_capacity_admission.cpp",
   "$sim_target_root/device/resource/resource_barrier.cpp",
   "$sim_target_root/device/resource/resource_radio_runtime.cpp",

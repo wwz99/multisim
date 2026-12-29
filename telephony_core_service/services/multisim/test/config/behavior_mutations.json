@@ -1584,6 +1584,34 @@
       "guards": [
         "SIM-EUICC-PROFILE-READS"
       ]
+    },
+    {
+      "id": "BV-STK-CARD-READY-SKIPPED-LEGACY",
+      "risk": "A card re-insertion no longer tells the modem that the STK application is ready.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/stk_controller.cpp",
+      "original": "    } else if (oldState == ICC_CARD_STATE_ABSENT && newState == ICC_CARD_STATE_PRESENT) {\n        SendStkIsReady();\n    }\n",
+      "variant": "    } else if (oldState == ICC_CARD_STATE_ABSENT && newState == ICC_CARD_STATE_PRESENT) {\n    }\n",
+      "case": "RealStkEvents.OutputsFollowLegacyContract",
+      "expected_failure": "BEHAVIOR_MISMATCH row=card-present ",
+      "guards": [
+        "SIM-STK-EVENT-OUTPUTS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-STK-CARD-READY-SKIPPED",
+      "risk": "The Target event runtime forgets to notify the modem when the card comes back.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/stk/stk_event_runtime.cpp",
+      "original": "    if (present) {\n        simPort_.NotifyCardReady(slot);\n        return SimStkDispatch::PUBLISHED;\n    }\n",
+      "variant": "    if (present) {\n        return SimStkDispatch::PUBLISHED;\n    }\n",
+      "case": "MigrationP43T02.StkEventOutputs",
+      "expected_failure": "BEHAVIOR_MISMATCH row=card-present ",
+      "guards": [
+        "SIM-STK-EVENT-OUTPUTS"
+      ]
     }
   ]
 }

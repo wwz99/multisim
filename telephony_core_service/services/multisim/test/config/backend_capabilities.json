@@ -517,6 +517,41 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-STK-EVENT-OUTPUTS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/stk_controller.cpp#StkController::OnIccStateChanged",
+          "sites": {
+            "BV-STK-CARD-READY-SKIPPED-LEGACY": "services/sim/src/stk_controller.cpp#StkController::OnIccStateChanged"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/stk/stk_event_runtime.cpp#SimStkEventRuntime::OnCardStateChanged",
+          "sites": {
+            "BV-TARGET-STK-CARD-READY-SKIPPED": "services/multisim/card/stk/stk_event_runtime.cpp#SimStkEventRuntime::OnCardStateChanged"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveStkEvent"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealStkEvents.OutputsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real StkController on the Host graph driven through its own handler and the controlled RIL."
+      },
+      "target": {
+        "test": "MigrationP43T02.StkEventOutputs",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimStkEventRuntime with a controlled publish port; the scheduler and BMS stay with the module."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "TARGET-C0-PLAN-NO-DEVICE",
       "legacy": {
         "test": null,

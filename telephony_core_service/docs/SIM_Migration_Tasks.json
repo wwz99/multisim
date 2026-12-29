@@ -25459,14 +25459,18 @@
       ],
       "mechanism": "`card/stk/`",
       "shared_interface": "P6.4 事件端口先冻结；真实 STK 通知在产品集成共同验证。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
-        "RealStkEvents.OutputsFollowLegacyContract"
+        "RealStkEvents.OutputsFollowLegacyContract",
+        "MigrationP43T02.StkEventOutputs",
+        "MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-STK-EVENT-OUTPUTS"
+      ],
       "suggested_target_case": "MigrationP43T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_3_t02_test.cpp",
-      "test_status": "STK_EVENT_LEGACY_CHARACTERIZED_5_ROWS; TARGET_NOT_IMPLEMENTED",
+      "test_status": "STK_EVENT_LEGACY_CHARACTERIZED_5_ROWS; STK_EVENT_BOTH_PASS_ORACLE_5_ROWS; STK_RETRY_RESTART_DRAIN_TARGET_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN",
       "product_gate": "STK/EXT、原通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -25524,10 +25528,38 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
-        "T4": "NOT_RUN"
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": " [P4.3-T02 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画 STK 事件侧：shutdown_test.cpp 追加 RealStkEvents.OutputsFollowLegacyContract（LD-28，真实图，槽 1 先归一为缺卡，经 StkController 自身 handler （TelEventHandler 队列）注入会话结束/刷新/主动命令，经受控 RIL 驱动卡态，计数 SimStkIsReady）。扩展发布在 Host 被空 bundle 名守卫拦截（PublishStkEvent 提前 false），队列/重试/发布次数不可观察，故共享场景只保留调制解调器可见的 5 行；队列/重试预算/重启由 Target 单测对照源码事实覆盖。新共享场景 stk_event_scenario.h 供 T3 Target 用例。"
+      "claim_notes": " [P4.3-T02 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画 STK 事件侧：shutdown_test.cpp 追加 RealStkEvents.OutputsFollowLegacyContract（LD-28，真实图，槽 1 先归一为缺卡，经 StkController 自身 handler （TelEventHandler 队列）注入会话结束/刷新/主动命令，经受控 RIL 驱动卡态，计数 SimStkIsReady）。扩展发布在 Host 被空 bundle 名守卫拦截（PublishStkEvent 提前 false），队列/重试/发布次数不可观察，故共享场景只保留调制解调器可见的 5 行；队列/重试预算/重启由 Target 单测对照源码事实覆盖。新共享场景 stk_event_scenario.h 供 T3 Target 用例。 [P4.3-T02 T3] 新建 card/stk/stk_event_runtime.{h,cpp}（SimStkEventRuntime，非阻塞：OnProactiveCommand/RetryTick/OnApplicationReady/OnSessionEnd/OnCardStateChanged/OnRefresh/Drain；预算 10，第 10 次 tick 停止、耗尽后 tick 保持耗尽直至应用就绪重启，与 Legacy 计数一致），注册到 BUILD.gn runtime_mechanisms、check_structure 分组与 sim_target_sources.gni。Target 用例 p4_3_t02_test.cpp：StkEventOutputs 走共享场景（5 行 SimStkIsReady 计数），RetryBudgetRestartsOnApplicationReadyAndDrains 验证重启、成功锁存与 Drain（LD-12：不复制资源泄漏）。3 秒调度器与 BMS 事件交模块装配。",
+      "admission": {
+        "t3_done_scope": "Card STK 事件运行时已实现：主动命令首发/入队/重试/耗尽、应用就绪重启、会话结束、卡态与刷新单次发布、Drain。调度器、BMS 事件与公开通知接线不在本卡。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "STK_EVENT_RUNTIME_HOST_VERIFIED",
+          "T4": "STK_EVENT_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-040.STK-EVENT-OUTPUTS"
+        ],
+        "counterexamples": [
+          "BV-STK-CARD-READY-SKIPPED-LEGACY：StkController::OnIccStateChanged 在卡从无到有时不再调用 SendStkIsReady。",
+          "BV-TARGET-STK-CARD-READY-SKIPPED：SimStkEventRuntime::OnCardStateChanged 在卡在位时不再通知就绪。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-STK-EVENT-OUTPUTS --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-STK-CARD-READY-SKIPPED-LEGACY:BV-TARGET-STK-CARD-READY-SKIPPED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.3-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P4.4-T01": {
       "title": "配置加载、APN 重试与重连",

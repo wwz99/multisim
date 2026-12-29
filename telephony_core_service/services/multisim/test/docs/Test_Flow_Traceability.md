@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 142 |
+| `component_integration` | 144 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 12 |
 | `service_integration` | 210 |
@@ -3222,6 +3222,28 @@
 - 断言　trace.Check(envelope-ril-error) == "SUCCESS ril=1 ext=0" | trace.Check(call-setup-ril-error) == "FAIL ril=1 ext=0" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << "STK_LATE_REPLY_SETTLED_NEXT" | VerifyModemRequest：类型、内容、用户应答 | VerifyRefusedTerminalResponse：先槽后卡，不看前缀 | VerifyReplyOwnership：错误槽、重复应答、只读一次、不影响其他命令
 - 边界　真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）
 - 断点　[`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp)
+
+### `MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains`
+
+[测试源码](../cases/target/migration/p4_3_t02_test.cpp#L148) · [`SimStkEventRuntime::OnApplicationReady`](../../card/stk/stk_event_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　STK 重试耗尽后的重启与 Drain / STK Retry Restart on Application Ready and Drain。发布先失败后接受；预算耗尽后应用就绪
+- 生产路径　SimStkEventRuntime::OnApplicationReady → SimStkEventRuntime::RetryTick → SimStkEventRuntime::Drain
+- 替身　FakeStkEventPort（可控接受）
+- 断言　EXPECT_EQ(runtime.RetryTick(), Dispatch::EXHAUSTED) | EXPECT_EQ(runtime.OnApplicationReady(), Dispatch::RESTART_SCHEDULED) | EXPECT_EQ(runtime.Drain(), 2u)
+- 边界　真实 BMS 事件与调度器
+- 断点　[`SimStkEventRuntime::OnApplicationReady`](../../card/stk/stk_event_runtime.cpp)
+
+### `MigrationP43T02.StkEventOutputs`
+
+[测试源码](../cases/target/migration/p4_3_t02_test.cpp#L117) · [`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　STK 事件调制解调器可见效果 / STK Event Modem Visibility。拒绝发布的扩展通道与可控卡态
+- 生产路径　SimStkEventRuntime::OnCardStateChanged → SimStkEventRuntime::OnSessionEnd → SimStkEventRuntime::OnRefresh
+- 替身　FakeStkEventPort（拒绝发布、记录尝试、计数就绪通知）
+- 断言　trace.Check(card-present) == "stkReady=1" | trace.Check(session-end) == "stkReady=0" | EXPECT_EQ(port.simAttempts_.size(), 4u)
+- 边界　真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT
+- 断点　[`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp)
 
 ### `MigrationP51T01.DeadlineRacesDeviceReply`
 
