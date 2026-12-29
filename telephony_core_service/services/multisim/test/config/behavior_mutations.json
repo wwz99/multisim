@@ -1985,8 +1985,8 @@
       "file": "services/multisim/account/number/sim_number_fallback_view.cpp",
       "original": "    if (dbWritten && boundsExceeded) {",
       "variant": "    if (dbWritten || boundsExceeded) { // BV-TARGET-WRITEBACK-OR-MERGE",
-      "case": "MigrationP14T02.WritebackEffectsSemantics",
-      "expected_failure": "card-write failed first",
+      "case": "MigrationP14T02.PreservesCharacterizedBehavior",
+      "expected_failure": "the family row EXPECT card-write failed first fails under the or-merge",
       "guards": [
         "SIM-NUMBER-WRITEBACK"
       ]
