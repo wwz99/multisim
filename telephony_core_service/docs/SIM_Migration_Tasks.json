@@ -5437,7 +5437,7 @@
           "behavior_id": "SIM-023.EF-NUMBER-FALLBACK",
           "task_id": "P1.4-T01",
           "scenario_id": "SIM-NUMBER-FALLBACK",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetShowNumber",
           "target_entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve",
           "target_trigger": [
@@ -5450,8 +5450,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "43a26d850",
           "mutations": [
             "BV-TARGET-FALLBACK-CACHE-SKIP"
           ],
