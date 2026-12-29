@@ -2332,16 +2332,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "IMSI 空结果的延迟重取没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T02"
-          ],
-          "follow_up": "P2.6-T02"
-        },
-        {
           "kind": "external",
           "aspect": "retry_timeout",
           "item": "真实 RIL 串号回绕与丢回包。",
@@ -3218,16 +3208,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "IST、MSISDN 等读视图的空值没有 Legacy 用例（GID1/GID2 的卡型装载路径差已由 P2.5-T01 T2/T3 刻画覆盖，空装载即空值语义随之固定）。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T02"
-          ],
-          "follow_up": "P2.6-T02"
-        },
         {
           "kind": "external",
           "aspect": "notify",
