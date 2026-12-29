@@ -10326,22 +10326,22 @@
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::OnOpen",
-          "line": 121
+          "line": 123
         },
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::CompleteClose",
-          "line": 150
+          "line": 151
         },
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::ExpireClose",
-          "line": 160
+          "line": 161
         },
         {
           "path": "services/multisim/card/esim/provisioning/euicc_provisioning.cpp",
           "symbol": "SimEuiccProvisioning::Finish",
-          "line": 176
+          "line": 177
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
@@ -10351,17 +10351,17 @@
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "EncodePrepare",
-          "line": 305
+          "line": 309
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "DecodeAuthentication",
-          "line": 321
+          "line": 325
         },
         {
           "path": "services/multisim/card/esim/provisioning/provisioning_codec.cpp",
           "symbol": "DecodePrepare",
-          "line": 341
+          "line": 345
         }
       ],
       "evidence_label_historical": null,
@@ -10449,7 +10449,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "407d75a95f93f16dfbfd5ba8a7eb7b13aa38fe8a",
+          "evidence_commit": "096d0b1f82c94723af5630eb0609be7ca097f0f0",
           "mutations": [
             "BV-EUICC-AUTH-CODE",
             "BV-EUICC-PREPARE-ZERO",
@@ -26704,7 +26704,7 @@
       ],
       "suggested_target_case": "MigrationP53T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_3_t01_test.cpp",
-      "test_status": "Host 407d75a95f93f16dfbfd5ba8a7eb7b13aa38fe8a。双端 17 行及 Oracle 一致，五项变体检出且恢复。TSan 和 ASan 各 8 项通过。Target 全量 560 项和 Legacy 全量 263 项含执行审计通过。",
+      "test_status": "Host 096d0b1f82c94723af5630eb0609be7ca097f0f0。认证上下文子节点超限时零发送并在关通道后返回 10006，外层失败仍发送空命令。双端 17 行及 Oracle 一致，五项变体检出且恢复。TSan 和 ASan 各 8 项通过。Target 全量 560 项和 Legacy 全量 263 项含执行审计通过。",
       "product_gate": "66250 唯一主编排和原生安装证据；核实产品映射与失败语义，缺失或歧义时认证命令零发送",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26811,7 +26811,7 @@
         "t3_done_scope": "Card 服务端认证及 Prepare 的本地请求、编解码、错误、原票关联、换代和关闭排空。仅 Host 组件。",
         "stage_evidence": {
           "t2_commit": "aaaed51341deefbe0308be79a9198c36d9ea0f55",
-          "t3_commit": "407d75a95f93f16dfbfd5ba8a7eb7b13aa38fe8a"
+          "t3_commit": "096d0b1f82c94723af5630eb0609be7ca097f0f0"
         }
       }
     },
@@ -36347,31 +36347,31 @@
         },
         {
           "symbol": "SimEuiccProvisioning::Matches",
-          "line": 115
+          "line": 117
         },
         {
           "symbol": "SimEuiccProvisioning::OnOpen",
-          "line": 121
+          "line": 123
         },
         {
           "symbol": "SimEuiccProvisioning::CompleteClose",
-          "line": 150
+          "line": 151
         },
         {
           "symbol": "SimEuiccProvisioning::ExpireClose",
-          "line": 160
+          "line": 161
         },
         {
           "symbol": "SimEuiccProvisioning::Finish",
-          "line": 176
+          "line": 177
         },
         {
           "symbol": "SimEuiccProvisioning::Stop",
-          "line": 202
+          "line": 203
         },
         {
           "symbol": "SimEuiccProvisioning::IsDrained",
-          "line": 212
+          "line": 213
         }
       ],
       "status": "FILE_LINKED"
@@ -36420,15 +36420,15 @@
         },
         {
           "symbol": "EncodePrepare",
-          "line": 305
+          "line": 309
         },
         {
           "symbol": "DecodeAuthentication",
-          "line": 321
+          "line": 325
         },
         {
           "symbol": "DecodePrepare",
-          "line": 341
+          "line": 345
         }
       ],
       "status": "FILE_LINKED"

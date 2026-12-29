@@ -213,3 +213,30 @@ Card 在 `aaaed51341deefbe0308be79a9198c36d9ea0f55` 刻画 Legacy，以干净提
 Legacy 另有两条 SkipFlow 负控，分别按预期产生 UNSUPPORTED 和 BLOCKED，未计入 263 项业务结果。
 
 BPP 安装由 P5.3-T02 承接，CA 和事件另由 P5.4 处理。高层任务仍由外部 66250 编排。未验证原生平台、真实证书、卡侧设备、产品映射、失败码和重试策略，留待 P5.4-T02 与 P7.3 联验。Legacy 保持生产写权。
+
+## 2026-12-29 P5.3-T01 第一轮修订，认证上下文长度与错误顺序
+
+- 针对 `407d75a95` 的审核反馈，用 `MigrationP53T01.BuilderAndResponseBoundaries` 复现错误。matchingId 为 10237 字节时，完整服务器字段和空 serverSigned1 均触发了 TRANSMIT，模拟卡成功应答后原实现误报 0。修复前的失败记录见 `red/sim-och43yky/result.json`，修复后的开发验证见 `green/sim-7dwys88h/result.json`。两次开发运行均有工作区改动，正式证据取自下列干净提交。
+- 依据 [EsimFile::AuthenticateServer](../services/sim/src/esim_file.cpp#L2987)、[ProcessAuthenticateServer](../services/sim/src/esim_file.cpp#L3049) 和 [Asn1Builder::Asn1Build](../utils/codec/src/asn1_builder.cpp#L150)，子节点 10240 字节上限含一字节标签和三字节长度。Target 在解析服务器字段前独立构造设备上下文，通过可选命令区分上下文失败与外层构造失败。原请求在开通道前登记失败状态，开通道被拒时仍优先返回 10002。获准后，上下文失败只发起关闭，按原会话结清 10006，无认证 APDU。
+- [Target 边界用例](../services/multisim/test/cases/target/migration/p5_3_t01_test.cpp#L540) 验证完整服务器字段下的 10197 字节非空命令、10198 和 10236 字节空 STORE DATA、10237 字节直接关闭，以及超长服务器节点的空命令。首个字段为空时，10236 字节保留外层前缀，10237 字节仍直接关闭。检查原请求关联、关闭后结果和设备排空。这组长度反例属于 Target 专项，双端共用的 17 行场景保持原样。
+- 复核函数契约、空值与空载荷、失败优先级及开通道重入，沿用原有锁顺序和设备租约。仅修改 Card 本地实现、Target 测试和生成的流程索引。Legacy、共享场景、变体、Oracle 和产品接口保持不变。
+
+T2 保留 `aaaed51341deefbe0308be79a9198c36d9ea0f55`。T3 以 `096d0b1f82c94723af5630eb0609be7ca097f0f0` 重跑，以下位置相对 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-3-t01/refine-1`。Host 命令使用磁盘缓存和 `--jobs 3`。两端全量均无筛选或 Sanitizer，命令及执行审计通过。
+
+| 验证 | 实测结果 | 记录 |
+| --- | --- | --- |
+| 认证与 Prepare 边界全证据 | `BuilderAndResponseBoundaries` 通过 | `boundary/sim-ncx7p1gy/result.json` |
+| Both 全证据 | SIM-EUICC-PROVISIONING 17 行与 Oracle 一致 | `both/sim-92wtyoy6/result.json` |
+| 定点变体 | Legacy 2 项和 Target 3 项均检出，恢复后均通过 | `mutation/sim-y61dq3e_/behavior-mutate/result.json` |
+| TSan 和 ASan | 各 8 项通过 | `tsan/sim-gt1taq0c/result.json`、`asan/sim-curqm4fs/result.json` |
+| Target 全量 | 560 项通过 | `all-target/sim-6imuhw38/result.json` |
+| Legacy 全量 | 263 项通过 | `all-legacy/sim-be62qk80/result.json` |
+| 完整性及静态检查 | 通过 | `integrity/sim-z6g7ef2o/result.json`、`static-code.log` |
+| 架构及 GN | `--with-gn --migration` 通过 | `architecture.log` |
+
+双端报告中的二进制 SHA-256 如下。
+
+- `sim_primary_slot_real_test` 为 `4d31c5c1695b4054ef1ef715b22cc7f9ca0b520215c0cc86aa3a4b47eae5a69d`。
+- `sim_test_target_host` 为 `3b79f29eac43cd053a0c426df87ed063bd23e9f86568f029bab121e12e1bcef5`。
+
+独立 T4 仍待执行。验证范围限于 Host 组件，未接入产品编排，未验证原生平台、真实证书或设备，生产写权仍归 Legacy。
