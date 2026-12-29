@@ -1,0 +1,48 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.6-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：READY 整轮/锁定局部/Refresh 分支计数表/串号挡板半窗源码事实（LoadSimFiles、ProcessIccReady、ProcessIccLocked、ProcessIccRefresh、ClearData、ProcessEvent 串号判定）。",
+    "T2：shutdown_test.cpp 追加 RealLoadRefresh（LD-28，装配图）：READY 整轮摘要与 RADIO_ICC_REFRESH 重放摘要两行冻结（IMSI 经 RIL + 共享集全 c0；ICCID 重载计数竞争与锁定局部装载划入覆盖边界）。",
+    "T3：card/records/ 新建 SimLoadSession（整轮/Refresh 重放/串号半窗/刷新分支计数表），Target 两用例经共享场景与直验逐行复刻；双端 sim-sim-0r9d673j PASS；变体 sim-sim-a9w2hah6 DETECTED。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealLoadRefresh.ChainsFollowLegacyContract",
+    "MigrationP26T01.PreservesCharacterizedBehavior",
+    "MigrationP26T01.SerialAndRefreshSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "external",
+      "item": "真实扩展与 EXT 消费",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "task",
+      "item": "RIL IMSI 重取与记录输出",
+      "task": "P2.6-T02",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "本卡 Host 范围完成，状态 REUSE_HOST_SAMPLE_PRODUCT_OPEN。"
+}

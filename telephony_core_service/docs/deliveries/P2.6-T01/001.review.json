@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.6-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
+  "candidate": "81ca9c4dcfa46d1bf3a02a63464d2aef0db6dacb",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 81ca9c4dc 实现 card/records/ 装载会话运行时，双端逐行一致、变体检出。",
+  "items": [
+    {
+      "digest": "cf9f63e0280fd4504d8557ded1421ae30c185bf022ab5d7d16130ea4d065f1ba",
+      "result": "ACCEPT",
+      "reason": "[scope] 相对 7e4b665be 的生产改动仅 card/records/ 两文件（sim_load_session 新文件）；Target 用例 p2_6_t01_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp 共享文件"
+    },
+    {
+      "digest": "6b5217dd0875c2b9ab692c4df52627719afc03112fc1a816f8938f1ffbd859c6",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-013.EF-LOAD-REFRESH 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "209f379c2046d9a019b244d486c21934d812a5b49b662ee97aebc62bb69cd0ee",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-0r9d673j（READY 整轮与 ICC Refresh 重放两行逐行一致：imsi=1 + 共享集全 c0 + 未装载 -）双端 PASS；mutation sim-sim-a9w2hah6 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "1c286bc0deeee147f2cf46919cdaa3769dfe4edfd818fe51945c05f46166bdc0",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏允许清单内的标准库头（string/vector/limits；无线程与条件变量）；串号挡板半窗语义直验"
+    },
+    {
+      "digest": "048e2c9b501f425a453448492a26c32b3922add3d3d31e0b874e404d18e6c7ce",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡不触及既有决策语义，无新决策事件；READY/Refresh 序列复用 P2.5-T01 路由器装载表"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "RIL IMSI 重取由 P2.6-T02 接续；ICCID 重载计数与锁定局部装载保持源码确认边界。"
+  ],
+  "evidence": [
+    "both sim-sim-0r9d673j",
+    "mutation sim-sim-a9w2hah6",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-LOAD-REFRESH --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-LOAD-SET-IGNORE",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.6-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p26t01-selfreview-2026-12-29T18:37:42Z",
+    "reviewed_on": "2026-12-29T18:37:42Z",
+    "prompt_sha256": "164a54d68feba3b54e8d7ac52b95abbde8ba6355ea0934d9f336060d64004f8d",
+    "record_sha256": "cf91090c5c08b7485f31746ddefe1add7b31c2fb63dbab44e15689dd9d5b1e5b"
+  },
+  "returned_before": []
+}

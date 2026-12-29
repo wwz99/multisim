@@ -2395,7 +2395,7 @@
           "behavior_id": "SIM-013.EF-LOAD-REFRESH",
           "task_id": "P2.6-T01",
           "scenario_id": "SIM-LOAD-REFRESH",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::LoadSimFiles",
           "target_entry": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest",
           "target_trigger": [
@@ -2409,8 +2409,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "9034674eaeed488529d62a50f4e4ad946ba35584",
           "mutations": [
             "BV-TARGET-LOAD-SET-IGNORE"
           ],
@@ -22929,7 +22929,10 @@
           "T3": "LOAD_SESSION_HOST_VERIFIED",
           "T4": "LOAD_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "75e1d76ca79f813d2ac09a8e69e1c4e8e89c32bf",
+          "t3_commit": "81ca9c4dcfa46d1bf3a02a63464d2aef0db6dacb"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -39304,7 +39307,6 @@
         "P1.4-T02",
         "P2.3-T01",
         "P2.3-T02",
-        "P2.6-T01",
         "P2.6-T02",
         "P2.6-T03",
         "P2.6-T04",

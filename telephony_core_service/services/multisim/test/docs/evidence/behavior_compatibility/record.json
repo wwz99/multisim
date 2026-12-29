@@ -146,6 +146,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "89c6ad047892cac2bc8e1f9992dd6d372f1232b9": {
+      "SIM-LINEAR-RECORDS": {
+        "legacy": {
+          "case": "RealLinearRecords.ChainsFollowLegacyContract",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "9845ed7a9a374b5724664c46b217302eb9e4b2ac207b1e5624cdcd05c33c992e"
+        },
+        "target": {
+          "case": "MigrationP25T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "9845ed7a9a374b5724664c46b217302eb9e4b2ac207b1e5624cdcd05c33c992e"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "1fa9c3072de9eee523f09022619255c3c910d632": {
       "SIM-CODEC-NUMBER-BCD-DECODE": {
         "legacy": {
@@ -896,19 +913,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "89c6ad047892cac2bc8e1f9992dd6d372f1232b9": {
-      "SIM-LINEAR-RECORDS": {
+    "9034674eaeed488529d62a50f4e4ad946ba35584": {
+      "SIM-LOAD-REFRESH": {
         "legacy": {
-          "case": "RealLinearRecords.ChainsFollowLegacyContract",
+          "case": "RealLoadRefresh.ChainsFollowLegacyContract",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "9845ed7a9a374b5724664c46b217302eb9e4b2ac207b1e5624cdcd05c33c992e"
+          "rows": 2,
+          "outputs_sha256": "e4eefb13368fd295d141e44116535a878e1b0fb0a2dc12747f2e0ebbe3598809"
         },
         "target": {
-          "case": "MigrationP25T02.PreservesCharacterizedBehavior",
+          "case": "MigrationP26T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "9845ed7a9a374b5724664c46b217302eb9e4b2ac207b1e5624cdcd05c33c992e"
+          "rows": 2,
+          "outputs_sha256": "e4eefb13368fd295d141e44116535a878e1b0fb0a2dc12747f2e0ebbe3598809"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1464,6 +1481,11 @@
       "commit": "89c6ad047892cac2bc8e1f9992dd6d372f1232b9",
       "status": "DETECTED",
       "proves": "6ad343ad2c01c4f369e61acfbd35ff631903a368a35f880360eeea98a8a59f8a"
+    },
+    "BV-TARGET-LOAD-SET-IGNORE": {
+      "commit": "9034674eaeed488529d62a50f4e4ad946ba35584",
+      "status": "DETECTED",
+      "proves": "a1b3da6b692f11e5d2f780f1e725dee826f6117067e466e8dda38fff7cd197b0"
     },
     "BV-TARGET-MAPPING-CLEANUP-WRONG-SLOT": {
       "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
