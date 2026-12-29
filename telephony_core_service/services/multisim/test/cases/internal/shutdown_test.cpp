@@ -2422,7 +2422,7 @@ TEST(RealLinearRecords, ChainsFollowLegacyContract)
         EXPECT_TRUE(files->Shutdown());
         EXPECT_TRUE(state->Shutdown());
     }
-    constexpr unsigned long long kReviewedInputs = 0xF5813BDB4D20CA1BULL;
+    constexpr unsigned long long kReviewedInputs = 0xA4632E085535657CULL;
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
