@@ -1,0 +1,48 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.5-T01",
+  "stages": [
+    "T3"
+  ],
+  "done": [
+    "T3 更正：SimTransparentIoRunner 不再读 steady_clock 忙等，等待由端口背后的宿主按预算执行（AwaitReply），与 SimLegacyPrimaryWaitPort 相同。",
+    "T3 更正：端口类 SimEfIoPort 改名 SimTransparentIoPort。card/records/ef_records_runtime.h 已有同命名空间的 SimEfIoPort 且定义不同，合并头文件的语法检查因此失败。",
+    "返回值、缓存、超时和晚回的行为不变，原有用例的断言未改。新增用例核对预算、旧应答不结束本次等待、晚回只覆盖缓存。",
+    "编号 002 只有历史自审回执，没有交接记录，本次使用 003，历史文件未改。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+    "MigrationP25T01.TransparentIoStateWords",
+    "MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实扩展与 EXT 消费",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "宿主端口实现 AwaitReply 的时钟、线程和停止时唤醒，随透明 IO 的生产接入一起完成",
+      "task": "P2.5-T02",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "接入生产时由宿主端口实现 AwaitReply，参考 SimLegacyPrimaryWaitPort 的实现。线性 EF（递增读、更新记录）不在本卡范围，由 P2.5-T02 承担。"
+}
