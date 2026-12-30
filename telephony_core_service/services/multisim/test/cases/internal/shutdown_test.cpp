@@ -2774,4 +2774,144 @@ TEST(RealVoiceMailWrite, ChainsFollowLegacyContract)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+// P2.6-T04 T2: Legacy characterization of the EONS display decision and the SPN display condition.
+// A real SimFile receives the PNN/OPL/SPN read results through the production entries
+// (ProcessGetPnnDone, ProcessGetOplDone, ProcessGetOpl5gDone and ProcessGetSpnDone), the home PLMN
+// follows the delivered IMSI, and the rows compare the resolved operator name for the long and short
+// name requests, the LAC miss, and the SPN display condition at home and roaming.
+TEST(RealEonsSpn, DecisionsFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = eons long, 1 = eons short, 2 = eons lac miss, 3 = spn home, 4 = spn roaming
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"eons-long", 0, "stage=eons-long eons=LongName@"},
+        {"eons-short", 1, "stage=eons-short eons=ShrtName@"},
+        {"eons-lac-miss", 2, "stage=eons-lac-miss eons="},
+        {"spn-home", 3, "stage=spn-home cond=3"},
+        {"spn-roaming", 4, "stage=spn-roaming cond=2"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<OHOS::Telephony::UsimFileController>(1);
+        controller->SetRilManager(rig.simRil_);
+        auto file = std::make_shared<OHOS::Telephony::SimFile>(state);
+        file->SetRilAndFileController(rig.simRil_, controller, nullptr);
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            // PNN, OPL, OPL5G and SPN stay silent: a failure reply would clear the caches or advance
+            // the SPN phase, so their results are delivered by hand below while the chains are open.
+            const unsigned fid = static_cast<unsigned>(info.fileId);
+            if (fid == 0x6FCD || fid == 0x6FD9 || fid == 0x6F11 || fid == 0x6F46) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        // AD: the eighth byte carries the MNC length (low nibble 2), so the home PLMN becomes 46001.
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 1;
+            data.resultData = "0000000000FF00000002";
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_AD_DONE, std::move(message)));
+        }
+        // IMSI 460 01 ... sets the home PLMN 46001 (the handler reads a shared string).
+        file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_IMSI_DONE,
+            std::make_shared<std::string>("460012345678901")));
+        // SST: USIM service 19 (SPN) available (byte 3 bit 2 = 0x04) arms the SPN phase and drives the
+        // production PNN/OPL/OPL5G reads, which the stub RIL answers with failures so those caches
+        // end empty; the SPN select also fails, leaving the general phase armed for the hand delivery.
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 2;
+            data.resultData = "000004";
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_SST_DONE, std::move(message)));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        // PNN record 1: long name "LongOp" (0x43), short name "Short" (0x45), GSM 7-bit with 0x00 coding.
+        auto records = std::make_shared<OHOS::Telephony::MultiRecordResult>(nullptr);
+        records->resultLength = 1;
+        // GSM 7-bit packed names: long "LongOp" (6 bytes), short "Short" (5 bytes).
+        records->fileResults.push_back("430900CCB7FBEC0CB7CB0045090053B49CEE0CB7CB00");
+        file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_PNN_DONE, records));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        // OPL record 1: PLMN 460 01 (BCD 64F001), LAC 0000-FFFE, PNN record id 01.
+        auto opl = std::make_shared<OHOS::Telephony::MultiRecordResult>(nullptr);
+        opl->resultLength = 1;
+        // 16 hex characters: PLMN 460-01, LAC 0x1000-0x1000, PNN record 1.
+        opl->fileResults.push_back("64F0101000100001");
+        file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_OPL_DONE, opl));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        // OPL 5G absent: an exception reply marks the 5G list answered without files.
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 3;
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            message->exception = error;
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_OPL5G_DONE, std::move(message)));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        // SPN: display condition byte 0x03 (both SPN and PLMN display bits), name "SPN".
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 4;
+            data.resultData = "0300040053A81300";
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_SPN_DONE, std::move(message)));
+        }
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ <= 2) {
+            const bool longName = row.simKind_ == 0;
+            const int lac = row.simKind_ == 2 ? 0x2000 : 0x1000;
+            const std::string eons = file->ObtainEons("46001", lac, longName);
+            output += " eons=" + eons;
+        } else {
+            const bool roaming = row.simKind_ == 4;
+            output += " cond=" + std::to_string(file->ObtainSpnCondition(roaming, "46001"));
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveEonsSpn\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        file->Shutdown();
+        state->Shutdown();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x735BD946940D6F73ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
 } // namespace
