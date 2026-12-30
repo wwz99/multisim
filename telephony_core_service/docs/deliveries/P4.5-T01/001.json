@@ -1,0 +1,64 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.5-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：OperatorConfigLoader 逐行规则匹配（后行覆盖前行）、MatchOperatorRule 按序 ICCID→IMSI→SPN→GID1→GID2 跳空字段、四个静态匹配器语义；SimManager::GetOverseasCarrierBySimInfo 空指针判断写反（LD-10）。",
+    "T2：shutdown_test.cpp 追加 RealMatchingRule（LD-28）：六行冻结（正则命中/不命中、空值拒绝、SPN null 规则、前缀命中）。",
+    "T3：card/carrier/matching/ 新建 SimMatchingRuleView（四匹配器+整行按序），SIM-MATCHING-RULE 与 BV-TARGET-SPN-RULE-ACCEPTS-ANY 登记，MigrationP45T01 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealMatchingRule.RulesFollowLegacyContract",
+    "MigrationP45T01.PreservesCharacterizedBehavior",
+    "MigrationP45T01.RuleSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-10 海外运营商查询空指针判断写反",
+      "task": "LD-10",
+      "blocks": [
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "kind": "external",
+      "item": "产品 OpKey 数据表",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-10 裁决后回填状态。",
+  "ld_evidence": {
+    "event_ids": [
+      "P45T01-LD10-01"
+    ],
+    "task": "P4.5-T01",
+    "rules": [
+      "LD-10"
+    ],
+    "governance_version": "2026-12-20.1",
+    "LD-10/payload": "[LD-10/payload] 实测说明：SimManager::GetOverseasCarrierBySimInfo 在 simAccountManager_[0] 存在时返回空串（源码 sim_manager.cpp:1757 判断 `!= nullptr` 后 return \"\"），调用方永远得不到规则匹配结果；本卡六行实测的是其下游规则匹配器（OperatorMatchingRule）的真实决策，覆盖 SIM-042 规则优先级/缺字段/不匹配。",
+    "LD-10/failure": "[LD-10/failure] 实测说明与边界：管理器不存在时 `simAccountManager_[0]->` 解引用空指针会终止进程，该分支不可在装配图刻画，为源码确认边界；修正方向（判断取反）归 LD-10 裁决（架构负责人），本卡 Target 不承接该入口。",
+    "LD-10/existing": "[LD-10/existing] 实测说明：Target SimMatchingRuleView 只承接规则匹配决策（输入为卡值与规则字段的显式入参），不承接 SimManager 的管理器存在性判断，不存在空指针路径；判断修正与否归架构负责人裁决。"
+  }
+}

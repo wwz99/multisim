@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P4.5-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "638c42863",
+  "candidate": "PENDING",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
+  "items": [
+    {
+      "digest": "874caf4c50eba2aaa86ded094ad1c7018564d224adccb89e3a5ea6198b6b6839",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/carrier/matching/ 两文件（sim_matching_rule_view，目录首个入驻）；Target 用例 p4_5_t01_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp，文件头 include 合规"
+    },
+    {
+      "digest": "90b4a49b601b8041b28e10ff92abc80012d46ab3f3899c9833ef130a5f26e6ef",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-042.EF-MATCHING-RULE 行、compatibility_testing、capability/变体登记与 record.json 一致；变体 original 唯一且位于登记入口 SpnRegex 内"
+    },
+    {
+      "digest": "84c0562128e319a614379078ca498e02699d70276dc4085388315ce163db99d2",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-c3i8sro6（六行规则决策逐行一致）双端 PASS；mutation sim-u0d0kd2b 变体 DETECTED 并恢复（首版变体无家族行可达，已重定向）"
+    },
+    {
+      "digest": "941b9b0737009f0f441ec5c2e33309a4b3a30ccb605d69d81257340d14847acf",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏通用标准库默认允许（治理 5.1，含 <regex>）；决策视图纯字符串判定、不读卡、不查表、不引用决策编号（GOV-12 清）"
+    },
+    {
+      "digest": "e82cbbd7872cb95c69774fa7a65aa3fc04a86ace588c64d61a16ff207ef33df4",
+      "result": "ACCEPT",
+      "reason": "[decisions] LD-10 保持 DECISION_REQUIRED（架构负责人裁决），本卡登记 VERIFIED 证据事件不自裁"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-10 裁决后回填状态。"
+  ],
+  "evidence": [
+    "both sim-c3i8sro6",
+    "mutation sim-u0d0kd2b",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-MATCHING-RULE --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-SPN-RULE-ACCEPTS-ANY",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P4.5-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p45t01-selfreview-2026-12-30T19:28:20Z",
+    "reviewed_on": "2026-12-30T19:28:20Z",
+    "prompt_sha256": "fb0be3fe10be15750e3f058efea297e75322595c4ff2fce85973a16d3e966a89",
+    "record_sha256": "332011b91ccd9887592cd7072f12da38748e37ee1af81985f9c8e1f066aec6fb"
+  },
+  "returned_before": []
+}
