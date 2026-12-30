@@ -6509,7 +6509,7 @@
       "test_id": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_5_t01_test.cpp",
-      "test_line": 168,
+      "test_line": 170,
       "breakpoints": [
         {
           "source": "card/records/files/sim_ef_path_router.cpp",
@@ -6529,10 +6529,10 @@
       "binary_target": "sim_test_target_host"
     },
     {
-      "test_id": "MigrationP25T01.ReplyOfAnEarlierSubmissionChangesNothingForALaterOne",
+      "test_id": "MigrationP25T01.LateReplyOfAnEarlierSubmissionStaysOutOfALaterOne",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_5_t01_test.cpp",
-      "test_line": 275,
+      "test_line": 283,
       "breakpoints": [
         {
           "source": "card/records/files/sim_transparent_io_runner.cpp",
@@ -6540,14 +6540,37 @@
         }
       ],
       "business": "透明 IO 晚回只结清原请求 / Transparent IO Reply Ownership",
-      "preconditions": "第一次提交超时，其应答在第二次等待期间或第二次完成之后才到达",
+      "preconditions": "第一次提交超时，其应答在后一次等待期间或后一次完成之后才到达",
       "level": "component_integration",
       "entry_type": "direct_component",
       "production_entry": "SimTransparentIoRunner::SubmitIo",
       "production_source": "card/records/files/sim_transparent_io_runner.cpp",
       "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
       "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）",
-      "assertions": "旧应答不结束后一次等待、不写入缓存；后一次仍由自己的应答结束；完成后到达的旧应答不覆盖新结果",
+      "assertions": "旧应答不结束后一次等待、不写入缓存；后一次由自己的应答结束；完成后到达的旧应答不覆盖新结果",
+      "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.OverlappingCallersEachGetTheirOwnReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 329,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 重叠提交各取自己的应答 / Transparent IO Overlapping Callers",
+      "preconditions": "A 等待期间 B 经另一端口提交，Legacy 在等待时释放锁，允许这种重叠",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
+      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）",
+      "assertions": "A 的应答在 B 提交之后到达时结束 A 的等待并只交给 A；只有 B 的应答到达时 A 继续等待，超时后得到提交时的缓存",
       "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
       "binary_target": "sim_test_target_host"
     },
@@ -6555,7 +6578,7 @@
       "test_id": "MigrationP25T01.TransparentIoStateWords",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_5_t01_test.cpp",
-      "test_line": 200,
+      "test_line": 202,
       "breakpoints": [
         {
           "source": "card/records/files/sim_transparent_io_runner.cpp",
@@ -6578,7 +6601,7 @@
       "test_id": "MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_5_t01_test.cpp",
-      "test_line": 235,
+      "test_line": 243,
       "breakpoints": [
         {
           "source": "card/records/files/sim_transparent_io_runner.cpp",
@@ -6592,8 +6615,8 @@
       "production_entry": "SimTransparentIoRunner::SubmitIo",
       "production_source": "card/records/files/sim_transparent_io_runner.cpp",
       "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
-      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在返回后补发应答）",
-      "assertions": "每次提交只等待一次且预算原样传入；上一次的应答不算作本次应答；超时返回提交值和旧缓存；晚回覆盖缓存",
+      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）",
+      "assertions": "每次提交只等待一次且预算原样传入；超时返回提交值和旧缓存；最后一次提交的晚回覆盖缓存",
       "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
       "binary_target": "sim_test_target_host"
     },
