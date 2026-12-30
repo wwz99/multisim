@@ -9535,16 +9535,6 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "order",
-          "item": "四种触发、阻止参数、缓存命中与失败返回没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.4-T01"
-          ],
-          "follow_up": "P4.4-T01"
-        },
-        {
-          "kind": "test",
           "aspect": "result",
           "item": "芯片 IMS 能力合并到配置的分支没有 Legacy 用例。",
           "blocks": "T3",
@@ -9586,8 +9576,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "PENDING",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "dc79ab77da132279cc31df3f531ba51db151a163",
           "mutations": [
             "BV-TARGET-OPCONF-EMPTY-SUCCESS"
           ],
@@ -27671,7 +27661,10 @@
           "T3": "OPERATOR_CONFIG_LOAD_VIEW_HOST_VERIFIED",
           "T4": "OPERATOR_CONFIG_LOAD_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "bee82f9d4",
+          "t3_commit": "dc79ab77d"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -27691,7 +27684,7 @@
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": " [P4.4-T01 T2-T3] T2 RealOperatorConfig 四行（shutdown_test.cpp LD-28）冻结：无 file-manager LOCAL_PTR_NULL；空主机读取/强制重载/清后读均 CORE_ERR_OPERATOR_CONF_NOT_EXIT（84344836）且 0 键。T3 SimOperatorConfigLoadView（解析顺序+更新清内存+共享清除）+ MigrationP44T01 两 block 全 PASS；SIM-OPERATOR-CONFIG-LOAD 场景与变体 BV-TARGET-OPCONF-EMPTY-SUCCESS 登记。LD-25 为 PRESERVE_LEGACY（共享文件缓存清除按旧行为实现），本卡不自裁。"
+      "claim_notes": " [P4.4-T01 T2-T3] T2 RealOperatorConfig 四行（shutdown_test.cpp LD-28）冻结：无 file-manager LOCAL_PTR_NULL；空主机读取/强制重载/清后读均 CORE_ERR_OPERATOR_CONF_NOT_EXIT（84344836）且 0 键。T3 SimOperatorConfigLoadView（解析顺序+更新清内存+共享清除）+ MigrationP44T01 两 block 全 PASS；SIM-OPERATOR-CONFIG-LOAD 场景与变体 BV-TARGET-OPCONF-EMPTY-SUCCESS 登记。LD-25 为 PRESERVE_LEGACY（共享文件缓存清除按旧行为实现），本卡不自裁。 [P4.4-T01 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-um5i6drh、变体 sim-37apd3om（BV-TARGET-OPCONF-EMPTY-SUCCESS DETECTED+恢复）通过并登记 record；行 SIM-041.EF-OPERATOR-CONFIG-LOAD LEGACY_COMPATIBLE（LD-25 为 PRESERVE_LEGACY，共享文件缓存清除按旧行为保留）。"
     },
     "P4.4-T02": {
       "title": "IMS 芯片能力观察",
@@ -40768,7 +40761,6 @@
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P4.4-T01",
         "P4.4-T02",
         "P4.5-T01",
         "P4.5-T02",

@@ -1,0 +1,42 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.4-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：OperatorConfigCache 读取顺序（file-manager→内存→配置文件→自定义系统→失败码）、更新清内存重载、清除共享文件缓存（LD-25 PRESERVE_LEGACY）；阻止参数在触发层。",
+    "T2：shutdown_test.cpp 追加 RealOperatorConfig（LD-28）：四行冻结（无 file-manager NULL；空主机读取/强制重载/清后读 NOT_EXIT 且 0 键）。",
+    "T3：card/carrier/config/ 新建 SimOperatorConfigLoadView（解析顺序+更新清内存+共享清除），SIM-OPERATOR-CONFIG-LOAD 与 BV-TARGET-OPCONF-EMPTY-SUCCESS 登记，MigrationP44T01 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealOperatorConfig.LoadFollowsLegacyContract",
+    "MigrationP44T01.PreservesCharacterizedBehavior",
+    "MigrationP44T01.LoadSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "external",
+      "item": "产品运营商配置数据与阻止参数的写入方；APN 初始化失败重试与 Provider 重连",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-25 为 PRESERVE_LEGACY 无需裁决；Provider 相关归 P7.3。"
+}

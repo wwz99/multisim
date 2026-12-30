@@ -824,6 +824,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "4ae51a9fa56f5557c8d72614512fc532aed8770f": {
+      "SIM-SMS-WRITE": {
+        "legacy": {
+          "case": "RealSmsWrite.RecordsFollowLegacyContract",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5acf8a88ca2f4578179d80860693f35113fa340dbda506a1b8eec80273f4fa28"
+        },
+        "target": {
+          "case": "MigrationP42T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5acf8a88ca2f4578179d80860693f35113fa340dbda506a1b8eec80273f4fa28"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "512fe0f185b607b041aec8d3dd012e1a512e258b": {
       "SIM-PHONEBOOK-GUARD": {
         "legacy": {
@@ -1168,19 +1185,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "4ae51a9fa56f5557c8d72614512fc532aed8770f": {
-      "SIM-SMS-WRITE": {
+    "dc79ab77da132279cc31df3f531ba51db151a163": {
+      "SIM-OPERATOR-CONFIG-LOAD": {
         "legacy": {
-          "case": "RealSmsWrite.RecordsFollowLegacyContract",
+          "case": "RealOperatorConfig.LoadFollowsLegacyContract",
           "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5acf8a88ca2f4578179d80860693f35113fa340dbda506a1b8eec80273f4fa28"
+          "rows": 4,
+          "outputs_sha256": "fd4d8a37b9fa0ec41b3ff3f980c7d5286a88dad0a377bad044d7798faf33c014"
         },
         "target": {
-          "case": "MigrationP42T02.PreservesCharacterizedBehavior",
+          "case": "MigrationP44T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "5acf8a88ca2f4578179d80860693f35113fa340dbda506a1b8eec80273f4fa28"
+          "rows": 4,
+          "outputs_sha256": "fd4d8a37b9fa0ec41b3ff3f980c7d5286a88dad0a377bad044d7798faf33c014"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1871,6 +1888,11 @@
       "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
       "status": "DETECTED",
       "proves": "3ecb370eb09fe3a59d582ca0d6e33f46cf1be724015136abd3b3fabe5d276660"
+    },
+    "BV-TARGET-OPCONF-EMPTY-SUCCESS": {
+      "commit": "dc79ab77da132279cc31df3f531ba51db151a163",
+      "status": "DETECTED",
+      "proves": "66fb1fe3bd8ec17d48c90c7cac696437b1a6816d32716239a7214cb064adfa72"
     },
     "BV-TARGET-PB-TYPE-OPEN": {
       "commit": "512fe0f185b607b041aec8d3dd012e1a512e258b",
