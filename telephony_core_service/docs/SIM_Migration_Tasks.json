@@ -44364,6 +44364,25 @@
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P41T02-LD21-01）。",
       "evidence": "docs/deliveries/P4.1-T02/001.json",
       "commit": "3b5462e3bf56d849f5a994f14781a0f11e2cf209"
+    },
+    {
+      "id": "P45T01-LD10-01",
+      "previous": null,
+      "task": "P4.5-T01",
+      "rule": "LD-10",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-31",
+      "context": "LD-10 海外运营商查询的空指针判断写反：账户管理器存在时返回空串，不存在时才解引用空指针；正常配置下该查询永远为空。",
+      "choice": "登记当前版本风险与验证报告；Target SimMatchingRuleView 以显式入参承接规则匹配决策，不承接管理器存在性判断。",
+      "alternative": "在 Target 复制写反的判断或自行修正入口（均为未裁决分支上的越权实现）。",
+      "basis": "源码 sim_manager.cpp:1757 判断方向确认；RealMatchingRule 六行实测下游规则匹配器真实决策；coverage_boundary 明示。",
+      "risk": "产品正常配置下海外运营商查询永远为空，OpKey 回退到 mccMnc/COMMON；管理器缺失时崩溃；修正归架构与业务负责人裁决。",
+      "counterexample": "任一使 Target 承接 SimManager 海外查询入口或改变管理器存在性分支的改动将使本边界失效，届时追加 REOPENED 事件。",
+      "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P45T01-LD10-01）。",
+      "evidence": "docs/deliveries/P4.5-T01/001.json",
+      "commit": "0fedc0780189dc62703994369d890ebf9cb38d1e"
     }
   ],
   "legacy_test_claims": [

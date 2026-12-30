@@ -7,7 +7,7 @@
   ],
   "level": "full",
   "base": "638c42863",
-  "candidate": "PENDING",
+  "candidate": "0fedc0780",
   "verdict": "ACCEPT",
   "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
   "items": [
@@ -65,7 +65,7 @@
     "id": "cookie-p45t01-selfreview-2026-12-30T19:28:20Z",
     "reviewed_on": "2026-12-30T19:28:20Z",
     "prompt_sha256": "fb0be3fe10be15750e3f058efea297e75322595c4ff2fce85973a16d3e966a89",
-    "record_sha256": "332011b91ccd9887592cd7072f12da38748e37ee1af81985f9c8e1f066aec6fb"
+    "record_sha256": "1aceb1c3dcb5a0adcb8452b19c07eca6ba657842194c5455fbf395fc17617941"
   },
   "returned_before": []
 }
