@@ -8145,6 +8145,236 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP46T02.DiscardAfterRemoval",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 434,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::CompleteApdu"
+        }
+      ],
+      "business": "Prevents an old rule from surviving a remove and insert.",
+      "preconditions": "A continuation is in flight when availability changes.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::CompleteApdu",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::CompleteApdu → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "Old and duplicate callbacks cannot grant or close the successor. A deferred read needs end proof.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.ExpiredReplies",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 654,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::CompleteApdu"
+        }
+      ],
+      "business": "Limits the entire read to the original selection deadline.",
+      "preconditions": "A matching reply arrives just before or at expiry, or after replacement.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::CompleteApdu",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::CompleteApdu → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "Only a timely response from the same application may grant privileges. Each case closes.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.InlineAndWireTimeout",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 563,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::ExpireCommand"
+        }
+      ],
+      "business": "Deals with inline open reentry and unacknowledged cleanup.",
+      "preconditions": "A ready event reenters during selection and the APDU receives no reply.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::ExpireCommand",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::ExpireCommand → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "One open, a close after the block deadline and no release before positive device proof.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.LateOpen",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 486,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::CompleteOpen"
+        }
+      ],
+      "business": "Cleans up late selections on the original device route.",
+      "preconditions": "Open is invalidated by a deadline, replacement or Stop.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::CompleteOpen",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::CompleteOpen → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "No stale read, one spare close, no premature drain or duplicate cleanup.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.MissingOpenAndWaitWake",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 694,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::CompleteOpen"
+        }
+      ],
+      "business": "Separates an expired empty reply from actual physical end.",
+      "preconditions": "An empty event expires, a fresh ready notification arrives, then the old channel returns.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::CompleteOpen",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::CompleteOpen → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "Only one spare close. The next query wakes on removal during its first wait slice.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 277,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::CompleteApdu"
+        }
+      ],
+      "business": "Matches the ordered ARA-M state and RIL trace.",
+      "preconditions": "One registered session consumes the same fixed input digest as Legacy.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::CompleteApdu",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::CompleteApdu → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "Wire order, close count, query status and grants agree including the failed selection wait.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.RetryDeadline",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 335,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::HasOperatorPrivileges"
+        }
+      ],
+      "business": "Keeps failed selections waiting until the Legacy thresholds.",
+      "preconditions": "A zero open reply has already retired physically.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::HasOperatorPrivileges → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "At 15999 ms no refresh occurs. At 16000 ms one reread occurs without a second wait.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.SharedDevice",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 384,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::ConfirmEnd"
+        }
+      ],
+      "business": "Blocks conflicting file access through physical retirement.",
+      "preconditions": "An ordinary file and ARA-M share one device domain.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::ConfirmEnd",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::ConfirmEnd → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "Busy admission sends nothing. Close and partial proof cannot release the domain.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.StopDuringRegistration",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 527,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::Start"
+        }
+      ],
+      "business": "Removes the observer even when shutdown wins registration.",
+      "preconditions": "The binding first fails, then reenters registration and shutdown.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::Start",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::Start → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "The successful token is removed exactly once and no device command escapes.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T02.StopRacesReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t02_test.cpp",
+      "test_line": 607,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/aram_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimAramSession::Stop"
+        }
+      ],
+      "business": "Serializes shutdown against an in-flight rule response.",
+      "preconditions": "Two threads deliver the same APDU while another stops and unsubscribes.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimAramSession::Stop",
+      "production_source": "card/carrier/privilege/aram_session.cpp",
+      "call_chain": "SimAramSession::Stop → SimEuiccChannel",
+      "test_doubles": "RecordingAramDevice and controlled Card state and clock",
+      "assertions": "One close, no surviving permission, no late observer activity and eventual drain.",
+      "coverage_boundary": "Host Card and real barrier, excluding platform registration, RIL and caller certificates.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP51T01.DeadlineRacesDeviceReply",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_1_t01_test.cpp",

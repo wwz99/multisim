@@ -1080,6 +1080,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "f1e0af751daecd5ac0086920b58c9fe9c61007fc": {
+      "SIM-ARAM-LIFECYCLE": {
+        "legacy": {
+          "case": "LegacyEsimHost.AramLifecycle",
+          "status": "PASS",
+          "rows": 11,
+          "outputs_sha256": "89e470fb39bb873481139d4c3a88682227e3d7c6caa046a290e0d92efe4c37c4"
+        },
+        "target": {
+          "case": "MigrationP46T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 11,
+          "outputs_sha256": "89e470fb39bb873481139d4c3a88682227e3d7c6caa046a290e0d92efe4c37c4"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1852,6 +1869,31 @@
       "commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57",
       "status": "DETECTED",
       "proves": "f27a1e8c56efc30e6e77defe2aec7795cac66f912047049f36ce6602d5d956aa"
+    },
+    "BV-ARAM-LOCK": {
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
+      "status": "DETECTED",
+      "proves": "5e0126b5ef6b8afd38793b17c9bdf9a3b5f57e57d0aa717828a5455e64bf7176"
+    },
+    "BV-ARAM-MISSING": {
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
+      "status": "DETECTED",
+      "proves": "e6a3005e09e64aa7dbe8459317873c568da1c1cddf53692cb6b5d76a1dd41fb8"
+    },
+    "BV-TARGET-ARAM-LENGTH": {
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
+      "status": "DETECTED",
+      "proves": "ce04b6a06a2a7232cb1dc77829637b07e2ed6874466bbfdab2ba0968c4a69d82"
+    },
+    "BV-TARGET-ARAM-LOCK": {
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
+      "status": "DETECTED",
+      "proves": "c0a30f41cc3285d95b520027084c79e0f7e46b4a8211d1fe42e6bfd3c81bdd5f"
+    },
+    "BV-TARGET-ARAM-STATUS": {
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
+      "status": "DETECTED",
+      "proves": "102af5c2ae22da7a21fe61404d0772eb2aaa9e24ce15f20a2f4c119c45ed19fa"
     }
   }
 }

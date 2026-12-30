@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 184 |
 | `object_graph_integration` | 191 |
-| `production_function_unit` | 24 |
+| `production_function_unit` | 34 |
 | `service_integration` | 210 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -3585,6 +3585,116 @@
 - 断言　Both initial output values produce the same status and permission as the Legacy controller.
 - 边界　Card lookup after load, excluding real caller authentication.
 - 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T02.DiscardAfterRemoval`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L434) · [`SimAramSession::CompleteApdu`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Prevents an old rule from surviving a remove and insert.。A continuation is in flight when availability changes.
+- 生产路径　SimAramSession::CompleteApdu → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　Old and duplicate callbacks cannot grant or close the successor. A deferred read needs end proof.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::CompleteApdu`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.ExpiredReplies`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L654) · [`SimAramSession::CompleteApdu`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Limits the entire read to the original selection deadline.。A matching reply arrives just before or at expiry, or after replacement.
+- 生产路径　SimAramSession::CompleteApdu → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　Only a timely response from the same application may grant privileges. Each case closes.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::CompleteApdu`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.InlineAndWireTimeout`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L563) · [`SimAramSession::ExpireCommand`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Deals with inline open reentry and unacknowledged cleanup.。A ready event reenters during selection and the APDU receives no reply.
+- 生产路径　SimAramSession::ExpireCommand → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　One open, a close after the block deadline and no release before positive device proof.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::ExpireCommand`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.LateOpen`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L486) · [`SimAramSession::CompleteOpen`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Cleans up late selections on the original device route.。Open is invalidated by a deadline, replacement or Stop.
+- 生产路径　SimAramSession::CompleteOpen → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　No stale read, one spare close, no premature drain or duplicate cleanup.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::CompleteOpen`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.MissingOpenAndWaitWake`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L694) · [`SimAramSession::CompleteOpen`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Separates an expired empty reply from actual physical end.。An empty event expires, a fresh ready notification arrives, then the old channel returns.
+- 生产路径　SimAramSession::CompleteOpen → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　Only one spare close. The next query wakes on removal during its first wait slice.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::CompleteOpen`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L277) · [`SimAramSession::CompleteApdu`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Matches the ordered ARA-M state and RIL trace.。One registered session consumes the same fixed input digest as Legacy.
+- 生产路径　SimAramSession::CompleteApdu → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　Wire order, close count, query status and grants agree including the failed selection wait.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::CompleteApdu`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.RetryDeadline`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L335) · [`SimAramSession::HasOperatorPrivileges`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Keeps failed selections waiting until the Legacy thresholds.。A zero open reply has already retired physically.
+- 生产路径　SimAramSession::HasOperatorPrivileges → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　At 15999 ms no refresh occurs. At 16000 ms one reread occurs without a second wait.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::HasOperatorPrivileges`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.SharedDevice`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L384) · [`SimAramSession::ConfirmEnd`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Blocks conflicting file access through physical retirement.。An ordinary file and ARA-M share one device domain.
+- 生产路径　SimAramSession::ConfirmEnd → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　Busy admission sends nothing. Close and partial proof cannot release the domain.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::ConfirmEnd`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.StopDuringRegistration`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L527) · [`SimAramSession::Start`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Removes the observer even when shutdown wins registration.。The binding first fails, then reenters registration and shutdown.
+- 生产路径　SimAramSession::Start → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　The successful token is removed exactly once and no device command escapes.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::Start`](../../card/carrier/privilege/aram_session.cpp)
+
+### `MigrationP46T02.StopRacesReply`
+
+[测试源码](../cases/target/migration/p4_6_t02_test.cpp#L607) · [`SimAramSession::Stop`](../../card/carrier/privilege/aram_session.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Serializes shutdown against an in-flight rule response.。Two threads deliver the same APDU while another stops and unsubscribes.
+- 生产路径　SimAramSession::Stop → SimEuiccChannel
+- 替身　RecordingAramDevice and controlled Card state and clock
+- 断言　One close, no surviving permission, no late observer activity and eventual drain.
+- 边界　Host Card and real barrier, excluding platform registration, RIL and caller certificates.
+- 断点　[`SimAramSession::Stop`](../../card/carrier/privilege/aram_session.cpp)
 
 ### `MigrationP51T01.DeadlineRacesDeviceReply`
 

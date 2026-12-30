@@ -9578,7 +9578,7 @@
       "label": "运营商权限、卡内规则与证书判断",
       "legacy_entry_inventory": "IccOperatorPrivilegeController/Rule",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "控制器由 SimAccountManager 首次查询时创建。无参身份重载使用固定摘要和 com.ohos.openharmony，显式身份仅去首尾空白。等待按整秒大于 5 判断，未加载且距打开的整秒数大于 15 时触发一次状态复查，随后单独按可用性判错。不可用返回 NO_SIM_CARD 并写 false，可用按序精确匹配摘要和非空包名，空包名通配，无匹配成功且写 false。FF40 标签或长度读取失败时清空并失败，内部首个坏规则停止并保留前缀。C1、DB 必须出现，值可空，DB 不作额外权限判断。同一列表缺 CA 沿用前一包名，显式空 CA 清除。UNKNOWN、NOT_READY、NOT_PRESENT 清规则，READY、LOADED 置可用并尝试打开，其他状态不变。打开空回执或非正通道不主动清传输标志，通道行为另由 P4.6-T02 刻画。",
+      "confirmed_behavior": "控制器由 SimAccountManager 首次查询时创建。无参身份重载使用固定摘要和 com.ohos.openharmony，显式身份仅去首尾空白。等待按整秒大于 5 判断，未加载且距打开的整秒数大于 15 时触发一次状态复查，随后单独按可用性判错。不可用返回 NO_SIM_CARD 并写 false，可用按序精确匹配摘要和非空包名，空包名通配，无匹配成功且写 false。FF40 标签或长度读取失败时清空并失败，内部首个坏规则停止并保留前缀。C1、DB 必须出现，值可空，DB 不作额外权限判断。同一列表缺 CA 沿用前一包名，显式空 CA 清除。UNKNOWN、NOT_READY、NOT_PRESENT 清规则，READY、LOADED 置可用并尝试打开，其他状态不变。打开空回执或非正通道不主动清传输标志，可用卡等待后仍返回 SUCCESS 和 false，仅不可用返回 NO_SIM_CARD。负号允许下次就绪立即重开，零或空回执抑制重入。打开使用 ARA-M 和 40，GET DATA 从 80 CA FF 40 00 开始，不足六字符或按长度首个十六进制位仍不足时改用 60 续读。忽略状态字，空载荷、超时和解码结束均在正通道上请求关闭，发出关闭后即可查询，回执复位通道。控制器注册后立即读卡态，析构仅释放私有状态，测试显式解除原观察者。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/icc_operator_privilege_controller.cpp",
@@ -9619,6 +9619,41 @@
           "path": "services/sim/src/icc_operator_rule.cpp",
           "line": 214,
           "symbol": "IccOperatorRule::DecodeTLVTagRule"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 181,
+          "symbol": "IccOperatorPrivilegeController::Init"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 245,
+          "symbol": "IccOperatorPrivilegeController::ProcessEvent"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 270,
+          "symbol": "IccOperatorPrivilegeController::ProcessSimStateChanged"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 297,
+          "symbol": "IccOperatorPrivilegeController::OpenChannel"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 314,
+          "symbol": "IccOperatorPrivilegeController::ProcessOpenLogicalChannelDone"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 350,
+          "symbol": "IccOperatorPrivilegeController::ProcessTransmitLogicalChannelDone"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 398,
+          "symbol": "IccOperatorPrivilegeController::ProcessCloseLogicalChannelDone"
         }
       ],
       "legacy_reference_history": [
@@ -9636,7 +9671,8 @@
       "design_line": 452,
       "target_inventory_status": "HOST_COMPONENT",
       "target_source": [
-        "card/carrier/privilege/carrier_privilege.cpp"
+        "card/carrier/privilege/carrier_privilege.cpp",
+        "card/carrier/privilege/aram_session.cpp"
       ],
       "target_current_definitions": [
         {
@@ -9653,6 +9689,101 @@
           "path": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
           "symbol": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
           "line": 198
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::SimAramSession",
+          "line": 72
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::Start",
+          "line": 77
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::TryOpen",
+          "line": 121
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::FinishWait",
+          "line": 138
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::CloseSpare",
+          "line": 148
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::Revoke",
+          "line": 158
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::BeginLoad",
+          "line": 176
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::ObserveState",
+          "line": 208
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::CompleteOpen",
+          "line": 254
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::ReadMore",
+          "line": 303
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::CompleteApdu",
+          "line": 316
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::ExpireCommand",
+          "line": 350
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::CompleteClose",
+          "line": 365
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::ConfirmEnd",
+          "line": 375
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::WaitForRules",
+          "line": 402
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::HasOperatorPrivileges",
+          "line": 433
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::HasOperatorPrivileges",
+          "line": 440
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::Stop",
+          "line": 448
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+          "symbol": "SimAramSession::IsDrained",
+          "line": 471
         }
       ],
       "evidence_label_historical": null,
@@ -9663,7 +9794,19 @@
         "MigrationP46T01.PreservesCharacterizedBehavior",
         "MigrationP46T01.FieldBoundaries",
         "MigrationP46T01.PackageBytes",
-        "MigrationP46T01.IndependentSnapshots"
+        "MigrationP46T01.IndependentSnapshots",
+        "LegacyEsimHost.AramLifecycle",
+        "LegacyEsimHost.AramRetryAfterDeadline",
+        "MigrationP46T02.PreservesCharacterizedBehavior",
+        "MigrationP46T02.RetryDeadline",
+        "MigrationP46T02.SharedDevice",
+        "MigrationP46T02.DiscardAfterRemoval",
+        "MigrationP46T02.LateOpen",
+        "MigrationP46T02.StopDuringRegistration",
+        "MigrationP46T02.InlineAndWireTimeout",
+        "MigrationP46T02.StopRacesReply",
+        "MigrationP46T02.ExpiredReplies",
+        "MigrationP46T02.MissingOpenAndWaitWake"
       ],
       "existing_scenario": "SIM-CARRIER-PRIVILEGES",
       "current_capability": {
@@ -9687,7 +9830,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P4.6-T02 负责通道、等待与复查、会话换代和退订。P7.3 验证真实调用者证书、权限和卡内 ARA-M。生产仍由 Legacy 负责。",
+      "remaining": "Host 已验证查询、通道、等待复查和退订。生产仍由 Legacy 负责。P7.3 核实上层接线、实际资源域、卡内 ARA-M 与调用者权限和证书。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9698,16 +9841,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "lifecycle",
-          "item": "通道打开失败、换卡清规则和重入没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.6-T02"
-          ],
-          "follow_up": "P4.6-T02"
-        },
         {
           "kind": "external",
           "aspect": "entry",
@@ -9780,6 +9913,35 @@
           "historical_defects": [],
           "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
           "human_review": "核对两个重载、不同输出初值、后续命中和规则拒绝。"
+        },
+        {
+          "behavior_id": "SIM-043.CHANNEL",
+          "task_id": "P4.6-T02",
+          "scenario_id": "SIM-ARAM-LIFECYCLE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessEvent",
+          "target_entry": "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::CompleteApdu",
+          "target_trigger": [
+            "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::ObserveState"
+          ],
+          "observable_effects": [
+            "READY/LOADED 与重入、锁卡保留及三种不可用状态清规则",
+            "空、负和零通道，GET DATA 续读、空载荷与坏头关闭，等待后独立返回状态和授权"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
+          "mutations": [
+            "BV-ARAM-LOCK",
+            "BV-ARAM-MISSING",
+            "BV-TARGET-ARAM-LOCK",
+            "BV-TARGET-ARAM-STATUS",
+            "BV-TARGET-ARAM-LENGTH"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Linux Host 控制器，11 行按序比较 RIL 调用与查询。真实设备、权限与证书由 P7.3 验证。",
+          "human_review": "检查 LD-24 的整秒阈值与可用性，退订、晚回隔离、实际设备结束的证据。"
         }
       ]
     },
@@ -27854,19 +28016,37 @@
       ],
       "acceptance_assertions": "资源共享、失败关闭、重入与换卡，设备结束后复用",
       "target_directory": "services/multisim/card/carrier/privilege",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/carrier/privilege/aram_session.cpp",
+        "services/multisim/card/carrier/privilege/aram_session.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/carrier/privilege/",
         "services/multisim/test/cases/target/migration/p4_6_t02_test.cpp"
       ],
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "LegacyEsimHost.AramLifecycle",
+        "LegacyEsimHost.AramRetryAfterDeadline",
+        "MigrationP46T02.PreservesCharacterizedBehavior",
+        "MigrationP46T02.RetryDeadline",
+        "MigrationP46T02.SharedDevice",
+        "MigrationP46T02.DiscardAfterRemoval",
+        "MigrationP46T02.LateOpen",
+        "MigrationP46T02.StopDuringRegistration",
+        "MigrationP46T02.InlineAndWireTimeout",
+        "MigrationP46T02.StopRacesReply",
+        "MigrationP46T02.ExpiredReplies",
+        "MigrationP46T02.MissingOpenAndWaitWake"
+      ],
+      "existing_both": [
+        "SIM-ARAM-LIFECYCLE"
+      ],
       "suggested_target_case": "MigrationP46T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Linux Host 两项 Legacy 和十项 Target 测试通过。11 行双端一致，5 个变体检出并恢复，TSan、ASan、双端全量及执行审计通过。",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27898,10 +28078,14 @@
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
-        "debug": "",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP46T02.*\" --full-evidence"
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyEsimHost.Aram*\" --full-evidence"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ARAM-LIFECYCLE --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP46T02.PreservesCharacterizedBehavior --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimAramSession::CompleteApdu\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -27920,6 +28104,54 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "claim_notes": "USER_DECISION_T2_LEGACY_ESIM_TEST 授权，仅在 legacy_esim_host_test.cpp 末尾追加独立 TEST。t2/sim-2139_ql5/result.json 检查 11 行及跨整秒阈值的复查，不改原测试。 T3 在 f1e0af751 上验证会话通道、退订及设备结束，见 SIM_Migration_Change_Report.md。未接线生产，未切写权，待独立 T4。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-043.CHANNEL"
+        ],
+        "counterexamples": [
+          "空回执后可用并非无卡，负号与零的重入资格不同",
+          "锁卡不清规则，换卡必须清除",
+          "空载荷仍关闭，关闭应答不能替代真实结束"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ARAM-LIFECYCLE --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ARAM-LOCK:BV-ARAM-MISSING:BV-TARGET-ARAM-LOCK:BV-TARGET-ARAM-STATUS:BV-TARGET-ARAM-LENGTH",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.6-T02 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "逐行比较、定点变体及报告准入通过。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.AramLifecycle",
+          "LegacyEsimHost.AramRetryAfterDeadline",
+          "MigrationP46T02.PreservesCharacterizedBehavior",
+          "MigrationP46T02.RetryDeadline",
+          "MigrationP46T02.SharedDevice",
+          "MigrationP46T02.DiscardAfterRemoval",
+          "MigrationP46T02.LateOpen",
+          "MigrationP46T02.StopDuringRegistration",
+          "MigrationP46T02.InlineAndWireTimeout",
+          "MigrationP46T02.StopRacesReply",
+          "MigrationP46T02.ExpiredReplies",
+          "MigrationP46T02.MissingOpenAndWaitWake"
+        ],
+        "t3_done_scope": "Card 在原会话上复用逻辑通道读取 ARA-M，验证状态重入、失败等待、换卡清理、退订和设备结束后复用。",
+        "stage_evidence": {
+          "t2_commit": "40fe19e4a6844fa234b46b4569c0ca6df6e33fc8",
+          "t3_commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc"
+        }
       }
     },
     "P5.1-T01": {
@@ -39436,6 +39668,115 @@
       ],
       "definitions": [],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/card/carrier/privilege/aram_session.cpp": {
+      "gn": [
+        {
+          "target": "runtime_core",
+          "line": 395
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-043"
+      ],
+      "linked_tasks": [
+        "P4.6-T02"
+      ],
+      "candidate_packages": [
+        "P4.6"
+      ],
+      "definitions": [
+        {
+          "symbol": "HasElapsed",
+          "line": 39
+        },
+        {
+          "symbol": "HasEnvelope",
+          "line": 48
+        },
+        {
+          "symbol": "GetData",
+          "line": 65
+        },
+        {
+          "symbol": "SimAramSession::SimAramSession",
+          "line": 72
+        },
+        {
+          "symbol": "SimAramSession::Start",
+          "line": 77
+        },
+        {
+          "symbol": "SimAramSession::TryOpen",
+          "line": 121
+        },
+        {
+          "symbol": "SimAramSession::FinishWait",
+          "line": 138
+        },
+        {
+          "symbol": "SimAramSession::CloseSpare",
+          "line": 148
+        },
+        {
+          "symbol": "SimAramSession::Revoke",
+          "line": 158
+        },
+        {
+          "symbol": "SimAramSession::BeginLoad",
+          "line": 176
+        },
+        {
+          "symbol": "SimAramSession::ObserveState",
+          "line": 208
+        },
+        {
+          "symbol": "SimAramSession::CompleteOpen",
+          "line": 254
+        },
+        {
+          "symbol": "SimAramSession::ReadMore",
+          "line": 303
+        },
+        {
+          "symbol": "SimAramSession::CompleteApdu",
+          "line": 316
+        },
+        {
+          "symbol": "SimAramSession::ExpireCommand",
+          "line": 350
+        },
+        {
+          "symbol": "SimAramSession::CompleteClose",
+          "line": 365
+        },
+        {
+          "symbol": "SimAramSession::ConfirmEnd",
+          "line": 375
+        },
+        {
+          "symbol": "SimAramSession::WaitForRules",
+          "line": 402
+        },
+        {
+          "symbol": "SimAramSession::HasOperatorPrivileges",
+          "line": 433
+        },
+        {
+          "symbol": "SimAramSession::HasOperatorPrivileges",
+          "line": 440
+        },
+        {
+          "symbol": "SimAramSession::Stop",
+          "line": 448
+        },
+        {
+          "symbol": "SimAramSession::IsDrained",
+          "line": 471
+        }
+      ],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -40090,7 +40431,6 @@
         "P4.4-T02",
         "P4.5-T01",
         "P4.5-T02",
-        "P4.6-T02",
         "P5.4-T02",
         "P6.1-T01",
         "P6.1-T02",
@@ -43500,6 +43840,25 @@
       "rollback": "发现迟到污染或提前关闭时停止新接纳，保留宿主和句柄直至原任务及回调退出，核对会话后清除失效缓存。暂停接入并回退组件，不自动重发命令。",
       "evidence": "docs/deliveries/P5.4-T01/verification.md",
       "commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57"
+    },
+    {
+      "id": "P46T02-LOCAL-01",
+      "previous": null,
+      "task": "P4.6-T02",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-30",
+      "context": "Card 的 ARA-M 控制器在原会话内查询规则，外层调用者权限与证书来源保持不变",
+      "choice": "分开维护查询等待和设备占用。空与零通道保留等待，负号在真实释放后允许再次打开。按整秒阈值复查一次，回到卡可用性决定返回和授权",
+      "alternative": "以通道失败替代查询错误，或把关闭通知直接当成物理域释放",
+      "basis": "LD-24 要求保留既有输出。控制器在等待后按可用性判错，AramLifecycle 与 AramRetryAfterDeadline 实测可用卡返回成功和 false。共享通道按原租约核实结束及可复用性",
+      "risk": "提前清等待会改变查询时机，提前释放会使后继复用在途资源，迟到规则可能给换入卡错误授权",
+      "counterexample": "RetryDeadline 核对整秒边界。SharedDevice 检查关闭和部分证据后仍拒绝竞争者。DiscardAfterRemoval 和 StopRacesReply 检查失效回包只触发原路清理",
+      "rollback": "撤回该组件和对应兼容声明，继续由 Legacy 执行。停用前解除原订阅并等原命令结束及调用退出，不盲重发。没有生产写权迁移",
+      "evidence": "docs/deliveries/P4.6-T02/verification.md",
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc"
     }
   ],
   "legacy_test_claims": [
