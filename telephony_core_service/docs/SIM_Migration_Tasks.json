@@ -27845,7 +27845,7 @@
       ],
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.AramLifecycle",
         "LegacyEsimHost.AramRetryAfterDeadline",
@@ -27928,7 +27928,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "USER_DECISION_T2_LEGACY_ESIM_TEST 授权，仅在 legacy_esim_host_test.cpp 末尾追加独立 TEST。t2/sim-2139_ql5/result.json 检查 11 行及跨整秒阈值的复查，不改原测试。 T3 在 f1e0af751 上验证会话通道、退订及设备结束，见 SIM_Migration_Change_Report.md。未接线生产，未切写权，待独立 T4。",
       "compatibility_testing": {
