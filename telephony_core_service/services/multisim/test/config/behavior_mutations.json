@@ -2412,15 +2412,15 @@
       ]
     },
     {
-      "id": "BV-TARGET-SPN-NULL-ACCEPTS-ANY",
-      "risk": "The view would let the \"null\" SPN rule accept any SPN, so an operator rule meant for cards without a SPN also captures cards that carry one.",
+      "id": "BV-TARGET-SPN-RULE-ACCEPTS-ANY",
+      "risk": "The view would accept every SPN regardless of the rule, so an operator rule captures cards whose SPN does not match.",
       "backend": "target",
       "target": "sim_test_target_host",
       "file": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp",
-      "original": "    if (rule == \"null\" && spn.empty()) {",
-      "variant": "    if (rule == \"null\") { // BV-TARGET-SPN-NULL-ACCEPTS-ANY",
+      "original": "    return RegexOverValue(spn, rule);",
+      "variant": "    return true; // BV-TARGET-SPN-RULE-ACCEPTS-ANY",
       "case": "MigrationP45T01.PreservesCharacterizedBehavior",
-      "expected_failure": "match=1",
+      "expected_failure": "spn-absent-rejected match=1",
       "guards": [
         "SIM-MATCHING-RULE"
       ]

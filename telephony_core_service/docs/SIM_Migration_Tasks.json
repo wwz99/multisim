@@ -9709,11 +9709,11 @@
           "evidence_status": null,
           "evidence_commit": null,
           "mutations": [
-            "BV-TARGET-SPN-NULL-ACCEPTS-ANY"
+            "BV-TARGET-SPN-RULE-ACCEPTS-ANY"
           ],
           "historical_defects": [],
           "coverage_boundary": "OpKey 表查询（DataShare）与后行覆盖前行的多行命中行为为源码确认边界；海外运营商查询空指针判断写反（LD-10）归架构裁决；产品 OpKey 数据表归 P7.3。",
-          "human_review": "T2 生产匹配器实测六行，T3 决策视图经共享场景逐行复刻；变体 \"null\" 规则放行任意 SPN 在 spn-absent-rejected 行检出。"
+          "human_review": "T2 生产匹配器实测六行，T3 决策视图经共享场景逐行复刻；变体放行任意 SPN 在 spn-absent-rejected 行检出。"
         }
       ]
     },
@@ -28073,20 +28073,20 @@
           "SIM-042.EF-MATCHING-RULE"
         ],
         "counterexamples": [
-          "BV-TARGET-SPN-NULL-ACCEPTS-ANY：SimMatchingRuleView::SpnRegex 让 \"null\" 规则放行任意 SPN，spn-absent-rejected 行检出。"
+          "BV-TARGET-SPN-RULE-ACCEPTS-ANY：SimMatchingRuleView::SpnRegex 放行任意 SPN，spn-absent-rejected 行检出。"
         ],
         "commands": {
           "both": [
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-MATCHING-RULE --full-evidence"
           ],
           "replay": null,
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-SPN-NULL-ACCEPTS-ANY",
+          "mutation": "python3 -B \"/scripts/test.py\" mutation --filter BV-TARGET-SPN-RULE-ACCEPTS-ANY",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.5-T01 --report <双端 result.json> --report <变体 result.json>"
         },
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": " [P4.5-T01 T2-T3] T2 RealMatchingRule 六行（shutdown_test.cpp LD-28）冻结：ICCID/IMSI 正则与空值拒绝、SPN \"null\" 规则接受空 SPN、前缀命中。T3 SimMatchingRuleView（四匹配器+整行按序）+ MigrationP45T01 两 block 全 PASS；SIM-MATCHING-RULE 场景与变体 BV-TARGET-SPN-NULL-ACCEPTS-ANY 登记。LD-10（海外查询空指针判断写反）decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。"
+      "claim_notes": " [P4.5-T01 T2-T3] T2 RealMatchingRule 六行（shutdown_test.cpp LD-28）冻结：ICCID/IMSI 正则与空值拒绝、SPN \"null\" 规则接受空 SPN、前缀命中。T3 SimMatchingRuleView（四匹配器+整行按序）+ MigrationP45T01 两 block 全 PASS；SIM-MATCHING-RULE 场景与变体 BV-TARGET-SPN-RULE-ACCEPTS-ANY 登记。LD-10（海外查询空指针判断写反）decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。"
     },
     "P4.5-T02": {
       "title": "卡参数与账户观察",

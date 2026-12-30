@@ -3543,7 +3543,7 @@
         "target": {
           "entry": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex",
           "sites": {
-            "BV-TARGET-SPN-NULL-ACCEPTS-ANY": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex"
+            "BV-TARGET-SPN-RULE-ACCEPTS-ANY": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex"
           }
         }
       },
