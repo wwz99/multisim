@@ -525,7 +525,7 @@ python3 -B services/multisim/test/scripts/run_architecture.py --with-gn --migrat
 
 ### 标准库使用
 
-C++17 标准头文件默认可用，**无需**申请或登记，也不要自行重写标准库已有的能力。生产代码只在下列行为上受限，按实际引用判断，与头文件名称无关。
+C++17 标准头文件默认可用，**无需**申请或登记，也不要自行重写标准库已有的能力。生产代码只在下列行为上受限，由编译器按实际引用判断。C 库函数中，只有字符串、数学、转换、内存和 `snprintf` 这类只处理参数的函数可用，其余默认受限。
 
 | 受限行为 | 典型名称 | 改用 |
 | --- | --- | --- |
@@ -534,12 +534,12 @@ C++17 标准头文件默认可用，**无需**申请或登记，也不要自行�
 | 等待、睡眠、自建定时 | `std::condition_variable`、`std::timed_mutex`、`sleep_for`、`yield`、`usleep` | 时长交给宿主端口，由宿主计时和等待，参考 `SimLegacyPrimaryWaitPort`、`SimRetrySchedulerPort` |
 | 读取时钟 | `steady_clock`、`system_clock`、`time` | 时间点由端口传入，超时作为回执进入。`time_point`、`duration` 类型可用 |
 | 文件、标准流、进程和环境 | `<filesystem>`、`<fstream>`、`<iostream>`、`fopen`、`printf`、`exit`、`getenv` | Store 端口和 Adapter、`TELEPHONY_LOG*`、错误码 |
-| 平台、POSIX、第三方头文件 | `<pthread.h>`、`<unistd.h>` | Owner 声明窄端口，宿主适配器实现 |
+| 平台、POSIX、第三方接口 | `<pthread.h>`、`<unistd.h>`、`random`、`std::random_device` | Owner 声明窄端口，宿主适配器实现 |
 
-- `std::chrono` 时长和换算、容器、算法、`mutex`、`atomic`、`std::thread::id` 均可直接使用。锁的使用按[第 5 节](#concurrency)。
+- `std::chrono` 时长和换算、容器、算法、`mutex`、`atomic`、`std::thread::id`、`std::locale::classic()` 均可直接使用。锁的使用按[第 5 节](#concurrency)。
 - 完整名单和唯一的例外（Primary 同步入口的有界等待）在 `check_library_use.py`。业务任务 **MUST NOT** 增加例外。确实缺少机制时按架构变更提交裁决。
 - **[红线]** 用条件编译、`#pragma`、宏或自定义声明避开检查。
-- 评审补充检查工具无法可靠识别的情况：只读原子变量的空转等待、由其他组件传入的阻塞调用、自行声明的外部 C 函数和内联汇编。
+- 评审补充检查工具无法可靠识别的情况：只读原子变量的空转等待、由其他组件传入的阻塞调用、自行声明的外部 C 函数、编译器内建函数和内联汇编。
 
 <a id="macros"></a>
 

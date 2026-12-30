@@ -6,10 +6,11 @@
   ],
   "done": [
     "依 FO-03 调整标准库准入：C++17 标准头默认可用，名单取自标准全表，不再逐个登记。平台、POSIX、第三方头和 C++17 之后的头按来源拒绝",
-    "受限的是行为：线程、异步、等待、读时钟、进程、文件、标准流。check_library_use.py 用强制标记加预编译头，让 Clang 报告每处真实引用，别名、宏、using 和模板实参同样检出，注释、字符串和同名业务函数不受影响",
-    "未编译的条件分支另用变体编译和文字补查。#pragma diagnostic、system_header、_Pragma 和 deprecated 属性不能隐藏引用",
+    "受限的是行为：线程、异步、等待、读时钟、进程、文件、标准流和平台接口。check_library_use.py 用强制标记加预编译头，让 Clang 报告每处真实引用，别名、宏、using 和模板实参同样检出，注释、字符串和同名业务函数不受影响",
+    "审核退回后修正：C 库函数改为默认受限。编译器列出允许的头文件能带来的全部函数，只放行按名单确认只处理参数和内存的函数，本机共 638 个受限函数，自测逐个核对两种写法都会报告。原先逐个列举受限函数，漏了 fputc、fwrite、wprintf 等",
+    "未编译的条件分支另用变体编译和文字补查。deprecated 和 unavailable 属性在检查时失效，重新定义或取消定义它们、#pragma diagnostic、system_header、_Pragma、#line 和行标记都会被拒绝",
     "例外只有 Primary 同步入口两项，按文件和类型绑定：sim_module.h 的 condition_variable、sim_module_factory.cpp 的 steady_clock。原先 sim_module.h 整个放行 <thread>，现在只能用 std::thread::id",
-    "保护对比：同一组 40 个反例，main 现有头文件名单漏 10 个（已放开的 <chrono> 读时钟、经 <mutex> 带入的 pthread_create 和时钟、限时锁等），新规则全部检出。9 个正例原先误拒 4 个，现在全部通过",
+    "保护对比：同一组 56 个反例，main 现有头文件名单漏 11 个（已放开的 <chrono> 读时钟、经 <mutex> 带入的 pthread_create 和时钟、限时锁等），新规则全部检出。9 个正例原先误拒 4 个，现在全部通过",
     "include 报错补充行号、原因和改法，原有错误短语和全部原有负控保留，断言未改。check_structure.py 按文本缓存纯文本扫描，检查内容不变，用来抵消新增检查的耗时",
     "耗时（同一机器交替运行，run_architecture.py --with-gn，GN 产物已存在）：改动前 99 和 108 秒，改动后 108 秒",
     "编码规范新增 standard-library 一节，测试指导和目录 README 只放链接"
@@ -25,5 +26,5 @@
   "compatibility_claim": false,
   "remaining": [],
   "dependency_changes": [],
-  "next_action": "无。只读原子变量的空转等待、由其他组件传入的阻塞调用、自行声明未列出的外部 C 函数和内联汇编无法可靠识别，由评审检查"
+  "next_action": "无。只读原子变量的空转等待、由其他组件传入的阻塞调用、自行声明的外部 C 函数、编译器内建函数和内联汇编无法可靠识别，main 现有规则同样不能识别，由评审检查"
 }

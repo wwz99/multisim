@@ -40,15 +40,28 @@ ALLOWED = {
             return std::accumulate(values.begin(), values.end(), 0);
         }""",
     "algorithms_and_text": """#include <algorithm>
+        #include <cassert>
+        #include <cctype>
+        #include <cerrno>
         #include <charconv>
         #include <cmath>
         #include <cstdio>
         #include <cstdlib>
+        #include <cstring>
+        #include <iomanip>
+        #include <sstream>
         #include <string>
         #include <vector>
+        std::string Hex(int value) {
+            std::ostringstream text;
+            text.imbue(std::locale::classic());
+            text << std::hex << std::setw(2) << std::setfill('0') << value;
+            return text.str();
+        }
         void Clean(std::vector<int> &rows, char *text, std::size_t size) {
             rows.erase(std::remove(rows.begin(), rows.end(), std::abs(-1)), rows.end());
             std::snprintf(text, size, "%d", static_cast<int>(std::strtol("7", nullptr, 10)));
+            errno = 0; assert(size != 0); std::memset(text, 0, size); std::isdigit(text[0]); std::free(std::malloc(1));
         }""",
     "locks": """#include <atomic>
         #include <mutex>
@@ -121,6 +134,23 @@ FORBIDDEN = {
     "file": ("LIB-FILE", "#include <cstdio>\nauto F() { return std::fopen(\"/data/sim\", \"r\"); }"),
     "file_remove": ("LIB-FILE", "#include <cstdio>\nvoid F() { std::remove(\"/data/sim\"); }"),
     "console": ("LIB-CONSOLE", "#include <cstdio>\nvoid F() { std::printf(\"sim\"); }"),
+    "console_character": ("LIB-CONSOLE", "#include <cstdio>\nvoid F() { std::fputc(65, stdout); }"),
+    "console_block": ("LIB-CONSOLE", "#include <cstdio>\nvoid F() { std::fwrite(\"sim\", 1, 3, stdout); }"),
+    "console_wide": ("LIB-CONSOLE", "#include <cwchar>\nvoid F() { std::wprintf(L\"sim\"); }"),
+    "console_descriptor": ("LIB-CONSOLE", "#include <cstdio>\nvoid F() { dprintf(1, \"sim\"); }"),
+    "directory": ("LIB-FILE", "#include <cstdlib>\nvoid F(char *name) { mkdtemp(name); }"),
+    "platform_lock": ("LIB-PLATFORM", "#include <mutex>\nvoid F(pthread_mutex_t *rows) { pthread_mutex_lock(rows); }"),
+    "platform_random": ("LIB-PLATFORM", "#include <cstdlib>\nlong F() { return random(); }"),
+    "random_device": ("LIB-PLATFORM", "#include <random>\nunsigned F() { return std::random_device()(); }"),
+    "process_handler": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::set_terminate(nullptr); }"),
+    "process_locale": ("LIB-PROCESS", "#include <locale>\nvoid F() { std::locale::global(std::locale::classic()); }"),
+    "process_memory": ("LIB-PROCESS", "#include <memory_resource>\nvoid F() { std::pmr::set_default_resource(nullptr); }"),
+    "hidden_by_undefinition": ("LIB-SUPPRESS", "#include <thread>\n#undef deprecated\n[[deprecated(\"old\")]] void F() "
+                                               "{ std::thread([] {}).join(); }"),
+    "hidden_by_definition": ("LIB-SUPPRESS", "#include <thread>\n#define __deprecated__ __deprecated__\nstd::thread *worker;"),
+    "hidden_by_unavailable": ("LIB-THREAD", "#include <thread>\n__attribute__((unavailable)) void F() { std::thread([] {}).join(); }"),
+    "hidden_by_line": ("LIB-SUPPRESS", "#include <condition_variable>\nint x;\n# 1 \"other.h\" 3\nstd::condition_variable changed;"),
+    "hidden_by_place": ("LIB-SUPPRESS", "#include <condition_variable>\n#line 1 \"infrastructure/assembly/sim_module.h\"\nint x;"),
     "hidden_by_attribute": ("LIB-THREAD", "#include <thread>\n[[deprecated(\"old\")]] void F() { std::thread([] {}).join(); }"),
     "hidden_by_gnu_attribute": ("LIB-THREAD", "#include <thread>\n__attribute__((__deprecated__)) void F() "
                                               "{ std::thread([] {}).join(); }"),
@@ -178,20 +208,24 @@ class LibraryUse(unittest.TestCase):
             with self.subTest(case=name):
                 self.assertIn(rule, {row[0] for row in found.get(f"card/{name}.cpp", ())}, message)
 
-    def test_every_listed_function_is_reported(self):
-        # Taking the address needs no arguments. The second spelling exists for the functions of the C++ standard only;
-        # std::remove is overloaded and has a case of its own.
-        names = [(key, name) for key, text in library.FUNCTIONS.items() for name in text.split()]
-        standard = {"time", "clock", "timespec_get", "system", "exit", "_Exit", "quick_exit", "atexit", "at_quick_exit", "abort",
-                    "getenv", "setlocale", "fopen", "freopen", "tmpfile", "tmpnam", "rename", "printf",
-                    "vprintf", "fprintf", "vfprintf", "puts", "fputs", "perror", "scanf"}
-        rows = [(key, f"::{name}") for key, name in names]
-        rows += [(key, f"std::{name}") for key, name in names if name in standard]
-        lines = [f"decltype({name}) *use{index} = {name};" for index, (_, name) in enumerate(rows)]
-        found, message = self.check({"card/all.cpp": "#include <algorithm>\n#include <clocale>\n" + "\n".join(lines)})
-        for index, (key, name) in enumerate(rows):
-            with self.subTest(name=name):
-                self.assertIn((f"LIB-{key.upper()}", index + 3), found.get("card/all.cpp", ()), message[:300])
+    def test_every_function_of_the_c_library_is_harmless_or_reported(self):
+        """Compares with the C library itself, so that a function nobody has thought of cannot be missing."""
+        functions = self.analyzer.functions
+        self.assertGreater(len(functions), 300)
+        self.assertFalse(library.HARMLESS_FUNCTIONS & set(functions))
+        # The names that the C++ headers offer in namespace std as well; std::remove is overloaded and has a case of its own.
+        text = "".join(f"#include <{name}>\n" for name in ("cstdio", "cstdlib", "ctime", "cwchar", "clocale"))
+        done = subprocess.run(["clang++", *library.FLAGS, "-E", "-P", "-x", "c++", "-"], input=text, text=True,
+                              capture_output=True, check=True)
+        standard = set(re.findall(r"\busing ::(\w+);", done.stdout)) & set(functions) - {"remove"}
+        self.assertLessEqual({"fputc", "fwrite", "wprintf", "time", "system"}, standard)
+        rows = [(functions[name], f"::{name}") for name in functions] + [(functions[name], f"std::{name}") for name in standard]
+        # Taking the address needs no arguments.
+        lines = [f"auto use{index} = &{name};" for index, (_, name) in enumerate(rows)]
+        found, message = self.check({"card/all.cpp": text + "#include <mutex>\n" + "\n".join(lines)})
+        reported = found.get("card/all.cpp", set())
+        self.assertEqual([], [name for index, (key, name) in enumerate(rows)
+                              if (f"LIB-{key.upper()}", index + 7) not in reported], message[:300])
 
     def test_place_reason_and_mechanism_are_stated(self):
         found, message = self.check({"card/late.cpp": "#include <chrono>\n\nauto F() { return std::chrono::steady_clock::now(); }"})

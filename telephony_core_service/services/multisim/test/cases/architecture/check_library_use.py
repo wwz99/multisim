@@ -8,7 +8,8 @@ to a restricted type or function (CAPABILITIES), so aliases and macros are found
 functions of the same name are not. Rules and reasons: docs/MultiSIM_CPP_Coding_Standard.md#standard-library
 
 Not found: a wait without any clock or library call (spinning on an atomic), a blocking call that another component hands
-in, a C function that is neither listed nor declared by an allowed header, and inline assembly. Those stay with the review.
+in, a function that the file declares itself although no allowed header does, compiler builtins and other reserved names, and
+inline assembly. Those stay with the review.
 """
 
 import sys as _sys
@@ -67,6 +68,9 @@ CAPABILITIES = {
     "console": Capability(
         "读写进程的标准流", "标准流属于整个进程，产品日志也收不到",
         "日志用 TELEPHONY_LOG* 设施，拼接字符串用 <sstream>、<string> 或 std::snprintf"),
+    "platform": Capability(
+        "调用平台、POSIX 或第三方接口", "会让业务绕过端口直接使用外部资源，也会破坏 Host 独立编译",
+        "由所属 Owner 声明窄端口，平台实现放在宿主适配器中。确需新依赖时提交架构裁决"),
 }
 RESTRICTED_HEADERS = {
     "execution": "async", "future": "async", "filesystem": "file", "fstream": "file", "iostream": "console",
@@ -77,6 +81,8 @@ CLASSES = {
     "thread": ("class thread;", "class jthread;"),
     "wait": ("class condition_variable;", "inline namespace _V2 { class condition_variable_any; }",
              "class timed_mutex;", "class recursive_timed_mutex;", "class shared_timed_mutex;"),
+    "process": ("class locale;",),
+    "platform": ("class random_device;",),
     "clock": ("namespace chrono { inline namespace _V2 { struct steady_clock; } }",
               "namespace chrono { inline namespace _V2 { struct system_clock; } }"),
 }
@@ -91,26 +97,48 @@ template <typename R, typename P> MARK("wait") void sleep_for(const chrono::dura
 template <typename C, typename D> MARK("wait") void sleep_until(const chrono::time_point<C, D> &);
 MARK("wait") void yield() noexcept;
 }
+typedef void (*terminate_handler)();
+MARK("process") terminate_handler set_terminate(terminate_handler) noexcept;
 MARK("process") void terminate() noexcept;
+namespace pmr {
+class memory_resource;
+MARK("process") memory_resource *set_default_resource(memory_resource *) noexcept;
+}
 }
 """
-# Functions of the C library that an allowed header may bring along, directly or through another header.
+# An allowed header brings along whatever the C library declares, directly or through another header. The compiler lists all
+# those functions, and only the ones below are allowed: they work on their arguments and memory alone. A function that nobody
+# has thought of is therefore restricted.
+C_HEADERS = ("fcntl.h", "locale.h", "pthread.h", "sched.h", "signal.h", "stdio.h", "stdlib.h", "sys/select.h", "sys/time.h", "time.h",
+             "unistd.h", "wchar.h")
+HARMLESS_C_HEADERS = ("ctype.h", "fenv.h", "inttypes.h", "math.h", "string.h", "uchar.h", "wctype.h")
+HARMLESS_FUNCTIONS = frozenset("""
+    snprintf sprintf sscanf vsnprintf vsprintf vsscanf
+    abs aligned_alloc atof atoi atol atoll bsearch calloc div free labs ldiv llabs lldiv malloc mblen mbstowcs mbtowc qsort rand
+    realloc srand strtod strtof strtol strtold strtoll strtoul strtoull wcstombs wctomb
+    asctime ctime difftime gmtime localtime mktime strftime localeconv
+    btowc mbrlen mbrtowc mbsinit mbsrtowcs swprintf swscanf vswprintf vswscanf wcrtomb wcscat wcschr wcscmp wcscoll wcscpy wcscspn
+    wcsftime wcslen wcsncat wcsncmp wcsncpy wcspbrk wcsrchr wcsrtombs wcsspn wcsstr wcstod wcstof wcstok wcstol wcstold wcstoll
+    wcstoul wcstoull wcsxfrm wctob wmemchr wmemcmp wmemcpy wmemmove wmemset""".split())
+# What the restricted ones do, for the message; every other one counts as a platform interface.
 FUNCTIONS = {
     "thread": "pthread_create",
     "wait": "sleep usleep nanosleep clock_nanosleep pause select pselect alarm timer_create timer_settime pthread_join "
             "pthread_cond_wait pthread_cond_timedwait sched_yield",
     "clock": "time clock clock_gettime gettimeofday timespec_get",
-    "process": "system exit _Exit quick_exit atexit at_quick_exit abort fork vfork execv execve execvp getenv setenv "
+    "process": "system exit _exit _Exit quick_exit atexit at_quick_exit abort fork vfork execv execve execvp getenv setenv "
                "unsetenv putenv signal raise kill popen syscall setlocale",
-    "file": "fopen freopen fdopen tmpfile tmpnam remove rename mkstemp open creat unlink rmdir access read write pipe",
-    "console": "printf vprintf fprintf vfprintf puts fputs putchar perror scanf getchar",
+    "file": "fopen freopen fdopen fclose fflush setbuf setvbuf fgetpos fsetpos fseek ftell rewind feof ferror clearerr tmpfile tmpnam "
+            "remove rename mkstemp mkdtemp open creat unlink rmdir access read write pipe",
+    "console": "printf vprintf fprintf vfprintf dprintf vdprintf puts fputs putchar putc fputc fwrite perror "
+               "scanf vscanf fscanf vfscanf getchar getc fgetc fgets fread ungetc "
+               "wprintf vwprintf fwprintf vfwprintf putwchar putwc fputwc fputws fwide "
+               "wscanf vwscanf fwscanf vfwscanf getwchar getwc fgetwc fgetws ungetwc",
 }
 CPP_LINKAGE = ("at_quick_exit",)  # glibc declares it for C++ with C++ linkage.
-C_HEADERS = ("fcntl.h", "locale.h", "pthread.h", "sched.h", "signal.h", "stdio.h", "stdlib.h", "sys/select.h", "sys/time.h", "time.h",
-             "unistd.h")
-# Naming a thread or a point in time neither starts a thread nor reads a clock.
+# Naming a thread or a point in time neither starts a thread nor reads a clock, and the classic locale is a constant.
 # The compiler points at the name or, in front of a member, at the "::" behind it.
-HARMLESS = r"::\s*(?:id|time_point|duration|rep|period)\b"
+HARMLESS = r"::\s*(?:id|time_point|duration|rep|period|classic)\b"
 HARMLESS_MEMBER = re.compile(r"(?:\w+\s*)?" + HARMLESS)
 
 # The synchronous Primary ingress is the only code that owns a blocking admission. Each entry names one file and one type.
@@ -155,7 +183,29 @@ def include_finding(where, header):
         "也会破坏 Host 独立编译", BASIS, "由所属 Owner 声明窄端口，平台实现放在宿主适配器中。确需新依赖时提交架构裁决")
 
 
-def guard_text():
+SILENCING_ATTRIBUTES = ("deprecated", "__deprecated__", "unavailable", "__unavailable__")
+
+
+def restricted_functions(command):
+    """Returns {name: capability} of all functions that the C headers declare, except the harmless ones."""
+    def declared(headers):
+        text = "#define _GLIBCXX_INCLUDE_NEXT_C_HEADERS\n" + "".join(f"#include <{name}>\n" for name in headers)
+        done = subprocess.run([*command, "-x", "c++", "-fsyntax-only", "-Xclang", "-ast-dump", "-"], input=text,
+                              capture_output=True, text=True)
+        if done.returncode:
+            raise ValueError("library use: 无法读取本机 C 库的声明\n" + done.stderr[-2000:])
+        return set(re.findall(r"FunctionDecl 0x[^'\n]* (\w+) '", done.stdout))
+
+    known = {name: key for key, names in FUNCTIONS.items() for name in names.split()}
+    names = declared(C_HEADERS)
+    if not set(known) <= names:
+        raise ValueError("library use: 本机 C 库没有声明 " + "、".join(sorted(set(known) - names)))
+    # Names with an underscore in front implement macros such as errno and assert.
+    names = {name for name in names - declared(HARMLESS_C_HEADERS) - HARMLESS_FUNCTIONS if not name.startswith("_")}
+    return {name: known.get(name, "platform") for name in sorted(names | set(known))}
+
+
+def guard_text(functions):
     """Returns the header that marks every restricted name, so that the compiler reports each use of it."""
     lines = ['#define MARK(key) __attribute__((__deprecated__("multisim-library:" key)))']
     for key, declarations in CLASSES.items():
@@ -169,10 +219,10 @@ def guard_text():
     lines += [f"#include <{name}>" for name in C_HEADERS]
     lines.append("#undef _GLIBCXX_INCLUDE_NEXT_C_HEADERS")
     lines += [("" if name in CPP_LINKAGE else 'extern "C" ') + f'MARK("{key}") decltype(::{name}) {name};'
-              for key, names in FUNCTIONS.items() for name in names.split()]
+              for name, key in functions.items()]
     lines += [f"#include <{name}>" for name in sorted(CPP17_HEADERS - set(RESTRICTED_HEADERS))]
-    # A deprecated function silences the report for its body. From here on the word means nothing.
-    lines += ["#undef MARK", "#define deprecated multisim_ignored", "#define __deprecated__ multisim_ignored"]
+    # A function marked with one of these attributes silences the report for its body. From here on they mean nothing.
+    lines += ["#undef MARK"] + [f"#define {name} multisim_ignored" for name in SILENCING_ATTRIBUTES]
     return "\n".join(lines) + "\n"
 
 
@@ -182,7 +232,8 @@ class Analyzer:
     def __init__(self, compiler, output):
         self.flags = [compiler, *FLAGS, "-Wno-everything", "-Wdeprecated-declarations", "-fno-caret-diagnostics"]
         header = Path(output) / "library_guard.h"
-        header.write_text(guard_text())
+        self.functions = restricted_functions([compiler, *FLAGS])
+        header.write_text(guard_text(self.functions))
         self.guard = Path(output) / "library_guard.pch"
         # Reading the library once and reusing it keeps the whole check at a few seconds.
         done = subprocess.run([*self.flags, "-x", "c++-header", str(header), "-o", str(self.guard)],
@@ -231,9 +282,11 @@ def conditional_uses(name, text):
 
 def silencers(name, text):
     """Finds directives that would hide a use from the compiler report."""
-    pattern = re.compile(r"^[ \t]*#[ \t]*pragma\b(?:\\\r?\n|.)*?\b(?:diagnostic|system_header)\b|\b_Pragma\s*\(", re.M)
+    words = "|".join(SILENCING_ATTRIBUTES)
+    pattern = re.compile(r"^[ \t]*(?:#|%:)[ \t]*(?:line\b|\d|(?:\\\r?\n|.)*?\b(?:diagnostic|system_header|" + words + r")\b)"
+                         r"|\b_Pragma\s*\(", re.M)
     return [problem("LIB-SUPPRESS", f"{name}:{text.count(chr(10), 0, match.start()) + 1}",
-                    f"{match[0].strip()} 会让编译器不再报告受限能力", BASIS, "删除该指令，修正它所掩盖的警告")
+                    f"{' '.join(match[0].replace(chr(92), ' ').split())} 会让编译器不再报告受限能力，或报告到错误的位置", BASIS, "删除该指令，修正它所掩盖的警告")
             for match in pattern.finditer(text)]
 
 
