@@ -3234,3 +3234,62 @@ TEST_F(RealSimPrimary, NumberWritebackSetPartialEffects)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+TEST_F(RealSimPrimary, Pin2UnlockFollowsLegacyMapping)
+{
+    struct Row {
+        const char *simName_;
+        int simScript_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"pin2-incorrect", 1, "stage=pin2-incorrect ret=0 result=-1 remain=5"},
+        {"pin2-fail", 2, "stage=pin2-fail ret=83886107 result=-2 remain=0"},
+        {"pin2-ok", 0, "stage=pin2-ok ret=0 result=0 remain=0"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        Sim028Host::PrimaryEnvironment rig(false);
+        rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string(SimGuard::kStoredPhoneNumber);
+        ASSERT_TRUE(rig.StartLockedCard());
+        int simScript = row.simScript_;
+        EXPECT_CALL(*rig.simRil_, UnlockPin2(1, testing::_, testing::_))
+            .WillRepeatedly([&](int slot, const std::string &, const auto &event) {
+                auto owner = event->GetOwner();
+                OHOS::Telephony::LockStatusResp reply {};
+                reply.result = static_cast<decltype(reply.result)>(simScript);
+                reply.remain = simScript == 1 ? 5 : 0;
+                OHOS::AppExecFwk::InnerEvent::Pointer done =
+                    OHOS::AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_UNLOCK_PIN2_DONE,
+                        std::make_shared<OHOS::Telephony::LockStatusResp>(reply));
+                auto handler = std::dynamic_pointer_cast<OHOS::Telephony::TelEventHandler>(owner);
+                EXPECT_TRUE(handler);
+                OHOS::Telephony::TelEventHandler::SendTelEvent(handler, done);
+                return 0;
+            });
+        int quiet = 0;
+        for (int spin = 0; spin < 100 && quiet < 40; ++spin) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            ++quiet;
+        }
+        OHOS::Telephony::LockStatusResponse response {};
+        const int ret = rig.simManager_->UnlockPin2(1, "1234", response);
+        const std::string output = "stage=" + std::string(row.simName_) + " ret=" + std::to_string(ret) +
+            " result=" + std::to_string(static_cast<int>(response.result)) +
+            " remain=" + std::to_string(response.remain);
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObservePin2Unlock\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0xFE177857C2F04612ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
