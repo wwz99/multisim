@@ -1269,6 +1269,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "f055ca091f3279ae3c2701bba2a118a2c5955493": {
+      "SIM-SEAM-AUDIT": {
+        "legacy": {
+          "case": "RealSeamAudit.ConsumersRemain",
+          "status": "PASS",
+          "rows": 24,
+          "outputs_sha256": "4020621b0e993d84029c542e135e7cfbc27a60a17f1a68c9a5f3eeb8eb8b945a"
+        },
+        "target": {
+          "case": "MigrationP27T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 24,
+          "outputs_sha256": "4020621b0e993d84029c542e135e7cfbc27a60a17f1a68c9a5f3eeb8eb8b945a"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -2028,7 +2045,7 @@
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
     },
     "BV-TARGET-SEAM-JUDGE-LEAK": {
-      "commit": "8429ecf7c5cf067c892a3ffea1e0c7b3f763bd0b",
+      "commit": "f055ca091f3279ae3c2701bba2a118a2c5955493",
       "status": "DETECTED",
       "proves": "3a0e9b3b9467429850ab452c130777a70f57ab9381789a222cce99cffaf4601b"
     },

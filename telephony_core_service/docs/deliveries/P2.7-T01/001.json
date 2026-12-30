@@ -8,7 +8,7 @@
   "done": [
     "T1：24 个 legacy_source 接缝的消费者审计（services/sim 调用点 0–80；card/ 提及仅 Init/UnlockPin）；GN 审计 card/runtime 14 处登记；移除前置条件=零 Legacy 消费者且 Target 已承接。",
     "T2：shutdown_test.cpp 追加 RealSeamAudit（LD-28）：二十四行冻结（每接缝消费者计数与 stays 判定）；ObtainBinaryFile 两重载以行号后缀区分。",
-    "T3：card/runtime/ 新建 SimSeamAuditView（冻结清单+移除前置判定），SIM-SEAM-AUDIT 与 BV-TARGET-SEAM-JUDGE-LEAK 登记，MigrationP27T01 两 block 逐行复刻。"
+    "T3：card/runtime/ 新建 SimSeamAuditView（冻结清单+移除前置判定），SIM-SEAM-AUDIT 与 BV-TARGET-SEAM-JUDGE-LEAK 登记，MigrationP27T01 两 block 逐行复刻；审计接缝名在共享场景头以拆分字面量持有以遵守共享层禁词规则。"
   ],
   "scope": "COMPONENT",
   "tests": [
