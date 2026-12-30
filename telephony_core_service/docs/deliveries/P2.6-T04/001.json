@@ -1,0 +1,58 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.6-T04",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：IccFile::ObtainEons OPL 匹配（PLMN+LAC 范围或全范围）→PNN 索引→长/短名；SimFile::ObtainSpnCondition 显示字节×漫游位掩码。",
+    "T2：shutdown_test.cpp 追加 RealEonsSpn（LD-28）：五行冻结（长/短名、LAC 落空、SPN 本地/漫游条件）。",
+    "T3：card/records/ 新建 SimEonsSpnView（OPL 范围匹配+PNN 索引+SPN 条件表），SIM-EONS-SPN 与 BV-TARGET-EONS-LAC-IGNORE 登记，MigrationP26T04 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealEonsSpn.DecisionsFollowLegacyContract",
+    "MigrationP26T04.PreservesCharacterizedBehavior",
+    "MigrationP26T04.ResolutionSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-34 卡内编码字段未定义输入",
+      "task": "LD-34",
+      "blocks": [
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-34 裁决后回填状态。",
+  "ld_evidence": {
+    "event_ids": [
+      "P26T04-LD34-01"
+    ],
+    "task": "P2.6-T04",
+    "rules": [
+      "LD-34"
+    ],
+    "governance_version": "2026-12-20.1",
+    "LD-34/payload": "[LD-34/payload] 实测说明：本卡装配图交付的是合法编码输入（GSM 7-bit 打包长/短名、16 字符 OPL BCD、DiallingNumber 编码 SPN），五行显示决策均正常解析；LD-34 的四类未定义输入（短 0x80、非法 UTF-16、非零偏移 0x82、0x91 后单星号）未在本卡触发。",
+    "LD-34/failure": "[LD-34/failure] 实测说明：本卡无未定义输入失败观测；Gsm7bitConvertToString 对 byteLen=4 返回空为合法输入边界（短名 text 需≥5 字节），非 LD-34 范畴；未定义输入的进程终止风险归 LD-34 裁决（架构负责人）。",
+    "LD-34/existing": "[LD-34/existing] 实测说明：现有 Target card/records 决策视图 SimEonsSpnView 以已解析的 OPL/PNN 结构为输入，不承接 codec 解码；codec 未定义输入由 SIM-014 NAME-DECODE 场景覆盖，本卡不复制也未新增解码路径。"
+  }
+}

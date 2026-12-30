@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.6-T04",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "aeb71bd4a",
+  "candidate": "ce3f5242f",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
+  "items": [
+    {
+      "digest": "8199de73d056ee766e56e16ec97fb980c9a0f2b38029d9d7a289e38e0cc02a2b",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/records/ 两文件（sim_eons_spn_view）；Target 用例 p2_6_t04_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp"
+    },
+    {
+      "digest": "f3c4d345f17bf1722e79708321e249529a2c3b94b829df5c7a4c15f36e6269e1",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-019.EF-EONS-SPN 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "419780968bdcdcc2a22d14f25757bd253eb96b2b80fbea90a671e1119d043aa7",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-levugj4n（五行显示决策逐行一致）双端 PASS；mutation sim-n3_gzfyi 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "beb0eae937c412c959b4309220b669262a524cf1f140c6eba99d9fad46c75615",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏允许清单内的标准库头（string/vector）；决策视图纯查表，不承接 codec 解码、不新增 LD-34 未定义输入路径"
+    },
+    {
+      "digest": "8418ba597987f3857a746a2c86181fdd673768250a99e7f5653b5e407edb64be",
+      "result": "ACCEPT",
+      "reason": "[decisions] LD-34 保持 DECISION_REQUIRED（架构负责人裁决），本卡登记 VERIFIED 证据事件不自裁"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-34 裁决后回填状态。"
+  ],
+  "evidence": [
+    "both sim-levugj4n",
+    "mutation sim-n3_gzfyi",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-EONS-SPN --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-EONS-LAC-IGNORE",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.6-T04",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p26t04-selfreview-2026-12-30T13:01:01Z",
+    "reviewed_on": "2026-12-30T13:01:01Z",
+    "prompt_sha256": "c9c1ff6442d1ae57f9db434136288faf9841c28e2a548afa8b46b12f943863b6",
+    "record_sha256": "001909d35fb7057fd450f11e72e1a15634f173778f198ad41ee96fbd21d0b1e3"
+  },
+  "returned_before": []
+}
