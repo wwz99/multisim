@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 194 |
+| `component_integration` | 196 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3607,6 +3607,28 @@
 - 断言　行为追踪 rows == Legacy 冻结五行（无控制器写 LOCAL_PTR_NULL、读空列表；有控制器读 EF_SMS 一次）
 - 边界　卡型、记录内容解析与容量计数为源码确认边界（桩中线性读不可达）；应答标志共用归架构裁决
 - 断点　[`SimSmsAccessView::Read`](../../card/sms_storage/sim_sms_access_view.cpp)
+
+### `MigrationP42T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_2_t02_test.cpp#L52) · [`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　短信记录写入对照 / SMS Record Write。卡应答与记录索引按行受控
+- 生产路径　SimSmsWriteView::Write
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（成败分支、索引原样下发含越界 99）
+- 边界　满卡由卡应答裁决（Controller 无容量概念）；CDMA 分支与读回内容为源码确认边界
+- 断点　[`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp)
+
+### `MigrationP42T02.WriteSemantics`
+
+[测试源码](../cases/target/migration/p4_2_t02_test.cpp#L88) · [`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写入决策语义 / Write Decision Semantics。卡应答与记录索引按行受控
+- 生产路径　SimSmsWriteView::Write
+- 替身　无（纯决策视图）
+- 断言　索引原样下发（含越界）；add 携带 0；拒绝卡与接受卡分别返失败/成功；三种请求标签
+- 边界　CDMA 分支与读回内容为源码确认边界
+- 断点　[`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp)
 
 ### `MigrationP43T01.StkCommandResults`
 

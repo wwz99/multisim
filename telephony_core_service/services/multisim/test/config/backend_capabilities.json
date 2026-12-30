@@ -3433,6 +3433,39 @@
         "reason": "SimSmsAccessView replays the measured access decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SMS-WRITE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_sms_controller.cpp#SimSmsController::UpdateSmsIcc",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/sms_storage/sim_sms_write_view.cpp#SimSmsWriteView::Write",
+          "sites": {
+            "BV-TARGET-SMS-IDX-CLAMP": "services/multisim/card/sms_storage/sim_sms_write_view.cpp#SimSmsWriteView::Write"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSmsWrite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSmsWrite.RecordsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimSmsManager over an initialized SimFileManager; the controlled RIL answers the add, update and delete requests and records the index each carries."
+      },
+      "target": {
+        "test": "MigrationP42T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimSmsWriteView replays the measured write decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

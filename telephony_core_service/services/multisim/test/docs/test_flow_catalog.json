@@ -8191,6 +8191,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP42T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t02_test.cpp",
+      "test_line": 52,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsWriteView::Write"
+        }
+      ],
+      "business": "短信记录写入对照 / SMS Record Write",
+      "preconditions": "卡应答与记录索引按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsWriteView::Write",
+      "production_source": "card/sms_storage/sim_sms_write_view.cpp",
+      "call_chain": "SimSmsWriteView::Write",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（成败分支、索引原样下发含越界 99）",
+      "coverage_boundary": "满卡由卡应答裁决（Controller 无容量概念）；CDMA 分支与读回内容为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP42T02.WriteSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t02_test.cpp",
+      "test_line": 88,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsWriteView::Write"
+        }
+      ],
+      "business": "写入决策语义 / Write Decision Semantics",
+      "preconditions": "卡应答与记录索引按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsWriteView::Write",
+      "production_source": "card/sms_storage/sim_sms_write_view.cpp",
+      "call_chain": "SimSmsWriteView::Write",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "索引原样下发（含越界）；add 携带 0；拒绝卡与接受卡分别返失败/成功；三种请求标签",
+      "coverage_boundary": "CDMA 分支与读回内容为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP43T01.StkCommandResults",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_3_t01_test.cpp",

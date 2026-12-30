@@ -2368,6 +2368,20 @@
       "guards": [
         "SIM-SMS-ACCESS"
       ]
+    },
+    {
+      "id": "BV-TARGET-SMS-IDX-CLAMP",
+      "risk": "The view would clamp or reject an out-of-range record index before the card sees it, hiding the Legacy pass-through that lets the card decide.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/sms_storage/sim_sms_write_view.cpp",
+      "original": "    decision.simIndex_ = kind == SimSmsWriteKind::SIM_SMS_ADD ? 0 : index;",
+      "variant": "    decision.simIndex_ = kind == SimSmsWriteKind::SIM_SMS_ADD ? 0 : (index > 50 ? 0 : index); // BV-TARGET-SMS-IDX-CLAMP",
+      "case": "MigrationP42T02.PreservesCharacterizedBehavior",
+      "expected_failure": "ril=delete:0",
+      "guards": [
+        "SIM-SMS-WRITE"
+      ]
     }
   ]
 }
