@@ -1537,16 +1537,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "AlterPin、SetLockState 和 GetLockState 的错误映射、超时和非法参数没有任务内用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T01"
-          ],
-          "follow_up": "P2.3-T01"
-        },
-        {
           "kind": "external",
           "aspect": "retry_timeout",
           "item": "真实卡的剩余次数、锁卡和厂商错误码。",
@@ -1671,16 +1661,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "PIN2、PUK2 和改 PIN2 的成功、错误、剩余次数和超时没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T01"
-          ],
-          "follow_up": "P2.3-T01"
-        },
         {
           "kind": "external",
           "aspect": "result",
