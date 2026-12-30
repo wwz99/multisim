@@ -4,6 +4,7 @@
 #include "core_service_errors.h"
 #include "sim_rdb_info.h"
 #include "sim_data.h"
+#include "usim_dialling_numbers_service.h"
 #include <future>
 #include <optional>
 namespace {
@@ -3029,6 +3030,115 @@ TEST(RealPhonebookWrite, BoundariesFollowLegacyContract)
         state.reset();
     }
     constexpr unsigned long long kReviewedInputs = 0x20BFA29E1AB124FCULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.1-T02 T2: Legacy characterization of the PBR multi-EF stage order. A real
+// UsimDiallingNumbersService owns the stage machine over a real file controller; the PBR read result
+// arrives through the production MSG_USIM_PBR_LOAD_DONE entry and the rows record which elementary
+// files the next stages select at the RIL boundary: an empty PBR list, an all-erased list, a PBR
+// record without EXT1, and a complete TYPE1 record with ADN and EXT1.
+TEST(RealPbrStages, StagesFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        const char *simPbrRecord_;
+        const char *simExpected_;
+        bool simKindIsAnr_ = false;
+    };
+    constexpr Row rows[] = {
+        {"pbr-empty-list", "", "stage=pbr-empty-list loaded=0 ril="},
+        {"pbr-all-erased", "FF", "stage=pbr-all-erased loaded=0 ril="},
+        {"pbr-missing-ext1", "A805C0034F3A01", "stage=pbr-missing-ext1 loaded=0 ril="},
+        {"pbr-complete-type1", "A80AC0034F3A01C2034F4A02", "stage=pbr-complete-type1 loaded=1 ril=4f3a "},
+        // ADN, EXT1 and ANR in one TYPE1 record: the ADN result posted by hand drives the ANR read.
+        {"pbr-with-anr", "A80FC0034F3A01C2034F4A02C4034F3B03",
+            "stage=pbr-with-anr loaded=1 ril=4f3a 4f3b ", true},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<OHOS::Telephony::UsimFileController>(1);
+        controller->SetRilManager(rig.simRil_);
+        std::mutex rilMutex;
+        std::string rilLog;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            {
+                char buf[16];
+                std::snprintf(buf, sizeof(buf), "%x ", static_cast<unsigned>(info.fileId));
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += buf;
+            }
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            // The linear reads stay silent: their failure replies drive the stage machine into
+            // the linear-file path the stub cannot answer, so only the selects are recorded.
+            if (static_cast<unsigned>(info.fileId) == 0x4F3A || static_cast<unsigned>(info.fileId) == 0x4F3B) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        auto handler = std::make_shared<OHOS::Telephony::IccDiallingNumbersHandler>(controller);
+        auto service = std::make_shared<OHOS::Telephony::UsimDiallingNumbersService>();
+        std::shared_ptr<OHOS::Telephony::IccFileController> baseController = controller;
+        service->SetFileControllerAndDiallingNumberHandler(baseController, handler);
+        // The PBR read result the way the production controller posts it.
+        auto records = std::make_shared<OHOS::Telephony::MultiRecordResult>(nullptr);
+        if (row.simPbrRecord_[0] != '\0') {
+            records->resultLength = 1;
+            records->fileResults.push_back(row.simPbrRecord_);
+        }
+        service->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_USIM_PBR_LOAD_DONE, records));
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        if (row.simKindIsAnr_) {
+            // The ADN stage result the way the handler posts it: one record, then the ANR stage reads.
+            auto adn = std::make_unique<OHOS::Telephony::DiallingNumbersHandlerResult>(nullptr);
+            adn->fileID = 0x4F3A;
+            adn->result = std::make_shared<std::vector<std::shared_ptr<OHOS::Telephony::DiallingNumbersInfo>>>();
+            service->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_USIM_ADN_LOAD_DONE, std::move(adn)));
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        std::string ril;
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            ril = rilLog;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " loaded=" +
+            std::string(service->IsLoadDiallingNumSuccess() ? "1" : "0") + " ril=" + ril;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObservePbrStages\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        service.reset();
+        handler.reset();
+        state->Shutdown();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x91D0444A2B7D6FA5ULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
