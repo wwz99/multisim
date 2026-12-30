@@ -327,6 +327,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "1976f49cd5efebf4c688856e3c14db8361781adf": {
+      "SIM-VOICE-MAIL-WRITE": {
+        "legacy": {
+          "case": "RealVoiceMailWrite.ChainsFollowLegacyContract",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "2bea118efa029d4433adae4e510ecb3bd19d10c2bd83826224f7608f082e8d69"
+        },
+        "target": {
+          "case": "MigrationP26T03.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "2bea118efa029d4433adae4e510ecb3bd19d10c2bd83826224f7608f082e8d69"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
       "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
@@ -1083,19 +1100,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "1976f49cd5efebf4c688856e3c14db8361781adf": {
-      "SIM-VOICE-MAIL-WRITE": {
+    "ce3f5242f63a181557f2ff3f4569b9fef11cc562": {
+      "SIM-EONS-SPN": {
         "legacy": {
-          "case": "RealVoiceMailWrite.ChainsFollowLegacyContract",
+          "case": "RealEonsSpn.DecisionsFollowLegacyContract",
           "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "2bea118efa029d4433adae4e510ecb3bd19d10c2bd83826224f7608f082e8d69"
+          "rows": 5,
+          "outputs_sha256": "9b8ceeb20dab3bab7ec17fcbc7e34462ed7c014cbdd1eaecca40d1cb179cdbee"
         },
         "target": {
-          "case": "MigrationP26T03.PreservesCharacterizedBehavior",
+          "case": "MigrationP26T04.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "2bea118efa029d4433adae4e510ecb3bd19d10c2bd83826224f7608f082e8d69"
+          "rows": 5,
+          "outputs_sha256": "9b8ceeb20dab3bab7ec17fcbc7e34462ed7c014cbdd1eaecca40d1cb179cdbee"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1606,6 +1623,11 @@
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "0ed73cd2be45cf93ba85bf6268c40cba9a5f94b1497da305165b59910708fd72"
+    },
+    "BV-TARGET-EONS-LAC-IGNORE": {
+      "commit": "ce3f5242f63a181557f2ff3f4569b9fef11cc562",
+      "status": "DETECTED",
+      "proves": "1a9eccd2fec61c22948b3ff4d8f54451d81c1a99332f535ebbf802f137a7bcd9"
     },
     "BV-TARGET-ESIM-LOCAL-ABSENT": {
       "commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57",
