@@ -6,6 +6,7 @@
 #include "sim_data.h"
 #include "usim_dialling_numbers_service.h"
 #include "sim_sms_manager.h"
+#include "operator_matching_rule.h"
 #include <future>
 #include <optional>
 namespace {
@@ -3538,6 +3539,60 @@ TEST(RealImsSwitch, PreferenceFollowsLegacyContract)
         state.reset();
     }
     constexpr unsigned long long kReviewedInputs = 0x153740D94E32D0DDULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.5-T01 T2: Legacy characterization of the operator matching rules. The production static
+// matchers decide whether a card observation satisfies an operator rule field: ICCID and IMSI are
+// regular expressions, SPN is a regular expression with a "null" rule that accepts an absent SPN,
+// and GID1/GID2 are prefix rules. The rows record the decision for the hit, the miss, the absent
+// card value (a missing field never matches except through the SPN "null" rule) and the prefix hit.
+TEST(RealMatchingRule, RulesFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"iccid-regex-hit", "stage=iccid-regex-hit match=1"},
+        {"iccid-regex-miss", "stage=iccid-regex-miss match=0"},
+        {"imsi-absent-rejected", "stage=imsi-absent-rejected match=0"},
+        {"spn-null-rule-accepts-absent", "stage=spn-null-rule-accepts-absent match=1"},
+        {"spn-absent-rejected", "stage=spn-absent-rejected match=0"},
+        {"gid1-prefix-hit", "stage=gid1-prefix-hit match=1"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        bool matched = false;
+        if (row.simName_ == std::string("iccid-regex-hit")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::IccidRegexMatch("89860012345678901234", "898600[0-9]+");
+        } else if (row.simName_ == std::string("iccid-regex-miss")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::IccidRegexMatch("89860012345678901234", "898601[0-9]+");
+        } else if (row.simName_ == std::string("imsi-absent-rejected")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::ImsiRegexMatch("", "4600[0-9]+");
+        } else if (row.simName_ == std::string("spn-null-rule-accepts-absent")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::SpnRegexMatch("", "null");
+        } else if (row.simName_ == std::string("spn-absent-rejected")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::SpnRegexMatch("", "AnySpn");
+        } else {
+            matched = OHOS::Telephony::OperatorMatchingRule::PrefixMatch("A0B1C2", "A0B1");
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " match=" + (matched ? "1" : "0");
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveMatchingRule\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x84779A2FF1BE3F90ULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
