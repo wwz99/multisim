@@ -909,6 +909,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "dc79ab77da132279cc31df3f531ba51db151a163": {
+      "SIM-OPERATOR-CONFIG-LOAD": {
+        "legacy": {
+          "case": "RealOperatorConfig.LoadFollowsLegacyContract",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "fd4d8a37b9fa0ec41b3ff3f980c7d5286a88dad0a377bad044d7798faf33c014"
+        },
+        "target": {
+          "case": "MigrationP44T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "fd4d8a37b9fa0ec41b3ff3f980c7d5286a88dad0a377bad044d7798faf33c014"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "bc9d54b77833ed79324fc395a2e97197b5f7071e": {
       "SIM-CARRIER-RULES": {
         "legacy": {
@@ -1185,7 +1202,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "dc79ab77da132279cc31df3f531ba51db151a163": {
+    "5a07b2fd5f4a17e0406a9a0b8f3193164b6be8c8": {
       "SIM-OPERATOR-CONFIG-LOAD": {
         "legacy": {
           "case": "RealOperatorConfig.LoadFollowsLegacyContract",
@@ -1890,9 +1907,9 @@
       "proves": "3ecb370eb09fe3a59d582ca0d6e33f46cf1be724015136abd3b3fabe5d276660"
     },
     "BV-TARGET-OPCONF-EMPTY-SUCCESS": {
-      "commit": "dc79ab77da132279cc31df3f531ba51db151a163",
+      "commit": "5a07b2fd5f4a17e0406a9a0b8f3193164b6be8c8",
       "status": "DETECTED",
-      "proves": "66fb1fe3bd8ec17d48c90c7cac696437b1a6816d32716239a7214cb064adfa72"
+      "proves": "b7d2ae7b22d5c4a8fc31ea8bbf1c16ed59b841fcbdcff5508c078592a8538254"
     },
     "BV-TARGET-PB-TYPE-OPEN": {
       "commit": "512fe0f185b607b041aec8d3dd012e1a512e258b",
