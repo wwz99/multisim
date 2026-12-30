@@ -591,3 +591,25 @@
 - 撤销或纠正办法为撤回该组件和对应兼容声明，继续由 Legacy 执行。停用前解除原订阅并等原命令结束及调用退出，不盲重发。没有生产写权迁移
 - 验证依据为 `docs/deliveries/P4.6-T02/verification.md`，提交 `f1e0af751daecd5ac0086920b58c9fe9c61007fc`
 - P4.6-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-30 · Codex · 记录 P46T02-LOCAL-01 · 前一条 无
+
+### LD-08 留言计数和呼转标志写卡内容未更新：装配图实测：MWIS 计数更新以原缓存串到达卡且调用方成功，修改后字节不达卡。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target 决策视图以显式入参记录卡实际收到的载荷，不复制“成功但卡未变”。。另一个选项是在 Target 复制“写修改字节并报成功”（越权修复未裁决缺陷）或隐瞒原串事实。。
+
+- 依据为RealVoiceMailWrite mwis-count 行 read=0103 written=0103 done=1；record.json SIM-VOICE-MAIL-WRITE BOTH_PASS。
+- 可能的误判为产品若依赖该写更新卡内容，将以原串写回而卡不变；修复（写入更新后内容并登记批准差异）归架构与业务负责人裁决。
+- 反例与检验方法为任一使写卡载荷为修改后字节的改动将改变该行观测，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD08-01）。
+- 验证依据为 `docs/deliveries/P2.6-T03/001.json`，提交 `c086e488626077b0c6c609acfb8e6d75b4792fcd`
+- P2.6-T03 · LD-08 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T03-LD08-01 · 前一条 无
+
+### LD-09 CPHS 邮箱镜像时名称与号码互换：本卡装配图未触发 MBDN→CPHS 邮箱镜像链；源码 ProcessSetMbdn 名称与号码互换为确认边界。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimVoiceMailWriteView 不涉及 CPHS 镜像写入，不存在互换路径。。另一个选项是在 Target 复制互换或自定修正（均为未裁决分支上的越权实现）。。
+
+- 依据为coverage_boundary 明示 LD-09 为源码确认；三行刻画不含 SetMbdn 路径。
+- 可能的误判为产品 MBDN 写入的 CPHS 镜像名号互换若影响其他终端读卡，归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 CPHS 镜像写入的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD09-01）。
+- 验证依据为 `docs/deliveries/P2.6-T03/001.json`，提交 `c086e488626077b0c6c609acfb8e6d75b4792fcd`
+- P2.6-T03 · LD-09 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T03-LD09-01 · 前一条 无

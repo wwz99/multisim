@@ -43915,7 +43915,7 @@
       "counterexample": "任一使写卡载荷为修改后字节的改动将改变该行观测，届时追加 REOPENED 事件。",
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD08-01）。",
       "evidence": "docs/deliveries/P2.6-T03/001.json",
-      "commit": "3d9debaf44bca0cb050ba1c97e6d520427748c34"
+      "commit": "c086e488626077b0c6c609acfb8e6d75b4792fcd"
     },
     {
       "id": "P26T03-LD09-01",
@@ -43934,7 +43934,7 @@
       "counterexample": "任一使 Target 承接 CPHS 镜像写入的改动将使本边界失效，届时追加 REOPENED 事件。",
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD09-01）。",
       "evidence": "docs/deliveries/P2.6-T03/001.json",
-      "commit": "3d9debaf44bca0cb050ba1c97e6d520427748c34"
+      "commit": "c086e488626077b0c6c609acfb8e6d75b4792fcd"
     }
   ],
   "legacy_test_claims": [
