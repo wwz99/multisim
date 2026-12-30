@@ -32,6 +32,14 @@
     {
       "path": "services/multisim/test/config/behavior_mutations.json",
       "reason": "只更新变体 BV-TARGET-IO-CACHE-CLEARED 的 original 和 variant 定位文字，因为 simReplied_ 标志已并入每次提交的完成单元。缺陷仍是“提交时清空缓存”，用例、预期失败和守护关系不变。不影响其他变体和其他任务。"
+    },
+    {
+      "path": "docs/SIM_Migration_Tasks.json",
+      "reason": "只更新 SIM-011.TRANSPARENT-IO 的 evidence_commit，指向本次实现上重跑的双端结果。状态、断言和其他行不变。"
+    },
+    {
+      "path": "services/multisim/test/docs/evidence/behavior_compatibility/record.json",
+      "reason": "由 behavior_evidence.py record 登记本次双端和变体结果，未手工编辑。"
     }
   ],
   "reuse": [

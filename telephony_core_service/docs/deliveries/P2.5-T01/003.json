@@ -8,7 +8,7 @@
     "T3 更正：SimTransparentIoRunner 不再读 steady_clock 忙等，等待由端口背后的宿主按预算执行（AwaitReply），与 SimLegacyPrimaryWaitPort 相同。",
     "T3 更正：端口类 SimEfIoPort 改名 SimTransparentIoPort。card/records/ef_records_runtime.h 已有同命名空间的 SimEfIoPort 且定义不同，合并头文件的语法检查因此失败。",
     "审核两次退回后修正：原实现由所有提交共用一个完成标志，晚回或重叠时会把别人的应答当成自己的，违反部件 AGENTS 5.1 和 LD-20。现在每次提交持有自己的完成单元，应答只结束自己的等待，SubmitIo 用出参交付结果，与 Legacy GetSimIO 一致。已有后一次提交时旧应答不写缓存。不重叠的提交，返回值、缓存、超时和晚回的行为不变。原有用例的断言未改，只增加了出参与缓存一致的核对。",
-    "变体 BV-TARGET-IO-CACHE-CLEARED 的定位文字随实现更新，缺陷含义、用例和预期失败不变。",
+    "变体 BV-TARGET-IO-CACHE-CLEARED 的定位文字随实现更新，缺陷含义、用例和预期失败不变。SIM-011.TRANSPARENT-IO 的双端运行和两个变体已在 39a24904e619 重跑并登记，三行一致，变体均检出。",
     "编号 002 只有历史自审回执，没有交接记录，本次使用 003，历史文件未改。"
   ],
   "scope": "COMPONENT",

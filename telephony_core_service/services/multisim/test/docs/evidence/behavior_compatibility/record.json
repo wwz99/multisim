@@ -1014,6 +1014,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "39a24904e61934c71c6d28eb058c47d871fac3c8": {
+      "SIM-TRANSPARENT-IO": {
+        "legacy": {
+          "case": "RealTransparentIo.TransparentIoStateWords",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "18e0d9e99f6fd0f9652b49075638c5992aa07ddf02ee80db3b89cf1469fe89b1"
+        },
+        "target": {
+          "case": "MigrationP25T01.TransparentIoStateWords",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "18e0d9e99f6fd0f9652b49075638c5992aa07ddf02ee80db3b89cf1469fe89b1"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1113,7 +1130,7 @@
       "proves": "eccf0b6c4666f5bb07ad087a17be327082c302d96ad425638595b1097f1b2c38"
     },
     "BV-LEGACY-IO-STALE-CLEARED": {
-      "commit": "2e64537b0f832eb301f25a320af91acb6ed60618",
+      "commit": "39a24904e61934c71c6d28eb058c47d871fac3c8",
       "status": "DETECTED",
       "proves": "828dbaf4927800940176c23f033e4fbfc8e656c7cda8942005db1f4b22150aa1"
     },
@@ -1568,9 +1585,9 @@
       "proves": "eef32692ca418649e5f848a705bcc218f21c7b245707e9e7964a383675972908"
     },
     "BV-TARGET-IO-CACHE-CLEARED": {
-      "commit": "2e64537b0f832eb301f25a320af91acb6ed60618",
+      "commit": "39a24904e61934c71c6d28eb058c47d871fac3c8",
       "status": "DETECTED",
-      "proves": "b5eedf6589aa7ee0795e601307d00dc3257423339117e602340211daf82c95ea"
+      "proves": "969394d1b6eabcf932fc00614e3a281e54ec3396999d3f2e24060c421a2fb1b7"
     },
     "BV-TARGET-LINEAR-FAMILY-IGNORE": {
       "commit": "89c6ad047892cac2bc8e1f9992dd6d372f1232b9",
