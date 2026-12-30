@@ -27524,7 +27524,7 @@
       ],
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.CarrierRules",
         "LegacyEsimHost.CarrierPrivileges",
@@ -27603,7 +27603,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "P4.6-T01 T2 按 USER_DECISION_T2_LEGACY_ESIM_TEST 在 legacy_esim_host_test.cpp 末尾追加独立用例，真实规则解析和控制器查询，原测试不变。 t2-probe/gtest-gr4a3e16/result.json 两例通过，解析 28 行和查询 20 行输入摘要吻合。 T3 在 bc9d54b77 上验证规则快照及查询，报告见 SIM_Migration_Change_Report.md。真实通道、退订和产品验证分别留给 P4.6-T02 与 P7.3，未接入生产，待独立审核。",
       "compatibility_testing": {
