@@ -42837,7 +42837,7 @@
       "risk": "产品若实际上报 4-11，锁因对外呈现将由架构与业务负责人另行裁决；本卡仅登记风险与现状。",
       "counterexample": "任一使未知枚举进入锁因分支的改动将使本验证失效，届时追加 REOPENED 事件。",
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。",
-      "evidence": "telephony_core_service/docs/deliveries/P2.3-T02/001.json",
+      "evidence": "docs/deliveries/P2.3-T02/001.json",
       "commit": "fc87359e3076349c6835b3d8fe3d19a35f537035"
     }
   ],
