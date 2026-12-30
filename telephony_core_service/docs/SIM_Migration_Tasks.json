@@ -10118,12 +10118,12 @@
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Begin",
-          "line": 304
+          "line": 306
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Finish",
-          "line": 438
+          "line": 440
         },
         {
           "path": "services/multisim/card/esim/profile/profile_codec.cpp",
@@ -10138,12 +10138,12 @@
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::CheckAccess",
-          "line": 263
+          "line": 265
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::GetEsimPortIndex",
-          "line": 276
+          "line": 278
         },
         {
           "path": "services/multisim/card/esim/profile/profile_codec.cpp",
@@ -11533,42 +11533,42 @@
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "BeforeDisable",
-          "line": 60
+          "line": 62
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "FileResult",
-          "line": 79
+          "line": 81
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "AfterFile",
-          "line": 101
+          "line": 103
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::BeginChange",
-          "line": 117
+          "line": 119
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::ChangeOpened",
-          "line": 163
+          "line": 165
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::DecodeChange",
-          "line": 201
+          "line": 203
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::FinishChange",
-          "line": 226
+          "line": 228
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Reply",
-          "line": 372
+          "line": 374
         },
         {
           "path": "services/multisim/card/esim/profile/profile_codec.cpp",
@@ -11762,12 +11762,12 @@
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Begin",
-          "line": 304
+          "line": 306
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Finish",
-          "line": 438
+          "line": 440
         },
         {
           "path": "services/multisim/card/esim/profile/profile_codec.cpp",
@@ -11782,7 +11782,7 @@
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Decode",
-          "line": 412
+          "line": 414
         },
         {
           "path": "services/multisim/card/esim/profile/profile_codec.cpp",
@@ -12262,37 +12262,37 @@
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "FileResult",
-          "line": 79
+          "line": 81
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "AfterFile",
-          "line": 101
+          "line": 103
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::BeginChange",
-          "line": 117
+          "line": 119
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::ChangeOpened",
-          "line": 163
+          "line": 165
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::DecodeChange",
-          "line": 201
+          "line": 203
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::FinishChange",
-          "line": 226
+          "line": 228
         },
         {
           "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
           "symbol": "SimEuiccProfile::Reply",
-          "line": 372
+          "line": 374
         },
         {
           "path": "services/multisim/card/esim/profile/profile_codec.cpp",
@@ -12472,15 +12472,152 @@
       "approved_contracts": [],
       "design_owner": "R；C 输出",
       "design_line": 463,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_COMPONENT",
+      "target_source": [
+        "card/esim/local_card_requests.cpp",
+        "card/esim/profile/euicc_profile.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/esim/local_card_requests.cpp",
+          "line": 22,
+          "symbol": "SimLocalCardRequests::SwitchLocalProfile"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 478,
+          "symbol": "SimEuiccProfile::IsSupported"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 511,
+          "symbol": "SimEsimProfileEvents::SimEsimProfileEvents"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 513,
+          "symbol": "SimEsimProfileEvents::RegisterCoreNotify"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 539,
+          "symbol": "SimEsimProfileEvents::UnRegisterCoreNotify"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 555,
+          "symbol": "SimEsimProfileEvents::PublishEsimProfileChange"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 583,
+          "symbol": "SimEsimProfileEvents::Dispatch"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 610,
+          "symbol": "SimEsimProfileEvents::Stop"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 621,
+          "symbol": "SimEsimProfileEvents::IsDrained"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 627,
+          "symbol": "SimEsimVerification::SimEsimVerification"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 631,
+          "symbol": "SimEsimVerification::~SimEsimVerification"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 636,
+          "symbol": "SimEsimVerification::ObserveSession"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 659,
+          "symbol": "SimEsimVerification::IsCurrent"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 665,
+          "symbol": "SimEsimVerification::GetEsimCaVerifyResult"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 679,
+          "symbol": "SimEsimVerification::SetEsimCaVerifyResult"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 696,
+          "symbol": "SimEsimVerification::Submit"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 730,
+          "symbol": "SimEsimVerification::Run"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 747,
+          "symbol": "SimEsimVerification::Verify"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 786,
+          "symbol": "SimEsimVerification::ProcessReady"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 817,
+          "symbol": "SimEsimVerification::CheckIdle"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 829,
+          "symbol": "SimEsimVerification::Stop"
+        },
+        {
+          "path": "services/multisim/card/esim/profile/euicc_profile.cpp",
+          "line": 838,
+          "symbol": "SimEsimVerification::IsDrained"
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
-        "LegacyEsimHost.LocalProfileEvents"
+        "LegacyEsimHost.LocalProfileEvents",
+        "MigrationP54T01.PreservesCharacterizedBehavior",
+        "MigrationP54T01.FeatureAndRecovery",
+        "MigrationP54T01.StopDuringProfileCallback",
+        "MigrationP54T01.ReplayAndReplacement",
+        "MigrationP54T01.IdleAndReopen",
+        "MigrationP54T01.FailureAndRemoval",
+        "MigrationP54T01.SwapAndStopInFlight",
+        "MigrationP54T01.LateSessionInvalidation"
       ],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_scenario": "SIM-ESIM-LOCAL",
+      "current_capability": {
+        "id": "SIM-ESIM-LOCAL",
+        "legacy": {
+          "test": "LegacyEsimHost.LocalProfileEvents",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real manager, controller cache, callback queues and rejected RIL channel."
+        },
+        "target": {
+          "test": "MigrationP54T01.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real eUICC File, local switch continuation, observer registry and verification cache with host ports."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P5.2",
         "P5.3",
@@ -12491,7 +12628,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Card 侧本地双返回、事件及 CA 生命周期待验证。产品发布、真实 CA 和 OSU 留在外部联验。",
+      "remaining": "Card 本地双返回、Profile 事件和 CA 校验生命周期已通过 Host 验证。服务桥、外部发布、真实 CA、66250 和 OSU 仍需接入与联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -12539,8 +12676,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57",
           "mutations": [
             "BV-ESIM-LOCAL-COUNT",
             "BV-ESIM-LOCAL-SLOT",
@@ -29258,7 +29395,8 @@
       "target_directory": "services/multisim/card/esim",
       "target_existing_files": [
         "services/multisim/card/esim/local_card_requests.cpp",
-        "services/multisim/infrastructure/compatibility/api/legacy_sim_facade.cpp"
+        "services/multisim/infrastructure/compatibility/api/legacy_sim_facade.cpp",
+        "services/multisim/card/esim/profile/euicc_profile.cpp"
       ],
       "permitted_scope": [
         "services/multisim/card/esim/",
@@ -29268,12 +29406,22 @@
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
       "existing_tests": [
-        "LegacyEsimHost.LocalProfileEvents"
+        "LegacyEsimHost.LocalProfileEvents",
+        "MigrationP54T01.PreservesCharacterizedBehavior",
+        "MigrationP54T01.FeatureAndRecovery",
+        "MigrationP54T01.StopDuringProfileCallback",
+        "MigrationP54T01.ReplayAndReplacement",
+        "MigrationP54T01.IdleAndReopen",
+        "MigrationP54T01.FailureAndRemoval",
+        "MigrationP54T01.SwapAndStopInFlight",
+        "MigrationP54T01.LateSessionInvalidation"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-ESIM-LOCAL"
+      ],
       "suggested_target_case": "MigrationP54T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t01_test.cpp",
-      "test_status": "HOST_EVIDENCE_CAPTURED",
+      "test_status": "Host 4b41844e76cd2ef43aca881ea10c23de250a1c57。Both 33 行与 Oracle 一致。Legacy 2 项、Target 4 项变体均检出并恢复。TSan、ASan 各 8 项，独立 Feature-off 探针通过。Legacy 全量 284 项、Target 全量 617 项及执行审计通过。",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -29305,13 +29453,15 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T01.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T01.*\""
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.LocalProfileEvents"
         ],
-        "both": "",
-        "debug": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-LOCAL --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP54T01.PreservesCharacterizedBehavior --debug-build --breakpoint SimEsimProfileEvents::PublishEsimProfileChange",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -29334,7 +29484,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
       "compatibility_testing": {
@@ -29353,11 +29503,28 @@
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T01 --report <Both result.json> --report <mutation result.json>"
         },
-        "missing_evidence": [
-          "干净提交的双端报告和反例检测"
-        ],
+        "missing_evidence": [],
         "completion_rule": "实测两端逐行相同，变体均在指定断言检出并恢复。"
-      }
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.LocalProfileEvents",
+          "MigrationP54T01.PreservesCharacterizedBehavior",
+          "MigrationP54T01.FeatureAndRecovery",
+          "MigrationP54T01.StopDuringProfileCallback",
+          "MigrationP54T01.ReplayAndReplacement",
+          "MigrationP54T01.IdleAndReopen",
+          "MigrationP54T01.FailureAndRemoval",
+          "MigrationP54T01.SwapAndStopInFlight",
+          "MigrationP54T01.LateSessionInvalidation"
+        ],
+        "t3_done_scope": "Linux Host Card 组件已验证本地双返回与偏好时点、跨槽 Profile 数量补发和注销、原会话 CA 校验及停止排空。",
+        "stage_evidence": {
+          "t2_commit": "8b3ccbee0514fe37a0783f6b1219abea35ae5ab7",
+          "t3_commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57"
+        }
+      },
+      "claim_notes": "Linux Host Card 组件已验证本地双返回与偏好时点、跨槽 Profile 数量补发和注销、原会话 CA 校验及停止排空。LD-07 保留关闭特性时的能力返回，LD-18 在所有原票完成后回收库。待独立 T4。P6.3-T02 接入服务回调、偏好和参数写点，P5.4-T02 跟进外仓，P7.3 联验设备及真实 CA。生产写权保留在 Legacy。"
     },
     "P5.4-T02": {
       "title": "外仓协作",
@@ -33847,7 +34014,8 @@
       ],
       "owner": "Card",
       "linked_SIM": [
-        "SIM-051"
+        "SIM-051",
+        "SIM-054"
       ],
       "linked_tasks": [
         "P5.4-T01"
@@ -38588,103 +38756,190 @@
         "SIM-047",
         "SIM-051",
         "SIM-052",
-        "SIM-053"
+        "SIM-053",
+        "SIM-054"
       ],
       "linked_tasks": [
         "P5.2-T01",
-        "P5.2-T02"
+        "P5.2-T02",
+        "P5.4-T01"
       ],
       "candidate_packages": [
-        "P5.2"
+        "P5.2",
+        "P5.4"
       ],
       "definitions": [
         {
           "symbol": "IsNotification",
-          "line": 36
+          "line": 38
         },
         {
           "symbol": "FileFailure",
-          "line": 47
+          "line": 49
         },
         {
           "symbol": "BeforeDisable",
-          "line": 60
+          "line": 62
         },
         {
           "symbol": "FileResult",
-          "line": 79
+          "line": 81
         },
         {
           "symbol": "AfterFile",
-          "line": 101
+          "line": 103
         },
         {
           "symbol": "SimEuiccProfile::ChangeChannel",
-          "line": 112
+          "line": 114
         },
         {
           "symbol": "SimEuiccProfile::BeginChange",
-          "line": 117
+          "line": 119
         },
         {
           "symbol": "SimEuiccProfile::ChangeOpened",
-          "line": 163
+          "line": 165
         },
         {
           "symbol": "SimEuiccProfile::DecodeChange",
-          "line": 201
+          "line": 203
         },
         {
           "symbol": "SimEuiccProfile::FinishChange",
-          "line": 226
+          "line": 228
         },
         {
           "symbol": "SimEuiccProfile::SimEuiccProfile",
-          "line": 252
+          "line": 254
         },
         {
           "symbol": "SimEuiccProfile::CheckAccess",
-          "line": 263
+          "line": 265
         },
         {
           "symbol": "SimEuiccProfile::GetEsimPortIndex",
-          "line": 276
+          "line": 278
         },
         {
           "symbol": "SimEuiccProfile::Channel",
-          "line": 286
+          "line": 288
         },
         {
           "symbol": "SimEuiccProfile::Find",
-          "line": 296
+          "line": 298
         },
         {
           "symbol": "SimEuiccProfile::Begin",
-          "line": 304
+          "line": 306
         },
         {
           "symbol": "SimEuiccProfile::Opened",
-          "line": 348
+          "line": 350
         },
         {
           "symbol": "SimEuiccProfile::Reply",
-          "line": 372
+          "line": 374
         },
         {
           "symbol": "SimEuiccProfile::Decode",
-          "line": 412
+          "line": 414
         },
         {
           "symbol": "SimEuiccProfile::Finish",
-          "line": 438
+          "line": 440
         },
         {
           "symbol": "SimEuiccProfile::Stop",
-          "line": 458
+          "line": 460
         },
         {
           "symbol": "SimEuiccProfile::IsDrained",
-          "line": 469
+          "line": 471
+        },
+        {
+          "symbol": "SimEuiccProfile::IsSupported",
+          "line": 478
+        },
+        {
+          "symbol": "SimEsimProfileEvents::SimEsimProfileEvents",
+          "line": 511
+        },
+        {
+          "symbol": "SimEsimProfileEvents::RegisterCoreNotify",
+          "line": 513
+        },
+        {
+          "symbol": "SimEsimProfileEvents::UnRegisterCoreNotify",
+          "line": 539
+        },
+        {
+          "symbol": "SimEsimProfileEvents::PublishEsimProfileChange",
+          "line": 555
+        },
+        {
+          "symbol": "SimEsimProfileEvents::Dispatch",
+          "line": 583
+        },
+        {
+          "symbol": "SimEsimProfileEvents::Stop",
+          "line": 610
+        },
+        {
+          "symbol": "SimEsimProfileEvents::IsDrained",
+          "line": 621
+        },
+        {
+          "symbol": "SimEsimVerification::SimEsimVerification",
+          "line": 627
+        },
+        {
+          "symbol": "SimEsimVerification::~SimEsimVerification",
+          "line": 631
+        },
+        {
+          "symbol": "SimEsimVerification::ObserveSession",
+          "line": 636
+        },
+        {
+          "symbol": "SimEsimVerification::IsCurrent",
+          "line": 659
+        },
+        {
+          "symbol": "SimEsimVerification::GetEsimCaVerifyResult",
+          "line": 665
+        },
+        {
+          "symbol": "SimEsimVerification::SetEsimCaVerifyResult",
+          "line": 679
+        },
+        {
+          "symbol": "SimEsimVerification::Submit",
+          "line": 696
+        },
+        {
+          "symbol": "SimEsimVerification::Run",
+          "line": 730
+        },
+        {
+          "symbol": "SimEsimVerification::Verify",
+          "line": 747
+        },
+        {
+          "symbol": "SimEsimVerification::ProcessReady",
+          "line": 786
+        },
+        {
+          "symbol": "SimEsimVerification::CheckIdle",
+          "line": 817
+        },
+        {
+          "symbol": "SimEsimVerification::Stop",
+          "line": 829
+        },
+        {
+          "symbol": "SimEsimVerification::IsDrained",
+          "line": 838
         }
       ],
       "status": "FILE_LINKED"
@@ -38701,14 +38956,17 @@
         "SIM-047",
         "SIM-051",
         "SIM-052",
-        "SIM-053"
+        "SIM-053",
+        "SIM-054"
       ],
       "linked_tasks": [
         "P5.2-T01",
-        "P5.2-T02"
+        "P5.2-T02",
+        "P5.4-T01"
       ],
       "candidate_packages": [
-        "P5.2"
+        "P5.2",
+        "P5.4"
       ],
       "definitions": [],
       "status": "FILE_LINKED"
@@ -42913,6 +43171,44 @@
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。",
       "evidence": "docs/deliveries/P2.3-T02/001.json",
       "commit": "3be5d2f044085df1450c8cac185eb264554faa26"
+    },
+    {
+      "id": "P54T01-LD07",
+      "previous": null,
+      "task": "P5.4-T01",
+      "rule": "LD-07",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-30",
+      "context": "Card 本地能力查询与文件操作。上层按 bool 读取 IsSupported，关闭特性时不能据此执行 Profile 或 CA 命令。服务桥和产品特性组合留待联验。",
+      "choice": "关闭时保留 true，命令先报不支持并保留输出，事件不投递。开启时按文件资格和原会话核验，缓存阳性观察。",
+      "alternative": "关闭时统一返回 false 会改变既有调用方观察。把能力结果当作操作许可会绕过特性检查。",
+      "basis": "EsimManager::IsSupported 的关闭分支返回非零错误码，转换为 true。开启分支先检查文件。独立关闭宏探针、Both 和 FeatureAndRecovery 分别核实能力与访问。",
+      "risk": "调用方可能把 true 解读成可写，或将旧会话的阳性观察带到新卡。",
+      "counterexample": "关闭时负槽和普通槽均报告支持，切换保留枚举 77，CA 输出不变，偏好和通知为零。启用后空文件或错误会话返回 false。",
+      "rollback": "若两侧投影出现差异，暂停桥接并恢复原查询路径，丢弃受影响文件的观察缓存。核对参数和事件记录，不重发操作。",
+      "evidence": "docs/deliveries/P5.4-T01/verification.md",
+      "commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57"
+    },
+    {
+      "id": "P54T01-LD18",
+      "previous": null,
+      "task": "P5.4-T01",
+      "rule": "LD-18",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-30",
+      "context": "单个 Card 校验所有者接收已识别的绑定命令，宿主提供队列、空闲定时及库端口。实际 STK 和专有库接入尚未验证。",
+      "choice": "在投递前登记原票。单一执行者跨槽复用已解析的库，25 秒仅触发空闲检查。封口后仍接收原任务结束和换卡观察，回调返回并排空后幂等关闭。",
+      "alternative": "逐任务重复加载并按超时无条件关闭，会使排队、正在执行或回调中的任务失去句柄。",
+      "basis": "EsimController::ProcessCommandByCa 依赖动态符号，CloseCaEsim 不清空句柄。IdleAndReopen、FailureAndRemoval、SwapAndStopInFlight、LateSessionInvalidation 验证真实返回与关闭顺序。",
+      "risk": "过期定时器可能卸载在用库，旧卡回执可能污染新代结果。宿主销毁前仍须撤销定时器并等待调用帧退出。",
+      "counterexample": "两槽共用期间触发旧定时器和重复 Stop，实际调用与回调内零关闭。换代丢弃旧结果，邻槽可完成，最后仅关闭一次，再次加载需重新解析。",
+      "rollback": "发现迟到污染或提前关闭时停止新接纳，保留宿主和句柄直至原任务及回调退出，核对会话后清除失效缓存。暂停接入并回退组件，不自动重发命令。",
+      "evidence": "docs/deliveries/P5.4-T01/verification.md",
+      "commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57"
     }
   ],
   "legacy_test_claims": [
