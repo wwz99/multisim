@@ -35,7 +35,7 @@ int32_t SimPhonebookGuardView::QueryFileId(SimPhonebookType type, bool uiccCard)
 {
     switch (type) {
         case SimPhonebookType::SIM_ADN:
-            // A UICC card keeps its phone book behind PBR; the write path stays fixed to EF_ADN (LD-21).
+            // A UICC card keeps its phone book behind PBR; the Legacy write path stays fixed to EF_ADN.
             return uiccCard ? SIM_PB_FILE_PBR : SIM_PB_FILE_ADN;
         case SimPhonebookType::SIM_FDN:
             return SIM_PB_FILE_FDN;
