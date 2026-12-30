@@ -9108,16 +9108,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "PBR 分组、记录数不一致和中途失败没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.1-T02"
-          ],
-          "follow_up": "P4.1-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "多组 PBR 的真实卡。",
