@@ -5,6 +5,7 @@
 #include "sim_rdb_info.h"
 #include "sim_data.h"
 #include "usim_dialling_numbers_service.h"
+#include "sim_sms_manager.h"
 #include <future>
 #include <optional>
 namespace {
@@ -3139,6 +3140,108 @@ TEST(RealPbrStages, StagesFollowLegacyContract)
         state->Shutdown();
     }
     constexpr unsigned long long kReviewedInputs = 0x91D0444A2B7D6FA5ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.2-T01 T2: Legacy characterization of the SMS storage access paths. A real SimSmsManager is
+// assembled without and with its controller. The rows record the four access results: add, update
+// and delete without a controller, the read without a controller, and the read with a controller
+// over an initialized SimFileManager whose card reads fail at the stub.
+TEST(RealSmsStorage, AccessFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = add no controller, 1 = update no controller, 2 = delete no controller, 3 = read no controller, 4 = read with controller
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"add-no-controller", 0, "stage=add-no-controller ret=83886087 ril="},
+        {"update-no-controller", 1, "stage=update-no-controller ret=83886087 ril="},
+        {"delete-no-controller", 2, "stage=delete-no-controller ret=83886087 ril="},
+        {"read-no-controller", 3, "stage=read-no-controller count=0 ril="},
+        {"read-with-controller", 4, "stage=read-with-controller count=0 ril=6f3c:c0 "},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::mutex rilMutex;
+        std::string rilLog;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            {
+                char buf[16];
+                std::snprintf(buf, sizeof(buf), "%x:%x ", static_cast<unsigned>(info.fileId), info.command);
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += buf;
+            }
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        std::shared_ptr<SimFileManager> files;
+        if (row.simKind_ == 4) {
+            files = std::make_shared<SimFileManager>(rig.simRil_, state);
+            files->Init(1);
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        auto manager = std::make_shared<OHOS::Telephony::SimSmsManager>(rig.simRil_, files, state);
+        manager->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::string pdu = "0011000A9121456789010000AA01E1";
+        std::string smsc = "00";
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ == 0) {
+            output += " ret=" + std::to_string(manager->AddSmsToIcc(0, pdu, smsc));
+        } else if (row.simKind_ == 1) {
+            output += " ret=" + std::to_string(manager->UpdateSmsIcc(1, 0, pdu, smsc));
+        } else if (row.simKind_ == 2) {
+            output += " ret=" + std::to_string(manager->DelSmsIcc(1));
+        } else {
+            const auto list = manager->ObtainAllSmsOfIcc();
+            output += " count=" + std::to_string(list.size());
+        }
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            output += " ril=" + rilLog;
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSmsStorage\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager->Shutdown();
+        manager.reset();
+        if (files) {
+            EXPECT_TRUE(files->Shutdown());
+            files.reset();
+        }
+        state->Shutdown();
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x04AA73E0649267DBULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
