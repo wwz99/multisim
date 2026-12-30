@@ -3245,4 +3245,99 @@ TEST(RealSmsStorage, AccessFollowsLegacyContract)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+// P4.2-T02 T2: Legacy characterization of the SMS record writes. A real SimSmsManager owns its
+// controller over an initialized SimFileManager; the controlled RIL answers the add, update and
+// delete requests with success or failure and records the index each request carries. The rows
+// compare the caller result with the request the card saw: the controller passes the record index
+// through unchanged, so an out-of-range index reaches the card and the card's answer decides.
+TEST(RealSmsWrite, RecordsFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = add ok, 1 = add fail, 2 = update ok index 2, 3 = delete fail, 4 = delete index 99
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"add-ok", 0, "stage=add-ok ret=0 ril=add:0 "},
+        {"add-fail", 1, "stage=add-fail ret=84344834 ril=add:0 "},
+        {"update-ok-index2", 2, "stage=update-ok-index2 ret=0 ril=update:2 "},
+        {"delete-fail", 3, "stage=delete-fail ret=84344834 ril=delete:1 "},
+        {"delete-index99", 4, "stage=delete-index99 ret=0 ril=delete:99 "},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::mutex rilMutex;
+        std::string rilLog;
+        const bool fail = row.simKind_ == 1 || row.simKind_ == 3;
+        const auto answer = [&](const auto &event, const char *label, int index) {
+            {
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += std::string(label) + ":" + std::to_string(index) + " ";
+            }
+            auto response = std::make_shared<RadioResponseInfo>();
+            response->error = fail ? ErrType::ERR_GENERIC_FAILURE : ErrType::NONE;
+            PrimaryEnvironment::Reply(PrimaryEnvironment::Pending{1, event->GetOwner(), event->GetInnerEventId(), 0,
+                event->GetParam()}, response);
+            return 0;
+        };
+        EXPECT_CALL(*rig.simRil_, AddSimMessage(_, _, _)).WillRepeatedly([&](int slot, const auto &param, const auto &event) {
+            return answer(event, "add", param.gsmIndex);
+        });
+        EXPECT_CALL(*rig.simRil_, UpdateSimMessage(_, _, _)).WillRepeatedly([&](int slot, const auto &param, const auto &event) {
+            return answer(event, "update", param.gsmIndex);
+        });
+        EXPECT_CALL(*rig.simRil_, DelSimMessage(_, _, _)).WillRepeatedly([&](int slot, int index, const auto &event) {
+            return answer(event, "delete", index);
+        });
+        auto manager = std::make_shared<OHOS::Telephony::SimSmsManager>(rig.simRil_, files, state);
+        manager->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::string pdu = "0011000A9121456789010000AA01E1";
+        std::string smsc = "00";
+        int32_t result = 0;
+        if (row.simKind_ == 0 || row.simKind_ == 1) {
+            result = manager->AddSmsToIcc(0, pdu, smsc);
+        } else if (row.simKind_ == 2) {
+            result = manager->UpdateSmsIcc(2, 0, pdu, smsc);
+        } else {
+            result = manager->DelSmsIcc(row.simKind_ == 4 ? 99 : 1);
+        }
+        std::string ril;
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            ril = rilLog;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " ret=" + std::to_string(result) + " ril=" + ril;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSmsWrite\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager->Shutdown();
+        manager.reset();
+        EXPECT_TRUE(files->Shutdown());
+        files.reset();
+        state->Shutdown();
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x63BB5D3E977B712CULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
 } // namespace
