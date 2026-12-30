@@ -498,23 +498,6 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd": {
-      "SIM-NUMBER-WRITEBACK": {
-        "legacy": {
-          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
-          "status": "PASS",
-          "rows": 1,
-          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
-        },
-        "target": {
-          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 1,
-          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
     "fc473763e303fb3c0969855c0b00fa3132e219b1": {
       "SIM-ACTIVATION-ORDINARY-FORCE": {
         "legacy": {
@@ -977,6 +960,23 @@
           "status": "PASS",
           "rows": 5,
           "outputs_sha256": "471d2ad5e06cc844bd22705a08ef0260ad275d298d97e2a2b79baf38f79a533a"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
+    "a71853cae8dc108f3051f11bc542566195d009c5": {
+      "SIM-NUMBER-WRITEBACK": {
+        "legacy": {
+          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
+          "status": "PASS",
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+        },
+        "target": {
+          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
         },
         "verdict": "BOTH_PASS"
       }
