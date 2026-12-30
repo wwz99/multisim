@@ -3025,6 +3025,39 @@
         "reason": "SimNumberFallbackView replays the measured partial effects under the characterized wiring."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PIN2-UNLOCK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin2",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/security/sim_pin2_unlock_view.cpp#SimPin2UnlockView::MapOutcome",
+          "sites": {
+            "BV-TARGET-PIN2-MAP-SWAP": "services/multisim/card/security/sim_pin2_unlock_view.cpp#SimPin2UnlockView::MapOutcome"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePin2Unlock"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.Pin2UnlockFollowsLegacyMapping",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the three PIN2 reply mappings captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP23T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPin2UnlockView replays the measured mappings over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

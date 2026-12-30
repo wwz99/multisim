@@ -47,6 +47,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/runtime/card_observation_runtime.cpp",
   "$sim_target_root/card/runtime/msisdn_runtime.cpp",
   "$sim_target_root/card/security/pin_unlock_runtime.cpp",
+  "$sim_target_root/card/security/sim_pin2_unlock_view.cpp",
   "$sim_target_root/card/state/card_status_protocol.cpp",
   "$sim_target_root/card/state/session_registry.cpp",
   "$sim_target_root/card/stk/stk_command_runtime.cpp",

@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 169 |
+| `component_integration` | 171 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2760,6 +2760,28 @@
 - 断言　超时后在真实结束前拒接新会话复用与缺凭据恢复；普通命令与全未生效 CHECK 可按真实迟到结束凭据恢复，部分生效三阶段须整轮恢复；计数容量在 Unknown 与未结束时拒绝释出
 - 边界　受控 Host 物理域与计数容量恢复验证；真实硬件结束事件源归 P7.3
 - 断点　[`SimResourceBarrier::AcceptRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::AcceptRecoveredResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP23T01.MappingSemantics`
+
+[测试源码](../cases/target/migration/p2_3_t01_test.cpp#L71) · [`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　映射表与边界常量语义 / Mapping Table and Boundary Constants。回包结果按行受控
+- 生产路径　SimPin2UnlockView::MapOutcome → SimPin2UnlockView::LocalPtrNullReturn
+- 替身　无（纯决策视图）
+- 断言　三态映射逐项正确且 remain 透传；无句柄与超时常量等于刻画观测
+- 边界　FFRT 锁时序与真实 RIL 回包为源码确认边界
+- 断点　[`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp)
+
+### `MigrationP23T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_3_t01_test.cpp#L43) · [`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PIN2 解锁错误映射对照 / PIN2 Unlock Error Mapping。回包结果按行受控
+- 生产路径　SimPin2UnlockView::MapOutcome
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结三行（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK）
+- 边界　无会话句柄与超时分支为源码确认边界；FFRT 锁时序由 P6.5-T01 刻画
+- 断点　[`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp)
 
 ### `MigrationP24T01.EncodesNumbersToBcdConsistently`
 

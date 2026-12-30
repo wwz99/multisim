@@ -6260,6 +6260,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP23T01.MappingSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t01_test.cpp",
+      "test_line": 71,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_pin2_unlock_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPin2UnlockView::MapOutcome"
+        }
+      ],
+      "business": "映射表与边界常量语义 / Mapping Table and Boundary Constants",
+      "preconditions": "回包结果按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPin2UnlockView::MapOutcome",
+      "production_source": "card/security/sim_pin2_unlock_view.cpp",
+      "call_chain": "SimPin2UnlockView::MapOutcome → SimPin2UnlockView::LocalPtrNullReturn",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "三态映射逐项正确且 remain 透传；无句柄与超时常量等于刻画观测",
+      "coverage_boundary": "FFRT 锁时序与真实 RIL 回包为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP23T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t01_test.cpp",
+      "test_line": 43,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_pin2_unlock_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPin2UnlockView::MapOutcome"
+        }
+      ],
+      "business": "PIN2 解锁错误映射对照 / PIN2 Unlock Error Mapping",
+      "preconditions": "回包结果按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPin2UnlockView::MapOutcome",
+      "production_source": "card/security/sim_pin2_unlock_view.cpp",
+      "call_chain": "SimPin2UnlockView::MapOutcome",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结三行（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK）",
+      "coverage_boundary": "无会话句柄与超时分支为源码确认边界；FFRT 锁时序由 P6.5-T01 刻画",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",

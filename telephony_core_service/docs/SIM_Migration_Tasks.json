@@ -1559,6 +1559,34 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-007.EF-PIN2-UNLOCK",
+          "task_id": "P2.3-T01",
+          "scenario_id": "SIM-PIN2-UNLOCK",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin2",
+          "target_entry": "services/multisim/card/security/sim_pin2_unlock_view.cpp#SimPin2UnlockView::MapOutcome",
+          "target_trigger": [
+            "services/multisim/card/security/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "密码错（UNLOCK_PASSWORD_ERR）映射 UNLOCK_INCORRECT(-1) remain=5 且外层返回成功",
+            "其他错（UNLOCK_OTHER_ERR）映射 UNLOCK_FAIL(-2) 且返回 TELEPHONY_ERR_RIL_CMD_FAIL",
+            "成功（UNLOCK_SUCCESS）映射 UNLOCK_OK(0)；remain 均透传回包值"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-PIN2-MAP-SWAP"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "无会话句柄（LOCAL_PTR_NULL）与超时（CORE_ERR_SIM_CARD_UPDATE_FAILED）为源码确认边界；乱序回包防护与 FFRT 锁时序由 P6.5-T01 刻画；PUK2/AlterPin2 同构为源码确认。",
+          "human_review": "T2 装配图实测三行映射，T3 决策视图经共享场景逐行复刻；变体密码错分支条件化在 INCORRECT 行检出。"
+        }
       ]
     },
     "SIM-008": {
@@ -21554,7 +21582,34 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) PIN1、PUK1、PIN2、PUK2 超时后的状态核实由本任务承接：收到原命令的晚回后，由 PIN Owner 读取当前锁状态，再向运输层提交已核实的收据，解除同一卡域的隔离。设备一直不应答时不得自行解除，命令结束的凭据归 P7.3。模块转发处的接线不在本任务的允许范围内，实施前另行申请。"
+      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) PIN1、PUK1、PIN2、PUK2 超时后的状态核实由本任务承接：收到原命令的晚回后，由 PIN Owner 读取当前锁状态，再向运输层提交已核实的收据，解除同一卡域的隔离。设备一直不应答时不得自行解除，命令结束的凭据归 P7.3。模块转发处的接线不在本任务的允许范围内，实施前另行申请。 [P2.3-T01 T3 登记] SIM-PIN2-UNLOCK 场景（row_sources=ObservePin2Unlock）与变体 BV-TARGET-PIN2-MAP-SWAP（密码错分支条件化在 INCORRECT 行检出）；required_behaviors=SIM-007.EF-PIN2-UNLOCK。",
+      "admission": {
+        "t3_done_scope": "Card PIN2 解锁决策视图已实现：SimPin2UnlockView 三态映射纯查表（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK；remain 透传）与无句柄/超时边界常量。乱序回包防护与 FFRT 锁时序由 P6.5-T01 刻画复用；PUK2/AlterPin2 为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "PIN2_VIEW_HOST_VERIFIED",
+          "T4": "PIN2_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-007.EF-PIN2-UNLOCK"
+        ],
+        "counterexamples": [
+          "BV-TARGET-PIN2-MAP-SWAP：SimPin2UnlockView::MapOutcome 密码错分支受 remain==0 附加条件，INCORRECT 行翻转为 FAIL+remain=5 检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PIN2-UNLOCK --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-PIN2-MAP-SWAP",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.3-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.3-T02": {
       "title": "个性化锁、认证及 SIM IO",

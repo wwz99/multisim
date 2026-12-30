@@ -1990,6 +1990,20 @@
       "guards": [
         "SIM-NUMBER-WRITEBACK"
       ]
+    },
+    {
+      "id": "BV-TARGET-PIN2-MAP-SWAP",
+      "risk": "The view would map the password error to the failure branch, losing the outer-success INCORRECT outcome and its remain.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/sim_pin2_unlock_view.cpp",
+      "original": "    if (cardResult == 1) {",
+      "variant": "    if (cardResult == 1 && remain == 0) { // BV-TARGET-PIN2-MAP-SWAP",
+      "case": "MigrationP23T01.PreservesCharacterizedBehavior",
+      "expected_failure": "result=-2 remain=5",
+      "guards": [
+        "SIM-PIN2-UNLOCK"
+      ]
     }
   ]
 }
