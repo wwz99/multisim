@@ -209,6 +209,7 @@ FORBIDDEN = {
     "clock_behind_a_time": ("LIB-CLOCK", "#include <chrono>\nauto x = std::chrono::steady_clock::time_point::clock::now();"),
     "message_catalog": ("LIB-PLATFORM", "#include <locale>\nvoid F() { bindtextdomain(\"a\", \"/data\"); }"),
     "message_facet": ("LIB-FILE", "#include <locale>\nvoid F() { std::use_facet<std::messages<char>>(std::locale::classic()); }"),
+    "facet_of_a_name": ("LIB-PROCESS", "#include <locale>\nstruct A : std::ctype_byname<char> { A() : std::ctype_byname<char>(\"de\") {} };"),
     "locale_of_an_object": ("LIB-PROCESS", "#include <locale>\nvoid F() { std::locale::classic().global(std::locale::classic()); }"),
     "locale_of_a_stream": ("LIB-PROCESS", "#include <sstream>\nvoid F(std::ostream &s) { s.getloc().global(s.getloc()); }"),
     "stream_switch": ("LIB-CONSOLE", "#include <ios>\nvoid F() { std::ios_base::sync_with_stdio(false); }"),
@@ -216,6 +217,23 @@ FORBIDDEN = {
     "unexpected": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::unexpected(); }"),
     "unexpected_handler": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::set_unexpected(nullptr); }"),
     "allocation_handler": ("LIB-PROCESS", "#include <new>\nvoid F() { std::set_new_handler(nullptr); }"),
+    # A function that repeats or specializes one of the library takes over its attributes.
+    "inside_obsolete_function": ("LIB-THREAD", "#include <memory>\n#include <thread>\nstruct S {};\ntemplate <> std::pair<S *, std::ptrdiff_t> "
+                                 "std::get_temporary_buffer<S>(std::ptrdiff_t) noexcept { std::thread([] {}).join(); return {nullptr, 0}; }"),
+    "inside_obsolete_query": ("LIB-THREAD", "#include <thread>\nbool std::uncaught_exception() noexcept { std::thread([] {}).join(); return false; }"),
+    "inside_restricted_function": ("LIB-THREAD", "#include <thread>\nvoid std::terminate() noexcept { std::thread([] {}).join(); }"),
+    "inside_restricted_template": ("LIB-THREAD", "#include <thread>\nusing D = std::chrono::duration<int, std::ratio<7>>;\n"
+                                   "template <> void std::this_thread::sleep_for(const D &) { std::thread([] {}).join(); }"),
+    "inside_platform_function": ("LIB-THREAD", "#include <thread>\nint pause(void);\nextern \"C\" __attribute__((constructor)) int pause(void) "
+                                 "{ std::thread([] {}).join(); return 0; }"),
+    "inside_locale": ("LIB-THREAD", "#include <locale>\n#include <thread>\ndecltype(std::locale::classic()) std::locale::classic() "
+                      "{ std::thread([] {}).join(); return *static_cast<std::locale *>(nullptr); }"),
+    "inside_clock": ("LIB-THREAD", "#include <chrono>\n#include <thread>\nusing T = std::chrono::steady_clock::time_point;\n"
+                     "T T::clock::now() noexcept { std::thread([] {}).join(); return {}; }"),
+    "clock_deduced": ("LIB-CLOCK", "#include <chrono>\ntemplate <class C, class D> auto Now(std::chrono::time_point<C, D>) { return C::now(); }\n"
+                      "auto x = Now(std::chrono::steady_clock::time_point{});"),
+    "named_locale": ("LIB-PROCESS", "#include <locale>\nstd::locale F() { return std::locale(\"\"); }"),
+    "named_locale_unnamed_type": ("LIB-PROCESS", "#include <sstream>\nvoid F(std::ostream &s) { decltype(s.getloc()) l(\"de\"); }"),
     "hidden_by_attribute": ("LIB-THREAD", "#include <thread>\n[[deprecated(\"old\")]] void F() { std::thread([] {}).join(); }"),
     "hidden_by_gnu_attribute": ("LIB-THREAD", "#include <thread>\n__attribute__((__deprecated__)) void F() "
                                               "{ std::thread([] {}).join(); }"),
@@ -333,6 +351,19 @@ class LibraryUse(unittest.TestCase):
                 self.assertIn(f"[LIB-TEXT] strange.cpp:{line}：", self.refused({"strange.cpp": path}))
         path.write_bytes("\ufeff#pragma once\n// 中文注释，全角标点。\n#define SIM_A /* a\n b */ 1\n#undef SIM_A\n".encode())
         library.check_library_use(self.root, {"strange.cpp": path}, self.analyzer)
+
+    def test_library_class_with_a_restriction_cannot_be_reopened(self):
+        """What a source defines for such a class would otherwise be a place that the compiler treats as part of the library."""
+        for text in ("template <> std::condition_variable_any::condition_variable_any() { std::thread([] {}).join(); }",
+                     "struct S {}; template <> std::thread::thread(S &&) { std::thread([] {}).join(); }",
+                     "struct F {}; using L = std::decay_t<decltype(std::locale::classic())>; "
+                     "template <> L::locale(const L &, F *) { std::thread([] {}).join(); }",
+                     "struct M { void lock(); void unlock(); }; "
+                     "template <> void std::condition_variable_any::wait(M &) { std::thread([] {}).join(); }"):
+            with self.subTest(text=text):
+                path = self.root / "reopened.cpp"
+                path.write_text("#include <condition_variable>\n#include <locale>\n#include <thread>\n" + text + "\n")
+                self.refused({"reopened.cpp": path})
 
     def refused(self, files):
         with self.assertRaises(ValueError) as caught:

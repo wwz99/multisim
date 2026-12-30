@@ -84,20 +84,48 @@ RESTRICTED_HEADERS = {
     "csetjmp": "process", "csignal": "process"}
 
 # Classes of namespace std by enclosing namespace; "_V2" is the inline namespace of libstdc++.
-CLASSES = {
-    "thread": ("class thread;", "class jthread;"),
-    "wait": ("class condition_variable;", "inline namespace _V2 { class condition_variable_any; }",
-             "class timed_mutex;", "class recursive_timed_mutex;", "class shared_timed_mutex;"),
-    "file": tuple(f"inline namespace __cxx11 {{ template <typename> class {name}; }}" for name in ("messages", "messages_byname")),
-    "process": ("class locale;",),
-    "platform": ("class random_device;",),
-    "clock": ("namespace chrono { inline namespace _V2 { struct steady_clock; } }",
-              "namespace chrono { inline namespace _V2 { struct system_clock; } }"),
+CLASSES = {  # The text before the colon is the namespace within std.
+    "thread": ("thread", "jthread"),
+    "wait": ("condition_variable", "condition_variable_any", "timed_mutex", "recursive_timed_mutex", "shared_timed_mutex"),
+    "process": ("locale",),
+    "platform": ("random_device",),
+    "clock": ("chrono:steady_clock", "chrono:system_clock", "chrono:high_resolution_clock"),
 }
 # These cannot be declared ahead of the library, so the mark is slipped into their declaration.
 MEMBERS = {"global": "process", "sync_with_stdio": "console", "notify_all_at_thread_exit": "wait"}
-# The library marks these itself; its mark wins over a second one.
-OBSOLETE = {"unexpected": "process", "set_unexpected": "process"}
+# The constructors that take a name read the data of that locale. They are the explicit ones of these three headers; what the
+# headers include themselves comes first and stays unmarked. A message catalog is opened through the facet of a locale.
+NAMED_LOCALES = """
+#include <string>
+#include <ctime>
+#include <ext/atomicity.h>
+#define explicit FUNCTION("process", "locale") explicit
+#include <bits/locale_classes.h>
+#undef explicit
+namespace std {
+template <> FUNCTION("file", "messages") const messages<char> &use_facet<messages<char>>(const locale &);
+template <> FUNCTION("file", "messages") const messages<wchar_t> &use_facet<messages<wchar_t>>(const locale &);
+}
+#include <bits/ios_base.h>
+#include <bits/streambuf_iterator.h>
+#include <streambuf>
+#define explicit FUNCTION("process", "locale") explicit
+#include <bits/locale_facets.h>
+#include <bits/locale_facets_nonio.h>
+#undef explicit
+"""
+# A source can reach a clock through a time point, without its name. The mark ends with the namespace that holds the clocks,
+# because the library itself calls the function further down.
+CLOCKS = """
+#include <bits/c++config.h>
+#undef _GLIBCXX_END_INLINE_ABI_NAMESPACE
+#define _GLIBCXX_END_INLINE_ABI_NAMESPACE(name) } _Pragma("pop_macro(\\"now\\")")
+#pragma push_macro("now")
+#define now FUNCTION("clock", "now") now
+#include <bits/chrono.h>
+#undef _GLIBCXX_END_INLINE_ABI_NAMESPACE
+#define _GLIBCXX_END_INLINE_ABI_NAMESPACE(name) }
+"""
 TEMPLATES_AND_FUNCTIONS = """
 namespace std {
 namespace chrono {
@@ -105,18 +133,21 @@ template <typename, typename> class duration;
 template <typename, typename> class time_point;
 }
 namespace this_thread {
-template <typename R, typename P> MARK("wait") void sleep_for(const chrono::duration<R, P> &);
-template <typename C, typename D> MARK("wait") void sleep_until(const chrono::time_point<C, D> &);
-MARK("wait") void yield() noexcept;
+template <typename R, typename P> FUNCTION("wait", "sleep_for") void sleep_for(const chrono::duration<R, P> &);
+template <typename C, typename D> FUNCTION("wait", "sleep_until") void sleep_until(const chrono::time_point<C, D> &);
+FUNCTION("wait", "yield") void yield() noexcept;
 }
 typedef void (*terminate_handler)();
-MARK("process") terminate_handler set_terminate(terminate_handler) noexcept;
-MARK("process") void terminate() noexcept;
+FUNCTION("process", "set_terminate") terminate_handler set_terminate(terminate_handler) noexcept;
+FUNCTION("process", "terminate") void terminate() noexcept;
+typedef void (*unexpected_handler)();
+FUNCTION("process", "set_unexpected") unexpected_handler set_unexpected(unexpected_handler) noexcept;
+FUNCTION("process", "unexpected") void unexpected();
 typedef void (*new_handler)();
-MARK("process") new_handler set_new_handler(new_handler) throw();
+FUNCTION("process", "set_new_handler") new_handler set_new_handler(new_handler) throw();
 namespace pmr {
 class memory_resource;
-MARK("process") memory_resource *set_default_resource(memory_resource *) noexcept;
+FUNCTION("process", "set_default_resource") memory_resource *set_default_resource(memory_resource *) noexcept;
 }
 }
 """
@@ -156,13 +187,14 @@ CPP_LINKAGE = ("at_quick_exit",)  # glibc declares it for C++ with C++ linkage.
 HARMLESS_NAMES = "id|time_point|duration|rep|period|classic"
 HARMLESS_MEMBER = re.compile(r"(?:\w+\s*)?::\s*(?:" + HARMLESS_NAMES + r")\b")
 
-# The synchronous Primary ingress is the only code that owns a blocking admission. Each entry names one file and one type.
+# The synchronous Primary ingress is the only code that owns a blocking admission. Each entry names one file and one name.
 # Feature work never extends this table; a new need is an architecture change with review.
 APPROVED_USE = {
     ("infrastructure/assembly/sim_module.h", "condition_variable"):
         "Primary admission: a manual call waits for the returning automatic frame, Stop wakes it",
     ("infrastructure/assembly/sim_module_factory.cpp", "steady_clock"):
         "Primary admission: the bounded wait keeps the Legacy budget",
+    ("infrastructure/assembly/sim_module_factory.cpp", "now"): "The same wait: the function of that clock",
 }
 
 
@@ -244,11 +276,18 @@ def restricted_functions(command, headers):
 
 
 def guard_text(functions, headers):
-    """Returns the header that marks every restricted name, so that the compiler reports each use of it."""
-    lines = ['#define MARK(key) __attribute__((__deprecated__("multisim-library:" key)))']
-    for key, declarations in CLASSES.items():
-        lines += ["namespace std { " + re.sub(r"\b(class|struct) (?=\w+;)", rf'\1 MARK("{key}") ', text) + " }"
-                  for text in declarations]
+    """
+    Returns the header that marks every restricted name, so that the compiler reports each use of it.
+
+    Clang does not report a deprecated name inside a declaration that is deprecated itself, so nothing that a source can define
+    may carry that mark. Functions have another attribute. The classes get a second name in the library, and the name of the
+    standard becomes a marked alias. The deprecations that the library and the source contain mean nothing.
+    """
+    lines = ['#define CLASS(key) __attribute__((__deprecated__("multisim-library:" key)))',
+             '#define FUNCTION(key, name) __attribute__((__diagnose_if__(true, "multisim-library:" key ":" name, "warning")))']
+    classes = [(key, *entry.rpartition(":")[::2]) for key, entries in CLASSES.items() for entry in entries]
+    lines += [f"#define {name} multisim_{name}" for _, _, name in classes]
+    lines += [f"#define {name} multisim_ignored" for name in SILENCING_ATTRIBUTES]
     lines.append(TEMPLATES_AND_FUNCTIONS)
     # The C functions are marked before a C++ header can carry them into namespace std, where a later mark is not seen.
     # The macro makes the headers of libstdc++ pass on the plain C header. Each function is declared again with its own type,
@@ -256,13 +295,16 @@ def guard_text(functions, headers):
     lines.append("#define _GLIBCXX_INCLUDE_NEXT_C_HEADERS")
     lines += [f'#include "{path}"' for path in headers]
     lines.append("#undef _GLIBCXX_INCLUDE_NEXT_C_HEADERS")
-    lines += [("" if name in CPP_LINKAGE else 'extern "C" ') + f'MARK("{key}") decltype(::{name}) {name};'
+    lines += [("" if name in CPP_LINKAGE else 'extern "C" ') + f'FUNCTION("{key}", "{name}") decltype(::{name}) {name};'
               for name, key in functions.items()]
-    lines += [f'#define {name} MARK("{key}") {name}' for name, key in MEMBERS.items()]
-    lines.append(allowed_headers())
-    lines += [f"#undef {name}" for name in MEMBERS]
-    # A function marked with one of these attributes silences the report for its body. From here on they mean nothing.
-    lines += ["#undef MARK"] + [f"#define {name} multisim_ignored" for name in SILENCING_ATTRIBUTES]
+    lines += [f'#define {name} FUNCTION("{key}", "{name}") {name}' for name, key in MEMBERS.items()]
+    lines.append(CLOCKS)
+    lines += [NAMED_LOCALES, allowed_headers()]
+    lines += [f"#undef {name}" for name in (*MEMBERS, *(name for _, _, name in classes))]
+    lines += ["#pragma push_macro(\"__deprecated__\")", "#undef __deprecated__", "namespace std { class multisim_jthread; }"]
+    lines += [f'namespace std{space and "::" + space} {{ using {name} CLASS("{key}") = multisim_{name}; }}'
+              for key, space, name in classes]
+    lines += ["#pragma pop_macro(\"__deprecated__\")", "#undef CLASS", "#undef FUNCTION"]
     lines.append("#define _Pragma(text)")
     return "\n".join(lines) + "\n"
 
@@ -271,7 +313,7 @@ class Analyzer:
     """Compiles production files against the marked standard library and collects what the compiler reports."""
 
     def __init__(self, compiler, output):
-        self.flags = [compiler, *FLAGS, "-Wno-everything", "-Wdeprecated-declarations", "-fno-caret-diagnostics",
+        self.flags = [compiler, *FLAGS, "-Wno-everything", "-Wdeprecated-declarations", "-Wuser-defined-warnings", "-fno-caret-diagnostics",
                       "-ferror-limit=0"]
         header = Path(output) / "library_guard.h"
         self.macros, headers = surroundings([compiler, *FLAGS])
@@ -282,7 +324,8 @@ class Analyzer:
         done = subprocess.run([*self.flags, "-x", "c++-header", str(header), "-o", str(self.guard)],
                               capture_output=True, text=True)
         if done.returncode:
-            raise ValueError("library use: 受限名称与本机标准库不匹配，行为检查无法进行\n" + done.stderr[-2000:])
+            errors = "\n".join(line for line in done.stderr.splitlines() if "error:" in line)
+            raise ValueError("library use: 受限名称与本机标准库不匹配，行为检查无法进行\n" + errors[:2000])
 
     def reports(self, source, unit, replaced=None, content=None):
         """
@@ -303,20 +346,19 @@ class Analyzer:
             errors = "\n".join(line for line in done.stderr.splitlines() if "error:" in line)
             raise ValueError(f"library use: {unit} 无法编译，行为检查没有结果\n{errors[:2000]}")
         found, lines = set(), {}
-        for path, line, column, symbol, key, macro in re.findall(
-                r"^(.+?):(\d+):(\d+): warning: '([^']*)' is deprecated(?:: multisim-library:(\w+))?[^\n]*"
+        for path, line, column, symbol, key, function, macro in re.findall(
+                r"^(.+?):(\d+):(\d+): warning: (?:'([^']*)' is deprecated: )?multisim-library:(\w+)(?::(\w+))?[^\n]*"
                 r"(\n[^\n]*: note: expanded from macro)?", done.stderr, re.M):
-            key = key or OBSOLETE.get(symbol)
-            if not key or not Path(path).resolve().is_relative_to(source.resolve()):
+            if not Path(path).resolve().is_relative_to(source.resolve()):
                 continue
             if path not in lines:
                 text = content if content is not None and Path(path) == Path(replaced) else Path(path).read_text()
                 lines[path] = text.split("\n")
             rest = lines[path][int(line) - 1].encode()[int(column) - 1:].decode(errors="replace")
             # The text at the place says nothing about a name that stands in the body of a macro.
-            if macro or not HARMLESS_MEMBER.match(rest):
+            if function or macro or not HARMLESS_MEMBER.match(rest):
                 name = Path(path).resolve().relative_to(source.resolve()).as_posix()
-                found.add((name, int(line), re.sub(r"<.*", "", symbol), key))
+                found.add((name, int(line), function or re.sub(r"<.*", "", symbol), key))
         return not done.returncode, found
 
 
