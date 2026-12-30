@@ -8030,6 +8030,121 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP46T01.CarrierRules",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 47,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::Decode"
+        }
+      ],
+      "business": "Checks ARA-M envelope acceptance and ordered effective rules.",
+      "preconditions": "The shared table supplies valid, partial and malformed responses.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::Decode",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::Decode → ReadGroup",
+      "test_doubles": "None",
+      "assertions": "Header status, certificate text and package bytes agree with Legacy.",
+      "coverage_boundary": "Card response only, excluding APDU assembly.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.FieldBoundaries",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 117,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::Decode"
+        }
+      ],
+      "business": "Checks field bounds and complete-prefix retention.",
+      "preconditions": "Responses include a maximum one-byte value length and truncated final fields.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::Decode",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::Decode → ReadGroup",
+      "test_doubles": "None",
+      "assertions": "No incomplete value enters the snapshot. Complete fields retain their exact bytes.",
+      "coverage_boundary": "Bounded string views and signed numeric input, without a modem.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.IndependentSnapshots",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 193,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges"
+        }
+      ],
+      "business": "Checks read isolation between successive card responses.",
+      "preconditions": "Two readers share the first snapshot after the second response reused the input storage.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField",
+      "test_doubles": "None",
+      "assertions": "Both readers match only the effective identity in the snapshot they hold.",
+      "coverage_boundary": "Read-only snapshots, excluding channel lifecycle and session admission.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.PackageBytes",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 162,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges"
+        }
+      ],
+      "business": "A caller must satisfy the certificate and package of one complete rule.",
+      "preconditions": "Two entries have the same digest and distinct packages, one with an embedded zero.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField",
+      "test_doubles": "None",
+      "assertions": "A mismatched package does not stop later matches. The full package length participates.",
+      "coverage_boundary": "Identity matching on one available card after response decoding.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 76,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges"
+        }
+      ],
+      "business": "Checks availability and both caller identity paths.",
+      "preconditions": "Each row supplies an independent response and an explicit availability observation.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField",
+      "test_doubles": "None",
+      "assertions": "Both initial output values produce the same status and permission as the Legacy controller.",
+      "coverage_boundary": "Card lookup after load, excluding real caller authentication.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP51T01.DeadlineRacesDeviceReply",
       "macro": "TEST",
       "test_source": "cases/target/migration/p5_1_t01_test.cpp",

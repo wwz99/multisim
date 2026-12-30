@@ -1,0 +1,46 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.6-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Linux Host Card 组件已验证 ARA-M 有序规则解析、已完成前缀保留、固定和显式身份查询、可用性优先级及权限输出。",
+    "通过真实 Legacy 控制器与规则解析入口同输入对照，检查坏尾、包名继承、缺卡和两个重载的输出。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.CarrierRules",
+    "LegacyEsimHost.CarrierPrivileges",
+    "MigrationP46T01.CarrierRules",
+    "MigrationP46T01.PreservesCharacterizedBehavior",
+    "MigrationP46T01.FieldBoundaries",
+    "MigrationP46T01.PackageBytes",
+    "MigrationP46T01.IndependentSnapshots"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P4.6-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "衔接会话通道、等待和复查，按原代次清理回执并退订。",
+      "task": "P4.6-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "联验真实调用者证书、权限边界和卡内 ARA-M。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由独立 T4 复核双端结果、九个变体和共享文件变更。通道接入跟踪 P4.6-T02。"
+}

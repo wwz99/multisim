@@ -6,7 +6,7 @@
 | --- | ---: |
 | `component_integration` | 176 |
 | `object_graph_integration` | 191 |
-| `production_function_unit` | 19 |
+| `production_function_unit` | 24 |
 | `service_integration` | 210 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -3530,6 +3530,61 @@
 - 断言　trace.Check(card-present) == "stkReady=1" | trace.Check(session-end) == "stkReady=0" | EXPECT_EQ(port.simAttempts_.size(), 4u)
 - 边界　真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT
 - 断点　[`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp)
+
+### `MigrationP46T01.CarrierRules`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L47) · [`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks ARA-M envelope acceptance and ordered effective rules.。The shared table supplies valid, partial and malformed responses.
+- 生产路径　SimCarrierPrivilegeRules::Decode → ReadGroup
+- 替身　None
+- 断言　Header status, certificate text and package bytes agree with Legacy.
+- 边界　Card response only, excluding APDU assembly.
+- 断点　[`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.FieldBoundaries`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L117) · [`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks field bounds and complete-prefix retention.。Responses include a maximum one-byte value length and truncated final fields.
+- 生产路径　SimCarrierPrivilegeRules::Decode → ReadGroup
+- 替身　None
+- 断言　No incomplete value enters the snapshot. Complete fields retain their exact bytes.
+- 边界　Bounded string views and signed numeric input, without a modem.
+- 断点　[`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.IndependentSnapshots`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L193) · [`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks read isolation between successive card responses.。Two readers share the first snapshot after the second response reused the input storage.
+- 生产路径　SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField
+- 替身　None
+- 断言　Both readers match only the effective identity in the snapshot they hold.
+- 边界　Read-only snapshots, excluding channel lifecycle and session admission.
+- 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.PackageBytes`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L162) · [`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　A caller must satisfy the certificate and package of one complete rule.。Two entries have the same digest and distinct packages, one with an embedded zero.
+- 生产路径　SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField
+- 替身　None
+- 断言　A mismatched package does not stop later matches. The full package length participates.
+- 边界　Identity matching on one available card after response decoding.
+- 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L76) · [`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks availability and both caller identity paths.。Each row supplies an independent response and an explicit availability observation.
+- 生产路径　SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField
+- 替身　None
+- 断言　Both initial output values produce the same status and permission as the Legacy controller.
+- 边界　Card lookup after load, excluding real caller authentication.
+- 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
 
 ### `MigrationP51T01.DeadlineRacesDeviceReply`
 
