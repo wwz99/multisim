@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-25",
+  "date": "2026-12-30",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -13590,8 +13590,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "BOTH_PASS",
-          "evidence_commit": "2d23c64288c6d9bbad58019f34f072cd079a3e0b",
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
             "BV-WAIT-TIMEOUT-RETURNS-SUCCESS-LEGACY",
@@ -31469,7 +31469,7 @@
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_HOST_PIN_WAIT_VERIFIED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。 [P6.5-T01 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：四行证据全 BOTH_PASS（SIM-058 三行@58f802fe0 + REQUEST-WAIT-RECEIPT-ISOLATION@2d23c6428）；wait 场景三件套登记在册；T3 状态 PARTIAL→按 GOV-04 规则维持缺省待架构回填。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
@@ -43113,6 +43113,42 @@
       "question": "是否允许 P2.1-T02 在三条行为 DECISION_OPEN（LD-04 待裁决）的情况下凭 COMPONENT 范围的独立审核回执登记 T4 并解锁 P5.1-T01、P1.2-T01；是否同步裁决 LD-04 两点",
       "raised_on": "2026-12-26",
       "approval": null
+    },
+    "FO-03": {
+      "status": "APPROVED",
+      "tasks": [
+        "P2.5-T01",
+        "P4.3-T02"
+      ],
+      "rule": "check_structure.py 用一份有限的头文件名单决定生产代码能引入哪些 C++ 标准库",
+      "source": "services/multisim/test/cases/architecture/check_structure.py check() 的尖括号头文件分支；docs/MultiSIM_CPP_Coding_Standard.md 命名一节关于 std::chrono 的条款",
+      "scenario": "名单不含 unordered_map、queue、numeric、list 等常用头文件，P4.3-T02 的 deque 和 P2.5-T01 的 chrono 进入 main 后结构检查失败。编码规范推荐用 std::chrono 表达时间单位，门禁却只准一个文件引入。15fec03d8 把 chrono 和 deque 加进名单后结构检查恢复，但名单只看头文件，读系统时钟、忙等、睡眠和创建线程没有任何检查，P2.5-T01 的 SimTransparentIoRunner 就在业务代码中读时钟忙等",
+      "impact": "开发人员每用一个普通标准库头文件都要改架构规则，或自己重写标准库已有的功能。真正影响线程、等待和外部资源的行为反而可能漏过",
+      "compliant_path": {
+        "available": true,
+        "plan": "继续逐个追加头文件",
+        "cost": "每次都要架构裁决，行为仍无人检查"
+      },
+      "proposal": "认得全部 C++17 标准头文件并默认允许。只有整个用途就是文件、进程、标准流或异步执行的头文件继续禁止。线程、条件变量、睡眠、读时钟、进程控制等行为由编译器识别实际引用后拦截，已批准的 Primary 同步入口保留。平台、POSIX 和第三方头文件照旧禁止。失败时给出位置、能力、原因和应使用的机制",
+      "alternatives": "用正则表达式匹配行为：别名和宏会漏，注释和同名业务函数会误报。只放开头文件不查行为：等于降低保护",
+      "scope_and_risk": "只改 approval.paths 中的架构规则、负控和编码规范。不改依赖方向、GN 归属、业务职责、Legacy、Oracle、历史证据和对外行为。风险是放开头文件后漏掉受限行为。每种行为都有反向测试，原有负控一条不删，未知头文件仍拒绝。做不到时恢复原名单",
+      "meanwhile": "本登记先单独交付，进入 main 后再提交规则变更。期间业务代码按现行名单开发",
+      "question": "是否允许修改 approval.paths 中的六个文件，把标准库准入由头文件名单改为默认允许加行为检查",
+      "raised_on": "2026-12-30",
+      "approval": {
+        "approver_role": "架构负责人",
+        "source": "docs/deliveries/ENG-standard-library-governance/authorization.md",
+        "decided_on": "2026-12-30",
+        "scope": "C++ 标准库头文件准入规则、与标准库使用相关的架构行为检查、对应的正向和反向测试、相关编码规范。不放宽模块依赖方向，不改业务职责归属，不改 Legacy、Oracle、Golden、批准差异和历史冻结证据，不降低测试验收标准，不绕过交付工具和独立审核，不改变业务对外行为",
+        "paths": [
+          "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+          "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md"
+        ]
+      }
     }
   }
 }

@@ -1,0 +1,34 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-standard-library-governance",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "登记架构负责人 2026-12-30 的授权原文，见 authorization.md",
+    "围栏异议 FO-03 登记为已批准：允许修改六个架构规则、负控和编码规范文件，把标准库准入改为默认允许加行为检查"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "P2.5-T01 的 SimTransparentIoRunner 在业务代码中读时钟忙等，端口类与 ef_records_runtime.h 中的 SimEfIoPort 重名，完整架构检查因此失败",
+      "task": "P2.5-T01"
+    },
+    {
+      "kind": "host",
+      "item": "标准库准入规则、行为检查、正反向测试和编码规范的变更",
+      "task": null
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "先由 P2.5-T01 修正 SimTransparentIoRunner，再按 FO-03 单独提交规则变更"
+}
