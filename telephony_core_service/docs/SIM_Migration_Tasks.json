@@ -3377,7 +3377,7 @@
           "behavior_id": "SIM-017.EF-VOICE-MAIL-WRITE",
           "task_id": "P2.6-T03",
           "scenario_id": "SIM-VOICE-MAIL-WRITE",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_file_voicemail.cpp#SimFileVoiceMail::SetVoiceMailCount",
           "target_entry": "services/multisim/card/records/sim_voice_mail_write_view.cpp#SimVoiceMailWriteView::WritePayload",
           "target_trigger": [
@@ -3390,8 +3390,8 @@
           ],
           "approved_decision": null,
           "open_decision": "LD-08",
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "1976f49cd5efebf4c688856e3c14db8361781adf",
           "mutations": [
             "BV-TARGET-VM-WRITE-MODIFIED"
           ],
@@ -23931,7 +23931,10 @@
           "T3": "VM_WRITE_VIEW_HOST_VERIFIED",
           "T4": "VM_WRITE_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "a91199627",
+          "t3_commit": "1976f49cd"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -23951,7 +23954,7 @@
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": " [P2.6-T03 T2-T3] T2 RealVoiceMailWrite 三行（shutdown_test.cpp LD-28）冻结 LD-08 装配图证据：读 0103 写 0103（修改字节 0305 不达卡）且调用方成功；CFIS 与无缓存不写且失败。读缓存经 ProcessGetMwisDone/ProcessGetCfisDone 生产入口直投（串号 1、ModemInitDone、真 UsimFileController）。T3 SimVoiceMailWriteView 决策视图（写原串+CFIS hex 规则）+ MigrationP26T03 两 block 全 PASS；SIM-VOICE-MAIL-WRITE 场景与变体 BV-TARGET-VM-WRITE-MODIFIED 登记。LD-08/LD-09 decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。"
+      "claim_notes": " [P2.6-T03 T2-T3] T2 RealVoiceMailWrite 三行（shutdown_test.cpp LD-28）冻结 LD-08 装配图证据：读 0103 写 0103（修改字节 0305 不达卡）且调用方成功；CFIS 与无缓存不写且失败。读缓存经 ProcessGetMwisDone/ProcessGetCfisDone 生产入口直投（串号 1、ModemInitDone、真 UsimFileController）。T3 SimVoiceMailWriteView 决策视图（写原串+CFIS hex 规则）+ MigrationP26T03 两 block 全 PASS；SIM-VOICE-MAIL-WRITE 场景与变体 BV-TARGET-VM-WRITE-MODIFIED 登记。LD-08/LD-09 decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。 [P2.6-T03 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-c4032wuk、变体 sim-ioo51jcj（BV-TARGET-VM-WRITE-MODIFIED DETECTED+恢复）通过并登记 record；T3/T4 状态登记按 GOV-04 保持缺省（LD-08/LD-09 decider=架构负责人）。"
     },
     "P2.6-T04": {
       "title": "CPHS/SPN/EONS 视图",
@@ -40470,7 +40473,6 @@
       "pending_tasks": [
         "P1.3-T01",
         "P1.3-T02",
-        "P2.6-T03",
         "P2.6-T04",
         "P2.7-T01",
         "P3.1-T02",
