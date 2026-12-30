@@ -498,6 +498,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "8a01c4b7f885f0bab401dc5a993323e1f761c5a5": {
+      "SIM-NUMBER-WRITEBACK": {
+        "legacy": {
+          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
+          "status": "PASS",
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+        },
+        "target": {
+          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "fc473763e303fb3c0969855c0b00fa3132e219b1": {
       "SIM-ACTIVATION-ORDINARY-FORCE": {
         "legacy": {
@@ -964,19 +981,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "8a01c4b7f885f0bab401dc5a993323e1f761c5a5": {
-      "SIM-NUMBER-WRITEBACK": {
+    "db219410825d82421e2224d81b6281d5f9a09945": {
+      "SIM-PIN2-UNLOCK": {
         "legacy": {
-          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
+          "case": "RealSimPrimary.Pin2UnlockFollowsLegacyMapping",
           "status": "PASS",
-          "rows": 1,
-          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+          "rows": 3,
+          "outputs_sha256": "24f497b22ef564cc7b03b27b54928c2f59f1f18584bea0ceedd70a1ddbcc1435"
         },
         "target": {
-          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
+          "case": "MigrationP23T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 1,
-          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+          "rows": 3,
+          "outputs_sha256": "24f497b22ef564cc7b03b27b54928c2f59f1f18584bea0ceedd70a1ddbcc1435"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1567,6 +1584,11 @@
       "commit": "0bcd31ccc23834decaf19438b001401ec112e48c",
       "status": "DETECTED",
       "proves": "46490b9901484de619d31e63afdcea753e3a8e7e8ddd535ee32a0765a2e1eb6a"
+    },
+    "BV-TARGET-PIN2-MAP-SWAP": {
+      "commit": "db219410825d82421e2224d81b6281d5f9a09945",
+      "status": "DETECTED",
+      "proves": "9b7a6a2deab801cd3fe7d81b40cdf5bb554e60ce21d43fa2b697577754ef776b"
     },
     "BV-TARGET-PRESENCE-FROM-CATALOG": {
       "commit": "d25ddd47714b192d5f4ff914a13a6886e63d89d1",
