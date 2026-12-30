@@ -5,7 +5,7 @@ Decide which library a MultiSIM production file may use.
 Every C++17 standard header is allowed, except those whose whole purpose is an external resource or asynchronous
 execution (RESTRICTED_HEADERS). What an allowed header offers is limited by behavior: Clang itself reports every reference
 to a restricted type or function (CAPABILITIES), so aliases and macros are found while comments, strings and business
-functions of the same name are not. The rules are explained in docs/MultiSIM_CPP_Coding_Standard.md#standard-library.
+functions of the same name are not. Rules and reasons: docs/MultiSIM_CPP_Coding_Standard.md#standard-library
 
 Not found: a wait without any clock or library call (spinning on an atomic), a blocking call that another component hands
 in, a C function that is neither listed nor declared by an allowed header, and inline assembly. Those stay with the review.
