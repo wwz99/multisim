@@ -93,6 +93,22 @@ public:
      * @return The primitive's outer/card legacy result pair.
      */
     SimEuiccPrimitiveResult SwitchLocalProfile(const SimSwitchProfileRequest &request);
+
+    /** @brief Reports preference at the File return point even when its enum indicates failure.
+     * @param[in] request Initiating step and slot retained across the local wait.
+     * @param[in] result File projection and independent device evidence. Neither proves Profile readiness.
+     * @param[in,out] preferences Borrowed role owner called once before ending the original wait.
+     * @return Unchanged caller results regardless of preference persistence.
+     */
+    static SimEuiccPrimitiveResult CompleteProfileSwitch(const SimSwitchProfileRequest &request,
+        const SimLocalProfileExecutionResult &result, SimProfilePreferencePort &preferences)
+    {
+        if (result.simReachedLegacyPreferenceNode_) {
+            preferences.AcceptLocalProfilePreference(request.simContext_.simStep_, request.simTarget_.simSlot_);
+        }
+        return result.simLegacy_;
+    }
+
 private:
     SimLocalCardPort &simRuntimePort_;
     SimProfilePreferencePort &simPreferences_;

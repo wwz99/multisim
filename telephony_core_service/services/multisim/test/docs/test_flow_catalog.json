@@ -9101,6 +9101,190 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP54T01.FailureAndRemoval",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 530,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimVerification::Submit"
+        }
+      ],
+      "business": "Keep CA diagnostics and cache distinct",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimVerification::Submit",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimVerification::Submit → SimEsimVerification::ProcessReady",
+      "test_doubles": "FakeCaLibrary supplies work and loader outcomes",
+      "assertions": "Refusal, open failure and missing symbol preserve the cache, denial and removal clear it",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.FeatureAndRecovery",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 326,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::IsSupported"
+        }
+      ],
+      "business": "Separate feature capability from permission",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::IsSupported",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::IsSupported → SimEuiccProfile::CheckAccess",
+      "test_doubles": "RecordingLocalFile rejects opens and records preference and recovery outputs",
+      "assertions": "Disabled API leaves outputs and preference untouched, valid disable keeps both hints",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.IdleAndReopen",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 468,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimVerification::CheckIdle"
+        }
+      ],
+      "business": "Protect accepted cross-slot work from idle timers",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimVerification::CheckIdle",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimVerification::CheckIdle → SimEsimVerification::ProcessReady",
+      "test_doubles": "FakeCaLibrary supplies work and loader outcomes",
+      "assertions": "One load per lifetime, stale timer ignored and no release until the last completion",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.LateSessionInvalidation",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 644,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimVerification::Run"
+        }
+      ],
+      "business": "Invalidate in-flight and queued sessions after Stop",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimVerification::Run",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimVerification::Run → SimEsimVerification::ProcessReady",
+      "test_doubles": "FakeCaLibrary supplies work and loader outcomes",
+      "assertions": "No old command reaches the symbol and the final handle closes exactly once",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 300,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimProfileEvents::PublishEsimProfileChange"
+        }
+      ],
+      "business": "Compare manager and file effects",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimProfileEvents::PublishEsimProfileChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimProfileEvents::PublishEsimProfileChange → SimEsimProfileEvents::Dispatch",
+      "test_doubles": "RecordingLocalFile rejects opens and records preference and recovery outputs",
+      "assertions": "Both queues, replay, CA outputs, dual result and preference",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.ReplayAndReplacement",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 430,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimProfileEvents::RegisterCoreNotify"
+        }
+      ],
+      "business": "Order replay and reentrant updates",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimProfileEvents::RegisterCoreNotify",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimProfileEvents::RegisterCoreNotify → SimEsimProfileEvents::Dispatch",
+      "test_doubles": "RecordingProfileEvents captures service posts",
+      "assertions": "A replacement recipient cannot receive a delivery intended for the retired registration",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.StopDuringProfileCallback",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 382,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimProfileEvents::RegisterCoreNotify"
+        }
+      ],
+      "business": "Seal notifications during a callback",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimProfileEvents::RegisterCoreNotify",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimProfileEvents::RegisterCoreNotify → SimEsimProfileEvents::Dispatch",
+      "test_doubles": "RecordingProfileEvents captures service posts",
+      "assertions": "Pending posts retire on stop and the entered callback gates drain",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T01.SwapAndStopInFlight",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t01_test.cpp",
+      "test_line": 585,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimVerification::Run"
+        }
+      ],
+      "business": "Replace a card during an actual binding call",
+      "preconditions": "Explicit feature and route snapshot with synthetic Card sessions",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimVerification::Run",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimVerification::Run → SimEsimVerification::ProcessReady",
+      "test_doubles": "FakeCaLibrary supplies work and loader outcomes",
+      "assertions": "Stale result cannot overwrite a replacement and accepted neighbor completes before final close",
+      "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP61T01.PreservesCharacterizedBehavior",
       "macro": "TEST",
       "test_source": "cases/target/migration/p6_1_t01_test.cpp",

@@ -1,0 +1,54 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.4-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Linux Host Card 组件已验证本地双返回与偏好时点、跨槽 Profile 数量补发和注销、原会话 CA 校验及停止排空。",
+    "真实 Legacy 管理器和队列与 Target 逐行比对，另外验证关闭特性、迟到通知、换代和 CA 空闲释放。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.LocalProfileEvents",
+    "MigrationP54T01.PreservesCharacterizedBehavior",
+    "MigrationP54T01.FeatureAndRecovery",
+    "MigrationP54T01.StopDuringProfileCallback",
+    "MigrationP54T01.ReplayAndReplacement",
+    "MigrationP54T01.IdleAndReopen",
+    "MigrationP54T01.FailureAndRemoval",
+    "MigrationP54T01.SwapAndStopInFlight",
+    "MigrationP54T01.LateSessionInvalidation"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P6.3-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "接入服务回调、角色偏好与账户参数写点，复核能力查询和真实操作的边界。",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "wiring",
+      "item": "核对外部 Profile 发布方和 66250 编排。",
+      "task": "P5.4-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "联验真实 eUICC、STK、专有 CA 库、宿主队列与定时器销毁及 OSU 流程。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由独立 T4 核对双端结果、变体、回调和校验库释放证据，服务接入前保留 Legacy 写权。"
+}

@@ -12,11 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** @file Card-side eUICC reads. Device owns admission and physical termination on both file routes. */
+/** @file Card eUICC files, local Profile events and binding verification. Device owns physical termination. */
 #ifndef OHOS_TELEPHONY_MULTISIM_CARD_ESIM_PROFILE_EUICC_PROFILE_H
 #define OHOS_TELEPHONY_MULTISIM_CARD_ESIM_PROFILE_EUICC_PROFILE_H
 
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -154,6 +156,13 @@ struct SimProfileChangeStep {
  */
 class SimEuiccProfile final {
 public:
+    /** @brief Preserves the disabled build's true capability projection without granting file access.
+     * @param[in] session Exact caller application and generation.
+     * @param[in] isEuiccAvailable File observation from ATR or the fallback EID lookup.
+     * @return True for a positive observation cached for this valid file, or for the disabled feature.
+     */
+    bool IsSupported(const SimSessionRef &session, bool isEuiccAvailable);
+
     /** @brief Creates two independent files using one generation and product access snapshot.
      * @param[in] session Verified original application.
      * @param[in] access Feature, support, reservation and MEP facts for its slot.
@@ -288,6 +297,8 @@ private:
     SimEuiccChannel simLow_;
     // Guards admission and both per-file caches below. Never hold it over a port callback.
     mutable std::mutex simProfileMutex_;
+    // A negative probe may be retried. A positive probe lasts only for this file generation.
+    bool simIsSupported_ = false;
     bool simStopped_ = false;
     std::optional<Pending> simOrdinaryWait_;
     std::optional<Pending> simLowWait_;
@@ -299,6 +310,215 @@ private:
     std::string simEid_;
     // Both successful list responses feed this cache. Only ListNotifications directly returns it.
     std::vector<SimEuiccNotice> simListed_;
+};
+
+/** @brief Host event recipient held through registration and any call that already entered. */
+class SimProfileEventHandler {
+public:
+    /** @brief Releases the recipient outside the subscription lock. */
+    virtual ~SimProfileEventHandler() = default;
+    /** @brief Posts an event through the existing service route. Reentry is supported.
+     * @param[in] what Radio event identifier.
+     * @param[in] value Global enabled count or publishing slot.
+     */
+    virtual void OnProfileEvent(int32_t what, int32_t value) = 0;
+};
+
+/** @brief Explicit compatibility slot sets. File availability and controller storage are separate capabilities. */
+struct SimEsimRoutes {
+    bool simFeatureEnabled_ = false;
+    std::vector<SimSlotId> simManagerSlots_;
+    std::vector<SimSlotId> simControllerSlots_;
+};
+
+/** @brief One manager's event registry. Slot guards entry but has no part in the subscription key.
+ * @note The host must retain this object through Stop, drain and the exit of all dispatch frames.
+ */
+class SimEsimProfileEvents final {
+public:
+    /** @brief Starts with an empty registry and zero enabled profiles.
+     * @param[in] routes Initialized manager's product slot snapshot.
+     */
+    explicit SimEsimProfileEvents(const SimEsimRoutes &routes);
+    /** @brief Callback identity belongs to one manager. */
+    SimEsimProfileEvents(const SimEsimProfileEvents &) = delete;
+    /** @brief A registry cannot acquire another manager's deliveries. */
+    SimEsimProfileEvents &operator=(const SimEsimProfileEvents &) = delete;
+    /** @brief Dispatch retains a stable address. */
+    SimEsimProfileEvents(SimEsimProfileEvents &&) = delete;
+    /** @brief Active callback frames cannot migrate. */
+    SimEsimProfileEvents &operator=(SimEsimProfileEvents &&) = delete;
+
+    /** @brief Registers once per handler and event, replaying the count on every valid registration.
+     * @param[in] slot Manager slot, including slots without a File.
+     * @param[in] handler Shared recipient. Null is ignored.
+     * @param[in] what Event to observe.
+     */
+    void RegisterCoreNotify(SimSlotId slot, const std::shared_ptr<SimProfileEventHandler> &handler, int32_t what);
+    /** @brief Retires an exact registration across all slots. An entered callback may finish.
+     * @param[in] slot Any valid manager slot.
+     * @param[in] handler Original recipient. Null is ignored.
+     * @param[in] what Only this event is removed.
+     */
+    void UnRegisterCoreNotify(SimSlotId slot, const std::shared_ptr<SimProfileEventHandler> &handler, int32_t what);
+    /** @brief Accepts only legacy Profile events and retains only the enabled count for replay.
+     * @param[in] slot Publishing manager slot.
+     * @param[in] what Original radio identifier.
+     * @param[in] param Signed count for the count event. Ignored for every other event.
+     */
+    void PublishEsimProfileChange(SimSlotId slot, int32_t what, int32_t param);
+    /** @brief Seals delivery, discards pending posts and releases subscriptions outside the lock. */
+    void Stop();
+    /** @brief Checks the shutdown barrier.
+     * @return True once sealed and no dispatcher owns a callback.
+     */
+    bool IsDrained() const;
+
+private:
+    // The identity of this object distinguishes an old subscription from re-registration of the same handler.
+    struct Subscription {
+        int32_t simWhat_;
+        std::shared_ptr<SimProfileEventHandler> simHandler_;
+    };
+    struct Delivery {
+        std::shared_ptr<Subscription> simSubscription_;
+        int32_t simValue_;
+    };
+    void Dispatch();
+    const SimEsimRoutes simRoutes_;
+    // Orders snapshots with publications. Only one dispatcher may leave the lock with a delivery.
+    mutable std::mutex simEventMutex_;
+    std::vector<std::shared_ptr<Subscription>> simSubscriptions_;
+    std::vector<Delivery> simPending_;
+    int32_t simEnabledCount_ = 0;
+    bool simDispatching_ = false;
+    bool simStopped_ = false;
+};
+
+/** @brief Only VERIFIED and DENIED carry a binding result. Other outcomes preserve the current cache. */
+enum class SimCaOutcome { POST_REJECTED, LOAD_FAILED, SYMBOL_MISSING, VERIFIED, DENIED, STALE };
+
+/** @brief Host runtime and infrastructure boundary for the single shared binding library.
+ * @note The host holds the queue, loader and symbol through all original callbacks and cancels timers before teardown.
+ */
+class SimEsimCaPort {
+public:
+    /** @brief The host destroys the port only after Card drain and timer cancellation. */
+    virtual ~SimEsimCaPort() = default;
+    /** @brief Posts work and an idle check. Inline execution is allowed.
+     * @param[in] ticket Return this opaque ticket to Run and CheckIdle on this same owner.
+     * @param[in] delayMilliseconds Delay for the idle check measured from submission.
+     * @return False only if neither callback will run. Accepted work must reach Run even during shutdown.
+     */
+    virtual bool Post(uint64_t ticket, uint32_t delayMilliseconds) = 0;
+    /** @brief Opens libesim_ca.z.so on first use.
+     * @return True if the handle is owned and must be closed.
+     */
+    virtual bool Open() = 0;
+    /** @brief Resolves CAEsimStartEuiccCheckBinding in the open handle.
+     * @return True if the required symbol is usable.
+     */
+    virtual bool Resolve() = 0;
+    /** @brief Performs the synchronous legacy binding call with no Card mutex held.
+     * @param[in] slot Original controller slot.
+     * @param[in] command Original bytes and length borrowed until return.
+     * @return Raw CA result at real completion.
+     */
+    virtual bool Verify(SimSlotId slot, const std::string &command) = 0;
+    /** @brief Invalidates the symbol and releases the one open handle. */
+    virtual void Close() = 0;
+    /** @brief Settles one original request on its host route, including failed submissions.
+     * @param[in] original Borrowed request and card generation.
+     * @param[in] outcome Terminal diagnostic for this request.
+     */
+    virtual void Complete(const SimEuiccOpenRef &original, SimCaOutcome outcome) = 0;
+};
+
+/** @brief Card owner of the cross-slot binding cache and accepted uses of one host library.
+ * @note The host retains this object and port through Stop, drain, timer cancellation and caller-frame exit.
+ */
+class SimEsimVerification final {
+public:
+    /** @brief Captures the product's independent public and controller routes.
+     * @param[in] routes Stable feature and slot snapshot.
+     * @param[in,out] port Borrowed serialized library operations and external runtime.
+     */
+    SimEsimVerification(const SimEsimRoutes &routes, SimEsimCaPort &port);
+    /** @brief Releases an idle library after the host has drained original tasks. */
+    ~SimEsimVerification();
+    /** @brief Library ownership cannot be duplicated. */
+    SimEsimVerification(const SimEsimVerification &) = delete;
+    /** @brief Results cannot be shared between graphs. */
+    SimEsimVerification &operator=(const SimEsimVerification &) = delete;
+    /** @brief Accepted tickets retain the original owner. */
+    SimEsimVerification(SimEsimVerification &&) = delete;
+    /** @brief The host's callback target has a stable address. */
+    SimEsimVerification &operator=(SimEsimVerification &&) = delete;
+
+    /** @brief Applies an ordered observation from the Card session owner. Replacement clears the old result.
+     * @param[in] slot Controller storage route.
+     * @param[in] current Current session or absence at removal.
+     */
+    void ObserveSession(SimSlotId slot, const std::optional<SimSessionRef> &current);
+    /** @brief Queries the slot cache independently of ordinary File admission.
+     * @param[in] slot Manager route.
+     * @param[out] verified Unchanged on error. A valid route without controller storage reads false.
+     * @return Zero, feature unsupported or invalid slot, in legacy validation order.
+     */
+    int32_t GetEsimCaVerifyResult(SimSlotId slot, bool &verified) const;
+    /** @brief Applies a synchronous manager result. A positive result requires card presence.
+     * @param[in] slot Manager route.
+     * @param[in] verified Raw verification value.
+     * @return Zero even for ignored writes, feature unsupported or invalid slot.
+     */
+    int32_t SetEsimCaVerifyResult(SimSlotId slot, bool verified);
+    /** @brief Registers a fresh local step before submitting an already recognized STK binding command.
+     * @param[in] original Local Card step and verified application at admission.
+     * @param[in] command Owned bytes retained through actual execution.
+     * @return Nonzero ticket on admission. Invalid or stopped calls return zero without posting.
+     * A refused post also returns zero and settles the original request with POST_REJECTED.
+     */
+    uint64_t Submit(const SimEuiccOpenRef &original, std::string command);
+    /** @brief Delivers the host work item exactly once, including after Stop.
+     * @param[in] ticket Original ticket. Duplicate and unrelated wakeups are ignored.
+     */
+    void Run(uint64_t ticket);
+    /** @brief Requests retirement only for the latest timer and after every accepted use has ended.
+     * @param[in] ticket Ticket supplied to the host when arming the timer.
+     */
+    void CheckIdle(uint64_t ticket);
+    /** @brief Refuses new uses while preserving all queued and executing responsibilities. */
+    void Stop();
+    /** @brief Checks the Card side of shutdown.
+     * @return True after Stop, all completions and the final Close. Host frames and timers must also drain.
+     */
+    bool IsDrained() const;
+
+private:
+    struct Card {
+        SimSessionRef simSession_;
+        bool simVerified_ = false;
+    };
+    struct Work {
+        SimEuiccOpenRef simOriginal_;
+        std::string simCommand_;
+        bool simReady_ = false;
+    };
+    bool IsCurrent(const SimSessionRef &session) const;
+    SimCaOutcome Verify(const Work &work);
+    void ProcessReady();
+    const SimEsimRoutes simRoutes_;
+    SimEsimCaPort &simPort_;
+    // Protects session snapshots, tickets and transfer of the exclusive execution role. No host call holds it.
+    mutable std::mutex simVerificationMutex_;
+    std::map<SimSlotId, Card> simCards_;
+    std::map<uint64_t, Work> simWork_;
+    uint64_t simNewestTicket_ = 0;
+    bool simStopped_ = false;
+    bool simIdleDue_ = false;
+    bool simProcessing_ = false;
+    // Only the current processor touches this until relinquishing its role under the mutex.
+    bool simLibraryReady_ = false;
 };
 } // namespace OHOS::Telephony::MultiSim
 #endif // OHOS_TELEPHONY_MULTISIM_CARD_ESIM_PROFILE_EUICC_PROFILE_H
