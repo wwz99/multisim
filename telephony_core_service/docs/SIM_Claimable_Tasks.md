@@ -46,7 +46,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
-| [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 组件已实现 | 本卡刻画 1 项 | Card 运行时维护人（只读） |
+| [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读）、Card Records 维护人（只读） |
 | [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
 | [P4.6-T01](SIM_Development_Guide.md#p46-t01) | ARA-M 规则与证书匹配 | Card | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | — |
@@ -64,7 +64,6 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 **[P2.3-T02](SIM_Development_Guide.md#p23-t02) 个性化锁、认证及 SIM IO**：组件已实现
 
 - Card 个性化锁与认证决策视图已实现：SimPersoAuthView 三态映射纯查表（incorrect 标记=INCORRECT 外层成功；非零=FAIL+RIL_CMD_FAIL；成功=OK；remain 透传）与 SimAuthPassthrough（sw1/sw2/resp/返回码逐字段透传，诊断不持久化认证数据）。无句柄/超时边界与 FFRT 锁时序为源码确认边界。
-- SIM-011 SIM IO 的短载荷、路径和 P 参数编码、超时残留没有 Legacy 用例。（本任务补齐）
 
 **[P2.5-T01](SIM_Development_Guide.md#p25-t01) 卡型/AID 与透明 EF**：组件已实现
 

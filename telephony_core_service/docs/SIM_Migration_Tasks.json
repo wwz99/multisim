@@ -1938,16 +1938,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "params",
-          "item": "SIM IO 的短载荷、路径和 P 参数编码、超时残留没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T02"
-          ],
-          "follow_up": "P2.3-T02"
-        },
-        {
           "kind": "external",
           "aspect": "entry",
           "item": "公开 GetSimIO 不查系统应用和多卡能力，调用方边界需产品确认。",
@@ -39628,7 +39618,7 @@
         ],
         "finding": "状态写入后读取日志映射，utils/common/include/enum_convert.h 没有列出 4 到 11，也没有未知值保护。",
         "question": "产品会不会上报这些值？Target 收到时按哪种锁因对外呈现？",
-        "recommendation": "先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。",
+        "recommendation": "先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。 【风险记录与验证报告 2026-12-30】当前版本风险：Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空（未接纳观察），未知枚举 4-11 不会进入锁因分支；验证报告：services/multisim/test/docs/evidence/behavior_compatibility/record.json（SIM-PERSO-AUTH BOTH_PASS）与 deliveries/P2.3-T02/001.json。最终锁因对外呈现待架构与业务负责人裁决。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "个性化锁 4 到 11 的接纳与锁因分支",
         "resolution": null,
