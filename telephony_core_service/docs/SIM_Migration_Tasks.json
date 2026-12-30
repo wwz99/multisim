@@ -14036,7 +14036,7 @@
           "behavior_id": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
           "task_id": "P6.5-T01",
           "scenario_id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
-          "verification_mode": "LEGACY_COMPATIBLE",
+          "verification_mode": "DECISION_PENDING",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
           "target_entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
           "observable_effects": [
