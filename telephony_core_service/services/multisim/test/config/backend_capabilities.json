@@ -3166,6 +3166,37 @@
         "reason": "Card availability and both identity overloads against the decoded response."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ARAM-LIFECYCLE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessEvent",
+          "sites": {
+            "BV-ARAM-LOCK": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessSimStateChanged",
+            "BV-ARAM-MISSING": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessTransmitLogicalChannelDone"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "AramLifecycle"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.AramLifecycle",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller and SIM state with manually delivered RIL events."
+      },
+      "target": {
+        "test": null,
+        "host": "NOT_APPLICABLE",
+        "device": "BLOCKED",
+        "reason": "Card ARA-M lifecycle pending."
+      },
+      "differential": "NOT_APPLICABLE",
+      "implementation": "TARGET_NOT_IMPLEMENTED"
     }
   ]
 }

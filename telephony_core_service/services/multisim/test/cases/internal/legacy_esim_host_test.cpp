@@ -1429,3 +1429,157 @@ TEST(LegacyEsimHost, CarrierPrivileges)
     EXPECT_TRUE(state->Shutdown());
 }
 } // namespace
+
+#include <map>
+#include <sstream>
+
+namespace {
+/**
+ * @brief Drives the real controller through one ordered sequence of SIM notifications and RIL callbacks.
+ * @note The local lambdas borrow only this test's state. Delivery is synchronous, including the first notification.
+ * The longer body keeps the entire wire trace and observer lifetime inside the authorized isolated test.
+ */
+TEST(LegacyEsimHost, AramLifecycle)
+{
+    using Controller = IccOperatorPrivilegeController;
+    using State = SimState;
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EXPECT_CALL(*ril, RegisterCoreNotify(0, _, _, _)).Times(2).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*ril, UnRegisterCoreNotify(0, _, _)).Times(2).WillRepeatedly(testing::Return(0));
+    auto state = std::make_shared<SimStateManager>(ril);
+    state->Init(0);
+    state->SetSimState(State::SIM_STATE_UNKNOWN);
+    auto controller = std::make_shared<Controller>(ril, state);
+    std::shared_ptr<OHOS::AppExecFwk::EventHandler> receiver = controller;
+    std::string wire;
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, "A00000015141434C00", 0x40, _))
+        .WillRepeatedly([&](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+            EXPECT_EQ(event->GetOwner(), receiver);
+            EXPECT_EQ(event->GetInnerEventId(), Controller::MSG_OPEN_LOGICAL_CHANNEL_DONE);
+            wire += 'O';
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_CALL(*ril, SimTransmitApduLogicalChannel(0, _, _))
+        .WillRepeatedly([&](int32_t, const ApduSimIORequestInfo &apdu, const InnerEvent::Pointer &event) {
+            EXPECT_EQ(event->GetOwner(), receiver);
+            EXPECT_EQ(event->GetInnerEventId(), Controller::MSG_TRANSMIT_LOGICAL_CHANNEL_DONE);
+            EXPECT_EQ(apdu.channelId, 7);
+            EXPECT_EQ(apdu.type, 0x80);
+            EXPECT_EQ(apdu.instruction, 0xCA);
+            EXPECT_EQ(apdu.p1, 0xFF);
+            EXPECT_EQ(apdu.p2, !wire.empty() && wire.back() == 'T' ? 0x60 : 0x40);
+            EXPECT_EQ(apdu.p3, 0);
+            EXPECT_TRUE(apdu.data.empty());
+            wire += 'T';
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_CALL(*ril, SimCloseLogicalChannel(0, 7, _))
+        .WillRepeatedly([&](int32_t, int32_t, const InnerEvent::Pointer &event) {
+            EXPECT_EQ(event->GetOwner(), receiver);
+            EXPECT_EQ(event->GetInnerEventId(), Controller::MSG_CLOSE_LOGICAL_CHANNEL_DONE);
+            wire += 'C';
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    controller->Init(0);
+    auto notify = [&](State next) {
+        state->SetSimState(next);
+        receiver->ProcessEvent(InnerEvent::Get(RadioEvent::RADIO_SIM_STATE_CHANGE));
+    };
+    auto deliver = [&](const std::string &input) {
+        if (input == "no-open-payload") {
+            receiver->ProcessEvent(InnerEvent::Get(Controller::MSG_OPEN_LOGICAL_CHANNEL_DONE));
+        } else if (input.find("open=") == 0) {
+            auto opened = std::make_shared<OpenLogicalChannelResponse>();
+            opened->channelId = input == "open=-1" ? -1 : (input == "open=0" ? 0 : 7);
+            receiver->ProcessEvent(InnerEvent::Get(Controller::MSG_OPEN_LOGICAL_CHANNEL_DONE, opened));
+        } else if (input == "no-payload") {
+            receiver->ProcessEvent(InnerEvent::Get(Controller::MSG_TRANSMIT_LOGICAL_CHANNEL_DONE));
+        } else {
+            auto reply = std::make_shared<IccIoResultInfo>();
+            reply->sw1 = 0x6A;
+            reply->response = input == "default-rule" ?
+                "E21DE116C114ABCD92CBB156B280FA4E1429A6ECEEB6E5C1BFE4E303DB0101" : input;
+            receiver->ProcessEvent(InnerEvent::Get(Controller::MSG_TRANSMIT_LOGICAL_CHANNEL_DONE, reply));
+        }
+    };
+    const std::map<std::string, State> states {
+        {"unknown", State::SIM_STATE_UNKNOWN}, {"absent", State::SIM_STATE_NOT_PRESENT},
+        {"not-ready", State::SIM_STATE_NOT_READY}, {"ready", State::SIM_STATE_READY},
+        {"loaded", State::SIM_STATE_LOADED}, {"locked", State::SIM_STATE_LOCKED}
+    };
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    auto check = [&](const char *id, const std::string &sequence, const char *expected) {
+        wire.clear();
+        std::istringstream events(sequence);
+        std::string input;
+        while (std::getline(events, input, ',')) {
+            const auto it = states.find(input);
+            if (it != states.end()) {
+                notify(it->second);
+            } else if (input != "wait") {
+                deliver(input);
+            }
+        }
+        bool granted = true;
+        const auto start = std::chrono::steady_clock::now();
+        const auto code = controller->HasOperatorPrivileges(granted);
+        if (sequence.find("wait") != std::string::npos) {
+            EXPECT_GE(std::chrono::steady_clock::now() - start, std::chrono::seconds(6));
+        }
+        EXPECT_TRUE(code == TELEPHONY_ERR_SUCCESS || code == TELEPHONY_ERR_NO_SIM_CARD);
+        trace.Check("AramLifecycle", id, sequence, expected,
+            wire + (code == TELEPHONY_ERR_SUCCESS ? "/ok/" : "/absent/") + std::to_string(granted));
+        // Delay the close acknowledgment through the query and any reentrant state event.
+        if (wire.find('C') != std::string::npos) {
+            receiver->ProcessEvent(InnerEvent::Get(Controller::MSG_CLOSE_LOGICAL_CHANNEL_DONE));
+        }
+    };
+    check("reentry", "ready,loaded,open=7,FF40,1F,default-rule,ready", "OTTTC/ok/1");
+    check("locked", "locked", "/ok/1");
+    check("removed", "absent", "/absent/0");
+    check("bad-header", "loaded,open=7,FFFF00", "OTC/ok/0");
+    check("missing", "ready,open=7,no-payload", "OTC/ok/0");
+    check("early-end", "ready,open=7,FF400C", "OTC/ok/0");
+    check("unknown", "unknown", "/absent/0");
+    check("negative", "ready,open=-1,ready,open=7,FF40,1F,default-rule", "OOTTTC/ok/1");
+    check("unready", "not-ready", "/absent/0");
+    check("zero", "ready,open=0,loaded,absent", "O/absent/0");
+    check("null", "ready,no-open-payload,ready,wait", "O/ok/0");
+    trace.Publish(0, 0xfd58beb7fd981bbULL);
+    state->UnRegisterCoreNotify(controller, RadioEvent::RADIO_SIM_STATE_CHANGE);
+    EXPECT_TRUE(state->Shutdown());
+}
+} // namespace
+
+namespace {
+/** @brief Proves that an expired failed selection causes one state reread without a second query wait. */
+TEST(LegacyEsimHost, AramRetryAfterDeadline)
+{
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EXPECT_CALL(*ril, RegisterCoreNotify(0, _, _, _)).Times(2).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*ril, UnRegisterCoreNotify(0, _, _)).Times(2).WillRepeatedly(testing::Return(0));
+    auto state = std::make_shared<SimStateManager>(ril);
+    state->Init(0);
+    state->SetSimState(SimState::SIM_STATE_READY);
+    auto controller = std::make_shared<IccOperatorPrivilegeController>(ril, state);
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, "A00000015141434C00", 0x40, _)).Times(2)
+        .WillRepeatedly([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+            auto rejected = std::make_shared<OpenLogicalChannelResponse>();
+            rejected->channelId = 0;
+            event->GetOwner()->ProcessEvent(InnerEvent::Get(event->GetInnerEventId(), rejected));
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    controller->Init(0);
+    // The private Legacy clock has no seam. Six whole seconds of query waiting cross the reopen threshold.
+    std::this_thread::sleep_for(std::chrono::seconds(10));
+    bool granted = true;
+    const auto start = std::chrono::steady_clock::now();
+    EXPECT_EQ(controller->HasOperatorPrivileges(granted), TELEPHONY_ERR_SUCCESS);
+    EXPECT_FALSE(granted);
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    EXPECT_GE(elapsed, std::chrono::seconds(6));
+    EXPECT_LT(elapsed, std::chrono::seconds(12));
+    state->UnRegisterCoreNotify(controller, RadioEvent::RADIO_SIM_STATE_CHANGE);
+    EXPECT_TRUE(state->Shutdown());
+}
+} // namespace

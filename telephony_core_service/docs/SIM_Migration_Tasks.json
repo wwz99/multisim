@@ -9578,7 +9578,7 @@
       "label": "运营商权限、卡内规则与证书判断",
       "legacy_entry_inventory": "IccOperatorPrivilegeController/Rule",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "控制器由 SimAccountManager 首次查询时创建。无参身份重载使用固定摘要和 com.ohos.openharmony，显式身份仅去首尾空白。等待按整秒大于 5 判断，未加载且距打开的整秒数大于 15 时触发一次状态复查，随后单独按可用性判错。不可用返回 NO_SIM_CARD 并写 false，可用按序精确匹配摘要和非空包名，空包名通配，无匹配成功且写 false。FF40 标签或长度读取失败时清空并失败，内部首个坏规则停止并保留前缀。C1、DB 必须出现，值可空，DB 不作额外权限判断。同一列表缺 CA 沿用前一包名，显式空 CA 清除。UNKNOWN、NOT_READY、NOT_PRESENT 清规则，READY、LOADED 置可用并尝试打开，其他状态不变。打开空回执或非正通道不主动清传输标志，通道行为另由 P4.6-T02 刻画。",
+      "confirmed_behavior": "控制器由 SimAccountManager 首次查询时创建。无参身份重载使用固定摘要和 com.ohos.openharmony，显式身份仅去首尾空白。等待按整秒大于 5 判断，未加载且距打开的整秒数大于 15 时触发一次状态复查，随后单独按可用性判错。不可用返回 NO_SIM_CARD 并写 false，可用按序精确匹配摘要和非空包名，空包名通配，无匹配成功且写 false。FF40 标签或长度读取失败时清空并失败，内部首个坏规则停止并保留前缀。C1、DB 必须出现，值可空，DB 不作额外权限判断。同一列表缺 CA 沿用前一包名，显式空 CA 清除。UNKNOWN、NOT_READY、NOT_PRESENT 清规则，READY、LOADED 置可用并尝试打开，其他状态不变。打开空回执或非正通道不主动清传输标志，可用卡等待后仍返回 SUCCESS 和 false，仅不可用返回 NO_SIM_CARD。负号允许下次就绪立即重开，零或空回执抑制重入。打开使用 ARA-M 和 40，GET DATA 从 80 CA FF 40 00 开始，不足六字符或按长度首个十六进制位仍不足时改用 60 续读。忽略状态字，空载荷、超时和解码结束均在正通道上请求关闭，发出关闭后即可查询，回执复位通道。控制器注册后立即读卡态，析构仅释放私有状态，测试显式解除原观察者。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/icc_operator_privilege_controller.cpp",
@@ -9619,6 +9619,41 @@
           "path": "services/sim/src/icc_operator_rule.cpp",
           "line": 214,
           "symbol": "IccOperatorRule::DecodeTLVTagRule"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 181,
+          "symbol": "IccOperatorPrivilegeController::Init"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 245,
+          "symbol": "IccOperatorPrivilegeController::ProcessEvent"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 270,
+          "symbol": "IccOperatorPrivilegeController::ProcessSimStateChanged"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 297,
+          "symbol": "IccOperatorPrivilegeController::OpenChannel"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 314,
+          "symbol": "IccOperatorPrivilegeController::ProcessOpenLogicalChannelDone"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 350,
+          "symbol": "IccOperatorPrivilegeController::ProcessTransmitLogicalChannelDone"
+        },
+        {
+          "path": "services/sim/src/icc_operator_privilege_controller.cpp",
+          "line": 398,
+          "symbol": "IccOperatorPrivilegeController::ProcessCloseLogicalChannelDone"
         }
       ],
       "legacy_reference_history": [
@@ -9663,7 +9698,9 @@
         "MigrationP46T01.PreservesCharacterizedBehavior",
         "MigrationP46T01.FieldBoundaries",
         "MigrationP46T01.PackageBytes",
-        "MigrationP46T01.IndependentSnapshots"
+        "MigrationP46T01.IndependentSnapshots",
+        "LegacyEsimHost.AramLifecycle",
+        "LegacyEsimHost.AramRetryAfterDeadline"
       ],
       "existing_scenario": "SIM-CARRIER-PRIVILEGES",
       "current_capability": {
@@ -9687,7 +9724,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P4.6-T02 负责通道、等待与复查、会话换代和退订。P7.3 验证真实调用者证书、权限和卡内 ARA-M。生产仍由 Legacy 负责。",
+      "remaining": "P4.6-T02 已刻画打开失败、重入和换卡。Target 接入共享通道与退订待验证。P7.3 保留真设备、权限和证书门禁。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9698,16 +9735,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "lifecycle",
-          "item": "通道打开失败、换卡清规则和重入没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.6-T02"
-          ],
-          "follow_up": "P4.6-T02"
-        },
         {
           "kind": "external",
           "aspect": "entry",
@@ -9780,6 +9807,32 @@
           "historical_defects": [],
           "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
           "human_review": "核对两个重载、不同输出初值、后续命中和规则拒绝。"
+        },
+        {
+          "behavior_id": "SIM-043.CHANNEL",
+          "task_id": "P4.6-T02",
+          "scenario_id": "SIM-ARAM-LIFECYCLE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessEvent",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::ObserveState"
+          ],
+          "observable_effects": [
+            "READY/LOADED 与重入、锁卡保留及三种不可用状态清规则",
+            "空、负和零通道，GET DATA 续读、空载荷与坏头关闭，等待后独立返回状态和授权"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-ARAM-LOCK",
+            "BV-ARAM-MISSING"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Linux Host 控制器，11 行按序比较 RIL 调用与查询。真实设备、权限与证书由 P7.3 验证。",
+          "human_review": "检查 LD-24 的整秒阈值与可用性，退订、晚回隔离、实际设备结束的证据。"
         }
       ]
     },
@@ -27681,11 +27734,14 @@
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.AramLifecycle",
+        "LegacyEsimHost.AramRetryAfterDeadline"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP46T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Legacy Host 两例通过。Target 与双端待验证。",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27718,7 +27774,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyEsimHost.Aram*\" --full-evidence"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -27739,6 +27797,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP46T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_STARTED",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "USER_DECISION_T2_LEGACY_ESIM_TEST 授权，仅在 legacy_esim_host_test.cpp 末尾追加独立 TEST。t2/sim-2139_ql5/result.json 检查 11 行及跨整秒阈值的复查，不改原测试。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-043.CHANNEL"
+        ],
+        "counterexamples": [
+          "空回执后可用并非无卡，负号与零的重入资格不同",
+          "锁卡不清规则，换卡必须清除",
+          "空载荷仍关闭，关闭应答不能替代真实结束"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ARAM-LIFECYCLE --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ARAM-LOCK:BV-ARAM-MISSING",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.6-T02 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [
+          "Target、双端和变体"
+        ],
+        "completion_rule": "逐行比较、定点变体及报告准入通过。"
       }
     },
     "P5.1-T01": {
@@ -39757,7 +39844,6 @@
         "P4.4-T02",
         "P4.5-T01",
         "P4.5-T02",
-        "P4.6-T02",
         "P5.4-T01",
         "P5.4-T02",
         "P6.1-T01",

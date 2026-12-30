@@ -2144,6 +2144,34 @@
       "guards": [
         "SIM-CARRIER-PRIVILEGES"
       ]
+    },
+    {
+      "id": "BV-ARAM-LOCK",
+      "risk": "Clear loaded rules on a locked observation.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "case SimState::SIM_STATE_UNKNOWN:",
+      "variant": "case SimState::SIM_STATE_LOCKED:\n        case SimState::SIM_STATE_UNKNOWN:",
+      "case": "LegacyEsimHost.AramLifecycle",
+      "expected_failure": "BEHAVIOR_MISMATCH row=locked ",
+      "guards": [
+        "SIM-ARAM-LIFECYCLE"
+      ]
+    },
+    {
+      "id": "BV-ARAM-MISSING",
+      "risk": "Skip close on a missing APDU payload.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "if (state_->currentChannelId > INT32_ZERO) {",
+      "variant": "if (resultPtr && state_->currentChannelId > INT32_ZERO) {",
+      "case": "LegacyEsimHost.AramLifecycle",
+      "expected_failure": "BEHAVIOR_MISMATCH row=missing ",
+      "guards": [
+        "SIM-ARAM-LIFECYCLE"
+      ]
     }
   ]
 }
