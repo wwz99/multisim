@@ -21,7 +21,7 @@ import re
 import subprocess
 from functools import lru_cache
 
-from check_library_use import include_finding, refusal
+from check_library_use import include_finding, refusal, unreadable
 
 
 ROOT = _CORE
@@ -221,11 +221,33 @@ SPACE = r"(?:[^\S\n]|\0)*"  # Every kind of blank that the compiler skips inside
 DIRECTIVE = r"^" + SPACE + r"(?:#|%:)" + SPACE
 
 
+def blanked(text, unwanted):
+    """
+    Blanks the unwanted pieces of a text, as the compiler puts a blank for a comment.
+
+    A piece may span lines while the line that it stands in goes on behind it. Its line breaks move to the end of that line, so a
+    directive stays in one piece and the lines that follow keep their numbers.
+    """
+    breaks = 0
+
+    def replace(match):
+        nonlocal breaks
+        if match[0] == "\n":
+            moved, breaks = breaks, 0
+            return "\n" * (moved + 1)
+        if not unwanted(match[0]):
+            return match[0]
+        breaks += match[0].count("\n")
+        return " " * max(1, len(match[0]) - match[0].count("\n"))
+
+    return re.sub(PIECES.pattern + r"|\n", replace, text) + "\n" * breaks
+
+
 # The scans below depend on nothing but the text, and the self-tests check the same files many times.
 @lru_cache(maxsize=None)
 def code_with_line_breaks(text):
     """Blank comments while keeping line breaks and string literals, so findings keep their line numbers."""
-    return PIECES.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith(("//", "/*")) else m[0], text)
+    return blanked(text, lambda piece: piece.startswith(("//", "/*")))
 
 
 @lru_cache(maxsize=None)
@@ -243,7 +265,7 @@ def logical_code(text):
 
 def without_strings(code):
     """Blank string literals, so that a directive or a word inside one is not taken for code."""
-    return PIECES.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if re.match(r'(?:u8|[uUL])?R?"', m[0]) else m[0], code)
+    return blanked(code, lambda piece: re.match(r'(?:u8|[uUL])?R?"', piece))
 
 
 @lru_cache(maxsize=None)
@@ -466,6 +488,9 @@ def check(source=SOURCE):
     graph = {}
     definitions = Counter()
     library = []
+    strange = [found for name, path in sorted(files.items()) for found in unreadable(name, path.read_bytes())]
+    if strange:
+        raise refusal(strange)
     for name, path in sorted(files.items()):
         text = path.read_text()
         definitions += key_type_definitions(text)

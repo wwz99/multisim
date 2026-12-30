@@ -6,8 +6,8 @@ Every C++17 standard header is allowed, except those whose whole purpose is an e
 execution (RESTRICTED_HEADERS). What an allowed header offers is limited by behavior: Clang itself reports every reference
 to a restricted type or function (CAPABILITIES), so aliases and macros are found while comments, strings and business
 functions of the same name are not. Every combination of the conditions in a file is compiled, because one build shows only
-one branch. Clang also confirms for every file that the text checks read the same words as the compiler. Rules and reasons:
-docs/MultiSIM_CPP_Coding_Standard.md#standard-library
+one branch. Clang also confirms for every file that the text checks read the same words and directives as the
+compiler. Rules and reasons: docs/MultiSIM_CPP_Coding_Standard.md#standard-library
 
 Not found: a wait without any clock or library call (spinning on an atomic), a blocking call that another component hands
 in, a function that the file declares itself although no allowed header does, compiler builtins and other reserved names,
@@ -21,6 +21,7 @@ _sys.path.insert(0, str(_TEST_ROOT / "scripts"))
 import argparse
 from collections import Counter, namedtuple
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from itertools import product
 from math import prod
 import os
@@ -28,6 +29,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import unicodedata
 
 BASIS = "docs/MultiSIM_CPP_Coding_Standard.md#standard-library"
 FLAGS = ("-std=c++17", "-fno-exceptions", "-fno-rtti")
@@ -196,6 +198,8 @@ def include_finding(where, header):
         "也会破坏 Host 独立编译", BASIS, "由所属 Owner 声明窄端口，平台实现放在宿主适配器中。确需新依赖时提交架构裁决")
 
 
+# The directives that business code needs. All others change what the compiler reports, or where, or are extensions.
+DIRECTIVES = frozenset("include include_next import define undef if ifdef ifndef elif elifdef elifndef else endif error warning".split())
 SILENCING_ATTRIBUTES = ("deprecated", "__deprecated__", "unavailable", "__unavailable__")
 
 
@@ -234,7 +238,8 @@ def restricted_functions(command, headers):
     if not set(known) <= names:
         raise ValueError("library use: 本机 C 库没有声明 " + "、".join(sorted(set(known) - names)))
     # Names with an underscore in front implement macros such as errno and assert.
-    names = {name for name in names - declared([f"<{name}>" for name in HARMLESS_C_HEADERS]) - HARMLESS_FUNCTIONS if not name.startswith("_")}
+    names -= declared([f"<{name}>" for name in HARMLESS_C_HEADERS]) | HARMLESS_FUNCTIONS
+    names = {name for name in names if not name.startswith("_")}
     return {name: known.get(name, "platform") for name in sorted(names | set(known))}
 
 
@@ -316,19 +321,40 @@ class Analyzer:
 
 
 def words(compiler, text):
-    """Returns the words, numbers and signs that the compiler reads in a text, without comments and strings."""
+    """
+    Returns (starts a line, spelling) of the words, numbers and signs that the compiler reads, without comments and strings.
+
+    The first field tells a directive from any other use of its sign.
+    """
     done = subprocess.run([compiler, "-std=c++17", "-x", "c++", "-fsyntax-only", "-Xclang", "-dump-raw-tokens", "-"], input=text,
-                          capture_output=True, text=True)
-    found = []
-    for kind, spelling in re.findall(r"^(\w+) '([\s\S]*?)'\t[^\n]*?(?:\[UnClean='[\s\S]*?'\])?\tLoc=<[^\n]*>$", done.stderr, re.M):
+                          capture_output=True)
+    found, first = [], False
+    for kind, spelling, flags in re.findall(r"^(\w+) '([\s\S]*?)'\t([^\n]*?)(?:\[UnClean='[\s\S]*?'\])?\tLoc=<[^\n]*>$",
+                                            done.stderr.decode(), re.M):
+        first |= "[StartOfLine]" in flags  # A blank or comment at the start of a line carries the mark for what follows.
         if kind.endswith("string_literal") or kind == "unknown" and spelling.lstrip("uUL8").startswith('"'):
             spelling = spelling.rpartition('"')[2] if kind != "unknown" else ""
         if kind != "comment" and spelling.strip(" \t\n\r\f\v\0"):
-            found.append(spelling)
+            found.append((first, spelling))
+            first = False
     return found
 
 
-def misread(compiler, name, text):
+@lru_cache(maxsize=None)  # The self-tests look at the same files many times.
+def strange_characters(data):
+    """Returns (line, character) of everything that looks like a blank or like nothing, except the usual blanks."""
+    text = data.decode().removeprefix("\ufeff")
+    strange = {char for char in set(text) if char not in " \n\t\f\v\0" and unicodedata.category(char)[0] in "CZ"}
+    return [(number, char) for number, line in enumerate(text.split("\n"), 1) for char in sorted(strange & set(line))] if strange else []
+
+
+def unreadable(name, data):
+    """Refuses characters that compiler and text checks may take differently."""
+    return [problem("LIB-TEXT", f"{name}:{line}", f"字符 U+{ord(char):04X} 不可见，编译器和检查工具对它的处理可能不同", BASIS,
+                    "改用普通空格和 LF 换行") for line, char in strange_characters(data)]
+
+
+def misread(compiler, name, data):
     """
     Finds a file that the text scans read differently from the compiler.
 
@@ -336,11 +362,11 @@ def misread(compiler, name, text):
     hide from them shows here as a difference.
     """
     from check_structure import logical_code, without_strings
-    mine, real = words(compiler, without_strings(logical_code(text))), words(compiler, text)
+    mine, real = words(compiler, without_strings(logical_code(data.decode())).encode()), words(compiler, data)
     if mine == real:
         return []
     place = next((index for index, pair in enumerate(zip(mine, real)) if pair[0] != pair[1]), min(len(mine), len(real)))
-    return [problem("LIB-TEXT", name, f"编译器读到的内容与文本检查不同，从“{' '.join(real[place:place + 6])}”附近开始，"
+    return [problem("LIB-TEXT", name, f"编译器读到的内容与文本检查不同，从“{' '.join(word for _, word in real[place:place + 6])}”附近开始，"
                     "其余规则可能漏检", BASIS, "把该处的注释、引号或续行改成普通写法")]
 
 
@@ -388,8 +414,9 @@ def silencers(name, code):
     """Finds directives and operators that would hide a use from the compiler report, rename it or move it to another place."""
     from check_structure import DIRECTIVE, without_strings
     text = without_strings(code)
-    pattern = re.compile(DIRECTIVE + r"(?:line\b|\d|define\s+(?:" + HARMLESS_NAMES + r")\b|[^\n]*\b(?:diagnostic|system_header|" + "|".join(SILENCING_ATTRIBUTES) +
-                         r")\b)[^\n]*|\b_Pragma\b", re.M)
+    allowed = r"(?!(?:" + "|".join(sorted(DIRECTIVES)) + r")\b|pragma\s+once\s*$|$)"
+    reserved = r"(?:define\s+(?:" + HARMLESS_NAMES + r")\b|[^\n]*\b(?:multisim_ignored|" + "|".join(SILENCING_ATTRIBUTES) + r")\b)"
+    pattern = re.compile(DIRECTIVE + "(?:" + allowed + "|" + reserved + r")[^\n]*|\b_Pragma\b", re.M)
     return [problem("LIB-SUPPRESS", f"{name}:{text.count(chr(10), 0, match.start()) + 1}",
                     f"{' '.join(match[0].split())} 会让编译器不再报告受限能力，或报告到错误的位置", BASIS, "删除该指令，修正它所掩盖的警告")
             for match in pattern.finditer(text)]
@@ -439,8 +466,10 @@ def check_library_use(source, files, analyzer, only=None):
             found.append(problem("LIB-BRANCHES", name, str(error), BASIS, "用普通的有类型表达式代替条件编译"))
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
         results = list(pool.map(lambda job: analyzer.reports(source, files[job[0]], files.get(job[1]), job[3]), jobs))
-        found += [row for rows in pool.map(lambda name: misread(analyzer.flags[0], name, files[name].read_text()), codes)
+        found += [row for rows in pool.map(lambda name: misread(analyzer.flags[0], name, files[name].read_bytes()), codes)
                   for row in rows]
+    for name in codes:
+        found += unreadable(name, files[name].read_bytes())
     seen = set().union(*(rows for _, rows in results))
     for (unit, name, choice, _), (compiled, _) in zip(jobs, results):
         if unit == name and compiled:

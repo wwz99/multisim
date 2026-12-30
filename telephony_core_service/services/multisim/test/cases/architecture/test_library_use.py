@@ -191,6 +191,15 @@ FORBIDDEN = {
     "after_open_quote": ("LIB-SUPPRESS", "#include <thread>\n#define SIM_A don't /*\n"
                                          "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\n#define SIM_B don't */"),
     "after_open_double_quote": ("LIB-SUPPRESS", "#include <thread>\n#define SIM_A \" /*\n#undef deprecated\n#define SIM_B \" */"),
+    "comment_in_pragma": ("LIB-SUPPRESS", "#include <thread>\n# /* a\n */ pragma clang diagnostic ignored \"-Wdeprecated-declarations\""),
+    "comment_behind_pragma": ("LIB-SUPPRESS", "#include <thread>\n#pragma clang /* a\n */ diagnostic ignored \"-Weverything\""),
+    "comment_in_undefinition": ("LIB-SUPPRESS", "#include <thread>\n#undef /* a\n */ deprecated\n[[deprecated]] void F();"),
+    "comment_in_marker": ("LIB-SUPPRESS", "#include <thread>\n# /* a\n */ 1 \"other.h\" 3\nstd::thread *worker;"),
+    "comment_in_condition": ("LIB-PROCESS", "#include <cstdlib>\n# /* a\n */ if SIM_LEVEL == 2\nvoid F() { std::system(\"x\"); }\n#endif"),
+    "comment_in_definition_test": ("LIB-THREAD", "#include <thread>\n# /* a\n */ ifdef SIM_A\nstd::thread *worker;\n#endif"),
+    "marker_renamed": ("LIB-SUPPRESS", "#include <thread>\n#define P(a, b) a##b\n#define multisim_ignored P(depre, cated)\n"
+                                       "[[deprecated(\"x\")]] void F() { std::thread([] {}).join(); }"),
+    "other_directive": ("LIB-SUPPRESS", "#include <thread>\n#pragma STDC FENV_ACCESS ON"),
     "guard_of_the_compiler": ("LIB-THREAD", "#ifndef __GLIBC__\n#define __GLIBC__ 2\n#include <thread>\nstd::thread *worker;\n#endif"),
     "guard_of_the_platform": ("LIB-THREAD", "#ifndef __x86_64__\n#define __x86_64__\n#include <thread>\nstd::thread *worker;\n#endif"),
     "macro_body": ("LIB-THREAD", "#include <thread>\n#define SIM_W std::thread([] {}).join(); std::thread\nvoid F() { SIM_W::id x; (void)x; }"),
@@ -304,10 +313,31 @@ class LibraryUse(unittest.TestCase):
 
     def test_text_that_the_scans_read_differently_is_refused(self):
         import check_structure
-        text = "#define SIM_A don't /*\n#include \"x.h\"\n#define SIM_B don't */\nint n = 1'0;\n"
+        text = b"#define SIM_A don't /*\n#include \"x.h\"\n#define SIM_B don't */\nint n = 1'0;\n"
         self.assertEqual([], library.misread("clang++", "card/a.cpp", text))
         with mock.patch.object(check_structure, "logical_code", lambda text: re.sub(r"/\*[\s\S]*?\*/", "", text)):
             self.assertEqual(["LIB-TEXT"], [row["rule"] for row in library.misread("clang++", "card/a.cpp", text)])
+        # The words are the same here, but only the compiler sees one directive.
+        text = b"# /* a\n */ include \"x.h\"\n"
+        self.assertEqual([], library.misread("clang++", "card/a.cpp", text))
+        with mock.patch.object(check_structure, "logical_code", lambda text: text.replace("/* a", "").replace("*/", "")):
+            self.assertEqual(["LIB-TEXT"], [row["rule"] for row in library.misread("clang++", "card/a.cpp", text)])
+
+    def test_characters_that_are_read_in_two_ways_are_refused(self):
+        silence = "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\nstd::thread *worker;"
+        for text, line in (("#include <thread>\n\u180e" + silence, 2), ("int a;\n\u00a0int b;", 2), ("int a; // \u200b", 1),
+                           ("#include <thread>\n#pragma clang diag\\\n\rnostic ignored \"-Weverything\"\nstd::thread *worker;", 3)):
+            with self.subTest(text=text):
+                path = self.root / "strange.cpp"
+                path.write_bytes(text.encode())
+                self.assertIn(f"[LIB-TEXT] strange.cpp:{line}：", self.refused({"strange.cpp": path}))
+        path.write_bytes("\ufeff#pragma once\n// 中文注释，全角标点。\n#define SIM_A /* a\n b */ 1\n#undef SIM_A\n".encode())
+        library.check_library_use(self.root, {"strange.cpp": path}, self.analyzer)
+
+    def refused(self, files):
+        with self.assertRaises(ValueError) as caught:
+            library.check_library_use(self.root, files, self.analyzer)
+        return str(caught.exception)
 
     def test_place_reason_and_mechanism_are_stated(self):
         found, message = self.check({"card/late.cpp": "#include <chrono>\n\nauto F() { return std::chrono::steady_clock::now(); }"})

@@ -21,7 +21,7 @@ import unittest
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-from check_structure import SOURCE, check
+from check_structure import SOURCE, check, includes_of, logical_code
 import historical_baseline
 
 
@@ -386,6 +386,22 @@ class BoundaryGuard(unittest.TestCase):
                 with self.subTest(quote=quote, text=text):
                     self.mutate("card/runtime/card_runtime.cpp", lambda s: f"#define SIM_A {quote} /*\n{text}\n#define SIM_B {quote} */\n" + s,
                                 expected)
+
+    def test_comment_and_blank_inside_a_directive_hide_nothing(self):
+        for start in ("# /* note\n */ include", "#include /* note\n\n */", "/* note\n */ # /* one\n */ /* two\n */ include"):
+            for header, expected in (('"role_assignment/assignment_service.h"', "Forbidden include"),
+                                     ('"infrastructure/assembly/sim_module.h"', "Forbidden include"),
+                                     ("<sys/socket.h>", "LIB-PLATFORM")):
+                with self.subTest(start=start, header=header):
+                    self.mutate("card/runtime/card_runtime.cpp", lambda s: f"{start} {header}\n" + s, expected)
+        self.mutate("card/runtime/card_runtime.cpp", lambda s: '\u180e#include "role_assignment/assignment_service.h"\n' + s,
+                    "LIB-TEXT.*card_runtime.cpp:1：字符 U\\+180E")
+
+    def test_line_numbers_behind_a_comment_that_spans_lines(self):
+        text = '# /* one\n two */ include <vector> /* three\n */\n#include "a.h"\nauto raw = R"(\n)"; /*\n*/ int a;\n#include "b.h"\n'
+        self.assertEqual([(1, " <vector>"), (4, ' "a.h"'), (8, ' "b.h"')],
+                         [(line, operand.rstrip()) for line, operand in includes_of(text)])
+        self.assertEqual(text.count("\n"), logical_code(text).count("\n"))
 
     def test_all_header_findings_are_listed_at_once(self):
         self.mutate("card/runtime/card_runtime.cpp", lambda s: "#include <pthread.h>\n#include <future>\n" + s,
