@@ -3268,6 +3268,39 @@
         "reason": "Card ARA-M session and channel with real resource barrier, controlled RIL and clock."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-VOICE-MAIL-WRITE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file_voicemail.cpp#SimFileVoiceMail::SetVoiceMailCount",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_voice_mail_write_view.cpp#SimVoiceMailWriteView::WritePayload",
+          "sites": {
+            "BV-TARGET-VM-WRITE-MODIFIED": "services/multisim/card/records/sim_voice_mail_write_view.cpp#SimVoiceMailWriteView::WritePayload"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveVoiceMailWrite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealVoiceMailWrite.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimFile with a real UsimFileController; read caches delivered through the production entries and the update payload captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP26T03.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimVoiceMailWriteView replays the measured write decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

@@ -2298,6 +2298,20 @@
       "guards": [
         "SIM-ARAM-LIFECYCLE"
       ]
+    },
+    {
+      "id": "BV-TARGET-VM-WRITE-MODIFIED",
+      "risk": "The view would claim the modified bytes reach the card, hiding the Legacy write that carries the original cached record.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_voice_mail_write_view.cpp",
+      "original": "    decision.simWritten_ = cachedRecord;",
+      "variant": "    decision.simWritten_ = \"0305\"; // BV-TARGET-VM-WRITE-MODIFIED",
+      "case": "MigrationP26T03.PreservesCharacterizedBehavior",
+      "expected_failure": "written=0305",
+      "guards": [
+        "SIM-VOICE-MAIL-WRITE"
+      ]
     }
   ]
 }

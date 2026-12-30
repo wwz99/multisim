@@ -381,6 +381,8 @@ source_set("runtime_core") {
     "card/security/sim_perso_auth_view.h",
     "card/security/sim_pin2_unlock_view.cpp",
     "card/security/sim_pin2_unlock_view.h",
+    "card/records/sim_voice_mail_write_view.cpp",
+    "card/records/sim_voice_mail_write_view.h",
     "card/records/sim_imsi_reload_view.cpp",
     "card/records/sim_imsi_reload_view.h",
     "card/records/sim_load_session.cpp",

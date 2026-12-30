@@ -6759,6 +6759,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP26T03.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t03_test.cpp",
+      "test_line": 48,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_voice_mail_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimVoiceMailWriteView::WritePayload"
+        }
+      ],
+      "business": "语音邮箱写卡决策对照 / Voice Mail Write Decision",
+      "preconditions": "读缓存与可用性按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimVoiceMailWriteView::WritePayload",
+      "production_source": "card/records/sim_voice_mail_write_view.cpp",
+      "call_chain": "SimVoiceMailWriteView::WritePayload → SimVoiceMailWriteView::CfisAvailable",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结三行（计数写原串且成功；CFIS 与无缓存不写且失败）",
+      "coverage_boundary": "真实卡写入与 CPHS 邮箱镜像（LD-09）为源码确认边界；LD-08 裁决归架构负责人",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T03.WriteDecisionSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t03_test.cpp",
+      "test_line": 81,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_voice_mail_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimVoiceMailWriteView::CfisAvailable"
+        }
+      ],
+      "business": "写卡决策与可用性语义 / Write Decision and Availability Semantics",
+      "preconditions": "读缓存与可用性按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimVoiceMailWriteView::CfisAvailable",
+      "production_source": "card/records/sim_voice_mail_write_view.cpp",
+      "call_chain": "SimVoiceMailWriteView::CfisAvailable → SimVoiceMailWriteView::WritePayload",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "可用缓存=写原串且成功；不可用=不写且失败；CFIS 要求长度>1 且非全 FF",
+      "coverage_boundary": "真实卡写入与部分写效果为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",

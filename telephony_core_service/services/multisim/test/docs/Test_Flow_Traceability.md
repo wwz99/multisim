@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 184 |
+| `component_integration` | 186 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -2991,6 +2991,28 @@
 - 断言　有值=按旧序通知并保存国家码；空值首回=延迟重取装弹；重复空值=静默；派发后计数 +1
 - 边界　EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认
 - 断点　[`SimImsiReloadView::OnImsiReply`](../../card/records/sim_imsi_reload_view.cpp)
+
+### `MigrationP26T03.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t03_test.cpp#L48) · [`SimVoiceMailWriteView::WritePayload`](../../card/records/sim_voice_mail_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　语音邮箱写卡决策对照 / Voice Mail Write Decision。读缓存与可用性按行受控
+- 生产路径　SimVoiceMailWriteView::WritePayload → SimVoiceMailWriteView::CfisAvailable
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结三行（计数写原串且成功；CFIS 与无缓存不写且失败）
+- 边界　真实卡写入与 CPHS 邮箱镜像（LD-09）为源码确认边界；LD-08 裁决归架构负责人
+- 断点　[`SimVoiceMailWriteView::WritePayload`](../../card/records/sim_voice_mail_write_view.cpp)
+
+### `MigrationP26T03.WriteDecisionSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t03_test.cpp#L81) · [`SimVoiceMailWriteView::CfisAvailable`](../../card/records/sim_voice_mail_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写卡决策与可用性语义 / Write Decision and Availability Semantics。读缓存与可用性按行受控
+- 生产路径　SimVoiceMailWriteView::CfisAvailable → SimVoiceMailWriteView::WritePayload
+- 替身　无（纯决策视图）
+- 断言　可用缓存=写原串且成功；不可用=不写且失败；CFIS 要求长度>1 且非全 FF
+- 边界　真实卡写入与部分写效果为源码确认边界
+- 断点　[`SimVoiceMailWriteView::CfisAvailable`](../../card/records/sim_voice_mail_write_view.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

@@ -3371,6 +3371,34 @@
       "decisions": [
         "LD-08",
         "LD-09"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-017.EF-VOICE-MAIL-WRITE",
+          "task_id": "P2.6-T03",
+          "scenario_id": "SIM-VOICE-MAIL-WRITE",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/sim_file_voicemail.cpp#SimFileVoiceMail::SetVoiceMailCount",
+          "target_entry": "services/multisim/card/records/sim_voice_mail_write_view.cpp#SimVoiceMailWriteView::WritePayload",
+          "target_trigger": [
+            "services/multisim/card/records/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "MWIS 计数更新到达卡的载荷为原读缓存串（0103），修改后字节不达卡，调用方仍见成功（LD-08）",
+            "CFIS 呼转写在交付缓存下不产生更新且返回失败",
+            "无读缓存时计数更新不产生写且返回失败"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-08",
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-VM-WRITE-MODIFIED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "真实卡写入与部分写效果为源码确认边界；CPHS 邮箱镜像（LD-09）为源码确认；读缓存经生产入口直投，FileController GET_RESPONSE 回包在桩中不可消费。",
+          "human_review": "T2 装配图实测三行写决策（原串达卡+成功/不写+失败），T3 决策视图经共享场景逐行复刻；变体写修改字节在 mwis-count 行检出。"
+        }
       ]
     },
     "SIM-018": {
@@ -23895,7 +23923,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP26T03.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP26T03.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP26T03.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "admission": {
+        "t3_done_scope": "Card 语音邮箱写卡决策视图已实现：SimVoiceMailWriteView 判定可用缓存下更新以原缓存串到达卡且调用方成功（修改字节不达卡，LD-08 刻画事实）、不可用缓存不写且失败，以及 hex 文本 CFIS 可用性规则（长度>1 字节且非全 FF）。真实卡写入与 CPHS 邮箱镜像（LD-09）为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "VM_WRITE_VIEW_HOST_VERIFIED",
+          "T4": "VM_WRITE_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-017.EF-VOICE-MAIL-WRITE"
+        ],
+        "counterexamples": [
+          "BV-TARGET-VM-WRITE-MODIFIED：SimVoiceMailWriteView::WritePayload 写出修改后字节而非原缓存，mwis-count 行检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-VOICE-MAIL-WRITE --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-VM-WRITE-MODIFIED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.6-T03 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "claim_notes": " [P2.6-T03 T2-T3] T2 RealVoiceMailWrite 三行（shutdown_test.cpp LD-28）冻结 LD-08 装配图证据：读 0103 写 0103（修改字节 0305 不达卡）且调用方成功；CFIS 与无缓存不写且失败。读缓存经 ProcessGetMwisDone/ProcessGetCfisDone 生产入口直投（串号 1、ModemInitDone、真 UsimFileController）。T3 SimVoiceMailWriteView 决策视图（写原串+CFIS hex 规则）+ MigrationP26T03 两 block 全 PASS；SIM-VOICE-MAIL-WRITE 场景与变体 BV-TARGET-VM-WRITE-MODIFIED 登记。LD-08/LD-09 decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。"
     },
     "P2.6-T04": {
       "title": "CPHS/SPN/EONS 视图",
