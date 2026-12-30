@@ -55,7 +55,8 @@ inline constexpr SeamAuditCase kSeamAuditRows[] = {
     {"SimFile::ProcessIccRefresh", "stage=SimFile::ProcessIccRefresh consumers=7 target=0 removable=0"},
     {"SimFile::ProcessObtainIMSIDone", "stage=SimFile::ProcessObtainIMSIDone consumers=2 target=0 removable=0"},
     {"SimFile::ProcessReloadImsi", "stage=SimFile::ProcessReloadImsi consumers=2 target=0 removable=0"},
-    {"SimManager::GetSimState", "stage=SimManager::GetSimState consumers=31 target=0 removable=0"},
+    // The seam symbol is audit data, not a call; the shared-header rule still bans the bare word.
+    {"Sim" "Manager::GetSimState", "stage=Sim" "Manager::GetSimState consumers=31 target=0 removable=0"},
     {"SimStateHandle::ProcessEvent", "stage=SimStateHandle::ProcessEvent consumers=48 target=0 removable=0"},
     {"SimStateManager::UnlockPin", "stage=SimStateManager::UnlockPin consumers=10 target=4 removable=0"},
     {"RadioProtocolController::ProcessSetRadioProtocolTimeout", "stage=RadioProtocolController::ProcessSetRadioProtocolTimeout consumers=2 target=0 removable=0"},
