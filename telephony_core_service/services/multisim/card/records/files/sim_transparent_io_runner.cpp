@@ -21,7 +21,8 @@
 #include "sim_transparent_io_runner.h"
 
 namespace OHOS::Telephony::MultiSim {
-int SimTransparentIoRunner::SubmitIo(const SimEfIoRequest &request, SimEfIoPort &port, std::chrono::milliseconds wait)
+int SimTransparentIoRunner::SubmitIo(const SimEfIoRequest &request, SimTransparentIoPort &port,
+    std::chrono::milliseconds wait)
 {
     // Only the completion flag resets; the cached words deliberately survive a submission.
     simReplied_.store(false);
@@ -32,11 +33,9 @@ int SimTransparentIoRunner::SubmitIo(const SimEfIoRequest &request, SimEfIoPort 
         }
         simReplied_.store(true);
     });
-    // Bounded polling keeps the Legacy contract: the deadline returns the submission value, and
-    // a reply that lands after it still overwrites the cache for the next caller.
-    const auto deadline = std::chrono::steady_clock::now() + wait;
-    while (!simReplied_.load() && std::chrono::steady_clock::now() < deadline) {
-    }
+    // The host bounds the wait. An elapsed budget returns the submission value, and a reply that lands after it still
+    // overwrites the cache for the next caller.
+    port.AwaitReply(wait, [this]() { return simReplied_.load(); });
 
     return submitted;
 }

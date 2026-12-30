@@ -6509,7 +6509,7 @@
       "test_id": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_5_t01_test.cpp",
-      "test_line": 118,
+      "test_line": 158,
       "breakpoints": [
         {
           "source": "card/records/files/sim_ef_path_router.cpp",
@@ -6532,7 +6532,7 @@
       "test_id": "MigrationP25T01.TransparentIoStateWords",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_5_t01_test.cpp",
-      "test_line": 150,
+      "test_line": 190,
       "breakpoints": [
         {
           "source": "card/records/files/sim_transparent_io_runner.cpp",
@@ -6545,10 +6545,33 @@
       "entry_type": "direct_component",
       "production_entry": "SimTransparentIoRunner::SubmitIo",
       "production_source": "card/records/files/sim_transparent_io_runner.cpp",
-      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
       "test_doubles": "ScriptedIoPort（即时回包或不应答）",
       "assertions": "trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行",
       "coverage_boundary": "载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 225,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 等待归宿主、晚回只写缓存 / Transparent IO Wait and Late Reply",
+      "preconditions": "同一运行器先后提交两次，第一次有应答，第二次在预算耗尽后才应答",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
+      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在返回后补发应答）",
+      "assertions": "每次提交只等待一次且预算原样传入；上一次的应答不算作本次应答；超时返回提交值和旧缓存；晚回覆盖缓存",
+      "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
       "binary_target": "sim_test_target_host"
     },
     {

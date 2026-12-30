@@ -48,12 +48,14 @@ struct SimEfIoResponse {
 
 /**
  * @brief Submission port the runner drives; the reply callback may fire later than the call.
+ *
+ * The host behind this port owns the clock and the waiting thread, as SimLegacyPrimaryWaitPort does for Primary.
  */
-class SimEfIoPort {
+class SimTransparentIoPort {
 public:
     using ReplyHandler = std::function<void(const SimEfIoResponse &)>;
 
-    virtual ~SimEfIoPort() = default;
+    virtual ~SimTransparentIoPort() = default;
 
     /**
      * @brief Accepts one request; returns the submission result and keeps @param onReply for the device reply.
@@ -61,6 +63,14 @@ public:
      * @param[in] onReply Handler to invoke once with the device reply.
      */
     virtual int Submit(const SimEfIoRequest &request, const ReplyHandler &onReply) = 0;
+
+    /**
+     * @brief Blocks the synchronous caller until the reply is recorded or the budget has elapsed.
+     * @param[in] budget Longest time to wait under the host's clock.
+     * @param[in] replied Predicate that turns true once the reply is in the cache. It borrows the runner and must not
+     *     be called after this method returns.
+     */
+    virtual void AwaitReply(std::chrono::milliseconds budget, const std::function<bool()> &replied) = 0;
 };
 
 /** @brief Bounded-wait transparent IO runner with a persistent response cache. */
@@ -71,10 +81,10 @@ public:
     /**
      * @brief Submits the request, waits up to the bound for the reply, and returns the submission value.
      * @param[in] request Request to accept by the port.
-     * @param[in] port Submission port owning the device reply.
+     * @param[in] port Submission port owning the device reply and the wait for it.
      * @param[in] wait Maximum time to wait for the reply before returning the stale view.
      */
-    int SubmitIo(const SimEfIoRequest &request, SimEfIoPort &port, std::chrono::milliseconds wait);
+    int SubmitIo(const SimEfIoRequest &request, SimTransparentIoPort &port, std::chrono::milliseconds wait);
 
     /**
      * @brief Returns the cached response words; unchanged after a timed-out request.

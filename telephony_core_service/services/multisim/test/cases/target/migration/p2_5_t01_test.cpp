@@ -21,7 +21,9 @@
  * response cache of the Legacy GetSimIO entry.
  */
 #include <chrono>
+#include <functional>
 #include <string>
+#include <vector>
 
 #include "../../shared/files_scenario.h"
 #include "card/records/files/sim_ef_path_router.h"
@@ -33,8 +35,8 @@ namespace {
 using OHOS::Telephony::MultiSim::SimEfCardFamily;
 using OHOS::Telephony::MultiSim::SimEfIoRequest;
 using OHOS::Telephony::MultiSim::SimEfIoResponse;
-using OHOS::Telephony::MultiSim::SimEfIoPort;
 using OHOS::Telephony::MultiSim::SimEfPathRouter;
+using OHOS::Telephony::MultiSim::SimTransparentIoPort;
 using OHOS::Telephony::MultiSim::SimTransparentIoRunner;
 
 /** @brief Maps the scenario family name onto the router family. */
@@ -55,7 +57,7 @@ SimEfCardFamily FamilyOf(const std::string &name)
 /**
  * @brief Scripted port that either fires the stored reply at once or never answers.
  */
-class FakeScriptedIoPort final : public SimEfIoPort {
+class FakeScriptedIoPort final : public SimTransparentIoPort {
 public:
     /**
      * @brief Configures the next submission outcome.
@@ -75,14 +77,48 @@ public:
     int Submit(const SimEfIoRequest &request, const ReplyHandler &onReply) override
     {
         simLastFileId_ = request.simFileId_;
+        simOnReply_ = onReply;
         if (simMode_ == 1) {
-            SimEfIoResponse response;
-            response.simSw1_ = simSw1_;
-            response.simSw2_ = simSw2_;
-            response.simPayload_ = simPayload_;
-            onReply(response);
+            DeliverReply();
         }
-        return 0;
+        return simSubmitResult_;
+    }
+
+    /**
+     * @brief Lets the budget elapse in virtual time: a device that is silent now stays silent until it has elapsed.
+     */
+    void AwaitReply(std::chrono::milliseconds budget, const std::function<bool()> &replied) override
+    {
+        simBudgets_.push_back(budget);
+        simRepliedInTime_.push_back(replied());
+    }
+
+    /** @brief Delivers the scripted words to the last submission, now or after its caller stopped waiting. */
+    void DeliverReply()
+    {
+        SimEfIoResponse response;
+        response.simSw1_ = simSw1_;
+        response.simSw2_ = simSw2_;
+        response.simPayload_ = simPayload_;
+        simOnReply_(response);
+    }
+
+    /** @brief Sets the value that the next submissions report to the caller. */
+    void SetSubmitResult(int result)
+    {
+        simSubmitResult_ = result;
+    }
+
+    /** @brief Returns the budget of every wait in order. */
+    const std::vector<std::chrono::milliseconds> &Budgets() const
+    {
+        return simBudgets_;
+    }
+
+    /** @brief Returns for every wait whether the reply was there before the budget elapsed. */
+    const std::vector<bool> &RepliedInTime() const
+    {
+        return simRepliedInTime_;
     }
 
     /** @brief Returns the file id of the last accepted request. */
@@ -97,6 +133,10 @@ private:
     int simSw2_ = 0;
     std::string simPayload_;
     unsigned simLastFileId_ = 0;
+    int simSubmitResult_ = 0;
+    ReplyHandler simOnReply_;
+    std::vector<std::chrono::milliseconds> simBudgets_;
+    std::vector<bool> simRepliedInTime_;
 };
 } // namespace
 
@@ -140,7 +180,7 @@ TEST(MigrationP25T01, EfPathsFollowLegacyCardTypeTables)
 // entry_type: direct_component
 // production_entry: SimTransparentIoRunner::SubmitIo
 // production_source: card/records/files/sim_transparent_io_runner.cpp
-// call_chain: SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit
+// call_chain: SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
 // test_doubles: ScriptedIoPort（即时回包或不应答）
 // assertions: trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
 // breakpoints: card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo
@@ -165,5 +205,45 @@ TEST(MigrationP25T01, TransparentIoStateWords)
             " sw2=" + std::to_string(last.simSw2_) + " resp=" + last.simPayload_;
     };
     SimGuard::ExerciseSimIo(SimGuard::BehaviorSide::Target, act, read);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache
+// business: 透明 IO 等待归宿主、晚回只写缓存 / Transparent IO Wait and Late Reply
+// preconditions: 同一运行器先后提交两次，第一次有应答，第二次在预算耗尽后才应答
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimTransparentIoRunner::SubmitIo
+// production_source: card/records/files/sim_transparent_io_runner.cpp
+// call_chain: SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+// test_doubles: FakeScriptedIoPort（虚拟时间等待，可在返回后补发应答）
+// assertions: 每次提交只等待一次且预算原样传入；上一次的应答不算作本次应答；超时返回提交值和旧缓存；晚回覆盖缓存
+// breakpoints: card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo
+// coverage_boundary: 真实 RIL 端口的时钟与线程由产品接入验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP25T01, WaitBelongsToTheHostAndLateReplyOverwritesTheCache)
+{
+    constexpr auto budget = std::chrono::milliseconds(3500);
+    SimTransparentIoRunner runner;
+    FakeScriptedIoPort port;
+    port.Script(1, 0x90, 0x00, "first");
+    port.SetSubmitResult(7);
+    EXPECT_EQ(7, runner.SubmitIo(SimEfIoRequest {}, port, budget));
+    EXPECT_EQ("first", runner.LastResponse().simPayload_);
+
+    port.Script(2, 0x91, 0x10, "late");
+    port.SetSubmitResult(9);
+    EXPECT_EQ(9, runner.SubmitIo(SimEfIoRequest {}, port, budget));
+    // The reply of the first submission must not end the second wait.
+    EXPECT_EQ((std::vector<bool> {true, false}), port.RepliedInTime());
+    EXPECT_EQ((std::vector<std::chrono::milliseconds> {budget, budget}), port.Budgets());
+    EXPECT_EQ("first", runner.LastResponse().simPayload_);
+    EXPECT_EQ(0x90, runner.LastResponse().simSw1_);
+
+    port.DeliverReply();
+    EXPECT_EQ("late", runner.LastResponse().simPayload_);
+    EXPECT_EQ(0x91, runner.LastResponse().simSw1_);
+    EXPECT_EQ(0x10, runner.LastResponse().simSw2_);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

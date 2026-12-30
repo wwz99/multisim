@@ -2,9 +2,9 @@
   "format": "task_design/1",
   "task": "P2.5-T01",
   "stage": "T3",
-  "base": "e4a0492f072b44385fed6b44e23d02bfcfe83e6a",
+  "base": "07a8b13d4938dbaa84565ea8001b1cba5cebe63e",
   "owner": "Card",
-  "goal": "实现 card/records/files/ 的卡型/AID 路径选择运行时：按 T2 实测四家族（GSM/USIM/ISIM/RUIM）装载集逐行对照 Legacy 刻画（同文件集 GSM 3F007F20、USIM ADF 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25）；并提供透明 EF IO 运行器（有界等待、超时返回提交值、响应词缓存跨请求保留），由 p2_5_t01_test.cpp 经共享场景逐行复刻 Legacy 输出。",
+  "goal": "SimTransparentIoRunner 不再在业务代码中读系统时钟忙等。等待改由端口背后的宿主执行，运行器只交出预算和“应答已入缓存”的判断，方式与 SimLegacyPrimaryWaitPort 相同。端口类由 SimEfIoPort 改名为 SimTransparentIoPort：card/records/ef_records_runtime.h 已有同命名空间的 SimEfIoPort，两个定义不同，违反单一定义规则，合并头文件编译失败。返回值、缓存、超时和晚回的行为不变。",
   "compatibility_basis": [
     "P4.3-T01+P2.5-T01 T2 的 SIM-011/SIM-012 Legacy 刻画（RealTransparentIo 两用例，提交 e361f0345）",
     "SIM-012 事实：逐卡型路径表、未识别文件空路径、未知卡型按 USIM"
@@ -12,101 +12,71 @@
   "single_writer": "Card 组件（services/multisim/card/records/files/ 新目录唯一写者）",
   "files": [
     {
-      "path": "services/multisim/card/records/files/sim_ef_path_router.h",
-      "action": "add",
-      "gn_target": "runtime_core"
-    },
-    {
-      "path": "services/multisim/card/records/files/sim_ef_path_router.cpp",
-      "action": "add",
-      "gn_target": "runtime_core"
-    },
-    {
       "path": "services/multisim/card/records/files/sim_transparent_io_runner.h",
-      "action": "add",
+      "action": "modify",
       "gn_target": "runtime_core"
     },
     {
       "path": "services/multisim/card/records/files/sim_transparent_io_runner.cpp",
-      "action": "add",
+      "action": "modify",
       "gn_target": "runtime_core"
     },
     {
       "path": "services/multisim/test/cases/target/migration/p2_5_t01_test.cpp",
-      "action": "add",
+      "action": "modify",
       "gn_target": "runtime_core"
     }
   ],
   "new_dependencies": [],
-  "shared_files": [
-    {
-      "path": "services/multisim/BUILD.gn（runtime 源与目标用例源各追加一行组）",
-      "reason": "共享登记"
-    },
-    {
-      "path": "services/multisim/test/cases/architecture/check_structure.py（runtime_core 追加 files/ 四文件）",
-      "reason": "共享登记"
-    },
-    {
-      "path": "services/multisim/test/config/backend_capabilities.json（登记 SIM-EF-PATH-TABLE、SIM-TRANSPARENT-IO 两场景）",
-      "reason": "共享登记"
-    },
-    {
-      "path": "docs/SIM_Migration_Tasks.json（stage_status.T3、admission、behavior_mutations、compatibility_testing）",
-      "reason": "共享登记"
-    }
-  ],
+  "shared_files": [],
   "reuse": [
-    "BehaviorTrace/共享场景逐行对照框架（P4.3-T02 先例）",
-    "card/records/ef_records_runtime 的 IO 语义先例（仅语义对齐，不引入依赖）"
+    "infrastructure/compatibility/api/legacy_boundary_ports.h 的 SimLegacyPrimaryWaitPort：宿主持有时钟和等待线程，业务只提供预算和就绪判断。这里只沿用做法，不引入依赖"
   ],
-  "failure_and_concurrency": "路由器为无状态纯查表；IO 运行器单请求有界等待，超时仅退出等待并返回端口提交值，迟到回包写入缓存但不唤醒已超时等待者（与 Legacy GetSimIO 语义一致）；两实现均无线程自有状态外泄。",
+  "failure_and_concurrency": "运行器单请求。端口在预算内或应答入缓存后返回，超时返回端口的提交值。应答判断借用运行器，AwaitReply 返回后不得再调用。晚回仍写缓存，不唤醒已超时的调用者。运行器和端口尚未接入生产对象图，宿主端口的时钟和线程由接入任务实现。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
       "source": "telephony_core_service/AGENTS.md",
-      "how": "files/ 仅依赖 std 与场景头，不反向依赖测试；Card 组件唯一写者。"
+      "how": "Card 仍是缓存的唯一写者。时钟和线程归宿主，业务代码不再自己等待。"
     },
     {
       "rule": "源码分组、依赖边与多卡约束",
       "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
-      "how": "四个 files/ 文件登记进 runtime_core 组；目标用例登记进 migration 用例组。"
+      "how": "不增减文件，GN 归属和依赖边不变。改名后合并头文件的语法检查通过。"
     },
     {
       "rule": "任务范围、禁止项与验收",
       "source": "docs/SIM_Migration_Tasks.json tasks.P2.5-T01",
-      "how": "仅动 permitted_scope 两路径加共享登记文件；线性 EF 留给 P2.5-T02；IMPI 写入按 LD-11 保持对外空串（本卡不涉写）。"
+      "how": "只改本卡允许范围内的两个生产文件和一个测试文件。"
     },
     {
       "rule": "编码与函数注释",
       "source": "docs/MultiSIM_CPP_Coding_Standard.md#functions",
-      "how": "每个函数带 @brief 头注释与 AI 注释围栏。"
+      "how": "新端口方法写明预算、判断的借用期和返回条件。"
     },
     {
       "rule": "AI 注释围栏",
       "source": "docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
-      "how": "表值来源标注 T2 实测行，便于复核。"
+      "how": "注释只写契约和原因，不写修改过程。"
     }
   ],
   "cases": {
     "positive": [
-      "GSM/USIM 家族的共享装载集分别解析 3F007F20 与 3F007FFF（同文件不同路径）",
-      "ISIM 家族仅装载 IMPI(6F02) 与 IMSI(6F07) 且均走 ADF 3F007FFF",
-      "RUIM 家族装载 ICCID 与 DF_CDMA 文件（3F00、3F007F25）",
-      "IO：正常回包拷贝 sw1/sw2/载荷；超时行返回提交值且保留旧缓存；新回包覆盖缓存"
+      "IO：正常回包拷贝 sw1/sw2/载荷；超时行返回提交值且保留旧缓存；新回包覆盖缓存",
+      "每次提交只等待一次，预算原样交给宿主"
     ],
     "negative": [
-      "家族未装载的文件读得空路径（- 行），如 ISIM 的 GSM 共享集、USIM 的 6F41",
-      "未登记文件 ID 在各家族均得空路径（未知文件仅记日志的 Legacy 语义）",
-      "IO 无回包时等待 3 秒后返回，状态词仍是上一次回包（缓存不在发令前清空）"
+      "IO 无应答时返回提交值，状态词仍是上一次应答",
+      "上一次提交的应答不能结束本次等待",
+      "预算耗尽后才到的应答只覆盖缓存"
     ]
   },
   "multi_card": {
     "sparse_sim_id": "N/A：运行时无 SIM ID 概念，仅按家族查表",
-    "slot": "N/A：路径表与槽位无关；槽位语义由既有 records 运行时承担",
+    "slot": "N/A：运行器不区分槽位，端口由调用方按槽位提供",
     "identity_generation": "N/A：不生成标识",
     "card_swap": "行为行与 Legacy 一致：家族切换由调用方驱动（BuildLoadSet 按 family 参数），换卡重建语义在既有链路",
-    "late_reply": "覆盖：迟到回包仅写缓存不唤醒已超时等待者（runner 成员 cv，安全）",
-    "stop_drain": "N/A：runner 无队列；提交即等，无停止语义需对齐"
+    "late_reply": "覆盖：晚回只写缓存，不影响已返回的调用者，见 WaitBelongsToTheHostAndLateReplyOverwritesTheCache",
+    "stop_drain": "N/A：运行器无队列。停止时唤醒等待者由宿主端口负责，随接入任务验证"
   }
 }

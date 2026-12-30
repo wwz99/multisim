@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 173 |
+| `component_integration` | 174 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2873,7 +2873,7 @@
 
 ### `MigrationP25T01.EfPathsFollowLegacyCardTypeTables`
 
-[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L118) · [`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L158) · [`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　卡型路径表逐行对照 / Card Family Path Table。每家族独立运行时实例，无跨家族状态
 - 生产路径　SimEfPathRouter::BuildLoadSet → 行比对
@@ -2884,13 +2884,24 @@
 
 ### `MigrationP25T01.TransparentIoStateWords`
 
-[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L150) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L190) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　透明 IO 状态字与缓存语义 / Transparent IO Words and Cache。脚本化端口按行受控回包
-- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
 - 替身　ScriptedIoPort（即时回包或不应答）
 - 断言　trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
 - 边界　载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）
+- 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
+
+### `MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L225) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　透明 IO 等待归宿主、晚回只写缓存 / Transparent IO Wait and Late Reply。同一运行器先后提交两次，第一次有应答，第二次在预算耗尽后才应答
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+- 替身　FakeScriptedIoPort（虚拟时间等待，可在返回后补发应答）
+- 断言　每次提交只等待一次且预算原样传入；上一次的应答不算作本次应答；超时返回提交值和旧缓存；晚回覆盖缓存
+- 边界　真实 RIL 端口的时钟与线程由产品接入验证
 - 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
 
 ### `MigrationP25T02.ChainLoopSemantics`
