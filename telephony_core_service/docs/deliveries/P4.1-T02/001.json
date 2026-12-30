@@ -1,0 +1,58 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.1-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：UsimDiallingNumbersService 阶段状态机（PBR TLV 解码→EXT1+ADN 门→ADN 读→ANR 读→TYPE2 IAP→合并）。",
+    "T2：shutdown_test.cpp 追加 RealPbrStages（LD-28）：五行冻结（空/全 FF/缺 EXT1 不读；完整 TYPE1 读 ADN；含 ANR 由 ADN 结果驱动 ANR 读）。",
+    "T3：card/phonebook/ 新建 SimPbrStageView（TLV 解码+首阶段 EXT1 要求+ANR/IAP 阶段），SIM-PBR-STAGES 与 BV-TARGET-PBR-SKIP-EXT 登记，MigrationP41T02 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealPbrStages.StagesFollowLegacyContract",
+    "MigrationP41T02.PreservesCharacterizedBehavior",
+    "MigrationP41T02.StageSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-21 ADN 写入后 PBR 缓存过期",
+      "task": "LD-21",
+      "blocks": [
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-21 裁决后回填状态。",
+  "ld_evidence": {
+    "event_ids": [
+      "P41T02-LD21-01"
+    ],
+    "task": "P4.1-T02",
+    "rules": [
+      "LD-21"
+    ],
+    "governance_version": "2026-12-20.1",
+    "LD-21/payload": "[LD-21/payload] 实测说明：pbr-complete-type1 与 pbr-with-anr 行证实 UICC 卡查询经 PBR 文件集驱动 ADN/ANR 读（4f3a→4f3b），多阶段关联顺序与源码一致；写入固定 EF_ADN 为源码确认，写后缓存不更新未在装配图触发。",
+    "LD-21/failure": "[LD-21/failure] 实测说明：线性文件读失败回包进入 FileController 线性路径会崩溃（装配图实测 SIGSEGV），故线性读静默、仅记录 SELECT；ANR 合并内容与写失败分支为源码确认边界，写后 PBR 过期的产品后果归 LD-21 裁决。",
+    "LD-21/existing": "[LD-21/existing] 实测说明：Target SimPbrStageView 只解码 PBR 并选择阶段，不承接写入与缓存管理，不存在写后缓存过期路径；缓存失效修正与否归架构负责人裁决。"
+  }
+}
