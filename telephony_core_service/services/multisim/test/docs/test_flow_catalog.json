@@ -6851,6 +6851,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP27T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_7_t01_test.cpp",
+      "test_line": 54,
+      "breakpoints": [
+        {
+          "source": "card/runtime/sim_seam_audit_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSeamAuditView::Judge"
+        }
+      ],
+      "business": "废弃接缝消费者对照 / Deprecated Seam Consumer Audit",
+      "preconditions": "冻结的 24 接缝消费者清单",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSeamAuditView::Judge",
+      "production_source": "card/runtime/sim_seam_audit_view.cpp",
+      "call_chain": "SimSeamAuditView::Judge → SimSeamAuditView::Inventory",
+      "test_doubles": "无（纯数据视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结 24 行（每接缝消费者计数与 stays 判定一致）",
+      "coverage_boundary": "GN 产物登记与运行时可达性为审计前置（card/runtime 14 处登记）；接缝实际移除归架构决策",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP27T01.RemovalPrecondition",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_7_t01_test.cpp",
+      "test_line": 83,
+      "breakpoints": [
+        {
+          "source": "card/runtime/sim_seam_audit_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSeamAuditView::Judge"
+        }
+      ],
+      "business": "移除前置条件 / Removal Precondition",
+      "preconditions": "冻结的 24 接缝消费者清单",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSeamAuditView::Judge",
+      "production_source": "card/runtime/sim_seam_audit_view.cpp",
+      "call_chain": "SimSeamAuditView::Judge → SimSeamAuditView::Inventory",
+      "test_doubles": "无（纯数据视图）",
+      "assertions": "清单 24 项；有消费者→stays；零消费者且 Target 已承接→removable；零消费者但 Target 未承接→stays；审计树上无接缝可删",
+      "coverage_boundary": "实际删除与端口重分配归架构决策",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",

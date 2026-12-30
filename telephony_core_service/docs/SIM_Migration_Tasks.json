@@ -14298,6 +14298,32 @@
           "historical_defects": [],
           "coverage_boundary": "Host 下两张 PIN 锁定卡各有一条已下发的命令，停止时两个调用者都在等待。Legacy 按真实时间，Target 用虚拟时钟并由宿主重复请求停止。场景到 UnlockPin 调用者得到结果为止。此后 Legacy 的停止即完成，Target 在原命令由已核实的收据结清前仍报告设备效果未结清，本场景不比较这一点。产品进程的停止入口、原生 IPC 与真机 Modem 另行取证。",
           "human_review": "核对两端的停止都在两条命令下发之后开始，等待时间由调用到结果测得，新调用针对已空闲的卡，被拒只能来自停止。"
+        },
+        {
+          "behavior_id": "SIM-058.EF-SEAM-AUDIT",
+          "task_id": "P2.7-T01",
+          "scenario_id": "SIM-SEAM-AUDIT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::Init",
+          "target_entry": "services/multisim/card/runtime/sim_seam_audit_view.cpp#SimSeamAuditView::Judge",
+          "target_trigger": [
+            "services/multisim/card/runtime/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "24 个废弃接缝的 Legacy 调用点计数（0–80）与 Target 提及计数冻结",
+            "移除前置条件：Legacy 消费者为零且 Target 已承接才可删",
+            "审计树上无接缝满足移除前置条件，全部保留为窄端口"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "PENDING",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-SEAM-JUDGE-LEAK"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "静态审计（grep 调用点）为消费者计数的近似；GN 产物登记与运行时可达性为审计前置；接缝实际移除、端口重分配与预算归架构决策。",
+          "human_review": "T2 冻结 24 接缝消费者清单，T3 审计视图经共享场景逐行复刻；变体忽略 Legacy 消费者在 Init 行检出 removable=1。"
         }
       ]
     },
@@ -24497,7 +24523,34 @@
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP27T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP27T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
-      "claim_notes": "Card 迁移时逐消费者复核 SimCardRuntime 的会话、加载代次存储和借用的 Radio 引用。加载入口仍缺定义，按真实接线与排空证据决定是否拆分。"
+      "claim_notes": "Card 迁移时逐消费者复核 SimCardRuntime 的会话、加载代次存储和借用的 Radio 引用。加载入口仍缺定义，按真实接线与排空证据决定是否拆分。 [P2.7-T01 T2-T3] T2 RealSeamAudit 二十四行（shutdown_test.cpp LD-28）冻结接缝消费者清单（静态审计：services/sim 调用点 + card/ 提及）：每接缝仍有 Legacy 消费者，无可删接缝。GN 审计：card/runtime 14 处登记。T3 SimSeamAuditView（清单+移除前置判定）+ MigrationP27T01 两 block 全 PASS；SIM-SEAM-AUDIT 场景与变体 BV-TARGET-SEAM-JUDGE-LEAK 登记。本卡为 CROSS_CUTTING：实际接缝移除归架构决策，本卡交付审计事实。",
+      "admission": {
+        "t3_done_scope": "Card 废弃接缝审计视图已实现（card/runtime/ 新建 sim_seam_audit_view）：SimSeamAuditView 持有 24 接缝冻结清单并以移除前置条件（Legacy 调用点为零且 Target 已承接）逐接缝判定；审计树上每个接缝仍有消费者（0–80 调用点，仅 Init/UnlockPin 有 Target 提及），无可删接缝，全部保留为窄端口。GN 产物登记（card/runtime 14 处）与运行可达性为审计前置；实际移除与端口重分配归架构决策。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "SEAM_AUDIT_VIEW_HOST_VERIFIED",
+          "T4": "SEAM_AUDIT_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-058.EF-SEAM-AUDIT"
+        ],
+        "counterexamples": [
+          "BV-TARGET-SEAM-JUDGE-LEAK：SimSeamAuditView::Judge 忽略 Legacy 消费者，Init 行翻转为 removable=1 检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SEAM-AUDIT --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-SEAM-JUDGE-LEAK",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.7-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P3.1-T01": {
       "title": "普通激活与 force",

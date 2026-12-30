@@ -2438,6 +2438,20 @@
       "guards": [
         "SIM-CARD-DETECT"
       ]
+    },
+    {
+      "id": "BV-TARGET-SEAM-JUDGE-LEAK",
+      "risk": "The view would judge a seam removable whenever the Target mentions it, ignoring the Legacy consumers that still call it, so a live port gets deleted.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/runtime/sim_seam_audit_view.cpp",
+      "original": "    if (seam.simLegacyCallSites_ == 0 && seam.simTargetMentions_ > 0) {",
+      "variant": "    if (seam.simTargetMentions_ > 0) { // BV-TARGET-SEAM-JUDGE-LEAK",
+      "case": "MigrationP27T01.PreservesCharacterizedBehavior",
+      "expected_failure": "SimFileManager::Init consumers=80 target=12 removable=1",
+      "guards": [
+        "SIM-SEAM-AUDIT"
+      ]
     }
   ]
 }

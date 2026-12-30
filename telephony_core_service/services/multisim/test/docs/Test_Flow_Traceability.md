@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 204 |
+| `component_integration` | 206 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3035,6 +3035,28 @@
 - 断言　全范围记录匹配任意 LAC；空 OPL 列表回退首条 PNN（LD-22）；PLMN 不匹配空；SPN 条件表四象限
 - 边界　5G OPL 列表切换与 ext 规则为源码确认边界
 - 断点　[`SimEonsSpnView::SpnCondition`](../../card/records/sim_eons_spn_view.cpp)
+
+### `MigrationP27T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_7_t01_test.cpp#L54) · [`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　废弃接缝消费者对照 / Deprecated Seam Consumer Audit。冻结的 24 接缝消费者清单
+- 生产路径　SimSeamAuditView::Judge → SimSeamAuditView::Inventory
+- 替身　无（纯数据视图）
+- 断言　行为追踪 rows == Legacy 冻结 24 行（每接缝消费者计数与 stays 判定一致）
+- 边界　GN 产物登记与运行时可达性为审计前置（card/runtime 14 处登记）；接缝实际移除归架构决策
+- 断点　[`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp)
+
+### `MigrationP27T01.RemovalPrecondition`
+
+[测试源码](../cases/target/migration/p2_7_t01_test.cpp#L83) · [`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　移除前置条件 / Removal Precondition。冻结的 24 接缝消费者清单
+- 生产路径　SimSeamAuditView::Judge → SimSeamAuditView::Inventory
+- 替身　无（纯数据视图）
+- 断言　清单 24 项；有消费者→stays；零消费者且 Target 已承接→removable；零消费者但 Target 未承接→stays；审计树上无接缝可删
+- 边界　实际删除与端口重分配归架构决策
+- 断点　[`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

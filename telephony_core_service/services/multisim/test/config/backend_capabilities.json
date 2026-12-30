@@ -3598,6 +3598,39 @@
         "reason": "SimCardDetectView replays the measured save decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SEAM-AUDIT",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::Init",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/runtime/sim_seam_audit_view.cpp#SimSeamAuditView::Judge",
+          "sites": {
+            "BV-TARGET-SEAM-JUDGE-LEAK": "services/multisim/card/runtime/sim_seam_audit_view.cpp#SimSeamAuditView::Judge"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSeamAudit"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSeamAudit.ConsumersRemain",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Static consumer audit frozen on the audited tree (call-site grep on services/sim, symbol mentions under card/); the trace replays the inventory."
+      },
+      "target": {
+        "test": "MigrationP27T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimSeamAuditView replays the frozen inventory and the removal precondition over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
