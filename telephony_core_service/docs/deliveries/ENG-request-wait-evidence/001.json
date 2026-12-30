@@ -1,0 +1,30 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-request-wait-evidence",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "架构负责人 2026-12-30 答复“由我恢复”：把 P6.5-T01 的行为 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 从 BOTH_PASS 恢复为 NOT_RUN，清空证据提交，去掉依据该行写下的 T4 完成说明",
+    "原因：07a8b13d4 把该行登记为 BOTH_PASS，该行自己的说明仍写明 Legacy 走 PIN 解锁、Target 走请求存储，同一业务的双端结果待验证。behavior_evidence.py check 因此失败，main 的 integrity 门禁不通过",
+    "未改动：测试、门禁、已记录的运行结果 record.json，以及 stage_evidence 两个提交号"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "两侧经同一 PIN 入口验证 SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION，届时一并核对 P6.5-T01 的 stage_evidence",
+      "task": "P6.5-T01"
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "P6.5-T01 补齐同一入口的双端证据后再登记 BOTH_PASS"
+}

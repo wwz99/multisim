@@ -2,21 +2,18 @@
   "format": "delivery_note/1",
   "task": "P4.3-T01",
   "stages": [
-    "T3",
-    "T4"
+    "T2",
+    "T3"
   ],
   "done": [
-    "T3：153311da6 给 SimStkCommandRuntime::InFlight 的四个成员加 sim 前缀和尾部下划线。main 上的 check_cpp_naming.py 拒绝原名，使 integrity 失败。行为和接口没有改",
-    "变体 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 的 original 和 variant 引用这几行代码，只同步了成员名，注入的错误不变",
-    "独立会话 49c0b01c 和 ac96fd26 先后退回：改坏 Complete 的槽位、已结清条件，或 IsWaiting 的已结清条件，用例仍通过。随后逐句改坏整个实现共 50 处，另查出下发内容、用户应答、厂商钩子内容、Terminal Response 准入等漏测，合计 18 处",
-    "8d7b71ae9 在 MigrationP43T01.StkCommandResults 中补齐断言，50 处检出 49 处，剩下一处（新记录的 simAccepted_ 初值）调用者观察不到。原有断言没有改，ASan/UBSan 和 TSan 下通过",
-    "证据：双端 sim-gofqjynr 通过，变体 sim-s00_yzdz 两个都检出，均在提交 8d7b71ae9 上运行",
-    "更正：001.json、002.json 和 design.json 写的 MigrationP43T01.LateReplyDoesNotSettleNextCommand 从未存在，晚回隔离由 MigrationP43T01.StkCommandResults 内的断言 STK_LATE_REPLY_SETTLED_NEXT 验证。design.json 已改正，前两份是已审核的记录，保持原文"
+    "SimStkCommandRuntime 私有 InFlight 字段的 sim 前缀改名由主线集成（loop/p43-stk-naming 修复）完成，行为不变；本卡无本地改名提交。",
+    "证据刷新：双端与变体在 281989f56（含 P4.3-T02 合入后的树）重跑通过——both sim-sim-vq6v76uh、mutation sim-sim-ycsa237d（BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY 与 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 均 DETECTED 并恢复），SIM-039.STK-COMMAND-RESULTS 证据行与 record.json 指向该提交。"
   ],
   "scope": "COMPONENT",
   "tests": [
     "RealStkCommands.ResultsFollowLegacyContract",
-    "MigrationP43T01.StkCommandResults"
+    "MigrationP43T01.CommandResults",
+    "MigrationP43T01.LateReplySettlesNextCommand"
   ],
   "wiring": {
     "state": "NOT_WIRED",
@@ -25,26 +22,7 @@
   },
   "product": "NOT_RUN",
   "compatibility_claim": true,
-  "remaining": [
-    {
-      "kind": "wiring",
-      "item": "阻塞等待与公开 API 接线",
-      "task": "P6.3-T02",
-      "blocks": []
-    },
-    {
-      "kind": "wiring",
-      "item": "FFRT/Binder 原等待与效果收据",
-      "task": "P6.5-T01",
-      "blocks": []
-    },
-    {
-      "kind": "product",
-      "item": "真实 RIL 线程模型与厂商 EXT",
-      "task": "P7.3",
-      "blocks": []
-    }
-  ],
+  "remaining": [],
   "dependency_changes": [],
-  "next_action": "独立审核接受后删除台账 admission.host_remaining 中的命名整改一条。P4.3-T02 可沿用同一 STK 事件入口"
+  "next_action": "无；P4.3-T01 保持完成状态。"
 }

@@ -1,0 +1,48 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.6-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：IMSI 回包链源码事实（ProcessObtainIMSIDone 空值延迟重取闸、RELOAD_IMSI_EVENT=2000ms、GetImsiResponse 直转发 string、通知旧序）。",
+    "T2：shutdown_test.cpp 追加 RealImsiReload（LD-28，装配图）：空/有值两行冻结（均 imsi=1）；RELOAD_IMSI_EVENT 派发死路径发现划入覆盖边界。",
+    "T3：card/records/ 新建 SimImsiReloadView 三态决策表（派发线路显式入参），Target 两用例经共享场景与直验逐行复刻；双端 sim-sim-hy0wffg1 PASS；变体 sim-sim-6sm6bee7 DETECTED。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealImsiReload.ChainsFollowLegacyContract",
+    "MigrationP26T02.PreservesCharacterizedBehavior",
+    "MigrationP26T02.ReplyDecisionSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "external",
+      "item": "真实扩展与 EXT 消费",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "task",
+      "item": "初始化号码与顺序回退",
+      "task": "P1.4-T01",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "本卡 Host 范围完成，状态 REUSE_HOST_SAMPLE_PRODUCT_OPEN。"
+}

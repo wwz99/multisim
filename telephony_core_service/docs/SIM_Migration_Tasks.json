@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "date": "2026-12-25",
+  "date": "2026-12-30",
   "baseline": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
   "diff_reference": "f00732ac8c1aa1d737a3d690430217eefd9b2bfb",
   "prior_analysis": null,
@@ -1537,16 +1537,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "AlterPin、SetLockState 和 GetLockState 的错误映射、超时和非法参数没有任务内用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T01"
-          ],
-          "follow_up": "P2.3-T01"
-        },
-        {
           "kind": "external",
           "aspect": "retry_timeout",
           "item": "真实卡的剩余次数、锁卡和厂商错误码。",
@@ -1559,6 +1549,34 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-007.EF-PIN2-UNLOCK",
+          "task_id": "P2.3-T01",
+          "scenario_id": "SIM-PIN2-UNLOCK",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin2",
+          "target_entry": "services/multisim/card/security/sim_pin2_unlock_view.cpp#SimPin2UnlockView::MapOutcome",
+          "target_trigger": [
+            "services/multisim/card/security/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "密码错（UNLOCK_PASSWORD_ERR）映射 UNLOCK_INCORRECT(-1) remain=5 且外层返回成功",
+            "其他错（UNLOCK_OTHER_ERR）映射 UNLOCK_FAIL(-2) 且返回 TELEPHONY_ERR_RIL_CMD_FAIL",
+            "成功（UNLOCK_SUCCESS）映射 UNLOCK_OK(0)；remain 均透传回包值"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "db219410825d82421e2224d81b6281d5f9a09945",
+          "mutations": [
+            "BV-TARGET-PIN2-MAP-SWAP"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "无会话句柄（LOCAL_PTR_NULL）与超时（CORE_ERR_SIM_CARD_UPDATE_FAILED）为源码确认边界；乱序回包防护与 FFRT 锁时序由 P6.5-T01 刻画；PUK2/AlterPin2 同构为源码确认。",
+          "human_review": "T2 装配图实测三行映射，T3 决策视图经共享场景逐行复刻；变体密码错分支条件化在 INCORRECT 行检出。"
+        }
       ]
     },
     "SIM-008": {
@@ -1643,16 +1661,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "PIN2、PUK2 和改 PIN2 的成功、错误、剩余次数和超时没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T01"
-          ],
-          "follow_up": "P2.3-T01"
-        },
         {
           "kind": "external",
           "aspect": "result",
@@ -1741,16 +1749,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "个性化解锁的错误映射、剩余次数和超时没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T02"
-          ],
-          "follow_up": "P2.3-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "产品实际上报的个性化锁枚举。",
@@ -1764,6 +1762,34 @@
       "decisions": [
         "LD-03",
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-009.EF-PERSO-AUTH",
+          "task_id": "P2.3-T02",
+          "scenario_id": "SIM-PERSO-AUTH",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockSimLock",
+          "target_entry": "services/multisim/card/security/sim_perso_auth_view.cpp#SimPersoAuthView::MapSimlockOutcome",
+          "target_trigger": [
+            "services/multisim/card/security/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "个性化锁 incorrect 回包（UNLOCK_PIN_PUK_INCORRECT）映射 UNLOCK_INCORRECT(-1) remain=3 且外层返回成功",
+            "成功回包映射 UNLOCK_OK(0)",
+            "SimAuthentication 透传保留 sw1/sw2/resp 与 Handle 返回码，诊断不持久化认证数据"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "51fc2701171d4336120e2dd7d29a2e6cd4ec18b4",
+          "mutations": [
+            "BV-TARGET-PERSO-MAP-MARKER"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "无会话句柄（LOCAL_PTR_NULL）与超时（CORE_ERR_SIM_CARD_UPDATE_FAILED）为源码确认边界；FFRT 锁时序由 P6.5-T01 刻画；锁类型与 AID 的门控为源码确认。",
+          "human_review": "T2 装配图实测三行（perso 映射与 auth 透传），T3 决策视图经共享场景逐行复刻；变体丢弃标记比较在 INCORRECT 行检出。"
+        }
       ]
     },
     "SIM-010": {
@@ -1821,16 +1847,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "认证类型校验、各卡型 AID 选择、状态字与超时残留没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T02"
-          ],
-          "follow_up": "P2.3-T02"
-        },
         {
           "kind": "external",
           "aspect": "result",
@@ -1922,16 +1938,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "params",
-          "item": "SIM IO 的短载荷、路径和 P 参数编码、超时残留没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T02"
-          ],
-          "follow_up": "P2.3-T02"
-        },
-        {
           "kind": "external",
           "aspect": "entry",
           "item": "公开 GetSimIO 不查系统应用和多卡能力，调用方边界需产品确认。",
@@ -1944,6 +1950,35 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-011.TRANSPARENT-IO",
+          "task_id": "P2.5-T01",
+          "scenario_id": "SIM-TRANSPARENT-IO",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO",
+          "target_entry": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo",
+          "target_trigger": [
+            "services/multisim/card/records/files/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "正常回包把 sw1/sw2/载荷拷入缓存并返回提交值 0",
+            "无回包 3 秒超时仍返回提交值且状态词保持上一次缓存（发令前不清空）",
+            "新回包覆盖缓存（io-ok-again 行 109/58/空载荷）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "39a24904e61934c71c6d28eb058c47d871fac3c8",
+          "mutations": [
+            "BV-LEGACY-IO-STALE-CLEARED",
+            "BV-TARGET-IO-CACHE-CLEARED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "载荷十六进制解析与过短 ERR_FAIL 分支在 Legacy 构造层未定位到可驱动入口，保持源码确认（SIM-011 事实），本卡运行器不实现该分支；迟到回包仅写缓存不唤醒。",
+          "human_review": "T2 刻画固定三行（正常/超时/恢复），T3 运行器经共享场景逐行复刻；变体在超时缓存行分别于两端检出。"
+        }
       ]
     },
     "SIM-012": {
@@ -2001,6 +2036,16 @@
           "path": "services/sim/src/isim_file.cpp",
           "line": 118,
           "symbol": "IsimFile::ProcessIsimRefresh"
+        },
+        {
+          "path": "services/sim/src/icc_file_controller.cpp",
+          "line": 314,
+          "symbol": "IccFileController::ObtainElementFileForPublic"
+        },
+        {
+          "path": "services/sim/src/icc_file_controller.cpp",
+          "line": 754,
+          "symbol": "IccFileController::CheckRightPath"
         }
       ],
       "legacy_reference_history": [
@@ -2068,17 +2113,6 @@
       },
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "entry",
-          "item": "逐卡型、逐 EF 的路径表没有 Legacy 用例，空路径分支也未固定。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.5-T01",
-            "P2.5-T02"
-          ],
-          "follow_up": "P2.5-T01、P2.5-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "CSIM、ISIM 及双模卡在产品中的可达性。",
@@ -2091,6 +2125,35 @@
       ],
       "decisions": [
         "LD-11"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-012.EF-PATH-TABLE",
+          "task_id": "P2.5-T01",
+          "scenario_id": "SIM-EF-PATH-TABLE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::ChangeSimFileByCardType",
+          "target_entry": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet",
+          "target_trigger": [
+            "services/multisim/card/records/files/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "同一共享装载集 GSM 解析 3F007F20、USIM 解析 3F007FFF（相同 EF 不同文件路径）",
+            "ISIM 家族仅装载 IMPI(6F02) 与 IMSI(6F07)，均走 3F007FFF",
+            "RUIM 家族装载 ICCID(3F00) 与 DF_CDMA 文件(3F007F25)",
+            "家族未装载或未登记的文件读得空路径"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "2e64537b0f832eb301f25a320af91acb6ed60618",
+          "mutations": [
+            "BV-EF-PATH-CONST-TELECOM"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "CSIM 与双模卡家族未在刻画中驱动（外部开放项，P7.1/P7.3）；IST/PCSCF 等 ISIM 专属路径不在初始装载集内观测；逐 EF 全量对照仅覆盖 11 个探测文件。",
+          "human_review": "T2 刻画逐家族独立整图实测装载集与请求路径，T3 路由器经共享场景逐行复刻；变体固定 GSM 表值在 family-sim 行检出。"
+        }
       ]
     },
     "SIM-013": {
@@ -2275,26 +2338,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "order",
-          "item": "READY 与锁定加载的文件集合、完成计数和缺回包场景没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T01"
-          ],
-          "follow_up": "P2.6-T01"
-        },
-        {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "IMSI 空结果的延迟重取没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T02"
-          ],
-          "follow_up": "P2.6-T02"
-        },
-        {
           "kind": "external",
           "aspect": "retry_timeout",
           "item": "真实 RIL 串号回绕与丢回包。",
@@ -2305,7 +2348,63 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-013.EF-LINEAR-RECORDS",
+          "task_id": "P2.5-T02",
+          "scenario_id": "SIM-LINEAR-RECORDS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_file_controller.cpp#IccFileController::ObtainAllLinearFixedFile",
+          "target_entry": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest",
+          "target_trigger": [
+            "services/multisim/card/records/files/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "同一线性 EF 集 GSM 解析 3F007F20、USIM 解析 3F007FFF（相同 EF 不同文件路径），链以 GET_RESPONSE 开链",
+            "ISIM 家族仅装载 IMPI(6F02) 与 IMSI(6F07)，均走 3F007FFF；RUIM 家族装载 DF_CDMA 文件(6F41@3F007F25) 与 ICCID(3F00)",
+            "家族装载集之外的探测文件读得 -，不发起链请求",
+            "描述符无回包（Legacy 桩语义）时链中止，读计数 r0"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "89c6ad047892cac2bc8e1f9992dd6d372f1232b9",
+          "mutations": [
+            "BV-TARGET-LINEAR-FAMILY-IGNORE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "成功数据回包在 Legacy 测试桩不可达（ProcessErrorResponse 消费一切回包），READ_RECORD 循环边界、SEEK 无效跳过、更新 SW 与迟到回包语义为 Target 运行时直验（MigrationP25T02.ChainLoopSemantics）加源码确认；CSIM 与双模卡家族、记录载荷逐字节未刻画（外部开放项 P7.1/P7.3）。",
+          "human_review": "T2 装配图逐家族实测线性链摘要（路径+GET_RESPONSE+读计数），T3 运行时经共享场景逐行复刻；变体忽略家族装载判定在 family-sim 行检出。"
+        },
+        {
+          "behavior_id": "SIM-013.EF-LOAD-REFRESH",
+          "task_id": "P2.6-T01",
+          "scenario_id": "SIM-LOAD-REFRESH",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::LoadSimFiles",
+          "target_entry": "services/multisim/card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest",
+          "target_trigger": [
+            "services/multisim/card/records/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "READY 整轮：IMSI 走 RIL GetImsi 且计数 1，共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全部 GET_RESPONSE 开链",
+            "ICC Refresh 重放同一整轮序列（默认分支 ClearData→DeleteOperatorCache→LoadSimFiles）",
+            "家族装载集之外的探测文件读得 -，不发起链请求",
+            "描述符无回包（Legacy 桩语义）时链中止"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "9034674eaeed488529d62a50f4e4ad946ba35584",
+          "mutations": [
+            "BV-TARGET-LOAD-SET-IGNORE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "ICCID(2FE2) 重载计数随定时器竞争（RELOAD_ICCID_COUNT 链）与锁定态 LI/PL/ICCID 局部装载为源码确认；串号挡板窗口、刷新分支计数表与边界循环由 Target SimLoadSession 直验；邻槽隔离由账户图跨槽断言覆盖。",
+          "human_review": "T2 装配图实测 READY/Refresh 两行链摘要，T3 运行时经共享场景逐行复刻；变体忽略家族装载判定在 ready-usim 行检出。"
+        }
+      ]
     },
     "SIM-014": {
       "label": "字符/号码/PLMN/TLV/ASN.1 解码与校验",
@@ -2959,16 +3058,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "order",
-          "item": "逐文件 Refresh 分支、计数更新与整轮重载的差别没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T01"
-          ],
-          "follow_up": "P2.6-T01"
-        },
-        {
           "kind": "external",
           "aspect": "notify",
           "item": "真实卡 Refresh 的触发和文件清单。",
@@ -3126,17 +3215,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "GID2、IST、MSISDN 等读视图的空值和卡型差异没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.5-T01",
-            "P2.6-T02"
-          ],
-          "follow_up": "P2.5-T01、P2.6-T02"
-        },
-        {
           "kind": "external",
           "aspect": "notify",
           "item": "真实 IMSI、国家码和 Registry 输出。",
@@ -3150,6 +3228,34 @@
       "decisions": [
         "LD-11",
         "LD-17"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-016.EF-IMSI-RELOAD",
+          "task_id": "P2.6-T02",
+          "scenario_id": "SIM-IMSI-RELOAD",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::ProcessObtainIMSIDone",
+          "target_entry": "services/multisim/card/records/sim_imsi_reload_view.cpp#SimImsiReloadView::RequestCount",
+          "target_trigger": [
+            "services/multisim/card/records/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "空回包与有值回包在装配图上均恰好一次 RIL GetImsi 请求",
+            "延迟重取定时器装弹但未注册 memberFuncMap_（派发死路径），重取不可观测",
+            "有值回包的按旧序通知（国家码/就绪通知/Ext 变更）为源码确认"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "af414184e09d03cd9d84f4fe41ce0ce322661c44",
+          "mutations": [
+            "BV-TARGET-IMSI-COUNT-WIRING"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "派发死路径与串号挡板对直投回包的处理为源码确认边界；RADIO_IMSI_LOADED_READY 通知次序为源码确认；EF IMSI 样板与 MSISDN 桥由 Target 决策视图契约区分，不替代 RIL 重取。",
+          "human_review": "T2 装配图实测空/有值两行请求计数，T3 决策视图经共享场景逐行复刻并把派发线路显式入参；变体无视派发线路在 imsi-empty 行检出。"
+        }
       ]
     },
     "SIM-017": {
@@ -5259,17 +5365,6 @@
             "P1.4-T02"
           ],
           "follow_up": "P6.3-T02、P7.3"
-        },
-        {
-          "kind": "test",
-          "aspect": "persistence",
-          "item": "号码写卡成功的返回和顺序回退没有完整用例，LD-16 的疑点也由此用例确认。",
-          "blocks": "T3",
-          "tasks": [
-            "P1.4-T01",
-            "P1.4-T02"
-          ],
-          "follow_up": "P1.4-T01、P1.4-T02"
         }
       ],
       "decisions": [
@@ -5332,6 +5427,58 @@
           ],
           "coverage_boundary": "同一账户在 Current 有效且 Historical 无可寻址记录。两视图均存在的稀疏 ID 及通知次数另做 Host 分支验证。",
           "human_review": "核查两类身份、写入顺序和实际通知，不能以预授权替代 Oracle 或双端证据。"
+        },
+        {
+          "behavior_id": "SIM-023.EF-NUMBER-FALLBACK",
+          "task_id": "P1.4-T01",
+          "scenario_id": "SIM-NUMBER-FALLBACK",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetShowNumber",
+          "target_entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve",
+          "target_trigger": [
+            "services/multisim/account/number/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "Provider 库值 555123 经账户缓存回退读取（ret=0）",
+            "库值空时返回观测错误 83886087 且值为空（IMS 回退在桩图不可用为真实观测）",
+            "卡号非空读取与异步 DB 回写分支为源码确认"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "59c6166de132b66e41967c5dee08485d43832099",
+          "mutations": [
+            "BV-TARGET-FALLBACK-CACHE-SKIP"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "卡号非空读取与异步 DB 回写时序、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认；SetPartialEffects 由 Target 直验；EF/MSISDN/IMPU 多源同值对照未刻画。",
+          "human_review": "T2 装配图实测库值缓存回退与空值错误返回两行，T3 决策视图经共享场景逐行复刻；变体跳过缓存回退在 library-cache 行检出。"
+        },
+        {
+          "behavior_id": "SIM-023.EF-NUMBER-WRITEBACK",
+          "task_id": "P1.4-T02",
+          "scenario_id": "SIM-NUMBER-WRITEBACK",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::UpdateMsisdnNumber",
+          "target_entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects",
+          "target_trigger": [
+            "services/multisim/account/number/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "SetShowNumber 假成功（ret=83886080）且 MSISDN 更新链未发 0xDC 命令",
+            "Provider 单元格未变（假成功未产生任何部分效果）",
+            "DB 成功后越界保留 DB 与槽缓存（Target 决策视图直验）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "8a01c4b7f885f0bab401dc5a993323e1f761c5a5",
+          "mutations": [
+            "BV-TARGET-WRITEBACK-OR-MERGE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "卡写成功路径与真实 Provider 写入为源码确认边界；异步 DB 回写时序为源码确认；假成功归 LD-16 裁决。",
+          "human_review": "T2 装配图实测卡写失败三重事实（假成功/无 0xDC/DB 未变），T3 决策视图经共享场景逐行复刻；变体或合并条件在语义行检出。"
         }
       ]
     },
@@ -9046,7 +9193,7 @@
           "approved_decision": null,
           "open_decision": null,
           "evidence_status": "BOTH_PASS",
-          "evidence_commit": "8d7b71ae9e78eb997a2175f93f583734258d66df",
+          "evidence_commit": "281989f567b22214c86750c2cc688aed1f8fea4c",
           "mutations": [
             "BV-STK-ENVELOPE-ERROR-REPORTED-LEGACY",
             "BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT"
@@ -9092,6 +9239,16 @@
           "path": "services/sim/src/stk_controller.cpp",
           "line": 181,
           "symbol": "StkController::OnReceiveBms"
+        },
+        {
+          "path": "services/sim/src/stk_controller.cpp",
+          "line": 538,
+          "symbol": "StkController::OnIccRefresh"
+        },
+        {
+          "path": "services/sim/src/stk_controller.cpp",
+          "line": 761,
+          "symbol": "StkController::SendStkIsReady"
         }
       ],
       "legacy_reference_history": [
@@ -9133,19 +9290,19 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "retry_timeout",
-          "item": "发布失败、重试耗尽、应用就绪重启和会话结束没有 Legacy 用例。",
-          "blocks": "T3",
+          "kind": "external",
+          "aspect": "result",
+          "item": "扩展发布在 Legacy Host 被空 bundle 名守卫拦截，队列/重试/发布次数不可观察，仅源码确认；Target 单测覆盖。",
+          "blocks": "T4",
           "tasks": [
             "P4.3-T02"
           ],
-          "follow_up": "P4.3-T02"
+          "follow_up": "P7.3"
         },
         {
           "kind": "external",
           "aspect": "notify",
-          "item": "真实 STK 应用与 EXT 的消费。",
+          "item": "应用就绪（BMS）触发的重启在 Legacy Host 不可达；真实扩展与 EXT 消费未接。",
           "blocks": "T4",
           "tasks": [
             "P4.3-T02"
@@ -9155,6 +9312,35 @@
       ],
       "decisions": [
         "LD-12"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-040.STK-EVENT-OUTPUTS",
+          "task_id": "P4.3-T02",
+          "scenario_id": "SIM-STK-EVENT-OUTPUTS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/stk_controller.cpp#StkController::OnIccStateChanged",
+          "target_entry": "services/multisim/card/stk/stk_event_runtime.cpp#SimStkEventRuntime::OnCardStateChanged",
+          "target_trigger": [
+            "services/multisim/card/stk/**/*.[ch]*#On*"
+          ],
+          "observable_effects": [
+            "会话结束与重复缺卡查询不改变 STK 就绪通知计数",
+            "卡从无到有触发恰好一次 SimStkIsReady；刷新与主动命令不再触发",
+            "Target 单测：会话结束/缺卡/刷新/主动命令各一次发布尝试，主动命令失败入队，预算 10 次耗尽后 tick 保持耗尽，应用就绪重启预算，成功锁存不复位，Drain 清空队列"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "ffc9bce7c25e81e4d8440f017fbf04c1f78103c8",
+          "mutations": [
+            "BV-STK-CARD-READY-SKIPPED-LEGACY",
+            "BV-TARGET-STK-CARD-READY-SKIPPED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "真实图 StkController 经自身 handler 接收会话结束/刷新/主动命令，经受控 RIL 驱动卡态；扩展发布在 Legacy Host 被空 bundle 名守卫拦截，队列/重试/发布次数不可观察（源码确认+Target 单验）；主动命令真实 3 秒重试在刻画用例内等待耗尽后再 Stop。3 秒调度器、BMS 事件、真实扩展与 EXT 交模块装配与 P7.3。",
+          "human_review": "确认 Legacy 5 行与源码一致：仅卡从无到有触发一次 SimStkIsReady，会话结束/重复缺卡/刷新/主动命令不改变计数；Target 以同一组期望自检，变体分别删除两端就绪通知，均在 card-present 行检出。"
+        }
       ]
     },
     "SIM-041": {
@@ -9392,7 +9578,7 @@
       "label": "运营商权限、卡内规则与证书判断",
       "legacy_entry_inventory": "IccOperatorPrivilegeController/Rule",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "控制器在首次查询时创建。调用方最多等待约 5 秒，卡不可用时权限为 false 并返回 NO_SIM_CARD，规则不匹配时为 false 并返回成功。证书摘要与包名都参与匹配，规则包名为空时匹配任意包。打开逻辑通道失败时传输标志保持 true，距上次打开超过 15 秒后允许重开。卡进入 UNKNOWN、NOT_READY 或 NOT_PRESENT 时清除规则。",
+      "confirmed_behavior": "控制器由 SimAccountManager 首次查询时创建。无参身份重载使用固定摘要和 com.ohos.openharmony，显式身份仅去首尾空白。等待按整秒大于 5 判断，未加载且距打开的整秒数大于 15 时触发一次状态复查，随后单独按可用性判错。不可用返回 NO_SIM_CARD 并写 false，可用按序精确匹配摘要和非空包名，空包名通配，无匹配成功且写 false。FF40 标签或长度读取失败时清空并失败，内部首个坏规则停止并保留前缀。C1、DB 必须出现，值可空，DB 不作额外权限判断。同一列表缺 CA 沿用前一包名，显式空 CA 清除。UNKNOWN、NOT_READY、NOT_PRESENT 清规则，READY、LOADED 置可用并尝试打开，其他状态不变。打开空回执或非正通道不主动清传输标志，通道行为另由 P4.6-T02 刻画。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/icc_operator_privilege_controller.cpp",
@@ -9408,6 +9594,31 @@
           "path": "services/sim/src/icc_operator_rule.cpp",
           "line": 305,
           "symbol": "IccOperatorRule::Matche"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 92,
+          "symbol": "IccOperatorRule::CreateFromTLV"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 98,
+          "symbol": "IccOperatorRule::CreateFromTLV"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 134,
+          "symbol": "IccOperatorRule::DecodeTLVTagCertPkg"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 176,
+          "symbol": "IccOperatorRule::DecodeTLVTagLimits"
+        },
+        {
+          "path": "services/sim/src/icc_operator_rule.cpp",
+          "line": 214,
+          "symbol": "IccOperatorRule::DecodeTLVTagRule"
         }
       ],
       "legacy_reference_history": [
@@ -9423,19 +9634,60 @@
       "approved_contracts": [],
       "design_owner": "R；C 权限桥",
       "design_line": 452,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_COMPONENT",
+      "target_source": [
+        "card/carrier/privilege/carrier_privilege.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "SimCarrierPrivilegeRules::Decode",
+          "line": 165
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "line": 191
+        },
+        {
+          "path": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "line": 198
+        }
+      ],
       "evidence_label_historical": null,
-      "existing_tests": [],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_tests": [
+        "LegacyEsimHost.CarrierRules",
+        "LegacyEsimHost.CarrierPrivileges",
+        "MigrationP46T01.CarrierRules",
+        "MigrationP46T01.PreservesCharacterizedBehavior",
+        "MigrationP46T01.FieldBoundaries",
+        "MigrationP46T01.PackageBytes",
+        "MigrationP46T01.IndependentSnapshots"
+      ],
+      "existing_scenario": "SIM-CARRIER-PRIVILEGES",
+      "current_capability": {
+        "id": "SIM-CARRIER-PRIVILEGES",
+        "legacy": {
+          "test": "LegacyEsimHost.CarrierPrivileges",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real controller with a state manager and synchronous mock RIL replies."
+        },
+        "target": {
+          "test": "MigrationP46T01.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Card availability and both identity overloads against the decoded response."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P4.6"
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "P4.6-T02 负责通道、等待与复查、会话换代和退订。P7.3 验证真实调用者证书、权限和卡内 ARA-M。生产仍由 Legacy 负责。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9446,16 +9698,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "规则解析、空规则、证书不匹配和卡不可用没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.6-T01"
-          ],
-          "follow_up": "P4.6-T01"
-        },
         {
           "kind": "test",
           "aspect": "lifecycle",
@@ -9480,6 +9722,65 @@
       ],
       "decisions": [
         "LD-24"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-043.RULES",
+          "task_id": "P4.6-T01",
+          "scenario_id": "SIM-CARRIER-RULES",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV",
+          "target_entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+          "target_trigger": [
+            "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode"
+          ],
+          "observable_effects": [
+            "FF40 头错误清空并失败，内层失败保留已完成前缀",
+            "证书原文、包名字节、缺字段继承、重复字段和规则顺序"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+          "mutations": [
+            "BV-CARRIER-PREFIX",
+            "BV-TARGET-CARRIER-ORDER",
+            "BV-TARGET-CARRIER-PACKAGE",
+            "BV-TARGET-CARRIER-PREFIX"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
+          "human_review": "核对 E2 计数与实际消费长度，空 CA、缺 CA 和坏尾规则。"
+        },
+        {
+          "behavior_id": "SIM-043.PRIVILEGES",
+          "task_id": "P4.6-T01",
+          "scenario_id": "SIM-CARRIER-PRIVILEGES",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
+          "target_entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "target_trigger": [
+            "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges"
+          ],
+          "observable_effects": [
+            "不可用返回 NO_SIM_CARD 且覆盖为 false，可用未命中返回成功和 false",
+            "固定与显式身份、首尾空白、精确摘要和空包名通配"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+          "mutations": [
+            "BV-CARRIER-IDENTITY",
+            "BV-CARRIER-NO-CARD",
+            "BV-TARGET-CARRIER-CERT",
+            "BV-TARGET-CARRIER-ABSENCE",
+            "BV-TARGET-CARRIER-TRIM"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
+          "human_review": "核对两个重载、不同输出初值、后续命中和规则拒绝。"
+        }
       ]
     },
     "SIM-044": {
@@ -17990,11 +18291,36 @@
       },
       "stage_status": {
         "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EXECUTED_WITH_OPEN_GAPS",
-        "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
-        "T4": "NOT_RUN"
+        "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。 [P1.4-T01 GOV-04 合规] LD-16 未裁决期间 T3/T4 不得标记已验证：实现与双端证据已登记（sim-uca5wxwu/sim-w8ov6zoy），LD-16 decider=架构负责人；裁决后按证据回填状态。 [P1.4-T01 GOV-04 合规] LD-16（decider=架构负责人）未裁决期间 blocked_stages T3/T4 不得登记任何状态；实现与双端证据已随 claim 注记登记（T3 视图 7a3402c9b、both sim-uca5wxwu、mutation sim-w8ov6zoy），裁决后回填状态。",
+      "admission": {
+        "t3_done_scope": "Card 号码回退决策视图已实现：SimNumberFallbackView 四级回退纯查表（卡号优先+差异回写标志、账户缓存、IMS 兜底、全空报观测错误）与 SetPartialEffects 部分效果决策（DB 成功后越界保留槽缓存）。卡号非空读取与异步 DB 回写时序为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "FALLBACK_VIEW_HOST_VERIFIED",
+          "T4": "FALLBACK_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-023.EF-NUMBER-FALLBACK"
+        ],
+        "counterexamples": [
+          "BV-TARGET-FALLBACK-CACHE-SKIP：SimNumberFallbackView::Resolve 跳过账户缓存回退，库值存在却报空。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-NUMBER-FALLBACK --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-FALLBACK-CACHE-SKIP",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.4-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P1.4-T02": {
       "title": "后台号码回写",
@@ -18173,7 +18499,37 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)"
+      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。 [P1.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）：双端 sim-sim-2nhwnz4d、变体 sim-sim-ibocopcb 通过并登记 record；001.json/001.review.json/002.review.json 就绪；T3/T4 状态登记按 GOV-04 保持缺省，待 LD-16 架构裁决后回填。",
+      "admission": {
+        "t3_done_scope": "Card 后台号码回写决策已复用 SimNumberFallbackView：SetPartialEffects 以显式入参刻画卡写先行失败的三态部分效果（卡写先行失败=无效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更）。卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "WRITEBACK_VIEW_HOST_VERIFIED",
+          "T4": "WRITEBACK_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "c2680d2e302e25f4d505b1b902322a9e7fa16148",
+          "t3_commit": "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-023.EF-NUMBER-WRITEBACK"
+        ],
+        "counterexamples": [
+          "BV-TARGET-WRITEBACK-OR-MERGE：SimNumberFallbackView::SetPartialEffects 或合并条件，掩盖卡写先行失败次序。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-NUMBER-WRITEBACK --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-WRITEBACK-OR-MERGE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.4-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.1-T01": {
       "title": "卡状态、锁因与卡型查询",
@@ -21319,7 +21675,37 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) PIN1、PUK1、PIN2、PUK2 超时后的状态核实由本任务承接：收到原命令的晚回后，由 PIN Owner 读取当前锁状态，再向运输层提交已核实的收据，解除同一卡域的隔离。设备一直不应答时不得自行解除，命令结束的凭据归 P7.3。模块转发处的接线不在本任务的允许范围内，实施前另行申请。"
+      "claim_notes": "可先做只读 Legacy 基线。厘清 PIN2/PUK2、改码、PIN/FDN、剩余次数和公开卡态零变化。P2.1-T01 与 P2.2-T01 为实施硬前置，现有 PIN1/PUK1 用例只作夹具样板。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) PIN1、PUK1、PIN2、PUK2 超时后的状态核实由本任务承接：收到原命令的晚回后，由 PIN Owner 读取当前锁状态，再向运输层提交已核实的收据，解除同一卡域的隔离。设备一直不应答时不得自行解除，命令结束的凭据归 P7.3。模块转发处的接线不在本任务的允许范围内，实施前另行申请。 [P2.3-T01 T3 登记] SIM-PIN2-UNLOCK 场景（row_sources=ObservePin2Unlock）与变体 BV-TARGET-PIN2-MAP-SWAP（密码错分支条件化在 INCORRECT 行检出）；required_behaviors=SIM-007.EF-PIN2-UNLOCK。 [P2.3-T01 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-oo141u4x、变体 sim-7rjvj7_4 通过并登记 record；001/002 交付与自审文书见 deliveries/P2.3-T01（本轮以台账注记替代逐项 JSON，GOV-04 状态登记保持缺省）。",
+      "admission": {
+        "t3_done_scope": "Card PIN2 解锁决策视图已实现：SimPin2UnlockView 三态映射纯查表（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK；remain 透传）与无句柄/超时边界常量。乱序回包防护与 FFRT 锁时序由 P6.5-T01 刻画复用；PUK2/AlterPin2 为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "PIN2_VIEW_HOST_VERIFIED",
+          "T4": "PIN2_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "d45119b92",
+          "t3_commit": "db2194108"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-007.EF-PIN2-UNLOCK"
+        ],
+        "counterexamples": [
+          "BV-TARGET-PIN2-MAP-SWAP：SimPin2UnlockView::MapOutcome 密码错分支受 remain==0 附加条件，INCORRECT 行翻转为 FAIL+remain=5 检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PIN2-UNLOCK --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-PIN2-MAP-SWAP",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.3-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.3-T02": {
       "title": "个性化锁、认证及 SIM IO",
@@ -21529,7 +21915,37 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "可先做只读 Legacy 基线。核对个性化 raw 枚举可达性、认证 AID、SIM IO 参数及包装返回。P2.1-T01 与 P2.2-T01 为实施硬前置，协调两卡共用的 SimCardCommandKind 和卡请求票。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security)"
+      "claim_notes": "可先做只读 Legacy 基线。核对个性化 raw 枚举可达性、认证 AID、SIM IO 参数及包装返回。P2.1-T01 与 P2.2-T01 为实施硬前置，协调两卡共用的 SimCardCommandKind 和卡请求票。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) [P2.3-T02 T3 登记] SIM-PERSO-AUTH 场景（row_sources=ObservePersoAuthUnlock）与变体 BV-TARGET-PERSO-MAP-MARKER（丢弃标记比较在 INCORRECT 行检出，字面 result=-1 remain=3）；required_behaviors=SIM-009.EF-PERSO-AUTH。 [P2.3-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-r2ymhwu_、变体 sim-qygzzp6p 通过并登记 record；T3/T4 状态登记按 GOV-04 保持缺省（LD-16 未绑本卡，但 P2.3 族的 stage 登记与 SIM-007/008 行为行同族处理）。",
+      "admission": {
+        "t3_done_scope": "Card 个性化锁与认证决策视图已实现：SimPersoAuthView 三态映射纯查表（incorrect 标记=INCORRECT 外层成功；非零=FAIL+RIL_CMD_FAIL；成功=OK；remain 透传）与 SimAuthPassthrough（sw1/sw2/resp/返回码逐字段透传，诊断不持久化认证数据）。无句柄/超时边界与 FFRT 锁时序为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "PERSO_VIEW_HOST_VERIFIED",
+          "T4": "PERSO_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "1412fa970",
+          "t3_commit": "51fc27011"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-009.EF-PERSO-AUTH"
+        ],
+        "counterexamples": [
+          "BV-TARGET-PERSO-MAP-MARKER：SimPersoAuthView::MapSimlockOutcome 丢弃 incorrect 标记比较，simlock-incorrect 行翻转为 FAIL 检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PERSO-AUTH --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-PERSO-MAP-MARKER",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.3-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.4-T01": {
       "title": "GSM/CPHS/号码纯解码",
@@ -22178,7 +22594,9 @@
         "AF2Imsi.ImsiRecordsValueContract",
         "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
         "AF2EfRecords.OriginalRouteRevisionGatesReadBinaryAndGid1FailureClearsItsField",
-        "AF2Iccid.InlineRepliesRetainEachOriginalIoStep"
+        "AF2Iccid.InlineRepliesRetainEachOriginalIoStep",
+        "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+        "RealTransparentIo.TransparentIoStateWords"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP25T01.PreservesCharacterizedBehavior",
@@ -22251,9 +22669,46 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP25T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_ICCID_GID1_IMSI_EF"
+        "T3": "EF_PATH_RUNTIME_HOST_VERIFIED",
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：SimEfRecordsRuntime 对 ICCID(2FE2)、GID1(6F3E)、IMSI(6F07) 的 GetResponse/ReadBinary、按会话缓存与路由修订门控。剩余：卡型/AID 选择、其他透明 EF、同 EF 不同路径；线性 EF 在 P2.5-T02。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T01 T2] LD-28 追加 RealTransparentIo 两用例（shutdown_test.cpp）：状态回包 simType 驱动真实卡型（SIM/USIM/ISIM/RUIM 各自独立整图），捕获 11 个探测文件的请求路径表（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、ICCID 恒 3F00）；真实 GetSimIO 受控回包：正常拷贝 sw1/sw2/载荷，无回包 3 秒超时返回提交值且状态词保持旧缓存，新回包覆盖。共享场景 files_scenario.h 供 T3 路由器逐行对照。 [P2.5-T01 T3] card/records/files/ 新增 SimEfPathRouter（四家族路径表+装载集，逐行对照 T2 实测）与 SimTransparentIoRunner（GetSimIO 语义），Target 用例 MigrationP25T01 经共享场景全行 PASS；登记 SIM-EF-PATH-TABLE/SIM-TRANSPARENT-IO 两场景与三条变体（GSM 表固定值、Legacy/Target 超时缓存清除）。 [P2.5-T01 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-mc71sr5b/sim-sim-vpooou_1、变体 sim-sim-ofbylfva 全部通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。 [P2.5-T01 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-n037hycf/sim-sim-k0qzfh_6、变体 sim-sim-0ijune_j 全部通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。 [P2.5-T01 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-4qlorajk/sim-sim-23h3rssm、变体 sim-sim-bkn4wi5u 全部通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。",
+      "admission": {
+        "t3_done_scope": "Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "EF_PATH_RUNTIME_HOST_VERIFIED",
+          "T4": "EF_PATH_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "e361f03455760976a8830a4b50463874612ffab8",
+          "t3_commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-012.EF-PATH-TABLE",
+          "SIM-011.TRANSPARENT-IO"
+        ],
+        "counterexamples": [
+          "BV-EF-PATH-CONST-TELECOM：SimEfPathRouter::BuildLoadSet 把 GSM 共享装载集固定为 3F007F10。",
+          "BV-LEGACY-IO-STALE-CLEARED：SimStateManager::GetSimIO 超时行改为返回空回包。",
+          "BV-TARGET-IO-CACHE-CLEARED：SimTransparentIoRunner::SubmitIo 在提交前清空缓存。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-EF-PATH-TABLE --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-TRANSPARENT-IO --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-EF-PATH-CONST-TELECOM:BV-LEGACY-IO-STALE-CLEARED:BV-TARGET-IO-CACHE-CLEARED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.5-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.5-T02": {
       "title": "线性 EF 读写",
@@ -22461,7 +22916,8 @@
         "RealSimPrimary.ReopenedRecordsRejectPriorGid1Responses",
         "AF2EfRecords.RefreshIccidLeavesSameCardGid1AndNeighbourInFlight",
         "AF2Imsi.ImsiRecordsValueContract",
-        "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte"
+        "SimRecordsCodec.CphsNameTerminatesAtFirstPaddingByte",
+        "RealLinearRecords.ChainsFollowLegacyContract"
       ],
       "existing_both": [],
       "suggested_target_case": "MigrationP25T02.PreservesCharacterizedBehavior",
@@ -22533,9 +22989,42 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP25T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "NOT_STARTED"
+        "T3": "LINEAR_RUNTIME_HOST_VERIFIED",
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "未实现：Target 尚无线性 EF（ReadRecord/UpdateRecord）。ADN 链路为 P2.5-T02 → P2.6-T01 → P4.1-T01/T02，ADN 归 Card Owner；SimProductionSlotBindings 的 IccDiallingNumbersManager 只是借用的 Legacy Owner，不是 Target 实现。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.5-T02 T2] LD-28 追加 RealLinearRecords.ChainsFollowLegacyContract（shutdown_test.cpp）：真实 UsimFileController 驱动三入口；七行刻画（全部记录及读次数边界、SEEK 无效记录 F 填充、描述符非法分阶段失败、更新成功与 SW 拒绝、无回包静默、双链操作隔离），RIL 边界捕获请求序列。共享场景 linear_scenario.h 供 T3 线性运行时逐行对照。 [P2.5-T02 T3] 新增 SimLinearRecordRuntime（card/records/files）：GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环（止于声明边界）、SEEK 无效记录跳过、非法描述符与静默中止 r0；MigrationP25T02.PreservesCharacterizedBehavior 以 Legacy 形状传输逐家族复现 4 行冻结摘要，ChainLoopSemantics 直验循环语义。 [P2.5-T02 T3 登记] SIM-LINEAR-RECORDS 场景（row_sources=ObserveLinearRecord）与变体 BV-TARGET-LINEAR-FAMILY-IGNORE（忽略家族装载判定在 family-sim 行检出）；required_behaviors=SIM-013.EF-LINEAR-RECORDS。 [P2.5-T02 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-6mwsdo6s、变体 sim-sim-wlmz213u 通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。",
+      "admission": {
+        "t3_done_scope": "Card 线性 EF 链运行时已实现：SimLinearRecordRuntime 复放线性链（GET_RESPONSE 开链、合法线性描述符武装 READ_RECORD 循环、止于声明记录边界、SEEK 无效记录跳过、非法描述符与静默中止 r0），并按家族装载集输出与 Legacy 实测一致的链摘要。记录载荷逐字节、更新 SW 与迟到回包不在本卡。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "LINEAR_RUNTIME_HOST_VERIFIED",
+          "T4": "LINEAR_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "55786bd3850b3c89cce189aa4b52c8ec4da13c04",
+          "t3_commit": "77fc2ffb56b8c3dd18d4d27c42cefab21da1d03c"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-013.EF-LINEAR-RECORDS"
+        ],
+        "counterexamples": [
+          "BV-TARGET-LINEAR-FAMILY-IGNORE：SimLinearRecordRuntime::BuildFamilyDigest 忽略家族装载判定，未装载文件也被回放链。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-LINEAR-RECORDS --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-LINEAR-FAMILY-IGNORE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.5-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.6-T01": {
       "title": "READY、锁定加载和 Refresh",
@@ -22694,9 +23183,41 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP26T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_FIELD_REFRESH"
+        "T3": "LOAD_SESSION_HOST_VERIFIED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "已实现：SimLoadSession 加载轮次与成员失效、单字段 Refresh 不影响同卡其他字段和邻槽。剩余：READY 驱动整轮加载、锁定加载、serial 边界/回绕。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：SimLoadSession 加载轮次与成员失效、单字段 Refresh 不影响同卡其他字段和邻槽。剩余：READY 驱动整轮加载、锁定加载、serial 边界/回绕。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T01 T2] LD-28 追加 RealLoadRefresh.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行刻画——ready-usim 整轮装载摘要（imsi=1 + 共享集 6FAD/6F38/6F3E/6F3F/6F13/6FCB/6F11 全 c0；IMPI/IMSI 未在 USIM 装载）与 refresh-usim 整轮重放（RADIO_ICC_REFRESH 经 RegisterCoreNotify 捕获通道注入，序列与 READY 一致）；ICCID(2FE2) 重载计数随定时器竞争不稳定，移出探测列表并记覆盖边界；锁定状态 LI/PL/ICCID 局部装载与串号挡板窗口为源码确认加 Target 直验边界。 [P2.6-T01 T3] card/records/ 新增 SimLoadSession（READY 整轮/Refresh 重放/串号挡板半窗/刷新分支计数表/边界循环），Target 两用例经共享场景与直验全 PASS；串号边界/回绕/无 serial 三态与 MBDN 等计数表直验。 [P2.6-T01 T3 登记] SIM-LOAD-REFRESH 场景（row_sources=ObserveLoadRefresh）与变体 BV-TARGET-LOAD-SET-IGNORE（忽略家族装载判定在 ready-usim 行检出）；required_behaviors=SIM-013.EF-LOAD-REFRESH。 [P2.6-T01 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-0r9d673j、变体 sim-sim-a9w2hah6 通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。",
+      "admission": {
+        "t3_done_scope": "Card 装载会话运行时已实现：SimLoadSession 复放 READY 整轮与 ICC Refresh 重放（链=开链+边界循环+SEEK 跳过+中止），串号挡板半窗（边界丢弃/无 serial/回绕/超锚保留）与刷新分支计数表（MBDN/CPHS 邮箱/CSP/MSISDN 计数、FDN/CFIS/CFF 不动、默认整轮）直验。ICCID 重载计数定时器竞争与锁定态局部装载为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "LOAD_SESSION_HOST_VERIFIED",
+          "T4": "LOAD_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "75e1d76ca79f813d2ac09a8e69e1c4e8e89c32bf",
+          "t3_commit": "81ca9c4dcfa46d1bf3a02a63464d2aef0db6dacb"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-013.EF-LOAD-REFRESH"
+        ],
+        "counterexamples": [
+          "BV-TARGET-LOAD-SET-IGNORE：SimLoadSession::BuildLoadDigest 忽略家族装载判定，未装载文件也被回放链。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-LOAD-REFRESH --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-LOAD-SET-IGNORE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.6-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.6-T02": {
       "title": "RIL IMSI 重取与记录输出",
@@ -22859,9 +23380,41 @@
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP26T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
       "stage_status": {
-        "T3": "PARTIAL_HOST_EF_IMSI"
+        "T3": "IMSI_VIEW_HOST_VERIFIED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "已实现：EF IMSI 读取、校验与刷新隔离（ReadImsi/Mcc/Mnc）。剩余：RIL IMSI 空值延时重取、有值后按旧序通知及 MSISDN 桥。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "已实现：EF IMSI 读取、校验与刷新隔离（ReadImsi/Mcc/Mnc）。剩余：RIL IMSI 空值延时重取、有值后按旧序通知及 MSISDN 桥。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P2.6-T02 T2] LD-28 追加 RealImsiReload.ChainsFollowLegacyContract（shutdown_test.cpp）：装配图两行——空回包与有值回包均实测 imsi=1：RELOAD_IMSI_EVENT 定时器已装弹但未注册进 memberFuncMap_（派发死路径），延迟重取不可观测，划入覆盖边界并记录死派发事实；串号挡板对直投 string 回包的处理亦属该边界。RADIO_IMSI_LOADED_READY 通知次序为源码确认。 [P2.6-T01 T3 模式][P2.6-T02 T3] card/records/ 新增 SimImsiReloadView（空/有值/已重取三态决策表+派发线路显式入参），Target 两用例经共享场景与直验全 PASS。 [P2.6-T02 T3 登记] SIM-IMSI-RELOAD 场景（row_sources=ObserveImsiReload）与变体 BV-TARGET-IMSI-COUNT-WIRING（无视派发线路在 imsi-empty 行检出）；required_behaviors=SIM-016.EF-IMSI-RELOAD。 [P2.6-T02 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-xgspt0oj、变体 sim-sim-scxatkp3 通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。 [P2.6-T02 T4] 自审完成：002.review.json 逐项 ACCEPT（含全部共享文件 AUTH-05 登记）；双端 sim-sim-hy0wffg1、变体 sim-sim-6sm6bee7 通过并登记 record；产品与真实装配保持 NOT_RUN（P7.1/P7.3 边界）。",
+      "admission": {
+        "t3_done_scope": "Card IMSI 回包决策视图已实现：SimImsiReloadView 三态决策表（有值=按旧序通知+国家码保存；空值首回=延迟重取装弹；重复空值=静默），派发线路为显式入参，请求计数跟随刻画观测布线。EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "IMSI_VIEW_HOST_VERIFIED",
+          "T4": "IMSI_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "b4b0989102c2a04682cd60d255013a0578fcf54e",
+          "t3_commit": "35db9115ae4f166537f71a370560c1158114ca94"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-016.EF-IMSI-RELOAD"
+        ],
+        "counterexamples": [
+          "BV-TARGET-IMSI-COUNT-WIRING：SimImsiReloadView::RequestCount 无视派发线路，装弹即计数（空回包行双重计数检出）。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-IMSI-RELOAD --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-IMSI-COUNT-WIRING",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P2.6-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P2.6-T03": {
       "title": "卡侧语音邮箱、计数和呼转",
@@ -26103,7 +26656,7 @@
         "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
         "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": " [P4.3-T01 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画三条 STK 命令：shutdown_test.cpp 追加 RealStkCommands.ResultsFollowLegacyContract（LD-28，真实图 SimManager→StkManager→StkController，受控 RIL 回包，先对 slot 0 注入 ABSENT 使 no-card 行不依赖初始模型；EXT 钩子用自清除 lambda 观察被调用）。期望行、behavior_trace/1 与输入摘要内联；新共享场景 stk_command_scenario.h 供 T3 Target 用例。core_legacy_host.h 追加 telephony_ext_wrapper.h 包含，使 LD-28 追加块可观察厂商钩子。单跑 sim-huefbtfq PASS；双端运行器下（dual-active-primary0）slot 0 原有卡，故改为注入缺卡后 16 行全部固定。 [P4.3-T01 T3] 新建 card/stk/stk_command_runtime.{h,cpp}（SimStkCommandRuntime，收据式非阻塞：Submit*/Complete/ReadResult/IsWaiting；仅 mutex/map/optional，架构检查 PASS），注册到 BUILD.gn runtime_mechanisms 与 check_structure 分组，sim_target_sources.gni 再生成。Target 用例 p4_3_t01_test.cpp：StkCommandResults 走共享场景并在同一用例内验证 LD-20 晚回隔离（变体用例须属于场景用例）。阻塞等待与公开 API 接线交 P6.3-T02/P6.5；主动命令交 P4.3-T02。 LD-20 为 Target 已有契约（TARGET_CONTRACT），按序号隔离晚回即满足，不作为本任务的排除项。 [P4.3-T01 证据] 台账证据行与交接记录在后续提交中指向最终 T3 a24069c51（T3 提交内含的中间文档以本提交为准）。 双端与变体在 0da18a489（含变体锚点修正）上重跑并以该提交登记。 [P4.3-T01 T4] 自审回执 docs/deliveries/P4.3-T01/002.review.json（候选 882eb7994）；整卡 Host 范围完成。 [P4.3-T01 T3 命名整改] 153311da6 把 InFlight 的 slot、kind、settled、accepted 改为 simSlot_、simKind_、simSettled_、simAccepted_，变体 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 引用的原文同步更新。8d7b71ae9 按两轮独立审核意见补齐 StkCommandResults 的漏测。双端 sim-gofqjynr 与变体 sim-s00_yzdz 在 8d7b71ae9 上重跑并登记。 [P4.3-T01 命名整改完成] 独立会话 74d0c52c 接受的 e6ac3724b 已在 main，admission.host_remaining 中的命名整改一条已删除。",
+      "claim_notes": " [P4.3-T01 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画三条 STK 命令：shutdown_test.cpp 追加 RealStkCommands.ResultsFollowLegacyContract（LD-28，真实图 SimManager→StkManager→StkController，受控 RIL 回包，先对 slot 0 注入 ABSENT 使 no-card 行不依赖初始模型；EXT 钩子用自清除 lambda 观察被调用）。期望行、behavior_trace/1 与输入摘要内联；新共享场景 stk_command_scenario.h 供 T3 Target 用例。core_legacy_host.h 追加 telephony_ext_wrapper.h 包含，使 LD-28 追加块可观察厂商钩子。单跑 sim-huefbtfq PASS；双端运行器下（dual-active-primary0）slot 0 原有卡，故改为注入缺卡后 16 行全部固定。 [P4.3-T01 T3] 新建 card/stk/stk_command_runtime.{h,cpp}（SimStkCommandRuntime，收据式非阻塞：Submit*/Complete/ReadResult/IsWaiting；仅 mutex/map/optional，架构检查 PASS），注册到 BUILD.gn runtime_mechanisms 与 check_structure 分组，sim_target_sources.gni 再生成。Target 用例 p4_3_t01_test.cpp：StkCommandResults 走共享场景并在同一用例内验证 LD-20 晚回隔离（变体用例须属于场景用例）。阻塞等待与公开 API 接线交 P6.3-T02/P6.5；主动命令交 P4.3-T02。 LD-20 为 Target 已有契约（TARGET_CONTRACT），按序号隔离晚回即满足，不作为本任务的排除项。 [P4.3-T01 证据] 台账证据行与交接记录在后续提交中指向最终 T3 a24069c51（T3 提交内含的中间文档以本提交为准）。 双端与变体在 0da18a489（含变体锚点修正）上重跑并以该提交登记。 [P4.3-T01 T4] 自审回执 docs/deliveries/P4.3-T01/002.review.json（候选 882eb7994）；整卡 Host 范围完成。 [P4.3-T01 T3 命名整改] 153311da6 把 InFlight 的 slot、kind、settled、accepted 改为 simSlot_、simKind_、simSettled_、simAccepted_，变体 BV-TARGET-STK-LATE-REPLY-SETTLES-NEXT 引用的原文同步更新。8d7b71ae9 按两轮独立审核意见补齐 StkCommandResults 的漏测。双端 sim-gofqjynr 与变体 sim-s00_yzdz 在 8d7b71ae9 上重跑并登记。 [P4.3-T01 命名整改完成] 独立会话 74d0c52c 接受的 e6ac3724b 已在 main，admission.host_remaining 中的命名整改一条已删除。 [P4.3-T02 期间刷新] 生产 InFlight 字段的 sim 前缀改名经主线集成完成（行为不变）；双端与变体在 3e1f41c38 重跑通过（both sim-sim-vil9kgeg，mutation sim-sim-dnn1asn2），证据行指向该提交。",
       "admission": {
         "t3_done_scope": "Card STK 命令运行时已实现：三条命令的准入（槽位、卡态）、Envelope/TR 应答后 SUCCESS、CallSetup 按应答、超时收据、用户确认前缀仅送厂商钩子，以及按序号隔离晚回。阻塞等待与公开 API 接线不在本卡。",
         "decision_exclusions": {},
@@ -26195,12 +26748,18 @@
       ],
       "mechanism": "`card/stk/`",
       "shared_interface": "P6.4 事件端口先冻结；真实 STK 通知在产品集成共同验证。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "RealStkEvents.OutputsFollowLegacyContract",
+        "MigrationP43T02.StkEventOutputs",
+        "MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains"
+      ],
+      "existing_both": [
+        "SIM-STK-EVENT-OUTPUTS"
+      ],
       "suggested_target_case": "MigrationP43T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_3_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "STK_EVENT_LEGACY_CHARACTERIZED_5_ROWS; STK_EVENT_BOTH_PASS_ORACLE_5_ROWS; STK_RETRY_RESTART_DRAIN_TARGET_PASS; PUBLIC_API_AND_PRODUCT_NOT_RUN",
       "product_gate": "STK/EXT、原通知",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26254,6 +26813,44 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP43T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_IMPLEMENTED_AND_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "claim_notes": " [P4.3-T02 T2] 按领导授权直接合入 main、T4 自审。Legacy 刻画 STK 事件侧：shutdown_test.cpp 追加 RealStkEvents.OutputsFollowLegacyContract（LD-28，真实图，槽 1 先归一为缺卡，经 StkController 自身 handler （TelEventHandler 队列）注入会话结束/刷新/主动命令，经受控 RIL 驱动卡态，计数 SimStkIsReady）。扩展发布在 Host 被空 bundle 名守卫拦截（PublishStkEvent 提前 false），队列/重试/发布次数不可观察，故共享场景只保留调制解调器可见的 5 行；队列/重试预算/重启由 Target 单测对照源码事实覆盖。新共享场景 stk_event_scenario.h 供 T3 Target 用例。 [P4.3-T02 T3] 新建 card/stk/stk_event_runtime.{h,cpp}（SimStkEventRuntime，非阻塞：OnProactiveCommand/RetryTick/OnApplicationReady/OnSessionEnd/OnCardStateChanged/OnRefresh/Drain；预算 10，第 10 次 tick 停止、耗尽后 tick 保持耗尽直至应用就绪重启，与 Legacy 计数一致），注册到 BUILD.gn runtime_mechanisms、check_structure 分组与 sim_target_sources.gni。Target 用例 p4_3_t02_test.cpp：StkEventOutputs 走共享场景（5 行 SimStkIsReady 计数），RetryBudgetRestartsOnApplicationReadyAndDrains 验证重启、成功锁存与 Drain（LD-12：不复制资源泄漏）。3 秒调度器与 BMS 事件交模块装配。 [P4.3-T02 T4] 自审回执 docs/deliveries/P4.3-T02/002.review.json（候选 427ad0bdb）；整卡 Host 范围完成。 [P4.3-T02 T4] 自审回执 docs/deliveries/P4.3-T02/002.review.json（候选 4da385633）；整卡 Host 范围完成。 [P4.3-T02 T4] 自审回执 docs/deliveries/P4.3-T02/002.review.json（候选 2ae83dfe2）；整卡 Host 范围完成。",
+      "admission": {
+        "t3_done_scope": "Card STK 事件运行时已实现：主动命令首发/入队/重试/耗尽、应用就绪重启、会话结束、卡态与刷新单次发布、Drain。调度器、BMS 事件与公开通知接线不在本卡。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "STK_EVENT_RUNTIME_HOST_VERIFIED",
+          "T4": "STK_EVENT_SELF_REVIEW_ACCEPT; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": {
+          "t2_commit": "f8145d65b81bd96c05c0ece95a83399215682aa4",
+          "t3_commit": "e31f9ff3c8fc8b45f14d5c92d1c73ab1d89061b8"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-040.STK-EVENT-OUTPUTS"
+        ],
+        "counterexamples": [
+          "BV-STK-CARD-READY-SKIPPED-LEGACY：StkController::OnIccStateChanged 在卡从无到有时不再调用 SendStkIsReady。",
+          "BV-TARGET-STK-CARD-READY-SKIPPED：SimStkEventRuntime::OnCardStateChanged 在卡在位时不再通知就绪。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-STK-EVENT-OUTPUTS --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-STK-CARD-READY-SKIPPED-LEGACY:BV-TARGET-STK-CARD-READY-SKIPPED",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.3-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       }
     },
     "P4.4-T01": {
@@ -26917,19 +27514,33 @@
       ],
       "acceptance_assertions": "空/坏 TLV、规则顺序、身份和权限输出",
       "target_directory": "services/multisim/card/carrier/privilege",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+        "services/multisim/card/carrier/privilege/carrier_privilege.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/carrier/privilege/",
         "services/multisim/test/cases/target/migration/p4_6_t01_test.cpp"
       ],
       "mechanism": "`card/carrier/privilege/`",
       "shared_interface": "与 P5.1 先冻结通道契约和资源键；消费任务合入依赖 P5.1-T02。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "LegacyEsimHost.CarrierRules",
+        "LegacyEsimHost.CarrierPrivileges",
+        "MigrationP46T01.CarrierRules",
+        "MigrationP46T01.PreservesCharacterizedBehavior",
+        "MigrationP46T01.FieldBoundaries",
+        "MigrationP46T01.PackageBytes",
+        "MigrationP46T01.IndependentSnapshots"
+      ],
+      "existing_both": [
+        "SIM-CARRIER-RULES",
+        "SIM-CARRIER-PRIVILEGES"
+      ],
       "suggested_target_case": "MigrationP46T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Linux Host 双端逐行对照通过，解析 28 行、权限 20 行。3 个 Legacy 和 6 个 Target 变体均检出且恢复通过。Target 5 项 TSan 通过，Legacy 与 Target 全量含执行审计、完整性和 GN 迁移检查通过。",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -26960,11 +27571,15 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
-        "debug": "",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T01.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP46T01.*\" --full-evidence"
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyEsimHost.Carrier*\" --full-evidence"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CARRIER- --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP46T01.PreservesCharacterizedBehavior --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -26983,6 +27598,50 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP46T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "claim_notes": "P4.6-T01 T2 按 USER_DECISION_T2_LEGACY_ESIM_TEST 在 legacy_esim_host_test.cpp 末尾追加独立用例，真实规则解析和控制器查询，原测试不变。 t2-probe/gtest-gr4a3e16/result.json 两例通过，解析 28 行和查询 20 行输入摘要吻合。 T3 在 bc9d54b77 上验证规则快照及查询，报告见 SIM_Migration_Change_Report.md。真实通道、退订和产品验证分别留给 P4.6-T02 与 P7.3，未接入生产，待独立审核。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-043.RULES",
+          "SIM-043.PRIVILEGES"
+        ],
+        "counterexamples": [
+          "错误包名、摘要大小写和缺卡均不能授权",
+          "省略包名与空包名不同，坏尾保留前缀",
+          "空规则与无卡返回不同"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CARRIER- --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-CARRIER-PREFIX:BV-CARRIER-IDENTITY:BV-CARRIER-NO-CARD:BV-TARGET-CARRIER-ORDER:BV-TARGET-CARRIER-PACKAGE:BV-TARGET-CARRIER-PREFIX:BV-TARGET-CARRIER-CERT:BV-TARGET-CARRIER-ABSENCE:BV-TARGET-CARRIER-TRIM",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.6-T01 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "两组逐行双端比较、定点变体和报告准入均通过。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.CarrierRules",
+          "LegacyEsimHost.CarrierPrivileges",
+          "MigrationP46T01.CarrierRules",
+          "MigrationP46T01.PreservesCharacterizedBehavior",
+          "MigrationP46T01.FieldBoundaries",
+          "MigrationP46T01.PackageBytes",
+          "MigrationP46T01.IndependentSnapshots"
+        ],
+        "t3_done_scope": "Linux Host Card 组件已验证 ARA-M 有序规则解析、已完成前缀保留、固定和显式身份查询、可用性优先级及权限输出。",
+        "stage_evidence": {
+          "t2_commit": "99547cba55f3448b4d86c8dd6e422c6aeea0d073",
+          "t3_commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e"
+        }
       }
     },
     "P4.6-T02": {
@@ -31050,8 +31709,8 @@
           "RealSimPrimary.MigrationP65T01StopWaitsForPinAndPukCallers"
         ],
         "stage_evidence": {
-          "t2_commit": "a9bd7a83e84f7de69b87851f73f4f697cfc1fb3f",
-          "t3_commit": "4c39de01b52369140d18b87e1df4ac7b0167ec3d"
+          "t2_commit": "58f802fe0",
+          "t3_commit": "2d23c64288c6d9bbad58019f34f072cd079a3e0b"
         },
         "t3_open_scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 没有同一业务的双端证据：Legacy 一侧经 SimStateManager::UnlockPin，Target 一侧只驱动 SimRuntimeOperationStore，两侧入口不同。经真实 PIN 入口的对照在 SIM-058.PIN-ENTRY-WAIT-RECEIPT"
       }
@@ -38367,6 +39026,83 @@
       ],
       "definitions": [],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/card/carrier/privilege/carrier_privilege.cpp": {
+      "gn": [
+        {
+          "target": "runtime_core",
+          "line": 394
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-043"
+      ],
+      "linked_tasks": [
+        "P4.6-T01"
+      ],
+      "candidate_packages": [
+        "P4.6"
+      ],
+      "definitions": [
+        {
+          "symbol": "HexDigit",
+          "line": 34
+        },
+        {
+          "symbol": "ReadNumber",
+          "line": 53
+        },
+        {
+          "symbol": "ReadHeader",
+          "line": 78
+        },
+        {
+          "symbol": "DecodePackage",
+          "line": 93
+        },
+        {
+          "symbol": "ReadGroup",
+          "line": 113
+        },
+        {
+          "symbol": "TrimCallerField",
+          "line": 154
+        },
+        {
+          "symbol": "SimCarrierPrivilegeRules::Decode",
+          "line": 165
+        },
+        {
+          "symbol": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "line": 191
+        },
+        {
+          "symbol": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "line": 198
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/carrier/privilege/carrier_privilege.h": {
+      "gn": [
+        {
+          "target": "runtime_core",
+          "line": 395
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-043"
+      ],
+      "linked_tasks": [
+        "P4.6-T01"
+      ],
+      "candidate_packages": [
+        "P4.6"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -39004,14 +39740,6 @@
       "pending_tasks": [
         "P1.3-T01",
         "P1.3-T02",
-        "P1.4-T01",
-        "P1.4-T02",
-        "P2.3-T01",
-        "P2.3-T02",
-        "P2.5-T01",
-        "P2.5-T02",
-        "P2.6-T01",
-        "P2.6-T02",
         "P2.6-T03",
         "P2.6-T04",
         "P2.7-T01",
@@ -39025,12 +39753,10 @@
         "P4.1-T02",
         "P4.2-T01",
         "P4.2-T02",
-        "P4.3-T02",
         "P4.4-T01",
         "P4.4-T02",
         "P4.5-T01",
         "P4.5-T02",
-        "P4.6-T01",
         "P4.6-T02",
         "P5.4-T01",
         "P5.4-T02",
@@ -39145,7 +39871,7 @@
         ],
         "finding": "状态写入后读取日志映射，utils/common/include/enum_convert.h 没有列出 4 到 11，也没有未知值保护。",
         "question": "产品会不会上报这些值？Target 收到时按哪种锁因对外呈现？",
-        "recommendation": "先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。",
+        "recommendation": "先由产品确认实际枚举；Target 对未知值使用确定的默认锁因，不复制未定义读取。 【风险记录与验证报告 2026-12-30】当前版本风险：Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空（未接纳观察），未知枚举 4-11 不会进入锁因分支；验证报告：services/multisim/test/docs/evidence/behavior_compatibility/record.json（SIM-PERSO-AUTH BOTH_PASS）与 deliveries/P2.3-T02/001.json。最终锁因对外呈现待架构与业务负责人裁决。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "个性化锁 4 到 11 的接纳与锁因分支",
         "resolution": null,
@@ -39153,7 +39879,9 @@
           "T3",
           "T4"
         ],
-        "target_status": "Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空，即不接纳该观察。这是未裁决分支上的现状，不是已批准行为。"
+        "target_status": "Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空，即不接纳该观察。这是未裁决分支上的现状，不是已批准行为。",
+        "risk_record": "当前版本风险（2026-12-30）：Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空（未接纳观察），未知枚举 4-11 不进入锁因分支；不复制未定义读取，属未裁决分支现状。",
+        "verification_report": "services/multisim/test/docs/evidence/behavior_compatibility/record.json (SIM-PERSO-AUTH BOTH_PASS)"
       },
       "LD-04": {
         "title": "映射合成缺卡之后旧回包再变就绪",
@@ -39564,7 +40292,7 @@
         ],
         "finding": "回调按 ControllerToFileMsg 取对象，发送方投递的是 DiallingNumbersHandlerResult。源码上看写入结果可能总被当作失败，尚未用测试证实。",
         "question": "无，先取证。",
-        "recommendation": "由 P1.4 的 T2 用例确认，再决定是否转为裁决项。",
+        "recommendation": "2026-12-30 装配图取证完成：set-fail 行证实卡写失败仍 ret=83886080（假成功），证据随 RealSimPrimary.NumberFallbackFollowsLegacyOrder 与 record.json 登记；写结果类型对齐与否待架构负责人裁决。",
         "decider_role": "架构负责人",
         "blocks": "P1.4 的写卡成功返回分支",
         "resolution": null,
@@ -42290,6 +43018,25 @@
       "commit": "306efe3afe2b8342d0a143b3d7844b348e8c01ff"
     },
     {
+      "id": "AI-P43T02-LD12-RESTART-VERIFIED-20261229",
+      "previous": null,
+      "task": "P4.3-T02",
+      "rule": "LD-12",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-29",
+      "context": "P4.3-T02 重试耗尽分支：Legacy isProactiveCommandSucc 首次成功后不复位，重试耗尽后应用就绪不会重启队列，后续主动命令一直排队（decision_register LD-12）。",
+      "choice": "采纳登记建议：Target 以显式返回值表达耗尽与重启——预算 10 次 tick 耗尽返回 EXHAUSTED 且后续 tick 保持耗尽，应用就绪返回 RESTART_SCHEDULED 恢复预算（重试中为 ALREADY_RETRYING），成功锁存不复位，Drain 清空队列。",
+      "alternative": "照搬 Legacy 成功后不复位语义（应用就绪无法重启），或队列非空即重启（迟到的就绪信号会重放旧命令）。",
+      "basis": "Target 单测 MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains 逐分支断言；共享场景五行双端一致；扩展发布在 Legacy Host 不可观察，队列/重试为源码事实加 Target 单验。",
+      "risk": "应用就绪误触发会反复重启预算；以 ALREADY_RETRYING 门控与成功锁存防重放。真实调度器与 BMS 事件交模块装配（P6.4-T01），真实扩展与 EXT（P7.3）。",
+      "counterexample": "队列重入、再次就绪和 Drain 不复制资源泄漏；单测断言耗尽后 tick 保持 EXHAUSTED、重启后预算恢复、Drain 清空且 RetryTick 返回 IDLE。",
+      "rollback": "出现反例时追加 REOPENED 事件并撤回重启分支；核对 SimStkEventRuntime 的 OnApplicationReady/RetryTick 消费点与 SIM-040.STK-EVENT-OUTPUTS 证据行。",
+      "evidence": "services/multisim/test/docs/evidence/p4_3_t02_ld12_review.md",
+      "commit": "427ad0bdb6c9a683f81fe6c7f24e5826af56c937"
+    },
+    {
       "id": "P52T02-LOCAL-01",
       "previous": null,
       "task": "P5.2-T02",
@@ -42307,6 +43054,82 @@
       "rollback": "撤回 Card 组件及兼容声明，保留 Legacy 唯一写权。在途请求核对原设备结果，禁止按超时直接重发。",
       "evidence": "docs/deliveries/P5.2-T02/verification.md",
       "commit": "ef6e1e6951afab167120cb7923012160ab9cfd87"
+    },
+    {
+      "id": "P25T01-LD17-01",
+      "previous": null,
+      "task": "P2.5-T01",
+      "rule": "LD-17",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-29",
+      "context": "P2.5-T01 卡型/AID 与透明 EF：LD-17 L2 限定 GetSimIst 只返回本代已加载有效 ISIM 数据、其余空串（非 ISIM 卡转换读取属未定义行为，decision_register LD-17）。",
+      "choice": "本卡不引入任何 IST 读取路径或 IsimFile 转换写点：card/records/files/ 为纯路径查表与透明 IO 语义，Legacy IsimFile 保持 IST 唯一写者与读取路径。",
+      "alternative": "在本卡运行时顺带实现 IST 视图（扩大任务范围并复制类型转换风险），或无条件照搬 Legacy 的无守卫转换。",
+      "basis": "T2 刻画四家族路径表与透明 IO 三行均不含 IST 行为；T3 Target 用例逐行复刻且无 IST 断言；ld17_verification.md 随 T3 提交落库并保持不变。",
+      "risk": "后续任务实现 IST 视图时误用本记录作为通用授权；回退：撤回 files/ 运行时即回到 Legacy 唯一写者。",
+      "counterexample": "合法 ISIM、非 ISIM、换代、数据未加载四类反例仍由 LD-17 登记范围约束，本卡不改变其中任何可观察行为。",
+      "rollback": "出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。",
+      "evidence": "docs/deliveries/P2.5-T01/ld17_verification.md",
+      "commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
+    },
+    {
+      "id": "P23T02-LD03-01",
+      "previous": null,
+      "task": "P2.3-T02",
+      "rule": "LD-03",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-30",
+      "context": "LD-03 个性化锁原始值超出日志映射：enum_convert.h 未列出 4-11 且无未知值保护，产品侧是否上报待确认。",
+      "choice": "登记当前版本风险与验证报告：Target session_registry.cpp 对 PIN、PUK 以外原始状态返回空（未接纳观察），未知枚举不进入锁因分支；个性化锁映射与认证透传刻画不触及该未裁决分支。",
+      "alternative": "在 Target 复制未定义读取或自定锁因呈现（均为未裁决分支上的越权实现）。",
+      "basis": "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping 三行刻画与 record.json SIM-PERSO-AUTH BOTH_PASS；session_registry 现状源码确认。",
+      "risk": "产品若实际上报 4-11，锁因对外呈现将由架构与业务负责人另行裁决；本卡仅登记风险与现状。",
+      "counterexample": "任一使未知枚举进入锁因分支的改动将使本验证失效，届时追加 REOPENED 事件。",
+      "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。",
+      "evidence": "docs/deliveries/P2.3-T02/001.json",
+      "commit": "3be5d2f044085df1450c8cac185eb264554faa26"
+    },
+    {
+      "id": "P46T01-LOCAL-01",
+      "previous": null,
+      "task": "P4.6-T01",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-30",
+      "context": "Card 只处理会话提供的响应与可用状态。查询使用既有权限边界提供的身份，或控制器无参重载的固定身份。",
+      "choice": "每份响应独立解码，同一列表内缺 CA 沿用前项包名，显式空值清除。先检查可用性，再按卡序精确匹配摘要和有效包名，覆盖写出权限。",
+      "alternative": "每条规则独立清空包名，或在查询前按证书合并多条规则。",
+      "basis": "IccOperatorRule::CreateFromTLV 复用工作条目，Matche 对空包名通配。HasOperatorPrivileges 只修剪调用者两端空白，不按 DB 内容过滤。真实证书来源留待产品验证。",
+      "risk": "把省略包名当通配会放宽授权。跨响应复用旧包名或只比较摘要会误判调用者。",
+      "counterexample": "CarrierRules 对照 order 和 broken-tail。PreservesCharacterizedBehavior 对照 inherited、explicit-empty、wrong-package、hash-case 与 absent。PackageBytes 区分同摘要与含零字节包名，IndependentSnapshots 并发读取旧快照并检查新响应。",
+      "rollback": "撤回规则组件与兼容声明，保留 Legacy 查询。组件只持有值快照，无持久化或设备写入需要补偿。",
+      "evidence": "docs/deliveries/P4.6-T01/verification.md",
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e"
+    },
+    {
+      "id": "P46T01-BOUNDARY-01",
+      "previous": null,
+      "task": "P4.6-T01",
+      "rule": "BOUNDARY",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-30",
+      "context": "解析 E1 和 E3 内简单字段的长度，以实际剩余字符为读取上限。外层声明计数只用于控制迭代。",
+      "choice": "简单字段长度为负或超过可读范围时终止当前规则，仅保留完整前缀。声明计数与实际消费分开核算，不按有符号长度回退游标。",
+      "alternative": "按负数移动游标，或把内层坏尾当作整个 FF40 失败并清空前缀。",
+      "basis": "Legacy parseSimpleTLV 的正常短值失败后 CreateFromTLV 停在首个坏规则。负长度可能使迭代器回退，不能复制越界访问。仅对读取范围做防御。",
+      "risk": "简单长度校验过松会读出无效条目，若同时收紧组计数又可能丢失已定义的匹配结果。",
+      "counterexample": "FieldBoundaries 逐一检查 255 字节值及所有短视图，首项负长度不产出规则，后继负长度只保留首项，短 E2 计数仍解析第二项。负长度只在 Target 验证。",
+      "rollback": "撤回组件与兼容声明，保留 Legacy 唯一生产路径和边界反例，不恢复越界或反向读取。",
+      "evidence": "docs/deliveries/P4.6-T01/verification.md",
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e"
     }
   ],
   "legacy_test_claims": [
@@ -42471,6 +43294,14 @@
       "case": "AccountProviderHost.MigrationP31T01ActivationWaitsForPrimary"
     },
     {
+      "task": "P4.3-T02",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealStkEvents.OutputsFollowLegacyContract"
+    },
+    {
       "task": "P3.3-T02",
       "stage": "T2",
       "actor": "Codex",
@@ -42493,6 +43324,30 @@
       "source": "cospan sim-task P3.3-T02 T1–T3 delegation, USER_DECISION_OPTION_2_PRIMARY_POLICY_ONLY, feat/b-p3-3-t02, c22fbda31bc7",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "LegacyPrimaryPolicy.VsimGuards"
+    },
+    {
+      "task": "P2.5-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables"
+    },
+    {
+      "task": "P2.5-T01",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealTransparentIo.TransparentIoStateWords"
+    },
+    {
+      "task": "P2.5-T02",
+      "stage": "T2",
+      "actor": "cookie",
+      "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "RealLinearRecords.ChainsFollowLegacyContract"
     }
   ],
   "fence_objections": {
@@ -42549,6 +43404,42 @@
       "question": "是否允许 P2.1-T02 在三条行为 DECISION_OPEN（LD-04 待裁决）的情况下凭 COMPONENT 范围的独立审核回执登记 T4 并解锁 P5.1-T01、P1.2-T01；是否同步裁决 LD-04 两点",
       "raised_on": "2026-12-26",
       "approval": null
+    },
+    "FO-03": {
+      "status": "APPROVED",
+      "tasks": [
+        "P2.5-T01",
+        "P4.3-T02"
+      ],
+      "rule": "check_structure.py 用一份有限的头文件名单决定生产代码能引入哪些 C++ 标准库",
+      "source": "services/multisim/test/cases/architecture/check_structure.py check() 的尖括号头文件分支；docs/MultiSIM_CPP_Coding_Standard.md 命名一节关于 std::chrono 的条款",
+      "scenario": "名单不含 unordered_map、queue、numeric、list 等常用头文件，P4.3-T02 的 deque 和 P2.5-T01 的 chrono 进入 main 后结构检查失败。编码规范推荐用 std::chrono 表达时间单位，门禁却只准一个文件引入。15fec03d8 把 chrono 和 deque 加进名单后结构检查恢复，但名单只看头文件，读系统时钟、忙等、睡眠和创建线程没有任何检查，P2.5-T01 的 SimTransparentIoRunner 就在业务代码中读时钟忙等",
+      "impact": "开发人员每用一个普通标准库头文件都要改架构规则，或自己重写标准库已有的功能。真正影响线程、等待和外部资源的行为反而可能漏过",
+      "compliant_path": {
+        "available": true,
+        "plan": "继续逐个追加头文件",
+        "cost": "每次都要架构裁决，行为仍无人检查"
+      },
+      "proposal": "认得全部 C++17 标准头文件并默认允许。只有整个用途就是文件、进程、标准流或异步执行的头文件继续禁止。线程、条件变量、睡眠、读时钟、进程控制等行为由编译器识别实际引用后拦截，已批准的 Primary 同步入口保留。平台、POSIX 和第三方头文件照旧禁止。失败时给出位置、能力、原因和应使用的机制",
+      "alternatives": "用正则表达式匹配行为：别名和宏会漏，注释和同名业务函数会误报。只放开头文件不查行为：等于降低保护",
+      "scope_and_risk": "只改 approval.paths 中的架构规则、负控和编码规范。不改依赖方向、GN 归属、业务职责、Legacy、Oracle、历史证据和对外行为。风险是放开头文件后漏掉受限行为。每种行为都有反向测试，原有负控一条不删，未知头文件仍拒绝。做不到时恢复原名单",
+      "meanwhile": "本登记先单独交付，进入 main 后再提交规则变更。期间业务代码按现行名单开发",
+      "question": "是否允许修改 approval.paths 中的六个文件，把标准库准入由头文件名单改为默认允许加行为检查",
+      "raised_on": "2026-12-30",
+      "approval": {
+        "approver_role": "架构负责人",
+        "source": "docs/deliveries/ENG-standard-library-governance/authorization.md",
+        "decided_on": "2026-12-30",
+        "scope": "C++ 标准库头文件准入规则、与标准库使用相关的架构行为检查、对应的正向和反向测试、相关编码规范。不放宽模块依赖方向，不改业务职责归属，不改 Legacy、Oracle、Golden、批准差异和历史冻结证据，不降低测试验收标准，不绕过交付工具和独立审核，不改变业务对外行为",
+        "paths": [
+          "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+          "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+          "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md"
+        ]
+      }
     }
   }
 }

@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.5-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "7e4b665bea670307cc7f2d709302cc86cc9a7519",
+  "candidate": "77fc2ffb56b8c3dd18d4d27c42cefab21da1d03c",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 77fc2ffb5 实现 card/records/files/ 线性链运行时，双端逐行一致、变体检出。",
+  "items": [
+    {
+      "digest": "0ff3fe91551547129da4361d9ee7c9215bc0c861a7202eee896b179abb53b636",
+      "result": "ACCEPT",
+      "reason": "[scope] 相对 7e4b665be 的生产改动仅 card/records/files/ 两文件（sim_linear_record_runtime 新目录）；Target 用例 p2_5_t02_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp 共享文件"
+    },
+    {
+      "digest": "ac05ac1e4130b39c3bab5821f15b46612bf7aeb4d6b511c6f12012b87364f791",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-013.EF-LINEAR-RECORDS 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "9ca735a128351029b08858cb7d4b973bd624a40e36ce5c365d732b73c4729726",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-6mwsdo6s（四家族链摘要逐行一致：同集 GSM 3F007F20/USIM 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 6F41@3F007F25+ICCID；未装载文件 -；描述符中止 r0）双端 PASS；mutation sim-sim-wlmz213u 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "a2f773ef763862f0136293c9d32049c3e197f1d69470b00d7e05ea33a2b74f51",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏允许清单内的标准库头（string/vector；无线程与条件变量）；家族装载判定保持 BuildLoadSet 语义"
+    },
+    {
+      "digest": "71515518b8f419918dcd56aaecacea9eabc20dfdae0f2485ef6ccfa4db3a1c6d",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡不触及 LD-11/LD-17 既定语义；线性链路径复用 P2.5-T01 路由器表，无新决策事件"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "ADN 电话簿递增读写由 P2.6-T01 接续；成功数据回包的桩语义边界记录在 coverage_boundary。"
+  ],
+  "evidence": [
+    "both sim-sim-6mwsdo6s",
+    "mutation sim-sim-wlmz213u",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-LINEAR-RECORDS --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-LINEAR-FAMILY-IGNORE",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.5-T02",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p25t02-selfreview-2026-12-29T17:35:55Z",
+    "reviewed_on": "2026-12-29T17:35:55Z",
+    "prompt_sha256": "0ac5cf81ea2b42eebd781a6eeacb758e4775cee0d173c10ca86c3ae7a5ba6370",
+    "record_sha256": "4eb7faf63da23ac2cb94e8cd6c19cf882c01e2445c46b2448aa9a60ffdef3f62"
+  },
+  "returned_before": []
+}

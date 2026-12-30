@@ -1,0 +1,42 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.3-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：SIM-040 已有事件侧源码事实；legacy_current_definitions 补 OnIccStateChanged/OnSendRilSessionEnd/OnSendRilProactiveCommand/OnIccRefresh/SendStkIsReady；T2 缺口改为 Legacy Host 不可观察的发布/队列/重试与 BMS 重启（Target 单验）。",
+    "T2：shutdown_test.cpp 追加 RealStkEvents.OutputsFollowLegacyContract（LD-28，真实图），5 行固定：槽 1 归一缺卡后，会话结束/重复缺卡计数 0，卡从无到有 SimStkIsReady 恰一次，刷新与主动命令不再触发；主动命令真实 3 秒重试在用例内等待耗尽后 Stop。扩展发布被空 bundle 名守卫拦截，队列/重试/发布不可观察。",
+    "T3：card/stk 新建 SimStkEventRuntime，Target 两用例；双端 sim-sim-h8wd_ol_ PASS；变体 sim-sim-ycsa237d 两变体 DETECTED。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealStkEvents.OutputsFollowLegacyContract",
+    "MigrationP43T02.StkEventOutputs",
+    "MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "3 秒重试调度器与 BMS 就绪事件接线",
+      "task": "P6.4-T01",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "真实 STK 扩展、EXT 与 BIP 消费",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "本卡 Host 范围完成，状态 REUSE_HOST_SAMPLE_PRODUCT_OPEN。"
+}

@@ -1,0 +1,50 @@
+{
+  "format": "delivery_note/1",
+  "task": "P1.4-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：后台号码回写与 SetShowNumber 写链复用 P1.4-T01 源码事实；本卡焦点=写入失败与独立回写分离观测。",
+    "T2：primary_initialization_test.cpp 追加 RealSimPrimary.NumberWritebackSetPartialEffects（LD-28）：set-partial 单行三重事实（假成功/无 0xDC/DB 未变）。",
+    "T3：SIM-NUMBER-WRITEBACK 场景登记 + MigrationP14T02 两 block（SetPartialEffects 场景对照与三态直验）；双端 sim-sim-2nhwnz4d PASS；变体 sim-sim-ibocopcb DETECTED。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSimPrimary.NumberWritebackSetPartialEffects",
+    "MigrationP14T02.PreservesCharacterizedBehavior",
+    "MigrationP14T02.WritebackEffectsSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-16 写结果类型对齐裁决",
+      "task": "LD-16",
+      "blocks": [
+        "T4"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "external",
+      "item": "真实扩展与 EXT 消费",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；T4 状态登记待 LD-16 架构裁决。"
+}

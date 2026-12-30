@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P1.4-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "7f6969ea95a770aee97e499cc3cb1dce7a14b5d2",
+  "candidate": "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 a44a68663 登记写回场景与 Target 复刻，双端逐行一致、变体检出。",
+  "items": [
+    {
+      "digest": "c534f793d20c889d939cf06f9a330f0cd8a718166efac88f1d575adcbba5ce5c",
+      "result": "ACCEPT",
+      "reason": "[scope] 相对 7f6969ea9 无生产改动（复用 SimNumberFallbackView.SetPartialEffects）；Target 用例 p1_4_t02_test.cpp 与共享场景在 permitted_scope；LD-28 追加在 primary_initialization_test.cpp"
+    },
+    {
+      "digest": "0a923a42f9f62bf8fd7002bef23419fa4caba79e01343792ccf22cb3d9660293",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-023.EF-NUMBER-WRITEBACK 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "687df0901c0ed46c674fbd460ec20af985f4bbede018ba658bde01ce1fc2431c",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-2nhwnz4d（set-partial 行逐行一致：假成功/无 0xDC/DB 未变）双端 PASS；mutation sim-sim-ibocopcb 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "e5145a39b5f7e7d884f956b01353b05a4cd493d7a4c6afd757017e0df485d5e9",
+      "result": "ACCEPT",
+      "reason": "[architecture] 无新生产文件；SetPartialEffects 显式入参建模刻画事实，不复制假成功"
+    },
+    {
+      "digest": "8e72e6d626ea8848ce2920dadc11528e12d7f7b5cd9a609981500663a09809c6",
+      "result": "ACCEPT",
+      "reason": "[decisions] LD-16 保持 NEEDS_TEST 等架构裁决（GOV-13），本卡不登记 T3/T4 状态（GOV-04）"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-16 裁决后回填 T3/T4 状态；号码目录消费由账户链路承接。"
+  ],
+  "evidence": [
+    "both sim-sim-2nhwnz4d",
+    "mutation sim-sim-ibocopcb",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-NUMBER-WRITEBACK --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-WRITEBACK-OR-MERGE",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P1.4-T02",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p14t02-selfreview-2026-12-29T23:47:42Z",
+    "reviewed_on": "2026-12-29T23:47:42Z",
+    "prompt_sha256": "c5022f703bebdeaf79f80de4b6abe826da998480509a4817e04f34adca8c4ac2",
+    "record_sha256": "3c8d12ee2361f93067f3bec9417c022ae2a914b5a9ce6510af1caaf4ecb71ac3"
+  },
+  "returned_before": []
+}

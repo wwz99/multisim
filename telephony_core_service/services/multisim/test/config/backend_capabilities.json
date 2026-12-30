@@ -517,6 +517,41 @@
       "differential": "SUPPORTED"
     },
     {
+      "id": "SIM-STK-EVENT-OUTPUTS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/stk_controller.cpp#StkController::OnIccStateChanged",
+          "sites": {
+            "BV-STK-CARD-READY-SKIPPED-LEGACY": "services/sim/src/stk_controller.cpp#StkController::OnIccStateChanged"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/stk/stk_event_runtime.cpp#SimStkEventRuntime::OnCardStateChanged",
+          "sites": {
+            "BV-TARGET-STK-CARD-READY-SKIPPED": "services/multisim/card/stk/stk_event_runtime.cpp#SimStkEventRuntime::OnCardStateChanged"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveStkEvent"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealStkEvents.OutputsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real StkController on the Host graph driven through its own handler and the controlled RIL."
+      },
+      "target": {
+        "test": "MigrationP43T02.StkEventOutputs",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimStkEventRuntime with a controlled publish port; the scheduler and BMS stay with the module."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
       "id": "TARGET-C0-PLAN-NO-DEVICE",
       "legacy": {
         "test": null,
@@ -2755,6 +2790,380 @@
         "host": "SUPPORTED",
         "device": "BLOCKED",
         "reason": "Ordinary Card file, real channel, synthetic recovery observer and preference continuation."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EF-PATH-TABLE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::ChangeSimFileByCardType",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet",
+          "sites": {
+            "BV-EF-PATH-CONST-TELECOM": "services/multisim/card/records/files/sim_ef_path_router.cpp#SimEfPathRouter::BuildLoadSet"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveEfPath"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimFileManager per fresh family graph with the load paths captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimEfPathRouter replays the measured per-family placement tables over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-TRANSPARENT-IO",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO",
+          "sites": {
+            "BV-LEGACY-IO-STALE-CLEARED": "services/sim/src/sim_state_manager.cpp#SimStateManager::GetSimIO"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo",
+          "sites": {
+            "BV-TARGET-IO-CACHE-CLEARED": "services/multisim/card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSimIo"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealTransparentIo.TransparentIoStateWords",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimStateManager::GetSimIO with a controlled reply and the unanswered-timeout row."
+      },
+      "target": {
+        "test": "MigrationP25T01.TransparentIoStateWords",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimTransparentIoRunner over a scripted port reproduces the submit value and cache semantics."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-LINEAR-RECORDS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_file_controller.cpp#IccFileController::ObtainAllLinearFixedFile",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest",
+          "sites": {
+            "BV-TARGET-LINEAR-FAMILY-IGNORE": "services/multisim/card/records/files/sim_linear_record_runtime.cpp#SimLinearRecordRuntime::BuildFamilyDigest"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveLinearRecord"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealLinearRecords.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled per-family graph with the linear chain requests captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP25T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimLinearRecordRuntime replays the measured per-family chain digests over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-LOAD-REFRESH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file.cpp#SimFile::LoadSimFiles",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest",
+          "sites": {
+            "BV-TARGET-LOAD-SET-IGNORE": "services/multisim/card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveLoadRefresh"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealLoadRefresh.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the READY full round and the ICC refresh captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP26T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimLoadSession replays the measured load and refresh digests over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-IMSI-RELOAD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file.cpp#SimFile::ProcessObtainIMSIDone",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_imsi_reload_view.cpp#SimImsiReloadView::RequestCount",
+          "sites": {
+            "BV-TARGET-IMSI-COUNT-WIRING": "services/multisim/card/records/sim_imsi_reload_view.cpp#SimImsiReloadView::RequestCount"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveImsiReload"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealImsiReload.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the empty and valid IMSI replies captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP26T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimImsiReloadView replays the measured request counts under the characterized wiring."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-NUMBER-FALLBACK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::GetShowNumber",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve",
+          "sites": {
+            "BV-TARGET-FALLBACK-CACHE-SKIP": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::Resolve"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveNumberFallback"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.NumberFallbackFollowsLegacyOrder",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the library-value read and the empty-provider error captured."
+      },
+      "target": {
+        "test": "MigrationP14T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimNumberFallbackView replays the measured fallback rows over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-NUMBER-WRITEBACK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file.cpp#SimFile::UpdateMsisdnNumber",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects",
+          "sites": {
+            "BV-TARGET-WRITEBACK-OR-MERGE": "services/multisim/account/number/sim_number_fallback_view.cpp#SimNumberFallbackView::SetPartialEffects"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveNumberWriteback"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.NumberWritebackSetPartialEffects",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the set chain captured at the MSISDN update boundary."
+      },
+      "target": {
+        "test": "MigrationP14T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimNumberFallbackView replays the measured partial effects under the characterized wiring."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PIN2-UNLOCK",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin2",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/security/sim_pin2_unlock_view.cpp#SimPin2UnlockView::MapOutcome",
+          "sites": {
+            "BV-TARGET-PIN2-MAP-SWAP": "services/multisim/card/security/sim_pin2_unlock_view.cpp#SimPin2UnlockView::MapOutcome"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePin2Unlock"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.Pin2UnlockFollowsLegacyMapping",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the three PIN2 reply mappings captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP23T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPin2UnlockView replays the measured mappings over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PERSO-AUTH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockSimLock",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/security/sim_perso_auth_view.cpp#SimPersoAuthView::MapSimlockOutcome",
+          "sites": {
+            "BV-TARGET-PERSO-MAP-MARKER": "services/multisim/card/security/sim_perso_auth_view.cpp#SimPersoAuthView::MapSimlockOutcome"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePersoAuthUnlock"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the perso lock and authentication replies captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP23T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPersoAuthView replays the measured perso mappings and the auth passthrough."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CARRIER-RULES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV",
+          "sites": {
+            "BV-CARRIER-PREFIX": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+          "sites": {
+            "BV-TARGET-CARRIER-ORDER": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+            "BV-TARGET-CARRIER-PACKAGE": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+            "BV-TARGET-CARRIER-PREFIX": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "CreateFromTLV"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.CarrierRules",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real TLV decoder and ordered rule getters."
+      },
+      "target": {
+        "test": "MigrationP46T01.CarrierRules",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card decoder and ordered snapshot of the completed prefix."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CARRIER-PRIVILEGES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
+          "sites": {
+            "BV-CARRIER-IDENTITY": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
+            "BV-CARRIER-NO-CARD": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "sites": {
+            "BV-TARGET-CARRIER-CERT": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+            "BV-TARGET-CARRIER-ABSENCE": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+            "BV-TARGET-CARRIER-TRIM": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "HasOperatorPrivileges"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.CarrierPrivileges",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real controller with a state manager and synchronous mock RIL replies."
+      },
+      "target": {
+        "test": "MigrationP46T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Card availability and both identity overloads against the decoded response."
       },
       "differential": "SUPPORTED"
     }

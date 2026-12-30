@@ -84,6 +84,10 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                   'card/security/pin_unlock_runtime.h',
                   'card/records/ef_records_runtime.cpp',
                   'card/records/ef_records_runtime.h',
+                  'card/records/files/sim_ef_path_router.cpp',
+                  'card/records/files/sim_ef_path_router.h',
+                  'card/records/files/sim_transparent_io_runner.cpp',
+                  'card/records/files/sim_transparent_io_runner.h',
                   'card/records/iccid_records_runtime.cpp',
                   'card/records/iccid_records_runtime.h',
                   'card/runtime/card_command_transport.cpp',
@@ -104,7 +108,9 @@ SOURCE_GROUPS = {'readonly_query': ('infrastructure/compatibility/api/real_sim_c
                         'card/state/session_registry.cpp',
                         'card/state/session_registry.h',
                         'card/stk/stk_command_runtime.cpp',
-                        'card/stk/stk_command_runtime.h'),
+                        'card/stk/stk_command_runtime.h',
+                        'card/stk/stk_event_runtime.cpp',
+                        'card/stk/stk_event_runtime.h'),
  'sim_values': ('infrastructure/request/request_ref.h',
                 'infrastructure/sim_identity.h',
                 'infrastructure/assembly/slot_catalog.cpp',
@@ -419,7 +425,7 @@ def check(source=SOURCE):
                 if (name == "infrastructure/assembly/sim_module.h" and include in {"condition_variable", "thread"} or
                         name == "infrastructure/assembly/sim_module_factory.cpp" and include == "chrono"):
                     continue
-                if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "functional",
+                if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "chrono", "deque", "functional",
                                    "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "set", "sstream", "stdexcept", "string",
                                    "string_view", "tuple",
                                    "type_traits", "utility", "variant", "vector"}:

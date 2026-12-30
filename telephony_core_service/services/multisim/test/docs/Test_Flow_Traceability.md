@@ -4,9 +4,9 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 155 |
+| `component_integration` | 176 |
 | `object_graph_integration` | 191 |
-| `production_function_unit` | 19 |
+| `production_function_unit` | 24 |
 | `service_integration` | 210 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
@@ -2409,6 +2409,50 @@
 - 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 - 断点　[`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
 
+### `MigrationP14T01.FallbackBranchSemantics`
+
+[测试源码](../cases/target/migration/p1_4_t01_test.cpp#L90) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　回退分支与部分效果语义 / Fallback Branch and Partial Effects。三个读值按行受控
+- 生产路径　SimNumberFallbackView::SetPartialEffects → SimNumberFallbackView::Resolve
+- 替身　无（纯查表视图）
+- 断言　卡号优先且差异触发回写；缓存次之；IMS 兜底；全空报空；DB 成功后越界保留部分效果
+- 边界　异步 DB 回写时序与真实 Provider 写入为源码确认边界
+- 断点　[`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp)
+
+### `MigrationP14T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_4_t01_test.cpp#L48) · [`SimNumberFallbackView::Resolve`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　号码回退顺序对照 / Number Fallback Order。纯查表视图，无外部状态
+- 生产路径　SimNumberFallbackView::Resolve
+- 替身　无（纯查表视图）
+- 断言　行为追踪 rows == Legacy 冻结两行（库值缓存回退 / 库值空错误返回）
+- 边界　卡号非空读取与异步 DB 回写、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界
+- 断点　[`SimNumberFallbackView::Resolve`](../../account/number/sim_number_fallback_view.cpp)
+
+### `MigrationP14T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p1_4_t02_test.cpp#L44) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写卡失败部分效果对照 / Set Partial Effects on Failed Card Write。派发线路按刻画事实固定为卡写先行失败
+- 生产路径　SimNumberFallbackView::SetPartialEffects
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结单行（假成功且无部分效果）
+- 边界　卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决
+- 断点　[`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp)
+
+### `MigrationP14T02.WritebackEffectsSemantics`
+
+[测试源码](../cases/target/migration/p1_4_t02_test.cpp#L72) · [`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　回写效果语义 / Writeback Effects Semantics。DB 与越界标志按行受控
+- 生产路径　SimNumberFallbackView::SetPartialEffects
+- 替身　无（纯决策视图）
+- 断言　卡写先行失败=无部分效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更
+- 边界　异步 DB 回写时序与历史缓存真实写入为源码确认边界
+- 断点　[`SimNumberFallbackView::SetPartialEffects`](../../account/number/sim_number_fallback_view.cpp)
+
 ### `MigrationP21T01.PersonalizedLockReasonProjection`
 
 [测试源码](../cases/target/migration/p2_1_t01_test.cpp#L71) · [`SimSessionRegistry::ObservePhysicalCard`](../../card/state/session_registry.cpp) · component_integration · sim_test_target_host
@@ -2717,6 +2761,50 @@
 - 边界　受控 Host 物理域与计数容量恢复验证；真实硬件结束事件源归 P7.3
 - 断点　[`SimResourceBarrier::AcceptRecoveryEvidence`](../../device/resource/resource_barrier.cpp) → [`SimResourceBarrier::SettleCapacity`](../../device/resource/resource_barrier.cpp) → [`SimResourceRadioRuntime::AcceptRecoveredResult`](../../device/resource/resource_radio_runtime.cpp)
 
+### `MigrationP23T01.MappingSemantics`
+
+[测试源码](../cases/target/migration/p2_3_t01_test.cpp#L71) · [`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　映射表与边界常量语义 / Mapping Table and Boundary Constants。回包结果按行受控
+- 生产路径　SimPin2UnlockView::MapOutcome → SimPin2UnlockView::LocalPtrNullReturn
+- 替身　无（纯决策视图）
+- 断言　三态映射逐项正确且 remain 透传；无句柄与超时常量等于刻画观测
+- 边界　FFRT 锁时序与真实 RIL 回包为源码确认边界
+- 断点　[`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp)
+
+### `MigrationP23T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_3_t01_test.cpp#L43) · [`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PIN2 解锁错误映射对照 / PIN2 Unlock Error Mapping。回包结果按行受控
+- 生产路径　SimPin2UnlockView::MapOutcome
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结三行（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK）
+- 边界　无会话句柄与超时分支为源码确认边界；FFRT 锁时序由 P6.5-T01 刻画
+- 断点　[`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp)
+
+### `MigrationP23T02.MappingAndPassthroughSemantics`
+
+[测试源码](../cases/target/migration/p2_3_t02_test.cpp#L81) · [`SimPersoAuthView::AuthPassthrough`](../../card/security/sim_perso_auth_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　映射表与透传语义 / Mapping and Passthrough Semantics。回包结果与状态字按行受控
+- 生产路径　SimPersoAuthView::AuthPassthrough
+- 替身　无（纯决策视图）
+- 断言　incorrect 非零错误=FAIL+RIL_CMD_FAIL；incorrect 标记=INCORRECT 外层成功；成功=OK；透传保留 sw1/sw2/resp/返回码
+- 边界　真实 RIL 回包与 FFRT 锁时序为源码确认边界；禁止诊断持久化认证数据
+- 断点　[`SimPersoAuthView::AuthPassthrough`](../../card/security/sim_perso_auth_view.cpp)
+
+### `MigrationP23T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_3_t02_test.cpp#L43) · [`SimPersoAuthView::MapSimlockOutcome`](../../card/security/sim_perso_auth_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　个性化锁与认证透传对照 / Perso Lock and Auth Passthrough。回包结果按行受控
+- 生产路径　SimPersoAuthView::MapSimlockOutcome → SimPersoAuthView::AuthPassthrough
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结三行（incorrect 外层成功 remain=3；成功=OK；auth 透传 sw1/sw2/resp）
+- 边界　无会话句柄与超时分支为源码确认边界；诊断不持久化认证数据
+- 断点　[`SimPersoAuthView::MapSimlockOutcome`](../../card/security/sim_perso_auth_view.cpp)
+
 ### `MigrationP24T01.EncodesNumbersToBcdConsistently`
 
 [测试源码](../cases/target/migration/p2_4_t01_test.cpp#L171) · [`EncodeNumberToBcd`](../../card/records/codec/number_bcd_codec.cpp) · production_function_unit · sim_test_target_host
@@ -2782,6 +2870,127 @@
 - 断言　核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值
 - 边界　仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务
 - 断点　[`SimTlvCursor::Next`](../../card/records/codec/plmn_tlv_codec.cpp)
+
+### `MigrationP25T01.EfPathsFollowLegacyCardTypeTables`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L170) · [`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　卡型路径表逐行对照 / Card Family Path Table。每家族独立运行时实例，无跨家族状态
+- 生产路径　SimEfPathRouter::BuildLoadSet → 行比对
+- 替身　无（纯查表运行时）
+- 断言　trace.Check(family-sim|family-usim|family-isim|family-ruim) == Legacy 冻结路径表行
+- 边界　CSIM 与双模家族、IST/PCSCF 等 ISIM 专属初始装载、逐 EF 全量对照
+- 断点　[`SimEfPathRouter::BuildLoadSet`](../../card/records/files/sim_ef_path_router.cpp)
+
+### `MigrationP25T01.LateReplyOfAnEarlierSubmissionStaysOutOfALaterOne`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L283) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　透明 IO 晚回只结清原请求 / Transparent IO Reply Ownership。第一次提交超时，其应答在后一次等待期间或后一次完成之后才到达
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+- 替身　FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）
+- 断言　旧应答不结束后一次等待、不写入缓存；后一次由自己的应答结束；完成后到达的旧应答不覆盖新结果
+- 边界　真实 RIL 端口的时钟与线程由产品接入验证
+- 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
+
+### `MigrationP25T01.OverlappingCallersEachGetTheirOwnReply`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L329) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　透明 IO 重叠提交各取自己的应答 / Transparent IO Overlapping Callers。A 等待期间 B 经另一端口提交，Legacy 在等待时释放锁，允许这种重叠
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+- 替身　FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）
+- 断言　A 的应答在 B 提交之后到达时结束 A 的等待并只交给 A；只有 B 的应答到达时 A 继续等待，超时后得到提交时的缓存
+- 边界　真实 RIL 端口的时钟与线程由产品接入验证
+- 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
+
+### `MigrationP25T01.TransparentIoStateWords`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L202) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　透明 IO 状态字与缓存语义 / Transparent IO Words and Cache。脚本化端口按行受控回包
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+- 替身　ScriptedIoPort（即时回包或不应答）
+- 断言　trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行
+- 边界　载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）
+- 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
+
+### `MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache`
+
+[测试源码](../cases/target/migration/p2_5_t01_test.cpp#L243) · [`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　透明 IO 等待归宿主、晚回只写缓存 / Transparent IO Wait and Late Reply。同一运行器先后提交两次，第一次有应答，第二次在预算耗尽后才应答
+- 生产路径　SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+- 替身　FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）
+- 断言　每次提交只等待一次且预算原样传入；超时返回提交值和旧缓存；最后一次提交的晚回覆盖缓存
+- 边界　真实 RIL 端口的时钟与线程由产品接入验证
+- 断点　[`SimTransparentIoRunner::SubmitIo`](../../card/records/files/sim_transparent_io_runner.cpp)
+
+### `MigrationP25T02.ChainLoopSemantics`
+
+[测试源码](../cases/target/migration/p2_5_t02_test.cpp#L168) · [`SimLinearRecordRuntime::RunChain`](../../card/records/files/sim_linear_record_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　线性链循环语义 / Linear Chain Loop Semantics。脚本化传输按行受控回包
+- 生产路径　SimLinearRecordRuntime::RunChain → FakeScriptedChainTransport
+- 替身　FakeScriptedChainTransport（描述符/无效表/记录载荷受控）
+- 断言　边界=声明记录数；SEEK 无效跳过不发请求；非法描述符与静默中止 r0
+- 边界　迟到回包与串号丢弃属 RIL 侧语义（SIM-011），此处只刻画链循环
+- 断点　[`SimLinearRecordRuntime::RunChain`](../../card/records/files/sim_linear_record_runtime.cpp)
+
+### `MigrationP25T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_5_t02_test.cpp#L143) · [`SimLinearRecordRuntime::BuildFamilyDigest`](../../card/records/files/sim_linear_record_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　线性链摘要逐家族对照 / Linear Chain Digest Per Family。每家族独立运行时实例，Legacy 形状传输不回描述符
+- 生产路径　SimLinearRecordRuntime::BuildFamilyDigest → SimLinearRecordRuntime::RunChain → FakeLegacyGraphTransport
+- 替身　FakeLegacyGraphTransport（描述符不应答，链中止）
+- 断言　行为追踪 rows == Legacy 冻结 4 家族链摘要行
+- 边界　仅刻画链摘要；记录载荷逐字节、更新 SW 与迟到结果由 SIM-011 透明 IO 边界覆盖
+- 断点　[`SimLinearRecordRuntime::BuildFamilyDigest`](../../card/records/files/sim_linear_record_runtime.cpp)
+
+### `MigrationP26T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t01_test.cpp#L136) · [`SimRecordLoadSession::BuildLoadDigest`](../../card/records/sim_load_session.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　装载会话整轮对照 / Load Session Full Round。每阶段独立运行时实例，Legacy 形状传输不回描述符
+- 生产路径　SimRecordLoadSession::BuildLoadDigest → SimRecordLoadSession::RunLoadChain → FakeLegacyLoadTransport
+- 替身　FakeLegacyLoadTransport（描述符不应答，链中止）
+- 断言　行为追踪 rows == Legacy 冻结 READY/Refresh 两行
+- 边界　ICCID 重载计数定时器竞争与锁定态 LI/PL/ICCID 局部装载为源码确认边界
+- 断点　[`SimRecordLoadSession::BuildLoadDigest`](../../card/records/sim_load_session.cpp)
+
+### `MigrationP26T01.SerialAndRefreshSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t01_test.cpp#L161) · [`SimRecordLoadSession::StaleSerial`](../../card/records/sim_load_session.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　串号挡板与刷新分支语义 / Serial Baffle and Refresh Branches。锚点与回包串号按行受控
+- 生产路径　SimRecordLoadSession::StaleSerial → SimRecordLoadSession::RefreshCountDelta → SimRecordLoadSession::RunLoadChain
+- 替身　FakeScriptedLoadTransport（成功描述符+受控无效表）
+- 断言　串号边界丢弃/回绕与无 serial 保留；MBDN 等计数 +1、FDN/CFIS/CFF 为 0、默认整轮；边界=声明记录数且 SEEK 跳过
+- 边界　邻槽隔离由账户图跨槽断言覆盖；迟到回包仅写缓存不唤醒
+- 断点　[`SimRecordLoadSession::StaleSerial`](../../card/records/sim_load_session.cpp)
+
+### `MigrationP26T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t02_test.cpp#L55) · [`SimImsiReloadView::RequestCount`](../../card/records/sim_imsi_reload_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　IMSI 回包请求计数对照 / IMSI Reply Request Count。派发线路按刻画事实固定为不派发
+- 生产路径　SimImsiReloadView::RequestCount → SimImsiReloadView::OnImsiReply
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结两行（空/有值均一次请求）
+- 边界　装弹重取的派发死路径与串号挡板为源码确认边界；通知次序为源码确认
+- 断点　[`SimImsiReloadView::RequestCount`](../../card/records/sim_imsi_reload_view.cpp)
+
+### `MigrationP26T02.ReplyDecisionSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t02_test.cpp#L80) · [`SimImsiReloadView::OnImsiReply`](../../card/records/sim_imsi_reload_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　IMSI 回包决策语义 / IMSI Reply Decision Semantics。回包值与已重取标志按行受控
+- 生产路径　SimImsiReloadView::OnImsiReply
+- 替身　无（纯决策视图）
+- 断言　有值=按旧序通知并保存国家码；空值首回=延迟重取装弹；重复空值=静默；派发后计数 +1
+- 边界　EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认
+- 断点　[`SimImsiReloadView::OnImsiReply`](../../card/records/sim_imsi_reload_view.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 
@@ -3299,6 +3508,83 @@
 - 断言　trace.Check(envelope-ril-error) == "SUCCESS ril=1 ext=0" | trace.Check(call-setup-ril-error) == "FAIL ril=1 ext=0" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << "STK_LATE_REPLY_SETTLED_NEXT" | VerifyModemRequest：类型、内容、用户应答 | VerifyRefusedTerminalResponse：先槽后卡，不看前缀 | VerifyReplyOwnership：错误槽、重复应答、只读一次、不影响其他命令
 - 边界　真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）
 - 断点　[`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp)
+
+### `MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains`
+
+[测试源码](../cases/target/migration/p4_3_t02_test.cpp#L148) · [`SimStkEventRuntime::OnApplicationReady`](../../card/stk/stk_event_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　STK 重试耗尽后的重启与 Drain / STK Retry Restart on Application Ready and Drain。发布先失败后接受；预算耗尽后应用就绪
+- 生产路径　SimStkEventRuntime::OnApplicationReady → SimStkEventRuntime::RetryTick → SimStkEventRuntime::Drain
+- 替身　FakeStkEventPort（可控接受）
+- 断言　EXPECT_EQ(runtime.RetryTick(), Dispatch::EXHAUSTED) | EXPECT_EQ(runtime.OnApplicationReady(), Dispatch::RESTART_SCHEDULED) | EXPECT_EQ(runtime.Drain(), 2u)
+- 边界　真实 BMS 事件与调度器
+- 断点　[`SimStkEventRuntime::OnApplicationReady`](../../card/stk/stk_event_runtime.cpp)
+
+### `MigrationP43T02.StkEventOutputs`
+
+[测试源码](../cases/target/migration/p4_3_t02_test.cpp#L117) · [`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　STK 事件调制解调器可见效果 / STK Event Modem Visibility。拒绝发布的扩展通道与可控卡态
+- 生产路径　SimStkEventRuntime::OnCardStateChanged → SimStkEventRuntime::OnSessionEnd → SimStkEventRuntime::OnRefresh
+- 替身　FakeStkEventPort（拒绝发布、记录尝试、计数就绪通知）
+- 断言　trace.Check(card-present) == "stkReady=1" | trace.Check(session-end) == "stkReady=0" | EXPECT_EQ(port.simAttempts_.size(), 4u)
+- 边界　真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT
+- 断点　[`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp)
+
+### `MigrationP46T01.CarrierRules`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L47) · [`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks ARA-M envelope acceptance and ordered effective rules.。The shared table supplies valid, partial and malformed responses.
+- 生产路径　SimCarrierPrivilegeRules::Decode → ReadGroup
+- 替身　None
+- 断言　Header status, certificate text and package bytes agree with Legacy.
+- 边界　Card response only, excluding APDU assembly.
+- 断点　[`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.FieldBoundaries`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L117) · [`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks field bounds and complete-prefix retention.。Responses include a maximum one-byte value length and truncated final fields.
+- 生产路径　SimCarrierPrivilegeRules::Decode → ReadGroup
+- 替身　None
+- 断言　No incomplete value enters the snapshot. Complete fields retain their exact bytes.
+- 边界　Bounded string views and signed numeric input, without a modem.
+- 断点　[`SimCarrierPrivilegeRules::Decode`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.IndependentSnapshots`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L193) · [`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks read isolation between successive card responses.。Two readers share the first snapshot after the second response reused the input storage.
+- 生产路径　SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField
+- 替身　None
+- 断言　Both readers match only the effective identity in the snapshot they hold.
+- 边界　Read-only snapshots, excluding channel lifecycle and session admission.
+- 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.PackageBytes`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L162) · [`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　A caller must satisfy the certificate and package of one complete rule.。Two entries have the same digest and distinct packages, one with an embedded zero.
+- 生产路径　SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField
+- 替身　None
+- 断言　A mismatched package does not stop later matches. The full package length participates.
+- 边界　Identity matching on one available card after response decoding.
+- 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
+
+### `MigrationP46T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_6_t01_test.cpp#L76) · [`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp) · production_function_unit · sim_test_target_host
+
+- 业务与输入　Checks availability and both caller identity paths.。Each row supplies an independent response and an explicit availability observation.
+- 生产路径　SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField
+- 替身　None
+- 断言　Both initial output values produce the same status and permission as the Legacy controller.
+- 边界　Card lookup after load, excluding real caller authentication.
+- 断点　[`SimCarrierPrivilegeRules::HasOperatorPrivileges`](../../card/carrier/privilege/carrier_privilege.cpp)
 
 ### `MigrationP51T01.DeadlineRacesDeviceReply`
 

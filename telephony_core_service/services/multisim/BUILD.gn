@@ -377,6 +377,22 @@ source_set("runtime_core") {
   check_includes = true
   public_configs = [ ":skeleton_includes" ]
   sources = [
+    "card/security/sim_perso_auth_view.cpp",
+    "card/security/sim_perso_auth_view.h",
+    "card/security/sim_pin2_unlock_view.cpp",
+    "card/security/sim_pin2_unlock_view.h",
+    "card/records/sim_imsi_reload_view.cpp",
+    "card/records/sim_imsi_reload_view.h",
+    "card/records/sim_load_session.cpp",
+    "card/records/sim_load_session.h",
+    "card/records/files/sim_linear_record_runtime.cpp",
+    "card/records/files/sim_linear_record_runtime.h",
+    "card/records/files/sim_ef_path_router.cpp",
+    "card/records/files/sim_ef_path_router.h",
+    "card/records/files/sim_transparent_io_runner.cpp",
+    "card/records/files/sim_transparent_io_runner.h",
+    "card/carrier/privilege/carrier_privilege.cpp",
+    "card/carrier/privilege/carrier_privilege.h",
     "card/records/codec/cphs_codec.cpp",
     "card/records/codec/cphs_codec.h",
     "card/records/codec/gsm_ucs_name_codec.cpp",
@@ -402,6 +418,7 @@ source_set("runtime_core") {
     "card/runtime/result_sinks.h",
   ]
   public = [
+    "card/carrier/privilege/carrier_privilege.h",
     "card/records/codec/cphs_codec.h",
     "card/records/codec/gsm_ucs_name_codec.h",
     "card/records/codec/number_bcd_codec.h",
@@ -448,6 +465,8 @@ source_set("runtime_mechanisms") {
     "card/state/session_registry.h",
     "card/stk/stk_command_runtime.cpp",
     "card/stk/stk_command_runtime.h",
+    "card/stk/stk_event_runtime.cpp",
+    "card/stk/stk_event_runtime.h",
   ]
   public = [
     "card/records/load_session.h",
@@ -456,6 +475,7 @@ source_set("runtime_mechanisms") {
     "device/resource/resource_radio_runtime.h",
     "card/state/session_registry.h",
     "card/stk/stk_command_runtime.h",
+    "card/stk/stk_event_runtime.h",
   ]
   public_deps = [
     ":assignment_contracts",
@@ -521,6 +541,8 @@ source_set("topology_cases") {
     "account/number/set_show_number_use_case.h",
     "account/number/show_number_query.cpp",
     "account/number/show_number_query.h",
+    "account/number/sim_number_fallback_view.cpp",
+    "account/number/sim_number_fallback_view.h",
     "account/topology_metadata.cpp",
     "account/topology_service.cpp",
     "account/topology_service.h",

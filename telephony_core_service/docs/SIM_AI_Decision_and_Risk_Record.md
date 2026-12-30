@@ -493,6 +493,17 @@
 - 验证依据为 `docs/deliveries/P5.3-T02/verification.md`，提交 `306efe3afe2b8342d0a143b3d7844b348e8c01ff`
 - P5.3-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P53T02-LOCAL-01 · 前一条 无
 
+### P4.3-T02 重试耗尽分支：Legacy isProactiveCommandSucc 首次成功后不复位，重试耗尽后应用就绪不会重启队列，后续主动命令一直排队（decision_register LD-12）。 · VERIFIED
+
+选择了采纳登记建议：Target 以显式返回值表达耗尽与重启——预算 10 次 tick 耗尽返回 EXHAUSTED 且后续 tick 保持耗尽，应用就绪返回 RESTART_SCHEDULED 恢复预算（重试中为 ALREADY_RETRYING），成功锁存不复位，Drain 清空队列。。另一个选项是照搬 Legacy 成功后不复位语义（应用就绪无法重启），或队列非空即重启（迟到的就绪信号会重放旧命令）。。
+
+- 依据为Target 单测 MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains 逐分支断言；共享场景五行双端一致；扩展发布在 Legacy Host 不可观察，队列/重试为源码事实加 Target 单验。
+- 可能的误判为应用就绪误触发会反复重启预算；以 ALREADY_RETRYING 门控与成功锁存防重放。真实调度器与 BMS 事件交模块装配（P6.4-T01），真实扩展与 EXT（P7.3）。
+- 反例与检验方法为队列重入、再次就绪和 Drain 不复制资源泄漏；单测断言耗尽后 tick 保持 EXHAUSTED、重启后预算恢复、Drain 清空且 RetryTick 返回 IDLE。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回重启分支；核对 SimStkEventRuntime 的 OnApplicationReady/RetryTick 消费点与 SIM-040.STK-EVENT-OUTPUTS 证据行。
+- 验证依据为 `services/multisim/test/docs/evidence/p4_3_t02_ld12_review.md`，提交 `427ad0bdb6c9a683f81fe6c7f24e5826af56c937`
+- P4.3-T02 · LD-12 · 版本 2026-12-20.1 · 2026-12-29 · cookie · 记录 AI-P43T02-LD12-RESTART-VERIFIED-20261229 · 前一条 无
+
 ### 停用恢复提示时点及同一会话内的地址读回 · VERIFIED
 
 选择了开通道前按原槽键提示，文件返回后按无后缀键再次提示。观察者独立取当时的订阅。默认地址缺字段时保留同代缓存。另一个选项是只取一次订阅或仅在卡成功后提示，每次查询都清空地址缓存。
@@ -503,3 +514,47 @@
 - 撤销或纠正办法为撤回 Card 组件及兼容声明，保留 Legacy 唯一写权。在途请求核对原设备结果，禁止按超时直接重发。
 - 验证依据为 `docs/deliveries/P5.2-T02/verification.md`，提交 `ef6e1e6951afab167120cb7923012160ab9cfd87`
 - P5.2-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-29 · Codex · 记录 P52T02-LOCAL-01 · 前一条 无
+
+### P2.5-T01 卡型/AID 与透明 EF：LD-17 L2 限定 GetSimIst 只返回本代已加载有效 ISIM 数据、其余空串（非 ISIM 卡转换读取属未定义行为，decision_register LD-17）。 · VERIFIED
+
+选择了本卡不引入任何 IST 读取路径或 IsimFile 转换写点：card/records/files/ 为纯路径查表与透明 IO 语义，Legacy IsimFile 保持 IST 唯一写者与读取路径。。另一个选项是在本卡运行时顺带实现 IST 视图（扩大任务范围并复制类型转换风险），或无条件照搬 Legacy 的无守卫转换。。
+
+- 依据为T2 刻画四家族路径表与透明 IO 三行均不含 IST 行为；T3 Target 用例逐行复刻且无 IST 断言；ld17_verification.md 随 T3 提交落库并保持不变。
+- 可能的误判为后续任务实现 IST 视图时误用本记录作为通用授权；回退：撤回 files/ 运行时即回到 Legacy 唯一写者。
+- 反例与检验方法为合法 ISIM、非 ISIM、换代、数据未加载四类反例仍由 LD-17 登记范围约束，本卡不改变其中任何可观察行为。
+- 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。
+- 验证依据为 `docs/deliveries/P2.5-T01/ld17_verification.md`，提交 `536e04c852a37067ffcd2fb9ea00552a34f31dd0`
+- P2.5-T01 · LD-17 · 版本 2026-12-20.1 · 2026-12-29 · cookie · 记录 P25T01-LD17-01 · 前一条 无
+
+### LD-03 个性化锁原始值超出日志映射：enum_convert.h 未列出 4-11 且无未知值保护，产品侧是否上报待确认。 · VERIFIED
+
+选择了登记当前版本风险与验证报告：Target session_registry.cpp 对 PIN、PUK 以外原始状态返回空（未接纳观察），未知枚举不进入锁因分支；个性化锁映射与认证透传刻画不触及该未裁决分支。。另一个选项是在 Target 复制未定义读取或自定锁因呈现（均为未裁决分支上的越权实现）。。
+
+- 依据为RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping 三行刻画与 record.json SIM-PERSO-AUTH BOTH_PASS；session_registry 现状源码确认。
+- 可能的误判为产品若实际上报 4-11，锁因对外呈现将由架构与业务负责人另行裁决；本卡仅登记风险与现状。
+- 反例与检验方法为任一使未知枚举进入锁因分支的改动将使本验证失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。
+- 验证依据为 `docs/deliveries/P2.3-T02/001.json`，提交 `3be5d2f044085df1450c8cac185eb264554faa26`
+- P2.3-T02 · LD-03 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P23T02-LD03-01 · 前一条 无
+
+### Card 只处理会话提供的响应与可用状态。查询使用既有权限边界提供的身份，或控制器无参重载的固定身份。 · VERIFIED
+
+选择了每份响应独立解码，同一列表内缺 CA 沿用前项包名，显式空值清除。先检查可用性，再按卡序精确匹配摘要和有效包名，覆盖写出权限。。另一个选项是每条规则独立清空包名，或在查询前按证书合并多条规则。。
+
+- 依据为IccOperatorRule::CreateFromTLV 复用工作条目，Matche 对空包名通配。HasOperatorPrivileges 只修剪调用者两端空白，不按 DB 内容过滤。真实证书来源留待产品验证。
+- 可能的误判为把省略包名当通配会放宽授权。跨响应复用旧包名或只比较摘要会误判调用者。
+- 反例与检验方法为CarrierRules 对照 order 和 broken-tail。PreservesCharacterizedBehavior 对照 inherited、explicit-empty、wrong-package、hash-case 与 absent。PackageBytes 区分同摘要与含零字节包名，IndependentSnapshots 并发读取旧快照并检查新响应。
+- 撤销或纠正办法为撤回规则组件与兼容声明，保留 Legacy 查询。组件只持有值快照，无持久化或设备写入需要补偿。
+- 验证依据为 `docs/deliveries/P4.6-T01/verification.md`，提交 `bc9d54b77833ed79324fc395a2e97197b5f7071e`
+- P4.6-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-30 · Codex · 记录 P46T01-LOCAL-01 · 前一条 无
+
+### 解析 E1 和 E3 内简单字段的长度，以实际剩余字符为读取上限。外层声明计数只用于控制迭代。 · VERIFIED
+
+选择了简单字段长度为负或超过可读范围时终止当前规则，仅保留完整前缀。声明计数与实际消费分开核算，不按有符号长度回退游标。。另一个选项是按负数移动游标，或把内层坏尾当作整个 FF40 失败并清空前缀。。
+
+- 依据为Legacy parseSimpleTLV 的正常短值失败后 CreateFromTLV 停在首个坏规则。负长度可能使迭代器回退，不能复制越界访问。仅对读取范围做防御。
+- 可能的误判为简单长度校验过松会读出无效条目，若同时收紧组计数又可能丢失已定义的匹配结果。
+- 反例与检验方法为FieldBoundaries 逐一检查 255 字节值及所有短视图，首项负长度不产出规则，后继负长度只保留首项，短 E2 计数仍解析第二项。负长度只在 Target 验证。
+- 撤销或纠正办法为撤回组件与兼容声明，保留 Legacy 唯一生产路径和边界反例，不恢复越界或反向读取。
+- 验证依据为 `docs/deliveries/P4.6-T01/verification.md`，提交 `bc9d54b77833ed79324fc395a2e97197b5f7071e`
+- P4.6-T01 · BOUNDARY · 版本 2026-12-20.1 · 2026-12-30 · Codex · 记录 P46T01-BOUNDARY-01 · 前一条 无

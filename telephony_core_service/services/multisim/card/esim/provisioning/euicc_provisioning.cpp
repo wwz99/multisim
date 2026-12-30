@@ -274,7 +274,7 @@ SimProvisioningAdmission SimEuiccProvisioning::Submit(const SimDownloadRequest &
             (operation == Operation::LOAD_BPP && segments.empty());
         simPending_ = Pending {request, operation, std::move(command).value_or(""), encodingFailed};
         if (operation == Operation::LOAD_BPP) {
-            auto &install = simPending_->simInstallation_.emplace();
+            auto &install = simPending_->simInstallation_.emplace(Installation{});
             install.simSegments_ = std::move(segments);
             install.simSelection_ = original;
         }

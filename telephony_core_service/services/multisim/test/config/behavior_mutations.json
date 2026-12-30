@@ -1670,6 +1670,34 @@
       ]
     },
     {
+      "id": "BV-STK-CARD-READY-SKIPPED-LEGACY",
+      "risk": "A card re-insertion no longer tells the modem that the STK application is ready.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/stk_controller.cpp",
+      "original": "    } else if (oldState == ICC_CARD_STATE_ABSENT && newState == ICC_CARD_STATE_PRESENT) {\n        SendStkIsReady();\n    }\n",
+      "variant": "    } else if (oldState == ICC_CARD_STATE_ABSENT && newState == ICC_CARD_STATE_PRESENT) {\n    }\n",
+      "case": "RealStkEvents.OutputsFollowLegacyContract",
+      "expected_failure": "BEHAVIOR_MISMATCH row=card-present ",
+      "guards": [
+        "SIM-STK-EVENT-OUTPUTS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-STK-CARD-READY-SKIPPED",
+      "risk": "The Target event runtime forgets to notify the modem when the card comes back.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/stk/stk_event_runtime.cpp",
+      "original": "    if (present) {\n        simPort_.NotifyCardReady(slot);\n        return SimStkDispatch::PUBLISHED;\n    }\n",
+      "variant": "    if (present) {\n        return SimStkDispatch::PUBLISHED;\n    }\n",
+      "case": "MigrationP43T02.StkEventOutputs",
+      "expected_failure": "BEHAVIOR_MISMATCH row=card-present ",
+      "guards": [
+        "SIM-STK-EVENT-OUTPUTS"
+      ]
+    },
+    {
       "id": "BV-LEGACY-PRIMARY-DSDS-MODE",
       "risk": "单槽错误泄露写入值。",
       "backend": "legacy",
@@ -1849,6 +1877,272 @@
       "expected_failure": "BEHAVIOR_MISMATCH row=reset ",
       "guards": [
         "SIM-EUICC-PROFILE-CHANGES"
+      ]
+    },
+    {
+      "id": "BV-EF-PATH-CONST-TELECOM",
+      "risk": "The GSM family would answer the shared build set with the telecom dedicated file.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/files/sim_ef_path_router.cpp",
+      "original": "                AppendLoad(set, shared, \"3F007F20\");\n",
+      "variant": "                AppendLoad(set, shared, \"3F007F10\");\n",
+      "case": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+      "expected_failure": "BEHAVIOR_MISMATCH row=family-sim",
+      "guards": [
+        "SIM-EF-PATH-TABLE"
+      ]
+    },
+    {
+      "id": "BV-LEGACY-IO-STALE-CLEARED",
+      "risk": "A timed-out transparent IO would lose the previous response words instead of the stale view.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/sim_state_manager.cpp",
+      "original": "    SimAuthenticationResponse retResponse = simStateHandle_->GetSimIOResponse();\n",
+      "variant": "    SimAuthenticationResponse retResponse {};\n",
+      "case": "RealTransparentIo.TransparentIoStateWords",
+      "expected_failure": "BEHAVIOR_MISMATCH row=io-timeout-stale",
+      "guards": [
+        "SIM-TRANSPARENT-IO"
+      ]
+    },
+    {
+      "id": "BV-TARGET-IO-CACHE-CLEARED",
+      "risk": "The runner cache would reset per submission and lose the stale words on timeout.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/files/sim_transparent_io_runner.cpp",
+      "original": "        submission->simResponse_ = simCached_;\n",
+      "variant": "        simCached_ = SimEfIoResponse {};\n        submission->simResponse_ = simCached_;\n",
+      "case": "MigrationP25T01.TransparentIoStateWords",
+      "expected_failure": "BEHAVIOR_MISMATCH row=io-timeout-stale",
+      "guards": [
+        "SIM-TRANSPARENT-IO"
+      ]
+    },
+    {
+      "id": "BV-TARGET-LINEAR-FAMILY-IGNORE",
+      "risk": "The runtime would replay chains for files the card family never loads, blurring families.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/files/sim_linear_record_runtime.cpp",
+      "original": "        if (!FamilyLoads(family, fileId)) {",
+      "variant": "        if (false) { // BV-TARGET-LINEAR-FAMILY-IGNORE",
+      "case": "MigrationP25T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=family-sim",
+      "guards": [
+        "SIM-LINEAR-RECORDS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-LOAD-SET-IGNORE",
+      "risk": "The session would walk files the card family never loads, blurring family digests.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_load_session.cpp",
+      "original": "            loaded |= entry.first == fileId;",
+      "variant": "            loaded = true; // BV-TARGET-LOAD-SET-IGNORE",
+      "case": "MigrationP26T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=ready-usim",
+      "guards": [
+        "SIM-LOAD-REFRESH"
+      ]
+    },
+    {
+      "id": "BV-TARGET-IMSI-COUNT-WIRING",
+      "risk": "The view would count the armed retry regardless of the dispatcher wiring, double counting on the empty reply.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_imsi_reload_view.cpp",
+      "original": "    return reply + (decision.simRequestDelta_ > 0 && reloadDispatched ? 1 : 0);",
+      "variant": "    return reply + (decision.simRequestDelta_ > 0 ? 1 : 0); // BV-TARGET-IMSI-COUNT-WIRING",
+      "case": "MigrationP26T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=imsi-empty",
+      "guards": [
+        "SIM-IMSI-RELOAD"
+      ]
+    },
+    {
+      "id": "BV-TARGET-FALLBACK-CACHE-SKIP",
+      "risk": "The view would skip the account cache fallback and answer empty while the library value exists.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/number/sim_number_fallback_view.cpp",
+      "original": "    if (!cacheNumber.empty()) {",
+      "variant": "    if (false) { // BV-TARGET-FALLBACK-CACHE-SKIP",
+      "case": "MigrationP14T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=library-cache",
+      "guards": [
+        "SIM-NUMBER-FALLBACK"
+      ]
+    },
+    {
+      "id": "BV-TARGET-WRITEBACK-OR-MERGE",
+      "risk": "The view would claim kept partial effects when either the DB write or the bounds check succeeds alone, hiding the card-write-first ordering.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/number/sim_number_fallback_view.cpp",
+      "original": "    if (dbWritten && boundsExceeded) {",
+      "variant": "    if (dbWritten || boundsExceeded) { // BV-TARGET-WRITEBACK-OR-MERGE",
+      "case": "MigrationP14T02.PreservesCharacterizedBehavior",
+      "expected_failure": "card-write failed first",
+      "guards": [
+        "SIM-NUMBER-WRITEBACK"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PIN2-MAP-SWAP",
+      "risk": "The view would map the password error to the failure branch, losing the outer-success INCORRECT outcome and its remain.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/sim_pin2_unlock_view.cpp",
+      "original": "    if (cardResult == 1) {",
+      "variant": "    if (cardResult == 1 && remain == 0) { // BV-TARGET-PIN2-MAP-SWAP",
+      "case": "MigrationP23T01.PreservesCharacterizedBehavior",
+      "expected_failure": "result=-2 remain=5",
+      "guards": [
+        "SIM-PIN2-UNLOCK"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PERSO-MAP-MARKER",
+      "risk": "The view would drop the incorrect-marker comparison and fail every nonzero reply to UNLOCK_FAIL, losing the outer-success INCORRECT outcome and its remain.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/sim_perso_auth_view.cpp",
+      "original": "    if (cardResult == incorrectMarker) {",
+      "variant": "    if (cardResult == 0) { // BV-TARGET-PERSO-MAP-MARKER",
+      "case": "MigrationP23T02.PreservesCharacterizedBehavior",
+      "expected_failure": "result=-1 remain=3",
+      "guards": [
+        "SIM-PERSO-AUTH"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-PREFIX",
+      "risk": "Discard completed rules on a malformed suffix.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_rule.cpp",
+      "original": "if (!DecodeTLVTagRule(strIt, hexStrEnd, rule, ruleLen)) {",
+      "variant": "if (!DecodeTLVTagRule(strIt, hexStrEnd, rule, ruleLen)) { result.clear();",
+      "case": "LegacyEsimHost.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=broken-tail ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-IDENTITY",
+      "risk": "Ignore the requested package when checking a restricted rule.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "if (rule.Matche(hash, package)) {",
+      "variant": "if (rule.Matche(hash, \"b\")) {",
+      "case": "LegacyEsimHost.CarrierPrivileges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wrong-package ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-NO-CARD",
+      "risk": "Treat a missing card as a successful query.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "return TELEPHONY_ERR_NO_SIM_CARD;",
+      "variant": "return TELEPHONY_ERR_SUCCESS;",
+      "case": "LegacyEsimHost.CarrierPrivileges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-ORDER",
+      "risk": "Return completed rules in reverse order.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "snapshot.simRules_.push_back(rule);",
+      "variant": "snapshot.simRules_.insert(snapshot.simRules_.begin(), rule);",
+      "case": "MigrationP46T01.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=order ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-PACKAGE",
+      "risk": "Turn an omitted package after a restricted entry into a wildcard.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "const auto length = ReadHeader(response, \"E2\");",
+      "variant": "rule.simPackageName_.clear(); const auto length = ReadHeader(response, \"E2\");",
+      "case": "MigrationP46T01.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=order ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-PREFIX",
+      "risk": "Lose the completed prefix when a later rule is malformed.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "!ReadGroup(response, LIMITS_TAG, rule)) {",
+      "variant": "!ReadGroup(response, LIMITS_TAG, rule)) { snapshot.simRules_.clear();",
+      "case": "MigrationP46T01.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=broken-tail ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-CERT",
+      "risk": "Permit a caller with a different certificate.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "rule.simCertificateHash_ == certificateHash &&",
+      "variant": "true &&",
+      "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wrong-cert ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-ABSENCE",
+      "risk": "Evaluate an old matching rule even after the card becomes unavailable.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "if (availability != SimCarrierCardAvailability::AVAILABLE) {",
+      "variant": "if (availability != SimCarrierCardAvailability::AVAILABLE && simRules_.empty()) {",
+      "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-TRIM",
+      "risk": "Keep whitespace on the caller package.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "packageName = TrimCallerField(packageName);",
+      "variant": "packageName = packageName.substr(0);",
+      "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=trim ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
       ]
     }
   ]

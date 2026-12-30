@@ -1,0 +1,49 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.5-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：SIM-011/SIM-012 源码事实补 legacy_current_definitions（GetSimIO 链、五控制器路径表、ChangeSimFileByCardType、CheckRightPath 空路径守卫）。",
+    "T2：shutdown_test.cpp 追加 RealTransparentIo 两用例（LD-28，真实图）：每家族独立整图捕获 11 探测文件装载路径（同文件集 GSM 3F007F20、USIM 3F007FFF；ISIM 仅 IMPI+IMSI；RUIM 加 3F007F25）；GetSimIO 三行（正常/超时缓存/恢复）。",
+    "T3：card/records/files/ 新建 SimEfPathRouter 与 SimTransparentIoRunner，Target 两用例经共享场景逐行复刻；双端 sim-sim-4qlorajk/sim-sim-23h3rssm PASS；变体 sim-sim-bkn4wi5u 三变体 DETECTED。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealTransparentIo.EfPathsFollowLegacyCardTypeTables",
+    "RealTransparentIo.TransparentIoStateWords",
+    "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+    "MigrationP25T01.TransparentIoStateWords"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "external",
+      "item": "真实扩展与 EXT 消费",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "task",
+      "item": "线性 EF（递增读/更新记录）",
+      "task": "P2.5-T02",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "本卡 Host 范围完成，状态 REUSE_HOST_SAMPLE_PRODUCT_OPEN。"
+}

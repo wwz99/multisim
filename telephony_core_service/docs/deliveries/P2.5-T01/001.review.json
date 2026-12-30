@@ -1,0 +1,77 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.5-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "e4a0492f072b44385fed6b44e23d02bfcfe83e6a",
+  "candidate": "536e04c852a37067ffcd2fb9ea00552a34f31dd0",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。候选 536e04c85 实现 card/records/files/ 路径路由器与透明 IO 运行器，双端逐行一致、三变体检出；LD-17 范围限定随 T3 落库。",
+  "items": [
+    {
+      "digest": "254c459dc48b6ddf62ca9969a2c711244eb0ffbe0d44930a6f8bc0c8c02ee53d",
+      "result": "ACCEPT",
+      "reason": "[scope] 相对 e4a0492f0 的生产改动仅 card/records/files/ 四文件（permitted_scope 新目录）；Target 用例 p2_5_t01_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp 共享文件"
+    },
+    {
+      "digest": "8171ea2a5b186a88bbcabb9731ffe133872dd5f3c0a68db5030e741f39a37cc6",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-012.EF-PATH-TABLE/SIM-011.TRANSPARENT-IO 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "9019a6a56367e155002d142ec9dbff5628fdbf36f98e8a3e60a38432b6cc289c",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-sim-4qlorajk（路径表四家族逐行一致：GSM 3F007F20/USIM 3F007FFF/ISIM 仅 IMPI+IMSI/RUIM 3F007F25）与 sim-sim-23h3rssm（IO 三行含超时缓存语义）双端 PASS；mutation sim-sim-bkn4wi5u 三变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "218f335dadec9ccc0eed59861e9cbca8e6c80af823267922667416789da010af",
+      "result": "ACCEPT",
+      "reason": "[architecture] check_structure PASS；生产围栏允许清单内的标准库头（atomic/mutex/chrono；无线程与条件变量）；未知文件空路径语义保持"
+    },
+    {
+      "digest": "10d1e129f9fa9152b16614e6f4546e0b78de750fb25f86a2e6e6499f599ad60f",
+      "result": "ACCEPT",
+      "reason": "[decisions] LD-17 L2 范围限定：本卡不引入 IST 读取路径，ld17_verification.md 随 T3 提交落库，事件在本提交引用"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "线性 EF 递增读/更新留给 P2.5-T02；CSIM/双模家族可达性由 P7.1 另审。"
+  ],
+  "evidence": [
+    "both sim-sim-4qlorajk",
+    "both sim-sim-23h3rssm",
+    "mutation sim-sim-bkn4wi5u",
+    "check_structure PASS",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-EF-PATH-TABLE --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py run --backend both --filter SIM-TRANSPARENT-IO --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-EF-PATH-CONST-TELECOM:BV-LEGACY-IO-STALE-CLEARED:BV-TARGET-IO-CACHE-CLEARED",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.5-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p25t01-selfreview-2026-12-29T14:55:15Z",
+    "reviewed_on": "2026-12-29T14:55:15Z",
+    "prompt_sha256": "24c73032df69f642856c9805f5d9142bd1a02f8f6db319c13ca8fc3b37a9d3fb",
+    "record_sha256": "81d851a2524366ba1a19c6a4258d550413b274a135d87b5c4302045298defb9f"
+  },
+  "returned_before": []
+}

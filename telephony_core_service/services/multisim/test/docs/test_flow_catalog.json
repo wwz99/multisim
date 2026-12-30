@@ -5444,6 +5444,98 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP14T01.FallbackBranchSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t01_test.cpp",
+      "test_line": 90,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::SetPartialEffects"
+        }
+      ],
+      "business": "回退分支与部分效果语义 / Fallback Branch and Partial Effects",
+      "preconditions": "三个读值按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::SetPartialEffects",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::SetPartialEffects → SimNumberFallbackView::Resolve",
+      "test_doubles": "无（纯查表视图）",
+      "assertions": "卡号优先且差异触发回写；缓存次之；IMS 兜底；全空报空；DB 成功后越界保留部分效果",
+      "coverage_boundary": "异步 DB 回写时序与真实 Provider 写入为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP14T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t01_test.cpp",
+      "test_line": 48,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::Resolve"
+        }
+      ],
+      "business": "号码回退顺序对照 / Number Fallback Order",
+      "preconditions": "纯查表视图，无外部状态",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::Resolve",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::Resolve",
+      "test_doubles": "无（纯查表视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结两行（库值缓存回退 / 库值空错误返回）",
+      "coverage_boundary": "卡号非空读取与异步 DB 回写、ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP14T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t02_test.cpp",
+      "test_line": 44,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::SetPartialEffects"
+        }
+      ],
+      "business": "写卡失败部分效果对照 / Set Partial Effects on Failed Card Write",
+      "preconditions": "派发线路按刻画事实固定为卡写先行失败",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::SetPartialEffects",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::SetPartialEffects",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结单行（假成功且无部分效果）",
+      "coverage_boundary": "卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP14T02.WritebackEffectsSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_4_t02_test.cpp",
+      "test_line": 72,
+      "breakpoints": [
+        {
+          "source": "account/number/sim_number_fallback_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimNumberFallbackView::SetPartialEffects"
+        }
+      ],
+      "business": "回写效果语义 / Writeback Effects Semantics",
+      "preconditions": "DB 与越界标志按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimNumberFallbackView::SetPartialEffects",
+      "production_source": "account/number/sim_number_fallback_view.cpp",
+      "call_chain": "SimNumberFallbackView::SetPartialEffects",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "卡写先行失败=无部分效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更",
+      "coverage_boundary": "异步 DB 回写时序与历史缓存真实写入为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP21T01.PersonalizedLockReasonProjection",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_1_t01_test.cpp",
@@ -6168,6 +6260,98 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP23T01.MappingSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t01_test.cpp",
+      "test_line": 71,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_pin2_unlock_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPin2UnlockView::MapOutcome"
+        }
+      ],
+      "business": "映射表与边界常量语义 / Mapping Table and Boundary Constants",
+      "preconditions": "回包结果按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPin2UnlockView::MapOutcome",
+      "production_source": "card/security/sim_pin2_unlock_view.cpp",
+      "call_chain": "SimPin2UnlockView::MapOutcome → SimPin2UnlockView::LocalPtrNullReturn",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "三态映射逐项正确且 remain 透传；无句柄与超时常量等于刻画观测",
+      "coverage_boundary": "FFRT 锁时序与真实 RIL 回包为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP23T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t01_test.cpp",
+      "test_line": 43,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_pin2_unlock_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPin2UnlockView::MapOutcome"
+        }
+      ],
+      "business": "PIN2 解锁错误映射对照 / PIN2 Unlock Error Mapping",
+      "preconditions": "回包结果按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPin2UnlockView::MapOutcome",
+      "production_source": "card/security/sim_pin2_unlock_view.cpp",
+      "call_chain": "SimPin2UnlockView::MapOutcome",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结三行（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK）",
+      "coverage_boundary": "无会话句柄与超时分支为源码确认边界；FFRT 锁时序由 P6.5-T01 刻画",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP23T02.MappingAndPassthroughSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t02_test.cpp",
+      "test_line": 81,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_perso_auth_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPersoAuthView::AuthPassthrough"
+        }
+      ],
+      "business": "映射表与透传语义 / Mapping and Passthrough Semantics",
+      "preconditions": "回包结果与状态字按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPersoAuthView::AuthPassthrough",
+      "production_source": "card/security/sim_perso_auth_view.cpp",
+      "call_chain": "SimPersoAuthView::AuthPassthrough",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "incorrect 非零错误=FAIL+RIL_CMD_FAIL；incorrect 标记=INCORRECT 外层成功；成功=OK；透传保留 sw1/sw2/resp/返回码",
+      "coverage_boundary": "真实 RIL 回包与 FFRT 锁时序为源码确认边界；禁止诊断持久化认证数据",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP23T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t02_test.cpp",
+      "test_line": 43,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_perso_auth_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPersoAuthView::MapSimlockOutcome"
+        }
+      ],
+      "business": "个性化锁与认证透传对照 / Perso Lock and Auth Passthrough",
+      "preconditions": "回包结果按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPersoAuthView::MapSimlockOutcome",
+      "production_source": "card/security/sim_perso_auth_view.cpp",
+      "call_chain": "SimPersoAuthView::MapSimlockOutcome → SimPersoAuthView::AuthPassthrough",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结三行（incorrect 外层成功 remain=3；成功=OK；auth 透传 sw1/sw2/resp）",
+      "coverage_boundary": "无会话句柄与超时分支为源码确认边界；诊断不持久化认证数据",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
@@ -6319,6 +6503,259 @@
       "test_doubles": "无；直接调用 Target SimTlvCursor",
       "assertions": "核对字节流构造、0x01/0xFE 未知标签、255 字节长载荷、非法长度与截断终止以及终止前后访问器返回安全值",
       "coverage_boundary": "仅覆盖 Target SimTlvCursor 边界；共享 ASN.1 维持 utils/codec 原归属，消费者联验与原生编译归后续任务",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.EfPathsFollowLegacyCardTypeTables",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 170,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_ef_path_router.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEfPathRouter::BuildLoadSet"
+        }
+      ],
+      "business": "卡型路径表逐行对照 / Card Family Path Table",
+      "preconditions": "每家族独立运行时实例，无跨家族状态",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEfPathRouter::BuildLoadSet",
+      "production_source": "card/records/files/sim_ef_path_router.cpp",
+      "call_chain": "SimEfPathRouter::BuildLoadSet → 行比对",
+      "test_doubles": "无（纯查表运行时）",
+      "assertions": "trace.Check(family-sim|family-usim|family-isim|family-ruim) == Legacy 冻结路径表行",
+      "coverage_boundary": "CSIM 与双模家族、IST/PCSCF 等 ISIM 专属初始装载、逐 EF 全量对照",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.LateReplyOfAnEarlierSubmissionStaysOutOfALaterOne",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 283,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 晚回只结清原请求 / Transparent IO Reply Ownership",
+      "preconditions": "第一次提交超时，其应答在后一次等待期间或后一次完成之后才到达",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
+      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）",
+      "assertions": "旧应答不结束后一次等待、不写入缓存；后一次由自己的应答结束；完成后到达的旧应答不覆盖新结果",
+      "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.OverlappingCallersEachGetTheirOwnReply",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 329,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 重叠提交各取自己的应答 / Transparent IO Overlapping Callers",
+      "preconditions": "A 等待期间 B 经另一端口提交，Legacy 在等待时释放锁，允许这种重叠",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
+      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）",
+      "assertions": "A 的应答在 B 提交之后到达时结束 A 的等待并只交给 A；只有 B 的应答到达时 A 继续等待，超时后得到提交时的缓存",
+      "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.TransparentIoStateWords",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 202,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 状态字与缓存语义 / Transparent IO Words and Cache",
+      "preconditions": "脚本化端口按行受控回包",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
+      "test_doubles": "ScriptedIoPort（即时回包或不应答）",
+      "assertions": "trace.Check(io-ok|io-timeout-stale|io-ok-again) == Legacy 冻结行",
+      "coverage_boundary": "载荷十六进制解析与过短 ERR_FAIL（Legacy 构造层入口，SIM-011 覆盖边界）",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T01.WaitBelongsToTheHostAndLateReplyOverwritesTheCache",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t01_test.cpp",
+      "test_line": 243,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_transparent_io_runner.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTransparentIoRunner::SubmitIo"
+        }
+      ],
+      "business": "透明 IO 等待归宿主、晚回只写缓存 / Transparent IO Wait and Late Reply",
+      "preconditions": "同一运行器先后提交两次，第一次有应答，第二次在预算耗尽后才应答",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimTransparentIoRunner::SubmitIo",
+      "production_source": "card/records/files/sim_transparent_io_runner.cpp",
+      "call_chain": "SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply",
+      "test_doubles": "FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）",
+      "assertions": "每次提交只等待一次且预算原样传入；超时返回提交值和旧缓存；最后一次提交的晚回覆盖缓存",
+      "coverage_boundary": "真实 RIL 端口的时钟与线程由产品接入验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T02.ChainLoopSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t02_test.cpp",
+      "test_line": 168,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_linear_record_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLinearRecordRuntime::RunChain"
+        }
+      ],
+      "business": "线性链循环语义 / Linear Chain Loop Semantics",
+      "preconditions": "脚本化传输按行受控回包",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLinearRecordRuntime::RunChain",
+      "production_source": "card/records/files/sim_linear_record_runtime.cpp",
+      "call_chain": "SimLinearRecordRuntime::RunChain → FakeScriptedChainTransport",
+      "test_doubles": "FakeScriptedChainTransport（描述符/无效表/记录载荷受控）",
+      "assertions": "边界=声明记录数；SEEK 无效跳过不发请求；非法描述符与静默中止 r0",
+      "coverage_boundary": "迟到回包与串号丢弃属 RIL 侧语义（SIM-011），此处只刻画链循环",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP25T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_5_t02_test.cpp",
+      "test_line": 143,
+      "breakpoints": [
+        {
+          "source": "card/records/files/sim_linear_record_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimLinearRecordRuntime::BuildFamilyDigest"
+        }
+      ],
+      "business": "线性链摘要逐家族对照 / Linear Chain Digest Per Family",
+      "preconditions": "每家族独立运行时实例，Legacy 形状传输不回描述符",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimLinearRecordRuntime::BuildFamilyDigest",
+      "production_source": "card/records/files/sim_linear_record_runtime.cpp",
+      "call_chain": "SimLinearRecordRuntime::BuildFamilyDigest → SimLinearRecordRuntime::RunChain → FakeLegacyGraphTransport",
+      "test_doubles": "FakeLegacyGraphTransport（描述符不应答，链中止）",
+      "assertions": "行为追踪 rows == Legacy 冻结 4 家族链摘要行",
+      "coverage_boundary": "仅刻画链摘要；记录载荷逐字节、更新 SW 与迟到结果由 SIM-011 透明 IO 边界覆盖",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t01_test.cpp",
+      "test_line": 136,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_load_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimRecordLoadSession::BuildLoadDigest"
+        }
+      ],
+      "business": "装载会话整轮对照 / Load Session Full Round",
+      "preconditions": "每阶段独立运行时实例，Legacy 形状传输不回描述符",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimRecordLoadSession::BuildLoadDigest",
+      "production_source": "card/records/sim_load_session.cpp",
+      "call_chain": "SimRecordLoadSession::BuildLoadDigest → SimRecordLoadSession::RunLoadChain → FakeLegacyLoadTransport",
+      "test_doubles": "FakeLegacyLoadTransport（描述符不应答，链中止）",
+      "assertions": "行为追踪 rows == Legacy 冻结 READY/Refresh 两行",
+      "coverage_boundary": "ICCID 重载计数定时器竞争与锁定态 LI/PL/ICCID 局部装载为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T01.SerialAndRefreshSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t01_test.cpp",
+      "test_line": 161,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_load_session.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimRecordLoadSession::StaleSerial"
+        }
+      ],
+      "business": "串号挡板与刷新分支语义 / Serial Baffle and Refresh Branches",
+      "preconditions": "锚点与回包串号按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimRecordLoadSession::StaleSerial",
+      "production_source": "card/records/sim_load_session.cpp",
+      "call_chain": "SimRecordLoadSession::StaleSerial → SimRecordLoadSession::RefreshCountDelta → SimRecordLoadSession::RunLoadChain",
+      "test_doubles": "FakeScriptedLoadTransport（成功描述符+受控无效表）",
+      "assertions": "串号边界丢弃/回绕与无 serial 保留；MBDN 等计数 +1、FDN/CFIS/CFF 为 0、默认整轮；边界=声明记录数且 SEEK 跳过",
+      "coverage_boundary": "邻槽隔离由账户图跨槽断言覆盖；迟到回包仅写缓存不唤醒",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t02_test.cpp",
+      "test_line": 55,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_imsi_reload_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimImsiReloadView::RequestCount"
+        }
+      ],
+      "business": "IMSI 回包请求计数对照 / IMSI Reply Request Count",
+      "preconditions": "派发线路按刻画事实固定为不派发",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimImsiReloadView::RequestCount",
+      "production_source": "card/records/sim_imsi_reload_view.cpp",
+      "call_chain": "SimImsiReloadView::RequestCount → SimImsiReloadView::OnImsiReply",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结两行（空/有值均一次请求）",
+      "coverage_boundary": "装弹重取的派发死路径与串号挡板为源码确认边界；通知次序为源码确认",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T02.ReplyDecisionSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t02_test.cpp",
+      "test_line": 80,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_imsi_reload_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimImsiReloadView::OnImsiReply"
+        }
+      ],
+      "business": "IMSI 回包决策语义 / IMSI Reply Decision Semantics",
+      "preconditions": "回包值与已重取标志按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimImsiReloadView::OnImsiReply",
+      "production_source": "card/records/sim_imsi_reload_view.cpp",
+      "call_chain": "SimImsiReloadView::OnImsiReply",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "有值=按旧序通知并保存国家码；空值首回=延迟重取装弹；重复空值=静默；派发后计数 +1",
+      "coverage_boundary": "EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认",
       "binary_target": "sim_test_target_host"
     },
     {
@@ -7544,6 +7981,167 @@
       "test_doubles": "FakeStkCommandPort（同步回包、错误应答、无应答、钩子计数）",
       "assertions": "trace.Check(envelope-ril-error) == \"SUCCESS ril=1 ext=0\" | trace.Check(call-setup-ril-error) == \"FAIL ril=1 ext=0\" | EXPECT_TRUE(runtime.IsWaiting(liveSequence)) << \"STK_LATE_REPLY_SETTLED_NEXT\" | VerifyModemRequest：类型、内容、用户应答 | VerifyRefusedTerminalResponse：先槽后卡，不看前缀 | VerifyReplyOwnership：错误槽、重复应答、只读一次、不影响其他命令",
       "coverage_boundary": "真实 RIL 路径、阻塞等待与公开 API 接线（P6.3-T02、P6.5）、厂商 EXT 实现、主动命令（P4.3-T02）",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP43T02.RetryBudgetRestartsOnApplicationReadyAndDrains",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_3_t02_test.cpp",
+      "test_line": 148,
+      "breakpoints": [
+        {
+          "source": "card/stk/stk_event_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimStkEventRuntime::OnApplicationReady"
+        }
+      ],
+      "business": "STK 重试耗尽后的重启与 Drain / STK Retry Restart on Application Ready and Drain",
+      "preconditions": "发布先失败后接受；预算耗尽后应用就绪",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimStkEventRuntime::OnApplicationReady",
+      "production_source": "card/stk/stk_event_runtime.cpp",
+      "call_chain": "SimStkEventRuntime::OnApplicationReady → SimStkEventRuntime::RetryTick → SimStkEventRuntime::Drain",
+      "test_doubles": "FakeStkEventPort（可控接受）",
+      "assertions": "EXPECT_EQ(runtime.RetryTick(), Dispatch::EXHAUSTED) | EXPECT_EQ(runtime.OnApplicationReady(), Dispatch::RESTART_SCHEDULED) | EXPECT_EQ(runtime.Drain(), 2u)",
+      "coverage_boundary": "真实 BMS 事件与调度器",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP43T02.StkEventOutputs",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_3_t02_test.cpp",
+      "test_line": 117,
+      "breakpoints": [
+        {
+          "source": "card/stk/stk_event_runtime.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimStkEventRuntime::OnCardStateChanged"
+        }
+      ],
+      "business": "STK 事件调制解调器可见效果 / STK Event Modem Visibility",
+      "preconditions": "拒绝发布的扩展通道与可控卡态",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimStkEventRuntime::OnCardStateChanged",
+      "production_source": "card/stk/stk_event_runtime.cpp",
+      "call_chain": "SimStkEventRuntime::OnCardStateChanged → SimStkEventRuntime::OnSessionEnd → SimStkEventRuntime::OnRefresh",
+      "test_doubles": "FakeStkEventPort（拒绝发布、记录尝试、计数就绪通知）",
+      "assertions": "trace.Check(card-present) == \"stkReady=1\" | trace.Check(session-end) == \"stkReady=0\" | EXPECT_EQ(port.simAttempts_.size(), 4u)",
+      "coverage_boundary": "真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.CarrierRules",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 47,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::Decode"
+        }
+      ],
+      "business": "Checks ARA-M envelope acceptance and ordered effective rules.",
+      "preconditions": "The shared table supplies valid, partial and malformed responses.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::Decode",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::Decode → ReadGroup",
+      "test_doubles": "None",
+      "assertions": "Header status, certificate text and package bytes agree with Legacy.",
+      "coverage_boundary": "Card response only, excluding APDU assembly.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.FieldBoundaries",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 117,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::Decode"
+        }
+      ],
+      "business": "Checks field bounds and complete-prefix retention.",
+      "preconditions": "Responses include a maximum one-byte value length and truncated final fields.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::Decode",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::Decode → ReadGroup",
+      "test_doubles": "None",
+      "assertions": "No incomplete value enters the snapshot. Complete fields retain their exact bytes.",
+      "coverage_boundary": "Bounded string views and signed numeric input, without a modem.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.IndependentSnapshots",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 193,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges"
+        }
+      ],
+      "business": "Checks read isolation between successive card responses.",
+      "preconditions": "Two readers share the first snapshot after the second response reused the input storage.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField",
+      "test_doubles": "None",
+      "assertions": "Both readers match only the effective identity in the snapshot they hold.",
+      "coverage_boundary": "Read-only snapshots, excluding channel lifecycle and session admission.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.PackageBytes",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 162,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges"
+        }
+      ],
+      "business": "A caller must satisfy the certificate and package of one complete rule.",
+      "preconditions": "Two entries have the same digest and distinct packages, one with an embedded zero.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField",
+      "test_doubles": "None",
+      "assertions": "A mismatched package does not stop later matches. The full package length participates.",
+      "coverage_boundary": "Identity matching on one available card after response decoding.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_6_t01_test.cpp",
+      "test_line": 76,
+      "breakpoints": [
+        {
+          "source": "card/carrier/privilege/carrier_privilege.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges"
+        }
+      ],
+      "business": "Checks availability and both caller identity paths.",
+      "preconditions": "Each row supplies an independent response and an explicit availability observation.",
+      "level": "production_function_unit",
+      "entry_type": "direct_function",
+      "production_entry": "SimCarrierPrivilegeRules::HasOperatorPrivileges",
+      "production_source": "card/carrier/privilege/carrier_privilege.cpp",
+      "call_chain": "SimCarrierPrivilegeRules::HasOperatorPrivileges → TrimCallerField",
+      "test_doubles": "None",
+      "assertions": "Both initial output values produce the same status and permission as the Legacy controller.",
+      "coverage_boundary": "Card lookup after load, excluding real caller authentication.",
       "binary_target": "sim_test_target_host"
     },
     {
