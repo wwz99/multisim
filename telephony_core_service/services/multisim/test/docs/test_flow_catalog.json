@@ -8444,6 +8444,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP45T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t02_test.cpp",
+      "test_line": 63,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_card_detect_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardDetectView::Save"
+        }
+      ],
+      "business": "卡探测写入对照 / Card File Detect Save",
+      "preconditions": "观测与 Provider 状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimCardDetectView::Save",
+      "production_source": "card/carrier/matching/sim_card_detect_view.cpp",
+      "call_chain": "SimCardDetectView::Save",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结四行（空 ICCID 拒绝；新卡 insert / 已知卡 update:hit / Provider 缺失走 insert，列集一致）",
+      "coverage_boundary": "用户切换与旧观察交错、成功后的账户列表刷新、未初始化字段写列为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP45T02.SaveSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t02_test.cpp",
+      "test_line": 101,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_card_detect_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardDetectView::Save"
+        }
+      ],
+      "business": "保存决策语义 / Save Decision Semantics",
+      "preconditions": "观测与 Provider 状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimCardDetectView::Save",
+      "production_source": "card/carrier/matching/sim_card_detect_view.cpp",
+      "call_chain": "SimCardDetectView::Save",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "空 ICCID 拒绝且无写；已知且可达→update:hit；未知或不可达→insert；列集含 card_id/icc_id/is_esim=0/sim_label_index=phyCard+1",
+      "coverage_boundary": "列值来自显式入参，未初始化字段为 Legacy 边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP46T01.CarrierRules",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_6_t01_test.cpp",

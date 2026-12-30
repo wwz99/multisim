@@ -2424,6 +2424,20 @@
       "guards": [
         "SIM-MATCHING-RULE"
       ]
+    },
+    {
+      "id": "BV-TARGET-CARD-DETECT-EMPTY-OK",
+      "risk": "The view would let a card observation without an ICCID reach the provider, writing a row the account layer can never match to a card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp",
+      "original": "    if (data.simIccid_.empty()) {",
+      "variant": "    if (false) { // BV-TARGET-CARD-DETECT-EMPTY-OK",
+      "case": "MigrationP45T02.PreservesCharacterizedBehavior",
+      "expected_failure": "ret=0",
+      "guards": [
+        "SIM-CARD-DETECT"
+      ]
     }
   ]
 }

@@ -3565,6 +3565,39 @@
         "reason": "SimMatchingRuleView replays the measured rule decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CARD-DETECT",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/card_file_detect_manager.cpp#CardFileDetectManager::SaveCardFileDetectData",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp#SimCardDetectView::Save",
+          "sites": {
+            "BV-TARGET-CARD-DETECT-EMPTY-OK": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp#SimCardDetectView::Save"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveCardDetect"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealCardDetect.SaveFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CardFileDetectManager over the provider stub through the default SimRdbHelper; result codes read directly, provider writes recorded."
+      },
+      "target": {
+        "test": "MigrationP45T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimCardDetectView replays the measured save decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

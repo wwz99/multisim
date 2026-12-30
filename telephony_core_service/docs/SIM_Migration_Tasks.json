@@ -9704,6 +9704,32 @@
           "historical_defects": [],
           "coverage_boundary": "OpKey 表查询（DataShare）与后行覆盖前行的多行命中行为为源码确认边界；海外运营商查询空指针判断写反（LD-10）归架构裁决；产品 OpKey 数据表归 P7.3。",
           "human_review": "T2 生产匹配器实测六行，T3 决策视图经共享场景逐行复刻；变体放行任意 SPN 在 spn-absent-rejected 行检出。"
+        },
+        {
+          "behavior_id": "SIM-042.EF-CARD-DETECT",
+          "task_id": "P4.5-T02",
+          "scenario_id": "SIM-CARD-DETECT",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/card_file_detect_manager.cpp#CardFileDetectManager::SaveCardFileDetectData",
+          "target_entry": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp#SimCardDetectView::Save",
+          "target_trigger": [
+            "services/multisim/card/carrier/matching/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "空 ICCID 的观测在触 Provider 前返回 TELEPHONY_ERR_ARGUMENT_INVALID",
+            "Provider 已持有该 ICCID 时原位更新，列集 card_id/icc_id/is_esim=0/lsi/mnc_len/phy_card/sim_label_index=phyCard+1",
+            "Provider 未持有或不可达时插入新卡（存在性查询返空视为未知）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "PENDING",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-CARD-DETECT-EMPTY-OK"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "卡侧观察写入账户行与用户切换的交错、成功后 GetAllListFromDataBase 刷新为源码确认边界；CardFileDetectData 字段无默认初始化（未初始化 mncLen 等栈值写列）为 Legacy 边界。",
+          "human_review": "T2 装配图实测四行保存决策，T3 决策视图经共享场景逐行复刻；变体放行空 ICCID 在 save-empty-iccid 行检出。"
         }
       ]
     },
@@ -28245,7 +28271,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP45T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP45T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP45T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "admission": {
+        "t3_done_scope": "Card 卡探测写入决策视图已实现：SimCardDetectView 判定空 ICCID 在触 Provider 前拒绝；存在性查询决定已知卡原位更新或新卡插入，Provider 不可达视为未知走插入路径；列集按 Legacy 桶序生成（sim_label_index=phyCard+1，is_esim=0）。用户切换与旧观察交错、成功后账户列表刷新、未初始化字段写列为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "CARD_DETECT_VIEW_HOST_VERIFIED",
+          "T4": "CARD_DETECT_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-042.EF-CARD-DETECT"
+        ],
+        "counterexamples": [
+          "BV-TARGET-CARD-DETECT-EMPTY-OK：SimCardDetectView::Save 放行空 ICCID，save-empty-iccid 行检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CARD-DETECT --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-CARD-DETECT-EMPTY-OK",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.5-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "claim_notes": " [P4.5-T02 T2-T3] T2 RealCardDetect 四行（shutdown_test.cpp LD-28）冻结：空 ICCID ARGUMENT_INVALID 无 Provider；新卡 insert/已知卡 update:hit 列集一致；Provider 不可达走 insert（存在性查询返空）。T3 SimCardDetectView（拒绝/路径选择/列桶）+ MigrationP45T02 两 block 全 PASS；SIM-CARD-DETECT 场景与变体 BV-TARGET-CARD-DETECT-EMPTY-OK 登记。CardFileDetectData 字段无默认初始化（mncLen 栈值写列）为 Legacy 边界。"
     },
     "P4.6-T01": {
       "title": "ARA-M 规则与证书匹配",

@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 202 |
+| `component_integration` | 204 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3728,6 +3728,28 @@
 - 断言　正则全匹配；"null" SPN 规则仅接受空 SPN；前缀比较；行按序跳过空字段、任一字段失败即不命中
 - 边界　非法正则的异常路径为源码确认边界
 - 断点　[`SimMatchingRuleView::RowMatches`](../../card/carrier/matching/sim_matching_rule_view.cpp)
+
+### `MigrationP45T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_5_t02_test.cpp#L63) · [`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　卡探测写入对照 / Card File Detect Save。观测与 Provider 状态按行受控
+- 生产路径　SimCardDetectView::Save
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（空 ICCID 拒绝；新卡 insert / 已知卡 update:hit / Provider 缺失走 insert，列集一致）
+- 边界　用户切换与旧观察交错、成功后的账户列表刷新、未初始化字段写列为源码确认边界
+- 断点　[`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp)
+
+### `MigrationP45T02.SaveSemantics`
+
+[测试源码](../cases/target/migration/p4_5_t02_test.cpp#L101) · [`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　保存决策语义 / Save Decision Semantics。观测与 Provider 状态按行受控
+- 生产路径　SimCardDetectView::Save
+- 替身　无（纯决策视图）
+- 断言　空 ICCID 拒绝且无写；已知且可达→update:hit；未知或不可达→insert；列集含 card_id/icc_id/is_esim=0/sim_label_index=phyCard+1
+- 边界　列值来自显式入参，未初始化字段为 Legacy 边界
+- 断点　[`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp)
 
 ### `MigrationP46T01.CarrierRules`
 
