@@ -2004,6 +2004,20 @@
       "guards": [
         "SIM-PIN2-UNLOCK"
       ]
+    },
+    {
+      "id": "BV-TARGET-PERSO-MAP-MARKER",
+      "risk": "The view would drop the incorrect-marker comparison and fail every nonzero reply to UNLOCK_FAIL, losing the outer-success INCORRECT outcome and its remain.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/security/sim_perso_auth_view.cpp",
+      "original": "    if (cardResult == incorrectMarker) {",
+      "variant": "    if (cardResult == 0) { // BV-TARGET-PERSO-MAP-MARKER",
+      "case": "MigrationP23T02.PreservesCharacterizedBehavior",
+      "expected_failure": "result=-1 remain=3",
+      "guards": [
+        "SIM-PERSO-AUTH"
+      ]
     }
   ]
 }

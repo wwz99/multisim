@@ -3058,6 +3058,39 @@
         "reason": "SimPin2UnlockView replays the measured mappings over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PERSO-AUTH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockSimLock",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/security/sim_perso_auth_view.cpp#SimPersoAuthView::MapSimlockOutcome",
+          "sites": {
+            "BV-TARGET-PERSO-MAP-MARKER": "services/multisim/card/security/sim_perso_auth_view.cpp#SimPersoAuthView::MapSimlockOutcome"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePersoAuthUnlock"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real assembled graph with the perso lock and authentication replies captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP23T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPersoAuthView replays the measured perso mappings and the auth passthrough."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

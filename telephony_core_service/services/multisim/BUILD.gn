@@ -377,6 +377,8 @@ source_set("runtime_core") {
   check_includes = true
   public_configs = [ ":skeleton_includes" ]
   sources = [
+    "card/security/sim_perso_auth_view.cpp",
+    "card/security/sim_perso_auth_view.h",
     "card/security/sim_pin2_unlock_view.cpp",
     "card/security/sim_pin2_unlock_view.h",
     "account/number/sim_number_fallback_view.cpp",

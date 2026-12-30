@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 171 |
+| `component_integration` | 173 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -2782,6 +2782,28 @@
 - 断言　行为追踪 rows == Legacy 冻结三行（密码错=INCORRECT 外层成功；其他错=FAIL+RIL_CMD_FAIL；成功=OK）
 - 边界　无会话句柄与超时分支为源码确认边界；FFRT 锁时序由 P6.5-T01 刻画
 - 断点　[`SimPin2UnlockView::MapOutcome`](../../card/security/sim_pin2_unlock_view.cpp)
+
+### `MigrationP23T02.MappingAndPassthroughSemantics`
+
+[测试源码](../cases/target/migration/p2_3_t02_test.cpp#L81) · [`SimPersoAuthView::AuthPassthrough`](../../card/security/sim_perso_auth_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　映射表与透传语义 / Mapping and Passthrough Semantics。回包结果与状态字按行受控
+- 生产路径　SimPersoAuthView::AuthPassthrough
+- 替身　无（纯决策视图）
+- 断言　incorrect 非零错误=FAIL+RIL_CMD_FAIL；incorrect 标记=INCORRECT 外层成功；成功=OK；透传保留 sw1/sw2/resp/返回码
+- 边界　真实 RIL 回包与 FFRT 锁时序为源码确认边界；禁止诊断持久化认证数据
+- 断点　[`SimPersoAuthView::AuthPassthrough`](../../card/security/sim_perso_auth_view.cpp)
+
+### `MigrationP23T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_3_t02_test.cpp#L43) · [`SimPersoAuthView::MapSimlockOutcome`](../../card/security/sim_perso_auth_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　个性化锁与认证透传对照 / Perso Lock and Auth Passthrough。回包结果按行受控
+- 生产路径　SimPersoAuthView::MapSimlockOutcome → SimPersoAuthView::AuthPassthrough
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结三行（incorrect 外层成功 remain=3；成功=OK；auth 透传 sw1/sw2/resp）
+- 边界　无会话句柄与超时分支为源码确认边界；诊断不持久化认证数据
+- 断点　[`SimPersoAuthView::MapSimlockOutcome`](../../card/security/sim_perso_auth_view.cpp)
 
 ### `MigrationP24T01.EncodesNumbersToBcdConsistently`
 

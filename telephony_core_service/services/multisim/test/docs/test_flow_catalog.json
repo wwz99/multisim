@@ -6306,6 +6306,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP23T02.MappingAndPassthroughSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t02_test.cpp",
+      "test_line": 81,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_perso_auth_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPersoAuthView::AuthPassthrough"
+        }
+      ],
+      "business": "映射表与透传语义 / Mapping and Passthrough Semantics",
+      "preconditions": "回包结果与状态字按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPersoAuthView::AuthPassthrough",
+      "production_source": "card/security/sim_perso_auth_view.cpp",
+      "call_chain": "SimPersoAuthView::AuthPassthrough",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "incorrect 非零错误=FAIL+RIL_CMD_FAIL；incorrect 标记=INCORRECT 外层成功；成功=OK；透传保留 sw1/sw2/resp/返回码",
+      "coverage_boundary": "真实 RIL 回包与 FFRT 锁时序为源码确认边界；禁止诊断持久化认证数据",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP23T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_3_t02_test.cpp",
+      "test_line": 43,
+      "breakpoints": [
+        {
+          "source": "card/security/sim_perso_auth_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPersoAuthView::MapSimlockOutcome"
+        }
+      ],
+      "business": "个性化锁与认证透传对照 / Perso Lock and Auth Passthrough",
+      "preconditions": "回包结果按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPersoAuthView::MapSimlockOutcome",
+      "production_source": "card/security/sim_perso_auth_view.cpp",
+      "call_chain": "SimPersoAuthView::MapSimlockOutcome → SimPersoAuthView::AuthPassthrough",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结三行（incorrect 外层成功 remain=3；成功=OK；auth 透传 sw1/sw2/resp）",
+      "coverage_boundary": "无会话句柄与超时分支为源码确认边界；诊断不持久化认证数据",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP24T01.EncodesNumbersToBcdConsistently",
       "macro": "TEST",
       "test_source": "cases/target/migration/p2_4_t01_test.cpp",
