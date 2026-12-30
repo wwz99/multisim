@@ -9692,7 +9692,7 @@
           "scenario_id": "SIM-CARRIER-RULES",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
           "target_trigger": [
             "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode"
           ],
@@ -9705,7 +9705,10 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-CARRIER-PREFIX"
+            "BV-CARRIER-PREFIX",
+            "BV-TARGET-CARRIER-ORDER",
+            "BV-TARGET-CARRIER-PACKAGE",
+            "BV-TARGET-CARRIER-PREFIX"
           ],
           "historical_defects": [],
           "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
@@ -9717,7 +9720,7 @@
           "scenario_id": "SIM-CARRIER-PRIVILEGES",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
           "target_trigger": [
             "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges"
           ],
@@ -9731,7 +9734,10 @@
           "evidence_commit": null,
           "mutations": [
             "BV-CARRIER-IDENTITY",
-            "BV-CARRIER-NO-CARD"
+            "BV-CARRIER-NO-CARD",
+            "BV-TARGET-CARRIER-CERT",
+            "BV-TARGET-CARRIER-ABSENCE",
+            "BV-TARGET-CARRIER-TRIM"
           ],
           "historical_defects": [],
           "coverage_boundary": "Linux Host Card 规则与查询。通道生命周期归 P4.6-T02，真实证书和卡内规则归 P7.3。",
@@ -27482,10 +27488,13 @@
         "LegacyEsimHost.CarrierRules",
         "LegacyEsimHost.CarrierPrivileges"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-CARRIER-RULES",
+        "SIM-CARRIER-PRIVILEGES"
+      ],
       "suggested_target_case": "MigrationP46T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t01_test.cpp",
-      "test_status": "Legacy Host 定向刻画已通过，双端及变体待执行。",
+      "test_status": "Legacy 与 Target 各自定向验证通过，待干净提交双端验证。",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27516,13 +27525,15 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP46T01.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP46T01.*\" --full-evidence"
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"LegacyEsimHost.Carrier*\" --full-evidence"
         ],
-        "both": "",
-        "debug": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CARRIER- --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP46T01.PreservesCharacterizedBehavior --debug-build --breakpoint \"OHOS::Telephony::MultiSim::SimCarrierPrivilegeRules::HasOperatorPrivileges\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -27564,11 +27575,11 @@
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-CARRIER- --full-evidence"
           ],
           "replay": null,
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-CARRIER-PREFIX:BV-CARRIER-IDENTITY:BV-CARRIER-NO-CARD",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-CARRIER-PREFIX:BV-CARRIER-IDENTITY:BV-CARRIER-NO-CARD:BV-TARGET-CARRIER-ORDER:BV-TARGET-CARRIER-PACKAGE:BV-TARGET-CARRIER-PREFIX:BV-TARGET-CARRIER-CERT:BV-TARGET-CARRIER-ABSENCE:BV-TARGET-CARRIER-TRIM",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.6-T01 --report <Both result.json> --report <mutation result.json>"
         },
         "missing_evidence": [
-          "Target、双端及变体"
+          "干净代码提交的双端及变体报告"
         ],
         "completion_rule": "两组逐行双端比较、定点变体和报告准入均通过。"
       }

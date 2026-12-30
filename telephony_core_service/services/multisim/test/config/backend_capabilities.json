@@ -3100,6 +3100,14 @@
           "sites": {
             "BV-CARRIER-PREFIX": "services/sim/src/icc_operator_rule.cpp#IccOperatorRule::CreateFromTLV"
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+          "sites": {
+            "BV-TARGET-CARRIER-ORDER": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+            "BV-TARGET-CARRIER-PACKAGE": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode",
+            "BV-TARGET-CARRIER-PREFIX": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::Decode"
+          }
         }
       },
       "row_sources": {
@@ -3114,13 +3122,12 @@
         "reason": "Real TLV decoder and ordered rule getters."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
+        "test": "MigrationP46T01.CarrierRules",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Card rule evaluation pending."
+        "reason": "Card decoder and ordered snapshot of the completed prefix."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     },
     {
       "id": "SIM-CARRIER-PRIVILEGES",
@@ -3130,6 +3137,14 @@
           "sites": {
             "BV-CARRIER-IDENTITY": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges",
             "BV-CARRIER-NO-CARD": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::HasOperatorPrivileges"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+          "sites": {
+            "BV-TARGET-CARRIER-CERT": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+            "BV-TARGET-CARRIER-ABSENCE": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges",
+            "BV-TARGET-CARRIER-TRIM": "services/multisim/card/carrier/privilege/carrier_privilege.cpp#SimCarrierPrivilegeRules::HasOperatorPrivileges"
           }
         }
       },
@@ -3145,13 +3160,12 @@
         "reason": "Real controller with a state manager and synchronous mock RIL replies."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
+        "test": "MigrationP46T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Card rule evaluation pending."
+        "reason": "Card availability and both identity overloads against the decoded response."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     }
   ]
 }

@@ -1,0 +1,97 @@
+{
+  "format": "task_design/1",
+  "task": "P4.6-T01",
+  "stage": "T3",
+  "base": "7af7d80b259752032f606feb8d368edeed472ad2",
+  "owner": "Card",
+  "goal": "在 Card 内解析本会话提供的 ARA-M 规则，按原身份输出权限与状态。保持调用者权限边界，真实通道和退订归 P4.6-T02。",
+  "compatibility_basis": [
+    "SIM-043 的 IccOperatorRule::CreateFromTLV、Matche 和两个 HasOperatorPrivileges 重载",
+    "LegacyEsimHost.CarrierRules 与 CarrierPrivileges 的可观察结果"
+  ],
+  "single_writer": "Card 解析一次卡响应并持有有序规则值。查询只借用当前快照，不保存调用方身份，不写设备或账户。",
+  "files": [
+    {
+      "path": "services/multisim/card/carrier/privilege/carrier_privilege.h",
+      "gn_target": "runtime_core"
+    },
+    {
+      "path": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "gn_target": "runtime_core"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p4_6_t01_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "依 USER_DECISION_T2_LEGACY_ESIM_TEST 仅在末尾追加本任务所需包含和独立 TEST，既有测试不变。"
+    },
+    {
+      "path": "services/multisim/test/cases/shared/carrier_privilege_compatibility_scenario.h",
+      "reason": "两端共用本任务新增的固定输入和输出、行标识和摘要，不修改比较逻辑。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "仅登记本任务两组场景及生产路径。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加本任务的定点变体，验证规则前缀、顺序、身份与缺卡输出。"
+    }
+  ],
+  "reuse": [
+    "runtime_core 已登记的 card/carrier/privilege，维持原 GN 依赖",
+    "BehaviorTrace 关联双端同输入，Legacy 通过已有 MockTelRilManager 隔离 RIL",
+    "由通道 Owner 提供本代响应及可用事实，不建立独立通道、缓存或重试机制。"
+  ],
+  "failure_and_concurrency": "FF40 头失败返回空和拒绝，内层失败停止并保留已完成前缀。长度读取消耗不得越过输入。不可用优先于匹配。按值持有规则，只读查询允许并发，不跨调用保留输入视图。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "规则判断只在 Card 内，保持外部权限判断与产品写权。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "仅登记已有 runtime_core，不引入任何依赖边或槽数上限。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P4.6-T01（task_board.py --task P4.6-T01 --focus contract）",
+      "how": "仅解析和判断。用真实旧控制器和 Target 规则组件对照返回与权限。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen 交代借用期、长度、输出和无卡优先级。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核对解析停止条件、历史包名继承、身份来源和只读快照的并发边界。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "固定与显式身份、去空白、通配、后续规则、重复字段",
+      "多条顺序、已完成前缀、空值、最大长度"
+    ],
+    "negative": [
+      "坏头与缺字段、截断、包名继承与显式清空、摘要区分大小写",
+      "无卡、旧快照交错、缺 CA 不扩大授权、坏尾不得继续匹配"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "不以订阅为索引，每份响应独立持有。",
+    "slot": "无槽号假设，按所给会话规则判断。",
+    "identity_generation": "上游按会话校验响应，组件不持有跨代缓存。",
+    "card_swap": "以新快照替换，查询不可用时即使旧规则匹配仍拒绝。",
+    "late_reply": "组件没有异步入口，晚回责任由 P4.6-T02 的通道处理。",
+    "stop_drain": "无队列、注册或设备资源，读者结束后释放值对象。"
+  },
+  "objections": []
+}
