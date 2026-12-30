@@ -12529,7 +12529,7 @@
           "scenario_id": "SIM-ESIM-LOCAL",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::PublishEsimProfileChange",
           "target_trigger": [
             "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::PublishEsimProfileChange"
           ],
@@ -12543,7 +12543,11 @@
           "evidence_commit": null,
           "mutations": [
             "BV-ESIM-LOCAL-COUNT",
-            "BV-ESIM-LOCAL-SLOT"
+            "BV-ESIM-LOCAL-SLOT",
+            "BV-TARGET-ESIM-LOCAL-COUNT",
+            "BV-TARGET-ESIM-LOCAL-END",
+            "BV-TARGET-ESIM-LOCAL-REPLAY",
+            "BV-TARGET-ESIM-LOCAL-ABSENT"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 连续输入和队列交付。关闭特性单独验证，真实 CA、外部发布与 OSU 留待产品联验。",
@@ -29345,12 +29349,12 @@
           "both": [
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-LOCAL --full-evidence"
           ],
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-LOCAL-COUNT:BV-ESIM-LOCAL-SLOT",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-LOCAL-COUNT:BV-ESIM-LOCAL-SLOT:BV-TARGET-ESIM-LOCAL-COUNT:BV-TARGET-ESIM-LOCAL-END:BV-TARGET-ESIM-LOCAL-REPLAY:BV-TARGET-ESIM-LOCAL-ABSENT",
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T01 --report <Both result.json> --report <mutation result.json>"
         },
         "missing_evidence": [
-          "Target 入口和双端、变体验证"
+          "干净提交的双端报告和反例检测"
         ],
         "completion_rule": "实测两端逐行相同，变体均在指定断言检出并恢复。"
       }

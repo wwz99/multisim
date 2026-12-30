@@ -75,3 +75,23 @@ test_host run --backend legacy --target sim_primary_slot_real_test --filter Lega
 ```
 
 `t2/sim-428r1xjg/result.json` 通过。开启特性时由真实管理器和两个 TelEventHandler 队列接收 33 步输入。每步用同队列标记收齐投递。文件仅在槽 0 建立，槽 2 可登记并接收数量。重复登记补发，实际发布去重。无效注销不删除关系，跨槽注销生效。开失败仍写一次偏好，写入拒绝时双结果为 0 和 10002。CA 槽 1 无卡时成功值被忽略，槽 0 有卡时可置位和清除。
+
+## Card 实现定向验证
+
+```bash
+test_host run --backend target --target sim_test_target_host --filter 'MigrationP54T01.*:MigrationP52T02.*:MigrationP52T01.*'
+git diff HEAD^ HEAD -- services/multisim/card/esim services/multisim/test/cases/target/migration/p5_4_t01_test.cpp | sha256sum
+```
+
+`focused/sim-9715mf5a/result.json` 通过 23 项，其中本卡 8 项。被测代码为本报告所在 T3 提交，父提交 `4fced4f2efd38addf7d889d0294bac78818923cc`。上述补丁摘要为
+`a9b2b1bb7af5acc7f63c5326c628ffaa77187991eccd8bf1cff6ee03eb6cda06`。
+
+- P54T01-LD07 对照 FeatureAndRecovery 与 PreservesCharacterizedBehavior。关闭时能力为真，操作返回 83886123，枚举 77 保留，零偏好、零事件。启用时按文件资格和 ATR 或 EID 观察值缓存，开失败外层 0，枚举 10002，Role 端口接收一次。禁用先输出槽键，后输出总键，原账户读写责任不变。
+- P54T01-LD18 覆盖 IdleAndReopen、FailureAndRemoval、SwapAndStopInFlight 和 LateSessionInvalidation。跨槽等待和实际调用中均未卸载。最后一次回调结束后关闭一次，重新加载时重新解析。拒投、加载失败、缺符号、校验否定和旧会话结果均可区分。Stop 后仍观察换卡和移除，丢弃旧结果，邻槽任务可完成。
+- StopDuringProfileCallback 与 ReplayAndReplacement 验证回调重入、关闭封口、旧订阅失效和补发顺序。检查过函数头、输出参数、锁外调用、借用、原票和排空说明。复核范围为本部件调用方和架构用例，未改 API、ABI 或写权。
+
+## 接入与验证边界
+
+`target_sources.py` 保留短请求编排为 logical-only。Host 运行真实普通文件、共享切换返回步骤和结果投影。完整短请求的登记与结束顺序仍由 assignment 架构用例覆盖。Card 接收已识别的绑定命令，实际 STK 入口、系统队列和专有 CA 库未接线。Host 提供符号加载与执行替身，单一使用者在调用外管理库的使用期。宿主仍须在销毁前取消定时器并排空调用帧。
+
+加载边界审核覆盖八项。替身只加载、解析和转发，结果由 Card 单写。首次任务触发加载，未加载时无预发调用，失败后新任务可重新尝试。跨库单实例及真实符号 ABI 尚待产品验证。没有新增 GN 依赖或动态代理。每个宿主实例隔离票据和会话，队列、在途及回调清空后才允许卸载。真实 dlclose 和 DSO 级销毁顺序未验证。Profile 外部发布方、账户参数写入、角色持久化及 66250 和 OSU 流程留待外部联验。

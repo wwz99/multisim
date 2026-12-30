@@ -3101,6 +3101,31 @@
             "BV-ESIM-LOCAL-COUNT": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange",
             "BV-ESIM-LOCAL-SLOT": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange"
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::PublishEsimProfileChange",
+          "sites": {
+            "BV-TARGET-ESIM-LOCAL-COUNT": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::PublishEsimProfileChange",
+            "BV-TARGET-ESIM-LOCAL-END": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::PublishEsimProfileChange",
+            "BV-TARGET-ESIM-LOCAL-REPLAY": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::RegisterCoreNotify",
+            "BV-TARGET-ESIM-LOCAL-ABSENT": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimVerification::GetEsimCaVerifyResult"
+          },
+          "paths": {
+            "BV-TARGET-ESIM-LOCAL-REPLAY": {
+              "stage": {
+                "driver": "target/migration/p5_4_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::RegisterCoreNotify"
+              }
+            },
+            "BV-TARGET-ESIM-LOCAL-ABSENT": {
+              "stage": {
+                "driver": "target/migration/p5_4_t01_test.cpp",
+                "method": "Run",
+                "entry": "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimVerification::GetEsimCaVerifyResult"
+              }
+            }
+          }
         }
       },
       "row_sources": {
@@ -3115,13 +3140,12 @@
         "reason": "Real manager, controller cache, callback queues and rejected RIL channel."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP54T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Local profile delivery pending."
+        "reason": "Real eUICC File, local switch continuation, observer registry and verification cache with host ports."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     }
   ]
 }

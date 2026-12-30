@@ -25,14 +25,11 @@ SimEuiccPrimitiveResult SimLocalCardRequests::SwitchLocalProfile(const SimSwitch
     // can be correlated without granting completion from arbitrary card readiness.
     const auto transition = simRuntimePort_.RegisterExpectedProfileTransition(request);
     const auto result = simRuntimePort_.SwitchLocalProfile(request);
-    if (result.simReachedLegacyPreferenceNode_) {
-        simPreferences_.AcceptLocalProfilePreference(
-            request.simContext_.simStep_, request.simTarget_.simSlot_);
-    }
+    const auto legacy = CompleteProfileSwitch(request, result, simPreferences_);
     if (transition) {
         simRuntimePort_.EndLocalProfileWait(*transition, result.simEffect_);
     }
-    return result.simLegacy_;
+    return legacy;
 }
 
 /* Named continuation order for the existing compatibility behavior:

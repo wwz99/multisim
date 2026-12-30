@@ -2046,6 +2046,62 @@
       "guards": [
         "SIM-ESIM-LOCAL"
       ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-LOCAL-COUNT",
+      "risk": "Cache an unrelated slot instead of the enabled count.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "simEnabledCount_ = param;",
+      "variant": "simEnabledCount_ = slot.simLegacySlotId_;",
+      "case": "MigrationP54T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=replay ",
+      "guards": [
+        "SIM-ESIM-LOCAL"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-LOCAL-END",
+      "risk": "Drop the inclusive upper event.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "what > ESIM_END",
+      "variant": "what >= ESIM_END",
+      "case": "MigrationP54T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=inclusive ",
+      "guards": [
+        "SIM-ESIM-LOCAL"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-LOCAL-REPLAY",
+      "risk": "Lose the current count when adding a new recipient.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "simPending_.push_back({*entry, simEnabledCount_});",
+      "variant": "simPending_.push_back({*entry, 0});",
+      "case": "MigrationP54T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=replay ",
+      "guards": [
+        "SIM-ESIM-LOCAL"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-LOCAL-ABSENT",
+      "risk": "Project verification success for an absent card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/profile/euicc_profile.cpp",
+      "original": "verified = card != simCards_.end() && card->second.simVerified_;",
+      "variant": "verified = card == simCards_.end() || card->second.simVerified_;",
+      "case": "MigrationP54T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent ",
+      "guards": [
+        "SIM-ESIM-LOCAL"
+      ]
     }
   ]
 }

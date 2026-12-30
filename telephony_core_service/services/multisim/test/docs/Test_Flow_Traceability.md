@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 176 |
+| `component_integration` | 184 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 19 |
 | `service_integration` | 210 |
@@ -3970,6 +3970,94 @@
 - 断言　Exactly one cleanup and no caller data after shutdown
 - 边界　Local Card Host only. External download and native installation remain open.
 - 断点　[`SimEuiccProvisioning::LoadBoundProfilePackage`](../../card/esim/provisioning/euicc_provisioning.cpp)
+
+### `MigrationP54T01.FailureAndRemoval`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L530) · [`SimEsimVerification::Submit`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Keep CA diagnostics and cache distinct。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimVerification::Submit → SimEsimVerification::ProcessReady
+- 替身　FakeCaLibrary supplies work and loader outcomes
+- 断言　Refusal, open failure and missing symbol preserve the cache, denial and removal clear it
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimVerification::Submit`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.FeatureAndRecovery`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L326) · [`SimEuiccProfile::IsSupported`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Separate feature capability from permission。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEuiccProfile::IsSupported → SimEuiccProfile::CheckAccess
+- 替身　RecordingLocalFile rejects opens and records preference and recovery outputs
+- 断言　Disabled API leaves outputs and preference untouched, valid disable keeps both hints
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEuiccProfile::IsSupported`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.IdleAndReopen`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L468) · [`SimEsimVerification::CheckIdle`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Protect accepted cross-slot work from idle timers。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimVerification::CheckIdle → SimEsimVerification::ProcessReady
+- 替身　FakeCaLibrary supplies work and loader outcomes
+- 断言　One load per lifetime, stale timer ignored and no release until the last completion
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimVerification::CheckIdle`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.LateSessionInvalidation`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L644) · [`SimEsimVerification::Run`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Invalidate in-flight and queued sessions after Stop。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimVerification::Run → SimEsimVerification::ProcessReady
+- 替身　FakeCaLibrary supplies work and loader outcomes
+- 断言　No old command reaches the symbol and the final handle closes exactly once
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimVerification::Run`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L300) · [`SimEsimProfileEvents::PublishEsimProfileChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Compare manager and file effects。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimProfileEvents::PublishEsimProfileChange → SimEsimProfileEvents::Dispatch
+- 替身　RecordingLocalFile rejects opens and records preference and recovery outputs
+- 断言　Both queues, replay, CA outputs, dual result and preference
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimProfileEvents::PublishEsimProfileChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.ReplayAndReplacement`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L430) · [`SimEsimProfileEvents::RegisterCoreNotify`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Order replay and reentrant updates。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimProfileEvents::RegisterCoreNotify → SimEsimProfileEvents::Dispatch
+- 替身　RecordingProfileEvents captures service posts
+- 断言　A replacement recipient cannot receive a delivery intended for the retired registration
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimProfileEvents::RegisterCoreNotify`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.StopDuringProfileCallback`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L382) · [`SimEsimProfileEvents::RegisterCoreNotify`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Seal notifications during a callback。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimProfileEvents::RegisterCoreNotify → SimEsimProfileEvents::Dispatch
+- 替身　RecordingProfileEvents captures service posts
+- 断言　Pending posts retire on stop and the entered callback gates drain
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimProfileEvents::RegisterCoreNotify`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T01.SwapAndStopInFlight`
+
+[测试源码](../cases/target/migration/p5_4_t01_test.cpp#L585) · [`SimEsimVerification::Run`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Replace a card during an actual binding call。Explicit feature and route snapshot with synthetic Card sessions
+- 生产路径　SimEsimVerification::Run → SimEsimVerification::ProcessReady
+- 替身　FakeCaLibrary supplies work and loader outcomes
+- 断言　Stale result cannot overwrite a replacement and accepted neighbor completes before final close
+- 边界　Card Host only. External service, loader and real device integration remain open.
+- 断点　[`SimEsimVerification::Run`](../../card/esim/profile/euicc_profile.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 
