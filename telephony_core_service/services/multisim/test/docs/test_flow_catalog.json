@@ -8053,6 +8053,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP41T01.GuardSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t01_test.cpp",
+      "test_line": 94,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_phonebook_guard_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPhonebookGuardView::QueryFileId"
+        }
+      ],
+      "business": "守卫顺序与映射语义 / Guard Order and Mapping Semantics",
+      "preconditions": "卡在位、电话簿类型与 PIN2 按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPhonebookGuardView::QueryFileId",
+      "production_source": "card/phonebook/sim_phonebook_guard_view.cpp",
+      "call_chain": "SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "守卫顺序 cache→card→type；UICC ADN→PBR，非 UICC ADN→ADN，FDN→FDN；仅 FDN 需 PIN2",
+      "coverage_boundary": "SDN 文件映射与记录号边界为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP41T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t01_test.cpp",
+      "test_line": 52,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_phonebook_guard_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPhonebookGuardView::CheckQuery"
+        }
+      ],
+      "business": "电话簿守卫对照 / Phone Book Guard",
+      "preconditions": "卡在位、电话簿类型与 PIN2 按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPhonebookGuardView::CheckQuery",
+      "production_source": "card/phonebook/sim_phonebook_guard_view.cpp",
+      "call_chain": "SimPhonebookGuardView::CheckQuery → SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结四行（无卡/无效类型拒绝、UICC ADN 读 PBR、FDN 无 PIN2 拒绝）",
+      "coverage_boundary": "记录号边界（index 越界/空位）为源码确认边界（Legacy 缓存不可装配填充）；写后 PBR 缓存过期归 LD-21",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP43T01.StkCommandResults",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_3_t01_test.cpp",

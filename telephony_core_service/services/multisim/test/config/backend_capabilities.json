@@ -3334,6 +3334,39 @@
         "reason": "SimEonsSpnView replays the measured EONS resolutions and the SPN condition over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PHONEBOOK-GUARD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_dialling_numbers_manager.cpp#IccDiallingNumbersManager::QueryIccDiallingNumbers",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp#SimPhonebookGuardView::CheckQuery",
+          "sites": {
+            "BV-TARGET-PB-TYPE-OPEN": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp#SimPhonebookGuardView::CheckQuery"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePhonebookWrite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealPhonebookWrite.BoundariesFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real IccDiallingNumbersManager over an initialized SimFileManager; card presence through the production state setter, the query wait released from the manager's own loop, card reads recorded at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP41T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPhonebookGuardView replays the measured guard decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

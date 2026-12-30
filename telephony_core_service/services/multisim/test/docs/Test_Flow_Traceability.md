@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 188 |
+| `component_integration` | 190 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3541,6 +3541,28 @@
 - 断言　错误应答及重复包不能代替该成员的 NOTIFY，通知收齐后用全员原始能力收尾并恢复参数
 - 边界　Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
 - 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) → [`SimAssignmentService::BuildProtocolRequests`](../../role_assignment/assignment_service.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
+
+### `MigrationP41T01.GuardSemantics`
+
+[测试源码](../cases/target/migration/p4_1_t01_test.cpp#L94) · [`SimPhonebookGuardView::QueryFileId`](../../card/phonebook/sim_phonebook_guard_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　守卫顺序与映射语义 / Guard Order and Mapping Semantics。卡在位、电话簿类型与 PIN2 按行受控
+- 生产路径　SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam
+- 替身　无（纯决策视图）
+- 断言　守卫顺序 cache→card→type；UICC ADN→PBR，非 UICC ADN→ADN，FDN→FDN；仅 FDN 需 PIN2
+- 边界　SDN 文件映射与记录号边界为源码确认边界
+- 断点　[`SimPhonebookGuardView::QueryFileId`](../../card/phonebook/sim_phonebook_guard_view.cpp)
+
+### `MigrationP41T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_1_t01_test.cpp#L52) · [`SimPhonebookGuardView::CheckQuery`](../../card/phonebook/sim_phonebook_guard_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　电话簿守卫对照 / Phone Book Guard。卡在位、电话簿类型与 PIN2 按行受控
+- 生产路径　SimPhonebookGuardView::CheckQuery → SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（无卡/无效类型拒绝、UICC ADN 读 PBR、FDN 无 PIN2 拒绝）
+- 边界　记录号边界（index 越界/空位）为源码确认边界（Legacy 缓存不可装配填充）；写后 PBR 缓存过期归 LD-21
+- 断点　[`SimPhonebookGuardView::CheckQuery`](../../card/phonebook/sim_phonebook_guard_view.cpp)
 
 ### `MigrationP43T01.StkCommandResults`
 

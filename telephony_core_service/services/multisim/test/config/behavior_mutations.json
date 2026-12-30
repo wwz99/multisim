@@ -2326,6 +2326,20 @@
       "guards": [
         "SIM-EONS-SPN"
       ]
+    },
+    {
+      "id": "BV-TARGET-PB-TYPE-OPEN",
+      "risk": "The view would let an unknown phone book type through the guard, so an invalid query reaches the card instead of failing fast.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp",
+      "original": "    if (type == SimPhonebookType::SIM_UNKNOWN) {\n        return SIM_PB_ERR_ARGUMENT_INVALID;\n    }",
+      "variant": "    if (false) { // BV-TARGET-PB-TYPE-OPEN\n        return SIM_PB_ERR_ARGUMENT_INVALID;\n    }",
+      "case": "MigrationP41T01.PreservesCharacterizedBehavior",
+      "expected_failure": "ret=83886082",
+      "guards": [
+        "SIM-PHONEBOOK-GUARD"
+      ]
     }
   ]
 }
