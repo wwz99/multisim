@@ -3340,4 +3340,75 @@ TEST(RealSmsWrite, RecordsFollowLegacyContract)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+// P4.4-T01 T2: Legacy characterization of the operator config load paths. A real
+// OperatorConfigCache is assembled without and with an initialized SimFileManager on an empty host
+// (no operator config file, no custom system, no provider). The rows record the load result for the
+// absent file manager, the present file manager with nothing to load, the forced reload after an
+// update, and the read after a cache clear: the shared file cache the clear wipes is the behavior
+// the Legacy cache keeps for every slot.
+TEST(RealOperatorConfig, LoadFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = no file manager, 1 = nothing to load, 2 = update reload, 3 = read after clear
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"load-no-file-manager", 0, "stage=load-no-file-manager ret=83886087 keys=0"},
+        {"load-nothing-on-host", 1, "stage=load-nothing-on-host ret=84344836 keys=0"},
+        {"update-reloads-nothing", 2, "stage=update-reloads-nothing ret=84344836 keys=0"},
+        {"read-after-clear", 3, "stage=read-after-clear ret=84344836 keys=0"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::shared_ptr<SimFileManager> files;
+        if (row.simKind_ != 0) {
+            files = std::make_shared<SimFileManager>(rig.simRil_, state);
+            files->Init(1);
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        auto cache = std::make_shared<OHOS::Telephony::OperatorConfigCache>(files, state, 1);
+        OHOS::Telephony::OperatorConfig poc;
+        int32_t result = -1;
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ == 2) {
+            result = cache->UpdateOperatorConfigs(1);
+        } else {
+            if (row.simKind_ == 3) {
+                cache->ClearAllCache(1);
+            }
+            result = cache->GetOperatorConfigs(1, poc);
+        }
+        output += " ret=" + std::to_string(result) + " keys=" + std::to_string(poc.configValue.size());
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveOperatorConfig\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        EXPECT_TRUE(cache->Shutdown());
+        cache.reset();
+        if (files) {
+            EXPECT_TRUE(files->Shutdown());
+            files.reset();
+        }
+        state->Shutdown();
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0xCB9586310809F3B0ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
 } // namespace
