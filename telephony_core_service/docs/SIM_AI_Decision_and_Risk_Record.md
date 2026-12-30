@@ -635,3 +635,14 @@
 - 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P41T01-LD21-01）。
 - 验证依据为 `docs/deliveries/P4.1-T01/001.json`，提交 `fff1bc9f0d90792bc23619d816c049f25b5dbaa9`
 - P4.1-T01 · LD-21 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P41T01-LD21-01 · 前一条 无
+
+### LD-21 ADN 写入后电话簿缓存过期：UICC 卡查询 ADN 使用 PBR 文件集（本卡实证 ADN→ANR 多阶段读序），写入固定到 EF_ADN，已缓存的 PBR 列表不更新。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimPbrStageView 只解码 PBR 并选择阶段，不承接写入与缓存管理。。另一个选项是在 Target 承接写入或自行实现写后缓存失效（均为未裁决分支上的越权实现）。。
+
+- 依据为RealPbrStages 五行实测 PBR 阶段决策（含 ADN→ANR 关联）；写入固定 EF 为源码确认；coverage_boundary 明示。
+- 可能的误判为产品若在 PBR 卡上写 ADN 后不刷新缓存，后续查询可能返回过期列表；写后缓存失效归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 ADN 写入或缓存管理的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P41T02-LD21-01）。
+- 验证依据为 `docs/deliveries/P4.1-T02/001.json`，提交 `3b5462e3bf56d849f5a994f14781a0f11e2cf209`
+- P4.1-T02 · LD-21 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P41T02-LD21-01 · 前一条 无

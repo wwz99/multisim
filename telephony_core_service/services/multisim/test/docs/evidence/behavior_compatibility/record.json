@@ -807,6 +807,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "512fe0f185b607b041aec8d3dd012e1a512e258b": {
+      "SIM-PHONEBOOK-GUARD": {
+        "legacy": {
+          "case": "RealPhonebookWrite.BoundariesFollowLegacyContract",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7470ecda7f7d6eaec19aa4b73f0058ac3128ae8112716db6c9e73fd352ff70b2"
+        },
+        "target": {
+          "case": "MigrationP41T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "7470ecda7f7d6eaec19aa4b73f0058ac3128ae8112716db6c9e73fd352ff70b2"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "281989f567b22214c86750c2cc688aed1f8fea4c": {
       "SIM-STK-COMMAND-RESULTS": {
         "legacy": {
@@ -1117,19 +1134,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "512fe0f185b607b041aec8d3dd012e1a512e258b": {
-      "SIM-PHONEBOOK-GUARD": {
+    "8aec574377cbbec9793019650f12757dc73d9571": {
+      "SIM-PBR-STAGES": {
         "legacy": {
-          "case": "RealPhonebookWrite.BoundariesFollowLegacyContract",
+          "case": "RealPbrStages.StagesFollowLegacyContract",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7470ecda7f7d6eaec19aa4b73f0058ac3128ae8112716db6c9e73fd352ff70b2"
+          "rows": 5,
+          "outputs_sha256": "0843ccd206129ab19ea6ad5d15185aa40a7690968e66e24da8ab300cbf341641"
         },
         "target": {
-          "case": "MigrationP41T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP41T02.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "7470ecda7f7d6eaec19aa4b73f0058ac3128ae8112716db6c9e73fd352ff70b2"
+          "rows": 5,
+          "outputs_sha256": "0843ccd206129ab19ea6ad5d15185aa40a7690968e66e24da8ab300cbf341641"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1825,6 +1842,11 @@
       "commit": "512fe0f185b607b041aec8d3dd012e1a512e258b",
       "status": "DETECTED",
       "proves": "6c45afdc640b7049ede4d8ce9cc420168d2380dc29693df0c06c672cd591eac6"
+    },
+    "BV-TARGET-PBR-SKIP-EXT": {
+      "commit": "8aec574377cbbec9793019650f12757dc73d9571",
+      "status": "DETECTED",
+      "proves": "ad12cea35c44282d1b50b2553305c8cbc8909ed7650996585367ec648c8b9419"
     },
     "BV-TARGET-PERSO-MAP-MARKER": {
       "commit": "51fc2701171d4336120e2dd7d29a2e6cd4ec18b4",
