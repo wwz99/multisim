@@ -7,6 +7,7 @@
 #include "usim_dialling_numbers_service.h"
 #include "sim_sms_manager.h"
 #include "operator_matching_rule.h"
+#include "card_file_detect_manager.h"
 #include <future>
 #include <optional>
 namespace {
@@ -3593,6 +3594,105 @@ TEST(RealMatchingRule, RulesFollowLegacyContract)
             "\",\"expected\":\"" + row.simExpected_ + "\"}";
     }
     constexpr unsigned long long kReviewedInputs = 0x84779A2FF1BE3F90ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.5-T02 T2: Legacy characterization of the card file detect write. A real
+// CardFileDetectManager is assembled over the provider stub. The rows record what each save
+// decides: an absent ICCID is rejected before the provider, an unknown card is inserted with its
+// detect columns, a known card is updated, and a provider that is unreachable fails the lookup so
+// the save falls to the insert path and fails there too.
+TEST(RealCardDetect, SaveFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = empty iccid, 1 = new card insert, 2 = known card update, 3 = provider absent
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"save-empty-iccid", 0, "stage=save-empty-iccid ret=83886082 writes="},
+        {"save-new-card-insert", 1, "stage=save-new-card-insert ret=0 writes=insert:card_id=detecticcid1,icc_id=detecticcid1,is_esim=0,lsi=0,mnc_len=2,phy_card=1,sim_label_index=2,"},
+        {"save-known-card-update", 2, "stage=save-known-card-update ret=0 writes=update:hit:card_id=detecticcid1,icc_id=detecticcid1,is_esim=0,lsi=0,mnc_len=2,phy_card=1,sim_label_index=2,"},
+        {"save-provider-absent", 3, "stage=save-provider-absent ret=0 writes=insert:card_id=detecticcid1,icc_id=detecticcid1,is_esim=0,lsi=0,mnc_len=2,phy_card=1,sim_label_index=2,"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(true, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+            std::vector<std::shared_ptr<SimStateManager>> {nullptr, state},
+            std::vector<std::shared_ptr<SimFileManager>> {nullptr, files});
+        controller->Init();
+        // The provider row: a known card (ICC_ID set) for the update row, otherwise no known card.
+        rig.simRow_.simCells_[SimData::ICC_ID] = row.simKind_ == 2 ? std::string("detecticcid1") : std::string("");
+        std::mutex writeMutex;
+        std::string writes;
+        const bool providerAbsent = row.simKind_ == 3;
+        EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+        EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillRepeatedly(
+            [&](auto &uri, const auto &where, auto &, auto *) {
+                if (providerAbsent) {
+                    return std::shared_ptr<DataShare::DataShareResultSet>();
+                }
+                return rig.simRow_.Query(where);
+            });
+        EXPECT_CALL(*rig.simProvider_, Insert(_, _)).WillRepeatedly([&](auto &, const auto &values) {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            writes += "insert:";
+            for (const auto &entry : values.valuesMap) {
+                writes += entry.first + "=" + ProviderRow::Text(entry.second) + ",";
+            }
+            return 1;
+        });
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly([&](auto &, const auto &where, const auto &values) {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            writes += "update:" + std::string(rig.simRow_.Matches(where) ? "hit" : "miss") + ":";
+            for (const auto &entry : values.valuesMap) {
+                writes += entry.first + "=" + ProviderRow::Text(entry.second) + ",";
+            }
+            return 1;
+        });
+        auto manager = std::make_shared<OHOS::Telephony::CardFileDetectManager>(controller);
+        OHOS::Telephony::CardFileDetectData data;
+        data.iccId = row.simKind_ == 0 ? "" : "detecticcid1";
+        data.phyCard = 1;
+        data.lsi = 0;
+        data.mncLen = 2; // the Legacy struct leaves this uninitialized; a known value keeps the row deterministic
+        const int32_t result = manager->SaveCardFileDetectData(data);
+        std::string captured;
+        {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            captured = writes;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " ret=" + std::to_string(result) +
+            " writes=" + captured;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveCardDetect\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager.reset();
+        EXPECT_TRUE(controller->Shutdown());
+        controller.reset();
+        EXPECT_TRUE(files->Shutdown());
+        files.reset();
+        EXPECT_TRUE(state->Shutdown());
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x95C2C89D3F31FFEBULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
