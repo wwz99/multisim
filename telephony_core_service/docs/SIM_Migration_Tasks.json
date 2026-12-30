@@ -8919,17 +8919,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "空卡、错误索引、读超时残留和满卡没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.2-T01",
-            "P4.2-T02"
-          ],
-          "follow_up": "P4.2-T01、P4.2-T02"
-        },
-        {
           "kind": "external",
           "aspect": "persistence",
           "item": "真实卡的短信容量与写回。",
