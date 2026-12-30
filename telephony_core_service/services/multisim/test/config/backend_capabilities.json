@@ -3176,6 +3176,23 @@
             "BV-ARAM-LOCK": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessSimStateChanged",
             "BV-ARAM-MISSING": "services/sim/src/icc_operator_privilege_controller.cpp#IccOperatorPrivilegeController::ProcessTransmitLogicalChannelDone"
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::CompleteApdu",
+          "sites": {
+            "BV-TARGET-ARAM-LOCK": "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::BeginLoad",
+            "BV-TARGET-ARAM-STATUS": "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::CompleteApdu",
+            "BV-TARGET-ARAM-LENGTH": "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::CompleteApdu"
+          },
+          "paths": {
+            "BV-TARGET-ARAM-LOCK": {
+              "stage": {
+                "driver": "target/migration/p4_6_t02_test.cpp",
+                "method": "Notify",
+                "entry": "services/multisim/card/carrier/privilege/aram_session.cpp#SimAramSession::ObserveState"
+              }
+            }
+          }
         }
       },
       "row_sources": {
@@ -3190,13 +3207,12 @@
         "reason": "Real controller and SIM state with manually delivered RIL events."
       },
       "target": {
-        "test": null,
-        "host": "NOT_APPLICABLE",
+        "test": "MigrationP46T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Card ARA-M lifecycle pending."
+        "reason": "Card ARA-M session and channel with real resource barrier, controlled RIL and clock."
       },
-      "differential": "NOT_APPLICABLE",
-      "implementation": "TARGET_NOT_IMPLEMENTED"
+      "differential": "SUPPORTED"
     }
   ]
 }

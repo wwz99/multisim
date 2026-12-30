@@ -2172,6 +2172,48 @@
       "guards": [
         "SIM-ARAM-LIFECYCLE"
       ]
+    },
+    {
+      "id": "BV-TARGET-ARAM-LOCK",
+      "risk": "Revoke privileges on a locked observation.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/aram_session.cpp",
+      "original": "case SimAramState::UNKNOWN:",
+      "variant": "case SimAramState::LOCKED:\n        case SimAramState::UNKNOWN:",
+      "case": "MigrationP46T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=locked ",
+      "guards": [
+        "SIM-ARAM-LIFECYCLE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ARAM-STATUS",
+      "risk": "Gate ARA-M data on the eUICC status word.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/aram_session.cpp",
+      "original": "if (result.simStatus_ == SimEuiccApduStatus::COMPLETE &&",
+      "variant": "if (result.simSw1_ == 0x90 && result.simStatus_ == SimEuiccApduStatus::COMPLETE &&",
+      "case": "MigrationP46T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=reentry ",
+      "guards": [
+        "SIM-ARAM-LIFECYCLE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ARAM-LENGTH",
+      "risk": "Stop fetching after just the response header.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/aram_session.cpp",
+      "original": "if (!HasEnvelope(text)) {",
+      "variant": "if (text.size() < HEADER_CHARS) {",
+      "case": "MigrationP46T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=reentry ",
+      "guards": [
+        "SIM-ARAM-LIFECYCLE"
+      ]
     }
   ]
 }
