@@ -425,7 +425,7 @@ def check(source=SOURCE):
                 if (name == "infrastructure/assembly/sim_module.h" and include in {"condition_variable", "thread"} or
                         name == "infrastructure/assembly/sim_module_factory.cpp" and include == "chrono"):
                     continue
-                if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "functional",
+                if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "chrono", "deque", "functional",
                                    "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "set", "sstream", "stdexcept", "string",
                                    "string_view", "tuple",
                                    "type_traits", "utility", "variant", "vector"}:

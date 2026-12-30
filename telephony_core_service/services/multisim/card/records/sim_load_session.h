@@ -46,9 +46,9 @@ public:
 };
 
 /** @brief Replays the load session and summarizes it like the Legacy characterization. */
-class SimLoadSession {
+class SimRecordLoadSession {
 public:
-    SimLoadSession() = default;
+    SimRecordLoadSession() = default;
 
     /**
      * @brief Summarizes the family load walk as "imsi=<n> <hex>=<chain> ..." with "-" for files

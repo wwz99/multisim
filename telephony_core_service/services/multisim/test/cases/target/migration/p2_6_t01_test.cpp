@@ -15,7 +15,7 @@
 
 /*
  * Target-side counterpart of the P2.6-T01 Legacy characterization (RealLoadRefresh). The family
- * rows replay the READY full round and the ICC refresh round through SimLoadSession over the
+ * rows replay the READY full round and the ICC refresh round through SimRecordLoadSession over the
  * Legacy-shaped transport and must reproduce the measured digests; the semantics rows verify the
  * serial baffle window, the refresh branch counter table and the bounded load chain directly.
  */
@@ -30,7 +30,7 @@ namespace OHOS::Telephony::MultiSim::Test {
 
 namespace {
 using OHOS::Telephony::MultiSim::SimEfCardFamily;
-using OHOS::Telephony::MultiSim::SimLoadSession;
+using OHOS::Telephony::MultiSim::SimRecordLoadSession;
 using OHOS::Telephony::MultiSim::SimLoadTransport;
 
 /** @brief Maps the scenario family name onto the router family. */
@@ -124,12 +124,12 @@ std::vector<unsigned> ProbeList()
 // preconditions: 每阶段独立运行时实例，Legacy 形状传输不回描述符
 // level: component_integration
 // entry_type: direct_component
-// production_entry: SimLoadSession::BuildLoadDigest
+// production_entry: SimRecordLoadSession::BuildLoadDigest
 // production_source: card/records/sim_load_session.cpp
-// call_chain: SimLoadSession::BuildLoadDigest → SimLoadSession::RunLoadChain → FakeLegacyLoadTransport
+// call_chain: SimRecordLoadSession::BuildLoadDigest → SimRecordLoadSession::RunLoadChain → FakeLegacyLoadTransport
 // test_doubles: FakeLegacyLoadTransport（描述符不应答，链中止）
 // assertions: 行为追踪 rows == Legacy 冻结 READY/Refresh 两行
-// breakpoints: card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest
+// breakpoints: card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest
 // coverage_boundary: ICCID 重载计数定时器竞争与锁定态 LI/PL/ICCID 局部装载为源码确认边界
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -138,7 +138,7 @@ TEST(MigrationP26T01, PreservesCharacterizedBehavior)
     const std::vector<unsigned> probes = ProbeList();
     FakeLegacyLoadTransport transport;
     const auto act = [&probes, &transport](const SimGuard::LoadCase &item) {
-        return SimLoadSession::BuildLoadDigest(item.simName_, FamilyOf(item.simName_), probes, transport);
+        return SimRecordLoadSession::BuildLoadDigest(item.simName_, FamilyOf(item.simName_), probes, transport);
     };
     SimGuard::ExerciseLoadRefresh(SimGuard::BehaviorSide::Target, act);
 }
@@ -149,12 +149,12 @@ TEST(MigrationP26T01, PreservesCharacterizedBehavior)
 // preconditions: 锚点与回包串号按行受控
 // level: component_integration
 // entry_type: direct_component
-// production_entry: SimLoadSession::StaleSerial
+// production_entry: SimRecordLoadSession::StaleSerial
 // production_source: card/records/sim_load_session.cpp
-// call_chain: SimLoadSession::StaleSerial → SimLoadSession::RefreshCountDelta → SimLoadSession::RunLoadChain
+// call_chain: SimRecordLoadSession::StaleSerial → SimRecordLoadSession::RefreshCountDelta → SimRecordLoadSession::RunLoadChain
 // test_doubles: FakeScriptedLoadTransport（成功描述符+受控无效表）
 // assertions: 串号边界丢弃/回绕与无 serial 保留；MBDN 等计数 +1、FDN/CFIS/CFF 为 0、默认整轮；边界=声明记录数且 SEEK 跳过
-// breakpoints: card/records/sim_load_session.cpp#SimLoadSession::StaleSerial
+// breakpoints: card/records/sim_load_session.cpp#SimRecordLoadSession::StaleSerial
 // coverage_boundary: 邻槽隔离由账户图跨槽断言覆盖；迟到回包仅写缓存不唤醒
 // binary_target: sim_test_target_host
 // SIM_TEST_FLOW_END
@@ -162,29 +162,29 @@ TEST(MigrationP26T01, SerialAndRefreshSemantics)
 {
     const int anchor = 1000;
     // The boundary reply (equal to the anchor) is stale and dropped.
-    EXPECT_TRUE(SimLoadSession::StaleSerial(anchor, anchor));
+    EXPECT_TRUE(SimRecordLoadSession::StaleSerial(anchor, anchor));
     // A reply just below the anchor inside the half-int window is stale and dropped.
-    EXPECT_TRUE(SimLoadSession::StaleSerial(anchor, anchor - 1));
+    EXPECT_TRUE(SimRecordLoadSession::StaleSerial(anchor, anchor - 1));
     // The wraparound path stays live: far below by more than half the int range.
-    EXPECT_FALSE(SimLoadSession::StaleSerial(anchor, anchor - std::numeric_limits<int>::max()));
+    EXPECT_FALSE(SimRecordLoadSession::StaleSerial(anchor, anchor - std::numeric_limits<int>::max()));
     // The no-serial path stays live.
-    EXPECT_FALSE(SimLoadSession::StaleSerial(anchor, 0));
+    EXPECT_FALSE(SimRecordLoadSession::StaleSerial(anchor, 0));
     // A reply above the anchor belongs to the next round and stays live.
-    EXPECT_FALSE(SimLoadSession::StaleSerial(anchor, anchor + 1));
+    EXPECT_FALSE(SimRecordLoadSession::StaleSerial(anchor, anchor + 1));
     // The refresh branch counter table.
-    EXPECT_EQ(1, SimLoadSession::RefreshCountDelta(0x6FC7)); // MBDN
-    EXPECT_EQ(1, SimLoadSession::RefreshCountDelta(0x6F17)); // MAILBOX_CPHS
-    EXPECT_EQ(1, SimLoadSession::RefreshCountDelta(0x6F15)); // CSP_CPHS
-    EXPECT_EQ(1, SimLoadSession::RefreshCountDelta(0x6F40)); // MSISDN
-    EXPECT_EQ(0, SimLoadSession::RefreshCountDelta(0x6F3B)); // FDN
-    EXPECT_EQ(0, SimLoadSession::RefreshCountDelta(0x6FCB)); // CFIS
-    EXPECT_EQ(0, SimLoadSession::RefreshCountDelta(0x6F13)); // CFF_CPHS
-    EXPECT_EQ(-1, SimLoadSession::RefreshCountDelta(0x6FAD)); // default full round
+    EXPECT_EQ(1, SimRecordLoadSession::RefreshCountDelta(0x6FC7)); // MBDN
+    EXPECT_EQ(1, SimRecordLoadSession::RefreshCountDelta(0x6F17)); // MAILBOX_CPHS
+    EXPECT_EQ(1, SimRecordLoadSession::RefreshCountDelta(0x6F15)); // CSP_CPHS
+    EXPECT_EQ(1, SimRecordLoadSession::RefreshCountDelta(0x6F40)); // MSISDN
+    EXPECT_EQ(0, SimRecordLoadSession::RefreshCountDelta(0x6F3B)); // FDN
+    EXPECT_EQ(0, SimRecordLoadSession::RefreshCountDelta(0x6FCB)); // CFIS
+    EXPECT_EQ(0, SimRecordLoadSession::RefreshCountDelta(0x6F13)); // CFF_CPHS
+    EXPECT_EQ(-1, SimRecordLoadSession::RefreshCountDelta(0x6FAD)); // default full round
     // The bounded load chain over a scripted success transport.
     FakeScriptedLoadTransport transport;
     transport.Script("");
-    EXPECT_EQ("c0,b2,b2,b2", SimLoadSession::RunLoadChain(0x6F3A, transport));
+    EXPECT_EQ("c0,b2,b2,b2", SimRecordLoadSession::RunLoadChain(0x6F3A, transport));
     transport.Script("02");
-    EXPECT_EQ("c0,b2,b2", SimLoadSession::RunLoadChain(0x6F3A, transport));
+    EXPECT_EQ("c0,b2,b2", SimRecordLoadSession::RunLoadChain(0x6F3A, transport));
 }
 } // namespace OHOS::Telephony::MultiSim::Test

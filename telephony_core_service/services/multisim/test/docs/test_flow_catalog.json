@@ -6605,16 +6605,16 @@
       "breakpoints": [
         {
           "source": "card/records/sim_load_session.cpp",
-          "symbol": "OHOS::Telephony::MultiSim::SimLoadSession::BuildLoadDigest"
+          "symbol": "OHOS::Telephony::MultiSim::SimRecordLoadSession::BuildLoadDigest"
         }
       ],
       "business": "装载会话整轮对照 / Load Session Full Round",
       "preconditions": "每阶段独立运行时实例，Legacy 形状传输不回描述符",
       "level": "component_integration",
       "entry_type": "direct_component",
-      "production_entry": "SimLoadSession::BuildLoadDigest",
+      "production_entry": "SimRecordLoadSession::BuildLoadDigest",
       "production_source": "card/records/sim_load_session.cpp",
-      "call_chain": "SimLoadSession::BuildLoadDigest → SimLoadSession::RunLoadChain → FakeLegacyLoadTransport",
+      "call_chain": "SimRecordLoadSession::BuildLoadDigest → SimRecordLoadSession::RunLoadChain → FakeLegacyLoadTransport",
       "test_doubles": "FakeLegacyLoadTransport（描述符不应答，链中止）",
       "assertions": "行为追踪 rows == Legacy 冻结 READY/Refresh 两行",
       "coverage_boundary": "ICCID 重载计数定时器竞争与锁定态 LI/PL/ICCID 局部装载为源码确认边界",
@@ -6628,16 +6628,16 @@
       "breakpoints": [
         {
           "source": "card/records/sim_load_session.cpp",
-          "symbol": "OHOS::Telephony::MultiSim::SimLoadSession::StaleSerial"
+          "symbol": "OHOS::Telephony::MultiSim::SimRecordLoadSession::StaleSerial"
         }
       ],
       "business": "串号挡板与刷新分支语义 / Serial Baffle and Refresh Branches",
       "preconditions": "锚点与回包串号按行受控",
       "level": "component_integration",
       "entry_type": "direct_component",
-      "production_entry": "SimLoadSession::StaleSerial",
+      "production_entry": "SimRecordLoadSession::StaleSerial",
       "production_source": "card/records/sim_load_session.cpp",
-      "call_chain": "SimLoadSession::StaleSerial → SimLoadSession::RefreshCountDelta → SimLoadSession::RunLoadChain",
+      "call_chain": "SimRecordLoadSession::StaleSerial → SimRecordLoadSession::RefreshCountDelta → SimRecordLoadSession::RunLoadChain",
       "test_doubles": "FakeScriptedLoadTransport（成功描述符+受控无效表）",
       "assertions": "串号边界丢弃/回绕与无 serial 保留；MBDN 等计数 +1、FDN/CFIS/CFF 为 0、默认整轮；边界=声明记录数且 SEEK 跳过",
       "coverage_boundary": "邻槽隔离由账户图跨槽断言覆盖；迟到回包仅写缓存不唤醒",

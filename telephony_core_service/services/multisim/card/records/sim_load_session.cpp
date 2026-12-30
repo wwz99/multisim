@@ -70,13 +70,13 @@ bool HexToBytes(const std::string &payload, std::string &bytes)
 }
 } // namespace
 
-bool SimLoadSession::StaleSerial(int lastSerialId, int serialId)
+bool SimRecordLoadSession::StaleSerial(int lastSerialId, int serialId)
 {
     return serialId > 0 && serialId <= lastSerialId &&
            lastSerialId - serialId < std::numeric_limits<int>::max() / 2;
 }
 
-int SimLoadSession::RefreshCountDelta(int msgId)
+int SimRecordLoadSession::RefreshCountDelta(int msgId)
 {
     switch (msgId) {
         case 0x6FC7: // MBDN
@@ -93,7 +93,7 @@ int SimLoadSession::RefreshCountDelta(int msgId)
     }
 }
 
-std::string SimLoadSession::RunLoadChain(unsigned fileId, const SimLoadTransport &transport)
+std::string SimRecordLoadSession::RunLoadChain(unsigned fileId, const SimLoadTransport &transport)
 {
     std::string commands = "c0";
     std::string bytes;
@@ -129,7 +129,7 @@ std::string SimLoadSession::RunLoadChain(unsigned fileId, const SimLoadTransport
     return commands;
 }
 
-std::string SimLoadSession::BuildLoadDigest(const std::string &stage, SimEfCardFamily family,
+std::string SimRecordLoadSession::BuildLoadDigest(const std::string &stage, SimEfCardFamily family,
     const std::vector<unsigned> &fileIds, const SimLoadTransport &transport)
 {
     std::string digest = "stage=" + stage + " imsi=1";
