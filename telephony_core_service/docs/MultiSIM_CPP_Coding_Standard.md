@@ -49,7 +49,7 @@
 - **MUST** 在必要的作用域中让读者辨认对象、身份、数据内容、状态、操作目的、生命周期阶段、资源归属与异步执行责任。命名设计要能回答谁接纳、谁执行、谁确认效果、谁最终释放。跨越的作用域越大，符号越需要指明职责或模块。
 - **SHOULD** 将 `flag`、`done`、`active`、`ready`、`data`、`info`、`result`、`value`、`context`、`handle`、`count` 补足为业务名，例如 `radioDeviceResult`、`pendingMetadataEffects`、`activeSessionCount`。**MAY** 在短而清楚的作用域保留简名，例如单次循环的索引或紧邻 `ReadCloseStatus()` 的 `status`。
 - **MUST** 对 `context`、`step`、`guard`、`result`、`receipt`、`operation`、`evidence`、`state`、`data`、`info`、`handle`、`flag` 等通用词补足具体对象和流程，例如 `simPrimarySwitchContext`、`simPrimaryCommitMutex`、`simPrimaryProjectionReceipt`。极短作用域的索引和临时变量可例外。
-- **MUST** 区分时间点、时长、超时策略和截止时间。裸数值在名字中标出单位，例如 `elapsedMilliseconds`、`maxWaitMilliseconds`、`apduPayloadBytes`。**SHOULD** 使用 `std::chrono` 类型表达单位，并在边界检查转换。集合名 **MUST** 写明成员类型和用途，必要时表达索引键，如 `pendingRequestsById`。
+- **MUST** 区分时间点、时长、超时策略和截止时间。裸数值在名字中标出单位，例如 `elapsedMilliseconds`、`maxWaitMilliseconds`、`apduPayloadBytes`。**SHOULD** 使用 `std::chrono` 类型表达单位，并在边界检查转换。读取时钟和等待见[标准库使用](#standard-library)。集合名 **MUST** 写明成员类型和用途，必要时表达索引键，如 `pendingRequestsById`。
 
 #### MultiSIM 模块前缀与内部代号映射
 
@@ -520,6 +520,26 @@ python3 -B services/multisim/test/scripts/run_architecture.py --with-gn --migrat
 | Account、RoleAssignment、Card | **MUST** 由现有 Owner 解释结果和变更状态。Account 的 `ImsPreferenceReadStatus` 区分失败、无记录和值，RoleAssignment 解释角色及 Store 回执，Card 按会话匹配和 `PinReplyStatus` 处理卡结果。避免异常、默认值或空结果跨层掩盖业务失败。 |
 | RoleAssignment 与 Device 的 Radio 端口 | **MUST** 保留 `RadioSubmitDisposition` 对已接纳、确认未发送和移交未知的区分。Device 回调携带现有请求/步骤及关联证据，Owner 按原请求归并结果。待核对设备效果按现有 Drain 和资源结束条件处理，不能将回调缺失或投递失败一律当作可重试。 |
 | Infrastructure 装配和 Legacy 兼容 | **MUST** 用既有窄端口连接 Owner 与适配器，按既有 `ModuleCall` 等在途机制核对保活与释放。依 [§4](#lifetime) 验证拒绝投递、排队、在途及迟到回调。兼容适配按 [§9](#compatibility) 保持 Legacy 已批准的错误码、回调行为和输出语义。 |
+
+<a id="standard-library"></a>
+
+### 标准库使用
+
+C++17 标准头文件默认可用，**无需**申请或登记，也不要自行重写标准库已有的能力。生产代码只在下列行为上受限，按实际引用判断，与头文件名称无关。
+
+| 受限行为 | 典型名称 | 改用 |
+| --- | --- | --- |
+| 创建或持有线程 | `std::thread`、`pthread_create` | 宿主线程进入 `SimModule`，设备操作经 Owner 的端口提交，结果作为回执送回 |
+| 异步执行 | `<future>`、`<execution>` | Request/Completion，见[开发指南](SIM_Development_Guide.md) |
+| 等待、睡眠、自建定时 | `std::condition_variable`、`std::timed_mutex`、`sleep_for`、`yield`、`usleep` | 时长交给宿主端口，由宿主计时和等待，参考 `SimLegacyPrimaryWaitPort`、`SimRetrySchedulerPort` |
+| 读取时钟 | `steady_clock`、`system_clock`、`time` | 时间点由端口传入，超时作为回执进入。`time_point`、`duration` 类型可用 |
+| 文件、标准流、进程和环境 | `<filesystem>`、`<fstream>`、`<iostream>`、`fopen`、`printf`、`exit`、`getenv` | Store 端口和 Adapter、`TELEPHONY_LOG*`、错误码 |
+| 平台、POSIX、第三方头文件 | `<pthread.h>`、`<unistd.h>` | Owner 声明窄端口，宿主适配器实现 |
+
+- `std::chrono` 时长和换算、容器、算法、`mutex`、`atomic`、`std::thread::id` 均可直接使用。锁的使用按[第 5 节](#concurrency)。
+- 完整名单和唯一的例外（Primary 同步入口的有界等待）在 `check_library_use.py`。业务任务 **MUST NOT** 增加例外。确实缺少机制时按架构变更提交裁决。
+- **[红线]** 用条件编译、`#pragma`、宏或自定义声明避开检查。
+- 评审补充检查工具无法可靠识别的情况：只读原子变量的空转等待、由其他组件传入的阻塞调用、自行声明的外部 C 函数和内联汇编。
 
 <a id="macros"></a>
 

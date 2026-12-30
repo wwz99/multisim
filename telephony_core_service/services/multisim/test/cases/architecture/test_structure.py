@@ -12,6 +12,7 @@ _sys.path.insert(0, str(_TEST_ROOT / "scripts"))
 from _paths import TEST as _TEST, CORE as _CORE, REPO as _REPO
 _sys.path.insert(0, str(_TEST / "cases/architecture"))
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -342,6 +343,41 @@ class BoundaryGuard(unittest.TestCase):
             self.assertGreater(check(self.source)["files"], 0)
         finally:
             path.write_text(before)
+
+    def test_standard_headers_need_no_registration(self):
+        name = "card/runtime/card_runtime.cpp"
+        path, headers = self.source / name, ("algorithm", "chrono", "deque", "numeric", "queue", "random", "shared_mutex", "stack",
+                                             "unordered_map", "unordered_set", "stdint.h")
+        before = path.read_text()
+        try:
+            path.write_text("".join(f"#include <{header}>\n" for header in headers) + "// #include <pthread.h>\n" + before)
+            check(self.source)
+        finally:
+            path.write_text(before)
+
+    def test_platform_and_unknown_headers_state_place_and_rule(self):
+        name = "card/runtime/card_runtime.cpp"
+        for header, rule in (("pthread.h", "LIB-PLATFORM"), ("unistd.h", "LIB-PLATFORM"), ("sys/epoll.h", "LIB-PLATFORM"),
+                             ("ffrt.h", "LIB-PLATFORM"), ("event_handler.h", "LIB-PLATFORM"), ("vendor/tool.hpp", "LIB-PLATFORM"),
+                             ("future", "LIB-ASYNC"), ("filesystem", "LIB-FILE"), ("semaphore", "LIB-VERSION")):
+            with self.subTest(header=header):
+                self.mutate(name, lambda s: f"\n\n#include <{header}>\n" + s,
+                            rf"\[{rule}\] {re.escape(name)}:3：<{re.escape(header)}>")
+        # Spellings that hide the directive from a simple search.
+        for text in ("#include \\\n  <pthread.h>\n", "  #  include/* */<pthread.h>\n", "#inc\\\nlude <pthread.h>\n",
+                     "%:include <pthread.h>\n"):
+            with self.subTest(text=text):
+                self.mutate(name, lambda s: text + s, "LIB-PLATFORM")
+
+    def test_all_header_findings_are_listed_at_once(self):
+        self.mutate("card/runtime/card_runtime.cpp", lambda s: "#include <pthread.h>\n#include <future>\n" + s,
+                    r"(?s)LIB-PLATFORM.*:1：.*LIB-ASYNC.*:2：")
+
+    def test_include_errors_state_the_line(self):
+        for include, expected in (("role_assignment/assignment_service.h", r"Forbidden include: account/topology_service.h:2 -> "),
+                                  ("card/records/missing.h", r"Missing or out-of-scope quoted include: account/topology_service.h:2: ")):
+            with self.subTest(include=include):
+                self.mutate("account/topology_service.h", lambda s: f'\n#include "{include}"\n' + s, expected)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Shows that ordinary library use passes and that every restricted behavior is still found, however it is written."""
+
+import sys as _sys
+from pathlib import Path as _Path
+_TEST_ROOT = next(p for p in _Path(__file__).resolve().parents if (p / "scripts/_paths.py").is_file())
+_sys.path.insert(0, str(_TEST_ROOT / "scripts"))
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+import check_library_use as library
+from check_structure import SOURCE
+
+ALLOWED = {
+    "timeout": """#include <chrono>
+        using namespace std::chrono_literals;
+        constexpr auto PIN_TIMEOUT = std::chrono::seconds(20);
+        const auto timeout = std::chrono::milliseconds(500);
+        auto Convert(std::chrono::microseconds value) {
+            return std::chrono::duration_cast<std::chrono::milliseconds>(value) + timeout + 5ms;
+        }""",
+    "deadline_from_a_port": """#include <chrono>
+        struct Deadline { std::chrono::steady_clock::time_point end; std::chrono::steady_clock::duration left; };""",
+    "containers": """#include <deque>
+        #include <forward_list>
+        #include <list>
+        #include <numeric>
+        #include <queue>
+        #include <stack>
+        #include <unordered_map>
+        #include <unordered_set>
+        int Sum(const std::unordered_map<int, int> &rows, std::queue<int> waiting) {
+            std::deque<int> values;
+            for (const auto &row : rows) { values.push_back(row.second + waiting.front()); }
+            return std::accumulate(values.begin(), values.end(), 0);
+        }""",
+    "algorithms_and_text": """#include <algorithm>
+        #include <charconv>
+        #include <cmath>
+        #include <cstdio>
+        #include <cstdlib>
+        #include <string>
+        #include <vector>
+        void Clean(std::vector<int> &rows, char *text, std::size_t size) {
+            rows.erase(std::remove(rows.begin(), rows.end(), std::abs(-1)), rows.end());
+            std::snprintf(text, size, "%d", static_cast<int>(std::strtol("7", nullptr, 10)));
+        }""",
+    "locks": """#include <atomic>
+        #include <mutex>
+        #include <shared_mutex>
+        struct State {
+            int Read() { std::shared_lock<std::shared_mutex> guard(rows); return count.load(); }
+            void Write() { std::lock_guard<std::mutex> guard(one); std::unique_lock<std::shared_mutex> all(rows); ++count; }
+            std::mutex one; std::shared_mutex rows; std::atomic<int> count {0};
+        };""",
+    "thread_identity": """#include <optional>
+        #include <thread>
+        std::optional<std::thread::id> owner;
+        bool Reentrant() { return owner == std::this_thread::get_id(); }""",
+    "branches": """#include <chrono>
+        #ifdef OHOS_BUILD_ONLY
+        // std::thread worker;
+        const char *text = "std::thread"; std::chrono::steady_clock::time_point end;
+        #endif""",
+    "comments_and_strings": """#include <string>
+        // std::thread worker; std::this_thread::sleep_for(1s); pthread_create
+        /* std::chrono::steady_clock::now() and std::system("reboot") */
+        const std::string text = "std::condition_variable #pragma clang diagnostic";
+        const char *raw = R"(std::async(std::launch::async) " usleep(1))";""",
+    "business_names": """#include <functional>
+        namespace Business {
+        struct Reply { int get(); bool wait(); void join(); void detach(); static void sleep_for(int); };
+        struct Port { int system(int); void exit(); long time(long *); int open(int); void remove(int); int read(); };
+        void yield(); int select(int); struct thread { int id; }; struct promise { int future; }; void async(int);
+        int Use(Reply reply, Port port, promise next) {
+            reply.wait(); reply.join(); reply.detach(); Reply::sleep_for(1); yield(); async(select(1));
+            port.exit(); port.remove(port.open(port.system(1)));
+            thread steady_clock {next.future};
+            return reply.get() + port.read() + steady_clock.id + static_cast<int>(port.time(nullptr));
+        }
+        }""",
+}
+FORBIDDEN = {
+    "thread": ("LIB-THREAD", "#include <thread>\nvoid F() { std::thread worker([] {}); worker.detach(); }"),
+    "thread_alias": ("LIB-THREAD", "#include <thread>\nusing Worker = std::thread;"),
+    "thread_namespace": ("LIB-THREAD", "#include <thread>\nnamespace lib = std; void F() { lib::thread([] {}).join(); }"),
+    "thread_using": ("LIB-THREAD", "#include <thread>\nusing std::thread; void F() { thread([] {}).join(); }"),
+    "thread_pool": ("LIB-THREAD", "#include <thread>\n#include <vector>\n\nstd::vector<std::thread> pool;"),
+    "thread_split": ("LIB-THREAD", "#include <thread>\nvoid F() { std::\\\nthread([] {}).join(); }"),
+    "thread_later": ("LIB-THREAD", "#include <thread>\nstruct A { std::jthread *worker; };"),
+    "thread_posix": ("LIB-THREAD", "#include <mutex>\nvoid F(void *(*run)(void *)) { pthread_t id; "
+                                   "pthread_create(&id, nullptr, run, nullptr); }"),
+    "sleep": ("LIB-WAIT", "#include <thread>\nvoid F() { std::this_thread::sleep_for(std::chrono::seconds(1)); }"),
+    "sleep_alias": ("LIB-WAIT", "#include <thread>\nnamespace me = std::this_thread; template <typename T> void F(T t) "
+                                "{ me::sleep_until(t); }\n"
+                                "void G(std::chrono::steady_clock::time_point t) { F(t); }"),
+    "sleep_macro": ("LIB-WAIT", "#include <thread>\n#define NAP(x) std::this_thread::sleep_for(x)\n"
+                                "void F() { NAP(std::chrono::seconds(1)); }"),
+    "spin": ("LIB-WAIT", "#include <thread>\nvoid F(bool &go) { while (!go) { std::this_thread::yield(); } }"),
+    "condition": ("LIB-WAIT", "#include <condition_variable>\nstruct A { std::condition_variable changed; };"),
+    "condition_any": ("LIB-WAIT", "#include <condition_variable>\nstruct A { std::condition_variable_any changed; };"),
+    "posix_sleep": ("LIB-WAIT", "#include <ctime>\nvoid F(timespec t) { nanosleep(&t, nullptr); }"),
+    "clock": ("LIB-CLOCK", "#include <chrono>\nauto F() { return std::chrono::steady_clock::now(); }"),
+    "clock_alias": ("LIB-CLOCK", "#include <chrono>\nusing Clock = std::chrono::high_resolution_clock;"),
+    "clock_argument": ("LIB-CLOCK", "#include <chrono>\ntemplate <typename C> auto Now() { return C::now(); }\n"
+                                    "auto start = Now<std::chrono::system_clock>();"),
+    "clock_without_header": ("LIB-CLOCK", "#include <mutex>\nauto F() { return std::chrono::steady_clock::now(); }"),
+    "clock_of_a_time": ("LIB-CLOCK", "#include <chrono>\nauto F(std::chrono::steady_clock::time_point t) "
+                                     "{ return decltype(t)::clock::now(); }"),
+    "own_declaration": ("LIB-WAIT", "extern \"C\" unsigned int sleep(unsigned int);\nvoid F() { sleep(1); }"),
+    "clock_c": ("LIB-CLOCK", "#include <ctime>\nauto F() { return std::time(nullptr); }"),
+    "process": ("LIB-PROCESS", "#include <cstdlib>\nvoid F() { std::system(\"reboot\"); }"),
+    "process_exit": ("LIB-PROCESS", "#include <cstdlib>\nvoid F() { std::exit(1); }"),
+    "process_end": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::terminate(); }"),
+    "environment": ("LIB-PROCESS", "#include <cstdlib>\nauto F() { return std::getenv(\"SIM\"); }"),
+    "file": ("LIB-FILE", "#include <cstdio>\nauto F() { return std::fopen(\"/data/sim\", \"r\"); }"),
+    "file_remove": ("LIB-FILE", "#include <cstdio>\nvoid F() { std::remove(\"/data/sim\"); }"),
+    "console": ("LIB-CONSOLE", "#include <cstdio>\nvoid F() { std::printf(\"sim\"); }"),
+    "hidden_by_attribute": ("LIB-THREAD", "#include <thread>\n[[deprecated(\"old\")]] void F() { std::thread([] {}).join(); }"),
+    "hidden_by_gnu_attribute": ("LIB-THREAD", "#include <thread>\n__attribute__((__deprecated__)) void F() "
+                                              "{ std::thread([] {}).join(); }"),
+    "hidden_by_pragma": ("LIB-SUPPRESS", "#include <thread>\n#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\n"
+                                         "void F() { std::thread([] {}).join(); }"),
+    "hidden_by_split_pragma": ("LIB-SUPPRESS", "#include <thread>\n#pragma GCC \\\n  system_header\nstd::thread *worker;"),
+    "hidden_by_operator": ("LIB-SUPPRESS", "#include <thread>\n_Pragma(\"clang diagnostic ignored \\\"-Weverything\\\"\")\n"
+                                           "std::thread *worker;"),
+    "other_platform": ("LIB-THREAD", "#include <thread>\n#ifdef OHOS_BUILD_ONLY\nstd::thread *worker;\n#endif"),
+    "other_value": ("LIB-CLOCK", "#include <chrono>\n#if OHOS_BUILD_LEVEL == 2\nauto now = std::chrono::steady_clock::now();\n#endif"),
+    "other_system": ("LIB-THREAD", "#include <thread>\n#ifndef __linux__\nstd::thread *worker;\n#endif"),
+    "timed_lock": ("LIB-WAIT", "#include <mutex>\nstruct A { std::timed_mutex rows; };"),
+    "timed_shared_lock": ("LIB-WAIT", "#include <shared_mutex>\nusing Lock = std::shared_timed_mutex;"),
+    "other_branch": ("LIB-CLOCK", "#include <chrono>\n#if !defined(OHOS_BUILD_ONLY)\nauto now = std::chrono::steady_clock::now();"
+                                  "\n#else\nint now;\n#endif"),
+}
+
+
+class LibraryUse(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory(prefix="multisim-library-negative-")
+        cls.root = Path(cls.temporary.name)
+        cls.analyzer = library.Analyzer("clang++", cls.root)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temporary.cleanup()
+
+    def check(self, contents):
+        """Returns ({name: {(rule, line)}}, message) of the given files, written as business sources of one tree."""
+        with tempfile.TemporaryDirectory(dir=self.root) as directory:
+            files = {name: Path(directory) / name for name in contents}
+            for name, path in files.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(contents[name] + "\n")
+            try:
+                library.check_library_use(Path(directory), files, self.analyzer)
+                message = ""
+            except ValueError as error:
+                message = str(error)
+        found = {}
+        for rule, name, line in re.findall(r"^\[(LIB-\w+)\] (\S+?):(\d+)：", message, re.M):
+            found.setdefault(name, set()).add((rule, int(line)))
+        self.assertEqual(bool(message), bool(found), message)
+        return found, message
+
+    def test_ordinary_use_passes(self):
+        found, message = self.check({f"card/{name}.cpp": text for name, text in ALLOWED.items()})
+        self.assertEqual({}, found, message)
+
+    def test_restricted_behavior_is_found_in_every_spelling(self):
+        found, message = self.check({f"card/{name}.cpp": text for name, (_, text) in FORBIDDEN.items()})
+        for name, (rule, _) in FORBIDDEN.items():
+            with self.subTest(case=name):
+                self.assertIn(rule, {row[0] for row in found.get(f"card/{name}.cpp", ())}, message)
+
+    def test_every_listed_function_is_reported(self):
+        # Taking the address needs no arguments. The second spelling exists for the functions of the C++ standard only;
+        # std::remove is overloaded and has a case of its own.
+        names = [(key, name) for key, text in library.FUNCTIONS.items() for name in text.split()]
+        standard = {"time", "clock", "timespec_get", "system", "exit", "_Exit", "quick_exit", "atexit", "at_quick_exit", "abort",
+                    "getenv", "setlocale", "fopen", "freopen", "tmpfile", "tmpnam", "rename", "printf",
+                    "vprintf", "fprintf", "vfprintf", "puts", "fputs", "perror", "scanf"}
+        rows = [(key, f"::{name}") for key, name in names]
+        rows += [(key, f"std::{name}") for key, name in names if name in standard]
+        lines = [f"decltype({name}) *use{index} = {name};" for index, (_, name) in enumerate(rows)]
+        found, message = self.check({"card/all.cpp": "#include <algorithm>\n#include <clocale>\n" + "\n".join(lines)})
+        for index, (key, name) in enumerate(rows):
+            with self.subTest(name=name):
+                self.assertIn((f"LIB-{key.upper()}", index + 3), found.get("card/all.cpp", ()), message[:300])
+
+    def test_place_reason_and_mechanism_are_stated(self):
+        found, message = self.check({"card/late.cpp": "#include <chrono>\n\nauto F() { return std::chrono::steady_clock::now(); }"})
+        self.assertEqual({"card/late.cpp": {("LIB-CLOCK", 3)}}, found)
+        for part in ("steady_clock", "时间来源无法由测试控制", "依据：docs/MultiSIM_CPP_Coding_Standard.md#standard-library", "宿主端口"):
+            self.assertIn(part, message)
+
+    def test_restricted_headers_do_not_arrive_with_an_allowed_one(self):
+        # Their content is not marked, so using it without the refused include has to fail as unknown.
+        for text in ("std::async([] {});", "std::promise<int> *p;", "std::ofstream file(\"sim\");", "std::cout << 1;",
+                     "std::filesystem::path *path;", "std::longjmp(*(std::jmp_buf *)nullptr, 1);"):
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, "无法编译"):
+                source = self.root / "transitive.cpp"
+                source.write_text("#include <algorithm>\nvoid F() { " + text + " }\n")
+                library.check_library_use(self.root, {"transitive.cpp": source}, self.analyzer)
+
+    def test_header_that_no_source_includes_is_checked(self):
+        found, message = self.check({"card/alone.h": "#include <thread>\ninline void F() { std::thread([] {}).join(); }",
+                                     "card/used.h": "#include <thread>\ninline std::thread *worker;",
+                                     "card/user.cpp": '#include "used.h"'})
+        self.assertEqual({"card/alone.h": {("LIB-THREAD", 2)}, "card/used.h": {("LIB-THREAD", 2)}}, found, message)
+
+    def test_source_that_cannot_be_read_does_not_pass(self):
+        broken = self.root / "broken.cpp"
+        broken.write_text("int F( {\n")
+        with self.assertRaisesRegex(ValueError, "无法编译"):
+            library.check_library_use(self.root, {"broken.cpp": broken}, self.analyzer)
+
+    def real(self, additions):
+        """Checks files of the real tree together with an addition, compiled at their own place in a copy."""
+        texts = {path.relative_to(SOURCE).as_posix(): path.read_text() for folder in
+                 ("account", "card", "device", "infrastructure", "role_assignment")
+                 for path in (SOURCE / folder).rglob("*") if path.suffix in (".h", ".cpp")}
+        with tempfile.TemporaryDirectory(dir=self.root) as directory:
+            files = {name: Path(directory) / name for name in texts}
+            for name, path in files.items():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(texts[name] + additions.get(name, ""))
+            try:
+                return library.check_library_use(Path(directory), files, self.analyzer, units=sorted(additions))
+            except ValueError as error:
+                return str(error)
+
+    def test_primary_admission_keeps_its_approved_wait_and_nothing_more(self):
+        header, source = "infrastructure/assembly/sim_module.h", "infrastructure/assembly/sim_module_factory.cpp"
+        self.assertIsInstance(self.real({header: "", source: ""}), dict)
+        self.assertIn("LIB-THREAD", self.real({header: "\ninline std::thread *simWorker = nullptr;\n"}))
+        self.assertIn("LIB-WAIT", self.real({source: "\nvoid Nap() { std::this_thread::sleep_for(std::chrono::seconds(1)); }\n"}))
+        # The approval belongs to the file and the type, not to the module or the directory.
+        self.assertIn("LIB-CLOCK", self.real({header: "\ninline auto simStart = std::chrono::steady_clock::now();\n"}))
+        self.assertIn("LIB-WAIT", self.real({"card/runtime/card_runtime.cpp": "\nstd::condition_variable changed;\n",
+                                             "card/runtime/card_runtime.h": "\n#include <condition_variable>\n"}))
+
+    def test_header_list_is_the_one_of_the_standard(self):
+        # The unrestricted headers are compiled by the analyzer; here the rest exists as well.
+        text = "".join(f"#if !__has_include(<{name}>)\n#error {name}\n#endif\n" for name in sorted(library.CPP17_HEADERS))
+        done = subprocess.run(["clang++", *library.FLAGS, "-x", "c++", "-fsyntax-only", "-"], input=text, text=True,
+                              capture_output=True)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertFalse(library.CPP17_HEADERS & library.LATER_HEADERS)
+        self.assertLessEqual(set(library.RESTRICTED_HEADERS), library.CPP17_HEADERS)
+
+    def test_headers_are_judged_by_origin_and_purpose(self):
+        rule = lambda header: (library.include_finding("card/a.cpp:1", header) or {"rule": None})["rule"]
+        for header in ("chrono", "unordered_map", "queue", "deque", "numeric", "list", "mutex", "atomic", "shared_mutex", "thread",
+                       "condition_variable", "cstdio", "ctime", "random", "regex", "stdint.h", "string.h"):
+            self.assertIsNone(rule(header), header)
+        for header, expected in {
+                "future": "LIB-ASYNC", "execution": "LIB-ASYNC", "filesystem": "LIB-FILE", "fstream": "LIB-FILE",
+                "iostream": "LIB-CONSOLE", "csignal": "LIB-PROCESS", "signal.h": "LIB-PROCESS", "setjmp.h": "LIB-PROCESS",
+                "span": "LIB-VERSION", "semaphore": "LIB-VERSION", "stop_token": "LIB-VERSION",
+                "pthread.h": "LIB-PLATFORM", "unistd.h": "LIB-PLATFORM", "semaphore.h": "LIB-PLATFORM", "sys/socket.h": "LIB-PLATFORM",
+                "linux/futex.h": "LIB-PLATFORM", "ffrt.h": "LIB-PLATFORM", "hilog/log.h": "LIB-PLATFORM", "event_handler.h": "LIB-PLATFORM",
+                "openssl/evp.h": "LIB-PLATFORM", "boost/asio.hpp": "LIB-PLATFORM", "bits/stdc++.h": "LIB-PLATFORM",
+                "experimental/filesystem": "LIB-PLATFORM", "Chrono": "LIB-PLATFORM", "vector.h": "LIB-PLATFORM",
+                "chrono.h": "LIB-PLATFORM"}.items():
+            self.assertEqual(expected, rule(header), header)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -19,6 +19,10 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from functools import lru_cache
+
+from check_library_use import include_finding
+from delivery_rules import render
 
 
 ROOT = _CORE
@@ -203,24 +207,55 @@ MULTI_CARD_APPROVED = {
 }
 
 
+# Every one of these has a single definition; a second one would be a second owner of the same fact.
+KEY_TYPES = ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRevisions", "SimSubscriptionId",
+             "SimSlotId", "SimRuntimeOperationStore", "SimAccountRegistry", "SimAssignmentAggregate",
+             "SimTopologyService", "SimAssignmentService", "SimCardRuntime", "SimSessionRegistry",
+             "SimResourceBarrier", "SimLoadSession", "SimLocalCardRequests")
+
+
+# The scans below depend on nothing but the text, and the self-tests check the same files many times.
+@lru_cache(maxsize=None)
 def code_with_line_breaks(text):
     """Blank comments while keeping line breaks and string literals, so findings keep their line numbers."""
     return re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*[\s\S]*?\*/',
                   lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith(("//", "/*")) else m[0], text)
 
 
+@lru_cache(maxsize=None)
+def includes_of(text):
+    """Returns (line, operand) of every include; C++ removes line splices before it recognizes comments and directives."""
+    joined = re.sub(r"(?:[^\n]*\\\r?\n)+[^\n]*",
+                    lambda m: re.sub(r"\\\r?\n", "", m[0]) + "\n" * len(re.findall(r"\\\r?\n", m[0])), text)
+    code = code_with_line_breaks(joined)
+    return [(code.count("\n", 0, match.start(1)) + 1, match[1])
+            for match in re.finditer(r"^[ \t]*(?:#|%:)[ \t]*(?:include|import)(\w*[^\n]*)", code, re.M)]
+
+
+@lru_cache(maxsize=None)
+def multi_card_matches(text):
+    """Returns (rule, token, line, matched text) of every multi-card rule in one file."""
+    code = code_with_line_breaks(text)
+    return [(rule, re.search(r"\w+", match[0])[0], code.count("\n", 0, match.start()) + 1, match[0].strip())
+            for rule, pattern in MULTI_CARD_RULES for match in pattern.finditer(code)]
+
+
+@lru_cache(maxsize=None)
+def key_type_definitions(text):
+    """Counts the definitions of every key type in one file."""
+    code = without_comments(re.sub(r"\\\r?\n", "", text))
+    return Counter({symbol: len(re.findall(r'\b(?:enum\s+class|class|struct)\s+' + symbol + r'\b[^;{]*\{', code))
+                    for symbol in KEY_TYPES})
+
+
 def check_multi_card_rules(files):
     """Reject fixed card, slot and capacity counts in Target production sources; see MULTI_CARD_RULES."""
     findings = []
     for name, path in sorted(files.items()):
-        code = code_with_line_breaks(path.read_text())
-        for rule, pattern in MULTI_CARD_RULES:
-            for match in pattern.finditer(code):
-                token = re.search(r"\w+", match[0])[0]
-                if (rule, name, None) in MULTI_CARD_APPROVED or (rule, name, token) in MULTI_CARD_APPROVED:
-                    continue
-                line = code.count("\n", 0, match.start()) + 1
-                findings.append(f"{name}:{line}: {rule}: {match[0].strip()}")
+        for rule, token, line, text in multi_card_matches(path.read_text()):
+            if (rule, name, None) in MULTI_CARD_APPROVED or (rule, name, token) in MULTI_CARD_APPROVED:
+                continue
+            findings.append(f"{name}:{line}: {rule}: {text}")
     if findings:
         raise ValueError("Multi-card count/slot gate: " + "; ".join(findings))
     return len(files)
@@ -408,53 +443,47 @@ def check(source=SOURCE):
         return False
 
     graph = {}
-    all_code = []
+    definitions = Counter()
+    library = []
     for name, path in sorted(files.items()):
-        # C++ removes line splices before recognizing comments and directives.
-        code = without_comments(re.sub(r"\\\r?\n", "", path.read_text()))
-        all_code.append(code)
+        text = path.read_text()
+        definitions += key_type_definitions(text)
         graph[name] = set()
-        for directive in re.findall(r'^\s*#\s*include\b([^\n]*)', code, re.M):
+        for line, directive in includes_of(text):
+            where = f"{name}:{line}"
             literal = re.fullmatch(r'\s*(["<])([^">]+)[">]\s*', directive)
             if not literal:
-                raise ValueError(f"Unsupported non-literal include: {name}: {directive.strip()}")
+                raise ValueError(f"Unsupported non-literal include: {where}: {directive.strip()}. Name the header itself")
             delimiter, include = literal.groups()
             if delimiter == "<":
-                # The closed skeleton has only standard-library angle includes.
-                # Only the synchronous Primary ingress owns blocking admission; do not allow it elsewhere.
-                if (name == "infrastructure/assembly/sim_module.h" and include in {"condition_variable", "thread"} or
-                        name == "infrastructure/assembly/sim_module_factory.cpp" and include == "chrono"):
-                    continue
-                if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "chrono", "deque", "functional",
-                                   "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "set", "sstream", "stdexcept", "string",
-                                   "string_view", "tuple",
-                                   "type_traits", "utility", "variant", "vector"}:
-                    raise ValueError(f"Unverified platform/angle include: {name}: {include}")
+                found = include_finding(where, include)
+                library += [found] if found else []
                 continue
             candidates = [(path.parent / include).resolve(), (source / include).resolve()]
             resolved = next((p for p in candidates if p.is_file()), None)
             if resolved is None or not resolved.is_relative_to(source.resolve()):
-                raise ValueError(f"Missing or out-of-scope quoted include: {name}: {include}")
+                raise ValueError(f"Missing or out-of-scope quoted include: {where}: {include}. Production code includes only "
+                                 "headers of services/multisim; reach platform code through a port of the Owner")
             provider = resolved.relative_to(source.resolve()).as_posix()
             if provider not in files or not allowed_edge(owner[name], owner[provider]):
-                raise ValueError(f"Forbidden include: {name} -> {provider}")
+                raise ValueError(f"Forbidden include: {where} -> {provider}. {owner[name]} may not depend on "
+                                 f"{owner.get(provider)}; use a contract or types header of that Owner and let Assembly connect "
+                                 "them (docs/MultiSIM_CPP_Coding_Standard.md#architecture)")
             user_target, provider_target = owner[name], owner[provider]
             if user_target != provider_target:
                 if provider not in targets[provider_target]["public"]:
-                    raise ValueError(f"Non-public GN header: {name} -> {provider}")
+                    raise ValueError(f"Non-public GN header: {where} -> {provider}. Include a public header of {provider_target}")
                 if not dependency_visible(user_target, provider_target):
-                    raise ValueError(f"GN dependency missing for include: {name} -> {provider}")
+                    raise ValueError(f"GN dependency missing for include: {where} -> {provider}. {user_target} does not list "
+                                     f"{provider_target} in BUILD.gn")
             graph[name].add(provider)
+    if library:
+        raise ValueError("Library use gate:\n" + render(library))
     reject_cycles(graph, "include")
     check_multi_card_rules(files)
-    code = "\n".join(all_code)
-    for symbol in ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRevisions", "SimSubscriptionId", "SimSlotId",
-                   "SimRuntimeOperationStore", "SimAccountRegistry", "SimAssignmentAggregate", "SimTopologyService",
-                   "SimAssignmentService", "SimCardRuntime", "SimSessionRegistry", "SimResourceBarrier", "SimLoadSession",
-                   "SimLocalCardRequests"):
-        definitions = re.findall(r'\b(?:enum\s+class|class|struct)\s+' + symbol + r'\b[^;{]*\{', code)
-        if len(definitions) != 1:
-            raise ValueError(f"Expected one definition of {symbol}, found {len(definitions)}")
+    for symbol in KEY_TYPES:
+        if definitions[symbol] != 1:
+            raise ValueError(f"Expected one definition of {symbol}, found {definitions[symbol]}")
     return {"files": len(files), "includes": sum(map(len, graph.values())), "targets": len(targets)}
 
 
