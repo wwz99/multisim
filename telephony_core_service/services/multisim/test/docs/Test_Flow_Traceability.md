@@ -3692,13 +3692,13 @@
 - 业务与输入　IMS 开关写权对照 / IMS Switch Write Boundary。槽位与账户缓存大小按行受控
 - 生产路径　SimImsSwitchView::Save → SimImsSwitchView::Query
 - 替身　无（纯决策视图）
-- 断言　行为追踪 rows == Legacy 冻结四行（越界/空缓存均拒绝且无 Provider 写）
+- 断言　行为追踪 rows == Legacy 冻结七行（越界/空缓存均拒绝且无 Provider 写；芯片参数 0/1/未知合并配置键）
 - 边界　已装载账户的偏好持久化（Provider 链）与芯片能力合并（系统参数）为源码确认边界
 - 断点　[`SimImsSwitchView::Save`](../../card/carrier/config/sim_ims_switch_view.cpp)
 
 ### `MigrationP44T02.WriteRightSemantics`
 
-[测试源码](../cases/target/migration/p4_4_t02_test.cpp#L95) · [`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp) · component_integration · sim_test_target_host
+[测试源码](../cases/target/migration/p4_4_t02_test.cpp#L103) · [`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp) · component_integration · sim_test_target_host
 
 - 业务与输入　写权与能力映射语义 / Write Right and Capability Semantics。槽位、缓存大小与芯片参数按行受控
 - 生产路径　SimImsSwitchView::SlotHasWriteRight → SimImsSwitchView::ChipVolteCapToConfig

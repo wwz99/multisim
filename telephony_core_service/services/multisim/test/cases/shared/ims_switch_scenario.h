@@ -17,7 +17,8 @@
  * Shared IMS switch write scenario for Legacy and Target (P4.4-T02). Both sides replay the four
  * refusals measured on the assembled graph: the IMS switch save and query refuse an out-of-range
  * slot, and the loaded slot whose account cache stays empty is refused the same way, with no
- * provider write. The rows keep the two entry conditions of the same account write boundary.
+ * provider write; the chip capability rows merge the VoLTE parameter into the config key. The
+ * rows keep the two entry conditions of the same account write boundary and the chip merge.
  */
 #ifndef SIM_TEST_IMS_SWITCH_SCENARIO_H
 #define SIM_TEST_IMS_SWITCH_SCENARIO_H
@@ -40,12 +41,16 @@ inline constexpr ImsSwitchCase kImsSwitchRows[] = {
     {"query-out-of-range", "stage=query-out-of-range ret=-1 value=-1"},
     {"save-empty-cache", "stage=save-empty-cache ret=-1 wrote=="},
     {"query-empty-cache", "stage=query-empty-cache ret=-1 value=-1"},
+    // The chip capability half: the VoLTE parameter merges into the config key (explicit off/on).
+    {"chip-volte-off", "stage=chip-volte-off volte=0"},
+    {"chip-volte-on", "stage=chip-volte-on volte=1"},
+    {"chip-volte-unknown", "stage=chip-volte-unknown volte=absent"},
 };
 
 /** @brief Source label of the IMS switch rows; backend_capabilities row_sources binds it. */
 inline constexpr const char *IMS_SWITCH_ROW_SOURCE = "ObserveImsSwitch";
 /** @brief Digest of the reviewed IMS switch rows. */
-inline constexpr uint64_t IMS_SWITCH_INPUTS = 0xED76F7961A356119ULL;
+inline constexpr uint64_t IMS_SWITCH_INPUTS = 0x153740D94E32D0DDULL;
 
 /**
  * @brief Runs the shared IMS switch trace for Legacy and Target.

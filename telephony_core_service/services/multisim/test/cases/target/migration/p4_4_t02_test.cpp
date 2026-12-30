@@ -53,7 +53,7 @@ std::string QueryRow(const char *name, const SimImsSwitch &decision)
 // production_source: card/carrier/config/sim_ims_switch_view.cpp
 // call_chain: SimImsSwitchView::Save → SimImsSwitchView::Query
 // test_doubles: 无（纯决策视图）
-// assertions: 行为追踪 rows == Legacy 冻结四行（越界/空缓存均拒绝且无 Provider 写）
+// assertions: 行为追踪 rows == Legacy 冻结七行（越界/空缓存均拒绝且无 Provider 写；芯片参数 0/1/未知合并配置键）
 // breakpoints: card/carrier/config/sim_ims_switch_view.cpp#SimImsSwitchView::Save
 // coverage_boundary: 已装载账户的偏好持久化（Provider 链）与芯片能力合并（系统参数）为源码确认边界
 // binary_target: sim_test_target_host
@@ -72,7 +72,15 @@ TEST(MigrationP44T02, PreservesCharacterizedBehavior)
         if (item.simName_ == std::string("save-empty-cache")) {
             return SaveRow(item.simName_, SimImsSwitchView::Save(1, 0));
         }
-        return QueryRow(item.simName_, SimImsSwitchView::Query(1, 0, 1));
+        if (item.simName_ == std::string("query-empty-cache")) {
+            return QueryRow(item.simName_, SimImsSwitchView::Query(1, 0, 1));
+        }
+        // The chip capability rows: the parameter merges into the config key the same way.
+        const int parameter = item.simName_ == std::string("chip-volte-off") ? 0 :
+            item.simName_ == std::string("chip-volte-on") ? 1 : -1;
+        const int merged = SimImsSwitchView::ChipVolteCapToConfig(parameter);
+        return "stage=" + std::string(item.simName_) + " volte=" +
+            (merged < 0 ? std::string("absent") : std::to_string(merged));
     };
     SimGuard::ExerciseImsSwitch(SimGuard::BehaviorSide::Target, act);
 }

@@ -101,7 +101,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P4.2-T01](SIM_Development_Guide.md#p42-t01) | 短信读取与容量 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T02、P2.6-T01 | — |
 | [P4.2-T02](SIM_Development_Guide.md#p42-t02) | 短信增删改与满卡 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.5-T02、P2.6-T01 | — |
 | [P4.4-T01](SIM_Development_Guide.md#p44-t01) | 配置加载、APN 重试与重连 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T01 | — |
-| [P4.4-T02](SIM_Development_Guide.md#p44-t02) | IMS 芯片能力观察 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T01；本卡刻画 1 项 | — |
+| [P4.4-T02](SIM_Development_Guide.md#p44-t02) | IMS 芯片能力观察 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T01 | — |
 | [P4.5-T01](SIM_Development_Guide.md#p45-t01) | 规则解析与 OpKey 匹配 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T04；本卡刻画 1 项 | — |
 | [P4.5-T02](SIM_Development_Guide.md#p45-t02) | 卡参数与账户观察 | Card | 可以开始 | 只做 Legacy 刻画 | 不能开始 | 前置 P2.6-T04；本卡刻画 1 项 | — |
 

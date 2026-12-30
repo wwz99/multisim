@@ -3431,6 +3431,10 @@ TEST(RealImsSwitch, PreferenceFollowsLegacyContract)
         {"query-out-of-range", 1, "stage=query-out-of-range ret=-1 value=-1"},
         {"save-empty-cache", 2, "stage=save-empty-cache ret=-1 wrote=="},
         {"query-empty-cache", 3, "stage=query-empty-cache ret=-1 value=-1"},
+        // The chip capability half: the VoLTE parameter merges into the config key (explicit off/on).
+        {"chip-volte-off", 4, "stage=chip-volte-off volte=0"},
+        {"chip-volte-on", 5, "stage=chip-volte-on volte=1"},
+        {"chip-volte-unknown", 6, "stage=chip-volte-unknown volte=absent"},
     };
     std::string operations;
     std::string rowsJson;
@@ -3476,6 +3480,40 @@ TEST(RealImsSwitch, PreferenceFollowsLegacyContract)
         const int slot = row.simKind_ <= 1 ? 9 : 1;
         int32_t result = 0;
         std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ >= 4) {
+            // The chip capability merges into the config through a production cache over the same graph.
+            const char *key = "persist.telephony.volte_cap_in_chip_slot1";
+            if (row.simKind_ == 4) {
+                rig.simParametersDb_[key] = "0";
+            } else if (row.simKind_ == 5) {
+                rig.simParametersDb_[key] = "1";
+            } else {
+                rig.simParametersDb_.erase(key);
+            }
+            auto cache = std::make_shared<OHOS::Telephony::OperatorConfigCache>(files, state, 1);
+            OHOS::Telephony::OperatorConfig opc;
+            cache->UpdatevolteCap(1, opc);
+            const auto it = opc.boolValue.find("volte_supported_bool");
+            output += " volte=" + (it == opc.boolValue.end() ? std::string("absent") : std::string(it->second ? "1" : "0"));
+            EXPECT_TRUE(cache->Shutdown());
+            cache.reset();
+            result = 0;
+            operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+            for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+                digest = (digest ^ byte) * 0x100000001B3ULL;
+            }
+            EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+            rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+                operations + "\",\"source\":\"ObserveImsSwitch\",\"status\":\"DEFINED\",\"output\":\"" + output +
+                "\",\"expected\":\"" + row.simExpected_ + "\"}";
+            EXPECT_TRUE(controller->Shutdown());
+            controller.reset();
+            EXPECT_TRUE(files->Shutdown());
+            files.reset();
+            EXPECT_TRUE(state->Shutdown());
+            state.reset();
+            continue;
+        }
         if (row.simKind_ == 0 || row.simKind_ == 2) {
             result = controller->SaveImsSwitch(slot, 1);
             output += " ret=" + std::to_string(result) + " wrote=" + updatedColumn + "=" + updatedValue;
@@ -3499,7 +3537,7 @@ TEST(RealImsSwitch, PreferenceFollowsLegacyContract)
         EXPECT_TRUE(state->Shutdown());
         state.reset();
     }
-    constexpr unsigned long long kReviewedInputs = 0xED76F7961A356119ULL; // frozen corpus
+    constexpr unsigned long long kReviewedInputs = 0x153740D94E32D0DDULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }

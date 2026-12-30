@@ -8370,7 +8370,7 @@
       "production_source": "card/carrier/config/sim_ims_switch_view.cpp",
       "call_chain": "SimImsSwitchView::Save → SimImsSwitchView::Query",
       "test_doubles": "无（纯决策视图）",
-      "assertions": "行为追踪 rows == Legacy 冻结四行（越界/空缓存均拒绝且无 Provider 写）",
+      "assertions": "行为追踪 rows == Legacy 冻结七行（越界/空缓存均拒绝且无 Provider 写；芯片参数 0/1/未知合并配置键）",
       "coverage_boundary": "已装载账户的偏好持久化（Provider 链）与芯片能力合并（系统参数）为源码确认边界",
       "binary_target": "sim_test_target_host"
     },
@@ -8378,7 +8378,7 @@
       "test_id": "MigrationP44T02.WriteRightSemantics",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_4_t02_test.cpp",
-      "test_line": 95,
+      "test_line": 103,
       "breakpoints": [
         {
           "source": "card/carrier/config/sim_ims_switch_view.cpp",
