@@ -7,7 +7,7 @@
   ],
   "done": [
     "T1：MultiSimController::SaveImsSwitch/QueryImsSwitch 经账户缓存解析 ICCID；越界或空缓存均 TELEPHONY_ERROR+UNKNOWN 且不触 Provider；芯片 VoLTE 参数→配置键映射。",
-    "T2：shutdown_test.cpp 追加 RealImsSwitch（LD-28）：四行冻结（越界/空缓存的保存与查询拒绝）。",
+    "T2：shutdown_test.cpp 追加 RealImsSwitch（LD-28）：七行冻结（越界/空缓存的保存与查询拒绝；芯片 VoLTE 参数 0/1/未知经 UpdatevolteCap 合并配置键）。",
     "T3：card/carrier/config/ 新建 SimImsSwitchView（写权判定+委托+能力映射），SIM-IMS-SWITCH 与 BV-TARGET-IMS-SWITCH-OPEN 登记，MigrationP44T02 两 block 逐行复刻。"
   ],
   "scope": "COMPONENT",

@@ -7,7 +7,7 @@
   ],
   "level": "full",
   "base": "0e4aa9b35",
-  "candidate": "39597afa0",
+  "candidate": "7d864855b",
   "verdict": "ACCEPT",
   "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
   "items": [
@@ -24,7 +24,7 @@
     {
       "digest": "5517a3171710d9b7d9462603bf89c67763e4252f79577bae3d0a5c58ee7d95cc",
       "result": "ACCEPT",
-      "reason": "[evidence] both sim-lsnci14l（四行拒绝逐行一致）双端 PASS；mutation sim-b70khoo5 变体 DETECTED 并恢复"
+      "reason": "[evidence] both sim-2y0svsxq（七行逐行一致：四行拒绝+三行芯片合并）双端 PASS；mutation sim-zlrlcuad 变体 DETECTED 并恢复"
     },
     {
       "digest": "1bdc954416f43c0987324f63a50fa68b67fe3434e6da3228fdee6a5ff6df7cfc",
@@ -42,8 +42,8 @@
     "Provider 与真实芯片能力归 P7.3。"
   ],
   "evidence": [
-    "both sim-lsnci14l",
-    "mutation sim-b70khoo5",
+    "both sim-2y0svsxq",
+    "mutation sim-zlrlcuad",
     "record.json"
   ],
   "commands": [
@@ -65,7 +65,7 @@
     "id": "cookie-p44t02-selfreview-2026-12-30T17:51:34Z",
     "reviewed_on": "2026-12-30T17:51:34Z",
     "prompt_sha256": "e6b674e5bd7b14ac66a293453781823867e30cac818686852feffe43c021a79b",
-    "record_sha256": "81085f227054e173caf7ee9954e079bb81142128a83c2f1d5922796ece4cd076"
+    "record_sha256": "43135e59252ba5bb0e74b74888616338fcd578a6f7d487ec8af67abb629adf61"
   },
   "returned_before": []
 }
