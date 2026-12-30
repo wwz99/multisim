@@ -14055,7 +14055,7 @@
             "Stop 排空完成后立即封口拒绝新请求入队"
           ],
           "approved_decision": null,
-          "open_decision": null,
+          "open_decision": "LD-35",
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
