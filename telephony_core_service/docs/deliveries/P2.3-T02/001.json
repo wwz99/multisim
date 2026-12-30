@@ -1,0 +1,44 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.3-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：UnlockSimLock 映射与 SimAuthentication 透传源码事实（INCORRECT/FAIL/OK 三态+remain；sw1/sw2/resp/返回码保留）。",
+    "T2：primary_initialization_test.cpp 追加 RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping（LD-28）：三行冻结。",
+    "T3：card/security/ 新建 SimPersoAuthView（映射纯查表+透传），SIM-PERSO-AUTH 场景与 BV-TARGET-PERSO-MAP-MARKER 登记，Target 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping",
+    "MigrationP23T02.PreservesCharacterizedBehavior",
+    "MigrationP23T02.MappingAndPassthroughSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-03 锁因对外呈现裁决",
+      "task": "LD-03",
+      "blocks": [
+        "T4"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-03 裁决后回填状态。"
+}
