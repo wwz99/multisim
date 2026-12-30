@@ -344,6 +344,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "ce3f5242f63a181557f2ff3f4569b9fef11cc562": {
+      "SIM-EONS-SPN": {
+        "legacy": {
+          "case": "RealEonsSpn.DecisionsFollowLegacyContract",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "9b8ceeb20dab3bab7ec17fcbc7e34462ed7c014cbdd1eaecca40d1cb179cdbee"
+        },
+        "target": {
+          "case": "MigrationP26T04.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "9b8ceeb20dab3bab7ec17fcbc7e34462ed7c014cbdd1eaecca40d1cb179cdbee"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "188bf15c25d00d33ba81657eabb1e96b1e5c5565": {
       "SIM-ACCOUNT-REMOVAL-REPLACEMENT": {
         "legacy": {
@@ -1100,19 +1117,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "ce3f5242f63a181557f2ff3f4569b9fef11cc562": {
-      "SIM-EONS-SPN": {
+    "512fe0f185b607b041aec8d3dd012e1a512e258b": {
+      "SIM-PHONEBOOK-GUARD": {
         "legacy": {
-          "case": "RealEonsSpn.DecisionsFollowLegacyContract",
+          "case": "RealPhonebookWrite.BoundariesFollowLegacyContract",
           "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "9b8ceeb20dab3bab7ec17fcbc7e34462ed7c014cbdd1eaecca40d1cb179cdbee"
+          "rows": 4,
+          "outputs_sha256": "7470ecda7f7d6eaec19aa4b73f0058ac3128ae8112716db6c9e73fd352ff70b2"
         },
         "target": {
-          "case": "MigrationP26T04.PreservesCharacterizedBehavior",
+          "case": "MigrationP41T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 5,
-          "outputs_sha256": "9b8ceeb20dab3bab7ec17fcbc7e34462ed7c014cbdd1eaecca40d1cb179cdbee"
+          "rows": 4,
+          "outputs_sha256": "7470ecda7f7d6eaec19aa4b73f0058ac3128ae8112716db6c9e73fd352ff70b2"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1803,6 +1820,11 @@
       "commit": "65c6653335f06aab69343aef62e91c3a7feb7b8b",
       "status": "DETECTED",
       "proves": "3ecb370eb09fe3a59d582ca0d6e33f46cf1be724015136abd3b3fabe5d276660"
+    },
+    "BV-TARGET-PB-TYPE-OPEN": {
+      "commit": "512fe0f185b607b041aec8d3dd012e1a512e258b",
+      "status": "DETECTED",
+      "proves": "6c45afdc640b7049ede4d8ce9cc420168d2380dc29693df0c06c672cd591eac6"
     },
     "BV-TARGET-PERSO-MAP-MARKER": {
       "commit": "51fc2701171d4336120e2dd7d29a2e6cd4ec18b4",

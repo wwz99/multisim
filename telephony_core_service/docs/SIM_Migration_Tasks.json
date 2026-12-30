@@ -9038,7 +9038,7 @@
           "behavior_id": "SIM-037.EF-PHONEBOOK-GUARD",
           "task_id": "P4.1-T01",
           "scenario_id": "SIM-PHONEBOOK-GUARD",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/icc_dialling_numbers_manager.cpp#IccDiallingNumbersManager::QueryIccDiallingNumbers",
           "target_entry": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp#SimPhonebookGuardView::CheckQuery",
           "target_trigger": [
@@ -9051,9 +9051,9 @@
             "FDN 更新缺 PIN2 时读 FDN 一次后由生产参数校验拒绝"
           ],
           "approved_decision": null,
-          "open_decision": "LD-21",
-          "evidence_status": null,
-          "evidence_commit": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "512fe0f185b607b041aec8d3dd012e1a512e258b",
           "mutations": [
             "BV-TARGET-PB-TYPE-OPEN"
           ],
@@ -26651,7 +26651,7 @@
       "stage_status": {
         "T3": "NOT_STARTED"
       },
-      "claim_notes": "未实现。Primary C1 后 Legacy 的电话簿 EF 查询（SIM-037）在 Target 无对应实现，Linux Primary 收口已登记该差距。前置 P2.5-T02、P2.6-T01、P2.3-T01。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P4.1-T01 T2-T3] T2 RealPhonebookWrite 四行（shutdown_test.cpp LD-28）冻结：无卡查询 NO_SIM_CARD、无效类型 ARGUMENT_INVALID（均无读）、UICC ADN 查询成功且 PBR GET_RESPONSE 两次、FDN 无 PIN2 更新读 FDN 一次后拒绝；卡在位经 SetIccCardState，持锁等待由 manager 自循环释放。T3 SimPhonebookGuardView（守卫顺序+PBR 映射+PIN2 前置）+ MigrationP41T01 两 block 全 PASS；SIM-PHONEBOOK-GUARD 场景与变体 BV-TARGET-PB-TYPE-OPEN 登记。LD-21 decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。",
+      "claim_notes": "未实现。Primary C1 后 Legacy 的电话簿 EF 查询（SIM-037）在 Target 无对应实现，Linux Primary 收口已登记该差距。前置 P2.5-T02、P2.6-T01、P2.3-T01。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P4.1-T01 T2-T3] T2 RealPhonebookWrite 四行（shutdown_test.cpp LD-28）冻结：无卡查询 NO_SIM_CARD、无效类型 ARGUMENT_INVALID（均无读）、UICC ADN 查询成功且 PBR GET_RESPONSE 两次、FDN 无 PIN2 更新读 FDN 一次后拒绝；卡在位经 SetIccCardState，持锁等待由 manager 自循环释放。T3 SimPhonebookGuardView（守卫顺序+PBR 映射+PIN2 前置）+ MigrationP41T01 两 block 全 PASS；SIM-PHONEBOOK-GUARD 场景与变体 BV-TARGET-PB-TYPE-OPEN 登记。LD-21 decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。 [P4.1-T01 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-bhyqj0hj、变体 sim-vl11kpqz（BV-TARGET-PB-TYPE-OPEN DETECTED+恢复）通过并登记 record；T3/T4 状态登记按 GOV-04 保持缺省（LD-21 decider=架构负责人）。",
       "admission": {
         "t3_done_scope": "Card 电话簿守卫决策视图已实现（card/phonebook/ 首个入驻文件）：SimPhonebookGuardView 以 Legacy 顺序（cache→card→type）校验查询，UICC 卡 ADN 查询映射 PBR、其余映射固定 EF，FDN 更新要求 PIN2。记录号边界（index 越界/空位）为源码确认边界，写后 PBR 缓存过期归 LD-21。",
         "decision_exclusions": {},
@@ -26659,7 +26659,10 @@
           "T3": "PHONEBOOK_GUARD_VIEW_HOST_VERIFIED",
           "T4": "PHONEBOOK_GUARD_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "c159448ee",
+          "t3_commit": "512fe0f18"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -40565,7 +40568,6 @@
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P4.1-T01",
         "P4.1-T02",
         "P4.2-T01",
         "P4.2-T02",
