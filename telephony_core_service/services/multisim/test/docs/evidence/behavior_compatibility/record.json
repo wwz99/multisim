@@ -975,19 +975,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "39597afa06185b813262f63d3c59465c6c45409e": {
+    "7d864855bdf5ab3dd4fc1f01774aa0d8dec6bdce": {
       "SIM-IMS-SWITCH": {
         "legacy": {
           "case": "RealImsSwitch.PreferenceFollowsLegacyContract",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "16eceb796631f4ad3652988374bd68c2e36f31a239ea19ab0e6a9ae1c3300daf"
+          "rows": 7,
+          "outputs_sha256": "20e45e4d12cbb6de9c6f496d2047c2628418acc9bea7834719436e3c190776a9"
         },
         "target": {
           "case": "MigrationP44T02.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "16eceb796631f4ad3652988374bd68c2e36f31a239ea19ab0e6a9ae1c3300daf"
+          "rows": 7,
+          "outputs_sha256": "20e45e4d12cbb6de9c6f496d2047c2628418acc9bea7834719436e3c190776a9"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1219,19 +1219,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "7d864855bdf5ab3dd4fc1f01774aa0d8dec6bdce": {
-      "SIM-IMS-SWITCH": {
+    "376ecffaf6eb46394b77209eda4d07ef2f9c7e69": {
+      "SIM-MATCHING-RULE": {
         "legacy": {
-          "case": "RealImsSwitch.PreferenceFollowsLegacyContract",
+          "case": "RealMatchingRule.RulesFollowLegacyContract",
           "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "20e45e4d12cbb6de9c6f496d2047c2628418acc9bea7834719436e3c190776a9"
+          "rows": 6,
+          "outputs_sha256": "28f8aaf6b529737f508328e4bd5a38b25765a167ee4e858ccd3a0f46552edd2c"
         },
         "target": {
-          "case": "MigrationP44T02.PreservesCharacterizedBehavior",
+          "case": "MigrationP45T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 7,
-          "outputs_sha256": "20e45e4d12cbb6de9c6f496d2047c2628418acc9bea7834719436e3c190776a9"
+          "rows": 6,
+          "outputs_sha256": "28f8aaf6b529737f508328e4bd5a38b25765a167ee4e858ccd3a0f46552edd2c"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1997,6 +1997,11 @@
       "commit": "543bcc88e7ec0d2a9b29a4aed37f2958589d3221",
       "status": "DETECTED",
       "proves": "1ce9ba156a3e7868696d27050a5fe05a83e4c843e17381bd21c27319c494a141"
+    },
+    "BV-TARGET-SPN-RULE-ACCEPTS-ANY": {
+      "commit": "376ecffaf6eb46394b77209eda4d07ef2f9c7e69",
+      "status": "DETECTED",
+      "proves": "d34904fbf4ecdf2555aafef5e76f265cd35b8f7eedcf0decd38e7e1b7ac320ed"
     },
     "BV-TARGET-STK-CARD-READY-SKIPPED": {
       "commit": "281989f567b22214c86750c2cc688aed1f8fea4c",

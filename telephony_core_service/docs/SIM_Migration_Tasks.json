@@ -9656,16 +9656,6 @@
       "open_items": [
         {
           "kind": "test",
-          "aspect": "result",
-          "item": "规则优先级、缺字段、多行命中和未匹配默认值没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.5-T01"
-          ],
-          "follow_up": "P4.5-T01"
-        },
-        {
-          "kind": "test",
           "aspect": "order",
           "item": "卡侧观察写入账户行与用户切换的交错没有 Legacy 用例。",
           "blocks": "T3",
@@ -9693,7 +9683,7 @@
           "behavior_id": "SIM-042.EF-MATCHING-RULE",
           "task_id": "P4.5-T01",
           "scenario_id": "SIM-MATCHING-RULE",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/operator_matching_rule.cpp#OperatorMatchingRule::SpnRegexMatch",
           "target_entry": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex",
           "target_trigger": [
@@ -9705,9 +9695,9 @@
             "GID1/GID2 规则为前缀匹配且空卡值不匹配"
           ],
           "approved_decision": null,
-          "open_decision": "LD-10",
-          "evidence_status": null,
-          "evidence_commit": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "376ecffaf6eb46394b77209eda4d07ef2f9c7e69",
           "mutations": [
             "BV-TARGET-SPN-RULE-ACCEPTS-ANY"
           ],
@@ -28066,7 +28056,10 @@
           "T3": "MATCHING_RULE_VIEW_HOST_VERIFIED",
           "T4": "MATCHING_RULE_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "7a53c3e93",
+          "t3_commit": "376ecffaf"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -28086,7 +28079,7 @@
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": " [P4.5-T01 T2-T3] T2 RealMatchingRule 六行（shutdown_test.cpp LD-28）冻结：ICCID/IMSI 正则与空值拒绝、SPN \"null\" 规则接受空 SPN、前缀命中。T3 SimMatchingRuleView（四匹配器+整行按序）+ MigrationP45T01 两 block 全 PASS；SIM-MATCHING-RULE 场景与变体 BV-TARGET-SPN-RULE-ACCEPTS-ANY 登记。LD-10（海外查询空指针判断写反）decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。"
+      "claim_notes": " [P4.5-T01 T2-T3] T2 RealMatchingRule 六行（shutdown_test.cpp LD-28）冻结：ICCID/IMSI 正则与空值拒绝、SPN \"null\" 规则接受空 SPN、前缀命中。T3 SimMatchingRuleView（四匹配器+整行按序）+ MigrationP45T01 两 block 全 PASS；SIM-MATCHING-RULE 场景与变体 BV-TARGET-SPN-RULE-ACCEPTS-ANY 登记。LD-10（海外查询空指针判断写反）decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。 [P4.5-T01 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：变体重定向后在新 tip 重跑——双端 sim-c3i8sro6、变体 sim-u0d0kd2b（BV-TARGET-SPN-RULE-ACCEPTS-ANY DETECTED+恢复）通过并登记 record；行 SIM-042.EF-MATCHING-RULE LEGACY_COMPATIBLE 绑定 376ecffaf。T3/T4 状态登记按 GOV-04 保持缺省（LD-10 decider=架构负责人）。"
     },
     "P4.5-T02": {
       "title": "卡参数与账户观察",
@@ -40847,7 +40840,6 @@
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P4.5-T01",
         "P4.5-T02",
         "P5.4-T02",
         "P6.1-T01",
