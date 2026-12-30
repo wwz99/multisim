@@ -1,0 +1,36 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.2-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：SimSmsManager 无 Controller 时增/改/删 LOCAL_PTR_NULL、读空列表；有 Controller 委托；Controller 读经 EF_SMS 持锁等待。",
+    "T2：shutdown_test.cpp 追加 RealSmsStorage（LD-28）：五行冻结（三种写拒绝、无控制器读空、有控制器读 EF_SMS）。",
+    "T3：card/sms_storage/ 新建 SimSmsAccessView（写拒绝/委托+读回退/选 EF），SIM-SMS-ACCESS 与 BV-TARGET-SMS-READ-NOCONTROLLER 登记，MigrationP42T01 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSmsStorage.AccessFollowsLegacyContract",
+    "MigrationP42T01.PreservesCharacterizedBehavior",
+    "MigrationP42T01.AccessSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；无未决决策绑定本卡。"
+}

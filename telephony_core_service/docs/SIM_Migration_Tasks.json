@@ -8962,8 +8962,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "PENDING",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "543bcc88e7ec0d2a9b29a4aed37f2958589d3221",
           "mutations": [
             "BV-TARGET-SMS-READ-NOCONTROLLER"
           ],
@@ -26971,7 +26971,10 @@
           "T3": "SMS_ACCESS_VIEW_HOST_VERIFIED",
           "T4": "SMS_ACCESS_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "28b384c83",
+          "t3_commit": "543bcc88e"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -26991,7 +26994,7 @@
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": " [P4.2-T01 T2-T3] T2 RealSmsStorage 五行（shutdown_test.cpp LD-28）冻结：无控制器增/改/删 LOCAL_PTR_NULL、读空列表（均不读卡）；有控制器读 EF_SMS 一次且失败回包下 count=0。T3 SimSmsAccessView（写拒绝/委托+读回退/选 EF）+ MigrationP42T01 两 block 全 PASS；SIM-SMS-ACCESS 场景与变体 BV-TARGET-SMS-READ-NOCONTROLLER 登记。LD-20 为 TARGET_CONTRACT（无阻塞阶段），本卡不涉及应答标志分支。"
+      "claim_notes": " [P4.2-T01 T2-T3] T2 RealSmsStorage 五行（shutdown_test.cpp LD-28）冻结：无控制器增/改/删 LOCAL_PTR_NULL、读空列表（均不读卡）；有控制器读 EF_SMS 一次且失败回包下 count=0。T3 SimSmsAccessView（写拒绝/委托+读回退/选 EF）+ MigrationP42T01 两 block 全 PASS；SIM-SMS-ACCESS 场景与变体 BV-TARGET-SMS-READ-NOCONTROLLER 登记。LD-20 为 TARGET_CONTRACT（无阻塞阶段），本卡不涉及应答标志分支。 [P4.2-T01 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-hlisoub5、变体 sim-6di181ee（BV-TARGET-SMS-READ-NOCONTROLLER DETECTED+恢复）通过并登记 record；行 SIM-036.EF-SMS-ACCESS LEGACY_COMPATIBLE（LD-20 为 TARGET_CONTRACT 无阻塞阶段，本卡不涉及其分支）。"
     },
     "P4.2-T02": {
       "title": "短信增删改与满卡",
@@ -40662,7 +40665,6 @@
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P4.2-T01",
         "P4.2-T02",
         "P4.4-T01",
         "P4.4-T02",

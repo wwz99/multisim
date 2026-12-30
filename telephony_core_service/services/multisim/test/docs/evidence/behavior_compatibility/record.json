@@ -824,6 +824,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "8aec574377cbbec9793019650f12757dc73d9571": {
+      "SIM-PBR-STAGES": {
+        "legacy": {
+          "case": "RealPbrStages.StagesFollowLegacyContract",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "0843ccd206129ab19ea6ad5d15185aa40a7690968e66e24da8ab300cbf341641"
+        },
+        "target": {
+          "case": "MigrationP41T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "0843ccd206129ab19ea6ad5d15185aa40a7690968e66e24da8ab300cbf341641"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "281989f567b22214c86750c2cc688aed1f8fea4c": {
       "SIM-STK-COMMAND-RESULTS": {
         "legacy": {
@@ -1134,19 +1151,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "8aec574377cbbec9793019650f12757dc73d9571": {
-      "SIM-PBR-STAGES": {
+    "543bcc88e7ec0d2a9b29a4aed37f2958589d3221": {
+      "SIM-SMS-ACCESS": {
         "legacy": {
-          "case": "RealPbrStages.StagesFollowLegacyContract",
+          "case": "RealSmsStorage.AccessFollowsLegacyContract",
           "status": "PASS",
           "rows": 5,
-          "outputs_sha256": "0843ccd206129ab19ea6ad5d15185aa40a7690968e66e24da8ab300cbf341641"
+          "outputs_sha256": "ab9ef693d64da7a0dfc2c8244a1d4adc4b0fb3bef1ef12d1e089a38d8395bec1"
         },
         "target": {
-          "case": "MigrationP41T02.PreservesCharacterizedBehavior",
+          "case": "MigrationP42T01.PreservesCharacterizedBehavior",
           "status": "PASS",
           "rows": 5,
-          "outputs_sha256": "0843ccd206129ab19ea6ad5d15185aa40a7690968e66e24da8ab300cbf341641"
+          "outputs_sha256": "ab9ef693d64da7a0dfc2c8244a1d4adc4b0fb3bef1ef12d1e089a38d8395bec1"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1892,6 +1909,11 @@
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
+    },
+    "BV-TARGET-SMS-READ-NOCONTROLLER": {
+      "commit": "543bcc88e7ec0d2a9b29a4aed37f2958589d3221",
+      "status": "DETECTED",
+      "proves": "1ce9ba156a3e7868696d27050a5fe05a83e4c843e17381bd21c27319c494a141"
     },
     "BV-TARGET-STK-CARD-READY-SKIPPED": {
       "commit": "281989f567b22214c86750c2cc688aed1f8fea4c",
