@@ -39626,7 +39626,9 @@
           "T3",
           "T4"
         ],
-        "target_status": "Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空，即不接纳该观察。这是未裁决分支上的现状，不是已批准行为。"
+        "target_status": "Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空，即不接纳该观察。这是未裁决分支上的现状，不是已批准行为。",
+        "risk_record": "当前版本风险（2026-12-30）：Target session_registry.cpp 对 PIN、PUK 以外的原始状态返回空（未接纳观察），未知枚举 4-11 不进入锁因分支；不复制未定义读取，属未裁决分支现状。",
+        "verification_report": "services/multisim/test/docs/evidence/behavior_compatibility/record.json (SIM-PERSO-AUTH BOTH_PASS)"
       },
       "LD-04": {
         "title": "映射合成缺卡之后旧回包再变就绪",
