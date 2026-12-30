@@ -354,3 +354,32 @@ Card 组件按响应保存有序规则。FF40 头读失败时返回空快照并�
 按 USER_DECISION_T2_LEGACY_ESIM_TEST，在 Legacy 测试末尾独立追加两个用例，真实控制器使用同步模拟 RIL，每行注销观察者，最后关闭状态管理器。共享输入按固定摘要对照，新增场景和变体不改原断言。负长度只在 Target 边界用例验证。已核对函数注释中的输入借用期、权限输出、同列表包名继承、快照所有权和并发读取条件。
 
 [交接记录](deliveries/P4.6-T01/001.json)仅声明 Linux Host 组件范围，待独立 T4。P4.6-T02 负责通道、复查、晚回和退订，P7.3 验证真实证书、卡内规则与产品权限。未接线公开入口，未改变生产写权。
+
+## 2026-12-30 P5.4-T01 本地双返回及 Profile 事件
+
+本轮从 `145d1c979df65ccc935e7aba410f57b7ff544adf` 验证重基后的 T2 `8b3ccbee0514fe37a0783f6b1219abea35ae5ab7` 和 T3 `4b41844e76cd2ef43aca881ea10c23de250a1c57`。[原始验证记录](deliveries/P5.4-T01/verification.md)保留初次取证时的基线、父提交和复跑命令。本次对 T2 至 T3 的 Card eSIM 和 Target 用例补丁重新计算 SHA-256，仍为 `a9b2b1bb7af5acc7f63c5326c628ffaa77187991eccd8bf1cff6ee03eb6cda06`。本轮验收使用下表的新报告。
+
+- [Legacy 管理器](../services/sim/src/esim_manager.cpp)和[两端共用输入](../services/multisim/test/cases/shared/esim_local_compatibility_scenario.h)区分普通文件、事件和 CA 的槽范围。开通道失败时外层返回 0、卡枚举 10002，偏好写入一次。无有效文件时枚举 77 保留，无偏好写入。禁用时先发槽键提示，再开通道，文件返回后发总键提示。
+- [Card 实现](../services/multisim/card/esim/profile/euicc_profile.cpp)按处理器与事件去重，每次合法登记仍补发全局数量。非法注销保留订阅，合法跨槽注销生效。1121 至 1140 内除数量事件外使用发布槽号。撤销后重登使用新订阅，旧交付不进入新订阅。
+- LD-07 的独立探针在 Host 编译数据库中取原始头文件配置，关闭宏后编译真实管理器。槽 -1、0、2、99 均返回支持，切换、禁用和 CA 操作返回不支持且保留输出。Target 的 FeatureAndRecovery 验证运行时开关、空事件和原会话缓存。未修改 GN 或 Host 编译契约。
+- LD-18 的[并发用例](../services/multisim/test/cases/target/migration/p5_4_t01_test.cpp)在回调与校验调用中触发 Stop、换卡和空闲检查。旧代结果被丢弃，邻槽完成后只释放一次。复核了锁外通知、原票保活、回调结束和宿主撤销定时器的责任。库加载与符号解析用 Host 端口替身，真实卸载仍须产品联验。
+
+报告相对 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-4-t01/4b41844e7`。均在干净 T3 上执行，Host 采用原始验证记录的依赖和磁盘缓存，`--jobs 3`。两端全量均未加过滤或 Sanitizer。变体只运行本卡六项，保留历史回放记录。
+
+| 验证 | 结果 | 报告 |
+| --- | --- | --- |
+| Both 全证据 | SIM-ESIM-LOCAL 两端各 33 行，与 Oracle 零差异 | `both/sim-lc1izlu3/result.json` |
+| 定点变体 | Legacy 2 项、Target 4 项均命中指定断言，恢复后通过 | `mutations/sim-v2uc8gzd/behavior-mutate/result.json` |
+| Target 定向复验 | MigrationP54T01、MigrationP52T01 和 MigrationP52T02 共 23 项通过 | `focused/sim-zrvnsrj_/result.json` |
+| TSan | MigrationP54T01 全部 8 项通过 | `tsan/sim-9yg2n1lg/result.json` |
+| ASan | MigrationP54T01 全部 8 项通过 | `asan/sim-waac5srp/result.json` |
+| Legacy 全量 | 284 项通过，9 组执行审计通过 | `legacy/sim-h_0trn_t/result.json` |
+| Target 全量 | 617 项通过，8 组执行审计通过 | `target/sim-nneaqj2_/result.json` |
+| 架构与 GN | 独立 `run_architecture.py --with-gn --migration` 通过 | `architecture.log` |
+| 完整性与静态检查 | 源码清单、命名、API、结构、用例、流程、决策和文档引用通过 | `integrity/sim-j2hl8u3f/result.json`、`static-code.log` |
+| Feature-off | 直接复跑原始验证记录中的独立探针通过 | `off.log` |
+| GCC 14.3 | C++17 对象编译通过，包含本卡两份生产源文件及双端用例，生产使用 `-fno-exceptions -fno-rtti` | `gcc14-clean.log` |
+
+Both 的 ELF SHA-256 分别为 `sim_primary_slot_real_test` 的 `89e1185fd5c286de840d352ec24e4d89b64f692a50a77742394554cdd3fc4ff6` 和 `sim_test_target_host` 的 `2e9154c167650304c6bed0b363fe2e5e82cdeac56b08bc64c14de38cd686ed50`。
+
+范围为 Linux Host Card 组件，待独立 T4。短请求编排由架构 assignment 用例覆盖，Host 复用本地切换返回步骤。P6.3-T02 负责服务桥、实际参数和角色偏好接入，P5.4-T02 跟进外部发布及 66250，P7.3 联验真实设备、CA、STK 和 OSU。Legacy 保留生产写权。
