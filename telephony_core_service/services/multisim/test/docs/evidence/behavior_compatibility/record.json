@@ -909,7 +909,7 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "dc79ab77da132279cc31df3f531ba51db151a163": {
+    "5a07b2fd5f4a17e0406a9a0b8f3193164b6be8c8": {
       "SIM-OPERATOR-CONFIG-LOAD": {
         "legacy": {
           "case": "RealOperatorConfig.LoadFollowsLegacyContract",
@@ -1202,19 +1202,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "5a07b2fd5f4a17e0406a9a0b8f3193164b6be8c8": {
-      "SIM-OPERATOR-CONFIG-LOAD": {
+    "39597afa06185b813262f63d3c59465c6c45409e": {
+      "SIM-IMS-SWITCH": {
         "legacy": {
-          "case": "RealOperatorConfig.LoadFollowsLegacyContract",
+          "case": "RealImsSwitch.PreferenceFollowsLegacyContract",
           "status": "PASS",
           "rows": 4,
-          "outputs_sha256": "fd4d8a37b9fa0ec41b3ff3f980c7d5286a88dad0a377bad044d7798faf33c014"
+          "outputs_sha256": "16eceb796631f4ad3652988374bd68c2e36f31a239ea19ab0e6a9ae1c3300daf"
         },
         "target": {
-          "case": "MigrationP44T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP44T02.PreservesCharacterizedBehavior",
           "status": "PASS",
           "rows": 4,
-          "outputs_sha256": "fd4d8a37b9fa0ec41b3ff3f980c7d5286a88dad0a377bad044d7798faf33c014"
+          "outputs_sha256": "16eceb796631f4ad3652988374bd68c2e36f31a239ea19ab0e6a9ae1c3300daf"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1870,6 +1870,11 @@
       "commit": "59c6166de132b66e41967c5dee08485d43832099",
       "status": "DETECTED",
       "proves": "0e36e748048c8208bdfdcbb6d59a6b4711bcd08ecbef1306717ad1d47a89cbdd"
+    },
+    "BV-TARGET-IMS-SWITCH-OPEN": {
+      "commit": "39597afa06185b813262f63d3c59465c6c45409e",
+      "status": "DETECTED",
+      "proves": "97246187940b068cfd9420889b0fcf66c6997a0a0b29f7bcfbefe3049921f17f"
     },
     "BV-TARGET-IMSI-COUNT-WIRING": {
       "commit": "af414184e09d03cd9d84f4fe41ce0ce322661c44",

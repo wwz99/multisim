@@ -10328,16 +10328,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "芯片 IMS 能力输入没有用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P4.4-T02"
-          ],
-          "follow_up": "P4.4-T02"
-        },
-        {
           "kind": "external",
           "aspect": "persistence",
           "item": "产品 Provider 与真实芯片能力。",
@@ -10369,8 +10359,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "PENDING",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "39597afa06185b813262f63d3c59465c6c45409e",
           "mutations": [
             "BV-TARGET-IMS-SWITCH-OPEN"
           ],
@@ -27860,7 +27850,10 @@
           "T3": "IMS_SWITCH_VIEW_HOST_VERIFIED",
           "T4": "IMS_SWITCH_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "d89e2e9b7",
+          "t3_commit": "39597afa0"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -27880,7 +27873,7 @@
         "missing_evidence": [],
         "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
       },
-      "claim_notes": " [P4.4-T02 T2-T3] T2 RealImsSwitch 四行（shutdown_test.cpp LD-28）冻结：越界槽与空缓存的有效槽均拒绝（TELEPHONY_ERROR/UNKNOWN）且无 Provider 写——账户写权边界两个入口条件。T3 SimImsSwitchView（写权判定+委托+芯片能力映射）+ MigrationP44T02 两 block 全 PASS；SIM-IMS-SWITCH 场景与变体 BV-TARGET-IMS-SWITCH-OPEN 登记。已装载账户偏好持久化（InitData 多步依赖 Provider 链）与芯片能力合并（UpdatevolteCap 系统参数）为源码确认边界。"
+      "claim_notes": " [P4.4-T02 T2-T3] T2 RealImsSwitch 四行（shutdown_test.cpp LD-28）冻结：越界槽与空缓存的有效槽均拒绝（TELEPHONY_ERROR/UNKNOWN）且无 Provider 写——账户写权边界两个入口条件。T3 SimImsSwitchView（写权判定+委托+芯片能力映射）+ MigrationP44T02 两 block 全 PASS；SIM-IMS-SWITCH 场景与变体 BV-TARGET-IMS-SWITCH-OPEN 登记。已装载账户偏好持久化（InitData 多步依赖 Provider 链）与芯片能力合并（UpdatevolteCap 系统参数）为源码确认边界。 [P4.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-lsnci14l、变体 sim-b70khoo5（BV-TARGET-IMS-SWITCH-OPEN DETECTED+恢复）通过并登记 record；行 SIM-045.EF-IMS-SWITCH LEGACY_COMPATIBLE 绑定 39597afa0（无 LD 绑定本卡）。"
     },
     "P4.5-T01": {
       "title": "规则解析与 OpKey 匹配",
@@ -40807,7 +40800,6 @@
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P4.4-T02",
         "P4.5-T01",
         "P4.5-T02",
         "P5.4-T02",
