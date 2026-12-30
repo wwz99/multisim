@@ -2396,6 +2396,20 @@
       "guards": [
         "SIM-OPERATOR-CONFIG-LOAD"
       ]
+    },
+    {
+      "id": "BV-TARGET-IMS-SWITCH-OPEN",
+      "risk": "The view would let a save through without a cached account, so a preference write reaches the provider for a slot that has no ICCID.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp",
+      "original": "    if (!SlotHasWriteRight(slotId, cacheSize)) {",
+      "variant": "    if (false) { // BV-TARGET-IMS-SWITCH-OPEN",
+      "case": "MigrationP44T02.PreservesCharacterizedBehavior",
+      "expected_failure": "wrote=ims_switch=1",
+      "guards": [
+        "SIM-IMS-SWITCH"
+      ]
     }
   ]
 }

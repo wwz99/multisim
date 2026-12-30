@@ -3499,6 +3499,39 @@
         "reason": "SimOperatorConfigLoadView replays the measured load decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-IMS-SWITCH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SaveImsSwitch",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp#SimImsSwitchView::Save",
+          "sites": {
+            "BV-TARGET-IMS-SWITCH-OPEN": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp#SimImsSwitchView::Save"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveImsSwitch"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealImsSwitch.PreferenceFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real MultiSimController over one SimStateManager and one SimFileManager with the provider stub; refusals read directly, provider writes recorded."
+      },
+      "target": {
+        "test": "MigrationP44T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimImsSwitchView replays the measured refusals over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

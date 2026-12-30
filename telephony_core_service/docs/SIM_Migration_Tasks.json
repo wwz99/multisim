@@ -10350,7 +10350,35 @@
           "follow_up": "P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-045.EF-IMS-SWITCH",
+          "task_id": "P4.4-T02",
+          "scenario_id": "SIM-IMS-SWITCH",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SaveImsSwitch",
+          "target_entry": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp#SimImsSwitchView::Save",
+          "target_trigger": [
+            "services/multisim/card/carrier/config/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "越界槽的 IMS 开关保存与查询返回 TELEPHONY_ERROR 且查询值为 UNKNOWN",
+            "账户缓存为空时有效槽同样拒绝，且不触发 Provider 写",
+            "芯片 VoLTE 参数 0/1 映射 volte_supported_bool，未知参数不动配置"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "PENDING",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-IMS-SWITCH-OPEN"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "已装载账户后的偏好持久化（Provider 链）与芯片能力合并到配置（系统参数 UpdatevolteCap）为源码确认边界；产品 Provider 与真实芯片能力归 P7.3。",
+          "human_review": "T2 装配图实测四行写权拒绝，T3 决策视图经共享场景逐行复刻；变体空缓存放行在 save-empty-cache 行检出。"
+        }
+      ]
     },
     "SIM-046": {
       "label": "eSIM 下载/OSU 等既有服务任务入口",
@@ -27824,7 +27852,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP44T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP44T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP44T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "admission": {
+        "t3_done_scope": "Card IMS 开关决策视图已实现：SimImsSwitchView 判定槽位仅在账户缓存范围内有写权（越界或空缓存均 TELEPHONY_ERROR+UNKNOWN 且不触 Provider），有写权的保存委托、查询返回存储值；芯片 VoLTE 参数 0/1 映射配置键、未知不动。已装载账户的偏好持久化与芯片能力合并为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "IMS_SWITCH_VIEW_HOST_VERIFIED",
+          "T4": "IMS_SWITCH_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-045.EF-IMS-SWITCH"
+        ],
+        "counterexamples": [
+          "BV-TARGET-IMS-SWITCH-OPEN：SimImsSwitchView::Save 空缓存放行写，save-empty-cache 行检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-IMS-SWITCH --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-IMS-SWITCH-OPEN",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.4-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "claim_notes": " [P4.4-T02 T2-T3] T2 RealImsSwitch 四行（shutdown_test.cpp LD-28）冻结：越界槽与空缓存的有效槽均拒绝（TELEPHONY_ERROR/UNKNOWN）且无 Provider 写——账户写权边界两个入口条件。T3 SimImsSwitchView（写权判定+委托+芯片能力映射）+ MigrationP44T02 两 block 全 PASS；SIM-IMS-SWITCH 场景与变体 BV-TARGET-IMS-SWITCH-OPEN 登记。已装载账户偏好持久化（InitData 多步依赖 Provider 链）与芯片能力合并（UpdatevolteCap 系统参数）为源码确认边界。"
     },
     "P4.5-T01": {
       "title": "规则解析与 OpKey 匹配",

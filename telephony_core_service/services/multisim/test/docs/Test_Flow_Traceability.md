@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 198 |
+| `component_integration` | 200 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3684,6 +3684,28 @@
 - 断言　行为追踪 rows == Legacy 冻结四行（无 file-manager NULL；空主机/强制重载/清后读均 NOT_EXIT 且 0 键）
 - 边界　内存命中经 Provider 回包链与阻止参数（触发层）为源码确认边界；APN 重试归 P7.3 Provider
 - 断点　[`SimOperatorConfigLoadView::Resolve`](../../card/carrier/config/sim_operator_config_load_view.cpp)
+
+### `MigrationP44T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_4_t02_test.cpp#L61) · [`SimImsSwitchView::Save`](../../card/carrier/config/sim_ims_switch_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　IMS 开关写权对照 / IMS Switch Write Boundary。槽位与账户缓存大小按行受控
+- 生产路径　SimImsSwitchView::Save → SimImsSwitchView::Query
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（越界/空缓存均拒绝且无 Provider 写）
+- 边界　已装载账户的偏好持久化（Provider 链）与芯片能力合并（系统参数）为源码确认边界
+- 断点　[`SimImsSwitchView::Save`](../../card/carrier/config/sim_ims_switch_view.cpp)
+
+### `MigrationP44T02.WriteRightSemantics`
+
+[测试源码](../cases/target/migration/p4_4_t02_test.cpp#L95) · [`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写权与能力映射语义 / Write Right and Capability Semantics。槽位、缓存大小与芯片参数按行受控
+- 生产路径　SimImsSwitchView::SlotHasWriteRight → SimImsSwitchView::ChipVolteCapToConfig
+- 替身　无（纯决策视图）
+- 断言　槽位仅在缓存范围内有写权；有写权的保存委托 Provider；查询返回存储值；芯片参数 0/1 映射配置键、未知不动
+- 边界　Provider 实际写入与系统参数读取为源码确认边界
+- 断点　[`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp)
 
 ### `MigrationP46T01.CarrierRules`
 
