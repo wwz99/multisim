@@ -12,9 +12,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** @file Correlates eUICC profile operations with one Card session and two independent channel waiters. */
+/** @file Coordinates eUICC files, manager-wide events and original-session binding checks. */
 #include "card/esim/profile/euicc_profile.h"
 
+#include <algorithm>
+#include <limits>
 #include <utility>
 #include "card/esim/profile/profile_codec.h"
 
@@ -471,5 +473,371 @@ bool SimEuiccProfile::IsDrained() const
     std::lock_guard<std::mutex> guard(simProfileMutex_);
     return simStopped_ && !simOrdinaryWait_ && !simLowWait_ && !simChangeWait_ &&
         simOrdinary_.IsDrained() && simLow_.IsDrained();
+}
+
+bool SimEuiccProfile::IsSupported(const SimSessionRef &session, bool isEuiccAvailable)
+{
+    std::lock_guard<std::mutex> guard(simProfileMutex_);
+    // The disabled manager historically projected a nonzero error as true. CheckAccess still rejects commands.
+    if (!simAccess_.simFeatureEnabled_) {
+        return true;
+    }
+    if (CheckAccess(session) != 0) {
+        return false;
+    }
+    simIsSupported_ = simIsSupported_ || isEuiccAvailable;
+    return simIsSupported_;
+}
+
+namespace {
+// Legacy radio_event.h includes the end marker and the unassigned IDs inside this interval.
+constexpr int32_t ENABLING_PROFILE_START = 1121;
+constexpr int32_t ENABLED_PROFILE_COUNT_EVENT = 1131;
+constexpr int32_t ESIM_END = 1140;
+constexpr int32_t SLOT_INVALID = 83886100;
+constexpr uint32_t CA_IDLE_DELAY_MS = 25000;
+
+/** @brief Validates the original route against one product-defined set.
+ * @param[in] slots Manager or controller routes, independent of installed files.
+ * @param[in] slot Caller route.
+ * @return True for a nonnegative member, including a reserved file slot when explicitly listed.
+ */
+bool HasRoute(const std::vector<SimSlotId> &slots, SimSlotId slot)
+{
+    return slot.simLegacySlotId_ >= 0 && std::find(slots.begin(), slots.end(), slot) != slots.end();
+}
+} // namespace
+
+SimEsimProfileEvents::SimEsimProfileEvents(const SimEsimRoutes &routes) : simRoutes_(routes) {}
+
+void SimEsimProfileEvents::RegisterCoreNotify(SimSlotId slot,
+    const std::shared_ptr<SimProfileEventHandler> &handler, int32_t what)
+{
+    if (!simRoutes_.simFeatureEnabled_ || !handler || !HasRoute(simRoutes_.simManagerSlots_, slot)) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(simEventMutex_);
+        if (simStopped_) {
+            return;
+        }
+        // Registration and replay are one ordered operation relative to the next publication.
+        auto entry = std::find_if(simSubscriptions_.begin(), simSubscriptions_.end(), [&](const auto &item) {
+            return item->simWhat_ == what && item->simHandler_ == handler;
+        });
+        if (entry == simSubscriptions_.end()) {
+            entry = simSubscriptions_.insert(entry, std::make_shared<Subscription>(Subscription {what, handler}));
+        }
+        if (what != ENABLED_PROFILE_COUNT_EVENT) {
+            return;
+        }
+        simPending_.push_back({*entry, simEnabledCount_});
+    }
+    Dispatch();
+}
+
+void SimEsimProfileEvents::UnRegisterCoreNotify(SimSlotId slot,
+    const std::shared_ptr<SimProfileEventHandler> &handler, int32_t what)
+{
+    if (!simRoutes_.simFeatureEnabled_ || !handler || !HasRoute(simRoutes_.simManagerSlots_, slot)) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(simEventMutex_);
+    // The caller retains the handler. A later registration gets a new identity even for the same recipient.
+    auto entry = std::find_if(simSubscriptions_.begin(), simSubscriptions_.end(), [&](const auto &item) {
+        return item->simWhat_ == what && item->simHandler_ == handler;
+    });
+    if (entry != simSubscriptions_.end()) {
+        simSubscriptions_.erase(entry);
+    }
+}
+
+void SimEsimProfileEvents::PublishEsimProfileChange(SimSlotId slot, int32_t what, int32_t param)
+{
+    if (!simRoutes_.simFeatureEnabled_ || !HasRoute(simRoutes_.simManagerSlots_, slot) ||
+        what < ENABLING_PROFILE_START || what > ESIM_END) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(simEventMutex_);
+        if (simStopped_) {
+            return;
+        }
+        int32_t value = slot.simLegacySlotId_;
+        if (what == ENABLED_PROFILE_COUNT_EVENT) {
+            simEnabledCount_ = param;
+            value = param;
+        }
+        for (const auto &entry : simSubscriptions_) {
+            if (entry->simWhat_ == what) {
+                simPending_.push_back({entry, value});
+            }
+        }
+    }
+    Dispatch();
+}
+
+/** @brief Serializes posts without locking across the host callback or final release.
+ * Reentrant calls append work for the active dispatcher. Withdrawal before entry suppresses a stale target.
+ */
+void SimEsimProfileEvents::Dispatch()
+{
+    std::unique_lock<std::mutex> lock(simEventMutex_);
+    if (simDispatching_) {
+        return;
+    }
+    simDispatching_ = true;
+    while (!simPending_.empty()) {
+        std::vector<Delivery> batch;
+        batch.swap(simPending_);
+        for (const auto &post : batch) {
+            const auto &entry = post.simSubscription_;
+            const bool active = std::find(simSubscriptions_.begin(), simSubscriptions_.end(), entry) !=
+                simSubscriptions_.end();
+            lock.unlock();
+            if (active) {
+                entry->simHandler_->OnProfileEvent(entry->simWhat_, post.simValue_);
+            }
+            lock.lock();
+        }
+        lock.unlock();
+        batch.clear();
+        lock.lock();
+    }
+    simDispatching_ = false;
+}
+
+void SimEsimProfileEvents::Stop()
+{
+    // Retired handler destructors may reenter. Release their last references after unlocking.
+    decltype(simPending_) pending;
+    decltype(simSubscriptions_) subscriptions;
+    std::lock_guard<std::mutex> lock(simEventMutex_);
+    simStopped_ = true;
+    pending.swap(simPending_);
+    subscriptions.swap(simSubscriptions_);
+}
+
+bool SimEsimProfileEvents::IsDrained() const
+{
+    std::lock_guard<std::mutex> lock(simEventMutex_);
+    return simStopped_ && !simDispatching_;
+}
+
+SimEsimVerification::SimEsimVerification(const SimEsimRoutes &routes, SimEsimCaPort &port)
+    : simRoutes_(routes), simPort_(port)
+{}
+
+SimEsimVerification::~SimEsimVerification()
+{
+    Stop();
+}
+
+void SimEsimVerification::ObserveSession(SimSlotId slot, const std::optional<SimSessionRef> &current)
+{
+    std::lock_guard<std::mutex> lock(simVerificationMutex_);
+    if (!simRoutes_.simFeatureEnabled_ || !HasRoute(simRoutes_.simControllerSlots_, slot)) {
+        return;
+    }
+    if (!current) {
+        simCards_.erase(slot);
+    } else if (current->simApplication_.simSlot_ == slot && current->simSessionGeneration_ != 0 &&
+        !IsCurrent(*current)) {
+        // Stop seals admission, but replacement must still invalidate already accepted work.
+        simCards_.erase(slot);
+        if (!simStopped_) {
+            simCards_.emplace(slot, Card {*current});
+        }
+    }
+}
+
+/** @brief Checks the original application at admission and again after the external call.
+ * @param[in] session Captured epoch, slot, application and generation.
+ * @pre The caller holds the verification mutex.
+ * @return True only while the same card is present.
+ */
+bool SimEsimVerification::IsCurrent(const SimSessionRef &session) const
+{
+    const auto card = simCards_.find(session.simApplication_.simSlot_);
+    return card != simCards_.end() && card->second.simSession_ == session;
+}
+
+int32_t SimEsimVerification::GetEsimCaVerifyResult(SimSlotId slot, bool &verified) const
+{
+    if (!simRoutes_.simFeatureEnabled_) {
+        return NOT_SUPPORTED_ESIM;
+    }
+    if (!HasRoute(simRoutes_.simManagerSlots_, slot)) {
+        return SLOT_INVALID;
+    }
+    std::lock_guard<std::mutex> lock(simVerificationMutex_);
+    const auto card = simCards_.find(slot);
+    verified = card != simCards_.end() && card->second.simVerified_;
+    return 0;
+}
+
+int32_t SimEsimVerification::SetEsimCaVerifyResult(SimSlotId slot, bool verified)
+{
+    if (!simRoutes_.simFeatureEnabled_) {
+        return NOT_SUPPORTED_ESIM;
+    }
+    if (!HasRoute(simRoutes_.simManagerSlots_, slot)) {
+        return SLOT_INVALID;
+    }
+    std::lock_guard<std::mutex> lock(simVerificationMutex_);
+    auto card = simCards_.find(slot);
+    // Removal already cleared the cache. No success may create a result for an absent card.
+    if (!simStopped_ && card != simCards_.end()) {
+        card->second.simVerified_ = verified;
+    }
+    return 0;
+}
+
+uint64_t SimEsimVerification::Submit(const SimEuiccOpenRef &original, std::string command)
+{
+    const auto &request = original.simStep_.simRequest_;
+    std::unique_lock<std::mutex> lock(simVerificationMutex_);
+    if (simStopped_ || request.simOwner_ != SimRequestOwner::LocalCard || request.simValue_ == 0 ||
+        request.simEpoch_ != original.simSession_.simEpoch_ || !IsCurrent(original.simSession_) ||
+        command.empty() || simNewestTicket_ == std::numeric_limits<uint64_t>::max()) {
+        return 0;
+    }
+    for (const auto &item : simWork_) {
+        if (item.second.simOriginal_.simStep_ == original.simStep_) {
+            return 0;
+        }
+    }
+    // Even a queued task holds the library. The host may resume the ticket before Post returns.
+    const auto ticket = ++simNewestTicket_;
+    simWork_.emplace(ticket, Work {original, std::move(command)});
+    simIdleDue_ = false;
+    lock.unlock();
+    if (simPort_.Post(ticket, CA_IDLE_DELAY_MS)) {
+        return ticket;
+    }
+    simPort_.Complete(original, SimCaOutcome::POST_REJECTED);
+    lock.lock();
+    simWork_.erase(ticket);
+    // No timer will arrive for a refused post. A newer admission keeps its own deadline.
+    if (ticket == simNewestTicket_) {
+        simIdleDue_ = true;
+    }
+    lock.unlock();
+    ProcessReady();
+    return 0;
+}
+
+void SimEsimVerification::Run(uint64_t ticket)
+{
+    {
+        std::lock_guard<std::mutex> lock(simVerificationMutex_);
+        auto item = simWork_.find(ticket);
+        if (item == simWork_.end()) {
+            return;
+        }
+        item->second.simReady_ = true;
+    }
+    ProcessReady();
+}
+
+/** @brief Executes one original CA operation with exclusive library use and no lock over host code.
+ * @param[in] work Admitted command held through actual return.
+ * @return Distinct load, resolution, verification or obsolete-session outcome.
+ */
+SimCaOutcome SimEsimVerification::Verify(const Work &work)
+{
+    const auto &session = work.simOriginal_.simSession_;
+    {
+        std::lock_guard<std::mutex> lock(simVerificationMutex_);
+        if (!IsCurrent(session)) {
+            return SimCaOutcome::STALE;
+        }
+    }
+    if (!simLibraryReady_) {
+        if (!simPort_.Open()) {
+            return SimCaOutcome::LOAD_FAILED;
+        }
+        if (!simPort_.Resolve()) {
+            simPort_.Close();
+            return SimCaOutcome::SYMBOL_MISSING;
+        }
+        simLibraryReady_ = true;
+        // A first load may have blocked while the Card owner replaced the application.
+        std::lock_guard<std::mutex> lock(simVerificationMutex_);
+        if (!IsCurrent(session)) {
+            return SimCaOutcome::STALE;
+        }
+    }
+    const auto slot = session.simApplication_.simSlot_;
+    const bool verified = simPort_.Verify(slot, work.simCommand_);
+    std::lock_guard<std::mutex> lock(simVerificationMutex_);
+    // Presence alone cannot distinguish a replacement in the same slot.
+    if (!IsCurrent(session)) {
+        return SimCaOutcome::STALE;
+    }
+    simCards_.find(slot)->second.simVerified_ = verified;
+    return verified ? SimCaOutcome::VERIFIED : SimCaOutcome::DENIED;
+}
+
+/** @brief Gives one arriving worker exclusive use of the binding library until no ready work remains.
+ * The registry pins queued and running tickets through Complete. Reentrant workers leave their ready bits set.
+ * Only the processor calls Open, Resolve, Verify and Close, so no symbol can be used across its retirement.
+ */
+void SimEsimVerification::ProcessReady()
+{
+    std::unique_lock<std::mutex> lock(simVerificationMutex_);
+    if (simProcessing_) {
+        return;
+    }
+    simProcessing_ = true;
+    for (;;) {
+        auto item = std::find_if(simWork_.begin(), simWork_.end(), [](const auto &entry) {
+            return entry.second.simReady_;
+        });
+        if (item != simWork_.end()) {
+            // Keep the map node registered through callback return. Only this processor erases posted work.
+            const auto &work = item->second;
+            lock.unlock();
+            const auto outcome = Verify(work);
+            simPort_.Complete(work.simOriginal_, outcome);
+            lock.lock();
+            simWork_.erase(item);
+        } else if (simWork_.empty() && (simStopped_ || simIdleDue_) && simLibraryReady_) {
+            simLibraryReady_ = false;
+            lock.unlock();
+            simPort_.Close();
+            lock.lock();
+        } else {
+            simProcessing_ = false;
+            return;
+        }
+    }
+}
+
+void SimEsimVerification::CheckIdle(uint64_t ticket)
+{
+    {
+        std::lock_guard<std::mutex> lock(simVerificationMutex_);
+        if (ticket == 0 || ticket != simNewestTicket_) {
+            return;
+        }
+        simIdleDue_ = true;
+    }
+    ProcessReady();
+}
+
+void SimEsimVerification::Stop()
+{
+    {
+        std::lock_guard<std::mutex> lock(simVerificationMutex_);
+        simStopped_ = true;
+    }
+    ProcessReady();
+}
+
+bool SimEsimVerification::IsDrained() const
+{
+    std::lock_guard<std::mutex> lock(simVerificationMutex_);
+    return simStopped_ && simWork_.empty() && !simProcessing_ && !simLibraryReady_;
 }
 } // namespace OHOS::Telephony::MultiSim
