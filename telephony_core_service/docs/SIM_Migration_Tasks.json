@@ -1749,16 +1749,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "个性化解锁的错误映射、剩余次数和超时没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T02"
-          ],
-          "follow_up": "P2.3-T02"
-        },
-        {
           "kind": "external",
           "aspect": "config",
           "item": "产品实际上报的个性化锁枚举。",
@@ -1857,16 +1847,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "认证类型校验、各卡型 AID 选择、状态字与超时残留没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.3-T02"
-          ],
-          "follow_up": "P2.3-T02"
-        },
         {
           "kind": "external",
           "aspect": "result",
