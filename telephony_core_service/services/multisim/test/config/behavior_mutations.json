@@ -2389,8 +2389,8 @@
       "backend": "target",
       "target": "sim_test_target_host",
       "file": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp",
-      "original": "    decision.simResult_ = SIM_OPC_ERR_CONF_NOT_EXIT;\n    decision.simKeys_ = 0;\n    return decision;\n}\n\nSimOperatorConfigLoad SimOperatorConfigLoadView::Update",
-      "variant": "    decision.simResult_ = SIM_OPC_SUCCESS; // BV-TARGET-OPCONF-EMPTY-SUCCESS\n    decision.simKeys_ = 0;\n    return decision;\n}\n\nSimOperatorConfigLoad SimOperatorConfigLoadView::Update",
+      "original": "    decision.simResult_ = SIM_OPC_ERR_CONF_NOT_EXIT;",
+      "variant": "    decision.simResult_ = SIM_OPC_SUCCESS; // BV-TARGET-OPCONF-EMPTY-SUCCESS",
       "case": "MigrationP44T01.PreservesCharacterizedBehavior",
       "expected_failure": "ret=0",
       "guards": [
