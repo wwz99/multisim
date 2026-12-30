@@ -3348,16 +3348,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "persistence",
-          "item": "MBDN、CPHS 邮箱、MWIS 的写入内容、回退和失败返回没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T03"
-          ],
-          "follow_up": "P2.6-T03"
-        },
-        {
           "kind": "external",
           "aspect": "persistence",
           "item": "写卡后从真实卡读回。",
@@ -3389,7 +3379,7 @@
             "无读缓存时计数更新不产生写且返回失败"
           ],
           "approved_decision": null,
-          "open_decision": "LD-08",
+          "open_decision": null,
           "evidence_status": "BOTH_PASS",
           "evidence_commit": "1976f49cd5efebf4c688856e3c14db8361781adf",
           "mutations": [
@@ -3480,16 +3470,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "persistence",
-          "item": "CFIS、CFF 的写入内容、号码失败和状态更新没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T03"
-          ],
-          "follow_up": "P2.6-T03"
-        },
         {
           "kind": "external",
           "aspect": "persistence",
