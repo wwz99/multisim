@@ -26,6 +26,7 @@ sim_target_core_sources = [
   "$sim_target_root/account/number/sim_number_fallback_view.cpp",
   "$sim_target_root/account/topology_metadata.cpp",
   "$sim_target_root/account/topology_service.cpp",
+  "$sim_target_root/card/carrier/privilege/carrier_privilege.cpp",
   "$sim_target_root/card/esim/channel/euicc_channel.cpp",
   "$sim_target_root/card/esim/profile/euicc_profile.cpp",
   "$sim_target_root/card/esim/profile/profile_codec.cpp",

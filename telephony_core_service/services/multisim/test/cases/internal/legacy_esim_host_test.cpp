@@ -1351,3 +1351,81 @@ TEST(LegacyEsimHost, ProfileChangeTimeouts)
     }
 }
 } // namespace
+
+#include "icc_operator_privilege_controller.h"
+#include "radio_event.h"
+#include "../shared/carrier_privilege_compatibility_scenario.h"
+
+namespace {
+/** @brief Reads the ordered, possibly partial Legacy result after replacing a nonempty rule list. */
+TEST(LegacyEsimHost, CarrierRules)
+{
+    SimGuard::ExerciseCarrierRules(SimGuard::BehaviorSide::Legacy, [](const std::string &tlv) {
+        std::vector<IccOperatorRule> rules(1);
+        std::string output = IccOperatorRule::CreateFromTLV(tlv, rules) ? "ok" : "reject";
+        for (const auto &rule : rules) {
+            std::string certificate;
+            std::string package;
+            rule.GetCertificate(certificate);
+            rule.GetPackageName(package);
+            output += " " + certificate + "/" + SimGuard::BehaviorHex(package);
+        }
+        return output;
+    });
+}
+
+/**
+ * @brief Loads synthetic card responses into the real controller before querying both overloads.
+ * @note RIL replies run inline on the initiating thread. Each controller unregisters before the next row.
+ */
+TEST(LegacyEsimHost, CarrierPrivileges)
+{
+    using Caller = SimGuard::PrivilegeCaller;
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EXPECT_CALL(*ril, RegisterCoreNotify(0, _, _, _)).Times(2).WillRepeatedly(testing::Return(0));
+    EXPECT_CALL(*ril, UnRegisterCoreNotify(0, _, _)).Times(2).WillRepeatedly(testing::Return(0));
+    auto state = std::make_shared<SimStateManager>(ril);
+    state->Init(0);
+    SimGuard::ExerciseCarrierPrivileges(SimGuard::BehaviorSide::Legacy,
+        [&](const std::string &tlv, Caller caller, const std::string &hash, const std::string &package) {
+            const bool available = caller == Caller::CALLER || caller == Caller::DEFAULT_CALLER;
+            state->SetSimState(available ? SimState::SIM_STATE_READY : SimState::SIM_STATE_NOT_PRESENT);
+            auto controller = std::make_shared<IccOperatorPrivilegeController>(ril, state);
+            if (available) {
+                EXPECT_CALL(*ril, SimOpenLogicalChannel(0, "A00000015141434C00", 0x40, _))
+                    .WillOnce([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+                        auto channel = std::make_shared<OpenLogicalChannelResponse>();
+                        channel->channelId = 7;
+                        event->GetOwner()->ProcessEvent(InnerEvent::Get(event->GetInnerEventId(), channel));
+                        return TELEPHONY_ERR_SUCCESS;
+                    });
+                EXPECT_CALL(*ril, SimTransmitApduLogicalChannel(0, _, _))
+                    .WillOnce([tlv](int32_t, const ApduSimIORequestInfo &apdu, const InnerEvent::Pointer &event) {
+                        EXPECT_EQ(apdu.channelId, 7);
+                        auto reply = std::make_shared<IccIoResultInfo>();
+                        reply->response = tlv;
+                        event->GetOwner()->ProcessEvent(InnerEvent::Get(event->GetInnerEventId(), reply));
+                        return TELEPHONY_ERR_SUCCESS;
+                    });
+                EXPECT_CALL(*ril, SimCloseLogicalChannel(0, 7, _))
+                    .WillOnce([](int32_t, int32_t, const InnerEvent::Pointer &event) {
+                        event->GetOwner()->ProcessEvent(InnerEvent::Get(event->GetInnerEventId()));
+                        return TELEPHONY_ERR_SUCCESS;
+                    });
+            }
+            controller->Init(0);
+            const bool useDefault = caller == Caller::DEFAULT_CALLER || caller == Caller::ABSENT_DEFAULT;
+            bool granted = true;
+            auto code = useDefault ? controller->HasOperatorPrivileges(granted) :
+                controller->HasOperatorPrivileges(hash, package, granted);
+            bool initiallyDenied = false;
+            EXPECT_EQ(useDefault ? controller->HasOperatorPrivileges(initiallyDenied) :
+                controller->HasOperatorPrivileges(hash, package, initiallyDenied), code);
+            EXPECT_EQ(initiallyDenied, granted);
+            state->UnRegisterCoreNotify(controller, RadioEvent::RADIO_SIM_STATE_CHANGE);
+            EXPECT_EQ(code, available ? TELEPHONY_ERR_SUCCESS : TELEPHONY_ERR_NO_SIM_CARD);
+            return std::string(code == TELEPHONY_ERR_SUCCESS ? "ok/" : "no-card/") + std::to_string(granted);
+        });
+    EXPECT_TRUE(state->Shutdown());
+}
+} // namespace

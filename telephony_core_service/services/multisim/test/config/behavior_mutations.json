@@ -2018,6 +2018,132 @@
       "guards": [
         "SIM-PERSO-AUTH"
       ]
+    },
+    {
+      "id": "BV-CARRIER-PREFIX",
+      "risk": "Discard completed rules on a malformed suffix.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_rule.cpp",
+      "original": "if (!DecodeTLVTagRule(strIt, hexStrEnd, rule, ruleLen)) {",
+      "variant": "if (!DecodeTLVTagRule(strIt, hexStrEnd, rule, ruleLen)) { result.clear();",
+      "case": "LegacyEsimHost.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=broken-tail ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-IDENTITY",
+      "risk": "Ignore the requested package when checking a restricted rule.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "if (rule.Matche(hash, package)) {",
+      "variant": "if (rule.Matche(hash, \"b\")) {",
+      "case": "LegacyEsimHost.CarrierPrivileges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wrong-package ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-CARRIER-NO-CARD",
+      "risk": "Treat a missing card as a successful query.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/icc_operator_privilege_controller.cpp",
+      "original": "return TELEPHONY_ERR_NO_SIM_CARD;",
+      "variant": "return TELEPHONY_ERR_SUCCESS;",
+      "case": "LegacyEsimHost.CarrierPrivileges",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-ORDER",
+      "risk": "Return completed rules in reverse order.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "snapshot.simRules_.push_back(rule);",
+      "variant": "snapshot.simRules_.insert(snapshot.simRules_.begin(), rule);",
+      "case": "MigrationP46T01.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=order ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-PACKAGE",
+      "risk": "Turn an omitted package after a restricted entry into a wildcard.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "const auto length = ReadHeader(response, \"E2\");",
+      "variant": "rule.simPackageName_.clear(); const auto length = ReadHeader(response, \"E2\");",
+      "case": "MigrationP46T01.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=order ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-PREFIX",
+      "risk": "Lose the completed prefix when a later rule is malformed.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "!ReadGroup(response, LIMITS_TAG, rule)) {",
+      "variant": "!ReadGroup(response, LIMITS_TAG, rule)) { snapshot.simRules_.clear();",
+      "case": "MigrationP46T01.CarrierRules",
+      "expected_failure": "BEHAVIOR_MISMATCH row=broken-tail ",
+      "guards": [
+        "SIM-CARRIER-RULES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-CERT",
+      "risk": "Permit a caller with a different certificate.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "rule.simCertificateHash_ == certificateHash &&",
+      "variant": "true &&",
+      "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=wrong-cert ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-ABSENCE",
+      "risk": "Evaluate an old matching rule even after the card becomes unavailable.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "if (availability != SimCarrierCardAvailability::AVAILABLE) {",
+      "variant": "if (availability != SimCarrierCardAvailability::AVAILABLE && simRules_.empty()) {",
+      "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=absent ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARRIER-TRIM",
+      "risk": "Keep whitespace on the caller package.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/privilege/carrier_privilege.cpp",
+      "original": "packageName = TrimCallerField(packageName);",
+      "variant": "packageName = packageName.substr(0);",
+      "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=trim ",
+      "guards": [
+        "SIM-CARRIER-PRIVILEGES"
+      ]
     }
   ]
 }

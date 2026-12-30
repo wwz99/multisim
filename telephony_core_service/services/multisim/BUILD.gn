@@ -391,6 +391,8 @@ source_set("runtime_core") {
     "card/records/files/sim_ef_path_router.h",
     "card/records/files/sim_transparent_io_runner.cpp",
     "card/records/files/sim_transparent_io_runner.h",
+    "card/carrier/privilege/carrier_privilege.cpp",
+    "card/carrier/privilege/carrier_privilege.h",
     "card/records/codec/cphs_codec.cpp",
     "card/records/codec/cphs_codec.h",
     "card/records/codec/gsm_ucs_name_codec.cpp",
@@ -416,6 +418,7 @@ source_set("runtime_core") {
     "card/runtime/result_sinks.h",
   ]
   public = [
+    "card/carrier/privilege/carrier_privilege.h",
     "card/records/codec/cphs_codec.h",
     "card/records/codec/gsm_ucs_name_codec.h",
     "card/records/codec/number_bcd_codec.h",

@@ -1031,6 +1031,38 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "bc9d54b77833ed79324fc395a2e97197b5f7071e": {
+      "SIM-CARRIER-PRIVILEGES": {
+        "legacy": {
+          "case": "LegacyEsimHost.CarrierPrivileges",
+          "status": "PASS",
+          "rows": 20,
+          "outputs_sha256": "db2f6d0deec290663544a604c2629cb47c4d466f9c135c1621db5ba2f98150d4"
+        },
+        "target": {
+          "case": "MigrationP46T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 20,
+          "outputs_sha256": "db2f6d0deec290663544a604c2629cb47c4d466f9c135c1621db5ba2f98150d4"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-CARRIER-RULES": {
+        "legacy": {
+          "case": "LegacyEsimHost.CarrierRules",
+          "status": "PASS",
+          "rows": 28,
+          "outputs_sha256": "75b409e6586e0cadf4e4ad745bcf554db24e425aaab0136b03659bc95aeb6ac4"
+        },
+        "target": {
+          "case": "MigrationP46T01.CarrierRules",
+          "status": "PASS",
+          "rows": 28,
+          "outputs_sha256": "75b409e6586e0cadf4e4ad745bcf554db24e425aaab0136b03659bc95aeb6ac4"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1038,6 +1070,21 @@
       "commit": "d0af62686943c1e42796daf5967246f7b2c0896c",
       "status": "DETECTED",
       "proves": "f23b83a7021c2e16db9de6f10507726eebe87ec508b6a111dbaf194a13827c10"
+    },
+    "BV-CARRIER-IDENTITY": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "91c2e0bd008741999cb928f70f38364b47de95a2249899fca2be3c2dfd0ffa9c"
+    },
+    "BV-CARRIER-NO-CARD": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "b18284f5b7ea90e6d38beda2fa5994f343829101c214bce6f59784b0675bae7b"
+    },
+    "BV-CARRIER-PREFIX": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "b88272b9a639428c6658586afc172930d9df8efb5d786f5cffcb8e7edd7c025c"
     },
     "BV-CPHS-FF-SKIPPED": {
       "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
@@ -1448,6 +1495,36 @@
       "commit": "fc473763e303fb3c0969855c0b00fa3132e219b1",
       "status": "DETECTED",
       "proves": "d1da5404b1d803fd030a7ffcb8cb795dc4d45417982e74bbd3e467dc80491d75"
+    },
+    "BV-TARGET-CARRIER-ABSENCE": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "a353befe1c6cc10af60538bf7c3fe161238868d890f475c79a9f9daaec7fd375"
+    },
+    "BV-TARGET-CARRIER-CERT": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "f24f3ba7ecb735c164cf9c89a1100a8855655ee11283d8e26211d52494506e1b"
+    },
+    "BV-TARGET-CARRIER-ORDER": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "c1ae8c56e9e1a1e72332f748db27dcbfbf179e797a811dc39461a43c6bd28cdb"
+    },
+    "BV-TARGET-CARRIER-PACKAGE": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "29d422a92b9ac57064872d19973ecec2ed4c3730e018cbde906b20522a541a90"
+    },
+    "BV-TARGET-CARRIER-PREFIX": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "fb1a6ba6df0daa9da4525585786c306ed26dca45e54cfccad1c4724cd35451fa"
+    },
+    "BV-TARGET-CARRIER-TRIM": {
+      "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
+      "status": "DETECTED",
+      "proves": "ac9de73ea080eff647fe9396aa6f10b58a994a5037e2d1cc06faffc7f5f8056b"
     },
     "BV-TARGET-DETECTION-LABEL": {
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",

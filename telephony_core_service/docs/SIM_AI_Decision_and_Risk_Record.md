@@ -536,3 +536,25 @@
 - 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。
 - 验证依据为 `docs/deliveries/P2.3-T02/001.json`，提交 `3be5d2f044085df1450c8cac185eb264554faa26`
 - P2.3-T02 · LD-03 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P23T02-LD03-01 · 前一条 无
+
+### Card 只处理会话提供的响应与可用状态。查询使用既有权限边界提供的身份，或控制器无参重载的固定身份。 · VERIFIED
+
+选择了每份响应独立解码，同一列表内缺 CA 沿用前项包名，显式空值清除。先检查可用性，再按卡序精确匹配摘要和有效包名，覆盖写出权限。。另一个选项是每条规则独立清空包名，或在查询前按证书合并多条规则。。
+
+- 依据为IccOperatorRule::CreateFromTLV 复用工作条目，Matche 对空包名通配。HasOperatorPrivileges 只修剪调用者两端空白，不按 DB 内容过滤。真实证书来源留待产品验证。
+- 可能的误判为把省略包名当通配会放宽授权。跨响应复用旧包名或只比较摘要会误判调用者。
+- 反例与检验方法为CarrierRules 对照 order 和 broken-tail。PreservesCharacterizedBehavior 对照 inherited、explicit-empty、wrong-package、hash-case 与 absent。PackageBytes 区分同摘要与含零字节包名，IndependentSnapshots 并发读取旧快照并检查新响应。
+- 撤销或纠正办法为撤回规则组件与兼容声明，保留 Legacy 查询。组件只持有值快照，无持久化或设备写入需要补偿。
+- 验证依据为 `docs/deliveries/P4.6-T01/verification.md`，提交 `bc9d54b77833ed79324fc395a2e97197b5f7071e`
+- P4.6-T01 · LOCAL · 版本 2026-12-20.1 · 2026-12-30 · Codex · 记录 P46T01-LOCAL-01 · 前一条 无
+
+### 解析 E1 和 E3 内简单字段的长度，以实际剩余字符为读取上限。外层声明计数只用于控制迭代。 · VERIFIED
+
+选择了简单字段长度为负或超过可读范围时终止当前规则，仅保留完整前缀。声明计数与实际消费分开核算，不按有符号长度回退游标。。另一个选项是按负数移动游标，或把内层坏尾当作整个 FF40 失败并清空前缀。。
+
+- 依据为Legacy parseSimpleTLV 的正常短值失败后 CreateFromTLV 停在首个坏规则。负长度可能使迭代器回退，不能复制越界访问。仅对读取范围做防御。
+- 可能的误判为简单长度校验过松会读出无效条目，若同时收紧组计数又可能丢失已定义的匹配结果。
+- 反例与检验方法为FieldBoundaries 逐一检查 255 字节值及所有短视图，首项负长度不产出规则，后继负长度只保留首项，短 E2 计数仍解析第二项。负长度只在 Target 验证。
+- 撤销或纠正办法为撤回组件与兼容声明，保留 Legacy 唯一生产路径和边界反例，不恢复越界或反向读取。
+- 验证依据为 `docs/deliveries/P4.6-T01/verification.md`，提交 `bc9d54b77833ed79324fc395a2e97197b5f7071e`
+- P4.6-T01 · BOUNDARY · 版本 2026-12-20.1 · 2026-12-30 · Codex · 记录 P46T01-BOUNDARY-01 · 前一条 无

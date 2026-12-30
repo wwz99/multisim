@@ -327,3 +327,30 @@ T2 `16ba98d5e4267003d43a599a4f8cb0dfa95b34ae` 在 [Legacy eSIM 用例](../servic
 双端二进制 SHA-256 为 `sim_primary_slot_real_test` 的 `4fa84c9591c02d217e25ef84952be79972ac2c4875ca2989423d84d41a83304d` 和 `sim_test_target_host` 的 `12ceb1f5bd2a489b8db474836f884ecc72c5d2471ee26001300df64f83f5cf57`。
 
 本次交付止于 Linux Host Card 组件，待独立 T4。按用户方案 2，P1.3-T01 负责账户标签持久化及恢复，P5.4-T01 和 P6.3-T02 负责双返回、服务回调、偏好和实际跨 Owner 参数写入。66250 仍由外仓编排，真实 eUICC 与重置恢复留待 P7.3 联验。生产写权仍归 Legacy。
+
+## P4.6-T01　ARA-M 规则与证书匹配（2026-12-30，T3）
+
+Card 组件按响应保存有序规则。FF40 头读失败时返回空快照并标记拒绝，内层坏规则只截断未完成部分。C1 和 DB 必须出现，DB 内容不参与匹配。省略 CA 时继承同一列表的上一包名，空 CA 显式清除。可用时会修剪调用者字段两端的空白，按原文比较摘要及非空包名。无卡优先返回 NO_SIM_CARD 并将权限写为 false。可用但未命中时返回 SUCCESS 并写为 false。
+
+可信基线为 `145d1c979df65ccc935e7aba410f57b7ff544adf`。变基后的 T2 为 `99547cba55f3448b4d86c8dd6e422c6aeea0d073`，T3 被测代码为 `bc9d54b77833ed79324fc395a2e97197b5f7071e`。两次提交之间的生产和 Target 测试补丁 SHA-256 与[原定向报告](deliveries/P4.6-T01/verification.md)一致。该报告记录的是变基前的父提交，以下验证均针对变基后的干净 T3。对应决策为 P46T01-LOCAL-01 和 P46T01-BOUNDARY-01，版本 2026-12-20.1。
+
+原始报告保存在工作树外 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p4-6-t01/bc9d54b77`。各项命令、日志和退出码分别见同名的 `.cmd`、`.log` 和 `.exit` 文件。Host 使用预置依赖和 3 个构建任务，未设置 `SIM_GOVERNANCE_TRUSTED_BASE`。
+
+| 检查 | 实测 | 相对报告路径 |
+| --- | --- | --- |
+| 双端与 Oracle | SIM-CARRIER-RULES 28 行和 SIM-CARRIER-PRIVILEGES 20 行，逐行一致 | `both/sim-7sr4byu_/result.json` |
+| 定点变体 | Legacy 3 个、Target 6 个均在预期断言检出，恢复后通过 | `mutation/sim-h4h9_njj/behavior-mutate/result.json` |
+| TSan | MigrationP46T01 全部 5 项通过，包括旧快照并发读取 | `tsan/sim-zfv0r_mp/result.json` |
+| C++17 可移植性 | Clang 21 配合 libstdc++ 14 头文件检查生产和两端测试，生产禁用异常及 RTTI | `gcc14.log` |
+| 独立 ASan、LSan、UBSan | 同一组 5 项 Target 用例通过，含 255 字节值、截断、负长度及内嵌零字节 | `sanitized.xml` |
+| Legacy 全量 | 285 项通过，9 组执行审计通过，退出码 0 | `legacy/sim-r51g8pr4/result.json` |
+| Target 全量 | 614 项通过，8 组执行审计通过，退出码 0 | `target/sim-83itrx17/result.json` |
+| 架构 | 独立 `--with-gn --migration` 通过，历史基线、语言、结构、规则与 GN 均通过 | `architecture.log` |
+| 完整性 | 文档引用与完整性通过 | `integrity/sim-p_tclixy/result.json` |
+| 静态检查 | 生产与测试清单、流程目录、结构、生产与测试命名、引用、设计、任务板和决策检查通过 | `manifest.log`、`case-sources.log`、`catalog.log`、`structure.log`、`cpp-naming.log`、`test-naming.log`、`references.log`、`design.log`、`board.log`、`decisions.log` |
+
+两次全量回归均未加筛选或 Sanitizer 参数。双端构建的 `sim_primary_slot_real_test` 和 `sim_test_target_host` 的 SHA-256 分别为 `4ae7cc6ba067cbc4fe2ecdb76aa959c62a072d21983205e1d38c39ca55d5c431` 和 `b461539535412c5c992e2c225a2957ec077e93eef32cac7e15e927252cd41c51`。本卡没有登记历史缺陷回放，原有回放证据保留。
+
+按 USER_DECISION_T2_LEGACY_ESIM_TEST，在 Legacy 测试末尾独立追加两个用例，真实控制器使用同步模拟 RIL，每行注销观察者，最后关闭状态管理器。共享输入按固定摘要对照，新增场景和变体不改原断言。负长度只在 Target 边界用例验证。已核对函数注释中的输入借用期、权限输出、同列表包名继承、快照所有权和并发读取条件。
+
+[交接记录](deliveries/P4.6-T01/001.json)仅声明 Linux Host 组件范围，待独立 T4。P4.6-T02 负责通道、复查、晚回和退订，P7.3 验证真实证书、卡内规则与产品权限。未接线公开入口，未改变生产写权。
