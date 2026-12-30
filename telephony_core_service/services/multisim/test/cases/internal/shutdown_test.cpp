@@ -2671,4 +2671,107 @@ TEST(RealImsiReload, ChainsFollowLegacyContract)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+// P2.6-T03 T2: Legacy characterization of the voice mail and call forwarding writes (LD-08 evidence).
+// A real SimFile owns a real UsimFileController. Each read cache is delivered through its production
+// entry (ProcessGetMwisDone for MWIS, ProcessGetCfisDone for CFIS) so the cached record is a known
+// string, and the controlled RIL answers the UPDATE command with success while recording what the
+// write carries. The rows compare the written payload with the read cache: the Legacy write sends
+// the original cached string, so the modified byte array never reaches the card although the caller
+// still sees success; an absent cache produces no write and a false result.
+TEST(RealVoiceMailWrite, ChainsFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = MWIS count, 1 = CFIS forwarding, 2 = MWIS count without a cache
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"mwis-count", 0, "stage=mwis-count done=1 writes=1 written=0103"},
+        {"cfis-forwarding", 1, "stage=cfis-forwarding done=0 writes=0 written="},
+        {"mwis-no-cache", 2, "stage=mwis-no-cache done=0 writes=0 written="},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<OHOS::Telephony::UsimFileController>(1);
+        controller->SetRilManager(rig.simRil_);
+        auto file = std::make_shared<OHOS::Telephony::SimFile>(state);
+        file->SetRilAndFileController(rig.simRil_, controller, nullptr);
+        std::mutex writeMutex;
+        std::string writtenPayload;
+        int updates = 0;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            if (info.command == 0xDC) {
+                // The Legacy update reaches the card: record exactly what it carries and answer success.
+                std::lock_guard<std::mutex> lock(writeMutex);
+                ++updates;
+                writtenPayload = info.data;
+            }
+            response->fileData.sw1 = 0x90;
+            response->fileData.sw2 = 0x00;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        // Deliver the read cache the way the file controller posts it: a record that a real update
+        // would change (the count 5 sets the waiting bit and the count byte; forwarding sets bit 1).
+        const char *cache = row.simKind_ == 1 ? "0103000000000000000000000000" : "0103";
+        const int eventId = row.simKind_ == 1 ? OHOS::Telephony::MSG_SIM_OBTAIN_CFIS_DONE
+                                              : OHOS::Telephony::MSG_SIM_OBTAIN_MWIS_DONE;
+        if (row.simKind_ != 2) {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 1; // newer than the initial last serial, so the baffle accepts it
+            data.resultData = cache;
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(eventId, std::move(message)));
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        const bool setDone = row.simKind_ == 1 ? file->SetVoiceCallForwarding(true, "555123") :
+                                                 file->SetVoiceMailCount(5);
+        int quiet = 0;
+        for (int spin = 0; spin < 60 && quiet < 20; ++spin) {
+            const int now = updates;
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            quiet = updates == now ? quiet + 1 : 0;
+        }
+        std::string written;
+        {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            written = writtenPayload;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " done=" + std::string(setDone ? "1" : "0") +
+            " writes=" + std::to_string(updates) + " written=" + written;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveVoiceMailWrite\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        file->Shutdown();
+        state->Shutdown();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x62C9614B8CD85A21ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
 } // namespace
