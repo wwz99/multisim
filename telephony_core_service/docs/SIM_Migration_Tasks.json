@@ -29404,7 +29404,7 @@
       ],
       "mechanism": "`card/esim/` 根部，复用现有 SimLocalCardRequests/ProfileRequests/LegacyProfileResult；其他 Owner 修改归对应目录预算",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "LegacyEsimHost.LocalProfileEvents",
         "MigrationP54T01.PreservesCharacterizedBehavior",
@@ -29485,7 +29485,7 @@
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "compatibility_testing": {
         "required_behaviors": [
