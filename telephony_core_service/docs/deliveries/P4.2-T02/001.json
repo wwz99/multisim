@@ -1,0 +1,36 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.2-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：SimSmsController 增/改/删持锁等 responseReady_，经 TelRilManager 下发；索引不校验原样下发；拒绝/超时返 CORE_ERR_SIM_CARD_UPDATE_FAILED；无容量概念。",
+    "T2：shutdown_test.cpp 追加 RealSmsWrite（LD-28）：五行冻结（成败分支、索引透传含越界 99）。",
+    "T3：card/sms_storage/ 新建 SimSmsWriteView（索引透传+成败分支），SIM-SMS-WRITE 与 BV-TARGET-SMS-IDX-CLAMP 登记，MigrationP42T02 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSmsWrite.RecordsFollowLegacyContract",
+    "MigrationP42T02.PreservesCharacterizedBehavior",
+    "MigrationP42T02.WriteSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；无未决决策绑定本卡。"
+}

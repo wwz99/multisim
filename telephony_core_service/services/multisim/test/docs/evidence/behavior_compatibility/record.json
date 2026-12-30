@@ -807,6 +807,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "543bcc88e7ec0d2a9b29a4aed37f2958589d3221": {
+      "SIM-SMS-ACCESS": {
+        "legacy": {
+          "case": "RealSmsStorage.AccessFollowsLegacyContract",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "ab9ef693d64da7a0dfc2c8244a1d4adc4b0fb3bef1ef12d1e089a38d8395bec1"
+        },
+        "target": {
+          "case": "MigrationP42T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "ab9ef693d64da7a0dfc2c8244a1d4adc4b0fb3bef1ef12d1e089a38d8395bec1"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "512fe0f185b607b041aec8d3dd012e1a512e258b": {
       "SIM-PHONEBOOK-GUARD": {
         "legacy": {
@@ -1151,19 +1168,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "543bcc88e7ec0d2a9b29a4aed37f2958589d3221": {
-      "SIM-SMS-ACCESS": {
+    "4ae51a9fa56f5557c8d72614512fc532aed8770f": {
+      "SIM-SMS-WRITE": {
         "legacy": {
-          "case": "RealSmsStorage.AccessFollowsLegacyContract",
+          "case": "RealSmsWrite.RecordsFollowLegacyContract",
           "status": "PASS",
           "rows": 5,
-          "outputs_sha256": "ab9ef693d64da7a0dfc2c8244a1d4adc4b0fb3bef1ef12d1e089a38d8395bec1"
+          "outputs_sha256": "5acf8a88ca2f4578179d80860693f35113fa340dbda506a1b8eec80273f4fa28"
         },
         "target": {
-          "case": "MigrationP42T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP42T02.PreservesCharacterizedBehavior",
           "status": "PASS",
           "rows": 5,
-          "outputs_sha256": "ab9ef693d64da7a0dfc2c8244a1d4adc4b0fb3bef1ef12d1e089a38d8395bec1"
+          "outputs_sha256": "5acf8a88ca2f4578179d80860693f35113fa340dbda506a1b8eec80273f4fa28"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1909,6 +1926,11 @@
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
+    },
+    "BV-TARGET-SMS-IDX-CLAMP": {
+      "commit": "4ae51a9fa56f5557c8d72614512fc532aed8770f",
+      "status": "DETECTED",
+      "proves": "c84686867a61dc7940d2a9a11d749aec9fe49a2cd89458182339b16ca4b617fe"
     },
     "BV-TARGET-SMS-READ-NOCONTROLLER": {
       "commit": "543bcc88e7ec0d2a9b29a4aed37f2958589d3221",
