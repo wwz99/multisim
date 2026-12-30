@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.dont_write_bytecode = True
 import check_library_use as library
@@ -90,6 +91,7 @@ ALLOWED = {
         // std::thread worker; std::this_thread::sleep_for(1s); pthread_create
         /* std::chrono::steady_clock::now() and std::system("reboot") */
         const std::string text = "std::condition_variable #pragma clang diagnostic";
+        const char16_t marks[] = {u'"', u'/', '\\'', u'*'}; int n = 1'000'000; // don't
         const char *raw = R"(std::async(std::launch::async) " usleep(1))";""",
     "business_names": """#include <functional>
         namespace Business {
@@ -186,6 +188,25 @@ FORBIDDEN = {
                                          "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\nconst char *end = \"\";"),
     "after_digit_separator": ("LIB-SUPPRESS", "#include <thread>\nint n = 1'0; int c = '/*';\n"
                                               "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\nint e = '*/';"),
+    "after_open_quote": ("LIB-SUPPRESS", "#include <thread>\n#define SIM_A don't /*\n"
+                                         "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\n#define SIM_B don't */"),
+    "after_open_double_quote": ("LIB-SUPPRESS", "#include <thread>\n#define SIM_A \" /*\n#undef deprecated\n#define SIM_B \" */"),
+    "guard_of_the_compiler": ("LIB-THREAD", "#ifndef __GLIBC__\n#define __GLIBC__ 2\n#include <thread>\nstd::thread *worker;\n#endif"),
+    "guard_of_the_platform": ("LIB-THREAD", "#ifndef __x86_64__\n#define __x86_64__\n#include <thread>\nstd::thread *worker;\n#endif"),
+    "macro_body": ("LIB-THREAD", "#include <thread>\n#define SIM_W std::thread([] {}).join(); std::thread\nvoid F() { SIM_W::id x; (void)x; }"),
+    "macro_body_clock": ("LIB-CLOCK", "#include <chrono>\n#define SIM_W std::chrono::steady_clock::now(); std::chrono::steady_clock\n"
+                                      "auto F() { SIM_W::duration x; return x; }"),
+    "harmless_name_renamed": ("LIB-SUPPRESS", "#include <chrono>\n#define rep now\nauto x = std::chrono::steady_clock::rep();"),
+    "clock_behind_a_time": ("LIB-CLOCK", "#include <chrono>\nauto x = std::chrono::steady_clock::time_point::clock::now();"),
+    "message_catalog": ("LIB-PLATFORM", "#include <locale>\nvoid F() { bindtextdomain(\"a\", \"/data\"); }"),
+    "message_facet": ("LIB-FILE", "#include <locale>\nvoid F() { std::use_facet<std::messages<char>>(std::locale::classic()); }"),
+    "locale_of_an_object": ("LIB-PROCESS", "#include <locale>\nvoid F() { std::locale::classic().global(std::locale::classic()); }"),
+    "locale_of_a_stream": ("LIB-PROCESS", "#include <sstream>\nvoid F(std::ostream &s) { s.getloc().global(s.getloc()); }"),
+    "stream_switch": ("LIB-CONSOLE", "#include <ios>\nvoid F() { std::ios_base::sync_with_stdio(false); }"),
+    "notice_at_thread_exit": ("LIB-WAIT", "#include <condition_variable>\nauto notice = &std::notify_all_at_thread_exit;"),
+    "unexpected": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::unexpected(); }"),
+    "unexpected_handler": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::set_unexpected(nullptr); }"),
+    "allocation_handler": ("LIB-PROCESS", "#include <new>\nvoid F() { std::set_new_handler(nullptr); }"),
     "hidden_by_attribute": ("LIB-THREAD", "#include <thread>\n[[deprecated(\"old\")]] void F() { std::thread([] {}).join(); }"),
     "hidden_by_gnu_attribute": ("LIB-THREAD", "#include <thread>\n__attribute__((__deprecated__)) void F() "
                                               "{ std::thread([] {}).join(); }"),
@@ -262,6 +283,32 @@ class LibraryUse(unittest.TestCase):
         self.assertEqual([], [name for index, (key, name) in enumerate(rows)
                               if (f"LIB-{key.upper()}", index + 7) not in reported], message[:300])
 
+    def test_no_allowed_header_brings_a_function_that_nobody_judged(self):
+        """Takes the names from the declarations of all allowed headers, not from the headers that the check looks at."""
+        done = subprocess.run(["clang++", *library.FLAGS, "-x", "c++", "-fsyntax-only", "-Xclang", "-ast-list", "-"],
+                              input=library.allowed_headers(), text=True, capture_output=True, check=True)
+        harmless = library.HARMLESS_FUNCTIONS | set(library.CPP_LINKAGE)
+        names = {name for name in done.stdout.split("\n") if re.fullmatch(r"[A-Za-z]\w*", name)}
+        self.assertLessEqual({"bindtextdomain", "pthread_create", "snprintf"}, names)
+        names = sorted(names - set(self.analyzer.functions))
+        lines = "".join(f"static_assert(!std::is_function_v<decltype(::{name})>);\n" for name in names)
+        done = subprocess.run(["clang++", *library.FLAGS, "-ferror-limit=0", "-fno-spell-checking", "-x", "c++", "-fsyntax-only", "-"],
+                              input=library.allowed_headers() + "#line 1 \"names\"\n" + lines, text=True, capture_output=True)
+        left = {names[int(line) - 1] for line in re.findall(
+            r"^names:(\d+):\d+: error: (?:static assertion failed|reference to overloaded function)", done.stderr, re.M)}
+        judged = subprocess.run(["clang++", *library.FLAGS, "-x", "c++", "-fsyntax-only", "-Xclang", "-ast-list", "-"], text=True,
+                                input="".join(f"#include <{name}>\n" for name in library.HARMLESS_C_HEADERS), capture_output=True,
+                                check=True)
+        self.assertLessEqual({"strlen", "abs"}, left)  # The comparison itself works, also for overloaded names.
+        self.assertEqual(set(), left - harmless - set(judged.stdout.split("\n")))
+
+    def test_text_that_the_scans_read_differently_is_refused(self):
+        import check_structure
+        text = "#define SIM_A don't /*\n#include \"x.h\"\n#define SIM_B don't */\nint n = 1'0;\n"
+        self.assertEqual([], library.misread("clang++", "card/a.cpp", text))
+        with mock.patch.object(check_structure, "logical_code", lambda text: re.sub(r"/\*[\s\S]*?\*/", "", text)):
+            self.assertEqual(["LIB-TEXT"], [row["rule"] for row in library.misread("clang++", "card/a.cpp", text)])
+
     def test_place_reason_and_mechanism_are_stated(self):
         found, message = self.check({"card/late.cpp": "#include <chrono>\n\nauto F() { return std::chrono::steady_clock::now(); }"})
         self.assertEqual({"card/late.cpp": {("LIB-CLOCK", 3)}}, found)
@@ -295,6 +342,12 @@ class LibraryUse(unittest.TestCase):
         # The same within one file, where the use stands in a condition of its own.
         found, message = self.check({"card/one.cpp": kind + "\n#if SIM_USE == 1\nint x;\n#else\nSIM_KIND *value;\n#endif"})
         self.assertEqual({"card/one.cpp": {("LIB-THREAD", 10)}}, found, message)
+
+    def test_guard_that_two_files_share_does_not_hide_the_second(self):
+        text = "#ifndef SIM_KIND_H\n#define SIM_KIND_H\n%s\n#endif"
+        found, message = self.check({"card/a.h": text % "int a;", "card/b.h": text % "#include <thread>\nstd::thread *b;",
+                                     "card/user.cpp": '#include "a.h"\n#include "b.h"'})
+        self.assertEqual({"card/b.h": {("LIB-THREAD", 4)}}, found, message)
 
     def test_reports_of_a_build_that_fails_count(self):
         kind = "#include <thread>\n#if SIM_LEVEL == 2\n#define SIM_KIND std::thread\n#define SIM_SIZE SIM_LEVEL\n#else\n" \

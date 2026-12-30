@@ -377,6 +377,16 @@ class BoundaryGuard(unittest.TestCase):
                 self.mutate("card/runtime/card_runtime.cpp", lambda s: text + ' "role_assignment/assignment_service.h"\n' + s,
                             "Forbidden include")
 
+    def test_open_quote_hides_nothing(self):
+        for quote in ("don't", '"'):
+            for text, expected in (('#include "role_assignment/assignment_service.h"', "Forbidden include"),
+                                   ("#include <sys/socket.h>", "LIB-PLATFORM"),
+                                   ("static constexpr int MAX_SIM_COUNT = 2;", "Multi-card count/slot gate"),
+                                   ("namespace Q { class SimSlotId { int x; }; }", "Expected one definition of SimSlotId")):
+                with self.subTest(quote=quote, text=text):
+                    self.mutate("card/runtime/card_runtime.cpp", lambda s: f"#define SIM_A {quote} /*\n{text}\n#define SIM_B {quote} */\n" + s,
+                                expected)
+
     def test_all_header_findings_are_listed_at_once(self):
         self.mutate("card/runtime/card_runtime.cpp", lambda s: "#include <pthread.h>\n#include <future>\n" + s,
                     r"(?s)LIB-PLATFORM.*:1：.*LIB-ASYNC.*:2：")

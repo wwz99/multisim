@@ -213,9 +213,10 @@ KEY_TYPES = ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRev
              "SimResourceBarrier", "SimLoadSession", "SimLocalCardRequests")
 
 
-# What the compiler takes as one piece: a raw string, a number with its digit separators, a literal or a comment.
+# What the compiler takes as one piece: a raw string, a number with its digit separators, a literal or a comment. A quote that
+# is not closed ends with its line. check_library_use.py lets Clang confirm this reading for every file.
 PIECES = re.compile(r'\b(?:u8|[uUL])?R"([^()\\\s]{0,16})\([\s\S]*?\)\1"|\b\d(?:[eEpP][+-]|\'?[\w.])*|'
-                    r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
+                    r'(?:\b(?:u8|[uUL]))?"(?:\\.|[^"\\\n])*"?|\'(?:\\.|[^\'\\\n])*\'?|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
 SPACE = r"(?:[^\S\n]|\0)*"  # Every kind of blank that the compiler skips inside a line, form feeds included.
 DIRECTIVE = r"^" + SPACE + r"(?:#|%:)" + SPACE
 
@@ -242,7 +243,7 @@ def logical_code(text):
 
 def without_strings(code):
     """Blank string literals, so that a directive or a word inside one is not taken for code."""
-    return PIECES.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if '"' in m[0][:4] else m[0], code)
+    return PIECES.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if re.match(r'(?:u8|[uUL])?R?"', m[0]) else m[0], code)
 
 
 @lru_cache(maxsize=None)
