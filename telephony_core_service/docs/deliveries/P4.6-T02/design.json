@@ -1,0 +1,94 @@
+{
+  "format": "task_design/1",
+  "task": "P4.6-T02",
+  "stage": "T3",
+  "base": "40fe19e4a6844fa234b46b4569c0ca6df6e33fc8",
+  "owner": "Card",
+  "goal": "在 Card 内按会话读取 ARA-M 规则，沿用 Legacy 等待、可用性与权限结果，按原注册退订。",
+  "compatibility_basis": [
+    "SIM-043 及 LegacyEsimHost.AramLifecycle 和 AramRetryAfterDeadline",
+    "LD-24 保留真实等待和返回，规则复用 P4.6-T01",
+    "P5.1-T02 的 SimEuiccChannel 与设备准入、原路清理和结束凭据"
+  ],
+  "single_writer": "SimAramSession 持有原会话的可用性、加载时刻和规则。SimEuiccChannel 唯一管理文件选择、命令关联和关闭，Device 的原有端口负责物理域与真实结束。",
+  "files": [
+    {
+      "path": "services/multisim/card/carrier/privilege/aram_session.h",
+      "gn_target": "runtime_core"
+    },
+    {
+      "path": "services/multisim/card/carrier/privilege/aram_session.cpp",
+      "gn_target": "runtime_core"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p4_6_t02_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "依 USER_DECISION_T2_LEGACY_ESIM_TEST 在末尾追加两项独立测试，原用例和断言不变。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "仅登记 ARA-M 生命周期的双端入口和变体位置。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "仅追加本任务的负控，保留原检查。"
+    }
+  ],
+  "reuse": [
+    "SimEuiccChannel 在同一应用会话按 AID 打开和重选，沿用原端口与 SimResourceBarrier。",
+    "SimCarrierPrivilegeRules 保留已定义的内置和显式身份判断，不改上层权限。",
+    "原有 BehaviorTrace 逐行比较顺序、状态和授权，两端固定同一输入摘要。"
+  ],
+  "failure_and_concurrency": "按会话加锁，外部注册、读卡态、时钟、设备提交与退订均在锁外。先接纳再发令，支持内联重入。空和零回执保留等待，负号在设备释放后可再开。整秒超过 5 退出等待，未加载且超过 15 仅复查一次。坏载荷或失效只关闭原通道。Stop 封口退订，保留原回执和真实结束通路，宿主在调用退出和排空后销毁。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "仅 Card 编排，外部调用者资格、设备和 Account 写权不变。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "已有 runtime_core 依赖 runtime_contracts，登记头源不增加边。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P4.6-T02（task_board.py --task P4.6-T02 --focus contract）",
+      "how": "只迁移 Host 通道生命周期和测试，保留真机和写权门禁。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文 Doxygen 说明身份、输出、超时与所有权。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "核对共享通道、重入、回执关联和 Stop 与排空顺序。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "READY 与 LOADED、同 AID 续读、关闭时查询、显式和默认身份",
+      "真实屏障互斥，结束后复用"
+    ],
+    "negative": [
+      "空回执、非正通道、坏头和首位长度、超时不重发",
+      "重入、换卡、重复和旧回执、Stop 竞态与未证实结束"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "通道以会话定位，不以订阅号索引。",
+    "slot": "稀疏槽号由会话传入，设备端口提供真实资源键。",
+    "identity_generation": "Session、epoch、LocalCard 请求和步骤关联，换代封住旧实例。",
+    "card_swap": "移除立即清权限，后继会话不接受旧命令。",
+    "late_reply": "仅原路清理迟到正通道，重复回调无效。",
+    "stop_drain": "退订一次，释放前校验真实结束，宿主另行等待调用退出。"
+  },
+  "objections": []
+}
