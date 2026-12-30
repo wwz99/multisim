@@ -525,3 +525,14 @@
 - 撤销或纠正办法为出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。
 - 验证依据为 `docs/deliveries/P2.5-T01/ld17_verification.md`，提交 `536e04c852a37067ffcd2fb9ea00552a34f31dd0`
 - P2.5-T01 · LD-17 · 版本 2026-12-20.1 · 2026-12-29 · cookie · 记录 P25T01-LD17-01 · 前一条 无
+
+### LD-03 个性化锁原始值超出日志映射：enum_convert.h 未列出 4-11 且无未知值保护，产品侧是否上报待确认。 · VERIFIED
+
+选择了登记当前版本风险与验证报告：Target session_registry.cpp 对 PIN、PUK 以外原始状态返回空（未接纳观察），未知枚举不进入锁因分支；个性化锁映射与认证透传刻画不触及该未裁决分支。。另一个选项是在 Target 复制未定义读取或自定锁因呈现（均为未裁决分支上的越权实现）。。
+
+- 依据为RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping 三行刻画与 record.json SIM-PERSO-AUTH BOTH_PASS；session_registry 现状源码确认。
+- 可能的误判为产品若实际上报 4-11，锁因对外呈现将由架构与业务负责人另行裁决；本卡仅登记风险与现状。
+- 反例与检验方法为任一使未知枚举进入锁因分支的改动将使本验证失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。
+- 验证依据为 `docs/deliveries/P2.3-T02/001.json`，提交 `3be5d2f044085df1450c8cac185eb264554faa26`
+- P2.3-T02 · LD-03 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P23T02-LD03-01 · 前一条 无
