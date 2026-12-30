@@ -8306,6 +8306,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP44T01.LoadSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_4_t01_test.cpp",
+      "test_line": 89,
+      "breakpoints": [
+        {
+          "source": "card/carrier/config/sim_operator_config_load_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimOperatorConfigLoadView::Update"
+        }
+      ],
+      "business": "装载决策语义 / Load Decision Semantics",
+      "preconditions": "主机源与内存缓存按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimOperatorConfigLoadView::Update",
+      "production_source": "card/carrier/config/sim_operator_config_load_view.cpp",
+      "call_chain": "SimOperatorConfigLoadView::Update → SimOperatorConfigLoadView::Resolve",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "解析顺序 file-manager→memory→file→custom→failure；更新清内存后重载；清除触及所有槽",
+      "coverage_boundary": "Provider 回包链与阻止参数为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP44T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_4_t01_test.cpp",
+      "test_line": 53,
+      "breakpoints": [
+        {
+          "source": "card/carrier/config/sim_operator_config_load_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimOperatorConfigLoadView::Resolve"
+        }
+      ],
+      "business": "运营商配置装载对照 / Operator Config Load",
+      "preconditions": "主机源与内存缓存按行受控（空主机）",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimOperatorConfigLoadView::Resolve",
+      "production_source": "card/carrier/config/sim_operator_config_load_view.cpp",
+      "call_chain": "SimOperatorConfigLoadView::Resolve → SimOperatorConfigLoadView::Update",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结四行（无 file-manager NULL；空主机/强制重载/清后读均 NOT_EXIT 且 0 键）",
+      "coverage_boundary": "内存命中经 Provider 回包链与阻止参数（触发层）为源码确认边界；APN 重试归 P7.3 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP46T01.CarrierRules",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_6_t01_test.cpp",

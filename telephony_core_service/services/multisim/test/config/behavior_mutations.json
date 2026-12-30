@@ -2382,6 +2382,20 @@
       "guards": [
         "SIM-SMS-WRITE"
       ]
+    },
+    {
+      "id": "BV-TARGET-OPCONF-EMPTY-SUCCESS",
+      "risk": "The view would report a successful load on a host that carries no operator config, so the caller proceeds with no keys instead of falling back.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp",
+      "original": "    decision.simResult_ = SIM_OPC_ERR_CONF_NOT_EXIT;\n    decision.simKeys_ = 0;\n    return decision;\n}\n\nSimOperatorConfigLoad SimOperatorConfigLoadView::Update",
+      "variant": "    decision.simResult_ = SIM_OPC_SUCCESS; // BV-TARGET-OPCONF-EMPTY-SUCCESS\n    decision.simKeys_ = 0;\n    return decision;\n}\n\nSimOperatorConfigLoad SimOperatorConfigLoadView::Update",
+      "case": "MigrationP44T01.PreservesCharacterizedBehavior",
+      "expected_failure": "ret=0",
+      "guards": [
+        "SIM-OPERATOR-CONFIG-LOAD"
+      ]
     }
   ]
 }

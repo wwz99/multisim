@@ -3466,6 +3466,39 @@
         "reason": "SimSmsWriteView replays the measured write decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-OPERATOR-CONFIG-LOAD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/operator_config_cache.cpp#OperatorConfigCache::GetOperatorConfigs",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp#SimOperatorConfigLoadView::Resolve",
+          "sites": {
+            "BV-TARGET-OPCONF-EMPTY-SUCCESS": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp#SimOperatorConfigLoadView::Resolve"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveOperatorConfig"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealOperatorConfig.LoadFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real OperatorConfigCache without and with an initialized SimFileManager on an empty host (no config file, no custom system, no provider); return codes read directly."
+      },
+      "target": {
+        "test": "MigrationP44T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimOperatorConfigLoadView replays the measured load decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

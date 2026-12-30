@@ -9566,6 +9566,35 @@
       ],
       "decisions": [
         "LD-25"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-041.EF-OPERATOR-CONFIG-LOAD",
+          "task_id": "P4.4-T01",
+          "scenario_id": "SIM-OPERATOR-CONFIG-LOAD",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/operator_config_cache.cpp#OperatorConfigCache::GetOperatorConfigs",
+          "target_entry": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp#SimOperatorConfigLoadView::Resolve",
+          "target_trigger": [
+            "services/multisim/card/carrier/config/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "无 SimFileManager 时读取返回 TELEPHONY_ERR_LOCAL_PTR_NULL 且 0 键",
+            "有 SimFileManager 但主机无配置文件/自定义系统/Provider 时读取返回 CORE_ERR_OPERATOR_CONF_NOT_EXIT 且 0 键",
+            "更新路径清内存缓存后重载，空主机仍 NOT_EXIT",
+            "缓存清除后读取为空（共享文件缓存被清）"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "PENDING",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-OPCONF-EMPTY-SUCCESS"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "内存命中经 Provider 回包链（DataShare）为源码确认边界；阻止参数在触发层（SimStateTracker/MultiSimMonitor）；APN 初始化失败重试与 Provider 重连归 P7.3；共享文件缓存清除影响所有槽为 PRESERVE_LEGACY。",
+          "human_review": "T2 装配图实测四行装载决策，T3 决策视图经共享场景逐行复刻；变体空主机返成功在 load-nothing-on-host 行检出。"
+        }
       ]
     },
     "SIM-042": {
@@ -27634,7 +27663,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP44T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP44T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP44T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "admission": {
+        "t3_done_scope": "Card 运营商配置装载决策视图已实现（card/carrier/config/ 首个入驻文件）：SimOperatorConfigLoadView 以 Legacy 顺序判定读取（file-manager→内存→配置文件→自定义系统→失败码），更新路径清内存后重载，清除触及所有槽的共享文件缓存。内存命中经 Provider 回包链与阻止参数（触发层）为源码确认边界；APN 重试归 P7.3 Provider。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "OPERATOR_CONFIG_LOAD_VIEW_HOST_VERIFIED",
+          "T4": "OPERATOR_CONFIG_LOAD_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-041.EF-OPERATOR-CONFIG-LOAD"
+        ],
+        "counterexamples": [
+          "BV-TARGET-OPCONF-EMPTY-SUCCESS：SimOperatorConfigLoadView::Resolve 空主机返成功，load-nothing-on-host 行检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-OPERATOR-CONFIG-LOAD --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-OPCONF-EMPTY-SUCCESS",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.4-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "claim_notes": " [P4.4-T01 T2-T3] T2 RealOperatorConfig 四行（shutdown_test.cpp LD-28）冻结：无 file-manager LOCAL_PTR_NULL；空主机读取/强制重载/清后读均 CORE_ERR_OPERATOR_CONF_NOT_EXIT（84344836）且 0 键。T3 SimOperatorConfigLoadView（解析顺序+更新清内存+共享清除）+ MigrationP44T01 两 block 全 PASS；SIM-OPERATOR-CONFIG-LOAD 场景与变体 BV-TARGET-OPCONF-EMPTY-SUCCESS 登记。LD-25 为 PRESERVE_LEGACY（共享文件缓存清除按旧行为实现），本卡不自裁。"
     },
     "P4.4-T02": {
       "title": "IMS 芯片能力观察",

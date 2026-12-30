@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 196 |
+| `component_integration` | 198 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3662,6 +3662,28 @@
 - 断言　trace.Check(card-present) == "stkReady=1" | trace.Check(session-end) == "stkReady=0" | EXPECT_EQ(port.simAttempts_.size(), 4u)
 - 边界　真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT
 - 断点　[`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp)
+
+### `MigrationP44T01.LoadSemantics`
+
+[测试源码](../cases/target/migration/p4_4_t01_test.cpp#L89) · [`SimOperatorConfigLoadView::Update`](../../card/carrier/config/sim_operator_config_load_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　装载决策语义 / Load Decision Semantics。主机源与内存缓存按行受控
+- 生产路径　SimOperatorConfigLoadView::Update → SimOperatorConfigLoadView::Resolve
+- 替身　无（纯决策视图）
+- 断言　解析顺序 file-manager→memory→file→custom→failure；更新清内存后重载；清除触及所有槽
+- 边界　Provider 回包链与阻止参数为源码确认边界
+- 断点　[`SimOperatorConfigLoadView::Update`](../../card/carrier/config/sim_operator_config_load_view.cpp)
+
+### `MigrationP44T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_4_t01_test.cpp#L53) · [`SimOperatorConfigLoadView::Resolve`](../../card/carrier/config/sim_operator_config_load_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　运营商配置装载对照 / Operator Config Load。主机源与内存缓存按行受控（空主机）
+- 生产路径　SimOperatorConfigLoadView::Resolve → SimOperatorConfigLoadView::Update
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（无 file-manager NULL；空主机/强制重载/清后读均 NOT_EXIT 且 0 键）
+- 边界　内存命中经 Provider 回包链与阻止参数（触发层）为源码确认边界；APN 重试归 P7.3 Provider
+- 断点　[`SimOperatorConfigLoadView::Resolve`](../../card/carrier/config/sim_operator_config_load_view.cpp)
 
 ### `MigrationP46T01.CarrierRules`
 
