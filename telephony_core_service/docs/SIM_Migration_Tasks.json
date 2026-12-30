@@ -1778,7 +1778,7 @@
           "behavior_id": "SIM-009.EF-PERSO-AUTH",
           "task_id": "P2.3-T02",
           "scenario_id": "SIM-PERSO-AUTH",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockSimLock",
           "target_entry": "services/multisim/card/security/sim_perso_auth_view.cpp#SimPersoAuthView::MapSimlockOutcome",
           "target_trigger": [
@@ -1791,8 +1791,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "51fc2701171d4336120e2dd7d29a2e6cd4ec18b4",
           "mutations": [
             "BV-TARGET-PERSO-MAP-MARKER"
           ],
@@ -21830,7 +21830,7 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "可先做只读 Legacy 基线。核对个性化 raw 枚举可达性、认证 AID、SIM IO 参数及包装返回。P2.1-T01 与 P2.2-T01 为实施硬前置，协调两卡共用的 SimCardCommandKind 和卡请求票。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) [P2.3-T02 T3 登记] SIM-PERSO-AUTH 场景（row_sources=ObservePersoAuthUnlock）与变体 BV-TARGET-PERSO-MAP-MARKER（丢弃标记比较在 INCORRECT 行检出，字面 result=-1 remain=3）；required_behaviors=SIM-009.EF-PERSO-AUTH。",
+      "claim_notes": "可先做只读 Legacy 基线。核对个性化 raw 枚举可达性、认证 AID、SIM IO 参数及包装返回。P2.1-T01 与 P2.2-T01 为实施硬前置，协调两卡共用的 SimCardCommandKind 和卡请求票。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#security) [P2.3-T02 T3 登记] SIM-PERSO-AUTH 场景（row_sources=ObservePersoAuthUnlock）与变体 BV-TARGET-PERSO-MAP-MARKER（丢弃标记比较在 INCORRECT 行检出，字面 result=-1 remain=3）；required_behaviors=SIM-009.EF-PERSO-AUTH。 [P2.3-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审）：双端 sim-r2ymhwu_、变体 sim-qygzzp6p 通过并登记 record；T3/T4 状态登记按 GOV-04 保持缺省（LD-16 未绑本卡，但 P2.3 族的 stage 登记与 SIM-007/008 行为行同族处理）。",
       "admission": {
         "t3_done_scope": "Card 个性化锁与认证决策视图已实现：SimPersoAuthView 三态映射纯查表（incorrect 标记=INCORRECT 外层成功；非零=FAIL+RIL_CMD_FAIL；成功=OK；remain 透传）与 SimAuthPassthrough（sw1/sw2/resp/返回码逐字段透传，诊断不持久化认证数据）。无句柄/超时边界与 FFRT 锁时序为源码确认边界。",
         "decision_exclusions": {},
@@ -21838,7 +21838,10 @@
           "T3": "PERSO_VIEW_HOST_VERIFIED",
           "T4": "PERSO_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
         },
-        "stage_evidence": null
+        "stage_evidence": {
+          "t2_commit": "1412fa970",
+          "t3_commit": "51fc27011"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -39513,7 +39516,6 @@
       "pending_tasks": [
         "P1.3-T01",
         "P1.3-T02",
-        "P2.3-T02",
         "P2.6-T03",
         "P2.6-T04",
         "P2.7-T01",
