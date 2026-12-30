@@ -498,6 +498,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd": {
+      "SIM-NUMBER-WRITEBACK": {
+        "legacy": {
+          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
+          "status": "PASS",
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+        },
+        "target": {
+          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 1,
+          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "fc473763e303fb3c0969855c0b00fa3132e219b1": {
       "SIM-ACTIVATION-ORDINARY-FORCE": {
         "legacy": {
@@ -960,23 +977,6 @@
           "status": "PASS",
           "rows": 5,
           "outputs_sha256": "471d2ad5e06cc844bd22705a08ef0260ad275d298d97e2a2b79baf38f79a533a"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd": {
-      "SIM-NUMBER-WRITEBACK": {
-        "legacy": {
-          "case": "RealSimPrimary.NumberWritebackSetPartialEffects",
-          "status": "PASS",
-          "rows": 1,
-          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
-        },
-        "target": {
-          "case": "MigrationP14T02.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 1,
-          "outputs_sha256": "7ea2f3befd29c3a94b0c7ecee2ed0285d0d579e6bbefd7f5458f37e7240bd1ce"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1614,9 +1614,9 @@
       "proves": "263c9c7f4639731e611640516023758cb1c8ed17d065b561937a1a47e5f2366a"
     },
     "BV-TARGET-WRITEBACK-OR-MERGE": {
-      "commit": "a44a68663ee57af4443d3a2af2ab2a8f3b73bacd",
+      "commit": "3cf9d57aa1219fa2a9bfed3195da62c26c6dec36",
       "status": "DETECTED",
-      "proves": "b0862bf134beb234227fa3e496ad928133334a478edaa8ddeeded4ab7e3c81ea"
+      "proves": "16a31da364dd0fb58a5db9a1054928febe1b0d25de9fc1d30f1c49e6d009789f"
     },
     "BV-TLV-END-TAG-ACCEPTED": {
       "commit": "2abbb337fd7fc2df06c8ec9bb018020a593f9fdd",
