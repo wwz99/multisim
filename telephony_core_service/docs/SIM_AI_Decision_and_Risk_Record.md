@@ -613,3 +613,14 @@
 - 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD09-01）。
 - 验证依据为 `docs/deliveries/P2.6-T03/001.json`，提交 `c086e488626077b0c6c609acfb8e6d75b4792fcd`
 - P2.6-T03 · LD-09 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T03-LD09-01 · 前一条 无
+
+### LD-34 卡内编码字段的 Legacy 未定义输入：四类卡数据输入在 Legacy 中没有定义结果；本卡交付合法编码输入，决策视图不承接 codec 解码。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimEonsSpnView 以已解析结构为输入，不新增解码路径；codec 未定义输入由 SIM-014 场景覆盖。。另一个选项是在 Target 复制四类未定义输入的任一分支（越权实现未裁决缺陷）或放任解码异常。。
+
+- 依据为RealEonsSpn 五行合法输入全部正常解析；coverage_boundary 明示 LD-34 为源码确认边界。
+- 可能的误判为若产品卡数据触发未定义输入，Legacy 可能从空指针构造字符串或因非法 UTF-16 终止进程；修正归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 codec 解码或改变未定义输入分支的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T04-LD34-01）。
+- 验证依据为 `docs/deliveries/P2.6-T04/001.json`，提交 `7b98873feb29b4ac714482ec4e27dc8ba8f8d21f`
+- P2.6-T04 · LD-34 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T04-LD34-01 · 前一条 无
