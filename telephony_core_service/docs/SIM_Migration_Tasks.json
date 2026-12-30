@@ -12404,7 +12404,7 @@
       "label": "CA 验证、Profile 数量与 Profile 事件",
       "legacy_entry_inventory": "EsimController；EsimManager::PublishEsimProfileChange；TelProfileUtil；StartOsuResultCallback",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "CA 校验命令提交到 ffrt 执行，动态库按次打开，25 秒后关闭。校验结果按槽保存，无卡时忽略成功结果。越界槽的查询返回 false，公开入口返回 SLOTID_INVALID。Profile 数量和事件的观察者不按槽区分。PublishEsimProfileChange 在本仓 services 目录没有调用方。start_osu_result_callback 的 OnStartOsu 为空实现。",
+      "confirmed_behavior": "CA 校验命令提交到 ffrt 执行，动态库按次打开，25 秒后关闭。校验结果按槽保存，无卡时忽略成功结果。越界槽的查询返回 false，公开入口返回 SLOTID_INVALID。Profile 数量和事件的观察者不按槽区分。PublishEsimProfileChange 在本仓 services 目录没有调用方。start_osu_result_callback 的 OnStartOsu 为空实现。 Manager 按 ESIM_MAX_SLOT_COUNT 检查登记、注销和发布，独立于普通文件。重复登记同一处理器仍补发数量，发布去重。数量全局，1121 至 1140 的其他事件传发布槽。CA 公开槽范围与控制器存储范围分开。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/esim_manager.cpp",
@@ -12430,6 +12430,26 @@
           "path": "services/sim/src/esim_controller.cpp",
           "line": 100,
           "symbol": "EsimController::SetVerifyResult"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 366,
+          "symbol": "EsimManager::GetEsimCaVerifyResult"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 377,
+          "symbol": "EsimManager::SetEsimCaVerifyResult"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 388,
+          "symbol": "EsimManager::RegisterCoreNotify"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 405,
+          "symbol": "EsimManager::UnRegisterCoreNotify"
         }
       ],
       "legacy_reference_history": [
@@ -12456,7 +12476,9 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.LocalProfileEvents"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -12469,7 +12491,7 @@
         "WU-08"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "Card 侧本地双返回、事件及 CA 生命周期待验证。产品发布、真实 CA 和 OSU 留在外部联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -12486,16 +12508,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "notify",
-          "item": "Profile 数量与事件的登记、补发和槽归属没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P5.4-T01"
-          ],
-          "follow_up": "P5.4-T01"
-        },
-        {
           "kind": "external",
           "aspect": "entry",
           "item": "Profile 事件的外部发布方、真实 CA 库和 OSU 流程。",
@@ -12509,6 +12521,34 @@
       ],
       "decisions": [
         "LD-18"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-054.LOCAL",
+          "task_id": "P5.4-T01",
+          "scenario_id": "SIM-ESIM-LOCAL",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/profile/euicc_profile.cpp#SimEsimProfileEvents::PublishEsimProfileChange"
+          ],
+          "observable_effects": [
+            "登记补发、跨槽去重、按事件注销和发布槽号",
+            "开通道失败双返回与偏好写入、能力和 CA 槽缓存"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-ESIM-LOCAL-COUNT",
+            "BV-ESIM-LOCAL-SLOT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 连续输入和队列交付。关闭特性单独验证，真实 CA、外部发布与 OSU 留待产品联验。",
+          "human_review": "核对数量语义、双返回与真实效果、通知次序、换代和库占用。"
+        }
       ]
     },
     "SIM-055": {
@@ -29223,11 +29263,13 @@
       "mechanism": "`card/esim/` 根部，复用现有 SimLocalCardRequests/ProfileRequests/LegacyProfileResult；其他 Owner 修改归对应目录预算",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.LocalProfileEvents"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP54T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t01_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_EVIDENCE_CAPTURED",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -29261,7 +29303,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.LocalProfileEvents"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -29282,6 +29326,33 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP54T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_RUN",
+        "T4": "NOT_RUN"
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-054.LOCAL"
+        ],
+        "counterexamples": [
+          "重复登记、非法注销及非事件范围",
+          "卡失败仍写偏好、无卡成功、跨槽旧回执、空闲回收"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-LOCAL --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-LOCAL-COUNT:BV-ESIM-LOCAL-SLOT",
+          "replay": null,
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T01 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [
+          "Target 入口和双端、变体验证"
+        ],
+        "completion_rule": "实测两端逐行相同，变体均在指定断言检出并恢复。"
       }
     },
     "P5.4-T02": {
@@ -39505,7 +39576,6 @@
         "P4.5-T02",
         "P4.6-T01",
         "P4.6-T02",
-        "P5.4-T01",
         "P5.4-T02",
         "P6.1-T01",
         "P6.1-T02",

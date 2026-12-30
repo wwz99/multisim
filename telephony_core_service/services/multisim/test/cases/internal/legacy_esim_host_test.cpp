@@ -1351,3 +1351,110 @@ TEST(LegacyEsimHost, ProfileChangeTimeouts)
     }
 }
 } // namespace
+
+#include "../shared/esim_local_compatibility_scenario.h"
+#include "radio_event.h"
+
+namespace {
+/** @brief Exercises the enabled manager and drains each real observer queue before comparing the next input. */
+TEST(LegacyEsimHost, LocalProfileEvents)
+{
+    /** @brief A marker on the same queue observes all earlier deliveries, including unexpected duplicates. */
+    struct RecordingProfileHandler final : TelEventHandler {
+        std::string simEvents_;
+        /** @brief Owns an independent queue until StopEvents joins the last marker. */
+        RecordingProfileHandler() : TelEventHandler("esim-profile") {}
+
+        /** @brief Records callbacks in dispatch order. Only this queue touches the accumulated text.
+         * @param[in] event Real observer notification or a test marker carrying the result promise.
+         */
+        void ProcessEvent(const InnerEvent::Pointer &event) override
+        {
+            if (event->GetInnerEventId() == 9000) {
+                event->GetSharedObject<std::promise<std::string>>()->set_value(std::exchange(simEvents_, ""));
+                return;
+            }
+            simEvents_ += std::to_string(event->GetInnerEventId()) + "=" + std::to_string(event->GetParam());
+        }
+
+        /** @brief Waits for an ordered marker without assuming any worker latency.
+         * @return All events since the last marker or a distinct failure string.
+         */
+        std::string TakeEvents()
+        {
+            auto marker = std::make_shared<std::promise<std::string>>();
+            auto result = marker->get_future();
+            if (!SendEvent(9000, marker) || result.wait_for(std::chrono::seconds(3)) != std::future_status::ready) {
+                return "queue failure";
+            }
+            return result.get();
+        }
+    };
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    EXPECT_CALL(parameters, Read(_, _, _, _)).WillRepeatedly(
+        [](const char *key, const char *, char *value, unsigned int size) {
+            if (std::string(key) == TEL_ESIM_SUPPORT) {
+                return SimHost::CopyParameterValue("3B9F96803F47A28031E073FE211B6759868828681011C4", value, size);
+            }
+            return SimHost::CopyParameterValue(std::string(key) == "sim.host.esim.supported.0" ?
+                "true" : "false", value, size);
+        });
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+        .WillOnce([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+            ReplyToOpen(event->GetOwner(), 0);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    StrictMock<PrimarySlotHost::ExternalIdentity> identity;
+    PrimarySlotHost::IdentityScope binding(identity);
+    int writes = 0;
+    EXPECT_CALL(identity, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true"))
+        .WillOnce([&writes](const auto &, const auto &) { ++writes; return -1; });
+    auto presence = std::make_shared<StrictMock<PrimarySlotHost::ManagerSeam>>();
+    EXPECT_CALL(*presence, HasSimCard(_, _)).Times(3).WillRepeatedly([](int32_t slot, bool &present) {
+        present = slot == 0;
+        return TELEPHONY_ERR_SUCCESS;
+    });
+    EsimManager manager(ril);
+    auto first = std::make_shared<RecordingProfileHandler>();
+    auto second = std::make_shared<RecordingProfileHandler>();
+    EXPECT_FALSE(manager.OnInit(-1));
+    EXPECT_FALSE(manager.OnInit(ESIM_MAX_SLOT_COUNT + 1));
+    manager.RegisterCoreNotify(0, first, RADIO_ESIM_ENABLED_PROFILE_NUM);
+    manager.PublishEsimProfileChange(0, RADIO_ESIM_ENABLED_PROFILE_NUM, 11);
+    ASSERT_TRUE(manager.OnInit(1));
+    CoreManagerInner::GetInstance().OnInit(nullptr, presence, nullptr);
+    // All manager calls are synchronous. Only the handler queues outlive an individual row.
+    SimGuard::ExerciseEsimLocal(SimGuard::BehaviorSide::Legacy, [&](const SimGuard::EsimLocalTestScenario &row) {
+        const auto &operation = row.simOperation_;
+        const auto slot = row.simSlot_;
+        auto handler = row.simObserver_ < 0 ? nullptr : (row.simObserver_ == 0 ? first : second);
+        std::string result;
+        if (operation == "add") {
+            manager.RegisterCoreNotify(slot, handler, row.simWhat_);
+        } else if (operation == "remove") {
+            manager.UnRegisterCoreNotify(slot, handler, row.simWhat_);
+        } else if (operation == "send") {
+            manager.PublishEsimProfileChange(slot, row.simWhat_, row.simValue_);
+        } else if (operation == "support") {
+            result = std::to_string(manager.IsSupported(slot));
+        } else if (operation == "switch") {
+            int32_t code = 77;
+            const auto outer = manager.SwitchToProfile(slot, 4, u"1234", /* forceDisableProfile = */ false, code);
+            result = std::to_string(outer) + "/" + std::to_string(code) + "/" + std::to_string(writes);
+        } else {
+            if (operation == "ca") {
+                result = std::to_string(manager.SetEsimCaVerifyResult(slot, row.simValue_ != 0)) + "/";
+            }
+            bool verified = true;
+            const auto outer = manager.GetEsimCaVerifyResult(slot, verified);
+            result += std::to_string(outer) + "/" + std::to_string(verified);
+        }
+        return result + first->TakeEvents() + "|" + second->TakeEvents();
+    });
+    CoreManagerInner::GetInstance().OnInit(nullptr, nullptr, nullptr);
+    EXPECT_TRUE(first->StopEvents());
+    EXPECT_TRUE(second->StopEvents());
+}
+} // namespace

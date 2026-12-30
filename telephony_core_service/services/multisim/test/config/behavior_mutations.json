@@ -2018,6 +2018,34 @@
       "guards": [
         "SIM-PERSO-AUTH"
       ]
+    },
+    {
+      "id": "BV-ESIM-LOCAL-COUNT",
+      "risk": "Cache a slot in place of the latest profile count.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "enabledProfileNum_ = param;",
+      "variant": "enabledProfileNum_ = slotId;",
+      "case": "LegacyEsimHost.LocalProfileEvents",
+      "expected_failure": "BEHAVIOR_MISMATCH row=replay ",
+      "guards": [
+        "SIM-ESIM-LOCAL"
+      ]
+    },
+    {
+      "id": "BV-ESIM-LOCAL-SLOT",
+      "risk": "Forward the opaque parameter in place of the publishing slot.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "observerHandler_->NotifyObserver(what, slotId);",
+      "variant": "observerHandler_->NotifyObserver(what, param);",
+      "case": "LegacyEsimHost.LocalProfileEvents",
+      "expected_failure": "BEHAVIOR_MISMATCH row=source-slot ",
+      "guards": [
+        "SIM-ESIM-LOCAL"
+      ]
     }
   ]
 }

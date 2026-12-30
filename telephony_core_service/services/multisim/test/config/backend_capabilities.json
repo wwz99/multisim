@@ -3091,6 +3091,37 @@
         "reason": "SimPersoAuthView replays the measured perso mappings and the auth passthrough."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ESIM-LOCAL",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange",
+          "sites": {
+            "BV-ESIM-LOCAL-COUNT": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange",
+            "BV-ESIM-LOCAL-SLOT": "services/sim/src/esim_manager.cpp#EsimManager::PublishEsimProfileChange"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "EsimLocal"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.LocalProfileEvents",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real manager, controller cache, callback queues and rejected RIL channel."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Local profile delivery pending."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }
