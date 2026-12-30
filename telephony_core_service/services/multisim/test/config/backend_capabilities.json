@@ -2902,9 +2902,9 @@
           "sites": {}
         },
         "target": {
-          "entry": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest",
+          "entry": "services/multisim/card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest",
           "sites": {
-            "BV-TARGET-LOAD-SET-IGNORE": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest"
+            "BV-TARGET-LOAD-SET-IGNORE": "services/multisim/card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest"
           }
         }
       },

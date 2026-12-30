@@ -2383,7 +2383,7 @@
           "scenario_id": "SIM-LOAD-REFRESH",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_file.cpp#SimFile::LoadSimFiles",
-          "target_entry": "services/multisim/card/records/sim_load_session.cpp#SimLoadSession::BuildLoadDigest",
+          "target_entry": "services/multisim/card/records/sim_load_session.cpp#SimRecordLoadSession::BuildLoadDigest",
           "target_trigger": [
             "services/multisim/card/records/**/*.[ch]*#*"
           ],
