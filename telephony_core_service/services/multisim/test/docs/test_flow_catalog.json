@@ -8145,6 +8145,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP42T01.AccessSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t01_test.cpp",
+      "test_line": 89,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_access_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsAccessView::Write"
+        }
+      ],
+      "business": "访问决策语义 / Access Decision Semantics",
+      "preconditions": "控制器与文件控制器状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsAccessView::Write",
+      "production_source": "card/sms_storage/sim_sms_access_view.cpp",
+      "call_chain": "SimSmsAccessView::Write → SimSmsAccessView::Read",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "无控制器写 LOCAL_PTR_NULL 且不选 EF；有控制器写委托；无控制器或无文件控制器读空且不选 EF；有控制器读选 EF_SMS 并返回卡记录数",
+      "coverage_boundary": "委托写的实际结果与容量计数为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP42T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t01_test.cpp",
+      "test_line": 54,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_access_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsAccessView::Read"
+        }
+      ],
+      "business": "短信存储访问对照 / SMS Storage Access",
+      "preconditions": "控制器与文件控制器状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsAccessView::Read",
+      "production_source": "card/sms_storage/sim_sms_access_view.cpp",
+      "call_chain": "SimSmsAccessView::Read → SimSmsAccessView::Write",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（无控制器写 LOCAL_PTR_NULL、读空列表；有控制器读 EF_SMS 一次）",
+      "coverage_boundary": "卡型、记录内容解析与容量计数为源码确认边界（桩中线性读不可达）；应答标志共用归架构裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP43T01.StkCommandResults",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_3_t01_test.cpp",

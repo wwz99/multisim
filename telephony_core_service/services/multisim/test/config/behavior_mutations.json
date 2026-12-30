@@ -2354,6 +2354,20 @@
       "guards": [
         "SIM-PBR-STAGES"
       ]
+    },
+    {
+      "id": "BV-TARGET-SMS-READ-NOCONTROLLER",
+      "risk": "The view would fail the read with an error code when the controller is absent instead of returning the empty list the Legacy callers read as an empty card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/sms_storage/sim_sms_access_view.cpp",
+      "original": "    if (!hasController || !fileControllerReady) {\n        return decision;\n    }",
+      "variant": "    if (!hasController) { // BV-TARGET-SMS-READ-NOCONTROLLER\n        decision.simResult_ = SIM_SMS_ERR_LOCAL_PTR_NULL;\n        return decision;\n    }\n    if (!fileControllerReady) {\n        return decision;\n    }",
+      "case": "MigrationP42T01.PreservesCharacterizedBehavior",
+      "expected_failure": "count=83886087",
+      "guards": [
+        "SIM-SMS-ACCESS"
+      ]
     }
   ]
 }

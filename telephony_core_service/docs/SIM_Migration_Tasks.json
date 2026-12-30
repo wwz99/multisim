@@ -8943,6 +8943,34 @@
       ],
       "decisions": [
         "LD-20"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-036.EF-SMS-ACCESS",
+          "task_id": "P4.2-T01",
+          "scenario_id": "SIM-SMS-ACCESS",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/sim_sms_manager.cpp#SimSmsManager::ObtainAllSmsOfIcc",
+          "target_entry": "services/multisim/card/sms_storage/sim_sms_access_view.cpp#SimSmsAccessView::Read",
+          "target_trigger": [
+            "services/multisim/card/sms_storage/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "无控制器时增、改、删返回 TELEPHONY_ERR_LOCAL_PTR_NULL 且不触发卡读",
+            "无控制器时读返回空列表且不触发卡读",
+            "有控制器时读选择 EF_SMS（0x6F3C）并返回卡读结果"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "PENDING",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-SMS-READ-NOCONTROLLER"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "卡型、记录内容解析与容量计数为源码确认边界（桩中线性读不可达）；无控制器读与空卡读对外不可区分为 Legacy 契约；应答标志共用（多条命令）归架构裁决。",
+          "human_review": "T2 装配图实测五行访问决策，T3 决策视图经共享场景逐行复刻；变体无控制器读返错在 read-no-controller 行检出。"
+        }
       ]
     },
     "SIM-037": {
@@ -26935,7 +26963,35 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP42T01.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP42T01.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP42T01.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "admission": {
+        "t3_done_scope": "Card 短信存储访问决策视图已实现（card/sms_storage/ 首个入驻文件）：SimSmsAccessView 判定无控制器时增/改/删返回 LOCAL_PTR_NULL 且不读卡、读返回空列表且不读卡；有控制器时写委托、读选择 EF_SMS 并返回卡记录数。无控制器读与空卡读对外不可区分（Legacy 契约）。卡型、记录内容解析与容量计数为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "SMS_ACCESS_VIEW_HOST_VERIFIED",
+          "T4": "SMS_ACCESS_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-036.EF-SMS-ACCESS"
+        ],
+        "counterexamples": [
+          "BV-TARGET-SMS-READ-NOCONTROLLER：SimSmsAccessView::Read 无控制器时返错而非空列表，read-no-controller 行检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-SMS-ACCESS --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-SMS-READ-NOCONTROLLER",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.2-T01 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      },
+      "claim_notes": " [P4.2-T01 T2-T3] T2 RealSmsStorage 五行（shutdown_test.cpp LD-28）冻结：无控制器增/改/删 LOCAL_PTR_NULL、读空列表（均不读卡）；有控制器读 EF_SMS 一次且失败回包下 count=0。T3 SimSmsAccessView（写拒绝/委托+读回退/选 EF）+ MigrationP42T01 两 block 全 PASS；SIM-SMS-ACCESS 场景与变体 BV-TARGET-SMS-READ-NOCONTROLLER 登记。LD-20 为 TARGET_CONTRACT（无阻塞阶段），本卡不涉及应答标志分支。"
     },
     "P4.2-T02": {
       "title": "短信增删改与满卡",

@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 192 |
+| `component_integration` | 194 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3585,6 +3585,28 @@
 - 断言　TLV 解码 ADN/EXT1/ANR/IAP 与 SFI；缺 ADN 或 EXT1 跳过；ADN 未完成不进 ANR；TYPE2 ANR 标记
 - 边界　非法 TLV 与超长记录为源码确认边界
 - 断点　[`SimPbrStageView::ParseRecord`](../../card/phonebook/sim_pbr_stage_view.cpp)
+
+### `MigrationP42T01.AccessSemantics`
+
+[测试源码](../cases/target/migration/p4_2_t01_test.cpp#L89) · [`SimSmsAccessView::Write`](../../card/sms_storage/sim_sms_access_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　访问决策语义 / Access Decision Semantics。控制器与文件控制器状态按行受控
+- 生产路径　SimSmsAccessView::Write → SimSmsAccessView::Read
+- 替身　无（纯决策视图）
+- 断言　无控制器写 LOCAL_PTR_NULL 且不选 EF；有控制器写委托；无控制器或无文件控制器读空且不选 EF；有控制器读选 EF_SMS 并返回卡记录数
+- 边界　委托写的实际结果与容量计数为源码确认边界
+- 断点　[`SimSmsAccessView::Write`](../../card/sms_storage/sim_sms_access_view.cpp)
+
+### `MigrationP42T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_2_t01_test.cpp#L54) · [`SimSmsAccessView::Read`](../../card/sms_storage/sim_sms_access_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　短信存储访问对照 / SMS Storage Access。控制器与文件控制器状态按行受控
+- 生产路径　SimSmsAccessView::Read → SimSmsAccessView::Write
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（无控制器写 LOCAL_PTR_NULL、读空列表；有控制器读 EF_SMS 一次）
+- 边界　卡型、记录内容解析与容量计数为源码确认边界（桩中线性读不可达）；应答标志共用归架构裁决
+- 断点　[`SimSmsAccessView::Read`](../../card/sms_storage/sim_sms_access_view.cpp)
 
 ### `MigrationP43T01.StkCommandResults`
 

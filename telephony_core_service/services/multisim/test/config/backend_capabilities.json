@@ -3400,6 +3400,39 @@
         "reason": "SimPbrStageView replays the measured stage decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SMS-ACCESS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_sms_manager.cpp#SimSmsManager::ObtainAllSmsOfIcc",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/sms_storage/sim_sms_access_view.cpp#SimSmsAccessView::Read",
+          "sites": {
+            "BV-TARGET-SMS-READ-NOCONTROLLER": "services/multisim/card/sms_storage/sim_sms_access_view.cpp#SimSmsAccessView::Read"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSmsStorage"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSmsStorage.AccessFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimSmsManager without and with its controller over an initialized SimFileManager; the card read fails at the stub and selects are recorded at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP42T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimSmsAccessView replays the measured access decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
