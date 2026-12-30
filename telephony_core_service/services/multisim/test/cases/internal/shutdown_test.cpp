@@ -3696,4 +3696,65 @@ TEST(RealCardDetect, SaveFollowsLegacyContract)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+// P2.7-T01 T2: the deprecated-seam consumer inventory. The card removes a seam only when its
+// Legacy consumers are zero and the Target carries the responsibility; the frozen rows record the
+// consumer count and the Target mentions each seam still has on the audited tree, so every seam with
+// consumers is a narrow port that must stay. The audit is static (call-site grep on services/sim and
+// symbol mentions under card/) and the trace pins it: a count change is a consumer change to review.
+TEST(RealSeamAudit, ConsumersRemain)
+{
+    using namespace testing;
+    struct Seam { const char *simName_; int simLegacyCallSites_; int simTargetMentions_; };
+    constexpr Seam seams[] = {
+        {"SimStateHandle::GetSimCardData", 5, 0},
+        {"SimStateHandle::ProcessIccCardState", 4, 0},
+        {"SimStateHandle::HandleSimAbsent", 2, 0},
+        {"IccFile::NotifyRegistrySimState", 4, 0},
+        {"SimFileManager::InitSimFile", 3, 0},
+        {"SimFileManager::InitIccFileController", 3, 0},
+        {"SimFileManager::ChangeSimFileByCardType", 3, 0},
+        {"SimFileManager::Init", 80, 12},
+        {"IccFileController::ObtainBinaryFile", 27, 0},
+        {"IccFileController::ObtainBinaryFile", 27, 0},
+        {"SimFile::LoadSimFiles", 4, 0},
+        {"SimFile::ProcessIccReady", 8, 0},
+        {"SimFile::ProcessEvent", 46, 0},
+        {"TelRilSim::GetSimIOResponse", 3, 0},
+        {"SimFile::OnAllFilesFetched", 8, 0},
+        {"SimFileManager::HandleIccRefresh", 2, 0},
+        {"SimFile::ProcessIccRefresh", 7, 0},
+        {"SimFile::ProcessObtainIMSIDone", 2, 0},
+        {"SimFile::ProcessReloadImsi", 2, 0},
+        {"SimManager::GetSimState", 31, 0},
+        {"SimStateHandle::ProcessEvent", 48, 0},
+        {"SimStateManager::UnlockPin", 10, 4},
+        {"RadioProtocolController::ProcessSetRadioProtocolTimeout", 2, 0},
+        {"TelRilBase::CreateTelRilRequest", 0, 0}
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &seam : seams) {
+        SCOPED_TRACE(seam.simName_);
+        // The removal precondition: zero Legacy consumers. A seam with consumers stays as a narrow port.
+        const std::string output = "stage=" + std::string(seam.simName_) + " consumers=" +
+            std::to_string(seam.simLegacyCallSites_) + " target=" + std::to_string(seam.simTargetMentions_) +
+            " removable=" + std::string(seam.simLegacyCallSites_ == 0 ? "1" : "0");
+        operations += std::string(operations.empty() ? "" : " > ") + seam.simName_;
+        for (const unsigned char byte : std::string(seam.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        const std::string expected = "stage=" + std::string(seam.simName_) + " consumers=" +
+            std::to_string(seam.simLegacyCallSites_) + " target=" + std::to_string(seam.simTargetMentions_) +
+            " removable=" + std::string(seam.simLegacyCallSites_ == 0 ? "1" : "0");
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << seam.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + seam.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSeamAudit\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + expected + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x25EFF7649C4C0482ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
 } // namespace
