@@ -9830,7 +9830,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P4.6-T02 已刻画打开失败、重入和换卡。Target 接入共享通道与退订待验证。P7.3 保留真设备、权限和证书门禁。",
+      "remaining": "Host 已验证查询、通道、等待复查和退订。生产仍由 Legacy 负责。P7.3 核实上层接线、实际资源域、卡内 ARA-M 与调用者权限和证书。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -9930,8 +9930,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
           "mutations": [
             "BV-ARAM-LOCK",
             "BV-ARAM-MISSING",
@@ -27865,7 +27865,7 @@
       ],
       "suggested_target_case": "MigrationP46T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p4_6_t02_test.cpp",
-      "test_status": "Legacy Host 两例通过。Target 与双端待验证。",
+      "test_status": "Linux Host 两项 Legacy 和十项 Target 测试通过。11 行双端一致，5 个变体检出并恢复，TSan、ASan、双端全量及执行审计通过。",
       "product_gate": "真通道与权限/证书",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -27927,10 +27927,10 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_STARTED",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "USER_DECISION_T2_LEGACY_ESIM_TEST 授权，仅在 legacy_esim_host_test.cpp 末尾追加独立 TEST。t2/sim-2139_ql5/result.json 检查 11 行及跨整秒阈值的复查，不改原测试。",
+      "claim_notes": "USER_DECISION_T2_LEGACY_ESIM_TEST 授权，仅在 legacy_esim_host_test.cpp 末尾追加独立 TEST。t2/sim-2139_ql5/result.json 检查 11 行及跨整秒阈值的复查，不改原测试。 T3 在 f1e0af751 上验证会话通道、退订及设备结束，见 SIM_Migration_Change_Report.md。未接线生产，未切写权，待独立 T4。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-043.CHANNEL"
@@ -27948,10 +27948,29 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ARAM-LOCK:BV-ARAM-MISSING:BV-TARGET-ARAM-LOCK:BV-TARGET-ARAM-STATUS:BV-TARGET-ARAM-LENGTH",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.6-T02 --report <Both result.json> --report <mutation result.json>"
         },
-        "missing_evidence": [
-          "双端和变体"
-        ],
+        "missing_evidence": [],
         "completion_rule": "逐行比较、定点变体及报告准入通过。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.AramLifecycle",
+          "LegacyEsimHost.AramRetryAfterDeadline",
+          "MigrationP46T02.PreservesCharacterizedBehavior",
+          "MigrationP46T02.RetryDeadline",
+          "MigrationP46T02.SharedDevice",
+          "MigrationP46T02.DiscardAfterRemoval",
+          "MigrationP46T02.LateOpen",
+          "MigrationP46T02.StopDuringRegistration",
+          "MigrationP46T02.InlineAndWireTimeout",
+          "MigrationP46T02.StopRacesReply",
+          "MigrationP46T02.ExpiredReplies",
+          "MigrationP46T02.MissingOpenAndWaitWake"
+        ],
+        "t3_done_scope": "Card 在原会话上复用逻辑通道读取 ARA-M，验证状态重入、失败等待、换卡清理、退订和设备结束后复用。",
+        "stage_evidence": {
+          "t2_commit": "40fe19e4a6844fa234b46b4569c0ca6df6e33fc8",
+          "t3_commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc"
+        }
       }
     },
     "P5.1-T01": {
@@ -43451,6 +43470,25 @@
       "rollback": "撤回组件与兼容声明，保留 Legacy 唯一生产路径和边界反例，不恢复越界或反向读取。",
       "evidence": "docs/deliveries/P4.6-T01/verification.md",
       "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e"
+    },
+    {
+      "id": "P46T02-LOCAL-01",
+      "previous": null,
+      "task": "P4.6-T02",
+      "rule": "LOCAL",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-30",
+      "context": "Card 的 ARA-M 控制器在原会话内查询规则，外层调用者权限与证书来源保持不变",
+      "choice": "分开维护查询等待和设备占用。空与零通道保留等待，负号在真实释放后允许再次打开。按整秒阈值复查一次，回到卡可用性决定返回和授权",
+      "alternative": "以通道失败替代查询错误，或把关闭通知直接当成物理域释放",
+      "basis": "LD-24 要求保留既有输出。控制器在等待后按可用性判错，AramLifecycle 与 AramRetryAfterDeadline 实测可用卡返回成功和 false。共享通道按原租约核实结束及可复用性",
+      "risk": "提前清等待会改变查询时机，提前释放会使后继复用在途资源，迟到规则可能给换入卡错误授权",
+      "counterexample": "RetryDeadline 核对整秒边界。SharedDevice 检查关闭和部分证据后仍拒绝竞争者。DiscardAfterRemoval 和 StopRacesReply 检查失效回包只触发原路清理",
+      "rollback": "撤回该组件和对应兼容声明，继续由 Legacy 执行。停用前解除原订阅并等原命令结束及调用退出，不盲重发。没有生产写权迁移",
+      "evidence": "docs/deliveries/P4.6-T02/verification.md",
+      "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc"
     }
   ],
   "legacy_test_claims": [

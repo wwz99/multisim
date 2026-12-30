@@ -354,3 +354,30 @@ Card 组件按响应保存有序规则。FF40 头读失败时返回空快照并�
 按 USER_DECISION_T2_LEGACY_ESIM_TEST，在 Legacy 测试末尾独立追加两个用例，真实控制器使用同步模拟 RIL，每行注销观察者，最后关闭状态管理器。共享输入按固定摘要对照，新增场景和变体不改原断言。负长度只在 Target 边界用例验证。已核对函数注释中的输入借用期、权限输出、同列表包名继承、快照所有权和并发读取条件。
 
 [交接记录](deliveries/P4.6-T01/001.json)仅声明 Linux Host 组件范围，待独立 T4。P4.6-T02 负责通道、复查、晚回和退订，P7.3 验证真实证书、卡内规则与产品权限。未接线公开入口，未改变生产写权。
+
+## P4.6-T02　ARA-M 通道与退订（2026-12-30，T1 至 T3）
+
+`SimAramSession` 负责一代 Card 会话的可用性、等待和规则发布。状态通知绑定原订阅，注册后立即读取卡态。UNKNOWN、NOT_READY、NOT_PRESENT 清除权限，LOCKED 保留原状态。READY 和 LOADED 在满足重开条件时加载。换代或停止后仍可清理原通道，旧回执不能授予后继会话权限。Stop 在锁外解除一次订阅，宿主还需等待调用帧退出和设备排空。
+
+从 `CoreServiceSim::HasOperatorPrivileges` 经 SimManager、SimAccountManager 追至控制器两个重载。未更改槽位与调用者检查、固定身份、权限边界或公开回调。Legacy 使用整秒大于 5 结束查询等待，未加载且距打开整秒大于 15 时复查一次。LD-24 摘要中的无卡结果受可用性限制。实际可用卡打开失败时返回成功并写 false，无卡时才返回 NO_SIM_CARD。空回执、零和负号都保留等待，负号允许下次就绪重开。首段与续段分别发送 40、60，按原完成判据只看长度首位，忽略状态字，组包后复用既有规则解析。
+
+卡内业务使用 P5.1-T02 的 SimEuiccChannel 和原设备接纳端口。控制器在提交关闭时结束查询等待。只有原路命令终止并允许复用的凭据才能结束资源占用。Legacy 控制器析构只删除私有状态，刻画用例显式移除原观察者。Target 在停止时退订，晚到的正通道只清理一次。已核对函数契约、借用、锁内交接、锁外调用与回执寿命。
+
+可信基点 `17fc9410b607cdc23e9442925def6b9e53c9f10e`，T2 `40fe19e4a6844fa234b46b4569c0ca6df6e33fc8`，被测 T3 `f1e0af751daecd5ac0086920b58c9fe9c61007fc`。按 USER_DECISION_T2_LEGACY_ESIM_TEST 只在授权 Legacy 测试文件末尾追加两项独立测试。风险记录 P46T02-LOCAL-01 见[定向报告](deliveries/P4.6-T02/verification.md)。下列正式报告取自干净 T3，工作树外目录为 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p4-6-t02/f1e0af751`。命令、日志和退出码在对应的 `.cmd`、`.log` 和 `.exit` 文件。构建使用磁盘临时目录、预置依赖和 3 个并发任务，未设置治理基点环境变量。
+
+| 检查 | 实测 | 报告 |
+| --- | --- | --- |
+| SIM-ARAM-LIFECYCLE | 两端各 11 行，输出摘要相同，Oracle 和差分通过 | `both/sim-zuzy_djk/result.json` |
+| 定点变体 | Legacy 锁态和漏关，Target 锁态、状态字过滤和提前结束，五个均检出且恢复后通过 | `mutation/sim-o91zbfhv/behavior-mutate/result.json` |
+| TSan | 十项通过，含重复回包与 Stop 竞态 | `tsan/sim-u452p95y/result.json` |
+| ASan | 十项通过，含注册回滚、空回执、分段和换代 | `asan/sim-17pxsfdj/result.json` |
+| legacy 全量 | 287 个用例、9 组执行审计，退出码 0 | `legacy/sim-62t2lyjp/result.json` |
+| target 全量 | 624 个用例、8 组执行审计，退出码 0 | `target/sim-mclazueb/result.json` |
+| 独立架构 | 结构、语言、历史检查、负控与 GN 通过 | `architecture.log` |
+| 完整性 | 文档引用及完整性通过 | `integrity/sim-n5ywvmq1/result.json` |
+| 静态检查 | 生产和用例源表、流程目录、结构、两类命名、引用和设计通过 | `manifest.log`、`case-sources.log`、`catalog.log`、`structure.log`、`cpp-naming.log`、`test-naming.log`、`references.log`、`design.log` |
+| C++17 可移植性 | Clang 配合 libstdc++ 14 头文件复核生产两种构建和两端测试，生产关闭 RTTI 和异常 | `gcc14.log` |
+
+双端报告中 Legacy 与 Target 的 ELF SHA-256 分别为 `a2cace3a2528cda957ffcc4d007a417b2ed03ee8b725bbdb76a0108e8e0551cf` 和 `c9df8122e7713d7bc2fb6a99647378f382c537487080321c7306b1e7f3103ce7`。本卡无历史缺陷回放项，保留原有历史证据。两端全量运行均未加筛选或 Sanitizer。
+
+[交接记录](deliveries/P4.6-T02/001.json)仅覆盖 Linux Host 组件。调用者身份、平台订阅和设备命令由宿主提供，测试以可控替身隔离平台，资源竞争使用真实屏障。公开入口未接线，生产写权仍在 Legacy。独立 T4、P7.3 真卡、证书、权限及物理域验证尚未执行。

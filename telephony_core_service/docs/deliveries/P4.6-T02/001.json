@@ -1,0 +1,51 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.6-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Card 在原会话上复用逻辑通道读取 ARA-M，验证状态重入、失败等待、换卡清理、退订和设备结束后复用。",
+    "Legacy 控制器和 Target 同序输入逐行对照。保留 LD-24 源码中的等待及可用性判定。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.AramLifecycle",
+    "LegacyEsimHost.AramRetryAfterDeadline",
+    "MigrationP46T02.PreservesCharacterizedBehavior",
+    "MigrationP46T02.RetryDeadline",
+    "MigrationP46T02.SharedDevice",
+    "MigrationP46T02.DiscardAfterRemoval",
+    "MigrationP46T02.LateOpen",
+    "MigrationP46T02.StopDuringRegistration",
+    "MigrationP46T02.InlineAndWireTimeout",
+    "MigrationP46T02.StopRacesReply",
+    "MigrationP46T02.ExpiredReplies",
+    "MigrationP46T02.MissingOpenAndWaitWake"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P7.3"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "核实真实状态观察、权限调用和设备端口接线。",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "联验真实证书、卡上规则、RIL 资源域和可复用凭据。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由独立 T4 复核两端结果、五项变体和共享登记，后续 P7.3 核验产品边界。"
+}
