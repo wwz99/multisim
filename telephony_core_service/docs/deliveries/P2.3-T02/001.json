@@ -50,6 +50,8 @@
     "verification": "SIM-PERSO-AUTH BOTH_PASS（both 与 mutation 均在 51fc27011 通过）；个性化锁映射与认证透传刻画不触及未裁决分支。",
     "commit": "51fc27011",
     "mapped": "mapped behavior measured: the correct PIN/PUK reply maps to UNLOCK_OK/UNLOCK_INCORRECT with the reply remain under an outer success (simlock-incorrect result=-1 remain=3, simlock-ok result=0 remain=0).",
-    "unknown": "unknown behavior bounded: Target session_registry.cpp returns empty for PIN/PUK-unrelated raw states, so unknown enum values 4-11 never enter the lock-reason branch; the reason presentation stays with the LD-03 decision."
+    "unknown": "unknown behavior bounded: Target session_registry.cpp returns empty for PIN/PUK-unrelated raw states, so unknown enum values 4-11 never enter the lock-reason branch; the reason presentation stays with the LD-03 decision.",
+    "LD-03/mapped": "LD-03/mapped behavior measured: the correct PIN/PUK reply maps to UNLOCK_OK/UNLOCK_INCORRECT with the reply remain under an outer success (simlock-incorrect result=-1 remain=3, simlock-ok result=0 remain=0).",
+    "LD-03/unknown": "LD-03/unknown behavior bounded: Target session_registry.cpp returns empty for PIN/PUK-unrelated raw states, so unknown enum values 4-11 never enter the lock-reason branch; the reason presentation stays with the LD-03 decision."
   }
 }
