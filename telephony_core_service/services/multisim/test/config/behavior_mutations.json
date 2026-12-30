@@ -2340,6 +2340,20 @@
       "guards": [
         "SIM-PHONEBOOK-GUARD"
       ]
+    },
+    {
+      "id": "BV-TARGET-PBR-SKIP-EXT",
+      "risk": "The view would select the ADN read for a record without EXT1, so the stage machine reads a phone book whose numbers cannot be extended.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp",
+      "original": "    return (files.simAdnEf_ != 0 && files.simExt1Ef_ != 0) ? SimPbrStage::SIM_PBR_READ_ADN : SimPbrStage::SIM_PBR_SKIP;",
+      "variant": "    return (files.simAdnEf_ != 0) ? SimPbrStage::SIM_PBR_READ_ADN : SimPbrStage::SIM_PBR_SKIP; // BV-TARGET-PBR-SKIP-EXT",
+      "case": "MigrationP41T02.PreservesCharacterizedBehavior",
+      "expected_failure": "ril=4f3a",
+      "guards": [
+        "SIM-PBR-STAGES"
+      ]
     }
   ]
 }

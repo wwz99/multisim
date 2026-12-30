@@ -3367,6 +3367,39 @@
         "reason": "SimPhonebookGuardView replays the measured guard decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PBR-STAGES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/usim_dialling_numbers_service.cpp#UsimDiallingNumbersService::LoadDiallingNumberFiles",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp#SimPbrStageView::FirstStage",
+          "sites": {
+            "BV-TARGET-PBR-SKIP-EXT": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp#SimPbrStageView::FirstStage"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePbrStages"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealPbrStages.StagesFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real UsimDiallingNumbersService over a real UsimFileController; the PBR read result and the ADN stage result posted through the production entries while the linear reads stay silent; selects recorded at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP41T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPbrStageView replays the measured stage decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

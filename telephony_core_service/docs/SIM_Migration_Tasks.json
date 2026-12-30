@@ -9130,6 +9130,34 @@
       ],
       "decisions": [
         "LD-21"
+      ],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-038.EF-PBR-STAGES",
+          "task_id": "P4.1-T02",
+          "scenario_id": "SIM-PBR-STAGES",
+          "verification_mode": "DECISION_PENDING",
+          "legacy_entry": "services/sim/src/usim_dialling_numbers_service.cpp#UsimDiallingNumbersService::LoadDiallingNumberFiles",
+          "target_entry": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp#SimPbrStageView::FirstStage",
+          "target_trigger": [
+            "services/multisim/card/phonebook/**/*.[ch]*#*"
+          ],
+          "observable_effects": [
+            "空、全 FF 或缺 EXT1 的 PBR 记录不选择任何基本文件读",
+            "含 ADN 与 EXT1 的 TYPE1 记录选择 ADN 读且报告装载成功标志",
+            "含 ANR 的记录在 ADN 阶段结果到达后选择 ANR 读"
+          ],
+          "approved_decision": null,
+          "open_decision": "LD-21",
+          "evidence_status": null,
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-PBR-SKIP-EXT"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "线性文件读取与 ANR 合并内容为源码确认边界（桩中线性回包不可达，失败回包入线性路径会崩溃）；写后 PBR 缓存过期归 LD-21；TYPE2 ANR 后的 IAP 读为源码确认。",
+          "human_review": "T2 装配图实测五行阶段决策（含 ADN→ANR 关联），T3 决策视图经共享场景逐行复刻；变体缺 EXT1 仍选 ADN 在 pbr-missing-ext1 行检出。"
+        }
       ]
     },
     "SIM-039": {
@@ -26770,7 +26798,34 @@
       "stage_status": {
         "T3": "NOT_STARTED"
       },
-      "claim_notes": "未实现（SIM-038 PBR/ANR/IAP）。前置同 P4.1-T01。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213)"
+      "claim_notes": "未实现（SIM-038 PBR/ANR/IAP）。前置同 P4.1-T01。 [实现核对](SIM_Development_Guide.md#implementation-audit-20261213) [P4.1-T02 T2-T3] T2 RealPbrStages 五行（shutdown_test.cpp LD-28）冻结：空/全 FF/缺 EXT1 的 PBR 不读；完整 TYPE1 读 ADN（4f3a）且 loaded=1；含 ANR 时 ADN 结果直投驱动 ANR 读（4f3b）——多阶段关联实证。线性读静默（失败回包入线性路径会崩溃）。T3 SimPbrStageView（TLV 解码+首阶段 EXT1 要求+ANR/IAP 阶段）+ MigrationP41T02 两 block 全 PASS；SIM-PBR-STAGES 场景与变体 BV-TARGET-PBR-SKIP-EXT 登记。LD-21 decider=架构负责人，本卡不自裁；T3/T4 状态按 GOV-04 保持缺省。",
+      "admission": {
+        "t3_done_scope": "Card PBR 多阶段决策视图已实现：SimPbrStageView 解码 PBR 记录的 TYPE1/2/3 TLV 容器（ADN/EXT1/ANR/IAP 的 EF 与 TYPE2 标记），首阶段仅在 ADN 与 EXT1 同时存在时选 ADN 读，ADN 结果后选 ANR 读（TYPE2 ANR 后 IAP）。线性文件读取与 ANR 合并内容为源码确认边界。",
+        "decision_exclusions": {},
+        "component_review": {
+          "T3": "PBR_STAGE_VIEW_HOST_VERIFIED",
+          "T4": "PBR_STAGE_SELF_REVIEW_PENDING; PUBLIC_API_AND_PRODUCT_NOT_RUN"
+        },
+        "stage_evidence": null
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-038.EF-PBR-STAGES"
+        ],
+        "counterexamples": [
+          "BV-TARGET-PBR-SKIP-EXT：SimPbrStageView::FirstStage 缺 EXT1 仍选 ADN 读，pbr-missing-ext1 行检出。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-PBR-STAGES --full-evidence"
+          ],
+          "replay": null,
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-PBR-SKIP-EXT",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P4.1-T02 --report <双端 result.json> --report <变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "每个 required_behaviors 的 Target 已实现、双端运行通过并登记证据，missing_evidence 为空，admit 返回 0。在此之前不能写“兼容 Legacy”。"
+      }
     },
     "P4.2-T01": {
       "title": "短信读取与容量",

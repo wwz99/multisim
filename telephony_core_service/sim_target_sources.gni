@@ -33,6 +33,7 @@ sim_target_core_sources = [
   "$sim_target_root/card/esim/profile/profile_codec.cpp",
   "$sim_target_root/card/esim/provisioning/euicc_provisioning.cpp",
   "$sim_target_root/card/esim/provisioning/provisioning_codec.cpp",
+  "$sim_target_root/card/phonebook/sim_pbr_stage_view.cpp",
   "$sim_target_root/card/phonebook/sim_phonebook_guard_view.cpp",
   "$sim_target_root/card/records/codec/cphs_codec.cpp",
   "$sim_target_root/card/records/codec/gsm_ucs_name_codec.cpp",

@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 190 |
+| `component_integration` | 192 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3563,6 +3563,28 @@
 - 断言　行为追踪 rows == Legacy 冻结四行（无卡/无效类型拒绝、UICC ADN 读 PBR、FDN 无 PIN2 拒绝）
 - 边界　记录号边界（index 越界/空位）为源码确认边界（Legacy 缓存不可装配填充）；写后 PBR 缓存过期归 LD-21
 - 断点　[`SimPhonebookGuardView::CheckQuery`](../../card/phonebook/sim_phonebook_guard_view.cpp)
+
+### `MigrationP41T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_1_t02_test.cpp#L59) · [`SimPbrStageView::FirstStage`](../../card/phonebook/sim_pbr_stage_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PBR 多阶段对照 / PBR Multi-File Stages。PBR 记录按行受控
+- 生产路径　SimPbrStageView::FirstStage → SimPbrStageView::ParseRecord → SimPbrStageView::NextStage
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（空/全 FF/缺 EXT1 不读；完整 TYPE1 读 ADN；含 ANR 由 ADN 结果驱动 ANR 读）
+- 边界　线性文件读取与 ANR 合并内容为源码确认边界（桩中线性回包不可达）；写后 PBR 缓存过期归架构裁决
+- 断点　[`SimPbrStageView::FirstStage`](../../card/phonebook/sim_pbr_stage_view.cpp)
+
+### `MigrationP41T02.StageSemantics`
+
+[测试源码](../cases/target/migration/p4_1_t02_test.cpp#L98) · [`SimPbrStageView::ParseRecord`](../../card/phonebook/sim_pbr_stage_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PBR 解码与阶段语义 / PBR Decoding and Stage Semantics。PBR 记录按行受控
+- 生产路径　SimPbrStageView::ParseRecord → SimPbrStageView::NextStage
+- 替身　无（纯决策视图）
+- 断言　TLV 解码 ADN/EXT1/ANR/IAP 与 SFI；缺 ADN 或 EXT1 跳过；ADN 未完成不进 ANR；TYPE2 ANR 标记
+- 边界　非法 TLV 与超长记录为源码确认边界
+- 断点　[`SimPbrStageView::ParseRecord`](../../card/phonebook/sim_pbr_stage_view.cpp)
 
 ### `MigrationP43T01.StkCommandResults`
 

@@ -8099,6 +8099,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP41T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t02_test.cpp",
+      "test_line": 59,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_pbr_stage_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPbrStageView::FirstStage"
+        }
+      ],
+      "business": "PBR 多阶段对照 / PBR Multi-File Stages",
+      "preconditions": "PBR 记录按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPbrStageView::FirstStage",
+      "production_source": "card/phonebook/sim_pbr_stage_view.cpp",
+      "call_chain": "SimPbrStageView::FirstStage → SimPbrStageView::ParseRecord → SimPbrStageView::NextStage",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（空/全 FF/缺 EXT1 不读；完整 TYPE1 读 ADN；含 ANR 由 ADN 结果驱动 ANR 读）",
+      "coverage_boundary": "线性文件读取与 ANR 合并内容为源码确认边界（桩中线性回包不可达）；写后 PBR 缓存过期归架构裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP41T02.StageSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t02_test.cpp",
+      "test_line": 98,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_pbr_stage_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPbrStageView::ParseRecord"
+        }
+      ],
+      "business": "PBR 解码与阶段语义 / PBR Decoding and Stage Semantics",
+      "preconditions": "PBR 记录按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPbrStageView::ParseRecord",
+      "production_source": "card/phonebook/sim_pbr_stage_view.cpp",
+      "call_chain": "SimPbrStageView::ParseRecord → SimPbrStageView::NextStage",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "TLV 解码 ADN/EXT1/ANR/IAP 与 SFI；缺 ADN 或 EXT1 跳过；ADN 未完成不进 ANR；TYPE2 ANR 标记",
+      "coverage_boundary": "非法 TLV 与超长记录为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP43T01.StkCommandResults",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_3_t01_test.cpp",
