@@ -18,11 +18,13 @@
  * the call returns the value the port reported for accepting the submission, a reply copies its
  * status words and payload into a cache that is never cleared before the next submission, and an
  * unanswered request times out with the stale cached words while a late reply still records them.
+ * A reply belongs to its own submission: once a later one exists, it changes nothing.
  */
 #ifndef MULTISIM_CARD_RECORDS_FILES_SIM_TRANSPARENT_IO_RUNNER_H
 #define MULTISIM_CARD_RECORDS_FILES_SIM_TRANSPARENT_IO_RUNNER_H
 
 #include <chrono>
+#include <cstdint>
 #include <functional>
 #include <atomic>
 #include <mutex>
@@ -60,7 +62,7 @@ public:
     /**
      * @brief Accepts one request; returns the submission result and keeps @param onReply for the device reply.
      * @param[in] request Request accepted from the runner.
-     * @param[in] onReply Handler to invoke once with the device reply.
+     * @param[in] onReply Handler to invoke once with the device reply of this request, also when it comes late.
      */
     virtual int Submit(const SimEfIoRequest &request, const ReplyHandler &onReply) = 0;
 
@@ -94,6 +96,7 @@ public:
 private:
     mutable std::mutex simMutex_;
     SimEfIoResponse simCached_;
+    std::uint64_t simSubmission_ = 0; // Under simMutex_; the latest submission, the only one whose reply counts.
     std::atomic<bool> simReplied_ {false};
 };
 } // namespace OHOS::Telephony::MultiSim

@@ -4,7 +4,7 @@
   "stage": "T3",
   "base": "07a8b13d4938dbaa84565ea8001b1cba5cebe63e",
   "owner": "Card",
-  "goal": "SimTransparentIoRunner 不再在业务代码中读系统时钟忙等。等待改由端口背后的宿主执行，运行器只交出预算和“应答已入缓存”的判断，方式与 SimLegacyPrimaryWaitPort 相同。端口类由 SimEfIoPort 改名为 SimTransparentIoPort：card/records/ef_records_runtime.h 已有同命名空间的 SimEfIoPort，两个定义不同，违反单一定义规则，合并头文件编译失败。返回值、缓存、超时和晚回的行为不变。",
+  "goal": "SimTransparentIoRunner 不再在业务代码中读系统时钟忙等。等待改由端口背后的宿主执行，运行器只交出预算和“应答已入缓存”的判断，方式与 SimLegacyPrimaryWaitPort 相同。端口类由 SimEfIoPort 改名为 SimTransparentIoPort：card/records/ef_records_runtime.h 已有同命名空间的 SimEfIoPort，两个定义不同，违反单一定义规则，合并头文件编译失败。每次提交有递增编号，应答只对自己的提交有效：已有后一次提交时，前一次的晚回既不结束它的等待，也不写缓存（部件 AGENTS 5.1、LD-20）。没有后一次提交时，返回值、缓存、超时和晚回的行为不变。",
   "compatibility_basis": [
     "P4.3-T01+P2.5-T01 T2 的 SIM-011/SIM-012 Legacy 刻画（RealTransparentIo 两用例，提交 e361f0345）",
     "SIM-012 事实：逐卡型路径表、未识别文件空路径、未知卡型按 USIM"
@@ -32,7 +32,7 @@
   "reuse": [
     "infrastructure/compatibility/api/legacy_boundary_ports.h 的 SimLegacyPrimaryWaitPort：宿主持有时钟和等待线程，业务只提供预算和就绪判断。这里只沿用做法，不引入依赖"
   ],
-  "failure_and_concurrency": "运行器单请求。端口在预算内或应答入缓存后返回，超时返回端口的提交值。应答判断借用运行器，AwaitReply 返回后不得再调用。晚回仍写缓存，不唤醒已超时的调用者。运行器和端口尚未接入生产对象图，宿主端口的时钟和线程由接入任务实现。",
+  "failure_and_concurrency": "提交编号、缓存和完成标志在同一把锁下更新，应答回调按值持有自己的编号。端口在预算内或本次应答入缓存后返回，超时返回端口的提交值。应答判断借用运行器，AwaitReply 返回后不得再调用。最后一次提交的晚回仍写缓存，不唤醒已超时的调用者。运行器和端口尚未接入生产对象图，宿主端口的时钟和线程由接入任务实现。",
   "rules": [
     {
       "rule": "架构职责、依赖方向和唯一写者",
@@ -67,8 +67,9 @@
     ],
     "negative": [
       "IO 无应答时返回提交值，状态词仍是上一次应答",
-      "上一次提交的应答不能结束本次等待",
-      "预算耗尽后才到的应答只覆盖缓存"
+      "前一次提交的晚回在后一次等待期间到达：不结束等待，不写缓存",
+      "前一次提交的晚回在后一次完成之后到达：不覆盖新结果",
+      "最后一次提交的应答在预算耗尽后到达：只覆盖缓存"
     ]
   },
   "multi_card": {
@@ -76,7 +77,7 @@
     "slot": "N/A：运行器不区分槽位，端口由调用方按槽位提供",
     "identity_generation": "N/A：不生成标识",
     "card_swap": "行为行与 Legacy 一致：家族切换由调用方驱动（BuildLoadSet 按 family 参数），换卡重建语义在既有链路",
-    "late_reply": "覆盖：晚回只写缓存，不影响已返回的调用者，见 WaitBelongsToTheHostAndLateReplyOverwritesTheCache",
+    "late_reply": "覆盖：晚回只结清原请求，见 ReplyOfAnEarlierSubmissionChangesNothingForALaterOne 和 WaitBelongsToTheHostAndLateReplyOverwritesTheCache",
     "stop_drain": "N/A：运行器无队列。停止时唤醒等待者由宿主端口负责，随接入任务验证"
   }
 }

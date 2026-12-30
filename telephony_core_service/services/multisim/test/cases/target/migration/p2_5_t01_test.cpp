@@ -77,9 +77,9 @@ public:
     int Submit(const SimEfIoRequest &request, const ReplyHandler &onReply) override
     {
         simLastFileId_ = request.simFileId_;
-        simOnReply_ = onReply;
+        simOnReply_.push_back(onReply);
         if (simMode_ == 1) {
-            DeliverReply();
+            DeliverReply(simOnReply_.size() - 1);
         }
         return simSubmitResult_;
     }
@@ -90,17 +90,26 @@ public:
     void AwaitReply(std::chrono::milliseconds budget, const std::function<bool()> &replied) override
     {
         simBudgets_.push_back(budget);
+        if (simWhileWaiting_) {
+            simWhileWaiting_();
+        }
         simRepliedInTime_.push_back(replied());
     }
 
-    /** @brief Delivers the scripted words to the last submission, now or after its caller stopped waiting. */
-    void DeliverReply()
+    /** @brief Delivers the scripted words to one submission, counted from zero, at any later time. */
+    void DeliverReply(std::size_t submission)
     {
         SimEfIoResponse response;
         response.simSw1_ = simSw1_;
         response.simSw2_ = simSw2_;
         response.simPayload_ = simPayload_;
-        simOnReply_(response);
+        simOnReply_[submission](response);
+    }
+
+    /** @brief Sets what happens while the caller of the next submissions waits. */
+    void WhileWaiting(const std::function<void()> &act)
+    {
+        simWhileWaiting_ = act;
     }
 
     /** @brief Sets the value that the next submissions report to the caller. */
@@ -134,7 +143,8 @@ private:
     std::string simPayload_;
     unsigned simLastFileId_ = 0;
     int simSubmitResult_ = 0;
-    ReplyHandler simOnReply_;
+    std::vector<ReplyHandler> simOnReply_;
+    std::function<void()> simWhileWaiting_;
     std::vector<std::chrono::milliseconds> simBudgets_;
     std::vector<bool> simRepliedInTime_;
 };
@@ -241,9 +251,54 @@ TEST(MigrationP25T01, WaitBelongsToTheHostAndLateReplyOverwritesTheCache)
     EXPECT_EQ("first", runner.LastResponse().simPayload_);
     EXPECT_EQ(0x90, runner.LastResponse().simSw1_);
 
-    port.DeliverReply();
+    port.DeliverReply(1);
     EXPECT_EQ("late", runner.LastResponse().simPayload_);
     EXPECT_EQ(0x91, runner.LastResponse().simSw1_);
     EXPECT_EQ(0x10, runner.LastResponse().simSw2_);
+}
+
+// SIM_TEST_FLOW_BEGIN
+// id: MigrationP25T01.ReplyOfAnEarlierSubmissionChangesNothingForALaterOne
+// business: 透明 IO 晚回只结清原请求 / Transparent IO Reply Ownership
+// preconditions: 第一次提交超时，其应答在第二次等待期间或第二次完成之后才到达
+// level: component_integration
+// entry_type: direct_component
+// production_entry: SimTransparentIoRunner::SubmitIo
+// production_source: card/records/files/sim_transparent_io_runner.cpp
+// call_chain: SimTransparentIoRunner::SubmitIo → FakeScriptedIoPort::Submit → FakeScriptedIoPort::AwaitReply
+// test_doubles: FakeScriptedIoPort（虚拟时间等待，可在等待期间或返回后向任一次提交补发应答）
+// assertions: 旧应答不结束后一次等待、不写入缓存；后一次仍由自己的应答结束；完成后到达的旧应答不覆盖新结果
+// breakpoints: card/records/files/sim_transparent_io_runner.cpp#SimTransparentIoRunner::SubmitIo
+// coverage_boundary: 真实 RIL 端口的时钟与线程由产品接入验证
+// binary_target: sim_test_target_host
+// SIM_TEST_FLOW_END
+TEST(MigrationP25T01, ReplyOfAnEarlierSubmissionChangesNothingForALaterOne)
+{
+    constexpr auto budget = std::chrono::milliseconds(3500);
+    SimTransparentIoRunner runner;
+    FakeScriptedIoPort port;
+    port.Script(2, 0, 0, "");
+    runner.SubmitIo(SimEfIoRequest {}, port, budget);
+
+    // The first reply arrives while the second caller waits.
+    port.Script(2, 0x91, 0x01, "answer-of-1");
+    port.WhileWaiting([&port]() { port.DeliverReply(0); });
+    runner.SubmitIo(SimEfIoRequest {}, port, budget);
+    EXPECT_EQ((std::vector<bool> {false, false}), port.RepliedInTime());
+    EXPECT_EQ("", runner.LastResponse().simPayload_);
+
+    // The third caller still gets its own reply, and an old one that comes afterwards does not replace it.
+    port.WhileWaiting([&port]() {
+        port.DeliverReply(1);
+        port.Script(2, 0x90, 0x00, "answer-of-3");
+        port.DeliverReply(2);
+    });
+    runner.SubmitIo(SimEfIoRequest {}, port, budget);
+    EXPECT_EQ((std::vector<bool> {false, false, true}), port.RepliedInTime());
+    port.Script(2, 0x91, 0x02, "answer-of-2");
+    port.DeliverReply(1);
+    EXPECT_EQ("answer-of-3", runner.LastResponse().simPayload_);
+    EXPECT_EQ(0x90, runner.LastResponse().simSw1_);
+    EXPECT_EQ(0x00, runner.LastResponse().simSw2_);
 }
 } // namespace OHOS::Telephony::MultiSim::Test

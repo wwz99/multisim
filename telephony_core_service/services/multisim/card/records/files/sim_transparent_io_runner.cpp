@@ -15,8 +15,8 @@
 
 /*
  * Bounded-wait transparent IO with the Legacy cache semantics: the cache survives a submission,
- * a reply overwrites it (even one that arrives after the caller stopped waiting), and the wait
- * itself never reports success on its own.
+ * the reply of the latest submission overwrites it (even after the caller stopped waiting), the
+ * reply of an earlier submission is dropped, and the wait itself never reports success on its own.
  */
 #include "sim_transparent_io_runner.h"
 
@@ -24,17 +24,23 @@ namespace OHOS::Telephony::MultiSim {
 int SimTransparentIoRunner::SubmitIo(const SimEfIoRequest &request, SimTransparentIoPort &port,
     std::chrono::milliseconds wait)
 {
-    // Only the completion flag resets; the cached words deliberately survive a submission.
-    simReplied_.store(false);
-    const int submitted = port.Submit(request, [this](const SimEfIoResponse &reply) {
-        {
-            std::lock_guard<std::mutex> lock(simMutex_);
-            simCached_ = reply;
+    std::uint64_t submission = 0;
+    {
+        std::lock_guard<std::mutex> lock(simMutex_);
+        submission = ++simSubmission_;
+        // Only the completion flag resets; the cached words deliberately survive a submission.
+        simReplied_.store(false);
+    }
+    const int submitted = port.Submit(request, [this, submission](const SimEfIoResponse &reply) {
+        std::lock_guard<std::mutex> lock(simMutex_);
+        if (submission != simSubmission_) {
+            return; // A later submission waits for its own reply and must not take this one for it.
         }
+        simCached_ = reply;
         simReplied_.store(true);
     });
     // The host bounds the wait. An elapsed budget returns the submission value, and a reply that lands after it still
-    // overwrites the cache for the next caller.
+    // overwrites the cache unless a later submission has taken over.
     port.AwaitReply(wait, [this]() { return simReplied_.load(); });
 
     return submitted;
