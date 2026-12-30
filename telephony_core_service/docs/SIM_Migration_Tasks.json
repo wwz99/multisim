@@ -3619,16 +3619,6 @@
       ],
       "open_items": [
         {
-          "kind": "test",
-          "aspect": "result",
-          "item": "PNN、OPL、OPL5G、SPDI 和 SPN 回退次序没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P2.6-T04"
-          ],
-          "follow_up": "P2.6-T04"
-        },
-        {
           "kind": "external",
           "aspect": "result",
           "item": "搜网侧最终显示的运营商名称。",
