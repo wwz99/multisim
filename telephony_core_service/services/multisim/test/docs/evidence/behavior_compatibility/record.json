@@ -943,6 +943,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "e83f78b1507385d6a8fbdf143ef7d44513330a5f": {
+      "SIM-CARD-DETECT": {
+        "legacy": {
+          "case": "RealCardDetect.SaveFollowsLegacyContract",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "1a50eef9b8003a4a74c17a5bcf68c20c8265a857d284ef848dd5c26b4e196250"
+        },
+        "target": {
+          "case": "MigrationP45T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "1a50eef9b8003a4a74c17a5bcf68c20c8265a857d284ef848dd5c26b4e196250"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "bc9d54b77833ed79324fc395a2e97197b5f7071e": {
       "SIM-CARRIER-RULES": {
         "legacy": {
@@ -1236,19 +1253,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "e83f78b1507385d6a8fbdf143ef7d44513330a5f": {
-      "SIM-CARD-DETECT": {
+    "8429ecf7c5cf067c892a3ffea1e0c7b3f763bd0b": {
+      "SIM-SEAM-AUDIT": {
         "legacy": {
-          "case": "RealCardDetect.SaveFollowsLegacyContract",
+          "case": "RealSeamAudit.ConsumersRemain",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "1a50eef9b8003a4a74c17a5bcf68c20c8265a857d284ef848dd5c26b4e196250"
+          "rows": 24,
+          "outputs_sha256": "4020621b0e993d84029c542e135e7cfbc27a60a17f1a68c9a5f3eeb8eb8b945a"
         },
         "target": {
-          "case": "MigrationP45T02.PreservesCharacterizedBehavior",
+          "case": "MigrationP27T01.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 4,
-          "outputs_sha256": "1a50eef9b8003a4a74c17a5bcf68c20c8265a857d284ef848dd5c26b4e196250"
+          "rows": 24,
+          "outputs_sha256": "4020621b0e993d84029c542e135e7cfbc27a60a17f1a68c9a5f3eeb8eb8b945a"
         },
         "verdict": "BOTH_PASS"
       }
@@ -2009,6 +2026,11 @@
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
+    },
+    "BV-TARGET-SEAM-JUDGE-LEAK": {
+      "commit": "8429ecf7c5cf067c892a3ffea1e0c7b3f763bd0b",
+      "status": "DETECTED",
+      "proves": "3a0e9b3b9467429850ab452c130777a70f57ab9381789a222cce99cffaf4601b"
     },
     "BV-TARGET-SMS-IDX-CLAMP": {
       "commit": "4ae51a9fa56f5557c8d72614512fc532aed8770f",
