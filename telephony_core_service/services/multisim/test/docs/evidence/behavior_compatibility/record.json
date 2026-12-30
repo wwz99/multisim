@@ -926,6 +926,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "376ecffaf6eb46394b77209eda4d07ef2f9c7e69": {
+      "SIM-MATCHING-RULE": {
+        "legacy": {
+          "case": "RealMatchingRule.RulesFollowLegacyContract",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "28f8aaf6b529737f508328e4bd5a38b25765a167ee4e858ccd3a0f46552edd2c"
+        },
+        "target": {
+          "case": "MigrationP45T01.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 6,
+          "outputs_sha256": "28f8aaf6b529737f508328e4bd5a38b25765a167ee4e858ccd3a0f46552edd2c"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "bc9d54b77833ed79324fc395a2e97197b5f7071e": {
       "SIM-CARRIER-RULES": {
         "legacy": {
@@ -1219,19 +1236,19 @@
         "verdict": "BOTH_PASS"
       }
     },
-    "376ecffaf6eb46394b77209eda4d07ef2f9c7e69": {
-      "SIM-MATCHING-RULE": {
+    "e83f78b1507385d6a8fbdf143ef7d44513330a5f": {
+      "SIM-CARD-DETECT": {
         "legacy": {
-          "case": "RealMatchingRule.RulesFollowLegacyContract",
+          "case": "RealCardDetect.SaveFollowsLegacyContract",
           "status": "PASS",
-          "rows": 6,
-          "outputs_sha256": "28f8aaf6b529737f508328e4bd5a38b25765a167ee4e858ccd3a0f46552edd2c"
+          "rows": 4,
+          "outputs_sha256": "1a50eef9b8003a4a74c17a5bcf68c20c8265a857d284ef848dd5c26b4e196250"
         },
         "target": {
-          "case": "MigrationP45T01.PreservesCharacterizedBehavior",
+          "case": "MigrationP45T02.PreservesCharacterizedBehavior",
           "status": "PASS",
-          "rows": 6,
-          "outputs_sha256": "28f8aaf6b529737f508328e4bd5a38b25765a167ee4e858ccd3a0f46552edd2c"
+          "rows": 4,
+          "outputs_sha256": "1a50eef9b8003a4a74c17a5bcf68c20c8265a857d284ef848dd5c26b4e196250"
         },
         "verdict": "BOTH_PASS"
       }
@@ -1702,6 +1719,11 @@
       "commit": "f1e0af751daecd5ac0086920b58c9fe9c61007fc",
       "status": "DETECTED",
       "proves": "102af5c2ae22da7a21fe61404d0772eb2aaa9e24ce15f20a2f4c119c45ed19fa"
+    },
+    "BV-TARGET-CARD-DETECT-EMPTY-OK": {
+      "commit": "e83f78b1507385d6a8fbdf143ef7d44513330a5f",
+      "status": "DETECTED",
+      "proves": "a3bd28e22118c60f62b6092a84e8a7e08c235d95e8bc241d866dda5c1eb5f88f"
     },
     "BV-TARGET-CARRIER-ABSENCE": {
       "commit": "bc9d54b77833ed79324fc395a2e97197b5f7071e",
