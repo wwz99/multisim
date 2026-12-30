@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 186 |
+| `component_integration` | 188 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3013,6 +3013,28 @@
 - 断言　可用缓存=写原串且成功；不可用=不写且失败；CFIS 要求长度>1 且非全 FF
 - 边界　真实卡写入与部分写效果为源码确认边界
 - 断点　[`SimVoiceMailWriteView::CfisAvailable`](../../card/records/sim_voice_mail_write_view.cpp)
+
+### `MigrationP26T04.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t04_test.cpp#L58) · [`SimEonsSpnView::ResolveEons`](../../card/records/sim_eons_spn_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　EONS 显示与 SPN 条件对照 / EONS Display and SPN Condition。OPL/PNN 缓存与 SPN 显示字节按行受控
+- 生产路径　SimEonsSpnView::ResolveEons → SimEonsSpnView::SpnCondition
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（长/短名命中、LAC 落空、SPN 本地/漫游条件）
+- 边界　codec 未定义输入（LD-34）为源码确认边界；PNN/OPL 解码由 SIM-014 场景覆盖
+- 断点　[`SimEonsSpnView::ResolveEons`](../../card/records/sim_eons_spn_view.cpp)
+
+### `MigrationP26T04.ResolutionSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t04_test.cpp#L93) · [`SimEonsSpnView::SpnCondition`](../../card/records/sim_eons_spn_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　EONS 解析与条件语义 / EONS Resolution and Condition Semantics。OPL/PNN 缓存与 SPN 显示字节按行受控
+- 生产路径　SimEonsSpnView::SpnCondition → SimEonsSpnView::ResolveEons
+- 替身　无（纯决策视图）
+- 断言　全范围记录匹配任意 LAC；空 OPL 列表回退首条 PNN（LD-22）；PLMN 不匹配空；SPN 条件表四象限
+- 边界　5G OPL 列表切换与 ext 规则为源码确认边界
+- 断点　[`SimEonsSpnView::SpnCondition`](../../card/records/sim_eons_spn_view.cpp)
 
 ### `MigrationP31T01.ActivationEffects`
 

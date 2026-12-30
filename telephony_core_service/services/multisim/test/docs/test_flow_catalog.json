@@ -6805,6 +6805,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP26T04.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t04_test.cpp",
+      "test_line": 58,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_eons_spn_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEonsSpnView::ResolveEons"
+        }
+      ],
+      "business": "EONS 显示与 SPN 条件对照 / EONS Display and SPN Condition",
+      "preconditions": "OPL/PNN 缓存与 SPN 显示字节按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEonsSpnView::ResolveEons",
+      "production_source": "card/records/sim_eons_spn_view.cpp",
+      "call_chain": "SimEonsSpnView::ResolveEons → SimEonsSpnView::SpnCondition",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（长/短名命中、LAC 落空、SPN 本地/漫游条件）",
+      "coverage_boundary": "codec 未定义输入（LD-34）为源码确认边界；PNN/OPL 解码由 SIM-014 场景覆盖",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T04.ResolutionSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t04_test.cpp",
+      "test_line": 93,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_eons_spn_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEonsSpnView::SpnCondition"
+        }
+      ],
+      "business": "EONS 解析与条件语义 / EONS Resolution and Condition Semantics",
+      "preconditions": "OPL/PNN 缓存与 SPN 显示字节按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEonsSpnView::SpnCondition",
+      "production_source": "card/records/sim_eons_spn_view.cpp",
+      "call_chain": "SimEonsSpnView::SpnCondition → SimEonsSpnView::ResolveEons",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "全范围记录匹配任意 LAC；空 OPL 列表回退首条 PNN（LD-22）；PLMN 不匹配空；SPN 条件表四象限",
+      "coverage_boundary": "5G OPL 列表切换与 ext 规则为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",

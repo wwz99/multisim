@@ -3301,6 +3301,39 @@
         "reason": "SimVoiceMailWriteView replays the measured write decisions over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EONS-SPN",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_file.cpp#IccFile::ObtainEons",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_eons_spn_view.cpp#SimEonsSpnView::ResolveEons",
+          "sites": {
+            "BV-TARGET-EONS-LAC-IGNORE": "services/multisim/card/records/sim_eons_spn_view.cpp#SimEonsSpnView::ResolveEons"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveEonsSpn"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealEonsSpn.DecisionsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimFile with a real UsimFileController; IMSI/AD/SST delivered first, the PNN/OPL/OPL5G/SPN results delivered through the production entries while their reads stay silent."
+      },
+      "target": {
+        "test": "MigrationP26T04.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimEonsSpnView replays the measured EONS resolutions and the SPN condition over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

@@ -2312,6 +2312,20 @@
       "guards": [
         "SIM-VOICE-MAIL-WRITE"
       ]
+    },
+    {
+      "id": "BV-TARGET-EONS-LAC-IGNORE",
+      "risk": "The view would resolve a name regardless of the requested LAC, so an out-of-range cell shows a foreign operator name.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_eons_spn_view.cpp",
+      "original": "        if (plmn == opl.simPlmnNumeric_ && (fullRange || inRange)) {",
+      "variant": "        if (plmn == opl.simPlmnNumeric_) { // BV-TARGET-EONS-LAC-IGNORE",
+      "case": "MigrationP26T04.PreservesCharacterizedBehavior",
+      "expected_failure": "eons=LongName@",
+      "guards": [
+        "SIM-EONS-SPN"
+      ]
     }
   ]
 }
