@@ -3715,8 +3715,8 @@ TEST(RealSeamAudit, ConsumersRemain)
         {"SimFileManager::InitIccFileController", 3, 0},
         {"SimFileManager::ChangeSimFileByCardType", 3, 0},
         {"SimFileManager::Init", 80, 12},
-        {"IccFileController::ObtainBinaryFile", 27, 0},
-        {"IccFileController::ObtainBinaryFile", 27, 0},
+        {"IccFileController::ObtainBinaryFile@338", 27, 0},
+        {"IccFileController::ObtainBinaryFile@358", 27, 0},
         {"SimFile::LoadSimFiles", 4, 0},
         {"SimFile::ProcessIccReady", 8, 0},
         {"SimFile::ProcessEvent", 46, 0},
@@ -3753,7 +3753,7 @@ TEST(RealSeamAudit, ConsumersRemain)
             operations + "\",\"source\":\"ObserveSeamAudit\",\"status\":\"DEFINED\",\"output\":\"" + output +
             "\",\"expected\":\"" + expected + "\"}";
     }
-    constexpr unsigned long long kReviewedInputs = 0x25EFF7649C4C0482ULL; // frozen corpus
+    constexpr unsigned long long kReviewedInputs = 0x54E711CC76DA6F74ULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }

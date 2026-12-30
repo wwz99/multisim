@@ -44,8 +44,8 @@ inline constexpr SeamAuditCase kSeamAuditRows[] = {
     {"SimFileManager::InitIccFileController", "stage=SimFileManager::InitIccFileController consumers=3 target=0 removable=0"},
     {"SimFileManager::ChangeSimFileByCardType", "stage=SimFileManager::ChangeSimFileByCardType consumers=3 target=0 removable=0"},
     {"SimFileManager::Init", "stage=SimFileManager::Init consumers=80 target=12 removable=0"},
-    {"IccFileController::ObtainBinaryFile", "stage=IccFileController::ObtainBinaryFile consumers=27 target=0 removable=0"},
-    {"IccFileController::ObtainBinaryFile", "stage=IccFileController::ObtainBinaryFile consumers=27 target=0 removable=0"},
+    {"IccFileController::ObtainBinaryFile@338", "stage=IccFileController::ObtainBinaryFile@338 consumers=27 target=0 removable=0"},
+    {"IccFileController::ObtainBinaryFile@358", "stage=IccFileController::ObtainBinaryFile@358 consumers=27 target=0 removable=0"},
     {"SimFile::LoadSimFiles", "stage=SimFile::LoadSimFiles consumers=4 target=0 removable=0"},
     {"SimFile::ProcessIccReady", "stage=SimFile::ProcessIccReady consumers=8 target=0 removable=0"},
     {"SimFile::ProcessEvent", "stage=SimFile::ProcessEvent consumers=46 target=0 removable=0"},
@@ -65,7 +65,7 @@ inline constexpr SeamAuditCase kSeamAuditRows[] = {
 /** @brief Source label of the seam audit rows; backend_capabilities row_sources binds it. */
 inline constexpr const char *SEAM_AUDIT_ROW_SOURCE = "ObserveSeamAudit";
 /** @brief Digest of the reviewed seam audit rows. */
-inline constexpr uint64_t SEAM_AUDIT_INPUTS = 0x25EFF7649C4C0482ULL;
+inline constexpr uint64_t SEAM_AUDIT_INPUTS = 0x54E711CC76DA6F74ULL;
 
 /**
  * @brief Runs the shared seam audit trace for Legacy and Target.
