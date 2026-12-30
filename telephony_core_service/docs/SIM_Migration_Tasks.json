@@ -42820,6 +42820,25 @@
       "rollback": "出现反例时追加 REOPENED 事件并撤回涉及 IST 的实现点；核对 IsimFile::GetSimIst 消费点与 SIM-012.EF-PATH-TABLE 证据行。",
       "evidence": "docs/deliveries/P2.5-T01/ld17_verification.md",
       "commit": "536e04c852a37067ffcd2fb9ea00552a34f31dd0"
+    },
+    {
+      "id": "P23T02-LD03-01",
+      "previous": null,
+      "task": "P2.3-T02",
+      "rule": "LD-03",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-30",
+      "context": "LD-03 个性化锁原始值超出日志映射：enum_convert.h 未列出 4-11 且无未知值保护，产品侧是否上报待确认。",
+      "choice": "登记当前版本风险与验证报告：Target session_registry.cpp 对 PIN、PUK 以外原始状态返回空（未接纳观察），未知枚举不进入锁因分支；个性化锁映射与认证透传刻画不触及该未裁决分支。",
+      "alternative": "在 Target 复制未定义读取或自定锁因呈现（均为未裁决分支上的越权实现）。",
+      "basis": "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping 三行刻画与 record.json SIM-PERSO-AUTH BOTH_PASS；session_registry 现状源码确认。",
+      "risk": "产品若实际上报 4-11，锁因对外呈现将由架构与业务负责人另行裁决；本卡仅登记风险与现状。",
+      "counterexample": "任一使未知枚举进入锁因分支的改动将使本验证失效，届时追加 REOPENED 事件。",
+      "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。",
+      "evidence": "telephony_core_service/docs/deliveries/P2.3-T02/001.json",
+      "commit": "fc87359e3076349c6835b3d8fe3d19a35f537035"
     }
   ],
   "legacy_test_claims": [
