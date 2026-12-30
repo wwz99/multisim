@@ -1913,8 +1913,8 @@
       "backend": "target",
       "target": "sim_test_target_host",
       "file": "services/multisim/card/records/files/sim_transparent_io_runner.cpp",
-      "original": "    simReplied_.store(false);\n",
-      "variant": "    simCached_ = SimEfIoResponse {};\n    simReplied_.store(false);\n",
+      "original": "        submission->simResponse_ = simCached_;\n",
+      "variant": "        simCached_ = SimEfIoResponse {};\n        submission->simResponse_ = simCached_;\n",
       "case": "MigrationP25T01.TransparentIoStateWords",
       "expected_failure": "BEHAVIOR_MISMATCH row=io-timeout-stale",
       "guards": [
