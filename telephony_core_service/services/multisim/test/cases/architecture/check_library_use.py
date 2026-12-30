@@ -24,9 +24,6 @@ import re
 import subprocess
 import tempfile
 
-from _paths import TEST
-from delivery_rules import problem, render
-
 BASIS = "docs/MultiSIM_CPP_Coding_Standard.md#standard-library"
 FLAGS = ("-std=c++17", "-fno-exceptions", "-fno-rtti")
 
@@ -124,6 +121,18 @@ APPROVED_USE = {
     ("infrastructure/assembly/sim_module_factory.cpp", "steady_clock"):
         "Primary admission: the bounded wait keeps the Legacy budget",
 }
+
+
+def problem(*fields):
+    """Builds one finding. Its format is loaded on a finding only, so the replay gate does not depend on the delivery rules."""
+    from delivery_rules import problem as build
+    return build(*fields)
+
+
+def refusal(findings):
+    """Returns the error that lists all findings with their place, reason and mechanism."""
+    from delivery_rules import render
+    return ValueError("Library use gate:\n" + render(findings))
 
 
 def restricted(where, name, key):
@@ -273,7 +282,7 @@ def check_library_use(source, files, analyzer, units=None):
     found += [restricted(f"{name}:{line}", symbol, key) for name, line, symbol, key in sorted(seen)
               if (name, symbol) not in APPROVED_USE]
     if found:
-        raise ValueError("Library use gate:\n" + render(found))
+        raise refusal(found)
     return {"files": len(codes), "compiled": len(jobs), "capabilities": sorted(CAPABILITIES)}
 
 

@@ -21,8 +21,7 @@ import re
 import subprocess
 from functools import lru_cache
 
-from check_library_use import include_finding
-from delivery_rules import render
+from check_library_use import include_finding, refusal
 
 
 ROOT = _CORE
@@ -478,7 +477,7 @@ def check(source=SOURCE):
                                      f"{provider_target} in BUILD.gn")
             graph[name].add(provider)
     if library:
-        raise ValueError("Library use gate:\n" + render(library))
+        raise refusal(library)
     reject_cycles(graph, "include")
     check_multi_card_rules(files)
     for symbol in KEY_TYPES:
