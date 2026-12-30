@@ -3293,3 +3293,87 @@ TEST_F(RealSimPrimary, Pin2UnlockFollowsLegacyMapping)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+TEST_F(RealSimPrimary, PersoAuthUnlockFollowsLegacyMapping)
+{
+    struct Row {
+        const char *simName_;
+        int simScript_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"simlock-incorrect", 0, "stage=simlock-incorrect ret=0 result=-1 remain=3"},
+        {"simlock-ok", 1, "stage=simlock-ok ret=0 result=0 remain=0"},
+        {"auth-sw", 2, "stage=auth-sw ret=0 sw1=144 sw2=0 resp=aabb"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        Sim028Host::PrimaryEnvironment rig(false);
+        rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string(SimGuard::kStoredPhoneNumber);
+        ASSERT_TRUE(rig.StartLockedCard());
+        int simScript = row.simScript_;
+        EXPECT_CALL(*rig.simRil_, UnlockSimLock(1, testing::_, testing::_, testing::_))
+            .WillRepeatedly([&](int slot, int, const std::string &, const auto &event) {
+                auto handler = std::dynamic_pointer_cast<OHOS::Telephony::TelEventHandler>(event->GetOwner());
+                EXPECT_TRUE(handler);
+                OHOS::Telephony::LockStatusResp reply {};
+                reply.result = simScript == 0 ? OHOS::Telephony::UNLOCK_PIN_PUK_INCORRECT
+                                              : OHOS::Telephony::UNLOCK_SUCCESS;
+                reply.remain = simScript == 0 ? 3 : 0;
+                OHOS::AppExecFwk::InnerEvent::Pointer done =
+                    OHOS::AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_UNLOCK_SIMLOCK_DONE,
+                        std::make_shared<OHOS::Telephony::LockStatusResp>(reply));
+                OHOS::Telephony::TelEventHandler::SendTelEvent(handler, done);
+                return 0;
+            });
+        EXPECT_CALL(*rig.simRil_, SimAuthentication(1, testing::_, testing::_))
+            .WillRepeatedly([&](int slot, const OHOS::Telephony::SimAuthenticationRequestInfo &, const auto &event) {
+                auto handler = std::dynamic_pointer_cast<OHOS::Telephony::TelEventHandler>(event->GetOwner());
+                EXPECT_TRUE(handler);
+                OHOS::Telephony::IccIoResultInfo reply {};
+                reply.sw1 = 0x90;
+                reply.sw2 = 0x00;
+                reply.response = simScript == 2 ? "aabb" : std::string();
+                OHOS::AppExecFwk::InnerEvent::Pointer done =
+                    OHOS::AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_AUTHENTICATION_DONE,
+                        std::make_shared<OHOS::Telephony::IccIoResultInfo>(reply));
+                OHOS::Telephony::TelEventHandler::SendTelEvent(handler, done);
+                return 0;
+            });
+        int quiet = 0;
+        for (int spin = 0; spin < 100 && quiet < 40; ++spin) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            ++quiet;
+        }
+        std::string output = "stage=" + std::string(row.simName_);
+        if (simScript == 2) {
+            OHOS::Telephony::SimAuthenticationResponse auth {};
+            const int ret = rig.simManager_->SimAuthentication(
+                1, OHOS::Telephony::SIM_AUTH_EAP_SIM_TYPE, "data", auth);
+            output += " ret=" + std::to_string(ret) + " sw1=" + std::to_string(auth.sw1) +
+                " sw2=" + std::to_string(auth.sw2) + " resp=" + auth.response;
+        } else {
+            OHOS::Telephony::LockStatusResponse response {};
+            OHOS::Telephony::PersoLockInfo lockInfo {};
+            lockInfo.lockType = OHOS::Telephony::PersoLockType::PN_PIN_LOCK;
+            lockInfo.password = u"12345678";
+            const int ret = rig.simManager_->UnlockSimLock(1, lockInfo, response);
+            output += " ret=" + std::to_string(ret) + " result=" +
+                std::to_string(static_cast<int>(response.result)) + " remain=" + std::to_string(response.remain);
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObservePersoAuthUnlock\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0xFCDFA91F6B0BB73BULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
