@@ -42838,7 +42838,7 @@
       "counterexample": "任一使未知枚举进入锁因分支的改动将使本验证失效，届时追加 REOPENED 事件。",
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态。",
       "evidence": "docs/deliveries/P2.3-T02/001.json",
-      "commit": "fc87359e3076349c6835b3d8fe3d19a35f537035"
+      "commit": "01de482a3de6c0aa9d5d378697eaf809f4bd5e73"
     }
   ],
   "legacy_test_claims": [
