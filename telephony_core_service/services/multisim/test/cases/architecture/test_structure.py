@@ -365,9 +365,17 @@ class BoundaryGuard(unittest.TestCase):
                             rf"\[{rule}\] {re.escape(name)}:3：<{re.escape(header)}>")
         # Spellings that hide the directive from a simple search.
         for text in ("#include \\\n  <pthread.h>\n", "  #  include/* */<pthread.h>\n", "#inc\\\nlude <pthread.h>\n",
-                     "%:include <pthread.h>\n"):
+                     "%:include <pthread.h>\n", "\f#include <pthread.h>\n", "#\v\finclude <pthread.h>\n",
+                     "\ufeff#include <pthread.h>\n", "#inc\\  \nlude <pthread.h>\n",
+                     "const char *raw = R\"(/*)\";\n#include <pthread.h>\n", "int n = 1'0; int c = '/*';\n#include <pthread.h>\n"):
             with self.subTest(text=text):
                 self.mutate(name, lambda s: text + s, "LIB-PLATFORM")
+
+    def test_unusual_blanks_do_not_hide_a_dependency(self):
+        for text in ("\f#include", "#\finclude", "\v#\vinclude", "\ufeff#include"):
+            with self.subTest(text=text):
+                self.mutate("card/runtime/card_runtime.cpp", lambda s: text + ' "role_assignment/assignment_service.h"\n' + s,
+                            "Forbidden include")
 
     def test_all_header_findings_are_listed_at_once(self):
         self.mutate("card/runtime/card_runtime.cpp", lambda s: "#include <pthread.h>\n#include <future>\n" + s,

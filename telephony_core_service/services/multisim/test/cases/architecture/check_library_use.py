@@ -5,11 +5,12 @@ Decide which library a MultiSIM production file may use.
 Every C++17 standard header is allowed, except those whose whole purpose is an external resource or asynchronous
 execution (RESTRICTED_HEADERS). What an allowed header offers is limited by behavior: Clang itself reports every reference
 to a restricted type or function (CAPABILITIES), so aliases and macros are found while comments, strings and business
-functions of the same name are not. Rules and reasons: docs/MultiSIM_CPP_Coding_Standard.md#standard-library
+functions of the same name are not. Every combination of the conditions in a file is compiled, because one build shows only
+one branch. Rules and reasons: docs/MultiSIM_CPP_Coding_Standard.md#standard-library
 
 Not found: a wait without any clock or library call (spinning on an atomic), a blocking call that another component hands
-in, a function that the file declares itself although no allowed header does, compiler builtins and other reserved names, and
-inline assembly. Those stay with the review.
+in, a function that the file declares itself although no allowed header does, compiler builtins and other reserved names,
+inline assembly, and a use that needs certain branches of two different files at once. Those stay with the review.
 """
 
 import sys as _sys
@@ -19,6 +20,8 @@ _sys.path.insert(0, str(_TEST_ROOT / "scripts"))
 import argparse
 from collections import namedtuple
 from concurrent.futures import ThreadPoolExecutor
+from itertools import product
+from math import prod
 import os
 from pathlib import Path
 import re
@@ -27,6 +30,7 @@ import tempfile
 
 BASIS = "docs/MultiSIM_CPP_Coding_Standard.md#standard-library"
 FLAGS = ("-std=c++17", "-fno-exceptions", "-fno-rtti")
+MOST_BUILDS = 64  # Combinations of the conditions in one file; more of them are refused and never skipped.
 
 # All headers of ISO C++17, clauses 20.5.1.2 and D.5. This is the standard's own list and not a selection: it changes only
 # with the language version of the build. The C headers are accepted under both names.
@@ -138,8 +142,7 @@ FUNCTIONS = {
 CPP_LINKAGE = ("at_quick_exit",)  # glibc declares it for C++ with C++ linkage.
 # Naming a thread or a point in time neither starts a thread nor reads a clock, and the classic locale is a constant.
 # The compiler points at the name or, in front of a member, at the "::" behind it.
-HARMLESS = r"::\s*(?:id|time_point|duration|rep|period|classic)\b"
-HARMLESS_MEMBER = re.compile(r"(?:\w+\s*)?" + HARMLESS)
+HARMLESS_MEMBER = re.compile(r"(?:\w+\s*)?::\s*(?:id|time_point|duration|rep|period|classic)\b")
 
 # The synchronous Primary ingress is the only code that owns a blocking admission. Each entry names one file and one type.
 # Feature work never extends this table; a new need is an architecture change with review.
@@ -223,6 +226,7 @@ def guard_text(functions):
     lines += [f"#include <{name}>" for name in sorted(CPP17_HEADERS - set(RESTRICTED_HEADERS))]
     # A function marked with one of these attributes silences the report for its body. From here on they mean nothing.
     lines += ["#undef MARK"] + [f"#define {name} multisim_ignored" for name in SILENCING_ATTRIBUTES]
+    lines.append("#define _Pragma(text)")
     return "\n".join(lines) + "\n"
 
 
@@ -230,7 +234,8 @@ class Analyzer:
     """Compiles production files against the marked standard library and collects what the compiler reports."""
 
     def __init__(self, compiler, output):
-        self.flags = [compiler, *FLAGS, "-Wno-everything", "-Wdeprecated-declarations", "-fno-caret-diagnostics"]
+        self.flags = [compiler, *FLAGS, "-Wno-everything", "-Wdeprecated-declarations", "-fno-caret-diagnostics",
+                      "-ferror-limit=0"]
         header = Path(output) / "library_guard.h"
         self.functions = restricted_functions([compiler, *FLAGS])
         header.write_text(guard_text(self.functions))
@@ -241,97 +246,137 @@ class Analyzer:
         if done.returncode:
             raise ValueError("library use: 受限名称与本机标准库不匹配，行为检查无法进行\n" + done.stderr[-2000:])
 
-    def reports(self, source, unit, defines=()):
-        """Returns {(file, line, column, name, capability)} for one file and the project headers that it includes."""
-        done = subprocess.run([*self.flags, *(f"-D{name}" for name in defines), "-include-pch", str(self.guard),
-                               "-I", str(source), "-x", "c++", "-fsyntax-only", str(unit)], capture_output=True, text=True)
-        if done.returncode:
+    def reports(self, source, unit, replaced=None, content=None):
+        """
+        Returns (compiled, {(file, line, name, capability)}) for one file and the project headers that it includes.
+
+        content stands in for the file replaced; its lines have the same numbers. Such a text may stand for a build that cannot
+        exist and fail; what was reported until then counts. A file that does not compile as it is raises an error.
+        """
+        with tempfile.TemporaryDirectory(dir=self.guard.parent) as directory:
+            remap = []
+            if content is not None:
+                other = Path(directory) / "content"
+                other.write_text(content)
+                remap = ["-Xclang", "-remap-file", "-Xclang", f"{replaced};{other}"]
+            done = subprocess.run([*self.flags, *remap, "-include-pch", str(self.guard), "-I", str(source), "-x", "c++",
+                                   "-fsyntax-only", str(unit)], capture_output=True, text=True)
+        if done.returncode and content is None:
             errors = "\n".join(line for line in done.stderr.splitlines() if "error:" in line)
             raise ValueError(f"library use: {unit} 无法编译，行为检查没有结果\n{errors[:2000]}")
-        return set(re.findall(r"^(.+?):(\d+):(\d+): warning: '([^']*)' is deprecated: multisim-library:(\w+)",
-                              done.stderr, re.M))
+        found, lines = set(), {}
+        for path, line, column, symbol, key in re.findall(
+                r"^(.+?):(\d+):(\d+): warning: '([^']*)' is deprecated: multisim-library:(\w+)", done.stderr, re.M):
+            if path not in lines:
+                text = content if content is not None and Path(path) == Path(replaced) else Path(path).read_text()
+                lines[path] = text.split("\n")
+            rest = lines[path][int(line) - 1].encode()[int(column) - 1:].decode(errors="replace")
+            if not HARMLESS_MEMBER.match(rest):
+                name = Path(path).resolve().relative_to(source.resolve()).as_posix()
+                found.add((name, int(line), re.sub(r"<.*", "", symbol), key))
+        return not done.returncode, found
 
 
-def conditional_code(text):
-    """Returns (macros, [(line, text)]): what decides which lines are compiled, and those lines. The include guard is none."""
-    guard = re.search(r"^[ \t]*#[ \t]*ifndef[ \t]+(\w+)\s*\n[ \t]*#[ \t]*define[ \t]+\1\b", text, re.M)
-    first, depth, macros, rows = text.count("\n", 0, guard.start()) + 1 if guard else 0, 0, set(), []
-    for number, line in enumerate(text.splitlines(), 1):
-        directive = re.match(r"[ \t]*#[ \t]*(ifdef|ifndef|if|elif|endif)\b(.*)", line)
-        if directive and number != first:
-            depth += {"endif": -1, "elif": 0}.get(directive[1], 1)
-            macros |= set(re.findall(r"\b[A-Za-z]\w*", directive[2]))
-        elif depth > 0:
-            rows.append((number, line))
-    return macros - {"defined", "true", "false"}, rows
-
-
-def conditional_uses(name, text):
+def builds(code):
     """
-    Yields restricted std names between conditional directives, found by their text.
+    Returns (choice, text) of every way in which the conditions of a file can turn out; a choice is a set of (line, branch).
 
-    No single build compiles every branch, so the compiler report alone could miss one. Aliases stay unknown here.
+    One build takes one branch of every condition, and the checks have to see all of them, together with what a macro means in
+    each. The texts replace the conditions by constants. The include guard of a header is no condition.
     """
-    keys = {found: key for key, rows in CLASSES.items() for row in rows for found in re.findall(r"(\w+);", row)}
-    keys.update(sleep_for="wait", sleep_until="wait", high_resolution_clock="clock")
-    pattern = re.compile(r"::\s*(" + "|".join(keys) + r")\b(?!\s*" + HARMLESS + ")")
-    for number, line in conditional_code(text)[1]:
-        for match in pattern.finditer(re.sub(r'"(?:\\.|[^"\\])*"', '""', line)):
-            yield name, number, match[1], keys[match[1]]
+    from check_structure import DIRECTIVE, without_strings
+    lines = code.split("\n")
+    word = re.compile(DIRECTIVE + r"(ifdef|ifndef|if|elifdef|elifndef|elif|else|endif|define|error)\b[^\w\n]*(\w*)")
+    marks = [(number, *match.groups()) for number, line in enumerate(without_strings(code).split("\n"))
+             for match in [word.match(line)] if match]
+    groups, around, complete = [], [], set()  # The lines of every condition, the open conditions, and those with an #else.
+    for number, kind, _ in marks:
+        if kind in ("if", "ifdef", "ifndef"):
+            around.append(len(groups))
+            groups.append([number])
+        elif kind.startswith("el") and around:
+            groups[around[-1]].append(number)
+            complete |= {around[-1]} if kind == "else" else set()
+        elif kind == "endif" and around:
+            around.pop()
+    if len(marks) > 2 and [marks[0][1], marks[1][1], marks[-1][1]] == ["ifndef", "define", "endif"] and \
+            marks[0][2] == marks[1][2] and len(groups[0]) == 1:
+        groups, complete = groups[1:], {group - 1 for group in complete}
+    options = [range(len(starts) + (group not in complete)) for group, starts in enumerate(groups)]
+    if prod(map(len, options)) > MOST_BUILDS:
+        raise ValueError(f"{len(groups)} 个条件编译有超过 {MOST_BUILDS} 种组合，无法逐一检查。拆分文件或减少条件")
+    for choice in product(*options) if groups else ():
+        text = list(lines)
+        for number, kind, _ in marks:
+            if kind == "error":
+                text[number] = ""
+        for starts, taken in zip(groups, choice):
+            for index, number in enumerate(starts):
+                text[number] = f"#{'elif' if index else 'if'} {int(index == taken)}"
+        yield frozenset((starts[taken] + 1, taken) for starts, taken in zip(groups, choice) if taken < len(starts)), "\n".join(text)
 
 
-def silencers(name, text):
-    """Finds directives that would hide a use from the compiler report."""
-    words = "|".join(SILENCING_ATTRIBUTES)
-    pattern = re.compile(r"^[ \t]*(?:#|%:)[ \t]*(?:line\b|\d|(?:\\\r?\n|.)*?\b(?:diagnostic|system_header|" + words + r")\b)"
-                         r"|\b_Pragma\s*\(", re.M)
+def silencers(name, code):
+    """Finds directives and operators that would hide a use from the compiler report or move it to another place."""
+    from check_structure import DIRECTIVE, without_strings
+    text = without_strings(code)
+    pattern = re.compile(DIRECTIVE + r"(?:line\b|\d|[^\n]*\b(?:diagnostic|system_header|" + "|".join(SILENCING_ATTRIBUTES) +
+                         r")\b)[^\n]*|\b_Pragma\b", re.M)
     return [problem("LIB-SUPPRESS", f"{name}:{text.count(chr(10), 0, match.start()) + 1}",
-                    f"{' '.join(match[0].replace(chr(92), ' ').split())} 会让编译器不再报告受限能力，或报告到错误的位置", BASIS, "删除该指令，修正它所掩盖的警告")
+                    f"{' '.join(match[0].split())} 会让编译器不再报告受限能力，或报告到错误的位置", BASIS, "删除该指令，修正它所掩盖的警告")
             for match in pattern.finditer(text)]
 
 
 def compiled_units(codes):
-    """Returns the source files and the headers that none of them includes; the other headers are compiled along with them."""
+    """Returns {file: files that are compiled along with it} of all source files and of the headers that none of them includes."""
+    from check_structure import includes_of
+
     def reach(start):
         found, pending = set(), [start]
         while pending:
             name = pending.pop()
             if name in codes and name not in found:
                 found.add(name)
-                for text in re.findall(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', codes[name], re.M):
-                    pending += [text, os.path.normpath(Path(name).parent / text)]
+                for _, operand in includes_of(codes[name]):
+                    included = operand.strip(' "')
+                    pending += [included, os.path.normpath(Path(name).parent / included)]
         return found
 
-    units, reached = [], set()
+    units = {}
     for name in sorted(codes, key=lambda name: (name.endswith((".h", ".hpp")), name)):
-        if name not in reached:
-            units.append(name)
-            reached |= reach(name)
+        if not any(name in reached for reached in units.values()):
+            units[name] = reach(name)
     return units
 
 
-def check_library_use(source, files, analyzer, units=None):
+def check_library_use(source, files, analyzer, only=None):
     """
     Rejects restricted behavior in production files.
 
-    files maps names relative to source to paths; units limits the compiled files, everything is compiled by default.
+    files maps names relative to source to paths; only limits the check to some of them.
     """
-    from check_structure import code_with_line_breaks  # That module imports include_finding from this one.
-    source, found, seen, lines = Path(source), [], set(), {}
-    codes = {name: code_with_line_breaks(files[name].read_text()) for name in sorted(units or files)}
-    jobs = [(files[name], ()) for name in units or compiled_units(codes)]
-    # The branch that this build leaves out is compiled as well, otherwise nobody would look at it.
-    jobs += [(files[name], tuple(sorted(macros))) for name in codes for macros in [conditional_code(codes[name])[0]] if macros]
+    from check_structure import logical_code  # That module imports include_finding from this one.
+    source, found = Path(source), []
+    codes = {name: logical_code(files[name].read_text()) for name in sorted(only or files)}
+    units = {name: {name} for name in only} if only else compiled_units(codes)
+    jobs, branches = [(name, None, None, None) for name in units], set()
+    for name, code in codes.items():
+        try:
+            for choice, text in builds(code):
+                branches |= {(name, *branch) for branch in choice}
+                jobs += [(unit, name, choice, text) for unit in {name} | {unit for unit, reached in units.items() if name in reached}]
+        except ValueError as error:
+            found.append(problem("LIB-BRANCHES", name, str(error), BASIS, "用普通的有类型表达式代替条件编译"))
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
-        for rows in pool.map(lambda job: analyzer.reports(source, *job), jobs):
-            for path, line, column, symbol, key in rows:
-                text = lines.setdefault(path, Path(path).read_bytes().splitlines())[int(line) - 1]
-                if not HARMLESS_MEMBER.match(text[int(column) - 1:].decode(errors="replace")):
-                    name = Path(path).resolve().relative_to(source.resolve()).as_posix()
-                    seen.add((name, int(line), re.sub(r"<.*", "", symbol), key))
+        results = list(pool.map(lambda job: analyzer.reports(source, files[job[0]], files.get(job[1]), job[3]), jobs))
+    seen = set().union(*(rows for _, rows in results))
+    for (unit, name, choice, _), (compiled, _) in zip(jobs, results):
+        if unit == name and compiled:
+            branches -= {(name, *branch) for branch in choice}
+    found += [problem("LIB-BRANCHES", f"{name}:{line}", "这个条件分支在任何组合下都无法编译，没有检查到", BASIS,
+                      "修正或删除该分支") for name, line, _ in sorted(branches)]
     for name, code in codes.items():
         found += silencers(name, code)
-        seen |= set(conditional_uses(name, code))
     found += [restricted(f"{name}:{line}", symbol, key) for name, line, symbol, key in sorted(seen)
               if (name, symbol) not in APPROVED_USE]
     if found:

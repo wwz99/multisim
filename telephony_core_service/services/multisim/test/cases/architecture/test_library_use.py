@@ -80,6 +80,12 @@ ALLOWED = {
         // std::thread worker;
         const char *text = "std::thread"; std::chrono::steady_clock::time_point end;
         #endif""",
+    "branch_that_refuses_a_build": """#include <vector>
+        #if SIM_LEVEL == 1
+        std::vector<int> rows;
+        #elif SIM_LEVEL > 1
+        #error unknown level
+        #endif""",
     "comments_and_strings": """#include <string>
         // std::thread worker; std::this_thread::sleep_for(1s); pthread_create
         /* std::chrono::steady_clock::now() and std::system("reboot") */
@@ -151,6 +157,35 @@ FORBIDDEN = {
     "hidden_by_unavailable": ("LIB-THREAD", "#include <thread>\n__attribute__((unavailable)) void F() { std::thread([] {}).join(); }"),
     "hidden_by_line": ("LIB-SUPPRESS", "#include <condition_variable>\nint x;\n# 1 \"other.h\" 3\nstd::condition_variable changed;"),
     "hidden_by_place": ("LIB-SUPPRESS", "#include <condition_variable>\n#line 1 \"infrastructure/assembly/sim_module.h\"\nint x;"),
+    # Only a build that takes the branch shows these; nothing in them can be recognized by its text alone.
+    "branch_function": ("LIB-CONSOLE", "#include <cstdio>\n#if SIM_LEVEL == 2\nvoid F() { std::printf(\"sim\"); }\n#endif"),
+    "branch_mixed": ("LIB-PROCESS", "#include <cstdlib>\n#if defined(SIM_A) && !defined(SIM_B)\nvoid F() { std::system(\"x\"); }\n#endif"),
+    "branch_nested": ("LIB-PROCESS", "#include <cstdlib>\n#ifdef SIM_A\n#ifndef SIM_B\nint x;\n#else\nvoid F() { std::exit(1); }\n"
+                                     "#endif\n#endif"),
+    "branch_elif": ("LIB-PROCESS", "#include <exception>\n#if SIM_A\nint x;\n#elif SIM_B\nvoid F() { std::terminate(); }\n#else\n#endif"),
+    "branch_else": ("LIB-THREAD", "#include <mutex>\n#if 1\n#else\nauto create = pthread_create;\n#endif"),
+    "branch_alias": ("LIB-THREAD", "#include <thread>\nnamespace lib = std;\n#if SIM_LEVEL == 2\nusing namespace lib;\nthread *worker;"
+                                   "\n#endif"),
+    "branch_after_guard": ("LIB-THREAD", "#ifndef SIM_X\n#define SIM_X\n#else\n#include <thread>\nstd::thread *worker;\n#endif"),
+    # Spellings of a silencing directive that the compiler accepts.
+    "pragma_word_split": ("LIB-SUPPRESS", "#include <thread>\n#pragma clang diag\\\nnostic ignored \"-Wdeprecated-declarations\""),
+    "pragma_split_blank": ("LIB-SUPPRESS", "#include <thread>\n#pragma clang diag\\  \nnostic ignored \"-Wdeprecated-declarations\""),
+    "pragma_form_feed": ("LIB-SUPPRESS", "#include <thread>\n\f#\fpragma clang diagnostic ignored \"-Wdeprecated-declarations\""),
+    "pragma_digraph": ("LIB-SUPPRESS", "#include <thread>\n%:pragma clang diagnostic ignored \"-Wdeprecated-declarations\""),
+    "pragma_alias": ("LIB-SUPPRESS", "#include <thread>\n#define Q _Pragma\nQ(\"clang diagnostic ignored \\\"-Weverything\\\"\")"),
+    "pragma_operator_split": ("LIB-SUPPRESS", "#include <thread>\n_Pra\\\ngma(\"clang diagnostic ignored \\\"-Weverything\\\"\")"),
+    "pragma_operator_pasted": ("LIB-THREAD", "#include <thread>\n#define P(a, b) a##b\n"
+                                             "P(_Pra, gma)(\"clang diagnostic ignored \\\"-Wdeprecated-declarations\\\"\")\n"
+                                             "std::thread *worker;"),
+    "attribute_pasted": ("LIB-THREAD", "#include <thread>\n#define P(a, b) a##b\n"
+                                       "[[P(depre, cated)]] void F() { std::thread([] {}).join(); }"),
+    "undefinition_split": ("LIB-SUPPRESS", "#include <thread>\n#undef depre\\\ncated\n[[deprecated]] void F();"),
+    "marker_split": ("LIB-SUPPRESS", "#include <thread>\n#\\\n1 \"other.h\" 3\nstd::thread *worker;"),
+    # Literals that a careless reader would take for the start of a string or comment.
+    "after_raw_string": ("LIB-SUPPRESS", "#include <thread>\nconst char *raw = R\"(\")\";\n"
+                                         "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\nconst char *end = \"\";"),
+    "after_digit_separator": ("LIB-SUPPRESS", "#include <thread>\nint n = 1'0; int c = '/*';\n"
+                                              "#pragma clang diagnostic ignored \"-Wdeprecated-declarations\"\nint e = '*/';"),
     "hidden_by_attribute": ("LIB-THREAD", "#include <thread>\n[[deprecated(\"old\")]] void F() { std::thread([] {}).join(); }"),
     "hidden_by_gnu_attribute": ("LIB-THREAD", "#include <thread>\n__attribute__((__deprecated__)) void F() "
                                               "{ std::thread([] {}).join(); }"),
@@ -248,6 +283,42 @@ class LibraryUse(unittest.TestCase):
                                      "card/user.cpp": '#include "used.h"'})
         self.assertEqual({"card/alone.h": {("LIB-THREAD", 2)}, "card/used.h": {("LIB-THREAD", 2)}}, found, message)
 
+    def test_header_of_a_branch_that_no_build_takes_is_checked(self):
+        found, message = self.check({"card/hidden.h": "#include <thread>\ninline void F() { std::thread([] {}).join(); }",
+                                     "card/user.cpp": '#if SIM_LEVEL == 2\n#include "hidden.h"\n#endif'})
+        self.assertEqual({"card/hidden.h": {("LIB-THREAD", 2)}}, found, message)
+
+    def test_macro_of_another_file_is_seen_in_every_meaning(self):
+        kind = "#include <thread>\n#if SIM_LEVEL == 2\n#define SIM_KIND std::thread\n#else\n#define SIM_KIND int\n#endif"
+        found, message = self.check({"card/kind.h": kind, "card/user.cpp": '#include "kind.h"\nSIM_KIND *value;'})
+        self.assertEqual({"card/user.cpp": {("LIB-THREAD", 2)}}, found, message)
+        # The same within one file, where the use stands in a condition of its own.
+        found, message = self.check({"card/one.cpp": kind + "\n#if SIM_USE == 1\nint x;\n#else\nSIM_KIND *value;\n#endif"})
+        self.assertEqual({"card/one.cpp": {("LIB-THREAD", 10)}}, found, message)
+
+    def test_reports_of_a_build_that_fails_count(self):
+        kind = "#include <thread>\n#if SIM_LEVEL == 2\n#define SIM_KIND std::thread\n#define SIM_SIZE SIM_LEVEL\n#else\n" \
+               "#define SIM_KIND int\n#define SIM_SIZE 1\n#endif"
+        found, message = self.check({"card/kind.h": kind, "card/user.cpp": '#include "kind.h"\nSIM_KIND *value;\nint n = SIM_SIZE;'})
+        self.assertEqual({"card/user.cpp": {("LIB-THREAD", 2)}}, found, message)
+
+    def test_builds_that_cannot_exist_are_no_error_but_every_branch_is_needed(self):
+        found, message = self.check({"card/a.cpp": "#ifdef SIM_A\nint x;\n#endif\n#ifndef SIM_A\nint x;\n#endif"})
+        self.assertEqual({}, found, message)
+        found, message = self.check({"card/a.cpp": "#ifdef SIM_A\nUnknown x;\n#endif"})
+        self.assertEqual({"card/a.cpp": {("LIB-BRANCHES", 1)}}, found, message)
+        with self.assertRaisesRegex(ValueError, "LIB-BRANCHES.*超过"):
+            path = self.root / "many.cpp"
+            path.write_text("".join(f"#ifdef SIM_{index}\n#endif\n" for index in range(7)))
+            library.check_library_use(self.root, {"many.cpp": path}, self.analyzer)
+
+    def test_builds_cover_all_combinations_except_the_include_guard(self):
+        self.assertEqual([], list(library.builds("#ifndef SIM_X_H\n#define SIM_X_H\nint a;\n#endif")))
+        texts = [text.split("\n") for _, text in library.builds("#if A\n#if B\n#else\n#endif\n#elif C\n#endif")]
+        self.assertEqual({(a, b) for a in ("10", "01", "00") for b in ("10", "01")},
+                         {(text[0][-1] + text[4][-1], text[1][-1] + text[2][-1]) for text in texts})
+        self.assertEqual({6}, {len(text) for text in texts})
+
     def test_source_that_cannot_be_read_does_not_pass(self):
         broken = self.root / "broken.cpp"
         broken.write_text("int F( {\n")
@@ -265,7 +336,7 @@ class LibraryUse(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(texts[name] + additions.get(name, ""))
             try:
-                return library.check_library_use(Path(directory), files, self.analyzer, units=sorted(additions))
+                return library.check_library_use(Path(directory), files, self.analyzer, only=sorted(additions))
             except ValueError as error:
                 return str(error)
 

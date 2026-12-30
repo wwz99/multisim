@@ -213,28 +213,50 @@ KEY_TYPES = ("SimRequestId", "SimStepRef", "SimDefaultRole", "SimAccountFieldRev
              "SimResourceBarrier", "SimLoadSession", "SimLocalCardRequests")
 
 
+# What the compiler takes as one piece: a raw string, a number with its digit separators, a literal or a comment.
+PIECES = re.compile(r'\b(?:u8|[uUL])?R"([^()\\\s]{0,16})\([\s\S]*?\)\1"|\b\d(?:[eEpP][+-]|\'?[\w.])*|'
+                    r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
+SPACE = r"(?:[^\S\n]|\0)*"  # Every kind of blank that the compiler skips inside a line, form feeds included.
+DIRECTIVE = r"^" + SPACE + r"(?:#|%:)" + SPACE
+
+
 # The scans below depend on nothing but the text, and the self-tests check the same files many times.
 @lru_cache(maxsize=None)
 def code_with_line_breaks(text):
     """Blank comments while keeping line breaks and string literals, so findings keep their line numbers."""
-    return re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*[\s\S]*?\*/',
-                  lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith(("//", "/*")) else m[0], text)
+    return PIECES.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if m[0].startswith(("//", "/*")) else m[0], text)
+
+
+@lru_cache(maxsize=None)
+def logical_code(text):
+    """
+    Returns the code as the compiler reads its directives, with every line at its old number.
+
+    C++ removes line splices before it recognizes words, comments and directives, so a scan that looks for one of them has to
+    work on this text.
+    """
+    joined = re.sub(r"(?:[^\n]*\\[^\S\n]*\n)+[^\n]*", lambda m: re.sub(r"\\[^\S\n]*\n", "", m[0]) + "\n" * m[0].count("\n"),
+                    text.removeprefix("\ufeff"))
+    return code_with_line_breaks(joined)
+
+
+def without_strings(code):
+    """Blank string literals, so that a directive or a word inside one is not taken for code."""
+    return PIECES.sub(lambda m: re.sub(r"[^\n]", " ", m[0]) if '"' in m[0][:4] else m[0], code)
 
 
 @lru_cache(maxsize=None)
 def includes_of(text):
-    """Returns (line, operand) of every include; C++ removes line splices before it recognizes comments and directives."""
-    joined = re.sub(r"(?:[^\n]*\\\r?\n)+[^\n]*",
-                    lambda m: re.sub(r"\\\r?\n", "", m[0]) + "\n" * len(re.findall(r"\\\r?\n", m[0])), text)
-    code = code_with_line_breaks(joined)
+    """Returns (line, operand) of every include."""
+    code = logical_code(text)
     return [(code.count("\n", 0, match.start(1)) + 1, match[1])
-            for match in re.finditer(r"^[ \t]*(?:#|%:)[ \t]*(?:include|import)(\w*[^\n]*)", code, re.M)]
+            for match in re.finditer(DIRECTIVE + r"(?:include|import)(\w*[^\n]*)", code, re.M)]
 
 
 @lru_cache(maxsize=None)
 def multi_card_matches(text):
     """Returns (rule, token, line, matched text) of every multi-card rule in one file."""
-    code = code_with_line_breaks(text)
+    code = logical_code(text)
     return [(rule, re.search(r"\w+", match[0])[0], code.count("\n", 0, match.start()) + 1, match[0].strip())
             for rule, pattern in MULTI_CARD_RULES for match in pattern.finditer(code)]
 
@@ -242,7 +264,7 @@ def multi_card_matches(text):
 @lru_cache(maxsize=None)
 def key_type_definitions(text):
     """Counts the definitions of every key type in one file."""
-    code = without_comments(re.sub(r"\\\r?\n", "", text))
+    code = logical_code(text)
     return Counter({symbol: len(re.findall(r'\b(?:enum\s+class|class|struct)\s+' + symbol + r'\b[^;{]*\{', code))
                     for symbol in KEY_TYPES})
 
@@ -327,8 +349,7 @@ def allowed_edge(user, provider):
 
 def without_comments(text):
     # Keep strings intact; comment-looking bytes inside a literal are not comments.
-    return re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|//[^\n]*|/\*[\s\S]*?\*/',
-                  lambda m: "" if m[0].startswith(("//", "/*")) else m[0], text)
+    return PIECES.sub(lambda m: "" if m[0].startswith(("//", "/*")) else m[0], text)
 
 
 def reject_cycles(graph, kind):
