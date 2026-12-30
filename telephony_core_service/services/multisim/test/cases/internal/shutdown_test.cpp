@@ -3737,17 +3737,18 @@ TEST(RealSeamAudit, ConsumersRemain)
     unsigned long long digest = 0xCBF29CE484222325ULL;
     for (const auto &seam : seams) {
         SCOPED_TRACE(seam.simName_);
-        // The removal precondition: zero Legacy consumers. A seam with consumers stays as a narrow port.
+        // The removal precondition: zero Legacy consumers AND the Target already carrying the seam.
+        // A seam with consumers, or one nobody has picked up yet, stays as a narrow port.
         const std::string output = "stage=" + std::string(seam.simName_) + " consumers=" +
             std::to_string(seam.simLegacyCallSites_) + " target=" + std::to_string(seam.simTargetMentions_) +
-            " removable=" + std::string(seam.simLegacyCallSites_ == 0 ? "1" : "0");
+            " removable=" + std::string(seam.simLegacyCallSites_ == 0 && seam.simTargetMentions_ > 0 ? "1" : "0");
         operations += std::string(operations.empty() ? "" : " > ") + seam.simName_;
         for (const unsigned char byte : std::string(seam.simName_) + '\n' + operations + "\nDEFINED\n") {
             digest = (digest ^ byte) * 0x100000001B3ULL;
         }
         const std::string expected = "stage=" + std::string(seam.simName_) + " consumers=" +
             std::to_string(seam.simLegacyCallSites_) + " target=" + std::to_string(seam.simTargetMentions_) +
-            " removable=" + std::string(seam.simLegacyCallSites_ == 0 ? "1" : "0");
+            " removable=" + std::string(seam.simLegacyCallSites_ == 0 && seam.simTargetMentions_ > 0 ? "1" : "0");
         EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << seam.simName_ << " input=" << operations;
         rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + seam.simName_ + "\",\"input\":\"" +
             operations + "\",\"source\":\"ObserveSeamAudit\",\"status\":\"DEFINED\",\"output\":\"" + output +
