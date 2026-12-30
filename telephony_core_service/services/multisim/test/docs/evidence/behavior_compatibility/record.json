@@ -131,6 +131,23 @@
         "verdict": "BOTH_PASS"
       }
     },
+    "51fc2701171d4336120e2dd7d29a2e6cd4ec18b4": {
+      "SIM-PERSO-AUTH": {
+        "legacy": {
+          "case": "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "3cfc3b0573d5f154ebe40608526f9d0a00e5ddce0ae62fb27a2c3f29db4ae68d"
+        },
+        "target": {
+          "case": "MigrationP23T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "3cfc3b0573d5f154ebe40608526f9d0a00e5ddce0ae62fb27a2c3f29db4ae68d"
+        },
+        "verdict": "BOTH_PASS"
+      }
+    },
     "2e64537b0f832eb301f25a320af91acb6ed60618": {
       "SIM-TRANSPARENT-IO": {
         "legacy": {
@@ -994,23 +1011,6 @@
           "status": "PASS",
           "rows": 5,
           "outputs_sha256": "471d2ad5e06cc844bd22705a08ef0260ad275d298d97e2a2b79baf38f79a533a"
-        },
-        "verdict": "BOTH_PASS"
-      }
-    },
-    "51fc2701171d4336120e2dd7d29a2e6cd4ec18b4": {
-      "SIM-PERSO-AUTH": {
-        "legacy": {
-          "case": "RealSimPrimary.PersoAuthUnlockFollowsLegacyMapping",
-          "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "3cfc3b0573d5f154ebe40608526f9d0a00e5ddce0ae62fb27a2c3f29db4ae68d"
-        },
-        "target": {
-          "case": "MigrationP23T02.PreservesCharacterizedBehavior",
-          "status": "PASS",
-          "rows": 3,
-          "outputs_sha256": "3cfc3b0573d5f154ebe40608526f9d0a00e5ddce0ae62fb27a2c3f29db4ae68d"
         },
         "verdict": "BOTH_PASS"
       }
