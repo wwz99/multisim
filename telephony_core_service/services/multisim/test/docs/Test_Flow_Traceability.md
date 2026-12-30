@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 200 |
+| `component_integration` | 202 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3706,6 +3706,28 @@
 - 断言　槽位仅在缓存范围内有写权；有写权的保存委托 Provider；查询返回存储值；芯片参数 0/1 映射配置键、未知不动
 - 边界　Provider 实际写入与系统参数读取为源码确认边界
 - 断点　[`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp)
+
+### `MigrationP45T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_5_t01_test.cpp#L52) · [`SimMatchingRuleView::SpnRegex`](../../card/carrier/matching/sim_matching_rule_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　运营商匹配规则对照 / Operator Matching Rule。卡值与规则字段按行受控
+- 生产路径　SimMatchingRuleView::SpnRegex → SimMatchingRuleView::IccidRegex → SimMatchingRuleView::Prefix
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结六行（正则命中/不命中、空值拒绝、SPN null 规则接受空 SPN、前缀命中）
+- 边界　OpKey 表查询（DataShare）与后行覆盖前行的多行行为为源码确认边界；海外查询空指针判断归架构裁决
+- 断点　[`SimMatchingRuleView::SpnRegex`](../../card/carrier/matching/sim_matching_rule_view.cpp)
+
+### `MigrationP45T01.RuleSemantics`
+
+[测试源码](../cases/target/migration/p4_5_t01_test.cpp#L89) · [`SimMatchingRuleView::RowMatches`](../../card/carrier/matching/sim_matching_rule_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　规则与行匹配语义 / Rule and Row Semantics。卡值与规则字段按行受控
+- 生产路径　SimMatchingRuleView::RowMatches → SimMatchingRuleView::SpnRegex
+- 替身　无（纯决策视图）
+- 断言　正则全匹配；"null" SPN 规则仅接受空 SPN；前缀比较；行按序跳过空字段、任一字段失败即不命中
+- 边界　非法正则的异常路径为源码确认边界
+- 断点　[`SimMatchingRuleView::RowMatches`](../../card/carrier/matching/sim_matching_rule_view.cpp)
 
 ### `MigrationP46T01.CarrierRules`
 

@@ -28,6 +28,7 @@ sim_target_core_sources = [
   "$sim_target_root/account/topology_service.cpp",
   "$sim_target_root/card/carrier/config/sim_ims_switch_view.cpp",
   "$sim_target_root/card/carrier/config/sim_operator_config_load_view.cpp",
+  "$sim_target_root/card/carrier/matching/sim_matching_rule_view.cpp",
   "$sim_target_root/card/carrier/privilege/aram_session.cpp",
   "$sim_target_root/card/carrier/privilege/carrier_privilege.cpp",
   "$sim_target_root/card/esim/channel/euicc_channel.cpp",

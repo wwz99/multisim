@@ -3532,6 +3532,39 @@
         "reason": "SimImsSwitchView replays the measured refusals over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-MATCHING-RULE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/operator_matching_rule.cpp#OperatorMatchingRule::SpnRegexMatch",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex",
+          "sites": {
+            "BV-TARGET-SPN-NULL-ACCEPTS-ANY": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveMatchingRule"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealMatchingRule.RulesFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Production static matchers called directly with the card values and rules; decisions read without any card or table access."
+      },
+      "target": {
+        "test": "MigrationP45T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimMatchingRuleView replays the measured rule decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

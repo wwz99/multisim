@@ -2410,6 +2410,20 @@
       "guards": [
         "SIM-IMS-SWITCH"
       ]
+    },
+    {
+      "id": "BV-TARGET-SPN-NULL-ACCEPTS-ANY",
+      "risk": "The view would let the \"null\" SPN rule accept any SPN, so an operator rule meant for cards without a SPN also captures cards that carry one.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp",
+      "original": "    if (rule == \"null\" && spn.empty()) {",
+      "variant": "    if (rule == \"null\") { // BV-TARGET-SPN-NULL-ACCEPTS-ANY",
+      "case": "MigrationP45T01.PreservesCharacterizedBehavior",
+      "expected_failure": "match=1",
+      "guards": [
+        "SIM-MATCHING-RULE"
+      ]
     }
   ]
 }

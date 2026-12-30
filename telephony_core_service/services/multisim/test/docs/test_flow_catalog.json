@@ -8398,6 +8398,52 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP45T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t01_test.cpp",
+      "test_line": 52,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_matching_rule_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimMatchingRuleView::SpnRegex"
+        }
+      ],
+      "business": "运营商匹配规则对照 / Operator Matching Rule",
+      "preconditions": "卡值与规则字段按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimMatchingRuleView::SpnRegex",
+      "production_source": "card/carrier/matching/sim_matching_rule_view.cpp",
+      "call_chain": "SimMatchingRuleView::SpnRegex → SimMatchingRuleView::IccidRegex → SimMatchingRuleView::Prefix",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结六行（正则命中/不命中、空值拒绝、SPN null 规则接受空 SPN、前缀命中）",
+      "coverage_boundary": "OpKey 表查询（DataShare）与后行覆盖前行的多行行为为源码确认边界；海外查询空指针判断归架构裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP45T01.RuleSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t01_test.cpp",
+      "test_line": 89,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_matching_rule_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimMatchingRuleView::RowMatches"
+        }
+      ],
+      "business": "规则与行匹配语义 / Rule and Row Semantics",
+      "preconditions": "卡值与规则字段按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimMatchingRuleView::RowMatches",
+      "production_source": "card/carrier/matching/sim_matching_rule_view.cpp",
+      "call_chain": "SimMatchingRuleView::RowMatches → SimMatchingRuleView::SpnRegex",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "正则全匹配；\"null\" SPN 规则仅接受空 SPN；前缀比较；行按序跳过空字段、任一字段失败即不命中",
+      "coverage_boundary": "非法正则的异常路径为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP46T01.CarrierRules",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_6_t01_test.cpp",
