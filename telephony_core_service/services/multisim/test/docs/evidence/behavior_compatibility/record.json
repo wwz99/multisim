@@ -1286,6 +1286,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f": {
+      "SIM-ACTIVATION-SATELLITE": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP31T02SatelliteEffects",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "369c8a101cb0c366687ad35620cd02822213aa272746879713a6d58ddea17347"
+        },
+        "target": {
+          "case": "MigrationP31T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 4,
+          "outputs_sha256": "369c8a101cb0c366687ad35620cd02822213aa272746879713a6d58ddea17347"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -2043,6 +2060,21 @@
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
       "status": "DETECTED",
       "proves": "eaccc743cc863641522a287b041142cbe42e4f861d8e21e60e1794e37f35aec1"
+    },
+    "BV-TARGET-SATELLITE-DB-FAILURE": {
+      "commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f",
+      "status": "DETECTED",
+      "proves": "f87c7fea91909f513145ba5107429e7807b6747d427d6f49880d4638667a994e"
+    },
+    "BV-TARGET-SATELLITE-FORCE-WRITES": {
+      "commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f",
+      "status": "DETECTED",
+      "proves": "0ae9d207efe5ab3eb87c2c043f2440fdb75afccf8352c21db7d406148e44ff54"
+    },
+    "BV-TARGET-SATELLITE-HISTORY": {
+      "commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f",
+      "status": "DETECTED",
+      "proves": "214d4f05109c04bc9b65472e71f9ed757fb8da5eaa864e528d9f1693fc2b7f3e"
     },
     "BV-TARGET-SEAM-JUDGE-LEAK": {
       "commit": "f055ca091f3279ae3c2701bba2a118a2c5955493",
