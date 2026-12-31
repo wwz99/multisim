@@ -24908,7 +24908,7 @@
       ],
       "mechanism": "`account/activation/`：SimActivateUseCase、SimActivationProgress、Runtime/Hook 契约",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "AccountProviderHost.MigrationP31T02SatelliteEffects",
         "MigrationP31T02.PreservesCharacterizedBehavior",
@@ -24992,7 +24992,7 @@
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "HOST_COMPONENT_VERIFIED",
-        "T4": "NOT_RUN"
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "383dd828a 验证 Account 卫星先写库、再改双视图。历史缺行保留已写效果和越界错误，Legacy 进度仍为 1，Target 按 LD-23 清原步骤进度。未决写入和设备效果分别隔离。未接线产品，写权仍在 Legacy，待独立 T4。",
       "compatibility_testing": {
