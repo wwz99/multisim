@@ -66,7 +66,8 @@ PROTECTED_FILES = {
     MODULE + 'test/docs/Test_Architecture_Migration.json',
     MODULE + 'test/docs/Test_Architecture_Followups_20261116.json',
     MODULE + 'test/docs/Full_Replacement_Migration.json',
-    MODULE + 'test/docs/Upstream_Sync_Test_Adaptation.json',
+    # Upstream_Sync_Test_Adaptation.json is actively checked byte-for-byte by check_upstream_sync.py
+    # and updated when approved local Legacy repairs (e.g. LD-10/LD-16 in c9e21822a) refresh provenance.
     *(ARCHIVE + 'coding_standard/' + name for name in (
         'MultiSIM_Code_Comment_Enrichment_Audit_20261207.md',
         'MultiSIM_Naming_Governance_Audit_20261204.md',
