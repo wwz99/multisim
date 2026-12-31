@@ -1286,6 +1286,23 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "d4b14127c397b407ff67386e82115c73cd062e91": {
+      "SIM-ESIM-EXTERNAL": {
+        "legacy": {
+          "case": "LegacyEsimHost.ExternalServiceReplies",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "7bc5427d3a238f603e6f2263dc5ad82b56ca017a991d3e993ae309b4040a47d7"
+        },
+        "target": {
+          "case": "MigrationP54T02.PreservesCharacterizedBehavior",
+          "status": "PASS",
+          "rows": 3,
+          "outputs_sha256": "7bc5427d3a238f603e6f2263dc5ad82b56ca017a991d3e993ae309b4040a47d7"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1328,6 +1345,11 @@
       "commit": "2e64537b0f832eb301f25a320af91acb6ed60618",
       "status": "DETECTED",
       "proves": "bb6e44333ba28b2b6c97bd6a23dbfede8176ec7f070448223e61221deafe0977"
+    },
+    "BV-ESIM-EXTERNAL-RESERVED": {
+      "commit": "d4b14127c397b407ff67386e82115c73cd062e91",
+      "status": "DETECTED",
+      "proves": "6119a6ef3d681375060546f9c737a69f2ebb78d1ce3958522bc558a979c9371c"
     },
     "BV-ESIM-FAILURE-SKIPS-PREFERENCE": {
       "commit": "59ba566369b9911f64d4011c14d9721205c31b5c",
@@ -1803,6 +1825,16 @@
       "commit": "ce3f5242f63a181557f2ff3f4569b9fef11cc562",
       "status": "DETECTED",
       "proves": "1a9eccd2fec61c22948b3ff4d8f54451d81c1a99332f535ebbf802f137a7bcd9"
+    },
+    "BV-TARGET-ESIM-EXTERNAL-SERVICE": {
+      "commit": "d4b14127c397b407ff67386e82115c73cd062e91",
+      "status": "DETECTED",
+      "proves": "bbfe86d775e8c91ae35324d10fd2561cfafa66f7823475a135fbe18ac4a55b3f"
+    },
+    "BV-TARGET-ESIM-EXTERNAL-VIRTUAL": {
+      "commit": "d4b14127c397b407ff67386e82115c73cd062e91",
+      "status": "DETECTED",
+      "proves": "4b74bb6f2d58c66bbbc75e831e408bb3a4dfc062fb1155a15f88f0335fa3f116"
     },
     "BV-TARGET-ESIM-LOCAL-ABSENT": {
       "commit": "4b41844e76cd2ef43aca881ea10c23de250a1c57",

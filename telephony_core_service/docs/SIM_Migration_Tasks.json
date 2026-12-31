@@ -13684,7 +13684,7 @@
       "approved_contracts": [],
       "design_owner": "所属业务上下文",
       "design_line": 466,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
+      "target_inventory_status": "HOST_COMPONENT",
       "target_source": [
         "card/esim/esim_file_routes.cpp"
       ],
@@ -13717,7 +13717,22 @@
         "MigrationP54T02.StopDuringExternalPost"
       ],
       "existing_scenario": "SIM-ESIM-EXTERNAL",
-      "current_capability": null,
+      "current_capability": {
+        "id": "SIM-ESIM-EXTERNAL",
+        "legacy": {
+          "test": "LegacyEsimHost.ExternalServiceReplies",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real service probe, ordinary and notification files, rejected channel and preference calls."
+        },
+        "target": {
+          "test": "MigrationP54T02.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real catalog selection, dual file paths, rejected opens and local preference continuation."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P3.1",
         "P3.4",
@@ -13726,7 +13741,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Card 文件准入和外部通知已定向验证。完整双端与回归待取证，外仓、设备和厂商实库保留 T4、P7.1 和 P7.3。",
+      "remaining": "已在 Host 验证 eSIM 文件准入、外部通知及厂商换槽回包与卡操作的隔离。真实 SA 66250、vSIM、通信共享、厂商库与设备联验保留给 T4、P7.1 和 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -13793,8 +13808,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "d4b14127c397b407ff67386e82115c73cd062e91",
           "mutations": [
             "BV-ESIM-EXTERNAL-RESERVED",
             "BV-TARGET-ESIM-EXTERNAL-SERVICE",
@@ -30776,7 +30791,7 @@
       ],
       "suggested_target_case": "MigrationP54T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp",
-      "test_status": "Legacy 两项和 Target 六项定向通过，待干净提交双端和回归验证。",
+      "test_status": "Linux Host d4b14127c。SIM-ESIM-EXTERNAL 三行双端与 Oracle 一致，三个变体均检出且恢复通过。TSan 6 项、Legacy 全量 303 项、Target 全量 660 项及两端执行审计通过。",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -30840,7 +30855,7 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "NOT_RUN",
+        "T3": "HOST_COMPONENT_VERIFIED",
         "T4": "NOT_RUN"
       },
       "compatibility_testing": {
@@ -30859,11 +30874,27 @@
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T02 --report <Both result.json> --report <mutation result.json>"
         },
-        "missing_evidence": [
-          "干净提交的双端、变体与完整回归报告"
-        ],
+        "missing_evidence": [],
         "completion_rule": "双端逐行一致，变体在指定业务断言检出并恢复。"
-      }
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.ExternalServiceReplies",
+          "LegacyEsimHost.ExternalProfileNotifications",
+          "MigrationP54T02.PreservesCharacterizedBehavior",
+          "MigrationP54T02.ServiceOwnsRetry",
+          "MigrationP54T02.ExternalOwnersStayIndependent",
+          "MigrationP54T02.ServiceFailureAndReplacement",
+          "MigrationP54T02.LateGrantAfterRemoval",
+          "MigrationP54T02.StopDuringExternalPost"
+        ],
+        "t3_done_scope": "Card 在 Host 上按 66250 的逐槽回包和目录中的 eUICC 能力确定两类文件的可用性。验证了切换结果、偏好通知、服务重试归属、跨槽隔离和停止排空。",
+        "stage_evidence": {
+          "t2_commit": "03e40383e1e4116189c80f955a775e3746bd5c72",
+          "t3_commit": "d4b14127c397b407ff67386e82115c73cd062e91"
+        }
+      },
+      "claim_notes": "维护人确认 SIM-057 的通知与端点契约，并授权在 legacy_esim_host_test.cpp 末尾追加两项独立 Legacy 刻画。复用现有 Card、Role 及事件端口，未改共享接口和依赖。报告见 SIM_Migration_Change_Report.md。待独立 T4、生产接线和外仓联验，写权保留在 Legacy。"
     },
     "P6.1-T01": {
       "title": "启动发布、部分就绪与额外槽",
