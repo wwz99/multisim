@@ -235,7 +235,7 @@ FORBIDDEN = {
     "unexpected": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::unexpected(); }"),
     "unexpected_handler": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::set_unexpected(nullptr); }"),
     "allocation_handler": ("LIB-PROCESS", "#include <new>\nvoid F() { std::set_new_handler(nullptr); }"),
-    # The marks do not see these; the generated code does.
+    # An overloaded function, reached in ways that name no overload.
     "sleep_as_element": ("LIB-WAIT",
                           "#include <chrono>\n"
                           "#include <thread>\n"
@@ -257,6 +257,58 @@ FORBIDDEN = {
                            "#include <vector>\n"
                            "using D = std::chrono::seconds;\n"
                            "using T = std::chrono::steady_clock::time_point; void F(T t) { void (&&nap)(const T &) = std::this_thread::sleep_until; nap(t); }"),
+    "sleep_without_debug_data": ("LIB-WAIT",
+                                 "#include <chrono>\n"
+                                 "#include <thread>\n"
+                                 "using D = std::chrono::seconds;\n"
+                                 "[[gnu::nodebug]] static void F() { void (&&nap)(const D &) = std::this_thread::sleep_for; nap(D(1)); }"),
+    "sleep_in_specialized_hash": ("LIB-WAIT",
+                                  "#include <chrono>\n"
+                                  "#include <thread>\n"
+                                  "using D = std::chrono::seconds; struct X {}; struct S { void (&nap)(const D &); };\n"
+                                  "template <> struct std::hash<X> { static inline S s {std::this_thread::sleep_for}; };"),
+    "sleep_in_platform_branch": ("LIB-WAIT",
+                                 "#include <chrono>\n"
+                                 "#include <thread>\n"
+                                 "#include <type_traits>\n"
+                                 "template <typename T> void F(T t) { if constexpr (std::is_unsigned_v<char>) { std::this_thread::sleep_for(t); } }\n"
+                                 "void G() { F(std::chrono::seconds(1)); }"),
+    "sleep_in_unused_template": ("LIB-WAIT",
+                                 "#include <chrono>\n"
+                                 "#include <thread>\n"
+                                 "template <typename T> void F(T t) { std::this_thread::sleep_for(t); }"),
+    "sleep_in_unused_member": ("LIB-WAIT",
+                               "#include <chrono>\n"
+                               "#include <thread>\n"
+                               "template <typename T> struct S { void F(T t) { using namespace std::this_thread; sleep_for(t); } };"),
+    "sleep_in_generic_lambda": ("LIB-WAIT",
+                                "#include <chrono>\n"
+                                "#include <thread>\n"
+                                "auto nap = [](auto t) { std::this_thread::sleep_for(t); };"),
+    "system_in_unused_template": ("LIB-PROCESS",
+                                  "#include <cstdlib>\n"
+                                  "template <typename T> void F(T t) { system(t); }"),
+    "remove_in_unused_template": ("LIB-FILE",
+                                  "#include <cstdio>\n"
+                                  "template <typename T> void F(T t) { std::remove(t); }"),
+    "remove_by_using": ("LIB-FILE",
+                        "#include <cstdio>\n"
+                        "template <typename T> void F(T t) { using std::remove; remove(t); }"),
+    "catalog_by_inheritance": ("LIB-FILE",
+                               "#include <locale>\n"
+                               "struct M : std::messages_byname<char> { using std::messages_byname<char>::messages_byname; };"),
+    "catalog_by_reference": ("LIB-FILE",
+                             "#include <locale>\n"
+                             "int F(const std::messages<char> &m) { return m.open(\"sim\", std::locale::classic()); }"),
+    "facet_by_name": ("LIB-PROCESS",
+                      "#include <locale>\n"
+                      "struct M : std::ctype_byname<char> { using std::ctype_byname<char>::ctype_byname; };"),
+    "system_as_default_argument": ("LIB-PROCESS", "#include <cstdlib>\nvoid F(int (*run)(const char *) = std::system);"),
+    "system_by_cast": ("LIB-PROCESS", "#include <cstdlib>\nauto run = static_cast<int (*)(const char *)>(std::system);"),
+    "function_renamed": ("LIB-SUPPRESS",
+                         "#define sleep_for multisim_sleep_for\n"
+                         "#include <thread>\n"
+                         "void F() { std::this_thread::sleep_for(std::chrono::seconds(1)); }"),
     "remove_address": ("LIB-FILE", "#include <cstdio>\nint (*drop)(const char *) = std::remove;"),
     "remove_as_template_argument": ("LIB-FILE",
                                     "#include <cstdio>\ntemplate <int (*P)(const char *)> struct B {}; B<std::remove> drop;"),
@@ -265,16 +317,17 @@ FORBIDDEN = {
                       "#include <cstdio>\n"
                       "#include <memory>\n"
                       "std::unique_ptr<const char, int (*)(const char *)> file(\"/data/sim\", std::remove);"),
+    "remove_by_macro": ("LIB-FILE", "#include <cstdio>\n#define DROP remove\nint F() { return std::DROP(\"/data/sim\"); }"),
     "remove_cast": ("LIB-FILE", "#include <cstdio>\nint F() { return static_cast<int (*)(const char *)>(std::remove)(\"/data/sim\"); }"),
     "own_overload": ("LIB-PROCESS",
                       "#include <cstdlib>\n"
                       "namespace sim { using ::system; void system(int); }\n"
                       "int (*run)(const char *) = sim::system;"),
-    "compiler_builtin": ("LIB-CONSOLE", "void F() { __builtin_printf(\"%d\", 1); }"),
+    "compiler_builtin": ("LIB-RESERVED", "void F() { __builtin_printf(\"%d\", 1); }"),
     "declared_by_the_source": ("LIB-PLATFORM",
                                 "extern \"C\" int epoll_wait(int, void *, int, int);\n"
                                 "int F() { return epoll_wait(1, nullptr, 1, -1); }"),
-    "declared_under_another_name": ("LIB-PROCESS", "int Run(const char *) __asm__(\"system\");\nint F() { return Run(\"x\"); }"),
+    "declared_under_another_name": ("LIB-RESERVED", "int Run(const char *) __asm__(\"system\");\nint F() { return Run(\"x\"); }"),
     "assembly": ("LIB-PLATFORM", "void F() { asm volatile(\"syscall\"); }"),
     "assembly_by_reserved_name": ("LIB-RESERVED", "void F() { __asm__ volatile(\"syscall\"); }"),
     "environment_table": ("LIB-PLATFORM", "extern \"C\" char **environ;\nchar *F() { return environ[0]; }"),
@@ -392,7 +445,7 @@ class LibraryUse(unittest.TestCase):
         """Takes the names from the declarations of all allowed headers, not from the headers that the check looks at."""
         done = subprocess.run(["clang++", *library.FLAGS, "-x", "c++", "-fsyntax-only", "-Xclang", "-ast-list", "-"],
                               input=library.allowed_headers(), text=True, capture_output=True, check=True)
-        harmless = library.HARMLESS_FUNCTIONS | set(library.CPP_LINKAGE)
+        harmless = library.HARMLESS_FUNCTIONS
         names = {name for name in done.stdout.split("\n") if re.fullmatch(r"[A-Za-z]\w*", name)}
         self.assertLessEqual({"bindtextdomain", "pthread_create", "snprintf"}, names)
         names = sorted(names - set(self.analyzer.functions))
