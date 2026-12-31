@@ -5491,8 +5491,8 @@
             "services/multisim/account/number/**/*.[ch]*#*"
           ],
           "observable_effects": [
-            "SetShowNumber 假成功（ret=83886080）且 MSISDN 更新链未发 0xDC 命令",
-            "Provider 单元格未变（假成功未产生任何部分效果）",
+            "SetShowNumber 在卡写失败时返回 TELEPHONY_ERR_FAIL（83886080）且 MSISDN 更新链未发 0xDC 命令",
+            "Provider 单元格未变（失败未产生任何部分效果）",
             "DB 成功后越界保留 DB 与槽缓存（Target 决策视图直验）"
           ],
           "approved_decision": null,
@@ -5503,8 +5503,8 @@
             "BV-TARGET-WRITEBACK-OR-MERGE"
           ],
           "historical_defects": [],
-          "coverage_boundary": "卡写成功路径与真实 Provider 写入为源码确认边界；异步 DB 回写时序为源码确认；假成功归 LD-16 裁决。",
-          "human_review": "T2 装配图实测卡写失败三重事实（假成功/无 0xDC/DB 未变），T3 决策视图经共享场景逐行复刻；变体或合并条件在语义行检出。"
+          "coverage_boundary": "卡写成功路径由 LD-16 修正后另行实测（RealSimPrimary.NumberWritebackSetSuccessFollowsLegacyResult）；真实 Provider 写入与异步 DB 回写时序为源码确认边界。",
+          "human_review": "T2 装配图实测卡写失败三重事实（ERR_FAIL/无 0xDC/DB 未变），T3 决策视图经共享场景逐行复刻；此前台账把 83886080 误写为“假成功”，2026-12-31 更正为失败码。"
         }
       ]
     },
@@ -14184,7 +14184,7 @@
           "behavior_id": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
           "task_id": "P6.5-T01",
           "scenario_id": "SIM-REQUEST-WAIT-RECEIPT-ISOLATION",
-          "verification_mode": "DECISION_PENDING",
+          "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/sim_state_manager.cpp#SimStateManager::UnlockPin",
           "target_entry": "services/multisim/infrastructure/request/runtime_operation_store.cpp#SimRuntimeOperationStore::AcceptResult",
           "observable_effects": [
@@ -14194,9 +14194,9 @@
             "重复与迟到应答被拒绝或仅结清原票，不唤醒后继命令且不污染邻近等待者",
             "Stop 排空完成后立即封口拒绝新请求入队"
           ],
-          "approved_decision": null,
-          "open_decision": "LD-35",
-          "evidence_status": "NOT_RUN",
+          "approved_decision": "LD-35",
+          "open_decision": null,
+          "evidence_status": null,
           "evidence_commit": null,
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
@@ -14206,7 +14206,7 @@
             "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "Legacy PIN 等待与 Target 请求存储各有 Host 专项证据。两侧当前场景各自驱动不同入口，同一业务的双端结果待验证。真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
+          "coverage_boundary": "按 LD-35 差异登记（2026-12-31）：两侧驱动不同入口，同一业务的双端结果不作为兼容证据；跨 cardEpoch / RuntimeEpoch 的旧代次应答拒绝由 Target 的 LD-20 契约验收；真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
           "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
         },
         {
@@ -18810,7 +18810,7 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（假成功）；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。 [P1.4-T01 GOV-04 合规] LD-16 未裁决期间 T3/T4 不得标记已验证：实现与双端证据已登记（sim-uca5wxwu/sim-w8ov6zoy），LD-16 decider=架构负责人；裁决后按证据回填状态。 [P1.4-T01 GOV-04 合规] LD-16（decider=架构负责人）未裁决期间 blocked_stages T3/T4 不得登记任何状态；实现与双端证据已随 claim 注记登记（T3 视图 7a3402c9b、both sim-uca5wxwu、mutation sim-w8ov6zoy），裁决后回填状态。",
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（TELEPHONY_ERR_FAIL（此前误写为假成功））；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（TELEPHONY_ERR_FAIL（此前误写为假成功））；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。 [P1.4-T01 GOV-04 合规] LD-16 未裁决期间 T3/T4 不得标记已验证：实现与双端证据已登记（sim-uca5wxwu/sim-w8ov6zoy），LD-16 decider=架构负责人；裁决后按证据回填状态。 [P1.4-T01 GOV-04 合规] LD-16（decider=架构负责人）未裁决期间 blocked_stages T3/T4 不得登记任何状态；实现与双端证据已随 claim 注记登记（T3 视图 7a3402c9b、both sim-uca5wxwu、mutation sim-w8ov6zoy），裁决后回填状态。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。",
       "admission": {
         "t3_done_scope": "Card 号码回退决策视图已实现：SimNumberFallbackView 四级回退纯查表（卡号优先+差异回写标志、账户缓存、IMS 兜底、全空报观测错误）与 SetPartialEffects 部分效果决策（DB 成功后越界保留槽缓存）。卡号非空读取与异步 DB 回写时序为源码确认边界。",
         "decision_exclusions": {},
@@ -19016,7 +19016,7 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。 [P1.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）：双端 sim-sim-2nhwnz4d、变体 sim-sim-ibocopcb 通过并登记 record；001.json/001.review.json/002.review.json 就绪；T3/T4 状态登记按 GOV-04 保持缺省，待 LD-16 架构裁决后回填。",
+      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。 [P1.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）：双端 sim-sim-2nhwnz4d、变体 sim-sim-ibocopcb 通过并登记 record；001.json/001.review.json/002.review.json 就绪；T3/T4 状态登记按 GOV-04 保持缺省，待 LD-16 架构裁决后回填。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。",
       "admission": {
         "t3_done_scope": "Card 后台号码回写决策已复用 SimNumberFallbackView：SetPartialEffects 以显式入参刻画卡写先行失败的三态部分效果（卡写先行失败=无效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更）。卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决。",
         "decision_exclusions": {},
@@ -32632,7 +32632,7 @@
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_HOST_PIN_WAIT_VERIFIED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记（LEGACY_COMPATIBLE，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
@@ -41238,7 +41238,7 @@
       },
       "LD-10": {
         "title": "海外运营商查询的空指针判断写反",
-        "handling": "DECISION_REQUIRED",
+        "handling": "PRESERVE_LEGACY",
         "tasks": [
           "P4.5-T01"
         ],
@@ -41257,10 +41257,26 @@
         "recommendation": "先查调用方；默认保留空串，并避免空指针访问。",
         "decider_role": "架构负责人与业务负责人",
         "blocks": "P4.5-T01 的海外运营商查询分支",
-        "resolution": null,
-        "blocked_stages": [
-          "T3",
-          "T4"
+        "resolution": {
+          "outcome": "APPROVED",
+          "decision": "修正判断：管理器缺失或为空时返回空键并记录错误，在位时下传到 SimAccountManager；Target 不承接该入口",
+          "tasks": [
+            "P4.5-T01"
+          ],
+          "behavior_scope": [
+            "SIM-042.EF-MATCHING-RULE"
+          ],
+          "supersedes": [],
+          "approval": {
+            "record": "docs/SIM_Three_Decisions.md",
+            "approved_on": "2026-12-31",
+            "baseline": "cf1953b57",
+            "approver_role": "架构负责人（用户直接裁决）"
+          }
+        },
+        "blocked_stages": [],
+        "evidence": [
+          "提交 b43048bdd：RealOverseasCarrier.ForwardFollowsLegacyContract 两行；去掉修正后 manager-absent 行以 SIGSEGV（exit -11）终止。"
         ]
       },
       "LD-11": {
@@ -41443,7 +41459,7 @@
       },
       "LD-16": {
         "title": "写本机号码的结果类型可能不匹配",
-        "handling": "NEEDS_TEST",
+        "handling": "PRESERVE_LEGACY",
         "tasks": [
           "P1.4-T01",
           "P1.4-T02"
@@ -41465,14 +41481,28 @@
         ],
         "finding": "回调按 ControllerToFileMsg 取对象，发送方投递的是 DiallingNumbersHandlerResult。源码上看写入结果可能总被当作失败，尚未用测试证实。",
         "question": "无，先取证。",
-        "recommendation": "2026-12-30 装配图取证完成：set-fail 行证实卡写失败仍 ret=83886080（假成功），证据随 RealSimPrimary.NumberFallbackFollowsLegacyOrder 与 record.json 登记；写结果类型对齐与否待架构负责人裁决。",
+        "recommendation": "2026-12-31 落地（提交 9f826b8dd）：ProcessSetMsisdnDone 改取 DiallingNumbersHandlerResult。根因是上游同步 9a9d4f9e2 给 IccFileData 加了 serialId，ControllerToFileMsg 从 72 变 80 字节，非 RTTI 的 InnerEvent sizeof 校验开始拒绝读取，写卡成功也返回 TELEPHONY_ERR_FAIL。RealSimPrimary.NumberWritebackSetSuccessFollowsLegacyResult 实测：修正后成功；去掉修正后 UPDATE 已上线仍返回 ERR_FAIL。",
         "decider_role": "架构负责人",
         "blocks": "P1.4 的写卡成功返回分支",
-        "resolution": null,
-        "blocked_stages": [
-          "T3",
-          "T4"
-        ]
+        "resolution": {
+          "outcome": "APPROVED",
+          "decision": "修正 ProcessSetMsisdnDone 改取 DiallingNumbersHandlerResult，恢复原业务：写卡成功返回成功、失败返回失败",
+          "tasks": [
+            "P1.4-T01",
+            "P1.4-T02"
+          ],
+          "behavior_scope": [
+            "SIM-023.EF-NUMBER-WRITEBACK"
+          ],
+          "supersedes": [],
+          "approval": {
+            "record": "docs/SIM_Three_Decisions.md",
+            "approved_on": "2026-12-31",
+            "baseline": "cf1953b57",
+            "approver_role": "架构负责人（用户直接裁决）"
+          }
+        },
+        "blocked_stages": []
       },
       "LD-17": {
         "title": "GetSimIst 对任意卡文件做类型转换",
@@ -42078,7 +42108,7 @@
       },
       "LD-35": {
         "title": "PIN 等待设备应答的超时回执",
-        "handling": "DECISION_REQUIRED",
+        "handling": "PRESERVE_LEGACY",
         "tasks": [
           "P6.5-T01"
         ],
@@ -42109,12 +42139,13 @@
         "blocks": "P6.5-T01 的等待超时分支",
         "resolution": {
           "outcome": "APPROVED",
-          "decision": "PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清",
+          "decision": "PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据",
           "tasks": [
             "P6.5-T01"
           ],
           "behavior_scope": [
-            "SIM-058.PIN-ENTRY-WAIT-RECEIPT"
+            "SIM-058.PIN-ENTRY-WAIT-RECEIPT",
+            "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION"
           ],
           "supersedes": [],
           "approval": {
@@ -42122,12 +42153,18 @@
             "approved_on": "2026-12-27",
             "baseline": "e6ac3724baa19f368d596080a14939a4ed4f8b78",
             "approver_role": "架构负责人，同时代表业务负责人"
-          }
+          },
+          "supplements": [
+            {
+              "record": "docs/SIM_Three_Decisions.md",
+              "approved_on": "2026-12-31",
+              "baseline": "cf1953b57",
+              "scope": "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
+              "text": "两侧驱动不同入口，同一业务的双端结果不作为兼容证据；旧代次应答拒绝由 LD-20 契约验收。"
+            }
+          ]
         },
-        "blocked_stages": [
-          "T3",
-          "T4"
-        ],
+        "blocked_stages": [],
         "evidence": [
           "源码：services/sim/src/sim_state_manager.cpp:210（SimStateManager::UnlockPin）和 :251（SimStateManager::UnlockPuk）的 20 秒等待，:419（SimStateManager::UnlockPin2）的 3 秒等待；Target services/multisim/card/security/pin_unlock_runtime.cpp 与 card/runtime/card_command_transport.cpp 没有等待生产者。",
           "双端报告 sim-qpbuwfqj：八行双端一致，wait-timeout/outcome 与 wait-timeout/unit-seconds 两行 DecisionOpen；变异报告 sim-9maplnkh 五个变体 DETECTED。",

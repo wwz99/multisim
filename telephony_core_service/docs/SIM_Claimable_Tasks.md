@@ -172,16 +172,18 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 **仍需人工判断 0 项**。产品联验与任务验收另行取证。
 
-按当前台账分流，ENGINEERING 2 项，L1 7 项，L2 13 项。修改权限仍需用 --task 核实可信基线。
+按当前台账分流，ENGINEERING 2 项，L1 6 项，L2 13 项。修改权限仍需用 --task 核实可信基线。
 
 ### 已登记的人工裁决
 
 使用前以 `--decision` 核实可信基线。
 
 - [LD-05](SIM_Identity_and_Data_Decisions.md) P3.5-T02 · Host 空槽不发订阅广播，产品联验通过前禁止切写权。
+- [LD-10](SIM_Three_Decisions.md) P4.5-T01 · 修正判断：管理器缺失或为空时返回空键并记录错误，在位时下传到 SimAccountManager；Target 不承接该入口。
 - [LD-11](SIM_Identity_and_Data_Decisions.md) P2.5-T01 · 对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审。
 - [LD-15](SIM_Identity_and_Data_Decisions.md) P5.3-T01 · 产品显式映射 eUICC 与 IMEI，缺失或歧义时禁止猜槽发起认证。
-- [LD-35](SIM_Pin_Wait_Decision.md) P6.5-T01 · PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清。
+- [LD-16](SIM_Three_Decisions.md) P1.4-T01、P1.4-T02 · 修正 ProcessSetMsisdnDone 改取 DiallingNumbersHandlerResult，恢复原业务：写卡成功返回成功、失败返回失败。
+- [LD-35](SIM_Pin_Wait_Decision.md) P6.5-T01 · PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据。
 
 <a id="shared-files"></a>
 
@@ -264,9 +266,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 处理方式 | 条数 | 含义 |
 | --- | ---: | --- |
-| `DECISION_REQUIRED` | 26 | 原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。 |
-| `NEEDS_TEST` | 1 | 源码疑点，由任务在 T2 取证后改为其他处理方式 |
-| `PRESERVE_LEGACY` | 5 | 默认按旧行为实现，改变结果须先裁决 |
+| `DECISION_REQUIRED` | 24 | 原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。 |
+| `NEEDS_TEST` | 0 | 源码疑点，由任务在 T2 取证后改为其他处理方式 |
+| `PRESERVE_LEGACY` | 8 | 默认按旧行为实现，改变结果须先裁决 |
 | `TARGET_CONTRACT` | 3 | 已有 Target 契约规定处理方式，不需要新裁决 |
 
 **共享文件责任。**
