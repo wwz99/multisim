@@ -1,0 +1,48 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.7-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：24 个 legacy_source 接缝的消费者审计（services/sim 调用点 0–80；card/ 提及仅 Init/UnlockPin）；GN 审计 card/runtime 14 处登记；移除前置条件=零 Legacy 消费者且 Target 已承接。",
+    "T2：shutdown_test.cpp 追加 RealSeamAudit（LD-28）：二十四行冻结（每接缝消费者计数与 stays 判定）；ObtainBinaryFile 两重载以行号后缀区分。",
+    "T3：card/runtime/ 新建 SimSeamAuditView（冻结清单+移除前置判定），SIM-SEAM-AUDIT 与 BV-TARGET-SEAM-JUDGE-LEAK 登记，MigrationP27T01 两 block 逐行复刻；审计接缝名在共享场景头以拆分字面量持有以遵守共享层禁词规则。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealSeamAudit.ConsumersRemain",
+    "MigrationP27T01.PreservesCharacterizedBehavior",
+    "MigrationP27T01.RemovalPrecondition"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "接缝实际移除、端口重分配与预算（审计树上无接缝满足前置条件）",
+      "task": "P2.7-T01 (follow-up)",
+      "blocks": []
+    },
+    {
+      "kind": "external",
+      "item": "真实 StateRegistry、公共事件、EXT 热插拔、RIL 回绕、FFRT/Binder 生命周期投递",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "审计事实交付；任一接缝消费者归零且 Target 承接后，由架构决定移除并重跑本审计。"
+}

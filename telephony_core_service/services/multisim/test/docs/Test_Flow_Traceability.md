@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 184 |
+| `component_integration` | 206 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -2992,6 +2992,72 @@
 - 边界　EF IMSI 样板与 MSISDN 桥不替代 RIL 重取；通知次序为源码确认
 - 断点　[`SimImsiReloadView::OnImsiReply`](../../card/records/sim_imsi_reload_view.cpp)
 
+### `MigrationP26T03.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t03_test.cpp#L48) · [`SimVoiceMailWriteView::WritePayload`](../../card/records/sim_voice_mail_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　语音邮箱写卡决策对照 / Voice Mail Write Decision。读缓存与可用性按行受控
+- 生产路径　SimVoiceMailWriteView::WritePayload → SimVoiceMailWriteView::CfisAvailable
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结三行（计数写原串且成功；CFIS 与无缓存不写且失败）
+- 边界　真实卡写入与 CPHS 邮箱镜像（LD-09）为源码确认边界；LD-08 裁决归架构负责人
+- 断点　[`SimVoiceMailWriteView::WritePayload`](../../card/records/sim_voice_mail_write_view.cpp)
+
+### `MigrationP26T03.WriteDecisionSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t03_test.cpp#L81) · [`SimVoiceMailWriteView::CfisAvailable`](../../card/records/sim_voice_mail_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写卡决策与可用性语义 / Write Decision and Availability Semantics。读缓存与可用性按行受控
+- 生产路径　SimVoiceMailWriteView::CfisAvailable → SimVoiceMailWriteView::WritePayload
+- 替身　无（纯决策视图）
+- 断言　可用缓存=写原串且成功；不可用=不写且失败；CFIS 要求长度>1 且非全 FF
+- 边界　真实卡写入与部分写效果为源码确认边界
+- 断点　[`SimVoiceMailWriteView::CfisAvailable`](../../card/records/sim_voice_mail_write_view.cpp)
+
+### `MigrationP26T04.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_6_t04_test.cpp#L58) · [`SimEonsSpnView::ResolveEons`](../../card/records/sim_eons_spn_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　EONS 显示与 SPN 条件对照 / EONS Display and SPN Condition。OPL/PNN 缓存与 SPN 显示字节按行受控
+- 生产路径　SimEonsSpnView::ResolveEons → SimEonsSpnView::SpnCondition
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（长/短名命中、LAC 落空、SPN 本地/漫游条件）
+- 边界　codec 未定义输入（LD-34）为源码确认边界；PNN/OPL 解码由 SIM-014 场景覆盖
+- 断点　[`SimEonsSpnView::ResolveEons`](../../card/records/sim_eons_spn_view.cpp)
+
+### `MigrationP26T04.ResolutionSemantics`
+
+[测试源码](../cases/target/migration/p2_6_t04_test.cpp#L93) · [`SimEonsSpnView::SpnCondition`](../../card/records/sim_eons_spn_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　EONS 解析与条件语义 / EONS Resolution and Condition Semantics。OPL/PNN 缓存与 SPN 显示字节按行受控
+- 生产路径　SimEonsSpnView::SpnCondition → SimEonsSpnView::ResolveEons
+- 替身　无（纯决策视图）
+- 断言　全范围记录匹配任意 LAC；空 OPL 列表回退首条 PNN（LD-22）；PLMN 不匹配空；SPN 条件表四象限
+- 边界　5G OPL 列表切换与 ext 规则为源码确认边界
+- 断点　[`SimEonsSpnView::SpnCondition`](../../card/records/sim_eons_spn_view.cpp)
+
+### `MigrationP27T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p2_7_t01_test.cpp#L54) · [`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　废弃接缝消费者对照 / Deprecated Seam Consumer Audit。冻结的 24 接缝消费者清单
+- 生产路径　SimSeamAuditView::Judge → SimSeamAuditView::Inventory
+- 替身　无（纯数据视图）
+- 断言　行为追踪 rows == Legacy 冻结 24 行（每接缝消费者计数与 stays 判定一致）
+- 边界　GN 产物登记与运行时可达性为审计前置（card/runtime 14 处登记）；接缝实际移除归架构决策
+- 断点　[`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp)
+
+### `MigrationP27T01.RemovalPrecondition`
+
+[测试源码](../cases/target/migration/p2_7_t01_test.cpp#L83) · [`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　移除前置条件 / Removal Precondition。冻结的 24 接缝消费者清单
+- 生产路径　SimSeamAuditView::Judge → SimSeamAuditView::Inventory
+- 替身　无（纯数据视图）
+- 断言　清单 24 项；有消费者→stays；零消费者且 Target 已承接→removable；零消费者但 Target 未承接→stays；审计树上无接缝可删
+- 边界　实际删除与端口重分配归架构决策
+- 断点　[`SimSeamAuditView::Judge`](../../card/runtime/sim_seam_audit_view.cpp)
+
 ### `MigrationP31T01.ActivationEffects`
 
 [测试源码](../cases/target/migration/p3_1_t01_test.cpp#L331) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
@@ -3498,6 +3564,94 @@
 - 边界　Host 观察交接载荷、回执与参数，真实路由和 Modem 状态由产品回读验证
 - 断点　[`SimAssignmentService::StartPrimarySwitch`](../../role_assignment/assignment_service.cpp) → [`SimAssignmentService::BuildProtocolRequests`](../../role_assignment/assignment_service.cpp) → [`SimResourceRadioRuntime::AcceptDeviceResult`](../../device/resource/resource_radio_runtime.cpp)
 
+### `MigrationP41T01.GuardSemantics`
+
+[测试源码](../cases/target/migration/p4_1_t01_test.cpp#L94) · [`SimPhonebookGuardView::QueryFileId`](../../card/phonebook/sim_phonebook_guard_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　守卫顺序与映射语义 / Guard Order and Mapping Semantics。卡在位、电话簿类型与 PIN2 按行受控
+- 生产路径　SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam
+- 替身　无（纯决策视图）
+- 断言　守卫顺序 cache→card→type；UICC ADN→PBR，非 UICC ADN→ADN，FDN→FDN；仅 FDN 需 PIN2
+- 边界　SDN 文件映射与记录号边界为源码确认边界
+- 断点　[`SimPhonebookGuardView::QueryFileId`](../../card/phonebook/sim_phonebook_guard_view.cpp)
+
+### `MigrationP41T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_1_t01_test.cpp#L52) · [`SimPhonebookGuardView::CheckQuery`](../../card/phonebook/sim_phonebook_guard_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　电话簿守卫对照 / Phone Book Guard。卡在位、电话簿类型与 PIN2 按行受控
+- 生产路径　SimPhonebookGuardView::CheckQuery → SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（无卡/无效类型拒绝、UICC ADN 读 PBR、FDN 无 PIN2 拒绝）
+- 边界　记录号边界（index 越界/空位）为源码确认边界（Legacy 缓存不可装配填充）；写后 PBR 缓存过期归 LD-21
+- 断点　[`SimPhonebookGuardView::CheckQuery`](../../card/phonebook/sim_phonebook_guard_view.cpp)
+
+### `MigrationP41T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_1_t02_test.cpp#L59) · [`SimPbrStageView::FirstStage`](../../card/phonebook/sim_pbr_stage_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PBR 多阶段对照 / PBR Multi-File Stages。PBR 记录按行受控
+- 生产路径　SimPbrStageView::FirstStage → SimPbrStageView::ParseRecord → SimPbrStageView::NextStage
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（空/全 FF/缺 EXT1 不读；完整 TYPE1 读 ADN；含 ANR 由 ADN 结果驱动 ANR 读）
+- 边界　线性文件读取与 ANR 合并内容为源码确认边界（桩中线性回包不可达）；写后 PBR 缓存过期归架构裁决
+- 断点　[`SimPbrStageView::FirstStage`](../../card/phonebook/sim_pbr_stage_view.cpp)
+
+### `MigrationP41T02.StageSemantics`
+
+[测试源码](../cases/target/migration/p4_1_t02_test.cpp#L98) · [`SimPbrStageView::ParseRecord`](../../card/phonebook/sim_pbr_stage_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　PBR 解码与阶段语义 / PBR Decoding and Stage Semantics。PBR 记录按行受控
+- 生产路径　SimPbrStageView::ParseRecord → SimPbrStageView::NextStage
+- 替身　无（纯决策视图）
+- 断言　TLV 解码 ADN/EXT1/ANR/IAP 与 SFI；缺 ADN 或 EXT1 跳过；ADN 未完成不进 ANR；TYPE2 ANR 标记
+- 边界　非法 TLV 与超长记录为源码确认边界
+- 断点　[`SimPbrStageView::ParseRecord`](../../card/phonebook/sim_pbr_stage_view.cpp)
+
+### `MigrationP42T01.AccessSemantics`
+
+[测试源码](../cases/target/migration/p4_2_t01_test.cpp#L89) · [`SimSmsAccessView::Write`](../../card/sms_storage/sim_sms_access_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　访问决策语义 / Access Decision Semantics。控制器与文件控制器状态按行受控
+- 生产路径　SimSmsAccessView::Write → SimSmsAccessView::Read
+- 替身　无（纯决策视图）
+- 断言　无控制器写 LOCAL_PTR_NULL 且不选 EF；有控制器写委托；无控制器或无文件控制器读空且不选 EF；有控制器读选 EF_SMS 并返回卡记录数
+- 边界　委托写的实际结果与容量计数为源码确认边界
+- 断点　[`SimSmsAccessView::Write`](../../card/sms_storage/sim_sms_access_view.cpp)
+
+### `MigrationP42T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_2_t01_test.cpp#L54) · [`SimSmsAccessView::Read`](../../card/sms_storage/sim_sms_access_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　短信存储访问对照 / SMS Storage Access。控制器与文件控制器状态按行受控
+- 生产路径　SimSmsAccessView::Read → SimSmsAccessView::Write
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（无控制器写 LOCAL_PTR_NULL、读空列表；有控制器读 EF_SMS 一次）
+- 边界　卡型、记录内容解析与容量计数为源码确认边界（桩中线性读不可达）；应答标志共用归架构裁决
+- 断点　[`SimSmsAccessView::Read`](../../card/sms_storage/sim_sms_access_view.cpp)
+
+### `MigrationP42T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_2_t02_test.cpp#L52) · [`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　短信记录写入对照 / SMS Record Write。卡应答与记录索引按行受控
+- 生产路径　SimSmsWriteView::Write
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结五行（成败分支、索引原样下发含越界 99）
+- 边界　满卡由卡应答裁决（Controller 无容量概念）；CDMA 分支与读回内容为源码确认边界
+- 断点　[`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp)
+
+### `MigrationP42T02.WriteSemantics`
+
+[测试源码](../cases/target/migration/p4_2_t02_test.cpp#L88) · [`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写入决策语义 / Write Decision Semantics。卡应答与记录索引按行受控
+- 生产路径　SimSmsWriteView::Write
+- 替身　无（纯决策视图）
+- 断言　索引原样下发（含越界）；add 携带 0；拒绝卡与接受卡分别返失败/成功；三种请求标签
+- 边界　CDMA 分支与读回内容为源码确认边界
+- 断点　[`SimSmsWriteView::Write`](../../card/sms_storage/sim_sms_write_view.cpp)
+
 ### `MigrationP43T01.StkCommandResults`
 
 [测试源码](../cases/target/migration/p4_3_t01_test.cpp#L238) · [`SimStkCommandRuntime::SubmitEnvelope`](../../card/stk/stk_command_runtime.cpp) · component_integration · sim_test_target_host
@@ -3530,6 +3684,94 @@
 - 断言　trace.Check(card-present) == "stkReady=1" | trace.Check(session-end) == "stkReady=0" | EXPECT_EQ(port.simAttempts_.size(), 4u)
 - 边界　真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT
 - 断点　[`SimStkEventRuntime::OnCardStateChanged`](../../card/stk/stk_event_runtime.cpp)
+
+### `MigrationP44T01.LoadSemantics`
+
+[测试源码](../cases/target/migration/p4_4_t01_test.cpp#L89) · [`SimOperatorConfigLoadView::Update`](../../card/carrier/config/sim_operator_config_load_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　装载决策语义 / Load Decision Semantics。主机源与内存缓存按行受控
+- 生产路径　SimOperatorConfigLoadView::Update → SimOperatorConfigLoadView::Resolve
+- 替身　无（纯决策视图）
+- 断言　解析顺序 file-manager→memory→file→custom→failure；更新清内存后重载；清除触及所有槽
+- 边界　Provider 回包链与阻止参数为源码确认边界
+- 断点　[`SimOperatorConfigLoadView::Update`](../../card/carrier/config/sim_operator_config_load_view.cpp)
+
+### `MigrationP44T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_4_t01_test.cpp#L53) · [`SimOperatorConfigLoadView::Resolve`](../../card/carrier/config/sim_operator_config_load_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　运营商配置装载对照 / Operator Config Load。主机源与内存缓存按行受控（空主机）
+- 生产路径　SimOperatorConfigLoadView::Resolve → SimOperatorConfigLoadView::Update
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（无 file-manager NULL；空主机/强制重载/清后读均 NOT_EXIT 且 0 键）
+- 边界　内存命中经 Provider 回包链与阻止参数（触发层）为源码确认边界；APN 重试归 P7.3 Provider
+- 断点　[`SimOperatorConfigLoadView::Resolve`](../../card/carrier/config/sim_operator_config_load_view.cpp)
+
+### `MigrationP44T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_4_t02_test.cpp#L61) · [`SimImsSwitchView::Save`](../../card/carrier/config/sim_ims_switch_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　IMS 开关写权对照 / IMS Switch Write Boundary。槽位与账户缓存大小按行受控
+- 生产路径　SimImsSwitchView::Save → SimImsSwitchView::Query
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结七行（越界/空缓存均拒绝且无 Provider 写；芯片参数 0/1/未知合并配置键）
+- 边界　已装载账户的偏好持久化（Provider 链）与芯片能力合并（系统参数）为源码确认边界
+- 断点　[`SimImsSwitchView::Save`](../../card/carrier/config/sim_ims_switch_view.cpp)
+
+### `MigrationP44T02.WriteRightSemantics`
+
+[测试源码](../cases/target/migration/p4_4_t02_test.cpp#L103) · [`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　写权与能力映射语义 / Write Right and Capability Semantics。槽位、缓存大小与芯片参数按行受控
+- 生产路径　SimImsSwitchView::SlotHasWriteRight → SimImsSwitchView::ChipVolteCapToConfig
+- 替身　无（纯决策视图）
+- 断言　槽位仅在缓存范围内有写权；有写权的保存委托 Provider；查询返回存储值；芯片参数 0/1 映射配置键、未知不动
+- 边界　Provider 实际写入与系统参数读取为源码确认边界
+- 断点　[`SimImsSwitchView::SlotHasWriteRight`](../../card/carrier/config/sim_ims_switch_view.cpp)
+
+### `MigrationP45T01.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_5_t01_test.cpp#L52) · [`SimMatchingRuleView::SpnRegex`](../../card/carrier/matching/sim_matching_rule_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　运营商匹配规则对照 / Operator Matching Rule。卡值与规则字段按行受控
+- 生产路径　SimMatchingRuleView::SpnRegex → SimMatchingRuleView::IccidRegex → SimMatchingRuleView::Prefix
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结六行（正则命中/不命中、空值拒绝、SPN null 规则接受空 SPN、前缀命中）
+- 边界　OpKey 表查询（DataShare）与后行覆盖前行的多行行为为源码确认边界；海外查询空指针判断归架构裁决
+- 断点　[`SimMatchingRuleView::SpnRegex`](../../card/carrier/matching/sim_matching_rule_view.cpp)
+
+### `MigrationP45T01.RuleSemantics`
+
+[测试源码](../cases/target/migration/p4_5_t01_test.cpp#L89) · [`SimMatchingRuleView::RowMatches`](../../card/carrier/matching/sim_matching_rule_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　规则与行匹配语义 / Rule and Row Semantics。卡值与规则字段按行受控
+- 生产路径　SimMatchingRuleView::RowMatches → SimMatchingRuleView::SpnRegex
+- 替身　无（纯决策视图）
+- 断言　正则全匹配；"null" SPN 规则仅接受空 SPN；前缀比较；行按序跳过空字段、任一字段失败即不命中
+- 边界　非法正则的异常路径为源码确认边界
+- 断点　[`SimMatchingRuleView::RowMatches`](../../card/carrier/matching/sim_matching_rule_view.cpp)
+
+### `MigrationP45T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p4_5_t02_test.cpp#L63) · [`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　卡探测写入对照 / Card File Detect Save。观测与 Provider 状态按行受控
+- 生产路径　SimCardDetectView::Save
+- 替身　无（纯决策视图）
+- 断言　行为追踪 rows == Legacy 冻结四行（空 ICCID 拒绝；新卡 insert / 已知卡 update:hit / Provider 缺失走 insert，列集一致）
+- 边界　用户切换与旧观察交错、成功后的账户列表刷新、未初始化字段写列为源码确认边界
+- 断点　[`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp)
+
+### `MigrationP45T02.SaveSemantics`
+
+[测试源码](../cases/target/migration/p4_5_t02_test.cpp#L101) · [`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　保存决策语义 / Save Decision Semantics。观测与 Provider 状态按行受控
+- 生产路径　SimCardDetectView::Save
+- 替身　无（纯决策视图）
+- 断言　空 ICCID 拒绝且无写；已知且可达→update:hit；未知或不可达→insert；列集含 card_id/icc_id/is_esim=0/sim_label_index=phyCard+1
+- 边界　列值来自显式入参，未初始化字段为 Legacy 边界
+- 断点　[`SimCardDetectView::Save`](../../card/carrier/matching/sim_card_detect_view.cpp)
 
 ### `MigrationP46T01.CarrierRules`
 

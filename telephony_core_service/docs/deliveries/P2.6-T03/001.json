@@ -1,0 +1,73 @@
+{
+  "format": "delivery_note/1",
+  "task": "P2.6-T03",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：SetVoiceMailCount/SetVoiceCallForwarding 写卡链源码事实（修改临时字节数组后以原 hex 串写卡）。",
+    "T2：shutdown_test.cpp 追加 RealVoiceMailWrite（LD-28）：三行冻结，MWIS 计数写原串且成功（LD-08 证据）。",
+    "T3：card/records/ 新建 SimVoiceMailWriteView（写原串决策+CFIS hex 可用性），SIM-VOICE-MAIL-WRITE 与 BV-TARGET-VM-WRITE-MODIFIED 登记，MigrationP26T03 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealVoiceMailWrite.ChainsFollowLegacyContract",
+    "MigrationP26T03.PreservesCharacterizedBehavior",
+    "MigrationP26T03.WriteDecisionSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-08 写卡内容未更新",
+      "task": "LD-08",
+      "blocks": [
+        "T4"
+      ]
+    },
+    {
+      "kind": "decision",
+      "item": "LD-09 CPHS 邮箱镜像名号互换",
+      "task": "LD-09",
+      "blocks": [
+        "T4"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-08/LD-09 裁决后回填状态。",
+  "ld_evidence": {
+    "event_ids": [
+      "P26T03-LD08-01",
+      "P26T03-LD09-01"
+    ],
+    "task": "P2.6-T03",
+    "rules": [
+      "LD-08",
+      "LD-09"
+    ],
+    "governance_version": "2026-12-20.1",
+    "LD-08/mapped": "[LD-08/mapped] 实测说明：装配图 RealVoiceMailWrite mwis-count 行读缓存 0103、写卡载荷 0103、调用方成功——Legacy 以原缓存串写卡，修改后字节（应为 0305）不达卡（sim_file_voicemail.cpp SetVoiceMailCount 传 efMWISStr_）。",
+    "LD-08/unknown": "[LD-08/unknown] 实测说明与边界：cfis-forwarding 与 mwis-no-cache 行在交付缓存下不产生写且返回失败；SetVoiceCallForwarding 同模式（efCfisStr_ 原串）为源码确认，未在装配图单独触发写；产品是否接受“成功但卡未变”归 LD-08 裁决。",
+    "LD-09/mapped": "[LD-09/mapped] 实测说明：本卡装配图未触发 MBDN→CPHS 邮箱镜像链（SetMbdn 路径不在三行覆盖内）；ProcessSetMbdn 名称与号码互换（sim_file.cpp:1782）为源码确认边界，本卡不复制该互换。",
+    "LD-09/unknown": "[LD-09/unknown] 实测说明与边界：Target SimVoiceMailWriteView 不涉及 CPHS 邮箱镜像写入，不存在名称/号码互换路径；镜像修正与否归 LD-09 裁决（架构负责人）。",
+    "LD-08/payload": "[LD-08/payload] 实测：mwis-count 行 written=0103 等于读缓存 0103（修改后应为 0305），写卡载荷为原缓存串。",
+    "LD-08/failure": "[LD-08/failure] 实测：cfis-forwarding 与 mwis-no-cache 行 writes=0 done=0——不可用或缺失缓存不写且返回失败；可用缓存下写失败分支（UpdateLinearFixedFile 异常回包）在桩中不可达，为源码确认边界。",
+    "LD-09/mapping": "[LD-09/mapping] 实测：本卡三行不含 SetMbdn 路径，CPHS 邮箱镜像映射未在装配图触发；ProcessSetMbdn（sim_file.cpp:1782）名称与号码互换为源码确认，Target 视图不承接该映射。",
+    "LD-09/existing": "[LD-09/existing] 实测：现有 Target card/records 决策视图无 CPHS 邮箱镜像写入路径，互换缺陷不存在于 Target；镜像修正与否归 LD-09 裁决。",
+    "LD-09/failure": "[LD-09/failure] 实测：本卡无 CPHS 镜像写失败观测（路径未触发）；MBDN 写后镜像失败的部分效果为源码确认边界，归 LD-09 裁决。"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.7-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "2d0f79e53",
+  "candidate": "f055ca091",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
+  "items": [
+    {
+      "digest": "135616dcf710ba366db51e8c387da989708dff30e4d284575d57ed038a002e0b",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/runtime/ 两文件（sim_seam_audit_view）；Target 用例 p2_7_t01_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp"
+    },
+    {
+      "digest": "57f90ae47102cc922b0a547064c24269bc4b1f1e31d1677a1daee98eacb68a5f",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-058.EF-SEAM-AUDIT 行、compatibility_testing、capability/变体登记与 record.json 一致；变体 original 唯一且位于登记入口 Judge 内；两重载接缝以行号后缀区分，无重复行"
+    },
+    {
+      "digest": "e22ca6bc61b52a3505e1c6caa044448721e9cd7ada255edad334777cc05ab321",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-orxbb6m4（24 行审计判定逐行一致）双端 PASS；mutation sim-z1z9vj_c 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "cfab36e732ff7b66b8856671b021339d5072ec09bd4f466da2210502ee9c18de",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏通用标准库默认允许（string/vector/cstdint）；审计视图纯数据、不读构建文件、不调 grep、不引用决策编号（GOV-12 清）"
+    },
+    {
+      "digest": "19aaa39d40067915ce96e92848aa29d694cd9622f7f50972197f2357dfff02de",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡 CROSS_CUTTING 无 LD 绑定；移除前置条件两侧对齐（首轮 T2 漏 Target 承接项，由双端对照检出并修正）；实际移除归架构决策"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "接缝移除待消费者归零后由架构决定。"
+  ],
+  "evidence": [
+    "both sim-orxbb6m4",
+    "mutation sim-z1z9vj_c",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-SEAM-AUDIT --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-SEAM-JUDGE-LEAK",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.7-T01",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p27t01-selfreview-2026-12-30T21:39:09Z",
+    "reviewed_on": "2026-12-30T21:39:09Z",
+    "prompt_sha256": "57da557330bd18d3d455c30b457df51dc6e6254ff49b779b321003fffc131ab3",
+    "record_sha256": "538dd85e6124b52de9de850bbe40ff326e608dcec239092777a7c8e8e790a26a"
+  },
+  "returned_before": []
+}

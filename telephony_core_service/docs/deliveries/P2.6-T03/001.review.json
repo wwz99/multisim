@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P2.6-T03",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "1bd9e1a17",
+  "candidate": "1976f49cd",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
+  "items": [
+    {
+      "digest": "623f6dee601b358e1cdb7dbcd1b01200b4a104f0c5cd94ccb5784fec29035448",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/records/ 两文件（sim_voice_mail_write_view）；Target 用例 p2_6_t03_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp"
+    },
+    {
+      "digest": "db11406ab91f55924e637c5c2ea60631cd0cfe8732b9ca464b86fe14d0507266",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-017.EF-VOICE-MAIL-WRITE 行、compatibility_testing、capability/变体登记与 record.json 一致"
+    },
+    {
+      "digest": "7124c9887bf99fbfb6d395e77440cb5820bacc7cebe0147bf8a15da9bff88470",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-c4032wuk（三行写决策逐行一致）双端 PASS；mutation sim-ioo51jcj 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "5dea21fce591529e0fe419efb44682539f6d2e2a7b1145406bca2fea34411e94",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏允许清单内的标准库头（string）；决策视图纯查表，不复制 LD-08/LD-09 缺陷"
+    },
+    {
+      "digest": "79f2085b03aa85bec285248246d87e63e00abddb941051f473ae128440c2b428",
+      "result": "ACCEPT",
+      "reason": "[decisions] LD-08/LD-09 保持 DECISION_REQUIRED（架构负责人裁决），本卡登记 VERIFIED 证据事件不自裁"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "LD-08/LD-09 裁决后回填状态。"
+  ],
+  "evidence": [
+    "both sim-c4032wuk",
+    "mutation sim-ioo51jcj",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-VOICE-MAIL-WRITE --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-VM-WRITE-MODIFIED",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P2.6-T03",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p26t03-selfreview-2026-12-30T11:43:25Z",
+    "reviewed_on": "2026-12-30T11:43:25Z",
+    "prompt_sha256": "f67993f4097e8c71c2a7c16863e8692546198cdf9da0801c92426b849737d6b3",
+    "record_sha256": "1103d8bee00051733de0453fff9aecbba269dd3dacd1f4e0f53e49e83ad114e9"
+  },
+  "returned_before": []
+}

@@ -1,0 +1,71 @@
+{
+  "format": "independent_review/1",
+  "task": "P4.4-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "level": "full",
+  "base": "0e4aa9b35",
+  "candidate": "7d864855b",
+  "verdict": "ACCEPT",
+  "summary": "T2–T3 由交付会话自审：架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。",
+  "items": [
+    {
+      "digest": "9562a6d60494ccce270bef4bbfe60396da6d5bb930f701c21597ebf589ee09df",
+      "result": "ACCEPT",
+      "reason": "[scope] 生产改动仅 card/carrier/config/ 两文件（sim_ims_switch_view）；Target 用例 p4_4_t02_test.cpp 在 permitted_scope；LD-28 追加在 shutdown_test.cpp"
+    },
+    {
+      "digest": "a3b1240fb3a66486b46308bc45154df272674a95cded1cc2b4c355ccd38b5225",
+      "result": "ACCEPT",
+      "reason": "[consistency] 台账 SIM-045.EF-IMS-SWITCH 行、compatibility_testing、capability/变体登记与 record.json 一致；变体 original 唯一且位于登记入口 Save 内"
+    },
+    {
+      "digest": "5517a3171710d9b7d9462603bf89c67763e4252f79577bae3d0a5c58ee7d95cc",
+      "result": "ACCEPT",
+      "reason": "[evidence] both sim-2y0svsxq（七行逐行一致：四行拒绝+三行芯片合并）双端 PASS；mutation sim-zlrlcuad 变体 DETECTED 并恢复"
+    },
+    {
+      "digest": "1bdc954416f43c0987324f63a50fa68b67fe3434e6da3228fdee6a5ff6df7cfc",
+      "result": "ACCEPT",
+      "reason": "[architecture] 生产围栏允许清单内的标准库头（string/cstdint）；决策视图纯查表、不触 Provider、不读系统参数、不引用决策编号（GOV-12 清）"
+    },
+    {
+      "digest": "8c8d6e870db76c8fb4460aaad5daed463f85aa651ee53daa99aba21253fde342",
+      "result": "ACCEPT",
+      "reason": "[decisions] 本卡无 LD 绑定；偏好持久化与芯片能力合并归边界/P7.3，无需证据事件"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "Provider 与真实芯片能力归 P7.3。"
+  ],
+  "evidence": [
+    "both sim-2y0svsxq",
+    "mutation sim-zlrlcuad",
+    "record.json"
+  ],
+  "commands": [
+    {
+      "command": "test.py run --backend both --filter SIM-IMS-SWITCH --full-evidence",
+      "ok": true
+    },
+    {
+      "command": "test.py mutation --filter BV-TARGET-IMS-SWITCH-OPEN",
+      "ok": true
+    },
+    {
+      "command": "behavior_evidence.py record; check; admit --task P4.4-T02",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "self-review by the delivering session (independent session waived; no leader review required per user on 2026-12-27)",
+    "id": "cookie-p44t02-selfreview-2026-12-30T17:51:34Z",
+    "reviewed_on": "2026-12-30T17:51:34Z",
+    "prompt_sha256": "e6b674e5bd7b14ac66a293453781823867e30cac818686852feffe43c021a79b",
+    "record_sha256": "43135e59252ba5bb0e74b74888616338fcd578a6f7d487ec8af67abb629adf61"
+  },
+  "returned_before": []
+}

@@ -1,0 +1,58 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.1-T01",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：IccDiallingNumbersManager 查询守卫顺序（cache→card→type）、UICC ADN→PBR 查询映射、写固定 EF、FDN PIN2 前置、CheckValueAndOperation 记录号边界。",
+    "T2：shutdown_test.cpp 追加 RealPhonebookWrite（LD-28）：四行冻结（无卡/无效类型拒绝、UICC ADN 读 PBR、FDN 无 PIN2 拒绝）。",
+    "T3：card/phonebook/ 新建 SimPhonebookGuardView（守卫顺序+文件映射+PIN2 前置），SIM-PHONEBOOK-GUARD 与 BV-TARGET-PB-TYPE-OPEN 登记，MigrationP41T01 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealPhonebookWrite.BoundariesFollowLegacyContract",
+    "MigrationP41T01.PreservesCharacterizedBehavior",
+    "MigrationP41T01.GuardSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "decision",
+      "item": "LD-21 ADN 写入后 PBR 缓存过期",
+      "task": "LD-21",
+      "blocks": [
+        "T3",
+        "T4"
+      ]
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；LD-21 裁决后回填状态。",
+  "ld_evidence": {
+    "event_ids": [
+      "P41T01-LD21-01"
+    ],
+    "task": "P4.1-T01",
+    "rules": [
+      "LD-21"
+    ],
+    "governance_version": "2026-12-20.1",
+    "LD-21/payload": "[LD-21/payload] 实测说明：query-valid-type 行在 UICC 卡上以 ADN 类型查询，RIL 边界记录到 PBR（0x4F30）GET_RESPONSE 两次，证实查询走 PBR 文件集；写入路径固定 EF_ADN 为源码确认（UpdateIccDiallingNumbers 经 GetFileIdForType 取 EF_ADN），写后缓存不更新未在装配图触发。",
+    "LD-21/failure": "[LD-21/failure] 实测说明：写失败分支（缓存未装载→LOADER_ERROR、index 越界/空位→拒绝）在装配图因 Legacy 缓存不可填充（Manager 不转发 ADN_DETAILS_DONE）而不可达，为源码确认边界；写后 PBR 过期的产品后果归 LD-21 裁决。",
+    "LD-21/existing": "[LD-21/existing] 实测说明：Target SimPhonebookGuardView 以显式 uiccCard 入参记录查询映射（ADN→PBR/ADN），不承接写入与缓存管理，不存在写后缓存过期路径；缓存失效修正与否归架构负责人裁决。"
+  }
+}

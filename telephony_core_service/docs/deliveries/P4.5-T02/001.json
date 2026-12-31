@@ -1,0 +1,42 @@
+{
+  "format": "delivery_note/1",
+  "task": "P4.5-T02",
+  "stages": [
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "T1：CardFileDetectManager::SaveCardFileDetectData 空 ICCID 拒绝；IsIccIdExists（Provider 不可达视为未知）决定 Update/Insert；成功后刷新账户列表；Insert 列桶。",
+    "T2：shutdown_test.cpp 追加 RealCardDetect（LD-28）：四行冻结（拒绝/插入/更新/Provider 缺失走插入，列集一致）。",
+    "T3：card/carrier/matching/ 新建 SimCardDetectView（拒绝/路径选择/列桶），SIM-CARD-DETECT 与 BV-TARGET-CARD-DETECT-EMPTY-OK 登记，MigrationP45T02 两 block 逐行复刻。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "RealCardDetect.SaveFollowsLegacyContract",
+    "MigrationP45T02.PreservesCharacterizedBehavior",
+    "MigrationP45T02.SaveSemantics"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "external",
+      "item": "产品 Provider 与账户层真实落库；用户切换与旧观察交错",
+      "task": "P7.3",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "CSIM、ISIM 及双模卡在产品中的可达性",
+      "task": "P7.1",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "工程与证据完成；无未决决策绑定本卡。"
+}

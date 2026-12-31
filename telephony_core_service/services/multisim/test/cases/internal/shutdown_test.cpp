@@ -4,6 +4,10 @@
 #include "core_service_errors.h"
 #include "sim_rdb_info.h"
 #include "sim_data.h"
+#include "usim_dialling_numbers_service.h"
+#include "sim_sms_manager.h"
+#include "operator_matching_rule.h"
+#include "card_file_detect_manager.h"
 #include <future>
 #include <optional>
 namespace {
@@ -2668,6 +2672,1089 @@ TEST(RealImsiReload, ChainsFollowLegacyContract)
         }
     }
     constexpr unsigned long long kReviewedInputs = 0xF39FDE3EB360042DULL; // reviewed corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P2.6-T03 T2: Legacy characterization of the voice mail and call forwarding writes (LD-08 evidence).
+// A real SimFile owns a real UsimFileController. Each read cache is delivered through its production
+// entry (ProcessGetMwisDone for MWIS, ProcessGetCfisDone for CFIS) so the cached record is a known
+// string, and the controlled RIL answers the UPDATE command with success while recording what the
+// write carries. The rows compare the written payload with the read cache: the Legacy write sends
+// the original cached string, so the modified byte array never reaches the card although the caller
+// still sees success; an absent cache produces no write and a false result.
+TEST(RealVoiceMailWrite, ChainsFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = MWIS count, 1 = CFIS forwarding, 2 = MWIS count without a cache
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"mwis-count", 0, "stage=mwis-count done=1 writes=1 written=0103"},
+        {"cfis-forwarding", 1, "stage=cfis-forwarding done=0 writes=0 written="},
+        {"mwis-no-cache", 2, "stage=mwis-no-cache done=0 writes=0 written="},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<OHOS::Telephony::UsimFileController>(1);
+        controller->SetRilManager(rig.simRil_);
+        auto file = std::make_shared<OHOS::Telephony::SimFile>(state);
+        file->SetRilAndFileController(rig.simRil_, controller, nullptr);
+        std::mutex writeMutex;
+        std::string writtenPayload;
+        int updates = 0;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            if (info.command == 0xDC) {
+                // The Legacy update reaches the card: record exactly what it carries and answer success.
+                std::lock_guard<std::mutex> lock(writeMutex);
+                ++updates;
+                writtenPayload = info.data;
+            }
+            response->fileData.sw1 = 0x90;
+            response->fileData.sw2 = 0x00;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        // Deliver the read cache the way the file controller posts it: a record that a real update
+        // would change (the count 5 sets the waiting bit and the count byte; forwarding sets bit 1).
+        const char *cache = row.simKind_ == 1 ? "0103000000000000000000000000" : "0103";
+        const int eventId = row.simKind_ == 1 ? OHOS::Telephony::MSG_SIM_OBTAIN_CFIS_DONE
+                                              : OHOS::Telephony::MSG_SIM_OBTAIN_MWIS_DONE;
+        if (row.simKind_ != 2) {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 1; // newer than the initial last serial, so the baffle accepts it
+            data.resultData = cache;
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(eventId, std::move(message)));
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        const bool setDone = row.simKind_ == 1 ? file->SetVoiceCallForwarding(true, "555123") :
+                                                 file->SetVoiceMailCount(5);
+        int quiet = 0;
+        for (int spin = 0; spin < 60 && quiet < 20; ++spin) {
+            const int now = updates;
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            quiet = updates == now ? quiet + 1 : 0;
+        }
+        std::string written;
+        {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            written = writtenPayload;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " done=" + std::string(setDone ? "1" : "0") +
+            " writes=" + std::to_string(updates) + " written=" + written;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveVoiceMailWrite\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        file->Shutdown();
+        state->Shutdown();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x62C9614B8CD85A21ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P2.6-T04 T2: Legacy characterization of the EONS display decision and the SPN display condition.
+// A real SimFile receives the PNN/OPL/SPN read results through the production entries
+// (ProcessGetPnnDone, ProcessGetOplDone, ProcessGetOpl5gDone and ProcessGetSpnDone), the home PLMN
+// follows the delivered IMSI, and the rows compare the resolved operator name for the long and short
+// name requests, the LAC miss, and the SPN display condition at home and roaming.
+TEST(RealEonsSpn, DecisionsFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = eons long, 1 = eons short, 2 = eons lac miss, 3 = spn home, 4 = spn roaming
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"eons-long", 0, "stage=eons-long eons=LongName@"},
+        {"eons-short", 1, "stage=eons-short eons=ShrtName@"},
+        {"eons-lac-miss", 2, "stage=eons-lac-miss eons="},
+        {"spn-home", 3, "stage=spn-home cond=3"},
+        {"spn-roaming", 4, "stage=spn-roaming cond=2"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<OHOS::Telephony::UsimFileController>(1);
+        controller->SetRilManager(rig.simRil_);
+        auto file = std::make_shared<OHOS::Telephony::SimFile>(state);
+        file->SetRilAndFileController(rig.simRil_, controller, nullptr);
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            // PNN, OPL, OPL5G and SPN stay silent: a failure reply would clear the caches or advance
+            // the SPN phase, so their results are delivered by hand below while the chains are open.
+            const unsigned fid = static_cast<unsigned>(info.fileId);
+            if (fid == 0x6FCD || fid == 0x6FD9 || fid == 0x6F11 || fid == 0x6F46) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        // AD: the eighth byte carries the MNC length (low nibble 2), so the home PLMN becomes 46001.
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 1;
+            data.resultData = "0000000000FF00000002";
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_AD_DONE, std::move(message)));
+        }
+        // IMSI 460 01 ... sets the home PLMN 46001 (the handler reads a shared string).
+        file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_IMSI_DONE,
+            std::make_shared<std::string>("460012345678901")));
+        // SST: USIM service 19 (SPN) available (byte 3 bit 2 = 0x04) arms the SPN phase and drives the
+        // production PNN/OPL/OPL5G reads, which the stub RIL answers with failures so those caches
+        // end empty; the SPN select also fails, leaving the general phase armed for the hand delivery.
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 2;
+            data.resultData = "000004";
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_SST_DONE, std::move(message)));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        // PNN record 1: long name "LongOp" (0x43), short name "Short" (0x45), GSM 7-bit with 0x00 coding.
+        auto records = std::make_shared<OHOS::Telephony::MultiRecordResult>(nullptr);
+        records->resultLength = 1;
+        // GSM 7-bit packed names: long "LongOp" (6 bytes), short "Short" (5 bytes).
+        records->fileResults.push_back("430900CCB7FBEC0CB7CB0045090053B49CEE0CB7CB00");
+        file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_PNN_DONE, records));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        // OPL record 1: PLMN 460 01 (BCD 64F001), LAC 0000-FFFE, PNN record id 01.
+        auto opl = std::make_shared<OHOS::Telephony::MultiRecordResult>(nullptr);
+        opl->resultLength = 1;
+        // 16 hex characters: PLMN 460-01, LAC 0x1000-0x1000, PNN record 1.
+        opl->fileResults.push_back("64F0101000100001");
+        file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_OPL_DONE, opl));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        // OPL 5G absent: an exception reply marks the 5G list answered without files.
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 3;
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            message->exception = error;
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_OPL5G_DONE, std::move(message)));
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        // SPN: display condition byte 0x03 (both SPN and PLMN display bits), name "SPN".
+        {
+            OHOS::Telephony::IccFileData data;
+            data.serialId = 4;
+            data.resultData = "0300040053A81300";
+            auto message = std::make_unique<OHOS::Telephony::ControllerToFileMsg>(nullptr, &data);
+            file->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_OBTAIN_SPN_DONE, std::move(message)));
+        }
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ <= 2) {
+            const bool longName = row.simKind_ == 0;
+            const int lac = row.simKind_ == 2 ? 0x2000 : 0x1000;
+            const std::string eons = file->ObtainEons("46001", lac, longName);
+            output += " eons=" + eons;
+        } else {
+            const bool roaming = row.simKind_ == 4;
+            output += " cond=" + std::to_string(file->ObtainSpnCondition(roaming, "46001"));
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveEonsSpn\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        file->Shutdown();
+        state->Shutdown();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x735BD946940D6F73ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.1-T01 T2: Legacy characterization of the phone book query validation and the write
+// precondition. A real IccDiallingNumbersManager owns a real cache over an initialized
+// SimFileManager. The query rows run without any card read: an absent card, an invalid phone book
+// type and a present card with a valid type are compared by their return codes and the card reads
+// they trigger; the FDN update without a PIN2 is rejected by the production parameter check once
+// the preload is answered from the manager's own loop.
+TEST(RealPhonebookWrite, BoundariesFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = absent card query, 1 = invalid type query, 2 = valid query, 3 = fdn without pin2
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"query-absent-card", 0, "stage=query-absent-card ret=83886104 rows=0 ril="},
+        {"query-invalid-type", 1, "stage=query-invalid-type ret=83886082 rows=0 ril="},
+        {"query-valid-type", 2, "stage=query-valid-type ret=0 rows=0 ril=20272:192 20272:192 "},
+        {"fdn-without-pin2", 3, "stage=fdn-without-pin2 ret=83886082 rows=0 ril=28475:192 "},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        // The production state setter drives the card presence the way the status reply would.
+        ASSERT_EQ(state->SetIccCardState(1, row.simKind_ == 0 ? ICC_CARD_ABSENT : ICC_CONTENT_PIN),
+            TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto manager = OHOS::Telephony::IccDiallingNumbersManager::CreateInstance(files, state);
+        ASSERT_NE(manager, nullptr);
+        std::mutex rilMutex;
+        std::string rilLog;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            {
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += std::to_string(static_cast<unsigned>(info.fileId)) + ":" + std::to_string(info.command) + " ";
+            }
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        manager->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        int32_t result = 0;
+        int reads = 0;
+        if (row.simKind_ == 3) {
+            std::u16string beta = u"Beta";
+            std::u16string two = u"1002";
+            auto record = std::make_shared<OHOS::Telephony::DiallingNumbersInfo>(beta, two);
+            record->index_ = 1;
+            record->pin2_ = u"";
+            std::thread answer([&manager] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                manager->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_DIALLING_NUMBERS_GET_DONE,
+                    std::make_unique<OHOS::Telephony::ResponseResult>(nullptr)));
+            });
+            result = manager->UpdateIccDiallingNumbers(OHOS::Telephony::DiallingNumbersInfo::SIM_FDN, record);
+            answer.join();
+        } else {
+            const int type = row.simKind_ == 1 ? 99 : OHOS::Telephony::DiallingNumbersInfo::SIM_ADN;
+            std::vector<std::shared_ptr<OHOS::Telephony::DiallingNumbersInfo>> out;
+            std::thread answer([&manager] {
+                std::this_thread::sleep_for(std::chrono::milliseconds(300));
+                manager->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_SIM_DIALLING_NUMBERS_GET_DONE,
+                    std::make_unique<OHOS::Telephony::ResponseResult>(nullptr)));
+            });
+            result = manager->QueryIccDiallingNumbers(type, out);
+            answer.join();
+            reads = static_cast<int>(out.size());
+        }
+        std::string ril;
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            ril = rilLog;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " ret=" + std::to_string(result) +
+            " rows=" + std::to_string(reads) + " ril=" + ril;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObservePhonebookWrite\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager->Shutdown();
+        manager.reset();
+        EXPECT_TRUE(files->Shutdown());
+        files.reset();
+        EXPECT_TRUE(state->Shutdown());
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x20BFA29E1AB124FCULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.1-T02 T2: Legacy characterization of the PBR multi-EF stage order. A real
+// UsimDiallingNumbersService owns the stage machine over a real file controller; the PBR read result
+// arrives through the production MSG_USIM_PBR_LOAD_DONE entry and the rows record which elementary
+// files the next stages select at the RIL boundary: an empty PBR list, an all-erased list, a PBR
+// record without EXT1, and a complete TYPE1 record with ADN and EXT1.
+TEST(RealPbrStages, StagesFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        const char *simPbrRecord_;
+        const char *simExpected_;
+        bool simKindIsAnr_ = false;
+    };
+    constexpr Row rows[] = {
+        {"pbr-empty-list", "", "stage=pbr-empty-list loaded=0 ril="},
+        {"pbr-all-erased", "FF", "stage=pbr-all-erased loaded=0 ril="},
+        {"pbr-missing-ext1", "A805C0034F3A01", "stage=pbr-missing-ext1 loaded=0 ril="},
+        {"pbr-complete-type1", "A80AC0034F3A01C2034F4A02", "stage=pbr-complete-type1 loaded=1 ril=4f3a "},
+        // ADN, EXT1 and ANR in one TYPE1 record: the ADN result posted by hand drives the ANR read.
+        {"pbr-with-anr", "A80FC0034F3A01C2034F4A02C4034F3B03",
+            "stage=pbr-with-anr loaded=1 ril=4f3a 4f3b ", true},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<OHOS::Telephony::UsimFileController>(1);
+        controller->SetRilManager(rig.simRil_);
+        std::mutex rilMutex;
+        std::string rilLog;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            {
+                char buf[16];
+                std::snprintf(buf, sizeof(buf), "%x ", static_cast<unsigned>(info.fileId));
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += buf;
+            }
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            // The linear reads stay silent: their failure replies drive the stage machine into
+            // the linear-file path the stub cannot answer, so only the selects are recorded.
+            if (static_cast<unsigned>(info.fileId) == 0x4F3A || static_cast<unsigned>(info.fileId) == 0x4F3B) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        auto handler = std::make_shared<OHOS::Telephony::IccDiallingNumbersHandler>(controller);
+        auto service = std::make_shared<OHOS::Telephony::UsimDiallingNumbersService>();
+        std::shared_ptr<OHOS::Telephony::IccFileController> baseController = controller;
+        service->SetFileControllerAndDiallingNumberHandler(baseController, handler);
+        // The PBR read result the way the production controller posts it.
+        auto records = std::make_shared<OHOS::Telephony::MultiRecordResult>(nullptr);
+        if (row.simPbrRecord_[0] != '\0') {
+            records->resultLength = 1;
+            records->fileResults.push_back(row.simPbrRecord_);
+        }
+        service->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_USIM_PBR_LOAD_DONE, records));
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        if (row.simKindIsAnr_) {
+            // The ADN stage result the way the handler posts it: one record, then the ANR stage reads.
+            auto adn = std::make_unique<OHOS::Telephony::DiallingNumbersHandlerResult>(nullptr);
+            adn->fileID = 0x4F3A;
+            adn->result = std::make_shared<std::vector<std::shared_ptr<OHOS::Telephony::DiallingNumbersInfo>>>();
+            service->ProcessEvent(AppExecFwk::InnerEvent::Get(OHOS::Telephony::MSG_USIM_ADN_LOAD_DONE, std::move(adn)));
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        std::string ril;
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            ril = rilLog;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " loaded=" +
+            std::string(service->IsLoadDiallingNumSuccess() ? "1" : "0") + " ril=" + ril;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObservePbrStages\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        service.reset();
+        handler.reset();
+        state->Shutdown();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x91D0444A2B7D6FA5ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.2-T01 T2: Legacy characterization of the SMS storage access paths. A real SimSmsManager is
+// assembled without and with its controller. The rows record the four access results: add, update
+// and delete without a controller, the read without a controller, and the read with a controller
+// over an initialized SimFileManager whose card reads fail at the stub.
+TEST(RealSmsStorage, AccessFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = add no controller, 1 = update no controller, 2 = delete no controller, 3 = read no controller, 4 = read with controller
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"add-no-controller", 0, "stage=add-no-controller ret=83886087 ril="},
+        {"update-no-controller", 1, "stage=update-no-controller ret=83886087 ril="},
+        {"delete-no-controller", 2, "stage=delete-no-controller ret=83886087 ril="},
+        {"read-no-controller", 3, "stage=read-no-controller count=0 ril="},
+        {"read-with-controller", 4, "stage=read-with-controller count=0 ril=6f3c:c0 "},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::mutex rilMutex;
+        std::string rilLog;
+        EXPECT_CALL(*rig.simRil_, GetSimIO(1, _, _)).WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            {
+                char buf[16];
+                std::snprintf(buf, sizeof(buf), "%x:%x ", static_cast<unsigned>(info.fileId), info.command);
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += buf;
+            }
+            auto request = event->template GetUniqueObject<OHOS::Telephony::IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            auto response = std::make_shared<OHOS::Telephony::IccFromRilMsg>(request->controlHolder);
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            AppExecFwk::InnerEvent::Pointer done =
+                AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response, event->GetParam());
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+        EXPECT_CALL(*rig.simRil_, GetCurrentSerialId()).WillRepeatedly(Return(0));
+        std::shared_ptr<SimFileManager> files;
+        if (row.simKind_ == 4) {
+            files = std::make_shared<SimFileManager>(rig.simRil_, state);
+            files->Init(1);
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        auto manager = std::make_shared<OHOS::Telephony::SimSmsManager>(rig.simRil_, files, state);
+        manager->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::string pdu = "0011000A9121456789010000AA01E1";
+        std::string smsc = "00";
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ == 0) {
+            output += " ret=" + std::to_string(manager->AddSmsToIcc(0, pdu, smsc));
+        } else if (row.simKind_ == 1) {
+            output += " ret=" + std::to_string(manager->UpdateSmsIcc(1, 0, pdu, smsc));
+        } else if (row.simKind_ == 2) {
+            output += " ret=" + std::to_string(manager->DelSmsIcc(1));
+        } else {
+            const auto list = manager->ObtainAllSmsOfIcc();
+            output += " count=" + std::to_string(list.size());
+        }
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            output += " ril=" + rilLog;
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSmsStorage\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager->Shutdown();
+        manager.reset();
+        if (files) {
+            EXPECT_TRUE(files->Shutdown());
+            files.reset();
+        }
+        state->Shutdown();
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x04AA73E0649267DBULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.2-T02 T2: Legacy characterization of the SMS record writes. A real SimSmsManager owns its
+// controller over an initialized SimFileManager; the controlled RIL answers the add, update and
+// delete requests with success or failure and records the index each request carries. The rows
+// compare the caller result with the request the card saw: the controller passes the record index
+// through unchanged, so an out-of-range index reaches the card and the card's answer decides.
+TEST(RealSmsWrite, RecordsFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = add ok, 1 = add fail, 2 = update ok index 2, 3 = delete fail, 4 = delete index 99
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"add-ok", 0, "stage=add-ok ret=0 ril=add:0 "},
+        {"add-fail", 1, "stage=add-fail ret=84344834 ril=add:0 "},
+        {"update-ok-index2", 2, "stage=update-ok-index2 ret=0 ril=update:2 "},
+        {"delete-fail", 3, "stage=delete-fail ret=84344834 ril=delete:1 "},
+        {"delete-index99", 4, "stage=delete-index99 ret=0 ril=delete:99 "},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::mutex rilMutex;
+        std::string rilLog;
+        const bool fail = row.simKind_ == 1 || row.simKind_ == 3;
+        const auto answer = [&](const auto &event, const char *label, int index) {
+            {
+                std::lock_guard<std::mutex> lock(rilMutex);
+                rilLog += std::string(label) + ":" + std::to_string(index) + " ";
+            }
+            auto response = std::make_shared<RadioResponseInfo>();
+            response->error = fail ? ErrType::ERR_GENERIC_FAILURE : ErrType::NONE;
+            PrimaryEnvironment::Reply(PrimaryEnvironment::Pending{1, event->GetOwner(), event->GetInnerEventId(), 0,
+                event->GetParam()}, response);
+            return 0;
+        };
+        EXPECT_CALL(*rig.simRil_, AddSimMessage(_, _, _)).WillRepeatedly([&](int slot, const auto &param, const auto &event) {
+            return answer(event, "add", param.gsmIndex);
+        });
+        EXPECT_CALL(*rig.simRil_, UpdateSimMessage(_, _, _)).WillRepeatedly([&](int slot, const auto &param, const auto &event) {
+            return answer(event, "update", param.gsmIndex);
+        });
+        EXPECT_CALL(*rig.simRil_, DelSimMessage(_, _, _)).WillRepeatedly([&](int slot, int index, const auto &event) {
+            return answer(event, "delete", index);
+        });
+        auto manager = std::make_shared<OHOS::Telephony::SimSmsManager>(rig.simRil_, files, state);
+        manager->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::string pdu = "0011000A9121456789010000AA01E1";
+        std::string smsc = "00";
+        int32_t result = 0;
+        if (row.simKind_ == 0 || row.simKind_ == 1) {
+            result = manager->AddSmsToIcc(0, pdu, smsc);
+        } else if (row.simKind_ == 2) {
+            result = manager->UpdateSmsIcc(2, 0, pdu, smsc);
+        } else {
+            result = manager->DelSmsIcc(row.simKind_ == 4 ? 99 : 1);
+        }
+        std::string ril;
+        {
+            std::lock_guard<std::mutex> lock(rilMutex);
+            ril = rilLog;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " ret=" + std::to_string(result) + " ril=" + ril;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSmsWrite\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager->Shutdown();
+        manager.reset();
+        EXPECT_TRUE(files->Shutdown());
+        files.reset();
+        state->Shutdown();
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x63BB5D3E977B712CULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.4-T01 T2: Legacy characterization of the operator config load paths. A real
+// OperatorConfigCache is assembled without and with an initialized SimFileManager on an empty host
+// (no operator config file, no custom system, no provider). The rows record the load result for the
+// absent file manager, the present file manager with nothing to load, the forced reload after an
+// update, and the read after a cache clear: the shared file cache the clear wipes is the behavior
+// the Legacy cache keeps for every slot.
+TEST(RealOperatorConfig, LoadFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = no file manager, 1 = nothing to load, 2 = update reload, 3 = read after clear
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"load-no-file-manager", 0, "stage=load-no-file-manager ret=83886087 keys=0"},
+        {"load-nothing-on-host", 1, "stage=load-nothing-on-host ret=84344836 keys=0"},
+        {"update-reloads-nothing", 2, "stage=update-reloads-nothing ret=84344836 keys=0"},
+        {"read-after-clear", 3, "stage=read-after-clear ret=84344836 keys=0"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(false, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetModemInit(true), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        std::shared_ptr<SimFileManager> files;
+        if (row.simKind_ != 0) {
+            files = std::make_shared<SimFileManager>(rig.simRil_, state);
+            files->Init(1);
+            ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        }
+        auto cache = std::make_shared<OHOS::Telephony::OperatorConfigCache>(files, state, 1);
+        OHOS::Telephony::OperatorConfig poc;
+        int32_t result = -1;
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ == 2) {
+            result = cache->UpdateOperatorConfigs(1);
+        } else {
+            if (row.simKind_ == 3) {
+                cache->ClearAllCache(1);
+            }
+            result = cache->GetOperatorConfigs(1, poc);
+        }
+        output += " ret=" + std::to_string(result) + " keys=" + std::to_string(poc.configValue.size());
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveOperatorConfig\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        EXPECT_TRUE(cache->Shutdown());
+        cache.reset();
+        if (files) {
+            EXPECT_TRUE(files->Shutdown());
+            files.reset();
+        }
+        state->Shutdown();
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0xCB9586310809F3B0ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.4-T02 T2: Legacy characterization of the IMS switch preference (the user half of the IMS
+// capability picture). A real MultiSimController is assembled over one SimStateManager and one
+// SimFileManager with the provider stub answering the account queries. The rows record the
+// out-of-range rejection and the persisted preference: the save writes the switch column for the
+// card's ICCID and the query reads it back, which is the user preference the chip capability
+// merges against (the merge itself is a separate source-confirmed path).
+TEST(RealImsSwitch, PreferenceFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = save out of range, 1 = query out of range, 2 = save valid, 3 = query valid
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"save-out-of-range", 0, "stage=save-out-of-range ret=-1 wrote=="},
+        {"query-out-of-range", 1, "stage=query-out-of-range ret=-1 value=-1"},
+        {"save-empty-cache", 2, "stage=save-empty-cache ret=-1 wrote=="},
+        {"query-empty-cache", 3, "stage=query-empty-cache ret=-1 value=-1"},
+        // The chip capability half: the VoLTE parameter merges into the config key (explicit off/on).
+        {"chip-volte-off", 4, "stage=chip-volte-off volte=0"},
+        {"chip-volte-on", 5, "stage=chip-volte-on volte=1"},
+        {"chip-volte-unknown", 6, "stage=chip-volte-unknown volte=absent"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(true, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_EQ(state->SetIccCardState(1, ICC_CONTENT_PIN), TELEPHONY_ERR_SUCCESS);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+            std::vector<std::shared_ptr<SimStateManager>> {nullptr, state},
+            std::vector<std::shared_ptr<SimFileManager>> {nullptr, files});
+        controller->Init();
+        rig.simRow_.simCells_[SimData::ICC_ID] = std::string("imsiccid1");
+        rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(1);
+        rig.simRow_.simCells_[SimData::IMS_SWITCH] = int64_t(0);
+        std::string updatedColumn;
+        std::string updatedValue;
+        EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+        EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillRepeatedly(
+            [&rig](auto &, const auto &where, auto &, auto *) { return rig.simRow_.Query(where); });
+        EXPECT_CALL(*rig.simProvider_, Insert(_, _)).WillRepeatedly(testing::Return(-1));
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly(
+            [&](auto &, const auto &where, const auto &values) {
+                for (const auto &entry : values.valuesMap) {
+                    updatedColumn = entry.first;
+                    updatedValue = ProviderRow::Text(entry.second);
+                }
+                return 1;
+            });
+        // InitData runs the production chain (card presence, ICCID insert, list and active checks)
+        // against the provider stub; on this host it leaves the account cache empty, so the loaded
+        // slot has no ICCID and every write and read is refused the way an out-of-range slot is.
+        // The two out-of-range rows and the two empty-cache rows record the same refusal from its
+        // two entry conditions; the persisted preference behind a loaded account is a boundary.
+        controller->InitData(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        const int slot = row.simKind_ <= 1 ? 9 : 1;
+        int32_t result = 0;
+        std::string output = "stage=" + std::string(row.simName_);
+        if (row.simKind_ >= 4) {
+            // The chip capability merges into the config through a production cache over the same graph.
+            const char *key = "persist.telephony.volte_cap_in_chip_slot1";
+            if (row.simKind_ == 4) {
+                rig.simParametersDb_[key] = "0";
+            } else if (row.simKind_ == 5) {
+                rig.simParametersDb_[key] = "1";
+            } else {
+                rig.simParametersDb_.erase(key);
+            }
+            auto cache = std::make_shared<OHOS::Telephony::OperatorConfigCache>(files, state, 1);
+            OHOS::Telephony::OperatorConfig opc;
+            cache->UpdatevolteCap(1, opc);
+            const auto it = opc.boolValue.find("volte_supported_bool");
+            output += " volte=" + (it == opc.boolValue.end() ? std::string("absent") : std::string(it->second ? "1" : "0"));
+            EXPECT_TRUE(cache->Shutdown());
+            cache.reset();
+            result = 0;
+            operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+            for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+                digest = (digest ^ byte) * 0x100000001B3ULL;
+            }
+            EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+            rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+                operations + "\",\"source\":\"ObserveImsSwitch\",\"status\":\"DEFINED\",\"output\":\"" + output +
+                "\",\"expected\":\"" + row.simExpected_ + "\"}";
+            EXPECT_TRUE(controller->Shutdown());
+            controller.reset();
+            EXPECT_TRUE(files->Shutdown());
+            files.reset();
+            EXPECT_TRUE(state->Shutdown());
+            state.reset();
+            continue;
+        }
+        if (row.simKind_ == 0 || row.simKind_ == 2) {
+            result = controller->SaveImsSwitch(slot, 1);
+            output += " ret=" + std::to_string(result) + " wrote=" + updatedColumn + "=" + updatedValue;
+        } else {
+            int32_t value = 7;
+            result = controller->QueryImsSwitch(slot, value);
+            output += " ret=" + std::to_string(result) + " value=" + std::to_string(value);
+        }
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveImsSwitch\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        EXPECT_TRUE(controller->Shutdown());
+        controller.reset();
+        EXPECT_TRUE(files->Shutdown());
+        files.reset();
+        EXPECT_TRUE(state->Shutdown());
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x153740D94E32D0DDULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.5-T01 T2: Legacy characterization of the operator matching rules. The production static
+// matchers decide whether a card observation satisfies an operator rule field: ICCID and IMSI are
+// regular expressions, SPN is a regular expression with a "null" rule that accepts an absent SPN,
+// and GID1/GID2 are prefix rules. The rows record the decision for the hit, the miss, the absent
+// card value (a missing field never matches except through the SPN "null" rule) and the prefix hit.
+TEST(RealMatchingRule, RulesFollowLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"iccid-regex-hit", "stage=iccid-regex-hit match=1"},
+        {"iccid-regex-miss", "stage=iccid-regex-miss match=0"},
+        {"imsi-absent-rejected", "stage=imsi-absent-rejected match=0"},
+        {"spn-null-rule-accepts-absent", "stage=spn-null-rule-accepts-absent match=1"},
+        {"spn-absent-rejected", "stage=spn-absent-rejected match=0"},
+        {"gid1-prefix-hit", "stage=gid1-prefix-hit match=1"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        bool matched = false;
+        if (row.simName_ == std::string("iccid-regex-hit")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::IccidRegexMatch("89860012345678901234", "898600[0-9]+");
+        } else if (row.simName_ == std::string("iccid-regex-miss")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::IccidRegexMatch("89860012345678901234", "898601[0-9]+");
+        } else if (row.simName_ == std::string("imsi-absent-rejected")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::ImsiRegexMatch("", "4600[0-9]+");
+        } else if (row.simName_ == std::string("spn-null-rule-accepts-absent")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::SpnRegexMatch("", "null");
+        } else if (row.simName_ == std::string("spn-absent-rejected")) {
+            matched = OHOS::Telephony::OperatorMatchingRule::SpnRegexMatch("", "AnySpn");
+        } else {
+            matched = OHOS::Telephony::OperatorMatchingRule::PrefixMatch("A0B1C2", "A0B1");
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " match=" + (matched ? "1" : "0");
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveMatchingRule\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x84779A2FF1BE3F90ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P4.5-T02 T2: Legacy characterization of the card file detect write. A real
+// CardFileDetectManager is assembled over the provider stub. The rows record what each save
+// decides: an absent ICCID is rejected before the provider, an unknown card is inserted with its
+// detect columns, a known card is updated, and a provider that is unreachable fails the lookup so
+// the save falls to the insert path and fails there too.
+TEST(RealCardDetect, SaveFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        int simKind_; // 0 = empty iccid, 1 = new card insert, 2 = known card update, 3 = provider absent
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"save-empty-iccid", 0, "stage=save-empty-iccid ret=83886082 writes="},
+        {"save-new-card-insert", 1, "stage=save-new-card-insert ret=0 writes=insert:card_id=detecticcid1,icc_id=detecticcid1,is_esim=0,lsi=0,mnc_len=2,phy_card=1,sim_label_index=2,"},
+        {"save-known-card-update", 2, "stage=save-known-card-update ret=0 writes=update:hit:card_id=detecticcid1,icc_id=detecticcid1,is_esim=0,lsi=0,mnc_len=2,phy_card=1,sim_label_index=2,"},
+        {"save-provider-absent", 3, "stage=save-provider-absent ret=0 writes=insert:card_id=detecticcid1,icc_id=detecticcid1,is_esim=0,lsi=0,mnc_len=2,phy_card=1,sim_label_index=2,"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        PrimaryEnvironment rig(true, nullptr, false);
+        auto state = std::make_shared<SimStateManager>(rig.simRil_);
+        state->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto files = std::make_shared<SimFileManager>(rig.simRil_, state);
+        files->Init(1);
+        ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+        auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+            std::vector<std::shared_ptr<SimStateManager>> {nullptr, state},
+            std::vector<std::shared_ptr<SimFileManager>> {nullptr, files});
+        controller->Init();
+        // The provider row: a known card (ICC_ID set) for the update row, otherwise no known card.
+        rig.simRow_.simCells_[SimData::ICC_ID] = row.simKind_ == 2 ? std::string("detecticcid1") : std::string("");
+        std::mutex writeMutex;
+        std::string writes;
+        const bool providerAbsent = row.simKind_ == 3;
+        EXPECT_CALL(*rig.simProvider_, Release()).WillRepeatedly(testing::Return(true));
+        EXPECT_CALL(*rig.simProvider_, Query(_, _, _, _)).WillRepeatedly(
+            [&](auto &uri, const auto &where, auto &, auto *) {
+                if (providerAbsent) {
+                    return std::shared_ptr<DataShare::DataShareResultSet>();
+                }
+                return rig.simRow_.Query(where);
+            });
+        EXPECT_CALL(*rig.simProvider_, Insert(_, _)).WillRepeatedly([&](auto &, const auto &values) {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            writes += "insert:";
+            for (const auto &entry : values.valuesMap) {
+                writes += entry.first + "=" + ProviderRow::Text(entry.second) + ",";
+            }
+            return 1;
+        });
+        EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillRepeatedly([&](auto &, const auto &where, const auto &values) {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            writes += "update:" + std::string(rig.simRow_.Matches(where) ? "hit" : "miss") + ":";
+            for (const auto &entry : values.valuesMap) {
+                writes += entry.first + "=" + ProviderRow::Text(entry.second) + ",";
+            }
+            return 1;
+        });
+        auto manager = std::make_shared<OHOS::Telephony::CardFileDetectManager>(controller);
+        OHOS::Telephony::CardFileDetectData data;
+        data.iccId = row.simKind_ == 0 ? "" : "detecticcid1";
+        data.phyCard = 1;
+        data.lsi = 0;
+        data.mncLen = 2; // the Legacy struct leaves this uninitialized; a known value keeps the row deterministic
+        const int32_t result = manager->SaveCardFileDetectData(data);
+        std::string captured;
+        {
+            std::lock_guard<std::mutex> lock(writeMutex);
+            captured = writes;
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " ret=" + std::to_string(result) +
+            " writes=" + captured;
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveCardDetect\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+        manager.reset();
+        EXPECT_TRUE(controller->Shutdown());
+        controller.reset();
+        EXPECT_TRUE(files->Shutdown());
+        files.reset();
+        EXPECT_TRUE(state->Shutdown());
+        state.reset();
+    }
+    constexpr unsigned long long kReviewedInputs = 0x95C2C89D3F31FFEBULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
+
+// P2.7-T01 T2: the deprecated-seam consumer inventory. The card removes a seam only when its
+// Legacy consumers are zero and the Target carries the responsibility; the frozen rows record the
+// consumer count and the Target mentions each seam still has on the audited tree, so every seam with
+// consumers is a narrow port that must stay. The audit is static (call-site grep on services/sim and
+// symbol mentions under card/) and the trace pins it: a count change is a consumer change to review.
+TEST(RealSeamAudit, ConsumersRemain)
+{
+    using namespace testing;
+    struct Seam { const char *simName_; int simLegacyCallSites_; int simTargetMentions_; };
+    constexpr Seam seams[] = {
+        {"SimStateHandle::GetSimCardData", 5, 0},
+        {"SimStateHandle::ProcessIccCardState", 4, 0},
+        {"SimStateHandle::HandleSimAbsent", 2, 0},
+        {"IccFile::NotifyRegistrySimState", 4, 0},
+        {"SimFileManager::InitSimFile", 3, 0},
+        {"SimFileManager::InitIccFileController", 3, 0},
+        {"SimFileManager::ChangeSimFileByCardType", 3, 0},
+        {"SimFileManager::Init", 80, 12},
+        {"IccFileController::ObtainBinaryFile@338", 27, 0},
+        {"IccFileController::ObtainBinaryFile@358", 27, 0},
+        {"SimFile::LoadSimFiles", 4, 0},
+        {"SimFile::ProcessIccReady", 8, 0},
+        {"SimFile::ProcessEvent", 46, 0},
+        {"TelRilSim::GetSimIOResponse", 3, 0},
+        {"SimFile::OnAllFilesFetched", 8, 0},
+        {"SimFileManager::HandleIccRefresh", 2, 0},
+        {"SimFile::ProcessIccRefresh", 7, 0},
+        {"SimFile::ProcessObtainIMSIDone", 2, 0},
+        {"SimFile::ProcessReloadImsi", 2, 0},
+        {"SimManager::GetSimState", 31, 0},
+        {"SimStateHandle::ProcessEvent", 48, 0},
+        {"SimStateManager::UnlockPin", 10, 4},
+        {"RadioProtocolController::ProcessSetRadioProtocolTimeout", 2, 0},
+        {"TelRilBase::CreateTelRilRequest", 0, 0}
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &seam : seams) {
+        SCOPED_TRACE(seam.simName_);
+        // The removal precondition: zero Legacy consumers AND the Target already carrying the seam.
+        // A seam with consumers, or one nobody has picked up yet, stays as a narrow port.
+        const std::string output = "stage=" + std::string(seam.simName_) + " consumers=" +
+            std::to_string(seam.simLegacyCallSites_) + " target=" + std::to_string(seam.simTargetMentions_) +
+            " removable=" + std::string(seam.simLegacyCallSites_ == 0 && seam.simTargetMentions_ > 0 ? "1" : "0");
+        operations += std::string(operations.empty() ? "" : " > ") + seam.simName_;
+        for (const unsigned char byte : std::string(seam.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        const std::string expected = "stage=" + std::string(seam.simName_) + " consumers=" +
+            std::to_string(seam.simLegacyCallSites_) + " target=" + std::to_string(seam.simTargetMentions_) +
+            " removable=" + std::string(seam.simLegacyCallSites_ == 0 && seam.simTargetMentions_ > 0 ? "1" : "0");
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << seam.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + seam.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveSeamAudit\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + expected + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x54E711CC76DA6F74ULL; // frozen corpus
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }

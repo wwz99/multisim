@@ -3268,6 +3268,369 @@
         "reason": "Card ARA-M session and channel with real resource barrier, controlled RIL and clock."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-VOICE-MAIL-WRITE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file_voicemail.cpp#SimFileVoiceMail::SetVoiceMailCount",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_voice_mail_write_view.cpp#SimVoiceMailWriteView::WritePayload",
+          "sites": {
+            "BV-TARGET-VM-WRITE-MODIFIED": "services/multisim/card/records/sim_voice_mail_write_view.cpp#SimVoiceMailWriteView::WritePayload"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveVoiceMailWrite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealVoiceMailWrite.ChainsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimFile with a real UsimFileController; read caches delivered through the production entries and the update payload captured at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP26T03.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimVoiceMailWriteView replays the measured write decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-EONS-SPN",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_file.cpp#IccFile::ObtainEons",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/records/sim_eons_spn_view.cpp#SimEonsSpnView::ResolveEons",
+          "sites": {
+            "BV-TARGET-EONS-LAC-IGNORE": "services/multisim/card/records/sim_eons_spn_view.cpp#SimEonsSpnView::ResolveEons"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveEonsSpn"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealEonsSpn.DecisionsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimFile with a real UsimFileController; IMSI/AD/SST delivered first, the PNN/OPL/OPL5G/SPN results delivered through the production entries while their reads stay silent."
+      },
+      "target": {
+        "test": "MigrationP26T04.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimEonsSpnView replays the measured EONS resolutions and the SPN condition over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PHONEBOOK-GUARD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/icc_dialling_numbers_manager.cpp#IccDiallingNumbersManager::QueryIccDiallingNumbers",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp#SimPhonebookGuardView::CheckQuery",
+          "sites": {
+            "BV-TARGET-PB-TYPE-OPEN": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp#SimPhonebookGuardView::CheckQuery"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePhonebookWrite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealPhonebookWrite.BoundariesFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real IccDiallingNumbersManager over an initialized SimFileManager; card presence through the production state setter, the query wait released from the manager's own loop, card reads recorded at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP41T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPhonebookGuardView replays the measured guard decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-PBR-STAGES",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/usim_dialling_numbers_service.cpp#UsimDiallingNumbersService::LoadDiallingNumberFiles",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp#SimPbrStageView::FirstStage",
+          "sites": {
+            "BV-TARGET-PBR-SKIP-EXT": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp#SimPbrStageView::FirstStage"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObservePbrStages"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealPbrStages.StagesFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real UsimDiallingNumbersService over a real UsimFileController; the PBR read result and the ADN stage result posted through the production entries while the linear reads stay silent; selects recorded at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP41T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimPbrStageView replays the measured stage decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SMS-ACCESS",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_sms_manager.cpp#SimSmsManager::ObtainAllSmsOfIcc",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/sms_storage/sim_sms_access_view.cpp#SimSmsAccessView::Read",
+          "sites": {
+            "BV-TARGET-SMS-READ-NOCONTROLLER": "services/multisim/card/sms_storage/sim_sms_access_view.cpp#SimSmsAccessView::Read"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSmsStorage"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSmsStorage.AccessFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimSmsManager without and with its controller over an initialized SimFileManager; the card read fails at the stub and selects are recorded at the RIL boundary."
+      },
+      "target": {
+        "test": "MigrationP42T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimSmsAccessView replays the measured access decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SMS-WRITE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_sms_controller.cpp#SimSmsController::UpdateSmsIcc",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/sms_storage/sim_sms_write_view.cpp#SimSmsWriteView::Write",
+          "sites": {
+            "BV-TARGET-SMS-IDX-CLAMP": "services/multisim/card/sms_storage/sim_sms_write_view.cpp#SimSmsWriteView::Write"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSmsWrite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSmsWrite.RecordsFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real SimSmsManager over an initialized SimFileManager; the controlled RIL answers the add, update and delete requests and records the index each carries."
+      },
+      "target": {
+        "test": "MigrationP42T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimSmsWriteView replays the measured write decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-OPERATOR-CONFIG-LOAD",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/operator_config_cache.cpp#OperatorConfigCache::GetOperatorConfigs",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp#SimOperatorConfigLoadView::Resolve",
+          "sites": {
+            "BV-TARGET-OPCONF-EMPTY-SUCCESS": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp#SimOperatorConfigLoadView::Resolve"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveOperatorConfig"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealOperatorConfig.LoadFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real OperatorConfigCache without and with an initialized SimFileManager on an empty host (no config file, no custom system, no provider); return codes read directly."
+      },
+      "target": {
+        "test": "MigrationP44T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimOperatorConfigLoadView replays the measured load decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-IMS-SWITCH",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SaveImsSwitch",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp#SimImsSwitchView::Save",
+          "sites": {
+            "BV-TARGET-IMS-SWITCH-OPEN": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp#SimImsSwitchView::Save"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveImsSwitch"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealImsSwitch.PreferenceFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real MultiSimController over one SimStateManager and one SimFileManager with the provider stub; refusals read directly, provider writes recorded."
+      },
+      "target": {
+        "test": "MigrationP44T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimImsSwitchView replays the measured refusals over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-MATCHING-RULE",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/operator_matching_rule.cpp#OperatorMatchingRule::SpnRegexMatch",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex",
+          "sites": {
+            "BV-TARGET-SPN-RULE-ACCEPTS-ANY": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp#SimMatchingRuleView::SpnRegex"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveMatchingRule"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealMatchingRule.RulesFollowLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Production static matchers called directly with the card values and rules; decisions read without any card or table access."
+      },
+      "target": {
+        "test": "MigrationP45T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimMatchingRuleView replays the measured rule decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-CARD-DETECT",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/card_file_detect_manager.cpp#CardFileDetectManager::SaveCardFileDetectData",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp#SimCardDetectView::Save",
+          "sites": {
+            "BV-TARGET-CARD-DETECT-EMPTY-OK": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp#SimCardDetectView::Save"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveCardDetect"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealCardDetect.SaveFollowsLegacyContract",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real CardFileDetectManager over the provider stub through the default SimRdbHelper; result codes read directly, provider writes recorded."
+      },
+      "target": {
+        "test": "MigrationP45T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimCardDetectView replays the measured save decisions over the shared scenario."
+      },
+      "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-SEAM-AUDIT",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/sim_file_manager.cpp#SimFileManager::Init",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/card/runtime/sim_seam_audit_view.cpp#SimSeamAuditView::Judge",
+          "sites": {
+            "BV-TARGET-SEAM-JUDGE-LEAK": "services/multisim/card/runtime/sim_seam_audit_view.cpp#SimSeamAuditView::Judge"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "ObserveSeamAudit"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "RealSeamAudit.ConsumersRemain",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Static consumer audit frozen on the audited tree (call-site grep on services/sim, symbol mentions under card/); the trace replays the inventory."
+      },
+      "target": {
+        "test": "MigrationP27T01.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "SimSeamAuditView replays the frozen inventory and the removal precondition over the shared scenario."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

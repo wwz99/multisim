@@ -2298,6 +2298,160 @@
       "guards": [
         "SIM-ARAM-LIFECYCLE"
       ]
+    },
+    {
+      "id": "BV-TARGET-VM-WRITE-MODIFIED",
+      "risk": "The view would claim the modified bytes reach the card, hiding the Legacy write that carries the original cached record.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_voice_mail_write_view.cpp",
+      "original": "    decision.simWritten_ = cachedRecord;",
+      "variant": "    decision.simWritten_ = \"0305\"; // BV-TARGET-VM-WRITE-MODIFIED",
+      "case": "MigrationP26T03.PreservesCharacterizedBehavior",
+      "expected_failure": "written=0305",
+      "guards": [
+        "SIM-VOICE-MAIL-WRITE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-EONS-LAC-IGNORE",
+      "risk": "The view would resolve a name regardless of the requested LAC, so an out-of-range cell shows a foreign operator name.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/records/sim_eons_spn_view.cpp",
+      "original": "        if (plmn == opl.simPlmnNumeric_ && (fullRange || inRange)) {",
+      "variant": "        if (plmn == opl.simPlmnNumeric_) { // BV-TARGET-EONS-LAC-IGNORE",
+      "case": "MigrationP26T04.PreservesCharacterizedBehavior",
+      "expected_failure": "eons=LongName@",
+      "guards": [
+        "SIM-EONS-SPN"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PB-TYPE-OPEN",
+      "risk": "The view would let an unknown phone book type through the guard, so an invalid query reaches the card instead of failing fast.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/phonebook/sim_phonebook_guard_view.cpp",
+      "original": "    if (type == SimPhonebookType::SIM_UNKNOWN) {\n        return SIM_PB_ERR_ARGUMENT_INVALID;\n    }",
+      "variant": "    if (false) { // BV-TARGET-PB-TYPE-OPEN\n        return SIM_PB_ERR_ARGUMENT_INVALID;\n    }",
+      "case": "MigrationP41T01.PreservesCharacterizedBehavior",
+      "expected_failure": "ret=83886082",
+      "guards": [
+        "SIM-PHONEBOOK-GUARD"
+      ]
+    },
+    {
+      "id": "BV-TARGET-PBR-SKIP-EXT",
+      "risk": "The view would select the ADN read for a record without EXT1, so the stage machine reads a phone book whose numbers cannot be extended.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/phonebook/sim_pbr_stage_view.cpp",
+      "original": "    return (files.simAdnEf_ != 0 && files.simExt1Ef_ != 0) ? SimPbrStage::SIM_PBR_READ_ADN : SimPbrStage::SIM_PBR_SKIP;",
+      "variant": "    return (files.simAdnEf_ != 0) ? SimPbrStage::SIM_PBR_READ_ADN : SimPbrStage::SIM_PBR_SKIP; // BV-TARGET-PBR-SKIP-EXT",
+      "case": "MigrationP41T02.PreservesCharacterizedBehavior",
+      "expected_failure": "ril=4f3a",
+      "guards": [
+        "SIM-PBR-STAGES"
+      ]
+    },
+    {
+      "id": "BV-TARGET-SMS-READ-NOCONTROLLER",
+      "risk": "The view would fail the read with an error code when the controller is absent instead of returning the empty list the Legacy callers read as an empty card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/sms_storage/sim_sms_access_view.cpp",
+      "original": "    if (!hasController || !fileControllerReady) {\n        return decision;\n    }",
+      "variant": "    if (!hasController) { // BV-TARGET-SMS-READ-NOCONTROLLER\n        decision.simResult_ = SIM_SMS_ERR_LOCAL_PTR_NULL;\n        return decision;\n    }\n    if (!fileControllerReady) {\n        return decision;\n    }",
+      "case": "MigrationP42T01.PreservesCharacterizedBehavior",
+      "expected_failure": "count=83886087",
+      "guards": [
+        "SIM-SMS-ACCESS"
+      ]
+    },
+    {
+      "id": "BV-TARGET-SMS-IDX-CLAMP",
+      "risk": "The view would clamp or reject an out-of-range record index before the card sees it, hiding the Legacy pass-through that lets the card decide.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/sms_storage/sim_sms_write_view.cpp",
+      "original": "    decision.simIndex_ = kind == SimSmsWriteKind::SIM_SMS_ADD ? 0 : index;",
+      "variant": "    decision.simIndex_ = kind == SimSmsWriteKind::SIM_SMS_ADD ? 0 : (index > 50 ? 0 : index); // BV-TARGET-SMS-IDX-CLAMP",
+      "case": "MigrationP42T02.PreservesCharacterizedBehavior",
+      "expected_failure": "ril=delete:0",
+      "guards": [
+        "SIM-SMS-WRITE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-OPCONF-EMPTY-SUCCESS",
+      "risk": "The view would report a successful load on a host that carries no operator config, so the caller proceeds with no keys instead of falling back.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/config/sim_operator_config_load_view.cpp",
+      "original": "    decision.simResult_ = SIM_OPC_ERR_CONF_NOT_EXIT;",
+      "variant": "    decision.simResult_ = SIM_OPC_SUCCESS; // BV-TARGET-OPCONF-EMPTY-SUCCESS",
+      "case": "MigrationP44T01.PreservesCharacterizedBehavior",
+      "expected_failure": "ret=0",
+      "guards": [
+        "SIM-OPERATOR-CONFIG-LOAD"
+      ]
+    },
+    {
+      "id": "BV-TARGET-IMS-SWITCH-OPEN",
+      "risk": "The view would let a save through without a cached account, so a preference write reaches the provider for a slot that has no ICCID.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/config/sim_ims_switch_view.cpp",
+      "original": "    decision.simWritesProvider_ = false;",
+      "variant": "    decision.simWritesProvider_ = true; // BV-TARGET-IMS-SWITCH-OPEN",
+      "case": "MigrationP44T02.PreservesCharacterizedBehavior",
+      "expected_failure": "wrote=ims_switch=1",
+      "guards": [
+        "SIM-IMS-SWITCH"
+      ]
+    },
+    {
+      "id": "BV-TARGET-SPN-RULE-ACCEPTS-ANY",
+      "risk": "The view would accept every SPN regardless of the rule, so an operator rule captures cards whose SPN does not match.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/matching/sim_matching_rule_view.cpp",
+      "original": "    return RegexOverValue(spn, rule);",
+      "variant": "    return true; // BV-TARGET-SPN-RULE-ACCEPTS-ANY",
+      "case": "MigrationP45T01.PreservesCharacterizedBehavior",
+      "expected_failure": "spn-absent-rejected match=1",
+      "guards": [
+        "SIM-MATCHING-RULE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-CARD-DETECT-EMPTY-OK",
+      "risk": "The view would let a card observation without an ICCID reach the provider, writing a row the account layer can never match to a card.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/carrier/matching/sim_card_detect_view.cpp",
+      "original": "    if (data.simIccid_.empty()) {",
+      "variant": "    if (false) { // BV-TARGET-CARD-DETECT-EMPTY-OK",
+      "case": "MigrationP45T02.PreservesCharacterizedBehavior",
+      "expected_failure": "ret=0",
+      "guards": [
+        "SIM-CARD-DETECT"
+      ]
+    },
+    {
+      "id": "BV-TARGET-SEAM-JUDGE-LEAK",
+      "risk": "The view would judge a seam removable whenever the Target mentions it, ignoring the Legacy consumers that still call it, so a live port gets deleted.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/runtime/sim_seam_audit_view.cpp",
+      "original": "    if (seam.simLegacyCallSites_ == 0 && seam.simTargetMentions_ > 0) {",
+      "variant": "    if (seam.simTargetMentions_ > 0) { // BV-TARGET-SEAM-JUDGE-LEAK",
+      "case": "MigrationP27T01.PreservesCharacterizedBehavior",
+      "expected_failure": "SimFileManager::Init consumers=80 target=12 removable=1",
+      "guards": [
+        "SIM-SEAM-AUDIT"
+      ]
     }
   ]
 }

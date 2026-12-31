@@ -6759,6 +6759,144 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP26T03.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t03_test.cpp",
+      "test_line": 48,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_voice_mail_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimVoiceMailWriteView::WritePayload"
+        }
+      ],
+      "business": "语音邮箱写卡决策对照 / Voice Mail Write Decision",
+      "preconditions": "读缓存与可用性按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimVoiceMailWriteView::WritePayload",
+      "production_source": "card/records/sim_voice_mail_write_view.cpp",
+      "call_chain": "SimVoiceMailWriteView::WritePayload → SimVoiceMailWriteView::CfisAvailable",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结三行（计数写原串且成功；CFIS 与无缓存不写且失败）",
+      "coverage_boundary": "真实卡写入与 CPHS 邮箱镜像（LD-09）为源码确认边界；LD-08 裁决归架构负责人",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T03.WriteDecisionSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t03_test.cpp",
+      "test_line": 81,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_voice_mail_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimVoiceMailWriteView::CfisAvailable"
+        }
+      ],
+      "business": "写卡决策与可用性语义 / Write Decision and Availability Semantics",
+      "preconditions": "读缓存与可用性按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimVoiceMailWriteView::CfisAvailable",
+      "production_source": "card/records/sim_voice_mail_write_view.cpp",
+      "call_chain": "SimVoiceMailWriteView::CfisAvailable → SimVoiceMailWriteView::WritePayload",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "可用缓存=写原串且成功；不可用=不写且失败；CFIS 要求长度>1 且非全 FF",
+      "coverage_boundary": "真实卡写入与部分写效果为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T04.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t04_test.cpp",
+      "test_line": 58,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_eons_spn_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEonsSpnView::ResolveEons"
+        }
+      ],
+      "business": "EONS 显示与 SPN 条件对照 / EONS Display and SPN Condition",
+      "preconditions": "OPL/PNN 缓存与 SPN 显示字节按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEonsSpnView::ResolveEons",
+      "production_source": "card/records/sim_eons_spn_view.cpp",
+      "call_chain": "SimEonsSpnView::ResolveEons → SimEonsSpnView::SpnCondition",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（长/短名命中、LAC 落空、SPN 本地/漫游条件）",
+      "coverage_boundary": "codec 未定义输入（LD-34）为源码确认边界；PNN/OPL 解码由 SIM-014 场景覆盖",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP26T04.ResolutionSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_6_t04_test.cpp",
+      "test_line": 93,
+      "breakpoints": [
+        {
+          "source": "card/records/sim_eons_spn_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEonsSpnView::SpnCondition"
+        }
+      ],
+      "business": "EONS 解析与条件语义 / EONS Resolution and Condition Semantics",
+      "preconditions": "OPL/PNN 缓存与 SPN 显示字节按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEonsSpnView::SpnCondition",
+      "production_source": "card/records/sim_eons_spn_view.cpp",
+      "call_chain": "SimEonsSpnView::SpnCondition → SimEonsSpnView::ResolveEons",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "全范围记录匹配任意 LAC；空 OPL 列表回退首条 PNN（LD-22）；PLMN 不匹配空；SPN 条件表四象限",
+      "coverage_boundary": "5G OPL 列表切换与 ext 规则为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP27T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_7_t01_test.cpp",
+      "test_line": 54,
+      "breakpoints": [
+        {
+          "source": "card/runtime/sim_seam_audit_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSeamAuditView::Judge"
+        }
+      ],
+      "business": "废弃接缝消费者对照 / Deprecated Seam Consumer Audit",
+      "preconditions": "冻结的 24 接缝消费者清单",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSeamAuditView::Judge",
+      "production_source": "card/runtime/sim_seam_audit_view.cpp",
+      "call_chain": "SimSeamAuditView::Judge → SimSeamAuditView::Inventory",
+      "test_doubles": "无（纯数据视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结 24 行（每接缝消费者计数与 stays 判定一致）",
+      "coverage_boundary": "GN 产物登记与运行时可达性为审计前置（card/runtime 14 处登记）；接缝实际移除归架构决策",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP27T01.RemovalPrecondition",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p2_7_t01_test.cpp",
+      "test_line": 83,
+      "breakpoints": [
+        {
+          "source": "card/runtime/sim_seam_audit_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSeamAuditView::Judge"
+        }
+      ],
+      "business": "移除前置条件 / Removal Precondition",
+      "preconditions": "冻结的 24 接缝消费者清单",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSeamAuditView::Judge",
+      "production_source": "card/runtime/sim_seam_audit_view.cpp",
+      "call_chain": "SimSeamAuditView::Judge → SimSeamAuditView::Inventory",
+      "test_doubles": "无（纯数据视图）",
+      "assertions": "清单 24 项；有消费者→stays；零消费者且 Target 已承接→removable；零消费者但 Target 未承接→stays；审计树上无接缝可删",
+      "coverage_boundary": "实际删除与端口重分配归架构决策",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP31T01.ActivationEffects",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_1_t01_test.cpp",
@@ -7961,6 +8099,190 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP41T01.GuardSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t01_test.cpp",
+      "test_line": 94,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_phonebook_guard_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPhonebookGuardView::QueryFileId"
+        }
+      ],
+      "business": "守卫顺序与映射语义 / Guard Order and Mapping Semantics",
+      "preconditions": "卡在位、电话簿类型与 PIN2 按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPhonebookGuardView::QueryFileId",
+      "production_source": "card/phonebook/sim_phonebook_guard_view.cpp",
+      "call_chain": "SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "守卫顺序 cache→card→type；UICC ADN→PBR，非 UICC ADN→ADN，FDN→FDN；仅 FDN 需 PIN2",
+      "coverage_boundary": "SDN 文件映射与记录号边界为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP41T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t01_test.cpp",
+      "test_line": 52,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_phonebook_guard_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPhonebookGuardView::CheckQuery"
+        }
+      ],
+      "business": "电话簿守卫对照 / Phone Book Guard",
+      "preconditions": "卡在位、电话簿类型与 PIN2 按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPhonebookGuardView::CheckQuery",
+      "production_source": "card/phonebook/sim_phonebook_guard_view.cpp",
+      "call_chain": "SimPhonebookGuardView::CheckQuery → SimPhonebookGuardView::QueryFileId → SimPhonebookGuardView::CheckUpdateParam",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结四行（无卡/无效类型拒绝、UICC ADN 读 PBR、FDN 无 PIN2 拒绝）",
+      "coverage_boundary": "记录号边界（index 越界/空位）为源码确认边界（Legacy 缓存不可装配填充）；写后 PBR 缓存过期归 LD-21",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP41T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t02_test.cpp",
+      "test_line": 59,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_pbr_stage_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPbrStageView::FirstStage"
+        }
+      ],
+      "business": "PBR 多阶段对照 / PBR Multi-File Stages",
+      "preconditions": "PBR 记录按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPbrStageView::FirstStage",
+      "production_source": "card/phonebook/sim_pbr_stage_view.cpp",
+      "call_chain": "SimPbrStageView::FirstStage → SimPbrStageView::ParseRecord → SimPbrStageView::NextStage",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（空/全 FF/缺 EXT1 不读；完整 TYPE1 读 ADN；含 ANR 由 ADN 结果驱动 ANR 读）",
+      "coverage_boundary": "线性文件读取与 ANR 合并内容为源码确认边界（桩中线性回包不可达）；写后 PBR 缓存过期归架构裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP41T02.StageSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_1_t02_test.cpp",
+      "test_line": 98,
+      "breakpoints": [
+        {
+          "source": "card/phonebook/sim_pbr_stage_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimPbrStageView::ParseRecord"
+        }
+      ],
+      "business": "PBR 解码与阶段语义 / PBR Decoding and Stage Semantics",
+      "preconditions": "PBR 记录按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimPbrStageView::ParseRecord",
+      "production_source": "card/phonebook/sim_pbr_stage_view.cpp",
+      "call_chain": "SimPbrStageView::ParseRecord → SimPbrStageView::NextStage",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "TLV 解码 ADN/EXT1/ANR/IAP 与 SFI；缺 ADN 或 EXT1 跳过；ADN 未完成不进 ANR；TYPE2 ANR 标记",
+      "coverage_boundary": "非法 TLV 与超长记录为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP42T01.AccessSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t01_test.cpp",
+      "test_line": 89,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_access_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsAccessView::Write"
+        }
+      ],
+      "business": "访问决策语义 / Access Decision Semantics",
+      "preconditions": "控制器与文件控制器状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsAccessView::Write",
+      "production_source": "card/sms_storage/sim_sms_access_view.cpp",
+      "call_chain": "SimSmsAccessView::Write → SimSmsAccessView::Read",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "无控制器写 LOCAL_PTR_NULL 且不选 EF；有控制器写委托；无控制器或无文件控制器读空且不选 EF；有控制器读选 EF_SMS 并返回卡记录数",
+      "coverage_boundary": "委托写的实际结果与容量计数为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP42T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t01_test.cpp",
+      "test_line": 54,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_access_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsAccessView::Read"
+        }
+      ],
+      "business": "短信存储访问对照 / SMS Storage Access",
+      "preconditions": "控制器与文件控制器状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsAccessView::Read",
+      "production_source": "card/sms_storage/sim_sms_access_view.cpp",
+      "call_chain": "SimSmsAccessView::Read → SimSmsAccessView::Write",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（无控制器写 LOCAL_PTR_NULL、读空列表；有控制器读 EF_SMS 一次）",
+      "coverage_boundary": "卡型、记录内容解析与容量计数为源码确认边界（桩中线性读不可达）；应答标志共用归架构裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP42T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t02_test.cpp",
+      "test_line": 52,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsWriteView::Write"
+        }
+      ],
+      "business": "短信记录写入对照 / SMS Record Write",
+      "preconditions": "卡应答与记录索引按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsWriteView::Write",
+      "production_source": "card/sms_storage/sim_sms_write_view.cpp",
+      "call_chain": "SimSmsWriteView::Write",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结五行（成败分支、索引原样下发含越界 99）",
+      "coverage_boundary": "满卡由卡应答裁决（Controller 无容量概念）；CDMA 分支与读回内容为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP42T02.WriteSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_2_t02_test.cpp",
+      "test_line": 88,
+      "breakpoints": [
+        {
+          "source": "card/sms_storage/sim_sms_write_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimSmsWriteView::Write"
+        }
+      ],
+      "business": "写入决策语义 / Write Decision Semantics",
+      "preconditions": "卡应答与记录索引按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimSmsWriteView::Write",
+      "production_source": "card/sms_storage/sim_sms_write_view.cpp",
+      "call_chain": "SimSmsWriteView::Write",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "索引原样下发（含越界）；add 携带 0；拒绝卡与接受卡分别返失败/成功；三种请求标签",
+      "coverage_boundary": "CDMA 分支与读回内容为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP43T01.StkCommandResults",
       "macro": "TEST",
       "test_source": "cases/target/migration/p4_3_t01_test.cpp",
@@ -8027,6 +8349,190 @@
       "test_doubles": "FakeStkEventPort（拒绝发布、记录尝试、计数就绪通知）",
       "assertions": "trace.Check(card-present) == \"stkReady=1\" | trace.Check(session-end) == \"stkReady=0\" | EXPECT_EQ(port.simAttempts_.size(), 4u)",
       "coverage_boundary": "真实扩展与 BMS 事件、3 秒调度器、发布次数与队列节律（Legacy Host 不可观察）、厂商 EXT",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP44T01.LoadSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_4_t01_test.cpp",
+      "test_line": 89,
+      "breakpoints": [
+        {
+          "source": "card/carrier/config/sim_operator_config_load_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimOperatorConfigLoadView::Update"
+        }
+      ],
+      "business": "装载决策语义 / Load Decision Semantics",
+      "preconditions": "主机源与内存缓存按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimOperatorConfigLoadView::Update",
+      "production_source": "card/carrier/config/sim_operator_config_load_view.cpp",
+      "call_chain": "SimOperatorConfigLoadView::Update → SimOperatorConfigLoadView::Resolve",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "解析顺序 file-manager→memory→file→custom→failure；更新清内存后重载；清除触及所有槽",
+      "coverage_boundary": "Provider 回包链与阻止参数为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP44T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_4_t01_test.cpp",
+      "test_line": 53,
+      "breakpoints": [
+        {
+          "source": "card/carrier/config/sim_operator_config_load_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimOperatorConfigLoadView::Resolve"
+        }
+      ],
+      "business": "运营商配置装载对照 / Operator Config Load",
+      "preconditions": "主机源与内存缓存按行受控（空主机）",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimOperatorConfigLoadView::Resolve",
+      "production_source": "card/carrier/config/sim_operator_config_load_view.cpp",
+      "call_chain": "SimOperatorConfigLoadView::Resolve → SimOperatorConfigLoadView::Update",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结四行（无 file-manager NULL；空主机/强制重载/清后读均 NOT_EXIT 且 0 键）",
+      "coverage_boundary": "内存命中经 Provider 回包链与阻止参数（触发层）为源码确认边界；APN 重试归 P7.3 Provider",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP44T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_4_t02_test.cpp",
+      "test_line": 61,
+      "breakpoints": [
+        {
+          "source": "card/carrier/config/sim_ims_switch_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimImsSwitchView::Save"
+        }
+      ],
+      "business": "IMS 开关写权对照 / IMS Switch Write Boundary",
+      "preconditions": "槽位与账户缓存大小按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimImsSwitchView::Save",
+      "production_source": "card/carrier/config/sim_ims_switch_view.cpp",
+      "call_chain": "SimImsSwitchView::Save → SimImsSwitchView::Query",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结七行（越界/空缓存均拒绝且无 Provider 写；芯片参数 0/1/未知合并配置键）",
+      "coverage_boundary": "已装载账户的偏好持久化（Provider 链）与芯片能力合并（系统参数）为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP44T02.WriteRightSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_4_t02_test.cpp",
+      "test_line": 103,
+      "breakpoints": [
+        {
+          "source": "card/carrier/config/sim_ims_switch_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimImsSwitchView::SlotHasWriteRight"
+        }
+      ],
+      "business": "写权与能力映射语义 / Write Right and Capability Semantics",
+      "preconditions": "槽位、缓存大小与芯片参数按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimImsSwitchView::SlotHasWriteRight",
+      "production_source": "card/carrier/config/sim_ims_switch_view.cpp",
+      "call_chain": "SimImsSwitchView::SlotHasWriteRight → SimImsSwitchView::ChipVolteCapToConfig",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "槽位仅在缓存范围内有写权；有写权的保存委托 Provider；查询返回存储值；芯片参数 0/1 映射配置键、未知不动",
+      "coverage_boundary": "Provider 实际写入与系统参数读取为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP45T01.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t01_test.cpp",
+      "test_line": 52,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_matching_rule_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimMatchingRuleView::SpnRegex"
+        }
+      ],
+      "business": "运营商匹配规则对照 / Operator Matching Rule",
+      "preconditions": "卡值与规则字段按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimMatchingRuleView::SpnRegex",
+      "production_source": "card/carrier/matching/sim_matching_rule_view.cpp",
+      "call_chain": "SimMatchingRuleView::SpnRegex → SimMatchingRuleView::IccidRegex → SimMatchingRuleView::Prefix",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结六行（正则命中/不命中、空值拒绝、SPN null 规则接受空 SPN、前缀命中）",
+      "coverage_boundary": "OpKey 表查询（DataShare）与后行覆盖前行的多行行为为源码确认边界；海外查询空指针判断归架构裁决",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP45T01.RuleSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t01_test.cpp",
+      "test_line": 89,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_matching_rule_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimMatchingRuleView::RowMatches"
+        }
+      ],
+      "business": "规则与行匹配语义 / Rule and Row Semantics",
+      "preconditions": "卡值与规则字段按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimMatchingRuleView::RowMatches",
+      "production_source": "card/carrier/matching/sim_matching_rule_view.cpp",
+      "call_chain": "SimMatchingRuleView::RowMatches → SimMatchingRuleView::SpnRegex",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "正则全匹配；\"null\" SPN 规则仅接受空 SPN；前缀比较；行按序跳过空字段、任一字段失败即不命中",
+      "coverage_boundary": "非法正则的异常路径为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP45T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t02_test.cpp",
+      "test_line": 63,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_card_detect_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardDetectView::Save"
+        }
+      ],
+      "business": "卡探测写入对照 / Card File Detect Save",
+      "preconditions": "观测与 Provider 状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimCardDetectView::Save",
+      "production_source": "card/carrier/matching/sim_card_detect_view.cpp",
+      "call_chain": "SimCardDetectView::Save",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "行为追踪 rows == Legacy 冻结四行（空 ICCID 拒绝；新卡 insert / 已知卡 update:hit / Provider 缺失走 insert，列集一致）",
+      "coverage_boundary": "用户切换与旧观察交错、成功后的账户列表刷新、未初始化字段写列为源码确认边界",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP45T02.SaveSemantics",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p4_5_t02_test.cpp",
+      "test_line": 101,
+      "breakpoints": [
+        {
+          "source": "card/carrier/matching/sim_card_detect_view.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimCardDetectView::Save"
+        }
+      ],
+      "business": "保存决策语义 / Save Decision Semantics",
+      "preconditions": "观测与 Provider 状态按行受控",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimCardDetectView::Save",
+      "production_source": "card/carrier/matching/sim_card_detect_view.cpp",
+      "call_chain": "SimCardDetectView::Save",
+      "test_doubles": "无（纯决策视图）",
+      "assertions": "空 ICCID 拒绝且无写；已知且可达→update:hit；未知或不可达→insert；列集含 card_id/icc_id/is_esim=0/sim_label_index=phyCard+1",
+      "coverage_boundary": "列值来自显式入参，未初始化字段为 Legacy 边界",
       "binary_target": "sim_test_target_host"
     },
     {

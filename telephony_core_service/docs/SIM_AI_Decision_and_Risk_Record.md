@@ -591,3 +591,69 @@
 - 撤销或纠正办法为撤回该组件和对应兼容声明，继续由 Legacy 执行。停用前解除原订阅并等原命令结束及调用退出，不盲重发。没有生产写权迁移
 - 验证依据为 `docs/deliveries/P4.6-T02/verification.md`，提交 `f1e0af751daecd5ac0086920b58c9fe9c61007fc`
 - P4.6-T02 · LOCAL · 版本 2026-12-20.1 · 2026-12-30 · Codex · 记录 P46T02-LOCAL-01 · 前一条 无
+
+### LD-08 留言计数和呼转标志写卡内容未更新：装配图实测：MWIS 计数更新以原缓存串到达卡且调用方成功，修改后字节不达卡。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target 决策视图以显式入参记录卡实际收到的载荷，不复制“成功但卡未变”。。另一个选项是在 Target 复制“写修改字节并报成功”（越权修复未裁决缺陷）或隐瞒原串事实。。
+
+- 依据为RealVoiceMailWrite mwis-count 行 read=0103 written=0103 done=1；record.json SIM-VOICE-MAIL-WRITE BOTH_PASS。
+- 可能的误判为产品若依赖该写更新卡内容，将以原串写回而卡不变；修复（写入更新后内容并登记批准差异）归架构与业务负责人裁决。
+- 反例与检验方法为任一使写卡载荷为修改后字节的改动将改变该行观测，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD08-01）。
+- 验证依据为 `docs/deliveries/P2.6-T03/001.json`，提交 `c086e488626077b0c6c609acfb8e6d75b4792fcd`
+- P2.6-T03 · LD-08 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T03-LD08-01 · 前一条 无
+
+### LD-09 CPHS 邮箱镜像时名称与号码互换：本卡装配图未触发 MBDN→CPHS 邮箱镜像链；源码 ProcessSetMbdn 名称与号码互换为确认边界。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimVoiceMailWriteView 不涉及 CPHS 镜像写入，不存在互换路径。。另一个选项是在 Target 复制互换或自定修正（均为未裁决分支上的越权实现）。。
+
+- 依据为coverage_boundary 明示 LD-09 为源码确认；三行刻画不含 SetMbdn 路径。
+- 可能的误判为产品 MBDN 写入的 CPHS 镜像名号互换若影响其他终端读卡，归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 CPHS 镜像写入的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T03-LD09-01）。
+- 验证依据为 `docs/deliveries/P2.6-T03/001.json`，提交 `c086e488626077b0c6c609acfb8e6d75b4792fcd`
+- P2.6-T03 · LD-09 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T03-LD09-01 · 前一条 无
+
+### LD-34 卡内编码字段的 Legacy 未定义输入：四类卡数据输入在 Legacy 中没有定义结果；本卡交付合法编码输入，决策视图不承接 codec 解码。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimEonsSpnView 以已解析结构为输入，不新增解码路径；codec 未定义输入由 SIM-014 场景覆盖。。另一个选项是在 Target 复制四类未定义输入的任一分支（越权实现未裁决缺陷）或放任解码异常。。
+
+- 依据为RealEonsSpn 五行合法输入全部正常解析；coverage_boundary 明示 LD-34 为源码确认边界。
+- 可能的误判为若产品卡数据触发未定义输入，Legacy 可能从空指针构造字符串或因非法 UTF-16 终止进程；修正归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 codec 解码或改变未定义输入分支的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P26T04-LD34-01）。
+- 验证依据为 `docs/deliveries/P2.6-T04/001.json`，提交 `7b98873feb29b4ac714482ec4e27dc8ba8f8d21f`
+- P2.6-T04 · LD-34 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P26T04-LD34-01 · 前一条 无
+
+### LD-21 ADN 写入后电话簿缓存过期：UICC 卡查询 ADN 使用 PBR 文件集，写入固定到 EF_ADN，已缓存的 PBR 列表不更新。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimPhonebookGuardView 以显式入参记录查询映射，不承接写入与缓存管理。。另一个选项是在 Target 复制写固定 EF_ADN 且不失效缓存，或自行实现写后缓存失效（均为未裁决分支上的越权实现）。。
+
+- 依据为RealPhonebookWrite query-valid-type 行实测 UICC ADN 查询读 PBR 两次；写入固定 EF 为源码确认；coverage_boundary 明示。
+- 可能的误判为产品若在 PBR 卡上写 ADN 后不刷新缓存，后续查询可能返回过期列表；写后缓存失效归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 ADN 写入或缓存管理的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P41T01-LD21-01）。
+- 验证依据为 `docs/deliveries/P4.1-T01/001.json`，提交 `fff1bc9f0d90792bc23619d816c049f25b5dbaa9`
+- P4.1-T01 · LD-21 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P41T01-LD21-01 · 前一条 无
+
+### LD-21 ADN 写入后电话簿缓存过期：UICC 卡查询 ADN 使用 PBR 文件集（本卡实证 ADN→ANR 多阶段读序），写入固定到 EF_ADN，已缓存的 PBR 列表不更新。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimPbrStageView 只解码 PBR 并选择阶段，不承接写入与缓存管理。。另一个选项是在 Target 承接写入或自行实现写后缓存失效（均为未裁决分支上的越权实现）。。
+
+- 依据为RealPbrStages 五行实测 PBR 阶段决策（含 ADN→ANR 关联）；写入固定 EF 为源码确认；coverage_boundary 明示。
+- 可能的误判为产品若在 PBR 卡上写 ADN 后不刷新缓存，后续查询可能返回过期列表；写后缓存失效归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 ADN 写入或缓存管理的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P41T02-LD21-01）。
+- 验证依据为 `docs/deliveries/P4.1-T02/001.json`，提交 `3b5462e3bf56d849f5a994f14781a0f11e2cf209`
+- P4.1-T02 · LD-21 · 版本 2026-12-20.1 · 2026-12-30 · cookie · 记录 P41T02-LD21-01 · 前一条 无
+
+### LD-10 海外运营商查询的空指针判断写反：账户管理器存在时返回空串，不存在时才解引用空指针；正常配置下该查询永远为空。 · VERIFIED
+
+选择了登记当前版本风险与验证报告；Target SimMatchingRuleView 以显式入参承接规则匹配决策，不承接管理器存在性判断。。另一个选项是在 Target 复制写反的判断或自行修正入口（均为未裁决分支上的越权实现）。。
+
+- 依据为源码 sim_manager.cpp:1757 判断方向确认；RealMatchingRule 六行实测下游规则匹配器真实决策；coverage_boundary 明示。
+- 可能的误判为产品正常配置下海外运营商查询永远为空，OpKey 回退到 mccMnc/COMMON；管理器缺失时崩溃；修正归架构与业务负责人裁决。
+- 反例与检验方法为任一使 Target 承接 SimManager 海外查询入口或改变管理器存在性分支的改动将使本边界失效，届时追加 REOPENED 事件。
+- 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P45T01-LD10-01）。
+- 验证依据为 `docs/deliveries/P4.5-T01/001.json`，提交 `0fedc0780189dc62703994369d890ebf9cb38d1e`
+- P4.5-T01 · LD-10 · 版本 2026-12-20.1 · 2026-12-31 · cookie · 记录 P45T01-LD10-01 · 前一条 无
