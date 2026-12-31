@@ -1,0 +1,53 @@
+{
+  "format": "delivery_note/1",
+  "task": "P5.4-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Card 在 Host 上按 66250 的逐槽回包和目录中的 eUICC 能力确定两类文件的可用性。验证了切换结果、偏好通知、服务重试归属、跨槽隔离和停止排空。",
+    "Legacy 管理器和 Target 逐行对照服务拒绝、虚拟端点及合法端点开通道失败。验证厂商映射回包、换代后迟到授权与回调在途停止。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "LegacyEsimHost.ExternalServiceReplies",
+    "LegacyEsimHost.ExternalProfileNotifications",
+    "MigrationP54T02.PreservesCharacterizedBehavior",
+    "MigrationP54T02.ServiceOwnsRetry",
+    "MigrationP54T02.ExternalOwnersStayIndependent",
+    "MigrationP54T02.ServiceFailureAndReplacement",
+    "MigrationP54T02.LateGrantAfterRemoval",
+    "MigrationP54T02.StopDuringExternalPost"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P6.3-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "核对真实 SA 66250 能力查询、Profile 通知与角色偏好端口的接线。",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "核对 vSIM、通信共享、厂商 Hook 和端点目录配置。",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "在真实设备联验外部发布方、服务重试、CA 库、OSU 流程与卡回执。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由独立 T4 复核双端和变体证据、通知与重试归属及共享登记。完成产品接入和外仓联验前保留 Legacy 写权。"
+}

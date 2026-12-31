@@ -3688,6 +3688,42 @@
         "reason": "Real Account satellite route with controlled Store, device, role and EXT ports."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ESIM-EXTERNAL",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::OnInit",
+          "sites": {
+            "BV-ESIM-EXTERNAL-RESERVED": "services/sim/src/esim_manager.cpp#EsimManager::OnInit"
+          }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover",
+          "sites": {
+            "BV-TARGET-ESIM-EXTERNAL-SERVICE": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover",
+            "BV-TARGET-ESIM-EXTERNAL-VIRTUAL": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "EsimExternal"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ExternalServiceReplies",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real service probe, ordinary and notification files, rejected channel and preference calls."
+      },
+      "target": {
+        "test": "MigrationP54T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real catalog selection, dual file paths, rejected opens and local preference continuation."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
