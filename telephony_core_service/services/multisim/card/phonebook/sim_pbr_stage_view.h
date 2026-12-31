@@ -30,14 +30,14 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief PBR TLV container tags (3GPP TS 31.102 4.4.2.1). */
-constexpr uint8_t SIM_PBR_TYPE1 = 0xA8;
-constexpr uint8_t SIM_PBR_TYPE2 = 0xA9;
-constexpr uint8_t SIM_PBR_TYPE3 = 0xAA;
+inline constexpr uint8_t SIM_PBR_TYPE1 = 0xA8;
+inline constexpr uint8_t SIM_PBR_TYPE2 = 0xA9;
+inline constexpr uint8_t SIM_PBR_TYPE3 = 0xAA;
 /** @brief PBR elementary file tags inside a container. */
-constexpr uint8_t SIM_PBR_TAG_ADN = 0xC0;
-constexpr uint8_t SIM_PBR_TAG_IAP = 0xC1;
-constexpr uint8_t SIM_PBR_TAG_EXT1 = 0xC2;
-constexpr uint8_t SIM_PBR_TAG_ANR = 0xC4;
+inline constexpr uint8_t SIM_PBR_TAG_ADN = 0xC0;
+inline constexpr uint8_t SIM_PBR_TAG_IAP = 0xC1;
+inline constexpr uint8_t SIM_PBR_TAG_EXT1 = 0xC2;
+inline constexpr uint8_t SIM_PBR_TAG_ANR = 0xC4;
 
 /** @brief The elementary files one PBR record names; 0 when the record does not name the file. */
 struct SimPbrFiles {

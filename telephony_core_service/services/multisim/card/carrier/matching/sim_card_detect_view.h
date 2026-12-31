@@ -28,8 +28,8 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Legacy card detect result codes. */
-constexpr int32_t SIM_DETECT_SUCCESS = 0;
-constexpr int32_t SIM_DETECT_ERR_ARGUMENT_INVALID = 83886082; // 0x5000002
+inline constexpr int32_t SIM_DETECT_SUCCESS = 0;
+inline constexpr int32_t SIM_DETECT_ERR_ARGUMENT_INVALID = 83886082; // 0x5000002
 
 /** @brief The write path a save takes. */
 enum class SimDetectPath {

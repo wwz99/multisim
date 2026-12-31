@@ -44,14 +44,12 @@ bool SimVoiceMailWriteView::CfisAvailable(const std::string &cachedRecord)
         }
         return -1;
     };
-    int bytes = 0;
     for (std::size_t index = 0; index + 1 < cachedRecord.size(); index += 2) {
         const int high = valueOf(cachedRecord[index]);
         const int low = valueOf(cachedRecord[index + 1]);
         if (high < 0 || low < 0) {
             return false;
         }
-        ++bytes;
         if (((high << 4) | low) != 0xFF) {
             return true;
         }

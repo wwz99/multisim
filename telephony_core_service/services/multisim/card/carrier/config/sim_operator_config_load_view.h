@@ -30,9 +30,9 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Legacy operator config result codes. */
-constexpr int32_t SIM_OPC_SUCCESS = 0;
-constexpr int32_t SIM_OPC_ERR_LOCAL_PTR_NULL = 83886087;      // 0x500000F
-constexpr int32_t SIM_OPC_ERR_CONF_NOT_EXIT = 84344836;       // CORE_ERR_OPERATOR_CONF_NOT_EXIT (0x5050014)
+inline constexpr int32_t SIM_OPC_SUCCESS = 0;
+inline constexpr int32_t SIM_OPC_ERR_LOCAL_PTR_NULL = 83886087;      // 0x500000F
+inline constexpr int32_t SIM_OPC_ERR_CONF_NOT_EXIT = 84344836;       // CORE_ERR_OPERATOR_CONF_NOT_EXIT (0x5050014)
 
 /** @brief The host sources the Legacy loader consults, in its order. */
 struct SimOperatorConfigHost {

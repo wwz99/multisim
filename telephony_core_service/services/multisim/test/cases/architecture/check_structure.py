@@ -237,6 +237,10 @@ def category(name):
 # Planned business subdirectories authorized by SIM_Migration_Tasks.json that held no files at handoff.
 # Explicit entries preserve strict directory-to-target isolation without relaxing sibling or parent directories.
 PLANNED_DIRECTORY_TARGETS = {
+    "card/carrier/config": frozenset({"runtime_core"}),
+    "card/carrier/matching": frozenset({"runtime_core"}),
+    "card/phonebook": frozenset({"runtime_core"}),
+    "card/sms_storage": frozenset({"runtime_core"}),
     "card/carrier/privilege": frozenset({"runtime_core"}),
 }
 
