@@ -3,15 +3,16 @@
 Decide which library a MultiSIM production file may use.
 
 Every C++17 standard header is allowed, except those whose whole purpose is an external resource or asynchronous
-execution (RESTRICTED_HEADERS). What an allowed header offers is limited by behavior: Clang itself reports every reference
-to a restricted type or function (CAPABILITIES), so aliases and macros are found while comments, strings and business
-functions of the same name are not. Every combination of the conditions in a file is compiled, because one build shows only
-one branch. Clang also confirms for every file that the text checks read the same words and directives as the
-compiler. Rules and reasons: docs/MultiSIM_CPP_Coding_Standard.md#standard-library
+execution (RESTRICTED_HEADERS). What an allowed header offers is limited by behavior: Clang itself reports every
+reference to a restricted type or function (CAPABILITIES), so aliases and macros are found while comments, strings and
+business functions of the same name are not. The code that Clang generates is read as well: it names every function
+that can be called, also where Clang reports no reference, for example an overloaded function bound to a reference.
+Every combination of the conditions in a file is compiled, because one build shows only one branch. Clang also
+confirms for every file that the text checks read the same words and directives as the compiler. Rules and reasons:
+docs/MultiSIM_CPP_Coding_Standard.md#standard-library
 
 Not found: a wait without any clock or library call (spinning on an atomic), a blocking call that another component hands
-in, a function that the file declares itself although no allowed header does, compiler builtins and other reserved names,
-inline assembly, and a use that needs certain branches of two different files at once. Those stay with the review.
+in, and a use that needs certain branches of two different files at once. Those stay with the review.
 """
 
 import sys as _sys
@@ -20,9 +21,9 @@ _TEST_ROOT = next(p for p in _Path(__file__).resolve().parents if (p / "scripts/
 _sys.path.insert(0, str(_TEST_ROOT / "scripts"))
 import argparse
 from collections import Counter, namedtuple
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from functools import lru_cache
-from itertools import product
+from itertools import product, repeat
 from math import prod
 import os
 from pathlib import Path
@@ -127,6 +128,7 @@ CLOCKS = """
 #define _GLIBCXX_END_INLINE_ABI_NAMESPACE(name) }
 """
 TEMPLATES_AND_FUNCTIONS = """
+extern "C" FUNCTION("file", "remove") int remove(const char *) noexcept;
 namespace std {
 namespace chrono {
 template <typename, typename> class duration;
@@ -184,6 +186,7 @@ FUNCTIONS = {
 CPP_LINKAGE = ("at_quick_exit",)  # glibc declares it for C++ with C++ linkage.
 # Naming a thread or a point in time neither starts a thread nor reads a clock, and the classic locale is a constant.
 # The compiler points at the name or, in front of a member, at the "::" behind it.
+STANDARD_MACROS = "__(?:func|FILE|LINE|DATE|TIME|cplusplus|VA_ARGS|has_include)(?:__)?"
 HARMLESS_NAMES = "id|time_point|duration|rep|period|classic"
 HARMLESS_MEMBER = re.compile(r"(?:\w+\s*)?::\s*(?:" + HARMLESS_NAMES + r")\b")
 
@@ -255,8 +258,8 @@ def surroundings(command):
     return set(re.findall(r"^#define (\w+)", done.stdout, re.M)), sorted(set(headers))
 
 
-def restricted_functions(command, headers):
-    """Returns {name: capability} of all functions that the C headers declare, except the harmless ones."""
+def c_functions(command, headers):
+    """Returns ({name: capability} of the restricted ones, harmless ones) of all functions that the C headers declare."""
     def declared(headers):
         text = "#define _GLIBCXX_INCLUDE_NEXT_C_HEADERS\n" + "".join(f"#include {name}\n" for name in headers)
         done = subprocess.run([*command, "-x", "c++", "-fsyntax-only", "-Xclang", "-ast-dump", "-"], input=text,
@@ -270,9 +273,9 @@ def restricted_functions(command, headers):
     if not set(known) <= names:
         raise ValueError("library use: 本机 C 库没有声明 " + "、".join(sorted(set(known) - names)))
     # Names with an underscore in front implement macros such as errno and assert.
-    names -= declared([f"<{name}>" for name in HARMLESS_C_HEADERS]) | HARMLESS_FUNCTIONS
-    names = {name for name in names if not name.startswith("_")}
-    return {name: known.get(name, "platform") for name in sorted(names | set(known))}
+    harmless = declared([f"<{name}>" for name in HARMLESS_C_HEADERS]) | HARMLESS_FUNCTIONS
+    names = {name for name in names - harmless if not name.startswith("_")}
+    return {name: known.get(name, "platform") for name in sorted(names | set(known))}, harmless
 
 
 def guard_text(functions, headers):
@@ -317,7 +320,7 @@ class Analyzer:
                       "-ferror-limit=0"]
         header = Path(output) / "library_guard.h"
         self.macros, headers = surroundings([compiler, *FLAGS])
-        self.functions = restricted_functions([compiler, *FLAGS], headers)
+        self.functions, self.harmless = c_functions([compiler, *FLAGS], headers)
         header.write_text(guard_text(self.functions, headers))
         self.guard = Path(output) / "library_guard.pch"
         # Reading the library once and reusing it keeps the whole check at a few seconds.
@@ -329,7 +332,8 @@ class Analyzer:
 
     def reports(self, source, unit, replaced=None, content=None):
         """
-        Returns (compiled, {(file, line, name, capability)}) for one file and the project headers that it includes.
+        Returns (compiled, marked, generated) for one file and the project headers that it includes: the uses that the compiler
+        reports at a mark, and those in the generated code, each as {(file, line, name, capability)}.
 
         content stands in for the file replaced; its lines have the same numbers. Such a text may stand for a build that cannot
         exist and fail; what was reported until then counts. A file that does not compile as it is raises an error.
@@ -340,8 +344,10 @@ class Analyzer:
                 other = Path(directory) / "content"
                 other.write_text(content)
                 remap = ["-Xclang", "-remap-file", "-Xclang", f"{replaced};{other}"]
-            done = subprocess.run([*self.flags, *remap, "-include-pch", str(self.guard), "-I", str(source), "-x", "c++",
-                                   "-fsyntax-only", str(unit)], capture_output=True, text=True)
+            # The code of unused functions counts as well.
+            done = subprocess.run([*self.flags, *remap, "-include-pch", str(self.guard), "-I", str(source), "-O0", "-S", "-emit-llvm",
+                                   "-gline-tables-only", "-femit-all-decls", "-x", "c++", str(unit), "-o", "-"],
+                                  capture_output=True, text=True)
         if done.returncode and content is None:
             errors = "\n".join(line for line in done.stderr.splitlines() if "error:" in line)
             raise ValueError(f"library use: {unit} 无法编译，行为检查没有结果\n{errors[:2000]}")
@@ -359,7 +365,72 @@ class Analyzer:
             if function or macro or not HARMLESS_MEMBER.match(rest):
                 name = Path(path).resolve().relative_to(source.resolve()).as_posix()
                 found.add((name, int(line), function or re.sub(r"<.*", "", symbol), key))
-        return not done.returncode, found
+        name = Path(unit).resolve().relative_to(source.resolve()).as_posix()
+        return not done.returncode, found, generated_uses(done.stdout, source.resolve(), name, self.functions, self.harmless)
+
+
+# The marked functions of the C++ library by their last name; the generated code holds them with all names around them.
+GENERATED = {**MEMBERS, **{name: key for key, name in re.findall(r'FUNCTION\("(\w+)", "(\w+)"\) (?!explicit|const|int )',
+                                                                 TEMPLATES_AND_FUNCTIONS + CLOCKS)}}
+# What the compiler adds itself for errno, assert, static objects and destructors.
+RUNTIME = re.compile(r"llvm\.|__cxa_|__atomic_|__errno_location$|__assert|__clang_|__stack_chk_|__dso_handle$|_GLOBAL_")
+
+
+def generated_uses(code, source, unit, functions, harmless):
+    """
+    Returns {(file, line, name, capability)} of the restricted functions that the generated code of the project refers to.
+
+    The compiler marks report a name where the source writes it, but not every way to take the address of an overloaded
+    function. The generated code holds every function that anything can call, whatever the source looks like: overloads,
+    functions that the source declares itself, and assembly.
+    """
+    lines = code.split("\n")
+    heads = [line for line in lines if line.startswith(("declare ", "define ", "@"))]
+    outside = {match[1] or match[2] for line in heads
+               if (match := re.match(r"declare [^@]*@([\w.$]+)\(|@([\w.$]+) = (?:external|extern_weak) ", line))}
+
+    def restriction(symbol):
+        """Returns (name, capability) of a restricted symbol."""
+        if symbol.startswith("_Z"):
+            # The names around a function of namespace std and its own, each with its length in front.
+            name, rest = "", re.sub(r"^_ZN?K?St", "", symbol)
+            while rest != symbol and (size := re.match(r"\d+", rest)):
+                end = size.end() + int(size[0])
+                name, rest = rest[size.end():end], rest[end:]
+            return (name, GENERATED[name]) if name in GENERATED else None
+        plain = re.sub(r"^(?:__isoc\d+_|__xpg_)", "", symbol)
+        if symbol not in outside or plain in harmless or RUNTIME.match(symbol):
+            return None
+        return plain, "console" if plain in ("stdin", "stdout", "stderr") else functions.get(plain, "platform")
+
+    symbols = outside | {match[1] for line in heads if (match := re.match(r"define [^@]*@([\w.$]+)\(", line))}
+    marked = {symbol: use for symbol in symbols if (use := restriction(symbol))}
+
+    def named(line):
+        """Returns the restricted uses that a line names."""
+        return [marked[symbol] for symbol in re.findall(r"@([\w.$]+)", line) if symbol in marked]
+
+    uses = []
+    for line in lines:
+        if line.startswith("  ") and ("@" in line or " asm " in line) and (place := re.search(r"!dbg !(\d+)", line)):
+            uses += [(place[1], use) for use in named(line)]
+            uses += [(place[1], ("asm", "platform"))] if re.search(r"\bcall(?:br)? [^@]*\basm\b", line) else []
+    found = set()
+    if uses:
+        nodes = {line[1:line.index(" ")]: line for line in lines if line.startswith("!") and line[1:2].isdigit()}
+        for place, (name, key) in uses:
+            scope = re.search(r"\bscope: !(\d+)", nodes[place])[1]
+            file = nodes[re.search(r"\bfile: !(\d+)", nodes[scope])[1]]
+            path = Path(re.search(r'directory: "([^"]*)"', file)[1], re.search(r'filename: "([^"]*)"', file)[1]).resolve()
+            if path.is_relative_to(source):
+                found.add((path.relative_to(source).as_posix(), int(re.search(r"\bline: (\d+)", nodes[place] + "line: 1")[1]), name, key))
+    # Objects with a constant value have no place in the code. The word leads to the line in the source.
+    for line in heads:
+        if line.startswith("@") and not re.match(r"@(?:_Z(?:T[VIST]|GV|Z)?N?K?S|llvm\.)", line):
+            found |= {(unit, 0, *use) for use in named(line.partition(" = ")[2])}
+    if any(line.startswith("module asm") for line in lines):
+        found.add((unit, 0, "asm", "platform"))
+    return found
 
 
 def words(compiler, text):
@@ -457,11 +528,22 @@ def silencers(name, code):
     from check_structure import DIRECTIVE, without_strings
     text = without_strings(code)
     allowed = r"(?!(?:" + "|".join(sorted(DIRECTIVES)) + r")\b|pragma\s+once\s*$|$)"
-    reserved = r"(?:define\s+(?:" + HARMLESS_NAMES + r")\b|[^\n]*\b(?:multisim_ignored|" + "|".join(SILENCING_ATTRIBUTES) + r")\b)"
+    renamed = "|".join([HARMLESS_NAMES, *(entry.rpartition(":")[2] for entries in CLASSES.values() for entry in entries)])
+    reserved = r"(?:define\s+(?:" + renamed + r")\b|[^\n]*\b(?:multisim_ignored|" + "|".join(SILENCING_ATTRIBUTES) + r")\b)"
     pattern = re.compile(DIRECTIVE + "(?:" + allowed + "|" + reserved + r")[^\n]*|\b_Pragma\b", re.M)
     return [problem("LIB-SUPPRESS", f"{name}:{text.count(chr(10), 0, match.start()) + 1}",
                     f"{' '.join(match[0].split())} 会让编译器不再报告受限能力，或报告到错误的位置", BASIS, "删除该指令，修正它所掩盖的警告")
             for match in pattern.finditer(text)]
+
+
+def reserved_names(name, code):
+    """Refuses names that belong to the compiler and to the inside of the library, and names put together so that no scan reads them."""
+    from check_structure import without_strings
+    text = without_strings(code)
+    return [problem("LIB-RESERVED", f"{name}:{text.count(chr(10), 0, match.start()) + 1}",
+                    f"{match[0]} 是保留给编译器和标准库内部的名字，或用 ## 拼接的名字。它会绕过公开接口上的检查", BASIS,
+                    "使用标准库的公开接口，并直接写出名字")
+            for match in re.finditer(r"(?<!\w)(?!(?:" + STANDARD_MACROS + r")\b)(?:__|_[A-Z])\w*|##|%:%:", text)]
 
 
 def compiled_units(codes):
@@ -506,20 +588,30 @@ def check_library_use(source, files, analyzer, only=None):
                 jobs += [(unit, name, choice, text) for unit in {name} | {unit for unit, reached in units.items() if name in reached}]
         except ValueError as error:
             found.append(problem("LIB-BRANCHES", name, str(error), BASIS, "用普通的有类型表达式代替条件编译"))
+    # Reading the generated code is work for Python itself, which only processes do side by side.
+    with ProcessPoolExecutor(min(os.cpu_count() or 1, len(jobs) or 1)) as pool:
+        results = list(pool.map(analyzer.reports, repeat(source), *zip(*[(files[unit], files.get(name), text)
+                                                                       for unit, name, _, text in jobs])) if jobs else ())
     with ThreadPoolExecutor(os.cpu_count() or 1) as pool:
-        results = list(pool.map(lambda job: analyzer.reports(source, files[job[0]], files.get(job[1]), job[3]), jobs))
         found += [row for rows in pool.map(lambda name: misread(analyzer.flags[0], name, files[name].read_bytes()), codes)
                   for row in rows]
     for name in codes:
         found += unreadable(name, files[name].read_bytes())
-    seen = set().union(*(rows for _, rows in results))
-    for (unit, name, choice, _), (compiled, _) in zip(jobs, results):
+    seen = set().union(*(rows for _, rows, _ in results))
+    # The marks know the exact place. The generated code adds what they do not see.
+    marked = {(name, symbol) for name, _, symbol, _ in seen}
+    for name, line, symbol, key in set().union(*(rows for _, _, rows in results)):
+        if (name, symbol) not in marked:
+            places = [(file, number) for file in [name, *sorted(units.get(name, ()))] if not line and file in codes
+                      for number, text in enumerate(codes[file].split("\n"), 1) if re.search(rf"\b{symbol}\b", text)]
+            seen.add((*(places[0] if places else (name, max(line, 1))), symbol, key))
+    for (unit, name, choice, _), (compiled, _, _) in zip(jobs, results):
         if unit == name and compiled:
             branches -= {(name, *branch) for branch in choice}
     found += [problem("LIB-BRANCHES", f"{name}:{line}", "这个条件分支在任何组合下都无法编译，没有检查到", BASIS,
                       "修正或删除该分支") for name, line, _ in sorted(branches)]
     for name, code in codes.items():
-        found += silencers(name, code)
+        found += silencers(name, code) + reserved_names(name, code)
     found += [restricted(f"{name}:{line}", symbol, key) for name, line, symbol, key in sorted(seen)
               if (name, symbol) not in APPROVED_USE]
     if found:

@@ -93,6 +93,24 @@ ALLOWED = {
         const std::string text = "std::condition_variable #pragma clang diagnostic";
         const char16_t marks[] = {u'"', u'/', '\\'', u'*'}; int n = 1'000'000; // don't
         const char *raw = R"(std::async(std::launch::async) " usleep(1))";""",
+    "language_runtime": """#include <atomic>
+        #include <cmath>
+        #include <cstring>
+        #include <functional>
+        #include <memory>
+        #include <new>
+        #include <string>
+        struct Base { virtual ~Base() = default; virtual int Get() = 0; };
+        struct Row : Base { int Get() override { static const std::string text(3, 'x'); return static_cast<int>(text.size()); } };
+        struct Wide { long part[4]; };
+        thread_local std::string last;
+        Wide Load(const std::atomic<Wide> &row) { return row.load(); }
+        int Own(int value) { return value; }
+        int (*const own)(int) = Own;
+        std::size_t (*const length)(const char *) = std::strlen;
+        double Round(double value) { return std::floor(value) + std::fmod(value, 2.0); }
+        std::unique_ptr<Base> Make() { alignas(Row) char room[sizeof(Row)]; (new (room) Row())->~Row(); return std::make_unique<Row>(); }
+        std::function<int(int)> Wrap() { return [](int value) { return own(value) + __LINE__; }; }""",
     "business_names": """#include <functional>
         namespace Business {
         struct Reply { int get(); bool wait(); void join(); void detach(); static void sleep_for(int); };
@@ -217,6 +235,66 @@ FORBIDDEN = {
     "unexpected": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::unexpected(); }"),
     "unexpected_handler": ("LIB-PROCESS", "#include <exception>\nvoid F() { std::set_unexpected(nullptr); }"),
     "allocation_handler": ("LIB-PROCESS", "#include <new>\nvoid F() { std::set_new_handler(nullptr); }"),
+    # The marks do not see these; the generated code does.
+    "sleep_as_element": ("LIB-WAIT",
+                          "#include <chrono>\n"
+                          "#include <thread>\n"
+                          "#include <vector>\n"
+                          "using D = std::chrono::seconds;\n"
+                          "void F(std::vector<void (*)(const D &)> &v) { v.push_back(std::this_thread::sleep_for); }"),
+    "sleep_as_reference": ("LIB-WAIT",
+                            "#include <chrono>\n"
+                            "#include <thread>\n"
+                            "#include <vector>\n"
+                            "using D = std::chrono::seconds;\n"
+                            "void G(void (*const &nap)(const D &)); void F() { G(std::this_thread::sleep_for); }"),
+    "sleep_in_unused_function": ("LIB-WAIT",
+                                 "#include <chrono>\n#include <thread>\nusing D = std::chrono::seconds;\n"
+                                 "static void F() { void (&&nap)(const D &) = std::this_thread::sleep_for; nap(D(1)); }"),
+    "sleep_until_bound": ("LIB-WAIT",
+                           "#include <chrono>\n"
+                           "#include <thread>\n"
+                           "#include <vector>\n"
+                           "using D = std::chrono::seconds;\n"
+                           "using T = std::chrono::steady_clock::time_point; void F(T t) { void (&&nap)(const T &) = std::this_thread::sleep_until; nap(t); }"),
+    "remove_address": ("LIB-FILE", "#include <cstdio>\nint (*drop)(const char *) = std::remove;"),
+    "remove_as_template_argument": ("LIB-FILE",
+                                    "#include <cstdio>\ntemplate <int (*P)(const char *)> struct B {}; B<std::remove> drop;"),
+    "remove_argument": ("LIB-FILE", "#include <cstdio>\nint G(int (*)(const char *)); int F() { return G(std::remove); }"),
+    "remove_owner": ("LIB-FILE",
+                      "#include <cstdio>\n"
+                      "#include <memory>\n"
+                      "std::unique_ptr<const char, int (*)(const char *)> file(\"/data/sim\", std::remove);"),
+    "remove_cast": ("LIB-FILE", "#include <cstdio>\nint F() { return static_cast<int (*)(const char *)>(std::remove)(\"/data/sim\"); }"),
+    "own_overload": ("LIB-PROCESS",
+                      "#include <cstdlib>\n"
+                      "namespace sim { using ::system; void system(int); }\n"
+                      "int (*run)(const char *) = sim::system;"),
+    "compiler_builtin": ("LIB-CONSOLE", "void F() { __builtin_printf(\"%d\", 1); }"),
+    "declared_by_the_source": ("LIB-PLATFORM",
+                                "extern \"C\" int epoll_wait(int, void *, int, int);\n"
+                                "int F() { return epoll_wait(1, nullptr, 1, -1); }"),
+    "declared_under_another_name": ("LIB-PROCESS", "int Run(const char *) __asm__(\"system\");\nint F() { return Run(\"x\"); }"),
+    "assembly": ("LIB-PLATFORM", "void F() { asm volatile(\"syscall\"); }"),
+    "assembly_by_reserved_name": ("LIB-RESERVED", "void F() { __asm__ volatile(\"syscall\"); }"),
+    "environment_table": ("LIB-PLATFORM", "extern \"C\" char **environ;\nchar *F() { return environ[0]; }"),
+    "inside_header_only": ("LIB-FILE",
+                            "#include <cstdio>\n"
+                            "struct A { int (*drop)(const char *) = std::remove; }; inline A Make() { return A{}; }"),
+    "internal_yield": ("LIB-RESERVED", "#include <mutex>\nvoid F() { __gthread_yield(); }"),
+    "internal_name_by_pasting": ("LIB-RESERVED", "#include <mutex>\n#define P(a, b) a##b\nvoid F() { P(_, _gthread_yield)(); }"),
+    "internal_wait": ("LIB-RESERVED",
+                      "#include <mutex>\n"
+                      "void F(__gthread_cond_t *changed, __gthread_mutex_t *rows) { __gthread_cond_wait(changed, rows); }"),
+    "class_renamed": ("LIB-SUPPRESS",
+                       "#define condition_variable_any multisim_condition_variable_any\n"
+                       "#include <condition_variable>\n"
+                       "std::condition_variable_any *changed;"),
+    "class_renamed_by_pasting": ("LIB-SUPPRESS",
+                                  "#define P(a, b) a##b\n"
+                                  "#define shared_timed_mutex P(multisim_, shared_timed_mutex)\n"
+                                  "#include <shared_mutex>\n"
+                                  "std::shared_timed_mutex *rows;"),
     # A function that repeats or specializes one of the library takes over its attributes.
     "inside_obsolete_function": ("LIB-THREAD", "#include <memory>\n#include <thread>\nstruct S {};\ntemplate <> std::pair<S *, std::ptrdiff_t> "
                                  "std::get_temporary_buffer<S>(std::ptrdiff_t) noexcept { std::thread([] {}).join(); return {nullptr, 0}; }"),
