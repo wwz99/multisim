@@ -29,11 +29,11 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Legacy SMS storage result codes (telephony_errors.h numbering). */
-constexpr int32_t SIM_SMS_SUCCESS = 0;
-constexpr int32_t SIM_SMS_ERR_LOCAL_PTR_NULL = 83886087; // 0x500000F
+inline constexpr int32_t SIM_SMS_SUCCESS = 0;
+inline constexpr int32_t SIM_SMS_ERR_LOCAL_PTR_NULL = 83886087; // 0x500000F
 
 /** @brief Legacy EF_SMS (sim_constant.h). */
-constexpr int32_t SIM_SMS_FILE_SMS = 0x6F3C;
+inline constexpr int32_t SIM_SMS_FILE_SMS = 0x6F3C;
 
 /** @brief One SMS storage access decision: the result and the card read it implies. */
 struct SimSmsAccess {

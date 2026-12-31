@@ -48,9 +48,9 @@ struct SimPnnName {
 };
 
 /** @brief SPN display bit: show the service provider name. */
-constexpr int SIM_SPN_DISPLAY_SPN = 0x01;
+inline constexpr int SIM_SPN_DISPLAY_SPN = 0x01;
 /** @brief SPN display bit: show the PLMN name. */
-constexpr int SIM_SPN_DISPLAY_PLMN = 0x02;
+inline constexpr int SIM_SPN_DISPLAY_PLMN = 0x02;
 
 /** @brief Encodes the Legacy EONS resolution and the SPN display condition. */
 class SimEonsSpnView {

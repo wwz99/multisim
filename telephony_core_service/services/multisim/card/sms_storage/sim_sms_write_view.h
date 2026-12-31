@@ -29,8 +29,8 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Legacy SMS write result codes. */
-constexpr int32_t SIM_SMS_WRITE_SUCCESS = 0;
-constexpr int32_t SIM_SMS_WRITE_UPDATE_FAILED = 84344834; // CORE_ERR_SIM_CARD_UPDATE_FAILED (0x5050018)
+inline constexpr int32_t SIM_SMS_WRITE_SUCCESS = 0;
+inline constexpr int32_t SIM_SMS_WRITE_UPDATE_FAILED = 84344834; // CORE_ERR_SIM_CARD_UPDATE_FAILED (0x5050018)
 
 /** @brief The SMS record write kinds in the Legacy controller. */
 enum class SimSmsWriteKind {

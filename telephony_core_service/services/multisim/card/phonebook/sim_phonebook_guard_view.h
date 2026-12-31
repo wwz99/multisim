@@ -31,15 +31,15 @@ namespace OHOS::Telephony::MultiSim {
 enum class SimPhonebookType { SIM_ADN = 1, SIM_FDN = 2, SIM_SDN = 3, SIM_UNKNOWN = 0 };
 
 /** @brief Legacy return codes for the phone book paths (telephony_errors.h numbering). */
-constexpr int32_t SIM_PB_SUCCESS = 0;
-constexpr int32_t SIM_PB_ERR_ARGUMENT_INVALID = 83886082;   // 0x5000002
-constexpr int32_t SIM_PB_ERR_NO_SIM_CARD = 83886104;        // 0x5000018
-constexpr int32_t SIM_PB_ERR_LOCAL_PTR_NULL = 83886089;     // 0x5000009
+inline constexpr int32_t SIM_PB_SUCCESS = 0;
+inline constexpr int32_t SIM_PB_ERR_ARGUMENT_INVALID = 83886082;   // 0x5000002
+inline constexpr int32_t SIM_PB_ERR_NO_SIM_CARD = 83886104;        // 0x5000018
+inline constexpr int32_t SIM_PB_ERR_LOCAL_PTR_NULL = 83886089;     // 0x5000009
 
 /** @brief Legacy elementary files for the phone book (sim_constant.h). */
-constexpr int32_t SIM_PB_FILE_PBR = 0x4F30;
-constexpr int32_t SIM_PB_FILE_ADN = 0x6F3A;
-constexpr int32_t SIM_PB_FILE_FDN = 0x6F3B;
+inline constexpr int32_t SIM_PB_FILE_PBR = 0x4F30;
+inline constexpr int32_t SIM_PB_FILE_ADN = 0x6F3A;
+inline constexpr int32_t SIM_PB_FILE_FDN = 0x6F3B;
 
 /** @brief Encodes the Legacy phone book guard decisions. */
 class SimPhonebookGuardView {

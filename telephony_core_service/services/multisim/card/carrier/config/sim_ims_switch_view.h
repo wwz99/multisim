@@ -30,9 +30,9 @@
 
 namespace OHOS::Telephony::MultiSim {
 /** @brief Legacy IMS switch result codes. */
-constexpr int32_t SIM_IMS_ERROR = -1;
+inline constexpr int32_t SIM_IMS_ERROR = -1;
 /** @brief Legacy IMS switch unknown value. */
-constexpr int32_t SIM_IMS_UNKNOWN = -1;
+inline constexpr int32_t SIM_IMS_UNKNOWN = -1;
 
 /** @brief One IMS switch decision: the caller result, the value read and the provider write. */
 struct SimImsSwitch {
