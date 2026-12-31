@@ -2452,6 +2452,48 @@
       "guards": [
         "SIM-SEAM-AUDIT"
       ]
+    },
+    {
+      "id": "BV-TARGET-SATELLITE-DB-FAILURE",
+      "risk": "A rejected satellite write incorrectly proceeds to cache updates.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/activation/satellite_activation.cpp",
+      "original": "if (stored != 0) {",
+      "variant": "if (stored == simEnvironment_.simErrors_.simUnavailable_) {",
+      "case": "MigrationP31T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=provider ",
+      "guards": [
+        "SIM-ACTIVATION-SATELLITE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-SATELLITE-FORCE-WRITES",
+      "risk": "Satellite force writes the account.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/activation/satellite_activation.cpp",
+      "original": "if (!pending.simForce_) {",
+      "variant": "if (pending.simDevice_.simEnable_ || !pending.simForce_) {",
+      "case": "MigrationP31T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=force ",
+      "guards": [
+        "SIM-ACTIVATION-SATELLITE"
+      ]
+    },
+    {
+      "id": "BV-TARGET-SATELLITE-HISTORY",
+      "risk": "A missing Historical row incorrectly succeeds.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/activation/satellite_activation.cpp",
+      "original": "return projected;",
+      "variant": "return projected == simEnvironment_.simErrors_.simMissingHistory_ ? 0 : projected;",
+      "case": "MigrationP31T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=missing ",
+      "guards": [
+        "SIM-ACTIVATION-SATELLITE"
+      ]
     }
   ]
 }

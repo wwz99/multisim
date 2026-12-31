@@ -5708,6 +5708,32 @@
           "historical_defects": [],
           "coverage_boundary": "Legacy Controller 和 Target Account Host 五行对照。钩子、冲突、生命周期和容量契约另作组件测试。真实设备、产品冲突决策、系统通知与卫星均未验。",
           "human_review": "复核真实 Controller 的写点、钩子顺序、部分失败和换卡时的原请求隔离。"
+        },
+        {
+          "behavior_id": "SIM-024.SATELLITE",
+          "task_id": "P3.1-T02",
+          "scenario_id": "SIM-ACTIVATION-SATELLITE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetActiveSimSatellite",
+          "target_entry": "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::StartSatelliteActivation",
+          "target_trigger": [],
+          "observable_effects": [
+            "写入目标、使能值、写前双缓存与进行中标记",
+            "拒写保留原状态，真缺行保留库和 Current，原返回码",
+            "强制路径不写库，显式恢复后双视图更新，全程零激活 RIL"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-TARGET-SATELLITE-DB-FAILURE",
+            "BV-TARGET-SATELLITE-FORCE-WRITES",
+            "BV-TARGET-SATELLITE-HISTORY"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "双端四行仅对照已定义共同效果。缺行退出的进度由两端独立断言，Legacy 为 1，Target 按 LD-23 为 0。钩子、通知、会话与容量另验。未接真实厂商与设备。",
+          "human_review": "核对缺行前已写效果、LD-23 进度差异与恢复是否重放。"
         }
       ]
     },
@@ -24839,7 +24865,9 @@
       "existing_tests": [
         "AccountProviderHost.MigrationP31T02SatelliteEffects"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-ACTIVATION-SATELLITE"
+      ],
       "suggested_target_case": "MigrationP31T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t02_test.cpp",
       "test_status": "HOST_EVIDENCE_CAPTURED",
@@ -24880,7 +24908,7 @@
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter AccountProviderHost.MigrationP31T02SatelliteEffects --full-evidence"
         ],
-        "both": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACTIVATION-SATELLITE --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -24908,7 +24936,28 @@
         "T3": "NOT_RUN",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "实测卫星拒写后不改缓存，Historical 缺行保留库和 Current 且进度仍为 1。force 清进度，重载后可成功。产品仍走 Legacy。"
+      "claim_notes": "实测卫星拒写后不改缓存，Historical 缺行保留库和 Current 且进度仍为 1。force 清进度，重载后可成功。产品仍走 Legacy。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-024.SATELLITE"
+        ],
+        "counterexamples": [
+          "拒写仍投影",
+          "强制路径写库",
+          "缺行错误被吞"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACTIVATION-SATELLITE --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-SATELLITE-DB-FAILURE:BV-TARGET-SATELLITE-FORCE-WRITES:BV-TARGET-SATELLITE-HISTORY",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.1-T02 --report \"$BOTH_REPORT\" --report \"$MUTATION_REPORT\""
+        },
+        "missing_evidence": [
+          "待干净提交双端和变体实测"
+        ],
+        "completion_rule": "同一干净 SHA 的双方四行、变体、并发检查、全量和执行审计通过后登记组件范围。"
+      }
     },
     "P3.2-T01": {
       "title": "逐键写域与初始化角色字段",
@@ -40928,7 +40977,6 @@
       "pending_tasks": [
         "P1.3-T01",
         "P1.3-T02",
-        "P3.1-T02",
         "P3.2-T01",
         "P3.3-T01",
         "P3.4-T02",
