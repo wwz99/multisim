@@ -393,6 +393,8 @@ python3 -B "$TEST/scripts/test_flow_catalog.py" --check --binary .host-out/build
 
 `test.py architecture` 的结构检查包含多卡计数/槽号门禁（`check_structure.py` 的 `MULTI_CARD_RULES`），扫描 Target 生产源码中的 Legacy 槽/卡数宏、以卡数命名的常量、以字面量写出的槽值、稠密身份运算、目录外读取 Legacy 容量度量，以及卡数与字面量的比较。规则只匹配名称明确表示卡、槽或激活数量的写法，其他长度、重试次数、Port 序号和按槽键的 map 访问不受影响。例外表 `MULTI_CARD_APPROVED` 只绑定单个文件与标识，由架构维护，日常开发不需要维护白名单。门禁是文本扫描，不能证明计算出来的值不是隐藏的固定数量，行为仍以上述参数化用例为准；门禁自身的负控在 `test_structure.py`。
 
+生产代码可用的标准库能力见[编码规范](MultiSIM_CPP_Coding_Standard.md#standard-library)，同一命令检查。只查标准库使用时运行 `check_library_use.py`。
+
 ## 5.5 需要精确控制协议过程时
 
 例如 Primary B/C1 测试需要验证：

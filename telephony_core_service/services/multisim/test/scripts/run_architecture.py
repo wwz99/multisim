@@ -19,9 +19,10 @@ import tempfile
 from time import perf_counter
 
 sys.dont_write_bytecode = True
-from check_structure import check, check_migration, module_files
+from check_structure import SUFFIXES, check, check_migration, module_files
 from check_open_closed_contracts import check as check_external_declarations
 from check_language_compliance import check_language_compliance
+from check_library_use import Analyzer, check_library_use
 
 
 # The seconds of every part, kept beside the results so that a slow part is visible.
@@ -58,6 +59,26 @@ def side_by_side(commands):
         for done in list(pool.map(lambda command: subprocess.run(command, capture_output=True, text=True), commands)):
             sys.stderr.write(done.stderr)
             done.check_returncode()
+
+
+def negative_controls(tests):
+    """Runs the self-tests of the rules side by side; every one has to pass."""
+    names = ("test_structure.py", "test_language_compliance.py", "test_library_use.py")
+    with ThreadPoolExecutor(len(names)) as pool:
+        runs = list(pool.map(lambda name: subprocess.run([sys.executable, "-B", str(tests / name)], stdout=subprocess.PIPE,
+                                                         stderr=subprocess.STDOUT, text=True), names))
+    for name, done in zip(names, runs):
+        print(f"{name}:\n{done.stdout}", flush=True)
+    for done in runs:
+        done.check_returncode()
+
+
+def library_use(compiler, source):
+    """Lets the compiler report every use of a restricted library capability."""
+    files = {path.relative_to(source).as_posix(): path for path in module_files(source) if path.suffix in SUFFIXES}
+    with tempfile.TemporaryDirectory(prefix="multisim-library-use-") as temporary:
+        result = check_library_use(source, files, Analyzer(compiler, temporary))
+    print("library use: PASS " + json.dumps(result, sort_keys=True), flush=True)
 
 
 def syntax_check(compiler, source, output):
@@ -112,10 +133,10 @@ def main():
         # The baseline's own replay, structure and comment-evolution guards run on its committed bytes.
         check_migration(args.output / "historical-replay" if args.output else None)
         lap('replay')
-    subprocess.run([sys.executable, "-B", str(tests / "test_structure.py")], check=True)
-    lap('negative controls of the structure')
-    subprocess.run([sys.executable, "-B", str(tests / "test_language_compliance.py")], check=True)
-    lap('negative controls of the language')
+    library_use(args.compiler, source)
+    lap('library use')
+    negative_controls(tests)
+    lap('negative controls')
     check_external_declarations(args.compiler)
     lap('external declarations')
     suites = {

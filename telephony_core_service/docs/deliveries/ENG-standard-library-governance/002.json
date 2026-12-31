@@ -1,0 +1,29 @@
+{
+  "format": "delivery_note/1",
+  "task": "ENG-standard-library-governance",
+  "stages": [
+    "ENG"
+  ],
+  "done": [
+    "登记架构负责人 2026-12-31 同意的验收标准补充，问题、标准和答复的原文见 authorization.md",
+    "围栏异议 FO-03 的批准范围补充该标准。允许修改的六个文件和其他限制不变"
+  ],
+  "scope": "NONE",
+  "tests": [],
+  "wiring": {
+    "state": "N/A",
+    "entry": null,
+    "next_task": null
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": false,
+  "remaining": [
+    {
+      "kind": "host",
+      "item": "标准库准入规则、行为检查、正反向测试和编码规范的变更",
+      "task": null
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "修好第九次退回的两项漏检，再按 FO-03 单独提交规则变更"
+}

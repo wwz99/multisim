@@ -10,6 +10,7 @@
 | 当前模块边界 | `check_structure.py`：一级目录、GN 归属、`allowed_edge` 依赖方向、public 头、include/target 环、关键类型单一定义 | 新文件只需登记 GN（含 `sim_target_sources.gni`）；新文件归属取自所在 source_set |
 | 交接前已有文件的归属和 target 集合 | `SOURCE_GROUPS` 固定已有文件所属 target；未登记的新 GN target 失败 | 否。调整归属或新增 target 属架构变更 |
 | 多卡计数与槽号（2026-12-14） | `check_structure.py` 的 `MULTI_CARD_RULES`：Legacy 槽/卡数宏、以卡数命名的常量、字面量槽值、`simLegacySlotId_`/`simLegacySimId_` 稠密运算、目录外读取 Legacy 容量度量、卡数与字面量比较；只匹配名称明确表示数量的写法；负控在 `test_structure.py` | 否。例外 `MULTI_CARD_APPROVED` 按规则、文件、标识逐条登记，属架构变更。文本扫描不证明不存在隐藏的固定数量，行为由[多卡测试](../../../../../docs/SIM_Test_Engineering_Developer_Guide.md#multi-card-tests)覆盖 |
+| 标准库和平台依赖 | `check_library_use.py`：C++17 标准头默认可用，平台和第三方头拒绝；线程、等待、时钟、进程、文件、标准流和平台函数由 Clang 报告实际引用，别名、宏和每个条件分支同样检出，注释、字符串和同名业务函数不受影响。规则见[标准库使用](../../../../../docs/MultiSIM_CPP_Coding_Standard.md#standard-library)，负控在 `test_library_use.py` | 否。例外 `APPROVED_USE` 只含 Primary 同步入口，扩展属架构变更 |
 | 语言准入、开闭契约、纯规则、GN 编译 | `run_architecture.py` 其余阶段 | 否 |
 
 `run_architecture.py --migration` 和 `test.py architecture` 的用法不变。交接后不得再为普通 Target 修改新增 `*_source_evolution.json` 或扩展回放链。修改 `handoff_baseline.json`、冻结证据、`SOURCE_GROUPS`、`allowed_edge` 或本目录负控须经架构评审（见部件 [AGENTS.md](../../../../../AGENTS.md#team-development)）。

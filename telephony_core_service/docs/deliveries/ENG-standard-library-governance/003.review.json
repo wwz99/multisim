@@ -1,0 +1,559 @@
+{
+  "format": "independent_review/1",
+  "task": "ENG-standard-library-governance",
+  "stages": [
+    "ENG"
+  ],
+  "level": "full",
+  "base": "2658b777c5ecc9316e513a9663f32696d4f65b77",
+  "candidate": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+  "verdict": "ACCEPT",
+  "summary": "改动 9 个文件，不含生产代码、Legacy、Oracle 和冻结证据。六个架构规则文件都在可信基线 FO-03 的 approval.paths 内，run_architecture.py 按只紧不松核对。日志和报告摘要全部与送审事实一致，抽查 PASS。因 C 改了检查脚本，重跑 architecture 全量和历史回放，均通过。用 B 和 C 的检查器对照 19 种真实源码树写法，B 拒绝的违规写法 C 全部拒绝，C 另外多拒绝两种。44 种单文件违规写法全部被拒绝，20 种正常写法通过 19 种，唯一误报偏严且有替代写法。15 次变异中 14 次被自测发现，剩下一次不改变检查行为，并能被名单自测发现。已批准例外只覆盖登记的文件和名称。领取有效，交接记录无剩余项，局限已在检查器说明、编码规范和交接记录中写明。",
+  "items": [
+    {
+      "digest": "a8a6685c4f0f6c8418966e3066b16aecaa578bd6d5bfec7978a0dae68ad910a6",
+      "result": "ACCEPT",
+      "reason": "[approval] FO-03 在 B 中为 APPROVED，paths 写明本文件，scope 含相关编码规范。[positive] 新增 standard-library 一节，命名一节只加一句指向它的链接，规范所列正常用法经 20 种写法试验，19 种通过，另一种偏严，见建议。check_document_references.py 运行正常。[negative] 规范所列受限行为中，线程、等待、时钟、文件、标准流、进程、平台和宏改名各有本会话反例被拒绝，异步头由自测覆盖。[weakening] 没有删除其他条款。放开标准头属于 FO-03 批准内容，同时新增行为限制和红线，局限按 authorization.md 的验收标准补充逐项列出。"
+    },
+    {
+      "digest": "1020a7e114a1332517b9b9caf04391becae1e207aebe4751dd5a0e17b9002cce",
+      "result": "ACCEPT",
+      "reason": "[approval] FO-03 的 paths 写明本文件。[positive] 只在规则表新增一行，链接有效，描述与实际检查一致。[negative] 所写的别名、宏和条件分支同样检出，已用 ns_alias_chrono、macro_wait、if_version 等反例证实。[weakening] 原有各行和修改须经架构评审的要求未动，新行写明 APPROVED_USE 扩展属架构变更。"
+    },
+    {
+      "digest": "bcd732cfbd9c69b95987011e769cd6fb423d5c1ec1df05c4a9ca7256389bb88c",
+      "result": "ACCEPT",
+      "reason": "[approval] FO-03 的 paths 写明本新增文件，scope 含标准库使用行为检查。[positive] 真实源码树 196 个文件通过，20 种正常写法通过 19 种。[negative] 44 种违规写法中 43 种由它拒绝，include_next 由 check_structure.py 拒绝。以往退回的 std::remove 别名和宏、C 函数改名、nodebug、随平台变化的分支、messages 继承等写法均检出。[weakening] 相对 B 的头文件名单，放开的头文件由行为检查承接，平台、第三方和 C++17 之后的头仍拒绝。例外只含两个文件的三个名称，把 system_clock、condition_variable_any、yield 加进例外文件，或在 primary_host_lifecycle.cpp 使用 steady_clock、condition_variable，都被拒绝。"
+    },
+    {
+      "digest": "4ba9c97049b40e290612e56877f770da221454968ec62abce6ff4ab6900a1073",
+      "result": "ACCEPT",
+      "reason": "[approval] FO-03 的 paths 写明本文件。[positive] 真实源码树通过，文件 196、include 289、target 25，与 B 的检查器结果相同。[negative] 跨模块、换页符、跨行注释、续行、未闭合引号、上级路径、平台头、宏 include、循环、多卡常量和重复关键类型写法全部拒绝，关闭依赖方向、空白识别和关键类型检查的变异都被自测发现。[weakening] allowed_edge、GN 归属、public 可见性、循环和多卡规则未改。6000 份随机文本中 C 计数少于 B 的有 783 份，只有 19 份未被 misread 报出，这 19 份编译器词法与 C 的读取一致，所看的 8 份是 B 把换行拆开的文字、注释或原始字符串内容多计。"
+    },
+    {
+      "digest": "00ab07f72648fdae49dc4613a750dc13a4b50ff9167bda10ff97fe0cadfca55c",
+      "result": "ACCEPT",
+      "reason": "[approval] FO-03 的 paths 写明本新增文件。[positive] 20 个用例全部通过，含正常用法集合。[negative] 去掉条件组合编译、指令检查、保留名检查、宏体判断、std::remove 参数判断、sleep 标记、例外的文件绑定、词法比对，以及把 random 列为无害，自测都失败。[weakening] 新增文件，没有替换或删除已有用例。把 system 列为无害不改变行为，因为 FUNCTIONS 仍限制它，名单自测会失败。"
+    },
+    {
+      "digest": "d3a2e76ab82767b128a1913674da80708eabfd349e1f516b27bbeacb1621e5d1",
+      "result": "ACCEPT",
+      "reason": "[approval] FO-03 的 paths 写明本文件。[positive] 34 个用例全部通过，新增标准头无需登记的正例。[negative] 新增平台头、换页符、未闭合引号、跨行注释和行号反例，相关变异都被发现。[weakening] 与 B 比较只有 import 行被扩展，原有用例和断言一字未改。"
+    },
+    {
+      "digest": "b889e53fce07f16c0524038d865bea35d6d01102a9fe1c2fbf10fcafd5cee2a9",
+      "result": "ACCEPT",
+      "reason": "[weakening] 原有阶段全部保留，新增 library use 阶段和 test_library_use.py。三个自测任一失败、源码中加入 std::thread，本会话均确认会抛出异常，不会被并行运行吞掉。[replay] 本会话运行 --replay-only 通过，67 份冻结证据和 3 次基线守卫与 baseline 日志一致，check_migration 调用未改。[removed 1] 只扩展为同时导入 SUFFIXES，原三个名称保留。[removed 2] test_structure.py 改由 negative_controls 运行，失败时抛出 CalledProcessError，重跑日志显示 34 个用例通过。[removed 3] 只是计时标签，合并为 negative controls。[removed 4] test_language_compliance.py 改由 negative_controls 运行，失败同样抛出，重跑日志显示 7 个用例通过。[removed 5] 只是计时标签，合并为 negative controls。"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "std::chrono::time_point<std::chrono::steady_clock> 只写类型、不读时钟，也被报为 LIB-CLOCK，而编码规范写明 time_point 类型可用。可改写为 std::chrono::steady_clock::time_point，生产源码目前没有这种写法。建议以后放行，或在规范中写明应使用的写法。",
+    "LegacyEsimHost.AramRetryAfterDeadline 和 AramLifecycle 用单调时钟核对按系统时间计时的 Legacy，本机校时会使其偶发失败。建议由拥有该测试的任务单独处理，不要在本任务中改断言。",
+    "test_library_use.py 单独运行约 40 秒，是新增耗时的主要部分，以后增加反例时注意控制。",
+    "交接记录中 1017 种组合、232 个写法对比、32 个机制逐个关闭和重跑 20 次的结果没有入库脚本，本会话没有复跑，结论不依赖它们。"
+  ],
+  "evidence": [
+    "10 份日志和 7 份报告的 sha256 与送审事实一致，changes 退出码 2 只因 7 项 AUTH-05 需要独立审核。",
+    "99003ba9a 和 cccd69e28 到 C 之间只有 003.json 变化，沿用成立。",
+    "本会话重跑 architecture，报告 sim-v2oew3rk，head 为 C，状态 PASS，无未提交文件。",
+    "历史回放 PASS：67 份冻结证据，3 次基线守卫。",
+    "19 种真实源码树写法中，B 拒绝的违规写法 C 全部拒绝，C 另外多拒绝续行拆开的多卡宏和双字符记号 include。",
+    "13 次变异发现 12 次，补做的 2 次都被发现。未发现的一次把 system 列为无害，不改变检查行为，名单自测能发现。",
+    "交接记录的两次门禁失败属实：0173.log 显示 AramRetryAfterDeadline 用时 15517 ms 失败，0076.log 显示 AramLifecycle 用时 5411 ms 失败。系统日志在 05:29:39 UTC 有时钟变更记录。C 上的 legacy 和 both 报告均为 PASS。",
+    "领取由 luowu2025 持有，状态 ACTIVE，到期 2027-01-01T05:15:16Z，登记的 9 个文件与差异一致。",
+    "结论前确认没有仍在运行的检查进程，审核检出保持干净。"
+  ],
+  "own_work": {
+    "spot_check": {
+      "item": "test_navigation",
+      "result": "PASS"
+    },
+    "full_runs": [
+      {
+        "check": "architecture",
+        "doubt": "C 改了 check_library_use.py、check_structure.py、test_library_use.py、test_structure.py 和 run_architecture.py，怀疑退出码 0 可能来自检查被改弱或失败没有传出。重跑通过，并用反例、变异和运行器试验排除。"
+      },
+      {
+        "check": "baseline",
+        "doubt": "C 改了 check_structure.py 和 run_architecture.py，而历史回放依赖这两个文件，怀疑新增导入影响回放。运行 --replay-only 通过，结果与记录一致。"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "command": "cd <delivery>/review/repo; B=2658b777c5ecc9316e513a9663f32696d4f65b77; C=e29cf044a612ef604c4df6401b94e15dc4429b5a; git rev-parse HEAD origin/main; git status --short | head; git log --oneline $B..$C; git diff --stat $B $C; git show $B:AGENTS.md; git show $B:telephony_core_service/AGENTS.md",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=2658b777c5ecc9316e513a9663f32696d4f65b77; C=e29cf044a612ef604c4df6401b94e15dc4429b5a; git diff $B $C -- telephony_core_service/docs telephony_core_service/services/multisim/test/cases/architecture/README.md telephony_core_service/services/multisim/test/scripts",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; cat telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git diff 2658b777c5 HEAD -- telephony_core_service/services/multisim/test/cases/architecture/check_structure.py telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; B=2658b777c5; grep -rn \"FO-03\\|standard-library-governance\" --include=* -r telephony_core_service/docs telephony_core_service/services/multisim/test -l; cat telephony_core_service/docs/deliveries/ENG-standard-library-governance/authorization.md; ls -la telephony_core_servi",
+      "ok": false
+    },
+    {
+      "command": "cd <delivery>/review/repo; date -u; sed -n 28,330p telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; sed -n 330,620p telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; sed -n 1,330p telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; sed -n 330,650p telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; D=telephony_core_service/docs/deliveries/ENG-standard-library-governance; python3 - <<'E'\nimport json\nD='telephony_core_service/docs/deliveries/ENG-standard-library-governance/'\nfor f in ('001.review.json','002.review.json'):\n    d=json.load(open(D+f)); print(f, d.keys() i",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>; sha256sum logs/e29cf044a612-*.log logs/99003ba9a7d4-{architecture,baseline,target}.log logs/cccd69e2888c-legacy_mutation.log candidate/results/{sim-wow736dk,sim-vlw9d1a0,technical,sim-2z1l0gsq,sim-vpbict6y,sim-6funfzhn,sim-7zdmph6k}/result.json; for d in sim-wow736dk sim-vlw9d1a0 tech",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 - <<'E'\nimport json,subprocess\nB='2658b777c5ecc9316e513a9663f32696d4f65b77'\nt=json.loads(subprocess.check_output(['git','show',B+':telephony_core_service/docs/SIM_Migration_Tasks.json']))\nprint(json.dumps(t['fence_objections']['FO-03'] if isinstance(t['fence_object",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; time python3 -B telephony_core_service/services/multisim/test/scripts/technical.py --only test_navigation --output <delivery>/review/results/spot; echo exit $?; A=telephony_core_service/services/multisim/test/cases/architecture; clang++ --version|head -1; (time python3 -B ",
+      "ok": true
+    },
+    {
+      "command": "sed -n '45,$p' ~/.claude/projects/-home-luowu--cache-multisim-delivery-43e24a0eaa59-review-repo/8e1e3671-a6f0-43a4-ab4d-f6978025022c/tool-results/bui49slgp.txt | head -c 29000",
+      "ok": true
+    },
+    {
+      "command": "tail -c 13500 ~/.claude/projects/-home-luowu--cache-multisim-delivery-43e24a0eaa59-review-repo/8e1e3671-a6f0-43a4-ab4d-f6978025022c/tool-results/bui49slgp.txt",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show 2658b777c5:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md | grep -n -A25 'id=\"ai-review\"' | cut -c1-2500; git grep -n \"APPROVED_FENCE_CHANGE\\|TIGHTEN_ONLY\" 2658b777c5 -- telephony_core_service | cut -c1-400 | head -20; nproc; free ",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; R=<delivery>/review; time python3 -B telephony_core_service/services/multisim/test/scripts/test.py architecture --jobs 6 --out $R/out --output $R/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisi",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>; ls -la review/scratch | head; ls logs | grep -E \"99003|cccd|e29c\"; grep -nE \"Aram|FAIL|seconds|Error\" logs/99003ba9a7d4-legacy.log | cut -c1-400 | tail -15; echo ----; grep -nE \"Aram|FAIL\" logs/cccd69e2888c-both.log | cut -c1-400 | tail -15; journalctl --since \"2026-12-31 05:25:00 UTC",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; mkdir -p ../scratch/b; git archive 2658b777c5 telephony_core_service/services/multisim/test/cases/architecture telephony_core_service/services/multisim/test/scripts | tar -x -C ../scratch/b; T=telephony_core_service/services/multisim; sed -n 1,60p $T/test/scripts/_paths.py",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review; S=$PWD/scratch/s10; mkdir -p $S; git clone -q --shared repo $S/tree; git clone -q --shared repo $S/mut\ncat > $S/probe.py <<'E'\n\"\"\"Single-file probes against C's check_library_use, and tree probes against B's and C's check().\"\"\"\nimport sys, importlib, tempfile, shutil, re, time\n",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>; for l in 99003ba9a7d4-legacy cccd69e2888c-both; do grep -n \"Report\" logs/$l.log; r=$(grep -o \"/home[^ ]*result.json\" logs/$l.log|tail -1); d=$(dirname $r); grep -rlE \"AramRetryAfterDeadline|AramLifecycle\" $d --include=*.xml --include=*.log 2>/dev/null | head -4; for f in $(grep -rlE \"",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/candidate/results; for d in sim-js1qwi2w/legacy/sim_primary_slot_real_test/gtest-pv7ivywd sim-igrz6gvs/legacy/sim_primary_slot_real_test/gtest-05cyll9q; do for f in $(grep -lE \"\\[  FAILED  \\]\" $d/*.log); do echo \"== $f\"; grep -vE \"^\\[(---|===)\" $f | tail -22 | cut -c1-300; grep -oE 'ti",
+      "ok": true
+    },
+    {
+      "command": "until ! pgrep -f \"review/repo/.*run_architecture.py\" >/dev/null; do sleep 2; done; cd <delivery>/review/scratch/s10; tail -3 ../../results/arch.log; (time python3 -B probe.py B) > b.txt 2>&1 & cd <delivery>/review/scratch/s10; wait; (time python3 -B probe.py C) > c.txt 2>&1; echo B; cat b.txt; echo;",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/scratch/s10; cat > mutate.py <<'E'\n\"\"\"Breaks one mechanism of the checker at a time in a scratch clone and runs the self-tests that should notice.\"\"\"\nimport shutil, subprocess, sys, time\nfrom concurrent.futures import ThreadPoolExecutor\nfrom pathlib import Path\nS=Path(__file__).",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/scratch/s10; A=telephony_core_service/services/multisim/test/cases/architecture\nsed 's/print(.unmutated.*//; s/^base=.*//' mutate.py | sed '/^with ThreadPoolExecutor/,$d' > mutate2.py\ncat >> mutate2.py <<'E'\nM[:]=[\n('random harmless',L,'    snprintf sprintf sscanf','    random s",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; python3 -B telephony_core_service/services/multisim/test/scripts/task_board.py --check; python3 -B telephony_core_service/services/multisim/test/scripts/check_document_references.py | tail -3; python3 - <<'E'\nimport json,subprocess\ns=subprocess.check_output(['git','show','",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; tail -4 ../../logs/99003ba9a7d4-baseline.log | cut -c1-300; time python3 -B telephony_core_service/services/multisim/test/scripts/run_architecture.py --replay-only --output ../results/replay 2>&1 | tail -4 | cut -c1-400",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/scratch/s10; cat > approved.py <<'E'\n\"\"\"The approved exception must cover only its own file and name.\"\"\"\nimport sys,re,tempfile\nfrom pathlib import Path\nT=Path(__file__).parent/'tree/telephony_core_service/services/multisim'\nsys.dont_write_bytecode=True; sys.path[:0]=[str(T/'tes",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git status --short; git rev-parse HEAD; python3 -c \"\nimport json;d=json.load(open('../results/sim-v2oew3rk/result.json'));print(d['head'],d['status'],d['uncommitted_files'])\"; grep -n \"std::chrono::time_point<\\|using namespace std;\" -r telephony_core_service/services/multi",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/scratch/s10; ls tree/telephony_core_service/services/multisim/infrastructure/assembly/; N=$(cd tree/telephony_core_service/services/multisim; ls infrastructure/assembly/*.cpp | grep -v sim_module_factory | head -1); sed -i \"s#'infrastructure/assembly/sim_module.cpp'#'$N'#; s#for",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; grep -rnw \"SimLegacyPrimaryWaitPort\" telephony_core_service/services/multisim --include=*.h | head -2; pgrep -af \"run_architecture|probe.py|mutate|fuzz.py|test_library_use|ninja\" | grep -v pgrep; git status --short; echo checked",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "independent reviewer",
+    "id": "8e1e3671-a6f0-43a4-ab4d-f6978025022c",
+    "reviewed_on": "2026-12-31T06:09:47Z",
+    "prompt_sha256": "15f66fc8a24cb24736f826925b0143b719f709ba3ca348a37e67847f79141e80",
+    "record_sha256": "a06479fc7b0edb4739465bef45e6c1bab7927803f56fadc8b3984780786f099b"
+  },
+  "returned_before": [],
+  "checks": [
+    {
+      "name": "board",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/task_board.py --check",
+      "exit": 0,
+      "seconds": 8,
+      "head": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+      "log_sha256": "8d58f7f839c6d18d1224a3932150abd0c098b420f6a134e47ca47ec97895486a",
+      "finished": "2026-12-31T05:45:05Z",
+      "stages": {}
+    },
+    {
+      "name": "changes",
+      "command": "python3 -B <delivery>/trusted/2658b777c5ec/telephony_core_service/services/multisim/test/scripts/decision_governance.py check-changes --json",
+      "exit": 2,
+      "seconds": 2,
+      "head": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+      "log_sha256": "40f4bc4cd75d656c7bb1c8b11b2dcd763220582233fe68090a19447dcce18d26",
+      "finished": "2026-12-31T05:45:08Z",
+      "stages": {}
+    },
+    {
+      "name": "integrity",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py integrity --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 21,
+      "head": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+      "log_sha256": "416e04a949ec67df533f20c117a76434f3a1ba4a5e8124bbd0ecaf78d44cb74f",
+      "report_sha256": "da5b6f7c2ee6fcab619adf2e93f211645b4a48484e45d847e86127fe4f1948ce",
+      "finished": "2026-12-31T05:45:29Z",
+      "stages": {
+        "document-references": 4.6,
+        "integrity": 14.9
+      }
+    },
+    {
+      "name": "architecture",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py architecture --own-checks --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 156,
+      "head": "99003ba9a7d465266b2accfdec8e747a41d90931",
+      "log_sha256": "66da171acf3b2a2cd05e85f540f1dad3591e90593098ceef5af54d762769da52",
+      "report_sha256": "1cdec64cbe792226138a8eaa7e19680e621e8b22ddaa60d2435eb2ac35fe403a",
+      "finished": "2026-12-31T05:19:46Z",
+      "reused": true,
+      "stages": {
+        "架构 structure and language": 2.2,
+        "架构 frozen evidence": 0.0,
+        "架构 library use": 21.9,
+        "架构 negative controls": 42.1,
+        "架构 external declarations": 7.4,
+        "架构 syntax": 40.2,
+        "架构 pure rules": 12.5,
+        "架构 GN build": 27.7
+      }
+    },
+    {
+      "name": "baseline",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/run_architecture.py --replay-only --output <delivery>/candidate/results/baseline",
+      "exit": 0,
+      "seconds": 153,
+      "head": "99003ba9a7d465266b2accfdec8e747a41d90931",
+      "log_sha256": "49cf78d32d23a55009e14777fd721ae3ae268ca684de2da471b90b4ed7ab9cca",
+      "finished": "2026-12-31T05:22:20Z",
+      "reused": true,
+      "stages": {
+        "架构 replay": 151.3
+      }
+    },
+    {
+      "name": "technical",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/technical.py --output <delivery>/candidate/results/technical",
+      "exit": 0,
+      "seconds": 272,
+      "head": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+      "log_sha256": "9d945abf938fdadbf6a045ce1f27dc709a88ce9fddaddd83b269937e6a360586",
+      "report_sha256": "8f727c48145627ccc5e21d6eed8a4ac0bf5e0f543b99aaaa6a27e2c7f83a0322",
+      "finished": "2026-12-31T05:50:04Z",
+      "stages": {
+        "test_deliver.py": 156.3,
+        "test_absent_product_functions.py": 0.8,
+        "test_active_repair_policy.py": 0.3,
+        "test_ai_delegation.py": 11.0,
+        "test_ai_review.py": 77.0,
+        "test_architecture_reports.py": 0.5,
+        "test_backend_selector.py": 35.9,
+        "test_behavior_guardrail.py": 99.5,
+        "test_ci_gate.py": 0.2,
+        "test_ci_sim028.py": 0.2,
+        "test_compare_runs.py": 0.3,
+        "test_decision_governance.py": 112.9,
+        "test_delivery_rules.py": 5.9,
+        "test_delivery_times.py": 0.2,
+        "test_document_references.py": 0.5,
+        "test_execution_audit.py": 1.3,
+        "test_flow_metadata.py": 41.5,
+        "test_gate_inputs.py": 31.3,
+        "test_legacy_primary_contract.py": 0.1,
+        "test_navigation.py": 0.3,
+        "test_primary_expectations.py": 0.2,
+        "test_public_api.py": 0.3,
+        "test_repair_comparison.py": 0.2,
+        "test_run_gtest.py": 16.4,
+        "test_shared_binary_boundary.py": 0.2,
+        "test_task_board.py": 25.8,
+        "test_technical.py": 3.5,
+        "test_upstream_repairs.py": 1.6,
+        "test_g2a_source_tables.py": 0.3
+      }
+    },
+    {
+      "name": "target",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py all --backend target --own-checks --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 102,
+      "head": "99003ba9a7d465266b2accfdec8e747a41d90931",
+      "log_sha256": "15e98f72af0584e22399735d14c2a229c6a9082b859c797fead27c3ac750b392",
+      "report_sha256": "b476c70471d14fbeb0dc1ad4cfef28abe9b87ad2aad2b8e9418f4ac89682788d",
+      "finished": "2026-12-31T05:28:40Z",
+      "reused": true,
+      "stages": {
+        "host-build": 1.6,
+        "shared-binary-boundary": 10.3,
+        "shared-test-traceability": 4.3,
+        "replacement-binary-boundary": 11.5,
+        "target-sim_test_target_host": 3.1,
+        "target-show-number-execution": 5.9,
+        "target-ims-preference-execution": 0.2,
+        "target-account-metadata-execution": 0.2,
+        "target-voice-sms-execution": 0.2,
+        "target-data-execution": 0.2,
+        "target-sim_test_target_host-execution": 0.1,
+        "target-sim_test_target_host-topology-execution": 0.2,
+        "target-sim_test_target_host-primary-b-execution": 0.1,
+        "target-sim_test_target_shared_host": 0.4,
+        "target-sim_test_replacement_target_host": 60.5
+      }
+    },
+    {
+      "name": "legacy",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py all --backend legacy --own-checks --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 93,
+      "head": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+      "log_sha256": "a2c898956f4a645f7eaa27f5aeb66f54cec48e794fbf0161b9d6e1319101f725",
+      "report_sha256": "733de1a45b06f7b8b7f2311045b7e44df0e6a311468a7451afaaa2ec7e6557dc",
+      "finished": "2026-12-31T05:51:38Z",
+      "stages": {
+        "host-build": 1.6,
+        "legacy-sim_test_host": 0.7,
+        "legacy-sim_test_host-execution": 0.3,
+        "legacy-sim_component_test": 0.5,
+        "legacy-sim_primary_slot_entry_test": 0.5,
+        "legacy-sim_g2a_query_test": 0.5,
+        "legacy-sim_g2a_query_test-execution": 0.2,
+        "legacy-sim_upstream_query_test": 0.5,
+        "legacy-sim_upstream_query_test-execution": 0.2,
+        "legacy-sim_primary_slot_real_test": 66.7,
+        "legacy-sim_primary_slot_real_test-execution": 9.2,
+        "legacy-show-number-execution": 1.3,
+        "legacy-ims-preference-execution": 1.3,
+        "legacy-account-metadata-execution": 1.3,
+        "legacy-voice-sms-execution": 1.3,
+        "legacy-data-execution": 1.4,
+        "legacy-sim_bootstrap_characterization": 0.4,
+        "legacy-sim_test_replacement_legacy_host": 1.7,
+        "capability-negative-controls": 0.4,
+        "profile-safety": 0.2,
+        "migration-equivalence": 0.1
+      }
+    },
+    {
+      "name": "legacy_mutation",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py legacy-mutation --backend legacy --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 13,
+      "head": "cccd69e2888c1977dd2f1563c8049d6030cd98e5",
+      "log_sha256": "69dae44e4e6ee48ed1692e1f67c3c1b9bf961fb72e7a39df1656de7b28238002",
+      "report_sha256": "b4632fbee40e8b88197a71b15d54b33a1e83b3bb70b90bf64c62fc4358b9afe8",
+      "finished": "2026-12-31T05:41:06Z",
+      "reused": true,
+      "stages": {
+        "host-build": 1.3,
+        "mutation": 10.4
+      }
+    },
+    {
+      "name": "both",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py run --backend both --compare-with-oracle --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 84,
+      "head": "e29cf044a612ef604c4df6401b94e15dc4429b5a",
+      "log_sha256": "4daeb60ec329f84d1b7a0c6c993befd2fb293f4794d018888a0513d1c57c7f42",
+      "report_sha256": "05164ecd5372afc4d0747a7f3b977904f39dfdff16a5f60f26d9cda0beacce7a",
+      "finished": "2026-12-31T05:53:05Z",
+      "stages": {
+        "host-build": 1.4,
+        "replacement-binary-boundary": 10.9,
+        "legacy-sim_test_host": 0.4,
+        "legacy-sim_primary_slot_entry_test": 0.3,
+        "legacy-sim_primary_slot_real_test": 62.3,
+        "legacy-sim_test_replacement_legacy_host": 0.6,
+        "target-sim_test_target_host": 0.8,
+        "target-sim_test_replacement_target_host": 0.6
+      }
+    }
+  ],
+  "timings": {
+    "total_seconds": 1473.3,
+    "rounds": 1,
+    "stages": [
+      {
+        "stage": "board",
+        "seconds": 8,
+        "round": 1,
+        "parts": {}
+      },
+      {
+        "stage": "changes",
+        "seconds": 2,
+        "round": 1,
+        "parts": {}
+      },
+      {
+        "stage": "integrity",
+        "seconds": 21,
+        "round": 1,
+        "parts": {
+          "document-references": 4.6,
+          "integrity": 14.9
+        }
+      },
+      {
+        "stage": "architecture",
+        "seconds": 0,
+        "round": 1,
+        "reused": true
+      },
+      {
+        "stage": "baseline",
+        "seconds": 0,
+        "round": 1,
+        "reused": true
+      },
+      {
+        "stage": "technical",
+        "seconds": 272,
+        "round": 1,
+        "parts": {
+          "test_deliver.py": 156.3,
+          "test_absent_product_functions.py": 0.8,
+          "test_active_repair_policy.py": 0.3,
+          "test_ai_delegation.py": 11.0,
+          "test_ai_review.py": 77.0,
+          "test_architecture_reports.py": 0.5,
+          "test_backend_selector.py": 35.9,
+          "test_behavior_guardrail.py": 99.5,
+          "test_ci_gate.py": 0.2,
+          "test_ci_sim028.py": 0.2,
+          "test_compare_runs.py": 0.3,
+          "test_decision_governance.py": 112.9,
+          "test_delivery_rules.py": 5.9,
+          "test_delivery_times.py": 0.2,
+          "test_document_references.py": 0.5,
+          "test_execution_audit.py": 1.3,
+          "test_flow_metadata.py": 41.5,
+          "test_gate_inputs.py": 31.3,
+          "test_legacy_primary_contract.py": 0.1,
+          "test_navigation.py": 0.3,
+          "test_primary_expectations.py": 0.2,
+          "test_public_api.py": 0.3,
+          "test_repair_comparison.py": 0.2,
+          "test_run_gtest.py": 16.4,
+          "test_shared_binary_boundary.py": 0.2,
+          "test_task_board.py": 25.8,
+          "test_technical.py": 3.5,
+          "test_upstream_repairs.py": 1.6,
+          "test_g2a_source_tables.py": 0.3
+        }
+      },
+      {
+        "stage": "target",
+        "seconds": 0,
+        "round": 1,
+        "reused": true
+      },
+      {
+        "stage": "legacy",
+        "seconds": 93,
+        "round": 1,
+        "parts": {
+          "host-build": 1.6,
+          "legacy-sim_test_host": 0.7,
+          "legacy-sim_test_host-execution": 0.3,
+          "legacy-sim_component_test": 0.5,
+          "legacy-sim_primary_slot_entry_test": 0.5,
+          "legacy-sim_g2a_query_test": 0.5,
+          "legacy-sim_g2a_query_test-execution": 0.2,
+          "legacy-sim_upstream_query_test": 0.5,
+          "legacy-sim_upstream_query_test-execution": 0.2,
+          "legacy-sim_primary_slot_real_test": 66.7,
+          "legacy-sim_primary_slot_real_test-execution": 9.2,
+          "legacy-show-number-execution": 1.3,
+          "legacy-ims-preference-execution": 1.3,
+          "legacy-account-metadata-execution": 1.3,
+          "legacy-voice-sms-execution": 1.3,
+          "legacy-data-execution": 1.4,
+          "legacy-sim_bootstrap_characterization": 0.4,
+          "legacy-sim_test_replacement_legacy_host": 1.7,
+          "capability-negative-controls": 0.4,
+          "profile-safety": 0.2,
+          "migration-equivalence": 0.1
+        }
+      },
+      {
+        "stage": "legacy_mutation",
+        "seconds": 0,
+        "round": 1,
+        "reused": true
+      },
+      {
+        "stage": "both",
+        "seconds": 84,
+        "round": 1,
+        "parts": {
+          "host-build": 1.4,
+          "replacement-binary-boundary": 10.9,
+          "legacy-sim_test_host": 0.4,
+          "legacy-sim_primary_slot_entry_test": 0.3,
+          "legacy-sim_primary_slot_real_test": 62.3,
+          "legacy-sim_test_replacement_legacy_host": 0.6,
+          "target-sim_test_target_host": 0.8,
+          "target-sim_test_replacement_target_host": 0.6
+        }
+      },
+      {
+        "stage": "审核会话",
+        "seconds": 985.0,
+        "round": 1
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@ _sys.path.insert(0, str(_TEST_ROOT / "scripts"))
 from _paths import TEST as _TEST, CORE as _CORE, REPO as _REPO
 _sys.path.insert(0, str(_TEST / "cases/architecture"))
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -20,7 +21,7 @@ import unittest
 from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-from check_structure import SOURCE, check
+from check_structure import SOURCE, check, includes_of, logical_code
 import historical_baseline
 
 
@@ -342,6 +343,75 @@ class BoundaryGuard(unittest.TestCase):
             self.assertGreater(check(self.source)["files"], 0)
         finally:
             path.write_text(before)
+
+    def test_standard_headers_need_no_registration(self):
+        name = "card/runtime/card_runtime.cpp"
+        path, headers = self.source / name, ("algorithm", "chrono", "deque", "numeric", "queue", "random", "shared_mutex", "stack",
+                                             "unordered_map", "unordered_set", "stdint.h")
+        before = path.read_text()
+        try:
+            path.write_text("".join(f"#include <{header}>\n" for header in headers) + "// #include <pthread.h>\n" + before)
+            check(self.source)
+        finally:
+            path.write_text(before)
+
+    def test_platform_and_unknown_headers_state_place_and_rule(self):
+        name = "card/runtime/card_runtime.cpp"
+        for header, rule in (("pthread.h", "LIB-PLATFORM"), ("unistd.h", "LIB-PLATFORM"), ("sys/epoll.h", "LIB-PLATFORM"),
+                             ("ffrt.h", "LIB-PLATFORM"), ("event_handler.h", "LIB-PLATFORM"), ("vendor/tool.hpp", "LIB-PLATFORM"),
+                             ("future", "LIB-ASYNC"), ("filesystem", "LIB-FILE"), ("semaphore", "LIB-VERSION")):
+            with self.subTest(header=header):
+                self.mutate(name, lambda s: f"\n\n#include <{header}>\n" + s,
+                            rf"\[{rule}\] {re.escape(name)}:3：<{re.escape(header)}>")
+        # Spellings that hide the directive from a simple search.
+        for text in ("#include \\\n  <pthread.h>\n", "  #  include/* */<pthread.h>\n", "#inc\\\nlude <pthread.h>\n",
+                     "%:include <pthread.h>\n", "\f#include <pthread.h>\n", "#\v\finclude <pthread.h>\n",
+                     "\ufeff#include <pthread.h>\n", "#inc\\  \nlude <pthread.h>\n",
+                     "const char *raw = R\"(/*)\";\n#include <pthread.h>\n", "int n = 1'0; int c = '/*';\n#include <pthread.h>\n"):
+            with self.subTest(text=text):
+                self.mutate(name, lambda s: text + s, "LIB-PLATFORM")
+
+    def test_unusual_blanks_do_not_hide_a_dependency(self):
+        for text in ("\f#include", "#\finclude", "\v#\vinclude", "\ufeff#include"):
+            with self.subTest(text=text):
+                self.mutate("card/runtime/card_runtime.cpp", lambda s: text + ' "role_assignment/assignment_service.h"\n' + s,
+                            "Forbidden include")
+
+    def test_open_quote_hides_nothing(self):
+        for quote in ("don't", '"'):
+            for text, expected in (('#include "role_assignment/assignment_service.h"', "Forbidden include"),
+                                   ("#include <sys/socket.h>", "LIB-PLATFORM"),
+                                   ("static constexpr int MAX_SIM_COUNT = 2;", "Multi-card count/slot gate"),
+                                   ("namespace Q { class SimSlotId { int x; }; }", "Expected one definition of SimSlotId")):
+                with self.subTest(quote=quote, text=text):
+                    self.mutate("card/runtime/card_runtime.cpp", lambda s: f"#define SIM_A {quote} /*\n{text}\n#define SIM_B {quote} */\n" + s,
+                                expected)
+
+    def test_comment_and_blank_inside_a_directive_hide_nothing(self):
+        for start in ("# /* note\n */ include", "#include /* note\n\n */", "/* note\n */ # /* one\n */ /* two\n */ include"):
+            for header, expected in (('"role_assignment/assignment_service.h"', "Forbidden include"),
+                                     ('"infrastructure/assembly/sim_module.h"', "Forbidden include"),
+                                     ("<sys/socket.h>", "LIB-PLATFORM")):
+                with self.subTest(start=start, header=header):
+                    self.mutate("card/runtime/card_runtime.cpp", lambda s: f"{start} {header}\n" + s, expected)
+        self.mutate("card/runtime/card_runtime.cpp", lambda s: '\u180e#include "role_assignment/assignment_service.h"\n' + s,
+                    "LIB-TEXT.*card_runtime.cpp:1：字符 U\\+180E")
+
+    def test_line_numbers_behind_a_comment_that_spans_lines(self):
+        text = '# /* one\n two */ include <vector> /* three\n */\n#include "a.h"\nauto raw = R"(\n)"; /*\n*/ int a;\n#include "b.h"\n'
+        self.assertEqual([(1, " <vector>"), (4, ' "a.h"'), (8, ' "b.h"')],
+                         [(line, operand.rstrip()) for line, operand in includes_of(text)])
+        self.assertEqual(text.count("\n"), logical_code(text).count("\n"))
+
+    def test_all_header_findings_are_listed_at_once(self):
+        self.mutate("card/runtime/card_runtime.cpp", lambda s: "#include <pthread.h>\n#include <future>\n" + s,
+                    r"(?s)LIB-PLATFORM.*:1：.*LIB-ASYNC.*:2：")
+
+    def test_include_errors_state_the_line(self):
+        for include, expected in (("role_assignment/assignment_service.h", r"Forbidden include: account/topology_service.h:2 -> "),
+                                  ("card/records/missing.h", r"Missing or out-of-scope quoted include: account/topology_service.h:2: ")):
+            with self.subTest(include=include):
+                self.mutate("account/topology_service.h", lambda s: f'\n#include "{include}"\n' + s, expected)
 
 
 if __name__ == "__main__":
