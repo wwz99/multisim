@@ -657,3 +657,14 @@
 - 撤销或纠正办法为撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P45T01-LD10-01）。
 - 验证依据为 `docs/deliveries/P4.5-T01/001.json`，提交 `0fedc0780189dc62703994369d890ebf9cb38d1e`
 - P4.5-T01 · LD-10 · 版本 2026-12-20.1 · 2026-12-31 · cookie · 记录 P45T01-LD10-01 · 前一条 无
+
+### LD-10 海外运营商查询的空指针判断写反：管理器在位返空串、缺失解引用空指针。 · VERIFIED
+
+选择了按 L1 路由修正判断：空向量或空元素返空键，否则下传；Target 仍只承接规则匹配决策。。另一个选项是在 Target 复制写反的判断，或保持现状登记差异。。
+
+- 依据为L1 路由范围「正常查询保留空串，不解引用空对象」；CoreManagerInner 为真实调用方；两行实测，去掉修正后崩溃。
+- 可能的误判为修正后 Legacy 入口恢复调用方本意；若账户管理器初始化时序变化，空元素判断仍保护不崩溃。
+- 反例与检验方法为任一使 SimManager 在管理器缺失时解引用的改动，或 Target 新增承接该入口的实现，追加 REOPENED。
+- 撤销或纠正办法为撤回提交 b43048bdd 并把 handling 改回 DECISION_REQUIRED。
+- 验证依据为 `services/multisim/test/docs/evidence/ld10_overseas_forward_report.md`，提交 `b3fb4860b77bccf725999ed2664143c13b5aaea9`
+- P4.5-T01 · LD-10 · 版本 2026-12-20.1 · 2026-12-31 · cookie · 记录 P45T01-LD10-02 · 前一条 P45T01-LD10-01

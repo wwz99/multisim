@@ -18810,7 +18810,7 @@
         "T1": "SOURCE_AUDIT_STARTED",
         "T2": "HOST_EVIDENCE_CAPTURED"
       },
-      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（TELEPHONY_ERR_FAIL（此前误写为假成功））；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（TELEPHONY_ERR_FAIL（此前误写为假成功））；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。 [P1.4-T01 GOV-04 合规] LD-16 未裁决期间 T3/T4 不得标记已验证：实现与双端证据已登记（sim-uca5wxwu/sim-w8ov6zoy），LD-16 decider=架构负责人；裁决后按证据回填状态。 [P1.4-T01 GOV-04 合规] LD-16（decider=架构负责人）未裁决期间 blocked_stages T3/T4 不得登记任何状态；实现与双端证据已随 claim 注记登记（T3 视图 7a3402c9b、both sim-uca5wxwu、mutation sim-w8ov6zoy），裁决后回填状态。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。",
+      "claim_notes": "先区分 InitShowNumber 的只读卡初始化和公开查询三来源。P2.6-T02 衔接真实 MSISDN 数据与原票后才迁初始化；共用查询端口与 P1.4-T02。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T01 T2] RealSimPrimary 追加 NumberFallbackFollowsLegacyOrder（primary_initialization_test.cpp）：装配图两行——library-cache（Provider 库值 555123 经缓存回退读取 ret=0）与 provider-empty（库值空时 ret=83886087 空值，IMS 回退在桩图不可用为真实观测）；卡号非空读取与异步 DB 回写分支及 ARRAY_OUT_OF_BOUNDS 部分效果为源码确认边界。 [P1.4-T01 T3] account/number/ 新增 SimNumberFallbackView（卡/缓存/IMS/空四级回退纯查表 + SetPartialEffects 部分效果决策），Target 两用例经共享场景与直验全 PASS。 [P1.4-T01 T3 登记] SIM-NUMBER-FALLBACK 场景（row_sources=ObserveNumberFallback）与变体 BV-TARGET-FALLBACK-CACHE-SKIP（跳过缓存回退在 library-cache 行检出）；required_behaviors=SIM-023.EF-NUMBER-FALLBACK。 [P1.4-T01 T2 补] set-fail 第三行冻结 LD-16 观测：卡写失败后 SetShowNumber 仍 ret=83886080（TELEPHONY_ERR_FAIL（此前误写为TELEPHONY_ERR_FAIL（此前误写为假成功）））；digest=0xD3D12D5A5820174F。 [P1.4-T01 LD-16 取证] set-fail 行冻结观测：卡写失败后 SetShowNumber 仍 ret=83886080（TELEPHONY_ERR_FAIL（此前误写为TELEPHONY_ERR_FAIL（此前误写为假成功）））；LD-16 decider=架构负责人，本卡不自行裁决，证据随行登记待裁决。 [P1.4-T01 GOV-04 合规] LD-16 未裁决期间 T3/T4 不得标记已验证：实现与双端证据已登记（sim-uca5wxwu/sim-w8ov6zoy），LD-16 decider=架构负责人；裁决后按证据回填状态。 [P1.4-T01 GOV-04 合规] LD-16（decider=架构负责人）未裁决期间 blocked_stages T3/T4 不得登记任何状态；实现与双端证据已随 claim 注记登记（T3 视图 7a3402c9b、both sim-uca5wxwu、mutation sim-w8ov6zoy），裁决后回填状态。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。",
       "admission": {
         "t3_done_scope": "Card 号码回退决策视图已实现：SimNumberFallbackView 四级回退纯查表（卡号优先+差异回写标志、账户缓存、IMS 兜底、全空报观测错误）与 SetPartialEffects 部分效果决策（DB 成功后越界保留槽缓存）。卡号非空读取与异步 DB 回写时序为源码确认边界。",
         "decision_exclusions": {},
@@ -19016,7 +19016,7 @@
         "T3": "AWAIT_PREDECESSOR_AND_CHARACTERIZATION",
         "T4": "NOT_RUN"
       },
-      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。 [P1.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）：双端 sim-sim-2nhwnz4d、变体 sim-sim-ibocopcb 通过并登记 record；001.json/001.review.json/002.review.json 就绪；T3/T4 状态登记按 GOV-04 保持缺省，待 LD-16 架构裁决后回填。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。",
+      "claim_notes": "保留 P2.6-T02 硬前置及 CD-03。复用原 Binding、Session、字段版本和写回样板；补晚 Records、新值、队列拒绝和产品 Provider 回执交错。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) [P1.4-T02 T3 登记] SIM-NUMBER-WRITEBACK 场景（row_sources=ObserveNumberWriteback）与变体 BV-TARGET-WRITEBACK-OR-MERGE（或合并条件在语义行检出）；required_behaviors=SIM-023.EF-NUMBER-WRITEBACK。 [P1.4-T02 T4] 自审完成（架构负责人 2026-12-26 允许直接合入 main、自审代替独立会话；用户 2026-12-27 指示任何改动都不需领导复核，T4 不需 B 组评审。）：双端 sim-sim-2nhwnz4d、变体 sim-sim-ibocopcb 通过并登记 record；001.json/001.review.json/002.review.json 就绪；T3/T4 状态登记按 GOV-04 保持缺省，待 LD-16 架构裁决后回填。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。 [LD-16 2026-12-31] 修正 ProcessSetMsisdnDone 读取类型（9f826b8dd），写卡成功恢复返回成功；set-fail 行的 ERR_FAIL 失败语义不变。",
       "admission": {
         "t3_done_scope": "Card 后台号码回写决策已复用 SimNumberFallbackView：SetPartialEffects 以显式入参刻画卡写先行失败的三态部分效果（卡写先行失败=无效果；DB 成功后越界=保留 DB 与槽缓存；DB 成功未越界=三级全更）。卡写成功路径与真实 Provider 写入为源码确认边界；假成功本身归 LD-16 裁决。",
         "decision_exclusions": {},
@@ -32632,7 +32632,7 @@
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_HOST_PIN_WAIT_VERIFIED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记（LEGACY_COMPATIBLE，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记（LEGACY_COMPATIBLE，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记（LEGACY_COMPATIBLE，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
@@ -41276,6 +41276,7 @@
         },
         "blocked_stages": [],
         "evidence": [
+          "提交 b43048bdd：RealOverseasCarrier.ForwardFollowsLegacyContract 两行；去掉修正后 manager-absent 行以 SIGSEGV（exit -11）终止。",
           "提交 b43048bdd：RealOverseasCarrier.ForwardFollowsLegacyContract 两行；去掉修正后 manager-absent 行以 SIGSEGV（exit -11）终止。"
         ]
       },
@@ -42139,7 +42140,7 @@
         "blocks": "P6.5-T01 的等待超时分支",
         "resolution": {
           "outcome": "APPROVED",
-          "decision": "PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据",
+          "decision": "PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据",
           "tasks": [
             "P6.5-T01"
           ],
@@ -44511,6 +44512,25 @@
       "rollback": "撤回本 VERIFIED 事件即回到 AI_EVIDENCE 待补状态（P45T01-LD10-01）。",
       "evidence": "docs/deliveries/P4.5-T01/001.json",
       "commit": "0fedc0780189dc62703994369d890ebf9cb38d1e"
+    },
+    {
+      "id": "P45T01-LD10-02",
+      "previous": "P45T01-LD10-01",
+      "task": "P4.5-T01",
+      "rule": "LD-10",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "cookie",
+      "date": "2026-12-31",
+      "context": "LD-10 海外运营商查询的空指针判断写反：管理器在位返空串、缺失解引用空指针。",
+      "choice": "按 L1 路由修正判断：空向量或空元素返空键，否则下传；Target 仍只承接规则匹配决策。",
+      "alternative": "在 Target 复制写反的判断，或保持现状登记差异。",
+      "basis": "L1 路由范围「正常查询保留空串，不解引用空对象」；CoreManagerInner 为真实调用方；两行实测，去掉修正后崩溃。",
+      "risk": "修正后 Legacy 入口恢复调用方本意；若账户管理器初始化时序变化，空元素判断仍保护不崩溃。",
+      "counterexample": "任一使 SimManager 在管理器缺失时解引用的改动，或 Target 新增承接该入口的实现，追加 REOPENED。",
+      "rollback": "撤回提交 b43048bdd 并把 handling 改回 DECISION_REQUIRED。",
+      "evidence": "services/multisim/test/docs/evidence/ld10_overseas_forward_report.md",
+      "commit": "b3fb4860b77bccf725999ed2664143c13b5aaea9"
     }
   ],
   "legacy_test_claims": [

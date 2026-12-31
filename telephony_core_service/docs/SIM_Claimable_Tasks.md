@@ -183,7 +183,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 - [LD-11](SIM_Identity_and_Data_Decisions.md) P2.5-T01 · 对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审。
 - [LD-15](SIM_Identity_and_Data_Decisions.md) P5.3-T01 · 产品显式映射 eUICC 与 IMEI，缺失或歧义时禁止猜槽发起认证。
 - [LD-16](SIM_Three_Decisions.md) P1.4-T01、P1.4-T02 · 修正 ProcessSetMsisdnDone 改取 DiallingNumbersHandlerResult，恢复原业务：写卡成功返回成功、失败返回失败。
-- [LD-35](SIM_Pin_Wait_Decision.md) P6.5-T01 · PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据。
+- [LD-35](SIM_Pin_Wait_Decision.md) P6.5-T01 · PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据。
 
 <a id="shared-files"></a>
 
