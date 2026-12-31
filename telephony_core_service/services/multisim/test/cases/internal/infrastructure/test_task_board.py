@@ -430,6 +430,7 @@ class Live(unittest.TestCase):
 
     def test_host_implemented_task_shows_what_is_left(self):
         data = task_board.json.loads(task_board.TASKS.read_text(encoding='utf-8'))
+        data['tasks']['P1.3-T01']['status'] = 'REUSE_HOST_SAMPLE_PRODUCT_OPEN'
         data['tasks']['P1.3-T01'].setdefault('admission', {})['host_remaining'] = (
             'placeholder rows and eSIM profile fidelity wait for P1.1-T02 and P5.2'
         )
