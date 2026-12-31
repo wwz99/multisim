@@ -1,0 +1,619 @@
+{
+  "format": "independent_review/1",
+  "task": "ENG-standard-library-governance",
+  "stages": [
+    "ENG"
+  ],
+  "level": "light",
+  "base": "5b82fbed28911d4e42716c0235ca1eb703c6c8b3",
+  "candidate": "3dcc524cb69fabeff3d085fbd1aa458e0b0d8ae2",
+  "verdict": "ACCEPT",
+  "summary": "纯登记变更，共 3 个文件。台账逐字段比较只有 FO-03 的 approval.scope 在原文末尾追加了验收标准补充，状态、paths、任务阶段和解锁都没有变化。authorization.md 只在末尾追加，原有授权引文逐字节不变。补充标准和答复的引文与仓外会话记录一致，日期和适用范围相符，并限定只用于判断标准库行为检查的漏检是否需要自动拦截，第九次退回的两项仍须修好，6.1、6.2 的要求和已有负控保留。交接记录 002.json 的范围为 NONE、无用例、规则变更仍列为剩余项，陈述真实；001.json 中 P2.5-T01 的剩余项已在基线中解决，移除成立。领取由 luowu2025 持有且未到期。services 目录、编码规范和权限指南与 B 相同，8 个退回候选的规则改动不在本候选中，现行规则仍拒绝抽取的反例。日志和报告摘要、退出码与送审事实一致，抽查 PASS。",
+  "items": [
+    {
+      "digest": "2a3f35d2204be0927f58c9014c54c2db56049e27829d87d5c0d47f679cc90807",
+      "result": "ACCEPT",
+      "reason": "[source] approval.source 指向 docs/deliveries/ENG-standard-library-governance/authorization.md，文件存在且可打开。新增一节给出标准原文、答复原文和时间 UTC 2026-12-31T04:40:00Z，与 FO-03 scope 追加的文字一致。原有内容逐字节保留，decided_on 仍为首次批准日期 2026-12-30，补充日期写在 scope 中。 [own_source] 该来源文件由本候选写入。仓外原始确认是本机会话记录 8c4886b6-7ca3-45c8-ae8d-ba07f436407c 中 2026-12-31T04:40:00.558Z 的用户消息，全文为“同意，修好这两处并登记收口标准，重新送审”，与引文逐字相同，标为 origin.kind=human、非子会话，promptSource 为 suggestion_accepted，即由本人发出、文字采纳自界面建议。同一会话 2026-12-30T02:45:10Z 的任务书写明“我是该项目的架构负责人”。它答复的是 04:35:25Z 的提案，提案含逐字相同的标准，写明会改变授权的验收口径、只能由架构负责人决定，并给出只修两处、不改口径的另一选项。 [scope] 答复同意三件事：修好两处、登记标准、重新送审。候选只登记该标准，并写明两处都要修好、不能只写成局限。两处的内容与提案和第九次退回相符。适用范围限于标准库行为检查的漏检判断，6.1、6.2 的保护和已有负控保留，没有超出答复。approval.paths 六个文件和原有排除项一字未改，本候选也没有修改这六个文件。"
+    }
+  ],
+  "blocking": [],
+  "advice": [
+    "下次规则变更送审时，8 个退回候选的全部阻断项仍须逐条核实。本次登记只是补充判断标准，不表示任何漏检已解决。",
+    "提案原文向架构负责人说明过这条标准“会改变授权的验收口径”，authorization.md 没有写出这句。建议以后补记，让读者知道这是口径变化，不只是说明。",
+    "“刻意伪装”和“常见的绕过方式”没有列举界线。规则变更应在检查器说明、编码规范和交接记录中逐项列出归为局限的写法，并说明为何属于刻意伪装，类型别名、命名空间别名和间接引用不能归入局限。",
+    "送审事实列出 8 个退回候选，authorization.md 称“第九次退回”，本会话没有核实次数差异的原因。两项内容已写明，不影响识别，建议以后引用候选提交号。"
+  ],
+  "evidence": [
+    "四份日志和两份报告的 sha256 与送审事实一致。integrity 报告 head 为 C、status PASS，technical 报告 36 条命令全部 PASS。",
+    "本会话重跑 check-changes，退出码 2，唯一事项是 FO-03 的 AUTH-01，除 base_source 说明文字外与记录相同。task_board.py --check 通过。",
+    "台账逐字段比较只有 /fence_objections/FO-03/approval/scope 不同，且保留原文前缀。authorization.md 只追加。git diff --check 无问题。",
+    "services 目录、MultiSIM_CPP_Coding_Standard.md 和权限指南在 B 与 C 之间没有差异，check_library_use.py 在 C 中不存在。",
+    "在临时副本中向 card_runtime.cpp 加入 thread、cstdio、locale、condition_variable 头，以及换页符、跨行注释、未闭合引号三种跨模块 include，C 的 check_structure.py 七项全部拒绝，未改动的副本通过。",
+    "run_architecture.py --with-gn 在 C 上退出码 0。SimEfIoPort 重名已消除，SimTransparentIoRunner 不再读时钟忙等，证实 001.json 中 P2.5-T01 的剩余项已解决。",
+    "领取记录由 luowu2025 持有，状态 ACTIVE，到期 2027-01-02T02:54:54Z，远端存在对应领取引用。"
+  ],
+  "own_work": {
+    "spot_check": {
+      "item": "integrity",
+      "result": "PASS"
+    },
+    "full_runs": [
+      {
+        "check": "architecture（run_architecture.py --with-gn）",
+        "doubt": "002.json 不再列出 001.json 中 P2.5-T01 造成完整架构检查失败的剩余项，需要确认该问题确已在基线中解决。结果通过"
+      }
+    ]
+  },
+  "commands": [
+    {
+      "command": "cd <delivery>/review/repo; git status --short | head; git rev-parse HEAD origin/main; git diff --stat 5b82fbed2 3dcc524cb; git diff 5b82fbed2 3dcc524cb; git log -3 --format='%H %an %ad %s%n%b' 3dcc524cb",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>; for f in logs/3dcc524cb69f-*.log candidate/results/sim-kzk0f_9z/result.json candidate/results/technical/result.json; do sha256sum $f; done; for l in board changes integrity; do echo \"== $l\"; head -c 5000 logs/3dcc524cb69f-$l.log; done; echo; tail -30 logs/3dcc524cb69f-technical.log; h",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; git show 5b82fbed2:AGENTS.md; echo =======; git show 5b82fbed2:telephony_core_service/AGENTS.md",
+      "ok": true
+    },
+    {
+      "command": "cd telephony_core_service/docs; B=5b82fbed2; git show $B:telephony_core_service/docs/SIM_Architecture_Decision_and_AI_Authority_Guide.md > /tmp/guide_b.md; wc /tmp/guide_b.md; cat /tmp/guide_b.md | head -c 40000",
+      "ok": true
+    },
+    {
+      "command": "cd telephony_core_service/docs/deliveries/ENG-standard-library-governance; ls -la; cat authorization.md; cat 001.json; git log --format='%H %an %ad %s' -- . | cat",
+      "ok": true
+    },
+    {
+      "command": "python3 - <<'E'\nimport json\nd=json.load(open('telephony_core_service/docs/SIM_Migration_Tasks.json'))\ndef f(o,p=''):\n    if isinstance(o,dict):\n        if o.get('id')=='FO-03' or o.get('task')=='ENG-standard-library-governance' or o.get('id')=='ENG-standard-library-governance':\n            print(p);",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo/telephony_core_service/docs/deliveries/ENG-standard-library-governance; ls -la; cat authorization.md",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; cat telephony_core_service/docs/deliveries/ENG-standard-library-governance/001.json; git log --format='%H %an %ad %s' -- telephony_core_service/docs/deliveries/ENG-standard-library-governance | cat\npython3 - <<'E'\nimport json\nd=json.load(open('telephony_core_service/docs/S",
+      "ok": true
+    },
+    {
+      "command": "grep -n \"ai-review\\|fence-objection\\|own_source\\|APPROVAL_SOURCE\\|APPROVED_FENCE\\|批准来源\\|原始确认\" /tmp/guide_b.md | cut -c1-600; awk '/id=\"ai-review\"/,0' /tmp/guide_b.md | head -c 14000",
+      "ok": true
+    },
+    {
+      "command": "cd <delivery>/review/repo; grep -rn \"own_source\\|APPROVAL_SOURCE\" telephony_core_service/services/multisim/test/scripts/*.py | cut -c1-500; ls ~/.claude/projects | head -50",
+      "ok": true
+    },
+    {
+      "command": "python3 - <<'E'\nimport json\nd=json.load(open('telephony_core_service/docs/deliveries/ENG-standard-library-governance/001.review.json'))\nfor k in ('verdict','summary','items','advice','evidence','commands'):\n    print(k, json.dumps(d.get(k) or (d.get('review') or {}).get(k),ensure_ascii=False,indent=",
+      "ok": true
+    },
+    {
+      "command": "mkdir -p ../results; python3 -B telephony_core_service/services/multisim/test/scripts/test.py integrity --output <delivery>/review/results; echo exit=$?",
+      "ok": true
+    },
+    {
+      "command": "cat > /tmp/human.py <<'E'\nimport json\np='~/.claude/projects/-home-luowu-workspace-multisim/8c4886b6-7ca3-45c8-ae8d-ba07f436407c.jsonl'\nS='需要刻意伪装才能绕过的写法'\nfor i,l in enumerate(open(p)):\n    d=json.loads(l)\n    if d.get('type') not in('user','assistant') : continue\n    m=d.get('message') or {}; c=m.get",
+      "ok": true
+    },
+    {
+      "command": "python3 - <<'E'\nimport json,subprocess\ng=lambda r:json.loads(subprocess.check_output(['git','show',r+':telephony_core_service/docs/SIM_Migration_Tasks.json']))\na,b=g('5b82fbed2'),g('3dcc524cb')\ndef diff(x,y,p=''):\n    if type(x)!=type(y): print(p,'type');return\n    if isinstance(x,dict):\n        for",
+      "ok": true
+    },
+    {
+      "command": "S=telephony_core_service/services/multisim/test/scripts\n(python3 -B $S/task_board.py --check; echo \"board exit=$?\") > /tmp/r1 2>&1 &\n(python3 -B $S/task_board.py --objections; echo \"obj exit=$?\") > /tmp/r2 2>&1 &\n(python3 -B $S/task_board.py --check-changes --base 5b82fbed28911d4e42716c0235ca1eb703c",
+      "ok": true
+    },
+    {
+      "command": "cat > /tmp/prop.py <<'E'\nimport json\np='~/.claude/projects/-home-luowu-workspace-multisim/8c4886b6-7ca3-45c8-ae8d-ba07f436407c.jsonl'\nL=open(p).read().splitlines()\nQ='门禁负责拦住正常写法和常见的绕过方式；需要刻意伪装才能绕过的写法，写进已知局限，由人工评审负责。'\nt='\\n'.join(x.get('text','') for x in json.loads(L[3834])['message']['content'])\npr",
+      "ok": true
+    },
+    {
+      "command": "cat > /tmp/cmp.py <<'E'\nimport json,glob\nD='<delivery>/'\na=json.load(open(glob.glob(D+'review/results/sim-rktvn3ph/result.json')[0])); b=json.load(open(D+'candidate/results/sim-kzk0f_9z/result.json'))\nfor n,x in(('mine',a),('rec',b)): print(n,x['head'],x['status'],x['uncommitted_files'],[(c['name'],",
+      "ok": true
+    },
+    {
+      "command": "git log --oneline 5b82fbed2 -- telephony_core_service/services/multisim/test/cases/architecture | head -5; ls telephony_core_service/services/multisim/test/cases/architecture; python3 -B telephony_core_service/services/multisim/test/cases/architecture/check_structure.py | tail -3; echo exit=$?\ngrep ",
+      "ok": true
+    },
+    {
+      "command": "D=<delivery>\ncat $D/claims/ENG-standard-library-governance.json | head -c 900; echo\ngit --git-dir=~/workspace/multisim-stdlib-auth/.git ls-remote origin 'refs/multisim/*standard-library*' 2>&1 | head\nls -la --time-sort=yes $D/returned 2>/dev/null || ls -lat $D/returned\npython3 -I - <<'E'\nimport json",
+      "ok": true
+    },
+    {
+      "command": "M=telephony_core_service/services/multisim\ngrep -rn \"class SimEfIoPort\" $M --include=*.h --include=*.cpp | grep -v /test/; grep -n \"now()\\|chrono\\|class .*Port\" $M/card/ef_records/sim_transparent_io_runner.* $(find $M -name 'sim_transparent_io_runner*' -not -path '*/test/*')\ngit log --oneline -6 5b8",
+      "ok": true
+    },
+    {
+      "command": "S=telephony_core_service/services/multisim/test/scripts; mkdir -p ../results/arch\ntime timeout 900 python3 -B $S/run_architecture.py --with-gn --output ../results/arch 2>&1 | tail -12; echo \"exit=${PIPESTATUS[0]}\"; git status --short | head",
+      "ok": true
+    },
+    {
+      "command": "D=<delivery>; ls -la $D/returned/*; W=$(mktemp -d); F=telephony_core_service/services/multisim/card/runtime/card_runtime.cpp\nprobe(){ mkdir $W/$1; git archive 3dcc524cb telephony_core_service/services telephony_core_service/BUILD.gn telephony_core_service/telephony_core_service.gni telephony_core_se",
+      "ok": true
+    },
+    {
+      "command": "python3 -I - <<'E'\nimport json,glob\nfs=sorted(glob.glob('<delivery>/returned/ENG-standard-library-governance/*'))\nfor f in fs:\n    d=json.load(open(f)); print(f.split('/')[-1], d.get('candidate'), d.get('verdict'), len(d.get('blocking') or []))\nc=json.load(open('<delivery>/claims/ENG-standard-librar",
+      "ok": true
+    }
+  ],
+  "session": {
+    "role": "independent reviewer",
+    "id": "7acd91df-4452-46ce-a74c-a9e5a1dfba40",
+    "reviewed_on": "2026-12-31T04:56:35Z",
+    "prompt_sha256": "b352ab65613d41c31acbdbbdfb04e4beb6fc06cf4267b18c5c0c4e16dcfded00",
+    "record_sha256": "08bd74a203a9352f612c38471b9d60f6a52a41fdfc3627d3f135ec98d08babab"
+  },
+  "returned_before": [
+    {
+      "change": "aaadf7b06bb296cae84f748faa1ff29785cd26a27d22123d41159e2958221819",
+      "content": "01358da69f4269dbef1d6b211052758d7b0ed7081662e60e73074d6b874e9a22",
+      "candidate": "0a2f72284eb8686746f8aa4eee15d311bbefe54e",
+      "session": {
+        "role": "independent reviewer",
+        "id": "bc1ac90f-f0f0-455e-acfd-83ddee27ecec",
+        "reviewed_on": "2026-12-30T07:18:04Z",
+        "prompt_sha256": "cc7a6b50ad2cb579f117cb615c658a27633d069fd32dab025f01cc316bebac2b",
+        "record_sha256": "02dccf987260c855dc0a0a6ca9d3b125093e18c16ed65ec06289bae1cc1d1100"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.2“禁止以降低检查能力为代价实现标准库放开”；APPROVED_FENCE_CHANGE“负控仍能检出违规”；候选编码规范 standard-library 一节把标准流列为受限行为",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 FUNCTIONS（console、file、process 三行）和 C_HEADERS",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <cstdio> 和 static void SimProbe() { std::fputc(65, stdout); std::fwrite(\"sim\", 1, 3, stdout); }，或加 #include <cwchar> 和 std::wprintf(L\"sim\")。B 的 check() 报 Unverified platform/angle include，C 的 check() 和 check_library_use.py 都 PASS。单文件反例中 putc、fread、fgets、getc、fscanf、vscanf、putwchar、dprintf、mkdtemp、std::set_terminate、std::locale::global、std::random_device 同样是 B 拒绝、C 通过。文件头说明只把“既未列出、也未由允许的头文件声明”的 C 函数列为局限，而这些函数正是由允许的头文件声明的，所以局限也没有如实写明",
+          "fix": "把 <cstdio>、<cwchar> 中其余能读写标准流的函数补进 console，并在 C_HEADERS 加 wchar.h。本会话在副本中补入 fputc putc fwrite fread fgetc getc fgets fscanf vscanf vfscanf wprintf vwprintf fwprintf putwchar fputwc fputws getwchar fgetws 后，10 个标准流反例全部检出，真实源码树和 test_library_use.py 仍通过。dprintf、mkdtemp、set_terminate、locale::global、random_device 逐个补入，或在规范和文件头写明为何不受限。在 test_library_use.py 的 FORBIDDEN 中加入 fputc、fwrite、wprintf 的反例"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节的红线：用条件编译、#pragma、宏或自定义声明避开检查；FO-03 授权原文 6.2 不得降低检查能力",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 guard_text() 末尾两个 #define 和 silencers()",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <thread>、#undef deprecated 和 [[deprecated(\"x\")]] static void SimProbe() { std::thread([] {}).join(); }。B 因 <thread> 拒绝，C 的 check() 和 check_library_use.py 都 PASS，线程创建没有报告。交接记录 002.json 写的“deprecated 属性不能隐藏引用”因此不成立",
+          "fix": "silencers() 同时拒绝对 deprecated 和 __deprecated__ 的 #undef 与 #define，按 LIB-SUPPRESS 报告，并在 FORBIDDEN 加入该反例"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "bdd913a892798737df4b9d46f0f2483df0b72d47d83802b2faa8980ae31f2f21",
+      "content": "a6b13d6149318b7e47f036aa13212578b225a36d9c67f5ed670a5b2d7797c201",
+      "candidate": "e40861e3e65a1dda6ed0cbda0ebfc57de484769e",
+      "session": {
+        "role": "independent reviewer",
+        "id": "3f01ecdb-84f5-438b-9ea8-7342b31d2ca8",
+        "reviewed_on": "2026-12-30T07:58:25Z",
+        "prompt_sha256": "8baefb21d1f8cc3e488d25b99d83ef83506937b266832e65ca41a2db93426b47",
+        "record_sha256": "2b57e03e8c33b77f53a26eb7989b3f6ef1d0f2cd63f69c28e86722ef7ef09d5c"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.2“禁止以降低检查能力为代价实现标准库放开”和“无法可靠识别时保留必要的头文件限制并明确说明局限性”；APPROVED_FENCE_CHANGE“负控仍能检出违规”；候选编码规范 standard-library 一节的红线“用条件编译避开检查”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 conditional_uses()、conditional_code()、compiled_units() 和 check_library_use() 的变体编译",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <cstdio>、#if SIM_PROBE_LEVEL == 2、static void P() { std::printf(\"sim\"); }、#endif。B 的 check() 报 Unverified platform/angle include，C 的 check_structure.py 和 check_library_use.py 都 PASS。换成 #if defined(SIM_A) && !defined(SIM_B) 中的 std::system，#ifdef SIM_A 内嵌 #ifndef SIM_B 中的 std::exit，或 #if SIM_PROBE_LEVEL == 2 中的 std::terminate，结果相同。原因是只编译默认和全部宏已定义两种情况，文字补查只认 CLASSES 中的类和 sleep_for、sleep_until、high_resolution_clock，不认 C 函数和 terminate。另外，新头文件 card/runtime/probe_hidden.h 登记进 BUILD.gn，内容为 #include <thread> 和 std::thread([] {}).join()，只在 #if SIM_PROBE_LEVEL == 2 分支中引入时，C 也全部 PASS，B 因 <thread> 拒绝。compiled_units() 按文字认为它已随引入者编译，实际从未编译。交接记录写未编译的条件分支另用变体编译和文字补查，文件头的局限说明没有提到这些情况",
+          "fix": "让每个分支至少编译一次，例如对两种编译都没有覆盖的分支逐个替换条件再编译，或对无法覆盖的条件直接报错。只被条件分支引入的头文件单独编译。最低限度是 conditional_uses() 同时查 std:: 加 analyzer.functions 中的名字和 terminate、set_terminate，本会话在副本中这样改后，上述四个函数反例全部检出，真实源码树和 test_library_use.py 仍通过；头文件情形需另外处理。在 FORBIDDEN 中加入取值条件、混合取反条件中的 C 函数，以及只在未编译分支引入的头文件三类反例"
+        },
+        {
+          "rule": "上次退回第 2 项没有完全解决；候选编码规范 standard-library 一节的红线“用 #pragma、宏避开检查”；FO-03 授权原文 6.2 不得降低检查能力",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 silencers()",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <thread>，再加下列任意一种，然后写 static void P() { std::thread([] {}).join(); }：(1) #pragma clang diag 后接反斜杠换行，再接 nostic ignored \"-Wdeprecated-declarations\"；(2) #undef depre 后接反斜杠换行，再接 cated，并给 P 加 [[deprecated(\"x\")]]；(3) #define Q _Pragma 后用 Q(\"clang diagnostic ignored \\\"-Wdeprecated-declarations\\\"\")；(4) _Pra 后接反斜杠换行，再接 gma(...)；(5) # 后接反斜杠换行，再接 1 \"other.h\" 3；(6) 换页符后写 #pragma clang diagnostic ignored \"-Wdeprecated-declarations\"。六种都能编译，C 的 check() 和 check_library_use() 都 PASS，线程创建没有报告。B 因 <thread> 全部拒绝。交接记录写的“重新定义或取消定义它们、#pragma diagnostic、system_header、_Pragma、#line 和行标记都会被拒绝”因此不成立",
+          "fix": "silencers() 先像 includes_of() 那样合并反斜杠换行再匹配，空白改为 [ \\t\\f\\v]，_Pragma 出现即拒绝，不要求后面紧跟括号。本会话在副本中这样改后六种写法都报 LIB-SUPPRESS，真实源码树和自测仍通过。在 FORBIDDEN 中加入拆开单词的 pragma、拆开单词的 undef、宏别名 _Pragma、拆开的行标记和换页符五个反例"
+        },
+        {
+          "rule": "FO-03 授权原文第 2 节“不包含放宽模块依赖方向”和 6.1“模块间依赖方向、include 检查必须继续有效”；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py 的 includes_of()，行首和 # 后的空白由 B 的 \\s* 改成了 [ \\t]*",
+          "reproduce": "在 card/runtime/card_runtime.cpp 第一行写换页符加 #include \"role_assignment/assignment_service.h\"。B 报 Forbidden include: card/runtime/card_runtime.cpp -> role_assignment/assignment_service.h，C 的 check_structure.py 和 check_library_use.py 都 PASS，gn gen --check 也没有报错。写换页符加 #include <sys/socket.h> 并调用 socket()，或把换页符放在 # 与 include 之间，B 拒绝，C 都 PASS。这些写法 Clang 都能编译",
+          "fix": "两处空白改为 [ \\t\\f\\v]*。本会话在副本中修改后三种写法都被拒绝，test_structure.py 30 个用例仍通过。在 test_structure.py 加入换页符引入平台头和跨模块头的反例"
+        },
+        {
+          "rule": "APPROVED_FENCE_CHANGE“负控仍能检出违规”；FO-03 登记的 scope_and_risk“每种行为都有反向测试”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py 的 FORBIDDEN 中 other_platform、other_value、other_system、other_branch",
+          "reproduce": "在副本中把 check_library_use() 里追加变体编译的 jobs += [...] 整行改为 jobs += []，运行 test_library_use.py，10 个用例仍全部通过。现有条件分支反例用的都是文字补查能认出的类名，因此变体编译失效时没有任何用例能发现",
+          "fix": "加入只有变体编译能检出的反例，例如 #ifdef OHOS_BUILD_ONLY 分支中的 pthread_create，或先 using Worker = decltype(...) 再在分支中使用的别名写法，并确认去掉变体编译后该用例失败"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "2978637d9a8dc4c29673be5fd3034fdc646bb6a00ffe95440ee991699fc65ce0",
+      "content": "a5869ee496b72ae346fa919377595001d8fdfd5def7388b9ead25558d6efb48b",
+      "candidate": "a5a7e19bd7d09a561532e333c8a11329296623af",
+      "session": {
+        "role": "independent reviewer",
+        "id": "c24d9c8b-b9b0-4030-8795-95a01ac00072",
+        "reviewed_on": "2026-12-30T08:42:49Z",
+        "prompt_sha256": "38c73efe88fa650171b6115fd46dd6d67091da229e0709e33100f4287110bb03",
+        "record_sha256": "c6de98774d6503f10727170af7f5eb3b1fbcd3d7806f71c0002bfb45ef5c3283"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.1“模块间依赖方向、关键类型唯一定义、多卡数量及槽位硬编码检查必须继续有效”和 6.2“禁止以降低检查能力为代价实现标准库放开”；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py 的 PIECES，影响 code_with_line_breaks()、logical_code()、includes_of()、multi_card_matches()、key_type_definitions()，以及 check_library_use.py 的 silencers() 和 builds()",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加五行：#define SIM_A don't /* ；#include \"role_assignment/assignment_service.h\" ；#include <sys/socket.h> ；#include <thread> ；#pragma clang diagnostic ignored \"-Wdeprecated-declarations\" ，再加 #define SIM_B don't */ 和 static int P() { std::thread([] {}).join(); return socket(1, 1, 0); }。Clang 编译通过，因为未闭合的引号一直延伸到行尾，/* 不是注释。C 的 check_structure.py 和 check_library_use.py 都返回 0，B 的 check_structure.py 返回 1 并报 Forbidden include。把中间的行换成 static constexpr int MAX_SIM_COUNT = 2; 或 namespace Q { class SimSlotId { int x; }; }，同样是 B 拒绝、C 通过。用未闭合的双引号代替单引号，跨模块 include 也同样被放过",
+          "fix": "PIECES 中字符串和字符两个分支的结尾引号改为可选，即 \"(?:\\\\.|[^\"\\\\\\n])*\"? 和 '(?:\\\\.|[^'\\\\\\n])*'?，使未闭合的引号吃到行尾，与编译器一致。本会话在副本中这样改后上述反例全部检出，test_structure.py 31 个用例、test_library_use.py 15 个用例和真实源码树仍通过。在 test_structure.py 加入单引号和双引号两种写法藏起跨模块头、平台头、多卡常量和重复关键类型的反例，在 test_library_use.py 加入藏起 #pragma 的反例"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节“条件编译的每个分支都会编译检查，不论产品是否启用”和红线“用条件编译避开检查”；FO-03 授权原文 6.2 不得降低检查能力",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 builds() 中识别 include guard 的条件",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #ifndef __GLIBC__、#define __GLIBC__ 2、#include <thread>、static void P() { std::thread([] {}).join(); }、#endif，或用 __x86_64__ 以同样形式包住整个文件。builds() 把它当成 include guard，不生成任何组合，而本机已定义该宏，所以这段代码从未编译，C 的 check() 和 check_library_use() 都 PASS。在没有定义该宏的平台上，这段代码会生效。B 因 <thread> 拒绝。改写成 #if !defined(__x86_64__) 时 C 能检出",
+          "fix": "宏名已由编译器或标准头预定义时，不按 include guard 处理，照常生成两个分支。本会话在副本中用 clang++ -dM -E 取得预定义宏名单并排除后，两种写法都报 LIB-THREAD，自测和真实源码树仍通过。在 FORBIDDEN 中加入该反例"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节的红线“用宏避开检查”；架构 README 所写“别名、宏和每个条件分支同样检出”；FO-03 授权原文 6.2 不得降低检查能力",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 HARMLESS_MEMBER 和 Analyzer.reports()",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <thread>、#define SIM_W std::thread([] {}).join(); std::thread、static void P() { SIM_W::id x; (void)x; }。Clang 把宏体内的引用报告在展开位置，该处文字是 SIM_W::id，被 HARMLESS_MEMBER 当成无害，C 的 check() 和 check_library_use() 都 PASS，B 因 <thread> 拒绝。宏体改为 std::chrono::steady_clock::now(); std::chrono::steady_clock 并写 SIM_W::period::num，读时钟同样没有报告",
+          "fix": "警告后面紧跟 note: expanded from macro 时，引用来自宏体，不应用 HARMLESS_MEMBER。本会话在副本中这样改后两种写法都检出，自测和真实源码树仍通过。在 FORBIDDEN 中加入该反例"
+        },
+        {
+          "rule": "FO-03 授权原文 6.2“如果实际行为暂时无法可靠识别，保留必要的头文件限制或其他等效保护，并明确说明局限性”；候选编码规范“C 库函数中只有只处理参数的函数可用，其余默认受限”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 C_HEADERS、TEMPLATES_AND_FUNCTIONS 和文件头局限说明；交接记录 002.json 中“编译器列出允许的头文件能带来的全部函数”和“没有 main 拒绝而本次放过的写法”",
+          "reproduce": "枚举全部允许的 C++ 头带来的 C 函数，有 9 个既未受限也不在无害名单：bindtextdomain、textdomain、bind_textdomain_codeset、gettext、dgettext、dcgettext、ngettext、dngettext、dcngettext，由 <locale> 带入 libintl.h。#include <locale> 后调用 bindtextdomain(\"a\", \"/data\"); textdomain(\"a\"); 时 C 全部 PASS。另外 std::unexpected()、std::set_unexpected(nullptr)、std::locale::classic().global(std::locale::classic())、std::use_facet<std::messages<char>>(std::locale::classic()).open(...) 也是 C 全部 PASS。B 因 <locale> 和 <exception> 不在名单而拒绝",
+          "fix": "C_HEADERS 加 libintl.h，本会话在副本中验证后 bindtextdomain 报 LIB-PLATFORM，自测仍通过。在自测中把全部允许头文件带来的 C 函数与受限、无害名单比对，防止再漏头文件。std::unexpected 和 std::set_unexpected 按现有方式加标记无效，本会话试过，需要另找办法检出。它们以及通过对象调用的 locale::global、messages::open，做不到检出时在文件头和编码规范的局限中逐项写明。同时修正交接记录中的两句结论"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "7579ff067c906693b780300a47fcbfbcf378199cff47f40814e534f70dd10fc1",
+      "content": "eb169620de4d90342239294d8b7ad801ed0d3dae9e2435eb9a4e4a504d6bb384",
+      "candidate": "63181abc9bf6331bc627853e01df6d68fd640404",
+      "session": {
+        "role": "independent reviewer",
+        "id": "c69cb70e-0e93-4292-93eb-7a433179d16a",
+        "reviewed_on": "2026-12-30T09:29:12Z",
+        "prompt_sha256": "0608134d00514272edf0b457742ba09836db2cf158c414868d4b1dcd28eeee76",
+        "record_sha256": "5ca3441c67d355ffbe438ce141c3531dc35d7dcd5b1d29da466587d030c2fa1c"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文第 2 节“不包含放宽模块依赖方向”、6.1“模块间依赖方向、跨 Owner 私有头文件引用必须继续有效”和 6.2“禁止以降低检查能力为代价实现标准库放开”；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py 的 logical_code()、code_with_line_breaks() 和 includes_of()。B 的 check() 用 without_comments() 把注释整个删掉，C 改为保留注释中的换行，指令因此被拆成两行，DIRECTIVE 匹配不到",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头写两行：第一行 # /* note ，第二行 */ include \"role_assignment/assignment_service.h\"。B 报 Forbidden include: card/runtime/card_runtime.cpp -> role_assignment/assignment_service.h，C 的 check_structure.py 返回 0。换成 \"infrastructure/assembly/sim_module.h\" 或 <sys/socket.h> 并调用 socket()，同样是 B 拒绝、C 通过。Clang 把注释当成一个空格，编译通过",
+          "fix": "指令行中的注释按编译器规则当成空格，把其中的换行移到该逻辑行末尾以保持行号。本会话在副本的 logical_code() 中这样改后，上述写法全部被拒绝，test_structure.py 32 个用例、test_library_use.py 18 个用例和真实源码树仍通过。在 test_structure.py 加入跨行注释夹在 # 与 include 之间的跨模块头和平台头反例"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节“条件编译的每个分支都会编译检查”“编译器读到的内容与文本检查不同时，检查报错”和红线“用条件编译、#pragma、宏避开检查”；FO-03 授权原文 6.2 不得降低检查能力",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 silencers()、builds() 和 misread()。前两者用同一份 logical_code() 文本；misread() 只比较词法单元的顺序，不比较哪个 # 位于行首，所以发现不了",
+          "reproduce": "单文件反例，均能编译，B 因 <thread> 或 <cstdlib> 拒绝，C 的 check() 和 check_library_use() 都 PASS：(1) #include <thread> 后写 # /* note 换行 */ pragma clang diagnostic ignored \"-Wdeprecated-declarations\"，再写 static void P() { std::thread([] {}).join(); }；(2) #pragma clang /* note 换行 */ diagnostic ignored ...；(3) #undef /* note 换行 */ deprecated 加 [[deprecated(\"x\")]]；(4) # /* note 换行 */ 1 \"other.h\" 3；(5) # /* note 换行 */ if SIM_PROBE_LEVEL == 2 分支中的 std::system，或以 # /* note 换行 */ ifdef SIM_A 开头的分支中的 std::thread，分支从未编译。第 (1) 种与跨模块头、<sys/socket.h> 一起写进真实源码树副本时，check_library_use.py 也返回 0",
+          "fix": "随第 1 项的 logical_code() 修正一并解决，本会话在副本中验证五种写法都已检出。在 test_library_use.py 的 FORBIDDEN 中加入跨行注释藏起 pragma、undef、行标记和 #if 的反例。建议让 misread() 同时比较 # 是否位于行首，这一点本会话没有试过"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节的红线“用 #pragma、宏避开检查”；FO-03 授权原文 6.2 不得降低检查能力",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py 的 SPACE 和各处 read_text()；check_library_use.py 的 guard_text() 中 multisim_ignored、silencers() 和 misread()",
+          "reproduce": "三种单文件写法均能编译，#include <thread> 后创建线程，B 拒绝，C 全部 PASS：(1) 在 #pragma clang diagnostic ignored \"-Wdeprecated-declarations\" 前放字符 U+180E，Clang 当空白，Python 的 \\s 不认；(2) #pragma clang diag 后接反斜杠、LF、CR，再接 nostic ignored ...，Clang 把 LF CR 当一个换行，read_text() 变成两个换行，misread() 比较的也是转换后的文本；(3) #define P2(a,b) a##b 和 #define multisim_ignored P2(depre,cated)，再给函数加 [[deprecated(\"x\")]]，使失效的属性重新生效",
+          "fix": "SPACE 加入 U+180E，silencers() 拒绝定义或取消定义 multisim_ignored。本会话在副本中这样改后 (1)(3) 都报 LIB-SUPPRESS，自测和真实源码树仍通过。(2) 可按原始字节读取，发现 LF CR 时直接报错，或让 misread() 比较文件原始内容，本会话没有验证该修正。三种写法加入 FORBIDDEN"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "4389b57e38e0dbf6b0a201988d2f9e36b953b5fb3fc926493b2d9e4789ac40e5",
+      "content": "b85b2a806f877640a262ba384668198ff322ffa977cc3b5916804c30086cc301",
+      "candidate": "eccf8cdd8a90edf7b1dcd02a069ad76c5d4f6f26",
+      "session": {
+        "role": "independent reviewer",
+        "id": "5ccdda92-ea31-46b5-924a-72827f19fe50",
+        "reviewed_on": "2026-12-30T10:17:36Z",
+        "prompt_sha256": "44a6684cf7cdb9d33a9777e75561390638700503730d58e2de3225066d6dfd62",
+        "record_sha256": "7199caa6bddb2c30dfa9bb3593b0834c0cac627e042a4c8e139cbe4f27d257fd"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.2“禁止以降低检查能力为代价实现标准库放开”和“如果实际行为暂时无法可靠识别，保留必要的头文件限制或其他等效保护，并明确说明局限性”；APPROVED_FENCE_CHANGE“负控仍能检出违规”；第一次退回第 2 项（deprecated 上下文隐藏引用）没有完全解决",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 guard_text()。它只让源码中写出的 deprecated 失效。标准库自带的 _GLIBCXX*_DEPRECATED 标记，以及检查环境用 MARK 加在受限函数上的标记，仍会被特化或重定义继承，Clang 因此不报告函数体内的引用。文件头和编码规范的局限说明都没有提到",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加：#include <thread>、#include <memory>、struct SimX {}; 、template <> std::pair<SimX *, std::ptrdiff_t> std::get_temporary_buffer<SimX>(std::ptrdiff_t) noexcept { std::thread([] {}).join(); return {nullptr, 0}; } 、static void P() { std::get_temporary_buffer<SimX>(1); }。能编译，单独做成程序运行时线程确实创建。在完整源码树中 B 的 check_structure.py 返回 1，报 Unverified platform/angle include: thread，C 的 check_structure.py 和 check_library_use.py 都返回 0。同一根因的其他写法也是 B 拒绝、C 全部 PASS：重定义 std::uncaught_exception()；重定义 std::terminate()；特化 std::this_thread::sleep_for<int, std::ratio<7>>；在全局定义 int pause(void)；extern \"C\" __attribute__((constructor)) int pause(void) 中创建线程，最后一种实际运行时在加载阶段就创建了线程",
+          "fix": "第一步，在 guard_text() 开头先引入 bits/c++config.h，再把 _GLIBCXX、_GLIBCXX11、14、17、20、23 的 _DEPRECATED 和 _DEPRECATED_SUGGEST 宏定义为空，并把 unexpected、set_unexpected 改为用 MARK 声明。本会话在副本中这样改后，get_temporary_buffer 和 uncaught_exception 两种写法都报 LIB-THREAD，unexpected 仍能检出，test_library_use.py 19 个用例和真实源码树仍通过。第二步，对重定义或特化受限函数本身（terminate、sleep_for、pause 等），拒绝这种定义，或在文件头和编码规范的局限中写明，这一步本会话没有验证具体实现。在 FORBIDDEN 中加入特化 get_temporary_buffer 的反例，能拒绝重定义时再加 pause 的反例，并修正交接记录中关于 deprecated 属性已失效的说法"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "94a5ea92ed67b9efadf8ac604049c7850c3f6742867ce85924de745c0cc5a48c",
+      "content": "a793d3984154ffa49f4b0f1285ea180bd40ccc3592a67fea6dce202f31aa43d4",
+      "candidate": "6526168b9bb1ee9db548131af4ff8d0329775850",
+      "session": {
+        "role": "independent reviewer",
+        "id": "43722d80-f5bf-41cf-a55a-0e7a67a4b8de",
+        "reviewed_on": "2026-12-31T01:58:11Z",
+        "prompt_sha256": "e19554e48883a91e4a4f4bcc0ecf4496d1fb1c9ff3321fab4e2416173c649b89",
+        "record_sha256": "5cba839fb587836f63df0d4b8d43d78d7ccea081769bf1c6477a6f58e1382dfc"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.2“禁止以降低检查能力为代价实现标准库放开”和“无法可靠识别时保留必要的头文件限制或其他等效保护，并明确说明局限性”；5.3 约束 sleep_for、sleep_until；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 guard_text() 和 TEMPLATES_AND_FUNCTIONS：sleep_for、sleep_until 只用 diagnose_if 标记",
+          "reproduce": "单文件写 #include <thread>、#include <vector>、using D = std::chrono::seconds; void F() { std::vector<void (*)(const D &)> v; v.push_back(std::this_thread::sleep_for); v[0](D(1)); }。能编译，同样写法的程序实测睡眠 300 毫秒。B 因 <thread> 不在名单而拒绝，C 的 check_library_use() PASS。把 sleep_for 或 sleep_until 传给类型为函数指针常量引用的参数、绑定到这种引用变量，或经 static_cast 转成这种引用后存入 std::function，结果相同。第五次退回的版本 eccf8cdd8 对这些写法都报 LIB-WAIT，所以是本次改用 diagnose_if 后的倒退。文件头和编码规范的局限中没有提到",
+          "fix": "对这类重载或模板函数，在 diagnose_if 之外再查一次实际引用。本会话确认 clang -Xclang -ast-dump 会在该处给出指向 sleep_for 的 DeclRefExpr 及列号，可据此报告，但没有实现完整方案。不要简单恢复 deprecated 标记，否则第五次退回的特化写法会再次漏检。在 FORBIDDEN 中加入 push_back 和引用参数两个反例"
+        },
+        {
+          "rule": "FO-03 授权原文 6.2；5.4 文件系统操作须严格控制；候选编码规范 standard-library 一节“由编译器按实际引用判断”和受限行为“文件”一行；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 guard_text() 对 C 函数的标记方式；test_library_use.py 的 test_every_function_of_the_c_library_is_harmless_or_reported 用 - {\"remove\"} 排除了它，而 file_remove 反例只测直接调用",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <cstdio>、#include <memory> 和 static void SimProbe() { std::unique_ptr<const char, int (*)(const char *)> file(\"/data/sim\", std::remove); }。C 的 check_structure.py 和 check_library_use.py 都返回 0，给 B 的名单补上 regex 后 B 报 Unverified platform/angle include: card/runtime/card_runtime.cpp: cstdio。int (*f)(const char *) = std::remove、&std::remove、作为函数实参、返回值、聚合初始化、模板实参，以及 static_cast 后直接调用，也都是 C PASS。static_cast 后直接调用的程序实测删除了文件。std::remove 与 <algorithm> 的模板同名，因此是重载，推断 Clang 取地址时使用没有标记的首个声明。业务命名空间中 using ::system 后再声明同名重载，取地址同样漏检",
+          "fix": "让首个声明就带标记，例如在 TEMPLATES_AND_FUNCTIONS 开头加 extern \"C\" FUNCTION(\"file\", \"remove\") int remove(const char *) noexcept;。本会话在副本中这样改后，除 unique_ptr 这种引用绑定写法外都报 LIB-FILE，test_library_use.py 20 个用例和真实源码树仍通过。unique_ptr 写法和业务自建重载须随第 1 项按 AST 引用检查解决，做不到的写入局限。在 FORBIDDEN 中加入取地址、实参和 unique_ptr 三个反例"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节的红线“用宏避开检查”；FO-03 授权原文 6.2 不得降低检查能力；第四次退回第 3 项（multisim_ignored）的同类问题没有完全解决",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 silencers()：reserved 只拒绝 multisim_ignored 和 HARMLESS_NAMES，而 guard_text() 把每个受限类改名为 multisim_ 前缀的无标记类",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #define condition_variable_any multisim_condition_variable_any、#include <condition_variable>、#include <mutex> 和 static void SimProbe() { std::condition_variable_any changed; std::mutex rows; changed.wait(rows); }。C 的 check_structure.py 和 check_library_use.py 都返回 0，补上 regex 的 B 报 Unverified platform/angle include: condition_variable。同样写法的独立程序能编译、链接，实测等待 300 毫秒。shared_timed_mutex 和用 ## 拼出别名的写法同样漏检。eccf8cdd8 会因名称不存在而报错",
+          "fix": "silencers() 拒绝对 CLASSES 中任何名称的 #define。只禁止 multisim_ 前缀不够，因为别名可以拼接。本会话在副本中把这些名称并入 HARMLESS_NAMES 的 define 判断后，直接写和拼接的写法都报 LIB-SUPPRESS，自测和真实源码树仍通过。在 FORBIDDEN 中加入这两个反例"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "de2e55e6deb68726da608d85897d28fca7f7afd750831ab4186292e8c03c41d5",
+      "content": "8f7f5b7bf0000562c7bcdd5ca18a86ad2449eed47bf9d21b358ea97ff6c66c02",
+      "candidate": "835d9f88d7d9f2bc86df8ca63d97a7100a99a539",
+      "session": {
+        "role": "independent reviewer",
+        "id": "9b7593ff-5e2d-4164-906a-2ce1bd7527b9",
+        "reviewed_on": "2026-12-31T03:28:53Z",
+        "prompt_sha256": "149a70d3b85ea34a2aa8ff941a98f14148a0361b6e537018cc43f0453fde72c7",
+        "record_sha256": "ce39c9f90d242c68260992dfa114f721c63e42c20231645099162f453519a320"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.2“禁止以降低检查能力为代价实现标准库放开”和“无法可靠识别时保留必要的头文件限制或其他等效保护，并明确说明局限性”；5.3 约束 sleep_for、sleep_until；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 generated_uses()：只统计带 !dbg 的指令行；全局对象按名字前缀 _ZS、_ZNS、_ZZNS 整类排除。SILENCING_ATTRIBUTES 没有包含 nodebug",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <chrono>、#include <thread> 和 [[gnu::nodebug]] static void SimProbeA() { void (&&nap)(const std::chrono::seconds &) = std::this_thread::sleep_for; nap(std::chrono::seconds(1)); }。B 的 check() 报 Unverified platform/angle include: card/runtime/card_runtime.cpp: thread，C 的 check_structure.py 和 check_library_use.py 都返回 0。同样写法的程序把时长设为 300 毫秒，实测睡眠 300 毫秒。单文件中，加同一属性的 v.push_back(std::this_thread::sleep_for)、业务自建 system 重载后取地址、自行声明的 epoll_wait 和 asm volatile 也都 PASS，去掉属性后的同类写法是自测已有的反例。另外 struct S { void (&nap)(const D &); }; template <> struct std::hash<X> { static inline S s {std::this_thread::sleep_for}; ... s.nap(D(1)); } 因全局对象名以 _ZNSt 开头被排除，单文件检查同样 PASS",
+          "fix": "把 nodebug、__nodebug__ 加入 SILENCING_ATTRIBUTES。本会话在副本中这样改后，上述五种 nodebug 写法全部检出，test_library_use.py 20 个用例和真实源码树仍通过。更稳妥的是没有 !dbg 的行也计入，按文件级位置报告，这一点没有验证。std::hash 特化的情形需收窄全局对象的排除条件，本会话没有验证具体写法。在 FORBIDDEN 中加入 nodebug 和 std 特化静态成员两类反例"
+        },
+        {
+          "rule": "FO-03 授权原文 6.2“如果实际行为暂时无法可靠识别，保留必要的头文件限制或其他等效保护，并明确说明局限性”；候选编码规范 standard-library 一节“由编译器按实际引用判断”及其列出的局限；APPROVED_FENCE_CHANGE“负控仍能检出违规”",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 Analyzer.reports() 和 generated_uses()，文件头 it names every function that can be called 的说法和 Not found 段；docs/MultiSIM_CPP_Coding_Standard.md 中只列三种局限的末条",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <chrono>、#include <thread>、#include <type_traits>、template <typename T> static void SimProbeB(T t) { if constexpr (std::is_unsigned_v<char>) { std::this_thread::sleep_for(t); } } 和 static void SimProbeC() { SimProbeB(std::chrono::seconds(1)); }。B 因 <thread> 拒绝，C 的两个检查器都返回 0。aarch64 目标的 char 默认无符号（clang --target=aarch64-linux-gnu 定义 __CHAR_UNSIGNED__），本机用 -funsigned-char 编译同样写法，实测睡眠 302 毫秒，默认编译为 0 毫秒，所以检查用的 x86 编译看不到 arm64 会执行的代码。同类写法也是 C 的 check_library_use() PASS：泛型 lambda、enable_if 选择的重载、T::clock::now()、普通 if (std::is_unsigned_v<char>) 中以引用绑定 sleep_for，以及没有实例化的 template <typename T> void Nap(T t) { std::this_thread::sleep_for(t); } 和类模板中没有调用的成员函数",
+          "fix": "从语法树补查这些引用。本会话确认 clang -Xclang -ast-dump 在未实例化的模板体内给出 sleep_for 的 UnresolvedLookupExpr，在不执行的 if 分支内给出 DeclRefExpr，都带列号，但没有实现完整方案。做不到的部分保留等效保护，并在文件头、编码规范和交接记录中写明，同时改正 names every function that can be called 的说法。在 FORBIDDEN 中加入随平台变化的 if constexpr、未实例化模板和泛型 lambda 三个反例"
+        },
+        {
+          "rule": "FO-03 授权原文 6.2 和 5.4“文件系统及其他外部资源操作”须严格控制；第三次退回第 4 项中 messages::open 没有完全解决；交接记录须真实",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 NAMED_LOCALES 和 GENERATED；telephony_core_service/docs/deliveries/ENG-standard-library-governance/002.json 中“取得或构造这类对象会被拒绝”和“按名字构造 locale 和消息目录另有函数标记，不写类名也能检出”两句",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <locale>、struct SimProbeM : std::messages_byname<char> { using std::messages_byname<char>::messages_byname; }; 和 static void SimProbeD() { static SimProbeM m(\"de\"); m.open(\"sim\", std::locale::classic(), \"/data\"); }。B 报 Unverified platform/angle include: card/runtime/card_runtime.cpp: locale，C 的两个检查器都返回 0。单文件中，用同样方式继承 std::messages<char> 或 std::ctype_byname<char> 的构造函数、经 std::make_unique 构造，以及对 const std::messages<char> & 参数调用 open，也都 PASS。另外 std::vector<decltype(s.getloc())> v; v.emplace_back(\"de\") 按名字构造 locale 也没有报告",
+          "fix": "在 GENERATED 中加入 messages（file）和 messages_byname、ctype_byname、codecvt_byname、collate_byname、numpunct_byname、moneypunct_byname、time_get_byname、time_put_byname（process）。本会话在副本中这样改后，上述五种派生、make_unique 和引用参数写法全部检出，test_library_use.py 20 个用例和真实源码树仍通过。经容器 emplace 按名字构造 locale 的写法只用 B 已允许的头文件，B 同样不报告，但须改正交接记录中“不写类名也能检出”的说法。在 FORBIDDEN 中加入继承构造函数的反例"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    },
+    {
+      "change": "533d767e0f0af866a792cbb98fba3eaab2ae59b7ebc74f5109db1ca52aa9c64e",
+      "content": "524450e1317e86982b46611d9c2f8dd55a1924b66f6b2eca19f34980e9790728",
+      "candidate": "114c318cdbbce870025e4b49a2c7b9edaa454387",
+      "session": {
+        "role": "independent reviewer",
+        "id": "fd5f8192-3e92-4e71-9810-575884c80c7d",
+        "reviewed_on": "2026-12-31T04:34:51Z",
+        "prompt_sha256": "39f30a12cc482ea711246c54dedda308158dba864b5fb12ecc11397e23bb26a6",
+        "record_sha256": "e440f9100fa57dbcfb021faa1840e45c9e7eb7c3bdeef8ca8077af3a20d675d2"
+      },
+      "blocking": [
+        {
+          "rule": "FO-03 授权原文 6.2“禁止以降低检查能力为代价实现标准库放开”和“无法可靠识别时保留必要的头文件限制或其他等效保护，并明确说明局限性”；5.4 文件系统操作须严格控制；APPROVED_FENCE_CHANGE“负控仍能检出违规”；候选编码规范 standard-library 一节“由编译器在写出该名字的位置报告，未使用的模板和分支也不例外”。与第七次退回第 2 项（随平台变化的 if constexpr）同类，对 std::remove 没有完全解决",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 written_uses()：文字补查只认 \\bstd\\s*::\\s*remove，guard_text() 中的 std::remove 是设为删除的重载，不是带标记的变量，参数依赖模板时不报告。文件头 Not found 段、编码规范末条和交接记录 next_action 都只写了时钟和 locale 成员，没有写 std::remove",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #include <cstdio>、#include <type_traits>、namespace lib = std; 、template <typename T> static void SimProbe(T t) { if constexpr (std::is_unsigned_v<char>) { lib::remove(t); } } 和 static void SimRun() { SimProbe(\"/data/sim\"); }。B 的 check_structure.py 返回 1，C 的 check_structure.py 和 check_library_use.py 都返回 0。把别名换成 #define SIM_LIB std 并写 SIM_LIB::remove(t)，在真实源码树中结果相同。单文件检查中，namespace sim { using namespace std; } 后写 sim::remove(t)、未实例化模板中的 lib::remove(t)，以及 std::remove(static_cast<First<X,int,int>>(t))（尖括号内的逗号被当成参数个数）也都 PASS。aarch64 的 char 默认无符号，同样写法的程序用 -funsigned-char 编译后实测删除了文件，默认编译不删除",
+          "fix": "written_uses() 的模式由 \\bstd\\s*::\\s*remove 改为 ::\\s*remove，不限定前面的命名空间写法。本会话在内存副本中这样改后，别名、宏、嵌套命名空间和未实例化模板四种写法都报 LIB-FILE，test_library_use.py 20 个用例和真实源码树仍通过。尖括号内逗号的写法没有随之解决，需要另行处理，或在文件头、编码规范和交接记录的局限中写明。在 FORBIDDEN 中加入别名和宏两个依赖平台分支的反例"
+        },
+        {
+          "rule": "候选编码规范 standard-library 一节的红线“用条件编译、#pragma、宏或自定义声明避开检查”；FO-03 授权原文 6.2 不得降低检查能力；第六次退回第 3 项（把受限名定义为 multisim_ 别名）的同类问题没有完全解决；交接记录 002.json 写的“受限名字不得定义为宏”对 C 函数不成立",
+          "where": "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py 的 silencers()：renamed 只包含 HARMLESS_NAMES、CLASSES 和 HIDDEN，没有包含 analyzer.functions 中的受限 C 函数，而 guard_text() 用 rename(functions) 把这些函数也改名为 multisim_ 前缀的无标记函数",
+          "reproduce": "在 card/runtime/card_runtime.cpp 开头加 #define putchar multisim_putchar、#include <stdio.h> 和 static void SimProbe() { putchar(65); }。B 的 check_structure.py 返回 1，C 的 check_structure.py 和 check_library_use.py 都返回 0。glibc 在优化编译时把 putchar 定义为内联函数，所以同样写法的程序用 -O1 和 -O2 都能链接，实测输出 A，-O0 才报未定义引用。Host 默认构建用 -O1。getchar、vprintf、getwchar、vwprintf、putchar_unlocked 的同类写法在 -O2 下也能编译，单文件检查同样 PASS",
+          "fix": "silencers() 增加参数接收 analyzer.functions，把这些名字和 remove 并入 renamed。本会话在内存副本中这样改后，上述写法都报 LIB-SUPPRESS，test_library_use.py 20 个用例和真实源码树仍通过。在 FORBIDDEN 中加入 putchar 的反例"
+        }
+      ],
+      "files": [
+        "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md",
+        "telephony_core_service/docs/SIM_Test_Engineering_Developer_Guide.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/README.md",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_library_use.py",
+        "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
+        "telephony_core_service/services/multisim/test/scripts/run_architecture.py"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "board",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/task_board.py --check",
+      "exit": 0,
+      "seconds": 8,
+      "head": "3dcc524cb69fabeff3d085fbd1aa458e0b0d8ae2",
+      "log_sha256": "8d58f7f839c6d18d1224a3932150abd0c098b420f6a134e47ca47ec97895486a",
+      "finished": "2026-12-31T04:41:14Z",
+      "stages": {}
+    },
+    {
+      "name": "changes",
+      "command": "python3 -B <delivery>/trusted/5b82fbed2891/telephony_core_service/services/multisim/test/scripts/decision_governance.py check-changes --json",
+      "exit": 2,
+      "seconds": 2,
+      "head": "3dcc524cb69fabeff3d085fbd1aa458e0b0d8ae2",
+      "log_sha256": "852caea67900fbf4cbadd79c092d0458e280e533c9cd6d0397abd6e18f914597",
+      "finished": "2026-12-31T04:41:16Z",
+      "stages": {}
+    },
+    {
+      "name": "integrity",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/test.py integrity --jobs 6 --out <delivery>/candidate/out --output <delivery>/candidate/results --gtest-root ~/.cache/multisim/deps/googletest-b514bdc898e2951020cbdca1304b75f5950d1f59 --openssl-root ~/.cache/multisim/deps/openssl --runtime-root ~/.cache/multisim/deps/runtime",
+      "exit": 0,
+      "seconds": 21,
+      "head": "3dcc524cb69fabeff3d085fbd1aa458e0b0d8ae2",
+      "log_sha256": "cf6814e2a42534fc151ceda298a8528a75473d45cbdb7124926134f2c6d05af9",
+      "report_sha256": "6be70930b4908ecb208f8bc91c63c9214c4591f3c1d6448fe8c167881968de22",
+      "finished": "2026-12-31T04:41:37Z",
+      "stages": {
+        "document-references": 4.3,
+        "integrity": 15.2
+      }
+    },
+    {
+      "name": "technical",
+      "command": "python3 -B <delivery>/candidate/repo/telephony_core_service/services/multisim/test/scripts/technical.py --output <delivery>/candidate/results/technical",
+      "exit": 0,
+      "seconds": 375,
+      "head": "3dcc524cb69fabeff3d085fbd1aa458e0b0d8ae2",
+      "log_sha256": "9d945abf938fdadbf6a045ce1f27dc709a88ce9fddaddd83b269937e6a360586",
+      "report_sha256": "69996631f114efbd532a7957b70ce2ff664da0a838b41dce8d642afa074f2293",
+      "finished": "2026-12-31T04:47:56Z",
+      "stages": {
+        "test_deliver.py": 204.9,
+        "test_absent_product_functions.py": 0.9,
+        "test_active_repair_policy.py": 0.4,
+        "test_ai_delegation.py": 13.4,
+        "test_ai_review.py": 107.9,
+        "test_architecture_reports.py": 0.6,
+        "test_backend_selector.py": 52.6,
+        "test_behavior_guardrail.py": 147.6,
+        "test_ci_gate.py": 0.3,
+        "test_ci_sim028.py": 0.2,
+        "test_compare_runs.py": 0.4,
+        "test_decision_governance.py": 165.0,
+        "test_delivery_rules.py": 8.1,
+        "test_delivery_times.py": 0.2,
+        "test_document_references.py": 0.6,
+        "test_execution_audit.py": 1.8,
+        "test_flow_metadata.py": 51.3,
+        "test_gate_inputs.py": 43.6,
+        "test_legacy_primary_contract.py": 0.3,
+        "test_navigation.py": 0.3,
+        "test_primary_expectations.py": 0.2,
+        "test_public_api.py": 0.4,
+        "test_repair_comparison.py": 0.2,
+        "test_run_gtest.py": 17.2,
+        "test_shared_binary_boundary.py": 0.2,
+        "test_task_board.py": 46.8,
+        "test_technical.py": 8.0,
+        "test_upstream_repairs.py": 5.7,
+        "test_g2a_source_tables.py": 0.5
+      }
+    }
+  ],
+  "timings": {
+    "total_seconds": 932.0,
+    "rounds": 1,
+    "stages": [
+      {
+        "stage": "board",
+        "seconds": 8,
+        "round": 1,
+        "parts": {}
+      },
+      {
+        "stage": "changes",
+        "seconds": 2,
+        "round": 1,
+        "parts": {}
+      },
+      {
+        "stage": "integrity",
+        "seconds": 21,
+        "round": 1,
+        "parts": {
+          "document-references": 4.3,
+          "integrity": 15.2
+        }
+      },
+      {
+        "stage": "technical",
+        "seconds": 375,
+        "round": 1,
+        "parts": {
+          "test_deliver.py": 204.9,
+          "test_absent_product_functions.py": 0.9,
+          "test_active_repair_policy.py": 0.4,
+          "test_ai_delegation.py": 13.4,
+          "test_ai_review.py": 107.9,
+          "test_architecture_reports.py": 0.6,
+          "test_backend_selector.py": 52.6,
+          "test_behavior_guardrail.py": 147.6,
+          "test_ci_gate.py": 0.3,
+          "test_ci_sim028.py": 0.2,
+          "test_compare_runs.py": 0.4,
+          "test_decision_governance.py": 165.0,
+          "test_delivery_rules.py": 8.1,
+          "test_delivery_times.py": 0.2,
+          "test_document_references.py": 0.6,
+          "test_execution_audit.py": 1.8,
+          "test_flow_metadata.py": 51.3,
+          "test_gate_inputs.py": 43.6,
+          "test_legacy_primary_contract.py": 0.3,
+          "test_navigation.py": 0.3,
+          "test_primary_expectations.py": 0.2,
+          "test_public_api.py": 0.4,
+          "test_repair_comparison.py": 0.2,
+          "test_run_gtest.py": 17.2,
+          "test_shared_binary_boundary.py": 0.2,
+          "test_task_board.py": 46.8,
+          "test_technical.py": 8.0,
+          "test_upstream_repairs.py": 5.7,
+          "test_g2a_source_tables.py": 0.5
+        }
+      },
+      {
+        "stage": "审核会话",
+        "seconds": 518.3,
+        "round": 1
+      }
+    ]
+  }
+}
