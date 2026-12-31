@@ -430,7 +430,7 @@ def check(source=SOURCE):
                         name == "infrastructure/assembly/sim_module_factory.cpp" and include == "chrono"):
                     continue
                 if include not in {"algorithm", "array", "atomic", "cassert", "cstddef", "cstdint", "chrono", "deque", "functional",
-                                   "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "set", "sstream", "stdexcept", "string",
+                                   "iomanip", "limits", "map", "memory", "mutex", "new", "optional", "regex", "set", "sstream", "stdexcept", "string",
                                    "string_view", "tuple",
                                    "type_traits", "utility", "variant", "vector"}:
                     raise ValueError(f"Unverified platform/angle include: {name}: {include}")
