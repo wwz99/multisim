@@ -225,10 +225,10 @@
     },
     "services/sim/src/sim_file.cpp": {
       "upstream_sha256": "d07dc866221ba2c458688125db15c2ac21db2162877c93fe566679f17e3537bb",
-      "repaired_sha256": "20f83d63843661f49d18492f85cacf22b23bff3ff6ddfa91365de1ec335f4798",
+      "repaired_sha256": "b72b33eb01a7c86c570173476cef7758a1975245342696d0bc0157d65d0673f7",
       "patch": "docs/evidence/upstream_sync_20261202/local_overrides/services__sim__src__sim_file.cpp.diff",
       "patch_sha256": "8ec277d4c0912416f1acc3feb9db2e8b8219fb54efbd938bf48e644a72941831",
-      "reason": "Retained Stop and watcher ownership while importing the upstream Records and voicemail changes."
+      "reason": "Retained Stop and watcher ownership while importing the upstream Records and voicemail changes. 2026-12-31 LD-16: ProcessSetMsisdnDone reads the DiallingNumbersHandlerResult the handler sends; the upstream sync (9a9d4f9e2) added IccFileData::serialId, which broke the size-based read and reported every MSISDN write as failed."
     },
     "services/sim/src/sim_file_manager.cpp": {
       "upstream_sha256": "12045e75e5299fda095155cb8aa2358f62a43f936df9d55aadbf4d95fb47752a",
@@ -239,10 +239,10 @@
     },
     "services/sim/src/sim_manager.cpp": {
       "upstream_sha256": "6b18dab55dc8fb48d02b95af6fef9773c3a7759bf44141d60d824531371f44e5",
-      "repaired_sha256": "6f163b029068ae180a5a97e322cd8266e4b0a2404c5a0a7371a8442f0099875c",
+      "repaired_sha256": "a72a5bfdd22a970d8efce7bbd6298e3e401d0e89df1b0e475cbdbaab5a67276a",
       "patch": "docs/archive/remaining_failures_20261118/phase_b/source_patches/services__sim__src__sim_manager.cpp.patch",
       "patch_sha256": "c134ca34400446378d8a7de12acb932760a5a5daa0ac2e403e5df4fc201496ae",
-      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged."
+      "reason": "2026-11-18 user-authorized remaining FAIL repair: owned lifecycle Stop barriers and retained response/error fixes; public ISimManager/IDL unchanged. 2026-12-31 LD-10: GetOverseasCarrierBySimInfo forwards only through a present account manager and returns an empty key instead of dereferencing a missing one."
     },
     "services/sim/src/sim_sms_manager.cpp": {
       "upstream_sha256": "044d8947abfd5b422c586aaa624e59951082c9e168325505da58980a9090970e",

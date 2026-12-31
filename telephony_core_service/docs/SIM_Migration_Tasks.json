@@ -14194,9 +14194,9 @@
             "重复与迟到应答被拒绝或仅结清原票，不唤醒后继命令且不污染邻近等待者",
             "Stop 排空完成后立即封口拒绝新请求入队"
           ],
-          "approved_decision": "LD-35",
+          "approved_decision": null,
           "open_decision": null,
-          "evidence_status": null,
+          "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
             "BV-PIN-STALE-EPOCH-ACCEPTED-LEGACY",
@@ -14206,7 +14206,7 @@
             "BV-REQUEST-LATE-UNKNOWN-ACCEPTED-TARGET"
           ],
           "historical_defects": [],
-          "coverage_boundary": "按 LD-35 差异登记（2026-12-31）：两侧驱动不同入口，同一业务的双端结果不作为兼容证据；跨 cardEpoch / RuntimeEpoch 的旧代次应答拒绝由 Target 的 LD-20 契约验收；真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
+          "coverage_boundary": "按 LD-35 的 2026-12-31 登记不作双端对照：Legacy 一侧经 SimStateManager::UnlockPin、Target 一侧观察请求存储，两侧入口不同，同一业务的双端结果不作为兼容证据；跨 cardEpoch / RuntimeEpoch 的旧代次应答拒绝由 Target 的 LD-20 契约验收；真实 FFRT、Binder 与设备结束先后待 P7.3 联验。",
           "human_review": "核对两端均通过实际 PIN 入口执行同一业务，每个观察值来自生产调用链。独立核对早回、超时、换卡后的晚回及 Stop。"
         },
         {
@@ -32632,7 +32632,7 @@
         "T2": "HOST_EVIDENCE_CAPTURED",
         "T3": "PARTIAL_HOST_PIN_WAIT_VERIFIED"
       },
-      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记（LEGACY_COMPATIBLE，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记（LEGACY_COMPATIBLE，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。",
+      "claim_notes": "保留 Legacy PIN 等待刻画和 Target 请求存储、回执及 Stop 的 Host 专项测试。历史双端场景的 Legacy 侧调用 PIN 解锁，Target 侧观察请求存储与测试驱动，因此历史报告不再作为同一业务的兼容证据。待两侧通过实际 PIN 入口验证同一组观察后再推进。同一 PIN 正误顺序已有双侧生产入口共用用例。Target 另核对同一卡会话连续请求的重复回执隔离，此项依 LD-20 作为 Target 安全约束验收。 [P6.5-T01 T3] 50276a2f2 按 LD-35 由 SimPinUnlockRuntime 为 UnlockPin 和 UnlockPuk 提供 20 秒等待，SIM-058.PIN-ENTRY-WAIT-RECEIPT 十行和 SIM-058.PIN-UNLOCK-WAIT-TIME 六行双端全部通过。 [P6.5-T01 T3] 4c39de01b 让停止先等 PIN 和 PUK 调用者得到应答或超时，再封闭宿主调度，SIM-058.PIN-UNLOCK-STOP 五行双端全部通过。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按 LD-35 登记不作双端对照（LEGACY_COMPATIBLE / NOT_RUN，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。 [LD-35 2026-12-31] SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按 LD-35 登记不作双端对照（LEGACY_COMPATIBLE / NOT_RUN，无 open_decision）；方案 B 的 20 秒等待与其余三行双端断言不变。",
       "compatibility_testing": {
         "required_behaviors": [
           "SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION",
