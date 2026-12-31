@@ -5512,7 +5512,7 @@
       "label": "卡激活/停用、卫星激活与进度",
       "legacy_entry_inventory": "MultiSimController::SetActiveSim/SetActiveSimSatellite/SetActiveCommonSim",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "Manager 对非法槽或空对象返回 LOCAL_PTR_NULL，成功后先后通知账户变化和激活状态变化；卫星路径只通知账户变化。普通路径：无卡且非 eSIM 返回 NO_SIM_CARD，simId 不大于 0 返回 ARGUMENT_INVALID。主卡切换进行中时限时等待，超时后继续执行。RIL 失败写故障事件并返回 RIL_CMD_FAIL。设备成功后 force 仅调用一次 UpdateSubState 并清进度，不改 active 缓存或库，不复查主卡。普通路径先改 Current 再改 Historical，越界则保留 Current、清进度、终止。第一次 UpdateSubState 调钩子后清进度，再以 simId 写库，-1 返回 DATABASE_WRITE_FAIL 并保留缓存。写成功后再次按原顺序更新两视图与子状态，再复查主卡。两种路径成功后都调用可选 SetActiveSimFunc。卫星路径不发 RIL，先写数据库再改缓存，Historical 越界时保留此前效果。",
+      "confirmed_behavior": "Manager 对非法槽或空对象返回 LOCAL_PTR_NULL，成功后先后通知账户变化和激活状态变化；卫星路径只通知账户变化。普通路径：无卡且非 eSIM 返回 NO_SIM_CARD，simId 不大于 0 返回 ARGUMENT_INVALID。主卡切换进行中时限时等待，超时后继续执行。RIL 失败写故障事件并返回 RIL_CMD_FAIL。设备成功后 force 仅调用一次 UpdateSubState 并清进度，不改 active 缓存或库，不复查主卡。普通路径先改 Current 再改 Historical，越界则保留 Current、清进度、终止。第一次 UpdateSubState 调钩子后清进度，再以 simId 写库，-1 返回 DATABASE_WRITE_FAIL 并保留缓存。写成功后再次按原顺序更新两视图与子状态，再复查主卡。两种路径成功后都调用可选 SetActiveSimFunc。卫星路径不发 RIL，先写数据库再改缓存，Historical 越界时保留此前效果。 卫星不放行无卡 eSIM，force 只更新子状态并清进度，不调用 SetActiveSimFunc。写库返回 -1 清进度并报 DATABASE_WRITE_FAIL，Historical 缺行返回 ARRAY_OUT_OF_BOUNDS 且旧端进度仍为 1。成功写双视图后执行 UpdateSubState、复查主卡，仅 Manager 通知账户。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -5635,7 +5635,8 @@
         "MigrationP31T01.ReentrantEndSampling",
         "MigrationP31T01.EndWithUnchangedEffect",
         "MigrationP31T01.FinalInlineEnd",
-        "MigrationP31T01.ConcurrentEndEchoes"
+        "MigrationP31T01.ConcurrentEndEchoes",
+        "AccountProviderHost.MigrationP31T02SatelliteEffects"
       ],
       "existing_scenario": "SIM-ACTIVATION-ORDINARY-FORCE",
       "current_capability": "Account Host 普通激活、停用及 force 组件已验证。产品仍走 Legacy。",
@@ -5649,7 +5650,7 @@
         "WU-07"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P3.1-T02 补卫星和相关失败路径。设备接线、Provider、厂商、启动占用对账、冲突策略及端到端另验。",
+      "remaining": "卫星 Target 实现及差分待验。设备接线、Provider、厂商、启动占用对账、冲突策略及端到端另验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -5662,16 +5663,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "卫星路径的写库失败与越界分支没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P3.1-T02"
-          ],
-          "follow_up": "P3.1-T02"
-        },
         {
           "kind": "external",
           "aspect": "config",
@@ -24845,11 +24836,13 @@
       "mechanism": "`account/activation/`：SimActivateUseCase、SimActivationProgress、Runtime/Hook 契约",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "AccountProviderHost.MigrationP31T02SatelliteEffects"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP31T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "HOST_EVIDENCE_CAPTURED",
       "product_gate": "真设备激活/卫星/厂商",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -24884,7 +24877,9 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter AccountProviderHost.MigrationP31T02SatelliteEffects --full-evidence"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -24906,7 +24901,14 @@
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
-      "multi_card_contract": "卫星、厂商与失败恢复沿用同一容量预留：Unknown 结果保留为 unresolved，恢复证据确定效果后再转占用或归还。占用 fence 在占用建立时取得并随 Card Session 保存（本地去激活也可在发令前用 ReadCapacityOccupant 读取）；去激活成功或拔卡等设备确认非激活后，以所属 Session 的 fence 调用 ReleaseCapacityOccupancy，迟到报告不能结束新占用；Stop/Drain 时未结算准入报告 DeviceEffectsUnresolved，需补模块级用例。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
+      "multi_card_contract": "卫星、厂商与失败恢复沿用同一容量预留：Unknown 结果保留为 unresolved，恢复证据确定效果后再转占用或归还。占用 fence 在占用建立时取得并随 Card Session 保存（本地去激活也可在发令前用 ReadCapacityOccupant 读取）；去激活成功或拔卡等设备确认非激活后，以所属 Session 的 fence 调用 ReleaseCapacityOccupancy，迟到报告不能结束新占用；Stop/Drain 时未结算准入报告 DeviceEffectsUnresolved，需补模块级用例。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_RUN",
+        "T4": "NOT_RUN"
+      },
+      "claim_notes": "实测卫星拒写后不改缓存，Historical 缺行保留库和 Current 且进度仍为 1。force 清进度，重载后可成功。产品仍走 Legacy。"
     },
     "P3.2-T01": {
       "title": "逐键写域与初始化角色字段",
@@ -44749,6 +44751,14 @@
       "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "RealLinearRecords.ChainsFollowLegacyContract"
+    },
+    {
+      "task": "P3.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P3.1-T02 T1–T3 delegation, MAINTAINER_CONFIRMED_SIM057_CONTRACT, feat/b-p3-1-t02, cf1953b572f5, 2026-12-31",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP31T02SatelliteEffects"
     }
   ],
   "fence_objections": {
