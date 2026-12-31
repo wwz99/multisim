@@ -3724,6 +3724,46 @@
         "reason": "Real catalog selection, dual file paths, rejected opens and local preference continuation."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ACCOUNT-PROFILE-HISTORY",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::InsertEsimData",
+          "sites": {}
+        },
+        "target": {
+          "entry": "services/multisim/account/profile/profile_account.cpp#SimTopologyService::InsertEsimData",
+          "sites": {
+            "BV-TARGET-PROFILE-ZERO": "services/multisim/account/profile/profile_account.cpp#SimTopologyService::InsertEsimData"
+          }
+        }
+      },
+      "row_sources": {
+        "failed": "ReadProfile",
+        "zero": "ReadProfile",
+        "created": "ReadProfile",
+        "physical": "ReadProfile",
+        "range": "ReadProfile",
+        "label": "ReadProfile",
+        "refused": "ReadProfile",
+        "operator": "ReadProfile"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP13T01ProfileHistory",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Original manager and controller over the Host Provider."
+      },
+      "target": {
+        "test": "MigrationP13T01.ProfileHistory",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Account profile writes over a versioned Host Provider with Assignment role planning."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }

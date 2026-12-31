@@ -23,7 +23,10 @@
 namespace OHOS::Telephony::MultiSim {
 /** @brief Selects the active-location or historical/all-record account projection. */
 enum class SimAccountReadView { Current, Historical };
-/** @brief Bit mask for independently valid account reload columns. */
+/**
+ * @brief Bit mask for independently valid account reload columns.
+ * ReloadPosition carries the Provider slot and its profile data (eSIM type and operator).
+ */
 enum SimAccountReloadColumn : uint8_t {
     ReloadName = 1 << 0, ReloadNumber = 1 << 1, ReloadActive = 1 << 2,
     ReloadLabel = 1 << 3, ReloadIms = 1 << 4, ReloadPosition = 1 << 5,

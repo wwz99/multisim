@@ -24,6 +24,7 @@
 #include <optional>
 #include <set>
 #include "account/topology_requests.h"
+#include "account/profile/profile_account.h"
 #include "infrastructure/request/runtime_operation_store.h"
 #include "account/account_registry.h"
 #include "account/binding_index.h"
@@ -150,6 +151,41 @@ public:
      */
     SimAccountMetadataResult SetSimLabel(const std::string &iccid, int32_t legacyLabel,
         const SimCompletionPlan &completion);
+    /**
+     * @brief Store an unmounted profile with the roles reserved for one initial insert.
+     * @param[in] profile Caller-supplied ICCID, label and operator name.
+     * @param[in,out] provider Synchronous storage in the account reload domain.
+     * @param[in] notify Borrowed optional account notification after Historical reload.
+     * @return Zero for a positive insert status even if the reload fails, otherwise -1.
+     */
+    int32_t InsertEsimData(const SimProfileData &profile, SimProfileProvider &provider,
+        const std::function<void()> &notify);
+    /**
+     * @brief Update one operator column and reload Historical even when the Provider rejects it.
+     * @param[in] iccid Original ICCID predicate.
+     * @param[in] name Replacement operator text.
+     * @param[in,out] provider Synchronous storage in the account reload domain.
+     * @return Original update result or -1 after admission closes.
+     */
+    int32_t UpdateEsimOpName(const std::string &iccid, const std::string &name, SimProfileProvider &provider);
+    /**
+     * @brief Resolve a historical eSIM subscription and write only its ICCID label.
+     * @param[in] subscription Persistent identity independent of the current binding.
+     * @param[in] label Manager label in the inclusive range 1 to 10.
+     * @param[in] completion Original route for the synchronous metadata request.
+     * @param[in] errors Legacy error mapping provided by the host.
+     * @param[in] notify Optional synchronous notification for whole success only.
+     * @return Zero on success, otherwise the first validation, history, storage or conflict error.
+     */
+    int32_t SetSimLabelIndex(SimSubscriptionId subscription, int32_t label, const SimCompletionPlan &completion,
+        const SimProfileErrors &errors, const std::function<void()> &notify);
+    /**
+     * @brief Read the current label or recover it from the original disable key for an unmounted eSIM.
+     * @param[in] slot Logical slot in the host catalog.
+     * @param[in] read Synchronous parameter reader, called outside the commit lock.
+     * @return Display type and label, or no result for an unknown slot or unavailable device facts.
+     */
+    std::optional<SimProfileLabel> GetSimLabel(SimSlotId slot, const SimProfileParameterRead &read) const;
     /** @brief Returns the number of metadata writes awaiting reconciliation. */
     size_t PendingMetadataCount() const;
     /** @brief Returns value snapshots of metadata operations awaiting reconciliation. */
@@ -388,8 +424,8 @@ private:
     /** @brief Finishes a discovery whose write is known not sent or not attempted. */
     void FinishWithoutWrite(SimDiscoveryCallRef call);
 
-    /** @brief Legacy addresses name, number and IMS preference by slot, and the label by ICCID. */
-    using MetadataTarget = std::variant<SimSlotTarget, std::string>;
+    /** @brief A subscription targets only historical eSIMs. Direct ICCID writes allow other known accounts. */
+    using MetadataTarget = std::variant<SimSlotTarget, std::string, SimSubscriptionId>;
     /** @brief New value of one field: name and number are text, label and IMS preference are integers. */
     struct MetadataValue {
         SimAccountMetadataField simField_;
@@ -469,6 +505,8 @@ private:
     bool simIsReloadOpen_ {true};
     /** @brief Accepted bindings and monotonic slot revisions. */
     SimBindingIndex simBindingIndex_;
+    // Last published ICCID for the MEP display fallback only. The commit lock orders it with binding replacement.
+    std::map<SimSlotId, std::string> simLastIccidBySlot_;
     /** @brief Ordered Card observations and storage admissions. */
     SimDiscoveryObservationLedger simDiscoveryObservationLedger_;
     /** @brief Borrowed persistence adapter used outside the commit lock. */

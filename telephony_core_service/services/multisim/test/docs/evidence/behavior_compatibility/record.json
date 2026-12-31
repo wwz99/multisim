@@ -1090,6 +1090,38 @@
         },
         "verdict": "BOTH_PASS"
       }
+    },
+    "6aa37f94b6955eacc48decdf8d120dc6a95edef3": {
+      "SIM-ACCOUNT-PROFILE-HISTORY": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP13T01ProfileHistory",
+          "status": "PASS",
+          "rows": 8,
+          "outputs_sha256": "fc81f0572cfac2768877103cfdcb57e96ec81954071fb94329ebe5643f566a5f"
+        },
+        "target": {
+          "case": "MigrationP13T01.ProfileHistory",
+          "status": "PASS",
+          "rows": 8,
+          "outputs_sha256": "fc81f0572cfac2768877103cfdcb57e96ec81954071fb94329ebe5643f566a5f"
+        },
+        "verdict": "BOTH_PASS"
+      },
+      "SIM-DISCOVERY-PLACEHOLDER": {
+        "legacy": {
+          "case": "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "target": {
+          "case": "MigrationP12T01.PlaceholderVisibility",
+          "status": "PASS",
+          "rows": 5,
+          "outputs_sha256": "5de89b6ff6c9f51b74bcac72f6332e81ebcb7a98db087ce03b3f3f368fa73dd4"
+        },
+        "verdict": "BOTH_PASS"
+      }
     }
   },
   "proofs": {
@@ -1604,7 +1636,7 @@
       "proves": "43e04b3cf7e0e5327924d0e239b7ff8b3557790107c31093d379bd3e45ee7d19"
     },
     "BV-TARGET-DISPLAY-HIDE": {
-      "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",
+      "commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3",
       "status": "DETECTED",
       "proves": "0ed73cd2be45cf93ba85bf6268c40cba9a5f94b1497da305165b59910708fd72"
     },
@@ -1852,6 +1884,11 @@
       "commit": "8f6e0cec40775f0190cc445cad6e71e6e6990aa0",
       "status": "DETECTED",
       "proves": "2bde487c2db24e0b45b10b8eaba5fa8748462b6c62fd78b5b0babadb8e4ee880"
+    },
+    "BV-TARGET-PROFILE-ZERO": {
+      "commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3",
+      "status": "DETECTED",
+      "proves": "6f55ce2e8e43a0b65b26851804a873c74860a90eb0a1098615c396c688ee5734"
     },
     "BV-TARGET-RELOAD-DROPS-EMPTY": {
       "commit": "22f7467f6b33d7f65fb4d47ab4fb93f6a36a08ff",

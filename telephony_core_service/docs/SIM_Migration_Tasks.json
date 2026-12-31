@@ -7376,7 +7376,7 @@
       "label": "SIM 标签、Profile/在位展示资料及映射开始的状态处理",
       "legacy_entry_inventory": "MultiSimController::SetSimLabelIndex/InsertEsimData/UpdateSimPresent/IsEsim；SimManager/StateManager::NotifySimSlotsMapping",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "标签取值 1 到 10，其他值在 Manager 返回 ARGUMENT_INVALID。按 simId 设置只更新匹配的 eSIM 行；按 ICCID 设置时 Provider 返回 0 视为成功，否则 DATABASE_WRITE_FAIL；Historical 为空时在写入后返回 INVALID_VALUE。InsertEsimData 写入槽 -1。UpdateSimPresent 对越界槽返回 ARGUMENT_INVALID，隐藏时清除占位行标签。NotifySimSlotsMapping 无卡返回 NO_SIM_CARD，否则置映射标志并合成 ABSENT，不代表卡被拔出。 展示使用 INVALID_ICCID 加槽号，插入写 slot=-1、active、非 eSIM 与槽号加一的标签。已有行仅按完整 ICCID 改标签，隐藏按 Contains(INVALID_ICCID) 清标签。写后即使失败也先重载 Historical 再查该键，Manager 仅在结果为 0 时通知。",
+      "confirmed_behavior": "标签取值 1 到 10，其他值在 Manager 返回 ARGUMENT_INVALID。按 simId 设置只更新匹配的 eSIM 行；按 ICCID 设置时 Provider 返回 0 视为成功，否则 DATABASE_WRITE_FAIL；Historical 为空时在写入后返回 INVALID_VALUE。InsertEsimData 写入槽 -1。UpdateSimPresent 对越界槽返回 ARGUMENT_INVALID，隐藏时清除占位行标签。NotifySimSlotsMapping 无卡返回 NO_SIM_CARD，否则置映射标志并合成 ABSENT，不代表卡被拔出。 展示使用 INVALID_ICCID 加槽号，插入写 slot=-1、active、非 eSIM 与槽号加一的标签。已有行仅按完整 ICCID 改标签，隐藏按 Contains(INVALID_ICCID) 清标签。写后即使失败也先重载 Historical 再查该键，Manager 仅在结果为 0 时通知。 InsertEsimData 透传标签和运营商名，ICCID 与 cardId 相同，active 和 eSIM 均为真。四角色初值取决于单槽配置。仅正返回重读 Historical 后通知。按 simId 写标签先验范围，无历史返回 NO_SIM_CARD，只对匹配的 eSIM 按 ICCID 改单列。UpdateEsimOpName 返回原值，失败也重读历史且不通知。停用前写槽 0 或 1 的原后缀键，文件返回后再取 simId 给无后缀输出，标签恢复仅读对应槽键。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -7497,7 +7497,8 @@
         "account/topology_metadata.cpp",
         "card/state/card_status_protocol.cpp",
         "card/runtime/card_observation_runtime.cpp",
-        "account/topology_service.cpp"
+        "account/topology_service.cpp",
+        "account/profile/profile_account.cpp"
       ],
       "target_current_definitions": [
         {
@@ -7527,8 +7528,33 @@
         },
         {
           "path": "services/multisim/account/topology_service.cpp",
-          "line": 1170,
+          "line": 1180,
           "symbol": "SimTopologyService::ForgetRemappedSlot"
+        },
+        {
+          "path": "services/multisim/account/profile/profile_account.cpp",
+          "line": 72,
+          "symbol": "WriteProfileDisableHint"
+        },
+        {
+          "path": "services/multisim/account/profile/profile_account.cpp",
+          "line": 80,
+          "symbol": "SimTopologyService::InsertEsimData"
+        },
+        {
+          "path": "services/multisim/account/profile/profile_account.cpp",
+          "line": 113,
+          "symbol": "SimTopologyService::UpdateEsimOpName"
+        },
+        {
+          "path": "services/multisim/account/profile/profile_account.cpp",
+          "line": 128,
+          "symbol": "SimTopologyService::SetSimLabelIndex"
+        },
+        {
+          "path": "services/multisim/account/profile/profile_account.cpp",
+          "line": 155,
+          "symbol": "SimTopologyService::GetSimLabel"
         }
       ],
       "evidence_label_historical": "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
@@ -7788,6 +7814,94 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "AccountProviderHost.MigrationP13T01ProfileHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+              "line": 3911
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "AccountProviderHost.MigrationP13T01MissingHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+              "line": 4005
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.ProfileHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 291
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.RoleColumnsAndReloadFailure",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 348
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.RecoveryKeysAndSparseHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 399
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 450
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.RejectsWrongSlotBeforeStore",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 506
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.StaleReloadCannotReplaceNewFields",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 548
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -7804,7 +7918,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "未知 ICCID 的旧 0 与 CD-01 已有 Host 证据；产品标签、Profile/在位、映射门禁继续核实。",
+      "remaining": "P1.3-T01 已验证 Host 历史标签、占位和未挂槽 Profile 的资料写入及恢复。P6.3-T02 核对参数和 Provider 接线，P7.3 联验产品标签、Profile、在位及映射。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -7955,6 +8069,52 @@
           "historical_defects": [],
           "coverage_boundary": "Host 真实服务与受控表。设备、真实 Provider、产品写权及 IPC 未验证。",
           "human_review": "复核占位写和拒写后独立重读 Historical 的结果，限既有 Host 轨迹。"
+        },
+        {
+          "behavior_id": "SIM-031.PROFILE-HISTORY",
+          "task_id": "P1.3-T01",
+          "scenario_id": "SIM-ACCOUNT-PROFILE-HISTORY",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::InsertEsimData",
+          "target_entry": "services/multisim/account/profile/profile_account.cpp#SimTopologyService::InsertEsimData",
+          "observable_effects": [
+            "插入负值、零和正值时的返回码及通知计数",
+            "未挂槽 eSIM 资料的槽号、激活位、类型、标签和运营商名",
+            "物理卡及越界标签拒绝、历史标签写入与拒写、运营商名单列更新"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3",
+          "mutations": [
+            "BV-TARGET-PROFILE-ZERO"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 比对原控制器和 Account 的未挂槽资料。产品参数和角色列另有 Target 定向断言，真实 Provider、IPC 和产品写权留待产品门禁。",
+          "human_review": "核对插入返回零时无资料且无通知，标签写入保留角色和运营商名，运营商名单列写入不通知。"
+        },
+        {
+          "behavior_id": "SIM-031.PROFILE-PLACEHOLDER",
+          "task_id": "P1.3-T01",
+          "scenario_id": "SIM-DISCOVERY-PLACEHOLDER",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::UpdateSimPresent",
+          "target_entry": "services/multisim/account/discovery/discovery_projection.cpp#SimDiscoveryProjection::UpdateSimPresent",
+          "observable_effects": [
+            "越界码、无行插入与已有行重显",
+            "隐藏清标签，展示行反查无槽",
+            "拒写保留标签且不通知"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3",
+          "mutations": [
+            "BV-TARGET-DISPLAY-HIDE"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 真实服务与受控表。设备、真实 Provider、产品写权及 IPC 未验证。",
+          "human_review": "逐行核对越界码、无行插入与已有行重显、隐藏清标签，展示行反查无槽、拒写保留标签且不通知。"
         }
       ]
     },
@@ -18234,7 +18394,8 @@
         "services/multisim/account/topology_metadata.cpp",
         "services/multisim/infrastructure/compatibility/api/legacy_account_entry.cpp",
         "services/multisim/account/account_registry.cpp",
-        "services/multisim/account/account_store_adapter.cpp"
+        "services/multisim/account/account_store_adapter.cpp",
+        "services/multisim/account/profile/profile_account.cpp"
       ],
       "permitted_scope": [
         "services/multisim/account/",
@@ -18249,14 +18410,24 @@
         "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
         "AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight",
         "AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite",
-        "AF2AccountMetadata.LegacyFieldContract"
+        "AF2AccountMetadata.LegacyFieldContract",
+        "AccountProviderHost.MigrationP13T01ProfileHistory",
+        "AccountProviderHost.MigrationP13T01MissingHistory",
+        "MigrationP13T01.ProfileHistory",
+        "MigrationP13T01.RoleColumnsAndReloadFailure",
+        "MigrationP13T01.RecoveryKeysAndSparseHistory",
+        "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+        "MigrationP13T01.RejectsWrongSlotBeforeStore",
+        "MigrationP13T01.StaleReloadCannotReplaceNewFields"
       ],
       "existing_both": [
-        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL"
+        "SIM023-LEGACY-ACCOUNT-METADATA-DUAL",
+        "SIM-ACCOUNT-PROFILE-HISTORY",
+        "SIM-DISCOVERY-PLACEHOLDER"
       ],
       "suggested_target_case": "MigrationP13T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
-      "test_status": "HOST_PASS_6; REGISTERED_BOTH_ORACLE_PASS; PRODUCT_BLOCKED",
+      "test_status": "Linux Host 6aa37f94b695。双端资料 8 行和占位 5 行一致，SIM-023 Oracle 通过。两个 Target 变体均检出且恢复通过。TSan 25 项通过。Legacy 全量 306 项、Target 全量 675 项和两端执行审计均通过。产品未验证。",
       "product_gate": "Provider、P5.2 原标签键",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18294,14 +18465,24 @@
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.FieldAndRowIsolationWhileOriginalWriteIsInFlight\" --full-evidence",
           "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.ReplacementDoesNotReceiveTheOriginalSlotWrite\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"AF2AccountMetadata.LegacyFieldContract\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP13T01.ProfileHistory\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP13T01.RoleColumnsAndReloadFailure\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP13T01.RecoveryKeysAndSparseHistory\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP13T01.DisableSamplesBeforeAndAfterOpen\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP13T01.RejectsWrongSlotBeforeStore\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP13T01.StaleReloadCannotReplaceNewFields\" --full-evidence"
         ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount\" --full-evidence",
-          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP13T01ProfileHistory\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter \"AccountProviderHost.MigrationP13T01MissingHistory\" --full-evidence"
         ],
         "both": [
-          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence"
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM023-LEGACY-ACCOUNT-METADATA-DUAL\" --compare-with-oracle --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM-ACCOUNT-PROFILE-HISTORY\" --full-evidence",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM-DISCOVERY-PLACEHOLDER\" --full-evidence"
         ],
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"AF2AccountMetadata.LegacyFieldContract\" --debug-build --breakpoint \"{target_symbol}\"",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -18440,12 +18621,47 @@
         "summary": "历史标签与 CD-01 的 Host 证据已复跑。占位 Provider、eSIM/Profile 与 P5.2 标签键交界待核，正式推进保留 P1.1-T02。"
       },
       "stage_status": {
-        "T1": "SOURCE_AUDIT_STARTED",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
-      "claim_notes": "复用 CD-01 和历史标签、字段隔离、常规 SIM023 Host 断言。实施保留 P1.1-T02 硬前置；P5.2 提供真实 Profile/Port，补占位、标签键及角色列。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account)",
+      "claim_notes": "T2 在 Legacy Manager 和 Controller 上单跑、合跑建行与空历史用例。Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。已知 ICCID 无 Binding 可写标签，未知 ICCID 按 CD-01 拒写。产品 Provider、参数服务及芯片仍待接入和联验，生产写权保留在 Legacy。待独立 T4。",
       "admission": {
-        "host_remaining": "占位行、未挂槽 eSIM 资料、产品标签键和角色列保真还没有 Target 实现，等 P1.1-T02 的写入边界和 P5.2 的 Profile 资料"
+        "t3_done_scope": "Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。",
+        "t3_evidence": [
+          "AccountProviderHost.MigrationP13T01ProfileHistory",
+          "AccountProviderHost.MigrationP13T01MissingHistory",
+          "MigrationP13T01.ProfileHistory",
+          "MigrationP13T01.RoleColumnsAndReloadFailure",
+          "MigrationP13T01.RecoveryKeysAndSparseHistory",
+          "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+          "MigrationP13T01.RejectsWrongSlotBeforeStore",
+          "MigrationP13T01.StaleReloadCannotReplaceNewFields"
+        ],
+        "stage_evidence": {
+          "t2_commit": "c8f3167ce56f3d47de87f8573ae077032c1b3688",
+          "t3_commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3"
+        }
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-031.PROFILE-HISTORY",
+          "SIM-031.PROFILE-PLACEHOLDER"
+        ],
+        "counterexamples": [
+          "插入返回零若误判成功会多发一次通知。占位行隐藏若改用完整键匹配会漏清带槽号的记录。"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM-ACCOUNT-PROFILE-HISTORY\" --full-evidence",
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --target sim_primary_slot_real_test sim_test_target_host --filter \"SIM-DISCOVERY-PLACEHOLDER\" --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-PROFILE-ZERO:BV-TARGET-DISPLAY-HIDE",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.3-T01 --report <双端 result.json> --report <Target 变体 result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "双端逐行核对、变体命中且 admit 通过。真实产品接线和写权留待产品门禁。"
       }
     },
     "P1.3-T02": {
@@ -40699,6 +40915,75 @@
       ],
       "definitions": [],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/account/profile/profile_account.cpp": {
+      "gn": [
+        {
+          "target": "topology_cases",
+          "line": 574
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-031"
+      ],
+      "linked_tasks": [
+        "P1.3-T01"
+      ],
+      "candidate_packages": [
+        "P1.3"
+      ],
+      "definitions": [
+        {
+          "symbol": "RecoveryKey",
+          "line": 36
+        },
+        {
+          "symbol": "RecoveryIdentity",
+          "line": 53
+        },
+        {
+          "symbol": "WriteProfileDisableHint",
+          "line": 72
+        },
+        {
+          "symbol": "SimTopologyService::InsertEsimData",
+          "line": 80
+        },
+        {
+          "symbol": "SimTopologyService::UpdateEsimOpName",
+          "line": 113
+        },
+        {
+          "symbol": "SimTopologyService::SetSimLabelIndex",
+          "line": 128
+        },
+        {
+          "symbol": "SimTopologyService::GetSimLabel",
+          "line": 155
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/account/profile/profile_account.h": {
+      "gn": [
+        {
+          "target": "topology_cases",
+          "line": 575
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-031"
+      ],
+      "linked_tasks": [
+        "P1.3-T01"
+      ],
+      "candidate_packages": [
+        "P1.3"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -41334,7 +41619,6 @@
       "retired_behaviors": {},
       "trigger_changes": {},
       "pending_tasks": [
-        "P1.3-T01",
         "P1.3-T02",
         "P3.2-T01",
         "P3.3-T01",
@@ -45222,6 +45506,22 @@
       "source": "cospan sim-task P3.1-T02 T1–T3 delegation, MAINTAINER_CONFIRMED_SIM057_CONTRACT, feat/b-p3-1-t02, cf1953b572f5, 2026-12-31",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "AccountProviderHost.MigrationP31T02SatelliteEffects"
+    },
+    {
+      "task": "P1.3-T01",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.3-T01 T1–T3 delegation, feat/b-p1-3-t01, cd7c45cde822, 2026-12-31",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP13T01ProfileHistory"
+    },
+    {
+      "task": "P1.3-T01",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P1.3-T01 T1–T3 delegation, feat/b-p1-3-t01, cd7c45cde822, 2026-12-31",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP13T01MissingHistory"
     }
   ],
   "fence_objections": {

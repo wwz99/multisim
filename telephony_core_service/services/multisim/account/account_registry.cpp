@@ -76,8 +76,8 @@ uint8_t ChangedColumns(const SimAccountProjection &left, const SimAccountProject
     changed |= left.simActive_ == right.simActive_ ? 0 : ReloadActive;
     changed |= left.simLegacyLabel_ == right.simLegacyLabel_ ? 0 : ReloadLabel;
     changed |= left.simImsPreference_ == right.simImsPreference_ ? 0 : ReloadIms;
-    changed |= left.simLegacyPosition_ == right.simLegacyPosition_ && left.simIsEsim_ == right.simIsEsim_ ?
-        0 : ReloadPosition;
+    changed |= left.simLegacyPosition_ == right.simLegacyPosition_ && left.simIsEsim_ == right.simIsEsim_ &&
+        left.simOperatorName_ == right.simOperatorName_ ? 0 : ReloadPosition;
     return changed;
 }
 
@@ -121,6 +121,7 @@ void WriteColumns(SimAccountProjection &target, const SimAccountProjection &sour
     if (columns & ReloadPosition) {
         target.simLegacyPosition_ = source.simLegacyPosition_;
         target.simIsEsim_ = source.simIsEsim_;
+        target.simOperatorName_ = source.simOperatorName_;
         ++revisions.simPosition_;
     }
 }
@@ -158,6 +159,31 @@ std::vector<SimHistoricalAccountSnapshot> SimAccountRegistry::ReadHistoricalAcco
         }
     }
     return historical;
+}
+
+bool SimAccountRegistry::HasHistoricalAccounts() const
+{
+    return std::any_of(simAccounts_.begin(), simAccounts_.end(), [](const auto &entry) {
+        return entry.second.simHistorical_.has_value();
+    });
+}
+
+std::optional<int32_t> SimAccountRegistry::FindLastEsimLabel(const std::string &iccid) const
+{
+    for (const auto &entry : simAccounts_) {
+        const auto &account = entry.second;
+        if (!account.simHistorical_) {
+            continue;
+        }
+        const auto label = account.simHistorical_->simLegacyLabel_.value_or(-1);
+        if (label <= 0) {
+            break;
+        }
+        if (account.simIccid_ == iccid && account.simHistorical_->simIsEsim_) {
+            return label;
+        }
+    }
+    return std::nullopt;
 }
 
 std::optional<SimSubscriptionId> SimAccountRegistry::FindByIccid(const std::string &iccid) const
@@ -290,11 +316,14 @@ SimAccountAcceptance SimAccountRegistry::PublishDiscovery(const SimAccountRecord
             continue;
         }
         const auto &revisions = projection->simRevisions_;
-        const uint8_t changed = ChangedColumns(*projection, *discovered) & DiscoveryColumns(rewriteLabel);
+        // Discovery writes the slot and card type only. Its earlier match must not revert a reloaded operator.
+        auto incoming = *discovered;
+        incoming.simOperatorName_ = projection->simOperatorName_;
+        const uint8_t changed = ChangedColumns(*projection, incoming) & DiscoveryColumns(rewriteLabel);
         if (changed & ~WritableColumns(revisions, revisions)) {
             return SimAccountAcceptance::ChangedInputs;
         }
-        WriteColumns(*projection, *discovered, changed);
+        WriteColumns(*projection, incoming, changed);
     }
     simAccounts_.insert_or_assign(id, std::move(prepared));
     for (const auto view : ACCOUNT_READ_VIEWS) {

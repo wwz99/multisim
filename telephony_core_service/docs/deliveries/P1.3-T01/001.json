@@ -1,0 +1,51 @@
+{
+  "format": "delivery_note/1",
+  "task": "P1.3-T01",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。",
+    "Legacy 与 Target 对照插入返回值、重载和通知顺序。验证稀疏订阅、错槽拒写、旧重载隔离和关闭后拒写。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "AccountProviderHost.MigrationP13T01ProfileHistory",
+    "AccountProviderHost.MigrationP13T01MissingHistory",
+    "MigrationP13T01.ProfileHistory",
+    "MigrationP13T01.RoleColumnsAndReloadFailure",
+    "MigrationP13T01.RecoveryKeysAndSparseHistory",
+    "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+    "MigrationP13T01.RejectsWrongSlotBeforeStore",
+    "MigrationP13T01.StaleReloadCannotReplaceNewFields",
+    "AccountProviderHost.MigrationP12T01PlaceholderVisibility",
+    "MigrationP12T01.PlaceholderVisibility",
+    "AF2AccountMetadata.PermissionAndHistoricalIdentityWithoutBinding",
+    "RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P6.3-T02"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "核对真实 Provider、停用参数键和公开入口的接线。",
+      "task": "P6.3-T02",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "在产品设备联验真实芯片、在位与 Profile 资料、标签恢复和通知。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "独立 T4 核对双端、变体、错槽拒写、角色列和 LD-28 用例隔离。产品接线与写权切换另行验证。"
+}

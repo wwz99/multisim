@@ -43,6 +43,7 @@ struct SimAccountProjection {
     SimAccountFieldRevisions simRevisions_;
     std::optional<SimSlotId> simLegacyPosition_; // May differ between the two views; the accepted binding decides.
     bool simIsEsim_ {false}; // Part of the same revision as the stored slot position.
+    std::string simOperatorName_ {}; // Provider data independent of the user display name.
 };
 /**
  * @brief Stores the stable subscription identity and its read projections.
@@ -133,6 +134,17 @@ public:
      * @pre The caller holds the Account commit lock for the entire copy.
      */
     std::vector<SimHistoricalAccountSnapshot> ReadHistoricalAccounts() const;
+    /**
+     * @brief Distinguish an empty Historical list from a missing subscription without copying private fields.
+     * @return Whether at least one accepted Historical projection exists.
+     */
+    bool HasHistoricalAccounts() const;
+    /**
+     * @brief Search the positive-label prefix of Historical rows in subscription order.
+     * @param[in] iccid Identity last observed at the requested MEP endpoint.
+     * @return The matching eSIM label before the first nonpositive label, or no override.
+     */
+    std::optional<int32_t> FindLastEsimLabel(const std::string &iccid) const;
     /** @brief Tests the stored Current row even after Card invalidated the live binding during a remap. */
     bool HasCurrentEsim(SimSlotId slot) const;
     /**

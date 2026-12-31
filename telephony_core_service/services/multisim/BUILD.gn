@@ -571,6 +571,8 @@ source_set("topology_cases") {
     "account/number/show_number_query.h",
     "account/number/sim_number_fallback_view.cpp",
     "account/number/sim_number_fallback_view.h",
+    "account/profile/profile_account.cpp",
+    "account/profile/profile_account.h",
     "account/topology_metadata.cpp",
     "account/topology_service.cpp",
     "account/topology_service.h",

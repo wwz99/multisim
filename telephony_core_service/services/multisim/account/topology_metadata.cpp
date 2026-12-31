@@ -35,7 +35,7 @@ SimAccountMetadataResult SimTopologyService::SetDisplayName(SimSlotTarget origin
 SimAccountMetadataResult SimTopologyService::SetSimLabel(const std::string &iccid, int32_t legacyLabel,
     const SimCompletionPlan &completion)
 {
-    if (iccid.empty() || legacyLabel < 1 || legacyLabel > 10) {
+    if (iccid.empty() || !IsLegacyLabelIndex(legacyLabel)) {
         return SimAccountMetadataResult::InvalidLabel;
     }
     return UpdateMetadata(iccid, MetadataValue::Integer(SimAccountMetadataField::Label, legacyLabel), completion)
@@ -153,6 +153,11 @@ bool SimTopologyService::HasPendingDiscoveryWrite(const std::string &iccid, SimA
     });
 }
 
+/**
+ * @brief Pin the selected account and its revisions under the caller's commit lock.
+ * @param[in] target Original slot, direct ICCID or historical eSIM subscription.
+ * @return An owned write target, or no match when identity or eligibility is missing.
+ */
 std::optional<SimTopologyService::MetadataAccount> SimTopologyService::FindMetadataAccount(
     const MetadataTarget &target) const
 {
@@ -160,6 +165,8 @@ std::optional<SimTopologyService::MetadataAccount> SimTopologyService::FindMetad
     std::optional<SimSubscriptionId> subscription;
     if (const auto *iccid = std::get_if<std::string>(&target)) {
         subscription = simAccounts_.FindByIccid(*iccid);
+    } else if (const auto *identity = std::get_if<SimSubscriptionId>(&target)) {
+        subscription = *identity;
     } else if (const auto *location = std::get_if<SimSlotTarget>(&target)) {
         binding = simBindingIndex_.Find(location->simSlot_);
         if (!binding) {
@@ -169,6 +176,10 @@ std::optional<SimTopologyService::MetadataAccount> SimTopologyService::FindMetad
     }
     auto account = subscription ? simAccounts_.Read(*subscription) : std::nullopt;
     if (!account || account->simIccid_.empty() || (binding && !account->simCurrent_)) {
+        return std::nullopt;
+    }
+    if (std::holds_alternative<SimSubscriptionId>(target) &&
+        (!account->simHistorical_ || !account->simHistorical_->simIsEsim_)) {
         return std::nullopt;
     }
     return MetadataAccount {std::move(*account), binding};
@@ -219,7 +230,7 @@ SimAccountMetadataOutcome SimTopologyService::StoreMetadata(const SimAccountMeta
  * service re-locks to validate Account facts, mark the request terminal, and
  * retain Unknown effects for later reconciliation. No lock spans provider I/O.
  *
- * @param[in] target Slot or ICCID supplied by the original entry.
+ * @param[in] target Slot, ICCID or eSIM subscription supplied by the original entry.
  * @param[in] value Single field and proposed value.
  * @param[in] completion Original completion route and notification policy.
  * @param[in] number Optional execution target borrowed for this call after a Card write.
@@ -236,6 +247,11 @@ SimTopologyService::MetadataWriteResult SimTopologyService::UpdateMetadata(const
         return {SimAccountMetadataResult::Conflict};
     }
     const auto found = FindMetadataAccount(target);
+    // The subscription entry reads the full historical list before searching for an eligible eSIM.
+    if (!found && std::holds_alternative<SimSubscriptionId>(target)) {
+        return {simAccounts_.HasHistoricalAccounts() ? SimAccountMetadataResult::InvalidLabel :
+            SimAccountMetadataResult::HistoricalMissing};
+    }
     // SetShowName checks the current identity before attempting the provider update.
     if (!found && value.simField_ == SimAccountMetadataField::DisplayName) {
         return {SimAccountMetadataResult::NoAccount};

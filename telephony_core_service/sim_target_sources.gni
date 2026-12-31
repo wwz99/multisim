@@ -25,6 +25,7 @@ sim_target_core_sources = [
   "$sim_target_root/account/number/set_show_number_use_case.cpp",
   "$sim_target_root/account/number/show_number_query.cpp",
   "$sim_target_root/account/number/sim_number_fallback_view.cpp",
+  "$sim_target_root/account/profile/profile_account.cpp",
   "$sim_target_root/account/topology_metadata.cpp",
   "$sim_target_root/account/topology_service.cpp",
   "$sim_target_root/card/carrier/config/sim_ims_switch_view.cpp",

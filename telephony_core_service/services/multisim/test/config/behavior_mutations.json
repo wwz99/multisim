@@ -2536,6 +2536,20 @@
       "guards": [
         "SIM-ESIM-EXTERNAL"
       ]
+    },
+    {
+      "id": "BV-TARGET-PROFILE-ZERO",
+      "risk": "Treating a zero insertion count as success causes a spurious reload and notification.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/account/profile/profile_account.cpp",
+      "original": "!simAccountRolePlanningPort_->FinalizeInitialRoleReservation(*roles, {true, effect, true}) || status <= 0",
+      "variant": "!simAccountRolePlanningPort_->FinalizeInitialRoleReservation(*roles, {true, effect, true}) || status < 0",
+      "case": "MigrationP13T01.ProfileHistory",
+      "expected_failure": "BEHAVIOR_MISMATCH row=zero ",
+      "guards": [
+        "SIM-ACCOUNT-PROFILE-HISTORY"
+      ]
     }
   ]
 }

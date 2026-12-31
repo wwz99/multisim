@@ -3902,4 +3902,114 @@ TEST(AccountProviderHost, MigrationP31T02SatelliteEffects)
     testing::Test::RecordProperty("behavior_trace",
         "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
 }
+
+/**
+ * @brief Observe one unmounted profile through insertion, label changes and operator reload on the live Manager.
+ * @note The Manager and its two rows must survive the whole trace to detect a stale cache or a stray notification.
+ * Keeping the digest and probes local preserves isolation in this shared Legacy fixture.
+ */
+TEST(AccountProviderHost, MigrationP13T01ProfileHistory)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    ASSERT_TRUE(rig.StartLockedCard());
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    auto &manager = *rig.simManager_;
+    const auto neighbor = rig.simRow_.simCells_;
+    const auto notifications = std::make_shared<std::atomic<unsigned>>(0);
+    SetInitializationAccountProbe([notifications] { ++*notifications; });
+    struct RestoreProbe final {
+        /** @brief Remove the probe even after an early assertion failure. */
+        ~RestoreProbe() { SetInitializationAccountProbe({}); }
+    } restore;
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    // Collect only synchronous snapshots. The trace never stores a reference to the graph.
+    const auto check = [&rows, &digest](const std::string &id, const std::string &input,
+                           const std::string &expected, const std::string &output) {
+        EXPECT_EQ(output, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        if (!rows.empty()) {
+            rows += ",";
+        }
+        rows += SimGuard::Primary::Json({{"source", "ReadProfile"}, {"id", id}, {"input", input},
+            {"status", "DEFINED"}, {"expected", expected}, {"output", output}});
+    };
+    // The insert result is a status boundary. Only the subsequent query supplies the account identity.
+    EXPECT_CALL(*rig.simProvider_, Insert(_, _))
+        .WillOnce(testing::Return(-1))
+        .WillOnce(testing::Return(0))
+        .WillOnce([&rig](auto &, const auto &values) {
+            auto &cells = rig.simCompanionRow_.emplace(ProviderRow {}).simCells_;
+            cells[SimData::SIM_ID] = int64_t(2);
+            EXPECT_EQ(values.valuesMap.size(), 11u);
+            for (const auto &[key, value] : values.valuesMap) {
+                cells[key] = value;
+            }
+            EXPECT_EQ(ProviderRow::Text(cells.at(SimData::ICC_ID)), "profile");
+            EXPECT_EQ(cells.at(SimData::CARD_ID), cells.at(SimData::ICC_ID));
+            for (const auto &key : {SimData::IS_MAIN_CARD, SimData::IS_VOICE_CARD,
+                SimData::IS_MESSAGE_CARD, SimData::IS_CELLULAR_DATA_CARD}) {
+                EXPECT_EQ(values.valuesMap.count(key), 1u);
+                EXPECT_EQ(ProviderRow::Text(cells.at(key)), "0");
+            }
+            return 17;
+        });
+    // Each row observes the actual Historical projection, reverse lookup and cumulative notifications.
+    const auto snapshot = [&manager, &notifications](int result) {
+        std::vector<OHOS::Telephony::IccAccountInfo> history;
+        EXPECT_EQ(manager.GetAllSimAccountInfoList(false, history), TELEPHONY_ERR_SUCCESS);
+        std::string text = std::to_string(result) + "/" + std::to_string(notifications->load());
+        if (history.size() == 1) {
+            return text + "/absent";
+        }
+        if (history.size() != 2 || history.back().iccId != u"profile") {
+            return std::string("wrong history");
+        }
+        const auto &row = history.back();
+        EXPECT_EQ(row.simId, 2);
+        EXPECT_EQ(manager.GetSlotId(row.simId), -1);
+        return text + "/" + std::to_string(row.slotIndex) + "/" + std::to_string(row.isEsim) + "/" +
+            std::to_string(row.isActive) + "/" + std::to_string(row.simLabelIndex) + "/" + row.operatorName;
+    };
+    check("failed", "insert=-1", "-1/0/absent", snapshot(manager.InsertEsimData("profile", 5, "alpha")));
+    check("zero", "insert=0", "-1/0/absent", snapshot(manager.InsertEsimData("profile", 5, "alpha")));
+    check("created", "insert=17 id=2", "0/1/-1/1/1/5/alpha", snapshot(manager.InsertEsimData("profile", 5, "alpha")));
+    ASSERT_TRUE(rig.simCompanionRow_);
+    auto &cells = rig.simCompanionRow_->simCells_;
+    cells[SimData::IS_MESSAGE_CARD] = int64_t(1);
+    cells[SimData::IS_MAIN_CARD] = int64_t(1);
+    auto expected = cells;
+    const auto invalid = std::to_string(OHOS::Telephony::TELEPHONY_ERR_ARGUMENT_INVALID);
+    const auto before = rig.simUpdates_;
+    check("physical", "id=1 label=4", invalid + "/1/-1/1/1/5/alpha", snapshot(manager.SetSimLabelIndex(1, 4)));
+    check("range", "id=2 label=11", invalid + "/1/-1/1/1/5/alpha", snapshot(manager.SetSimLabelIndex(2, 11)));
+    EXPECT_EQ(rig.simUpdates_, before);
+    check("label", "id=2 label=10", "0/2/-1/1/1/10/alpha", snapshot(manager.SetSimLabelIndex(2, 10)));
+    expected[SimData::SIM_LABEL_INDEX] = int64_t(10);
+    EXPECT_EQ(cells, expected);
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).WillOnce(testing::Return(1)).RetiresOnSaturation();
+    check("refused", "id=2 label=1 update=1", std::to_string(OHOS::Telephony::TELEPHONY_ERR_DATABASE_WRITE_FAIL) +
+        "/2/-1/1/1/10/alpha", snapshot(manager.SetSimLabelIndex(2, 1)));
+    check("operator", "name=beta", "0/2/-1/1/1/10/beta", snapshot(manager.UpdateEsimOpName("profile", "beta")));
+    expected[SimData::OPERATOR_NAME] = std::string("beta");
+    EXPECT_EQ(cells, expected);
+    EXPECT_EQ(rig.simRow_.simCells_, neighbor);
+    ASSERT_EQ(digest, 0xb921d0e76289d732ULL);
+    testing::Test::RecordProperty("behavior_trace",
+        "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
+}
+
+/** @brief Label validation precedes the empty-history error. Neither rejection should reach storage. */
+TEST(AccountProviderHost, MigrationP13T01MissingHistory)
+{
+    PrimaryEnvironment rig(false, nullptr, false);
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {}, std::vector<std::shared_ptr<SimFileManager>> {});
+    controller->Init();
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(0);
+    EXPECT_EQ(controller->SetSimLabelIndex(2, 1), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_TRUE(controller->Shutdown());
+}
 } // namespace

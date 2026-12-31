@@ -1,0 +1,132 @@
+{
+  "format": "task_design/1",
+  "task": "P1.3-T01",
+  "stage": "T3",
+  "base": "cd7c45cde822e080db630ee3a8c75b36211baae6",
+  "owner": "Account",
+  "goal": "补齐 Host 历史 eSIM 建行、运营商资料与标签恢复，保留展示行语义并拒绝已有 eSIM 行在非 eSIM 槽重插。",
+  "compatibility_basis": [
+    "SIM-031，Legacy InsertEsimData、SimDataBuilder、UpdateEsimOpName、SetSimLabelIndex、GetSimLabel、UpdateSimPresent、InitIccId",
+    "CD-01 对未知 ICCID 拒写，CD-04 按持久身份读取历史账户",
+    "P5.2 停用前两槽键及返回后无后缀输出。参数及设备生产接线留后续。"
+  ],
+  "single_writer": "Account 解析历史身份、选择资料列并重载。Role Assignment 经既有端口预留建行角色片段。Card 交付停用节点与原键。沿用独立展示行入口，不新增跨域依赖。",
+  "files": [
+    {
+      "path": "services/multisim/account/profile/profile_account.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/profile/profile_account.h",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/topology_service.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/topology_service.h",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/topology_metadata.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/account_store.h",
+      "gn_target": "topology_contracts"
+    },
+    {
+      "path": "services/multisim/account/legacy_entry.h",
+      "gn_target": "topology_contracts"
+    },
+    {
+      "path": "services/multisim/account/topology_requests.h",
+      "gn_target": "topology_contracts"
+    },
+    {
+      "path": "services/multisim/account/account_registry.h",
+      "gn_target": "topology_domain"
+    },
+    {
+      "path": "services/multisim/account/account_registry.cpp",
+      "gn_target": "topology_domain"
+    },
+    {
+      "path": "services/multisim/account/account_types.h",
+      "gn_target": "topology_types"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 仅追加本卡独立用例，刻画 Manager、Controller 和 Provider。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "追加未挂槽资料双端场景和行来源，复用已有展示行和历史 ICCID 样本。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "增加插入结果与通知的反例，保留原变体。"
+    }
+  ],
+  "reuse": [
+    "SimTopologyService 和 SimAccountRegistry 的双视图及原请求写入",
+    "SimAccountRolePlanningPort 普通预留和释放",
+    "SimDiscoveryProjection、SimLegacyAccountQuery、SimLegacyAccountSlotFacts",
+    "P5.2 SimProfileRecoveryObserver 在 Host 传入原事件"
+  ],
+  "failure_and_concurrency": "同步资料端口在 Account 锁外执行。插入只认正返回，不用返回值作身份，先重载 Historical 再通知。运营商更新失败也重载，不发通知。标签写入按锁内选定的 eSIM 身份、字段版本和原请求核验。产品参数失败不改卡结果。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "沿用 Role 片段和 Account 资料写入，Card 不写账户，外部接线不变。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "沿用 topology_cases 源集，新增资料逻辑在 account/profile，无新依赖。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P1.3-T01（task_board.py --task P1.3-T01 --focus contract）",
+      "how": "仅改 Account 和本卡测试，角色列与未挂槽独立验证，保留 CD-01。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "接口与重要实现用英文 Doxygen 说明失败顺序、所有权与副作用。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "按实际入口核验锁内选取、锁外调用和结果接纳的说明。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "未挂槽建行再按 simId 写标签与更新运营商名",
+      "展示行重显隐藏、双槽键交错、单槽和多槽角色"
+    ],
+    "negative": [
+      "插入返回零及负数、无历史、非 eSIM、非零标签写回执",
+      "错槽、未知 ICCID、无参数、邻行与迟到重载"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "按持久订阅查 7 和 101，不用下标。",
+    "slot": "覆盖两槽原键与额外稀疏槽，不合成额外键。",
+    "identity_generation": "用 Account 身份修订和每列版本接纳。",
+    "card_swap": "先拒绝卡型不符，不污染邻行。",
+    "late_reply": "用既有重载票验证新标签不被旧结果覆盖。",
+    "stop_drain": "同步调用随宿主退出，复用 Seal 后拒写和既有请求对账，无新增后台任务。"
+  },
+  "objections": []
+}
