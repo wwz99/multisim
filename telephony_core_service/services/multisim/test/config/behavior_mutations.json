@@ -2494,6 +2494,48 @@
       "guards": [
         "SIM-ACTIVATION-SATELLITE"
       ]
+    },
+    {
+      "id": "BV-ESIM-EXTERNAL-RESERVED",
+      "risk": "Reserve ordinary routes instead of the virtual endpoint during initialization.",
+      "backend": "legacy",
+      "target": "sim_primary_slot_real_test",
+      "file": "services/sim/src/esim_manager.cpp",
+      "original": "slotId != SIM_SLOT_2) {",
+      "variant": "slotId == SIM_SLOT_2) {",
+      "case": "LegacyEsimHost.ExternalServiceReplies",
+      "expected_failure": "BEHAVIOR_MISMATCH row=eligible ",
+      "guards": [
+        "SIM-ESIM-EXTERNAL"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-EXTERNAL-SERVICE",
+      "risk": "Grant file access despite a failed service reply.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/esim_file_routes.cpp",
+      "original": "reply == 0 && endpoint.simKind_ == SimEndpointKind::EuiccCapable",
+      "variant": "reply <= 0 && endpoint.simKind_ == SimEndpointKind::EuiccCapable",
+      "case": "MigrationP54T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unavailable ",
+      "guards": [
+        "SIM-ESIM-EXTERNAL"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-EXTERNAL-VIRTUAL",
+      "risk": "Trust the external service on a virtual route.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/esim_file_routes.cpp",
+      "original": "reply == 0 && endpoint.simKind_ == SimEndpointKind::EuiccCapable",
+      "variant": "reply == 0",
+      "case": "MigrationP54T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=virtual ",
+      "guards": [
+        "SIM-ESIM-EXTERNAL"
+      ]
     }
   ]
 }
