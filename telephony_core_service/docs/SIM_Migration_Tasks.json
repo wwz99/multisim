@@ -7528,7 +7528,7 @@
         },
         {
           "path": "services/multisim/account/topology_service.cpp",
-          "line": 1170,
+          "line": 1180,
           "symbol": "SimTopologyService::ForgetRemappedSlot"
         },
         {
@@ -7814,6 +7814,94 @@
           ],
           "status": "SOURCE_PRESENT",
           "historical_results": []
+        },
+        {
+          "case": "AccountProviderHost.MigrationP13T01ProfileHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+              "line": 3911
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "AccountProviderHost.MigrationP13T01MissingHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+              "line": 4005
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.ProfileHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 291
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.RoleColumnsAndReloadFailure",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 348
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.RecoveryKeysAndSparseHistory",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 399
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 450
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.RejectsWrongSlotBeforeStore",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 506
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
+        },
+        {
+          "case": "MigrationP13T01.StaleReloadCannotReplaceNewFields",
+          "source": [
+            {
+              "path": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
+              "line": 548
+            }
+          ],
+          "status": "SOURCE_PRESENT",
+          "historical_results": []
         }
       ],
       "existing_scenario": null,
@@ -7830,7 +7918,7 @@
         "WU-06"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "未知 ICCID 的旧 0 与 CD-01 已有 Host 证据；产品标签、Profile/在位、映射门禁继续核实。",
+      "remaining": "P1.3-T01 已验证 Host 历史标签、占位和未挂槽 Profile 的资料写入及恢复。P6.3-T02 核对参数和 Provider 接线，P7.3 联验产品标签、Profile、在位及映射。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -7996,8 +8084,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3",
           "mutations": [
             "BV-TARGET-PROFILE-ZERO"
           ],
@@ -8019,8 +8107,8 @@
           ],
           "approved_decision": null,
           "open_decision": null,
-          "evidence_status": "NOT_RUN",
-          "evidence_commit": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3",
           "mutations": [
             "BV-TARGET-DISPLAY-HIDE"
           ],
@@ -18339,7 +18427,7 @@
       ],
       "suggested_target_case": "MigrationP13T01.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p1_3_t01_test.cpp",
-      "test_status": "HOST_PASS_6; REGISTERED_BOTH_ORACLE_PASS; PRODUCT_BLOCKED; T2_PROFILE_HISTORY_AND_MISSING_HISTORY_PASS",
+      "test_status": "Linux Host 6aa37f94b695。双端资料 8 行和占位 5 行一致，SIM-023 Oracle 通过。两个 Target 变体均检出且恢复通过。TSan 25 项通过。Legacy 全量 306 项、Target 全量 675 项和两端执行审计均通过。产品未验证。",
       "product_gate": "Provider、P5.2 原标签键",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -18534,11 +18622,26 @@
       },
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
-        "T2": "HOST_EVIDENCE_CAPTURED"
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED"
       },
-      "claim_notes": "复用 CD-01 和历史标签、字段隔离、常规 SIM023 Host 断言。实施保留 P1.1-T02 硬前置；P5.2 提供真实 Profile/Port，补占位、标签键及角色列。 [批次 2E～2G 审计](reference_archive/execution/SIM_Migration_Batch_2E_2G_Status_Audit.md#account) T2 在 Linux Host 单跑及合跑通过。未挂槽 eSIM 插入 -1 和 0 不通知，正值 17 后从 Historical 读取 simId 2，更新标签只认 0，改运营商名不通知，角色列及邻行不变。",
+      "claim_notes": "T2 在 Legacy Manager 和 Controller 上单跑、合跑建行与空历史用例。Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。已知 ICCID 无 Binding 可写标签，未知 ICCID 按 CD-01 拒写。产品 Provider、参数服务及芯片仍待接入和联验，生产写权保留在 Legacy。待独立 T4。",
       "admission": {
-        "host_remaining": "占位行、未挂槽 eSIM 资料、产品标签键和角色列保真还没有 Target 实现，等 P1.1-T02 的写入边界和 P5.2 的 Profile 资料"
+        "t3_done_scope": "Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。",
+        "t3_evidence": [
+          "AccountProviderHost.MigrationP13T01ProfileHistory",
+          "AccountProviderHost.MigrationP13T01MissingHistory",
+          "MigrationP13T01.ProfileHistory",
+          "MigrationP13T01.RoleColumnsAndReloadFailure",
+          "MigrationP13T01.RecoveryKeysAndSparseHistory",
+          "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+          "MigrationP13T01.RejectsWrongSlotBeforeStore",
+          "MigrationP13T01.StaleReloadCannotReplaceNewFields"
+        ],
+        "stage_evidence": {
+          "t2_commit": "c8f3167ce56f3d47de87f8573ae077032c1b3688",
+          "t3_commit": "6aa37f94b6955eacc48decdf8d120dc6a95edef3"
+        }
       },
       "compatibility_testing": {
         "required_behaviors": [
@@ -18556,9 +18659,7 @@
           "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-PROFILE-ZERO:BV-TARGET-DISPLAY-HIDE",
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P1.3-T01 --report <双端 result.json> --report <Target 变体 result.json>"
         },
-        "missing_evidence": [
-          "等待干净代码提交的双端和变体报告。"
-        ],
+        "missing_evidence": [],
         "completion_rule": "双端逐行核对、变体命中且 admit 通过。真实产品接线和写权留待产品门禁。"
       }
     },

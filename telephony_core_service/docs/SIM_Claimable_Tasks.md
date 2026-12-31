@@ -45,7 +45,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 任务 | 标题 | Owner | T1 | T2 | T3 | T3 还缺什么 | 共享文件维护角色 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [P1.3-T01](SIM_Development_Guide.md#p13-t01) | 在位、历史标签和 eSIM 资料 | Account | 可以开始 | 可以开始 | 可以开始 | — | 架构与业务负责人（只读） |
+| [P1.3-T01](SIM_Development_Guide.md#p13-t01) | 在位、历史标签和 eSIM 资料 | Account | 可以开始 | 可以开始 | 组件已实现 | — | 架构与业务负责人（只读） |
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读）、Card Records 维护人（只读） |
@@ -53,8 +53,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 ### 可领取任务离 T3 还差什么
 
-**[P1.3-T01](SIM_Development_Guide.md#p13-t01) 在位、历史标签和 eSIM 资料**：可以开始
+**[P1.3-T01](SIM_Development_Guide.md#p13-t01) 在位、历史标签和 eSIM 资料**：组件已实现
 
+- Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。
 
 **[P2.3-T01](SIM_Development_Guide.md#p23-t01) PIN2/PUK2 与改 PIN/锁状态**：组件已实现
 
@@ -227,11 +228,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
-| 可以开始 | 1 |
 | 部分可以开始 | 1 |
 | 不能开始 | 16 |
 | Host 已实现 | 38 |
-| 组件已实现 | 3 |
+| 组件已实现 | 4 |
 | 仅限产品验证 | 8 |
 
 **阶段记录。** 各阶段分别统计台账登记值，同一任务会出现在多个阶段。有记录不等于该阶段完成。
@@ -240,7 +240,7 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | --- | ---: | --- |
 | T1 | 41 | `BASELINE_CAPTURED` 15、`BASELINE_CAPTURED_WITH_GAPS` 13、`SOURCE_AUDIT_STARTED` 9、`SOURCE_AUDIT_COMPLETED` 3、`SOURCE_CONFIRMED_PARTIAL` 1 |
 | T2 | 43 | `HOST_EVIDENCE_CAPTURED` 40、`NOT_RUN` 2、`HOST_EXECUTED_WITH_OPEN_GAPS` 1 |
-| T3 | 46 | `HOST_COMPONENT_VERIFIED` 14、`HOST_EVIDENCE_VERIFIED` 9、`HOST_IMPLEMENTED_AND_VERIFIED` 8、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 3、`NOT_STARTED` 2、`EF_PATH_RUNTIME_HOST_VERIFIED` 1、`IMSI_VIEW_HOST_VERIFIED` 1、`LINEAR_RUNTIME_HOST_VERIFIED` 1、`LOAD_SESSION_HOST_VERIFIED` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
+| T3 | 47 | `HOST_COMPONENT_VERIFIED` 15、`HOST_EVIDENCE_VERIFIED` 9、`HOST_IMPLEMENTED_AND_VERIFIED` 8、`HOST_IMPLEMENTED_AHEAD_OF_PREDECESSOR` 5、`AWAIT_PREDECESSOR_AND_CHARACTERIZATION` 3、`NOT_STARTED` 2、`EF_PATH_RUNTIME_HOST_VERIFIED` 1、`IMSI_VIEW_HOST_VERIFIED` 1、`LINEAR_RUNTIME_HOST_VERIFIED` 1、`LOAD_SESSION_HOST_VERIFIED` 1、`PARTIAL_HOST_PIN_WAIT_VERIFIED` 1 |
 | T4 | 36 | `AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4` 31、`NOT_RUN` 3、`CARD_CODEC_HOST_PASS; PRODUCT_NOT_RUN` 1、`DEVICE_RESOURCE_HOST_PASS; PRODUCT_NOT_RUN` 1 |
 
 **Legacy 证据。** 62 条行为事实，每条只有一个状态。
