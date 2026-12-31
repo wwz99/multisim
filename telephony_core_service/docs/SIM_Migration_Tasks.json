@@ -45304,7 +45304,7 @@
         "approver_role": "架构负责人",
         "source": "docs/deliveries/ENG-standard-library-governance/authorization.md",
         "decided_on": "2026-12-30",
-        "scope": "C++ 标准库头文件准入规则、与标准库使用相关的架构行为检查、对应的正向和反向测试、相关编码规范。不放宽模块依赖方向，不改业务职责归属，不改 Legacy、Oracle、Golden、批准差异和历史冻结证据，不降低测试验收标准，不绕过交付工具和独立审核，不改变业务对外行为",
+        "scope": "C++ 标准库头文件准入规则、与标准库使用相关的架构行为检查、对应的正向和反向测试、相关编码规范。不放宽模块依赖方向，不改业务职责归属，不改 Legacy、Oracle、Golden、批准差异和历史冻结证据，不降低测试验收标准，不绕过交付工具和独立审核，不改变业务对外行为。2026-12-31 架构负责人同意补充验收标准：门禁负责拦住正常写法和常见的绕过方式；需要刻意伪装才能绕过的写法，写进已知局限，由人工评审负责。原文和适用范围见 authorization.md 的“验收标准补充”",
         "paths": [
           "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
           "telephony_core_service/services/multisim/test/cases/architecture/test_structure.py",
