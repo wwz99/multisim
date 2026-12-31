@@ -7545,6 +7545,249 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP31T02.CapacityDrain",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 703,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartForceActivation"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::AcceptDeviceResult"
+        }
+      ],
+      "business": "账户激活 / 设备容量与排空",
+      "preconditions": "单容量池收到未知效果，恢复后分别确认成功或未生效",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartForceActivation",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartForceActivation ⇢ SimActivateUseCase::AcceptDeviceResult",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "未决期间保留容量，原会话确认后结算一次，旧凭据不释放新占用",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.DeviceRecovery",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 626,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartForceActivation"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::AcceptDeviceResult"
+        }
+      ],
+      "business": "账户激活 / 设备超时后切换卫星路径",
+      "preconditions": "同一订阅普通强制结果未知，稍后确认结束",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartForceActivation",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartForceActivation ⇢ SimActivateUseCase::AcceptDeviceResult",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "阻止提前重试，晚回不重复钩子且不清后继进度，排空等待写入完成",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.MissingStore",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 506,
+      "breakpoints": [
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartSatelliteActivation"
+        },
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplySatellite"
+        }
+      ],
+      "business": "账户激活 / 空数据库端口",
+      "preconditions": "同一账户的普通卫星和强制卫星请求",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartSatelliteActivation",
+      "production_source": "account/activation/satellite_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "拒绝普通写入，强制仍更新子状态，无缓存修改",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.OptionalPorts",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 468,
+      "breakpoints": [
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartSatelliteActivation"
+        },
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplySatellite"
+        }
+      ],
+      "business": "账户激活 / 可选端口缺失",
+      "preconditions": "两个 EXT 符号和普通激活通知均缺失",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartSatelliteActivation",
+      "production_source": "account/activation/satellite_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "不改变结果，按各自通知计划交付一次",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 315,
+      "breakpoints": [
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartSatelliteActivation"
+        },
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplySatellite"
+        }
+      ],
+      "business": "账户激活 / 卫星写入双端对照",
+      "preconditions": "活动账户起始缺少历史行",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartSatelliteActivation",
+      "production_source": "account/activation/satellite_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "拒写与缺行保留各自已写效果，force 不写库，恢复后双视图更新，卫星零发令",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.ReplacementDuringWrite",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 536,
+      "breakpoints": [
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartSatelliteActivation"
+        },
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplySatellite"
+        }
+      ],
+      "business": "账户激活 / 卫星写入时换卡",
+      "preconditions": "Provider 回调中同槽换入新代",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartSatelliteActivation",
+      "production_source": "account/activation/satellite_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "保留原订阅持久化结果，不投影至新卡，不通知",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.SparseRecovery",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 366,
+      "breakpoints": [
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartSatelliteActivation"
+        },
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplySatellite"
+        }
+      ],
+      "business": "账户激活 / 稀疏身份与邻槽",
+      "preconditions": "槽 17 在位但尚未读到订阅",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartSatelliteActivation",
+      "production_source": "account/activation/satellite_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "非法槽、无卡与身份未读分别拒绝，身份恢复后只修改原订阅",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.UnfinishedWrite",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 571,
+      "breakpoints": [
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartSatelliteActivation"
+        },
+        {
+          "source": "account/activation/satellite_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplySatellite"
+        }
+      ],
+      "business": "账户激活 / 未决写入隔离",
+      "preconditions": "写入重入后返回未结束，两个线程并发结清",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartSatelliteActivation",
+      "production_source": "account/activation/satellite_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "拒绝重试和错误凭据，仅原步骤一次结清，无重复写入",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP31T02.VendorHooks",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p3_1_t02_test.cpp",
+      "test_line": 420,
+      "breakpoints": [
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::StartOrdinaryActivation"
+        },
+        {
+          "source": "account/activation/ordinary_activation.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimActivateUseCase::ApplyDeviceSuccess"
+        }
+      ],
+      "business": "账户激活 / 厂商符号与通知顺序",
+      "preconditions": "普通、强制与 Provider 拒写依次到达",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimActivateUseCase::StartOrdinaryActivation",
+      "production_source": "account/activation/ordinary_activation.cpp",
+      "call_chain": "SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::ApplyDeviceSuccess",
+      "test_doubles": "RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁",
+      "assertions": "普通两次子状态，强制一次，拒写无最终钩子，重复回执无重放",
+      "coverage_boundary": "Account Host 组件，产品装配、真实设备与厂商动态库未验证",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP32T02.BorrowedTicketOutlivesPrimary",
       "macro": "TEST",
       "test_source": "cases/target/migration/p3_2_t02_test.cpp",
@@ -10018,6 +10261,144 @@
       "test_doubles": "FakeCaLibrary supplies work and loader outcomes",
       "assertions": "Stale result cannot overwrite a replacement and accepted neighbor completes before final close",
       "coverage_boundary": "Card Host only. External service, loader and real device integration remain open.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T02.ExternalOwnersStayIndependent",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t02_test.cpp",
+      "test_line": 383,
+      "breakpoints": [
+        {
+          "source": "card/esim/esim_file_routes.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimFileRoutes::Discover"
+        }
+      ],
+      "business": "Vendor mapping and vSIM guards stay in primary selection during communication sharing",
+      "preconditions": "Sparse host catalog, active virtual endpoint and connected distributed peer",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimFileRoutes::Discover",
+      "production_source": "card/esim/esim_file_routes.cpp",
+      "call_chain": "SimEsimFileRoutes::Discover ⇢ SimEsimFileRoutes::CreateProfile ⇢ SimEuiccProfile::BeginChange",
+      "test_doubles": "FakeExternalServices supplies host endpoints and mapping replies, RecordingFileChannel rejects opens",
+      "assertions": "Missing, failed and successful vendor replies stay with Role and never change Card eligibility",
+      "coverage_boundary": "Real Card and Role decisions with synthetic host topology. No vendor ABI or Radio execution.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T02.LateGrantAfterRemoval",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t02_test.cpp",
+      "test_line": 496,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEuiccProfile::BeginChange"
+        }
+      ],
+      "business": "Removal retires the original channel without handing ownership to an external retry",
+      "preconditions": "Accepted modem open before card replacement and stop",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEuiccProfile::BeginChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEuiccProfile::BeginChange → SimEuiccChannel::OpenExclusive",
+      "test_doubles": "RecordingFileChannel holds the original reply until after stop",
+      "assertions": "Stale grant closes once and only the original device end can drain",
+      "coverage_boundary": "Controlled modem callbacks and service requests on Host.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T02.PreservesCharacterizedBehavior",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t02_test.cpp",
+      "test_line": 250,
+      "breakpoints": [
+        {
+          "source": "card/esim/esim_file_routes.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimFileRoutes::Discover"
+        }
+      ],
+      "business": "Service capability and the two manager file paths",
+      "preconditions": "One eligible, one unavailable and one advertised virtual endpoint",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimFileRoutes::Discover",
+      "production_source": "card/esim/esim_file_routes.cpp",
+      "call_chain": "SimEsimFileRoutes::Discover ⇢ SimEsimFileRoutes::CreateProfile ⇢ SimEuiccProfile::BeginChange",
+      "test_doubles": "Service probe, two RecordingFileChannel ports and RecordingProfileEffects",
+      "assertions": "Exact probes, early output preservation, dual result and preference between rejected opens",
+      "coverage_boundary": "Same Host inputs as Legacy, with external tasks and modem replies controlled by the test.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T02.ServiceFailureAndReplacement",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t02_test.cpp",
+      "test_line": 448,
+      "breakpoints": [
+        {
+          "source": "card/esim/esim_file_routes.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimFileRoutes::Discover"
+        }
+      ],
+      "business": "A failed service reply stays local to its slot and initialization",
+      "preconditions": "Missing, failing and recovered external capability probes",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimFileRoutes::Discover",
+      "production_source": "card/esim/esim_file_routes.cpp",
+      "call_chain": "SimEsimFileRoutes::Discover ⇢ SimEsimFileRoutes::CreateProfile ⇢ SimEuiccProfile::GetEsimPortIndex",
+      "test_doubles": "FakeExternalServices supplies product endpoints and a fallible capability probe",
+      "assertions": "Feature-off, unavailable endpoint and replaced session preserve the output and issue no command",
+      "coverage_boundary": "Host snapshot replacement without service discovery IPC or real profile download.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T02.ServiceOwnsRetry",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t02_test.cpp",
+      "test_line": 291,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimProfileEvents::PublishEsimProfileChange"
+        }
+      ],
+      "business": "Service emits both notifications and explicitly elects each attempt",
+      "preconditions": "One available Card route and a listener registered for both events",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimProfileEvents::PublishEsimProfileChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimProfileEvents::PublishEsimProfileChange → SimEsimProfileEvents::Dispatch",
+      "test_doubles": "RecordingServiceEvents, RecordingFileChannel and RecordingProfileEffects",
+      "assertions": "Each attempt has exactly one open and preference, no implicit retry or disable on end",
+      "coverage_boundary": "Host models the initiating external service. IPC and device timing are excluded.",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP54T02.StopDuringExternalPost",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p5_4_t02_test.cpp",
+      "test_line": 547,
+      "breakpoints": [
+        {
+          "source": "card/esim/profile/euicc_profile.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimEsimProfileEvents::PublishEsimProfileChange"
+        }
+      ],
+      "business": "Service removal while the external observer still owns a callback frame",
+      "preconditions": "Registered start and end observer with a paused start delivery",
+      "level": "component_integration",
+      "entry_type": "direct_component",
+      "production_entry": "SimEsimProfileEvents::PublishEsimProfileChange",
+      "production_source": "card/esim/profile/euicc_profile.cpp",
+      "call_chain": "SimEsimProfileEvents::PublishEsimProfileChange → SimEsimProfileEvents::Dispatch",
+      "test_doubles": "RecordingServiceEvents pauses only the first service callback",
+      "assertions": "Stop discards the queued end, drain waits for callback exit, duplicate stop is safe",
+      "coverage_boundary": "Host thread and service observer without IPC.",
       "binary_target": "sim_test_target_host"
     },
     {

@@ -1690,3 +1690,132 @@ TEST(LegacyEsimHost, AramRetryAfterDeadline)
     EXPECT_TRUE(state->Shutdown());
 }
 } // namespace
+
+namespace {
+/** @brief Compares both real manager files after one successful, one unavailable and one virtual service reply.
+ * @note Scoped services outlive the manager. Inline modem rejections end both opens before teardown.
+ */
+TEST(LegacyEsimHost, ExternalServiceReplies)
+{
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    std::string probes;
+    EXPECT_CALL(parameters, Read(_, _, _, _)).WillRepeatedly(
+        [&probes](const char *key, const char *fallback, char *value, unsigned int size) {
+            const std::string name(key);
+            if (name.find("sim.host.esim.supported.") == 0) {
+                probes += name.back();
+                return SimHost::CopyParameterValue(name.back() == '1' ? "false" : "true", value, size);
+            }
+            return SimHost::CopyParameterValue(fallback, value, size);
+        });
+    StrictMock<PrimarySlotHost::ExternalIdentity> identity;
+    PrimarySlotHost::IdentityScope binding(identity);
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    std::string calls;
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _)).Times(2).WillRepeatedly(
+        [&calls](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+            calls += "open/";
+            ReplyToOpen(event->GetOwner(), 0);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_CALL(identity, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true"))
+        .WillOnce([&calls](const auto &, const auto &) { calls += "prefer/"; return -1; });
+    EsimManager manager(ril);
+    ASSERT_TRUE(manager.OnInit(3));
+    EXPECT_EQ(probes, "012");
+    SimGuard::BehaviorTrace trace(SimGuard::BehaviorSide::Legacy);
+    // The same sentinel distinguishes early manager rejection from a failed card operation.
+    auto check = [&](const char *id, int32_t slot, const char *expected) {
+        int32_t code = 77;
+        const auto outer = manager.SwitchToProfile(slot, 4, u"1234", /* forceDisableProfile = */ false, code);
+        EuiccNotificationList list;
+        list.euiccNotification_.push_back({});
+        const auto low = manager.ListNotifications(slot, 4, EsimEvent::EVENT_ALL, list);
+        trace.Check("EsimExternal", id, "switch/list slot=" + std::to_string(slot) + " port=4", expected,
+            std::to_string(outer) + "/" + std::to_string(code) + "/" + std::to_string(low) + "/" +
+            std::to_string(list.euiccNotification_.size()) + "/" + std::exchange(calls, ""));
+    };
+    check("unavailable", 1, "83886087/77/83886087/1/");
+    check("virtual", 2, "83886087/77/83886087/1/");
+    check("eligible", 0, "0/10002/0/0/open/prefer/open/");
+    trace.Publish(0, 0x39a9460ad3073fbfULL);
+    EXPECT_EQ(probes, "012");
+}
+} // namespace
+
+namespace {
+/** @brief Observes service-owned start and end around one real failed switch, including invalid withdrawal. */
+TEST(LegacyEsimHost, ExternalProfileNotifications)
+{
+    /** @brief A marker drains the same event queue as the profile posts without timing assumptions. */
+    struct RecordingServiceEvents final : TelEventHandler {
+        std::string simPosts_;
+
+        /** @brief Creates a queue joined by the test after the final marker. */
+        RecordingServiceEvents() : TelEventHandler("external-profile") {}
+
+        /** @brief Serializes observations on the queue and transfers each batch through a promise.
+         * @param[in] event Observer post or test marker holding its own promise until delivery.
+         */
+        void ProcessEvent(const InnerEvent::Pointer &event) override
+        {
+            if (event->GetInnerEventId() == 9000) {
+                event->GetSharedObject<std::promise<std::string>>()->set_value(std::exchange(simPosts_, ""));
+                return;
+            }
+            simPosts_ += std::to_string(event->GetInnerEventId()) + "/" + std::to_string(event->GetParam());
+        }
+
+        /** @brief Waits for all prior posts, including any spurious replays.
+         * @return Ordered events since the last marker or an explicit queue error.
+         */
+        std::string TakePosts()
+        {
+            auto marker = std::make_shared<std::promise<std::string>>();
+            auto posts = marker->get_future();
+            if (!SendEvent(9000, marker) || posts.wait_for(std::chrono::seconds(3)) != std::future_status::ready) {
+                return "queue failure";
+            }
+            return posts.get();
+        }
+    };
+    StrictMock<SimHost::MockParameterService> parameters;
+    SimHost::ScopedParameterService scope(parameters);
+    EXPECT_CALL(parameters, Read(_, _, _, _)).WillRepeatedly(
+        [](const char *key, const char *fallback, char *value, unsigned int size) {
+            const bool support = std::string(key) == "sim.host.esim.supported.0";
+            return SimHost::CopyParameterValue(support ? "true" : fallback, value, size);
+        });
+    StrictMock<PrimarySlotHost::ExternalIdentity> identity;
+    PrimarySlotHost::IdentityScope binding(identity);
+    auto ril = std::make_shared<StrictMock<MockTelRilManager>>();
+    EXPECT_CALL(*ril, SimOpenLogicalChannel(0, ISDR_AID, -1, _))
+        .WillOnce([](int32_t, const std::string &, int32_t, const InnerEvent::Pointer &event) {
+            ReplyToOpen(event->GetOwner(), 0);
+            return TELEPHONY_ERR_SUCCESS;
+        });
+    EXPECT_CALL(identity, WriteParameter(USER_PREFER_PRIMARY_SLOT, "true")).WillOnce(testing::Return(-1));
+    EsimManager manager(ril);
+    ASSERT_TRUE(manager.OnInit(1));
+    auto observer = std::make_shared<RecordingServiceEvents>();
+    constexpr int32_t start = RADIO_ESIM_ENABLING_PROFLIE_START;
+    constexpr int32_t end = RADIO_ESIM_ENABLING_PROFLIE_END;
+    manager.RegisterCoreNotify(0, observer, start);
+    manager.RegisterCoreNotify(0, observer, end);
+    manager.UnRegisterCoreNotify(-1, observer, end);
+    manager.PublishEsimProfileChange(0, start, 51);
+    EXPECT_EQ(observer->TakePosts(), "1121/0");
+    int32_t code = 77;
+    EXPECT_EQ(manager.SwitchToProfile(0, 4, u"1234", /* forceDisableProfile = */ false, code), 0);
+    EXPECT_EQ(code, 10002);
+    EXPECT_EQ(observer->TakePosts(), "");
+    manager.PublishEsimProfileChange(0, end, code);
+    EXPECT_EQ(observer->TakePosts(), "1122/0");
+    manager.UnRegisterCoreNotify(0, observer, start);
+    manager.UnRegisterCoreNotify(0, observer, end);
+    manager.PublishEsimProfileChange(0, end, code);
+    EXPECT_EQ(observer->TakePosts(), "");
+    EXPECT_TRUE(observer->StopEvents());
+}
+} // namespace

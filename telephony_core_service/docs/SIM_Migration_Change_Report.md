@@ -410,3 +410,54 @@ Both 的 ELF SHA-256 分别为 `sim_primary_slot_real_test` 的 `89e1185fd5c286d
 双端报告中 Legacy 与 Target 的 ELF SHA-256 分别为 `a2cace3a2528cda957ffcc4d007a417b2ed03ee8b725bbdb76a0108e8e0551cf` 和 `c9df8122e7713d7bc2fb6a99647378f382c537487080321c7306b1e7f3103ce7`。本卡无历史缺陷回放项，保留原有历史证据。两端全量运行均未加筛选或 Sanitizer。
 
 [交接记录](deliveries/P4.6-T02/001.json)仅覆盖 Linux Host 组件。调用者身份、平台订阅和设备命令由宿主提供，测试以可控替身隔离平台，资源竞争使用真实屏障。公开入口未接线，生产写权仍在 Legacy。独立 T4、P7.3 真卡、证书、权限及物理域验证尚未执行。
+
+## 2026-12-31 P3.1-T02 卫星激活、厂商钩子与失败恢复
+
+T2 刻画提交为 `f6bc6ba75f478796cea3d6a7ab149b23f832360e`，T3 被测提交为 `383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f`，治理基线为 `a7f6bbe327e8877b890bb7769032ab4c396c4264`。以下结果仅覆盖 Linux Host 组件。原始命令、日志和报告保存在 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p3-1-t02/383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f/`。各项 test.py 报告均指向 T3 被测提交，未提交文件列表为空。
+
+| 验证 | 观察结果 | 相对报告路径 |
+| --- | --- | --- |
+| Both | `SIM-ACTIVATION-SATELLITE` 四行共同效果和 Oracle 均通过 | `both/sim-c4d3aowu/result.json` |
+| Mutation | 拒写仍投影、强制写库、缺行报成功分别命中 provider、force、missing，基线和恢复均通过 | `mutation/sim-p79ote8g/behavior-mutate/result.json` |
+| TSan | 58 项通过，覆盖普通和卫星激活、容量竞争与多卡换代 | `tsan/sim-5kpm0us9/result.json` |
+| ASan | 同组 58 项通过 | `asan/sim-byh3nc4q/result.json` |
+| Legacy 全量 | 302 项和 9 组执行审计通过，退出码 0 | `legacy/sim-6gumr0s0/result.json` |
+| Target 全量 | 663 项和 8 组执行审计通过，退出码 0 | `target/sim-4o9wq8x3/result.json` |
+| 独立架构 | `run_architecture.py --with-gn --migration` 通过，含历史基线回放、负控与 GN 编译 | `architecture.log` |
+| 完整性 | 文档引用、归档与测试完整性通过 | `integrity/sim-m6q4m1h9/result.json` |
+| 八项静态检查 | 两份源表、流程目录、结构、两类命名、引用和设计通过 | `manifest.log`、`case-sources.log`、`catalog.log`、`structure.log`、`cpp-naming.log`、`test-naming.log`、`references.log`、`design.log` |
+| C++17 可移植性 | Clang 配合 libstdc++ 14 头文件完成七项语法检查，生产单元关闭 RTTI 和异常 | `gcc14.log` |
+
+两端全量均未指定筛选或 Sanitizer。Both 的 `sim_primary_slot_real_test` 和 `sim_test_target_host` 的 ELF SHA-256 分别为 `18e14c795de091a6e020c8f42675df316aa99de482c8df90bfb8a642dc782452` 和 `00097d7e09cd10ec2a0918696871b3dbc26979dc633fc65190b9ae8fba35f04a`。本卡无历史缺陷回放项，保留既有回放与变体证明。
+
+### 行为与证据范围
+
+- `AccountProviderHost.MigrationP31T02SatelliteEffects` 在单场景和全量均通过。与 `MigrationP31T02.PreservesCharacterizedBehavior` 对照，拒写时缓存不变，缺行时保留库和 Current 并返回越界，强制路径不写库，显式重载后成功。四次调用均无激活 RIL 命令。
+- 历史缺行时 Legacy 进度为 1，Target 按 LD-23 清原步骤进度至 0。这一位由两端分别断言，未计入共同输出。未结束的写入或设备操作仍阻止重试与排空。原请求标识、同步借用、锁外回调和释放条件见[逐项验证记录](deliveries/P3.1-T02/activation.md)，覆盖 LD-23、LD-32、LD-33。
+- `VendorHooks` 和 `OptionalPorts` 使用真实适配器及可控同步调用目标。普通成功调用两次子状态和一次完成钩子，拒写保留前一次子状态。卫星不调普通完成钩子，成功只通知账户。未加载真实厂商库。
+
+[交接记录](deliveries/P3.1-T02/001.json)保留组件范围。任务板可从 `topology_service.h` 识别既有进度头的引用，公开入口仍未调用新增卫星路径。真实设备、厂商库、主卡冲突、搜网及 SimModule 未决容量排空留待 P7.1、P7.3 联验。生产写权仍在 Legacy，T4 留给独立会话。
+
+## 2026-12-31 P5.4-T02 外仓协作 Host 组件验证
+
+T2 刻画提交为 `03e40383e1e4116189c80f955a775e3746bd5c72`，T3 被测提交为 `d4b14127c397b407ff67386e82115c73cd062e91`，可信基线为 `a7f6bbe327e8877b890bb7769032ab4c396c4264`。以下报告位于 `/home/wwz/coreService/coreService20261228/.sim-flow-runtime/reports/sim-reports-p5-4-t02/d4b14127c/`。Host 命令保存在同名 `.cmd` 文件中，退出码见 `.exit` 文件。
+
+- Legacy 的 `EsimManager::OnInit` 逐槽查询服务。Target 的 `SimEsimFileRoutes::Discover` 在初始化期间同步借用查询端口，按原槽保存成功且类型为 `EuiccCapable` 的结果。普通和低优先级路径共用这份结果。虚拟端点、通信共享和厂商换槽回包不会改变其他端点的文件资格。
+- `SIM-ESIM-EXTERNAL` 在服务拒绝和虚拟端点两行都返回 `83886087`，切换出参保持 77，通知列表保留一项，没有卡命令。合法端点开通道被拒时，切换外层返回 0，卡结果为 10002，调用一次偏好端口，随后低优先级列表返回 0 和空列表。
+- 另测服务发布开始通知、调用切换、发布结束通知的顺序。无效槽注销不移除订阅。通知不发起重试、回滚或补偿，重试由 SA 66250 决定。原会话的迟到授权只清理一次，收到设备结束凭据后才排空。停止期间等待已进入的回调退出。
+
+| 检查 | 实测结果 | 报告 |
+| --- | --- | --- |
+| Both | 三行与 Oracle 及两端互比一致 | `both/sim-82pg7w72/result.json` |
+| Mutation | 保留槽、服务拒绝和虚拟端点变体分别命中 `eligible`、`unavailable`、`virtual`，还原后均通过 | `mutation/sim-bqs53cvl/behavior-mutate/result.json` |
+| Target TSan | `MigrationP54T02.*` 共 6 项通过 | `tsan/sim-kdt76rf8/result.json` |
+| Legacy 全量 | 303 项通过，9 组执行审计通过 | `legacy/sim-u83sakbw/result.json` |
+| Target 全量 | 660 项通过，8 组执行审计通过 | `target/sim-ae1oiyz4/result.json` |
+| 独立架构 | 结构、语言、历史回放、负控、语法、纯规则和 GN 构建通过 | `architecture.log` |
+| 完整性 | 文档引用和测试完整性通过 | `integrity/sim-q_vx9tmb/result.json` |
+| 静态检查 | 生产和测试源码清单、流程目录、结构、两类命名、引用和设计通过 | `manifest.log`、`case-sources.log`、`catalog.log`、`structure.log`、`cpp-naming.log`、`test-naming.log`、`references.log`、`design.log` |
+| C++17 可移植性 | GCC 14 与 libstdc++ 14 对两种生产配置和两端测试的语法检查通过，生产关闭 RTTI 和异常 | `gcc14.log` |
+
+双端报告的 Legacy 和 Target ELF SHA-256 分别为 `42b89a015dfc8a2c7f17499888c8916a1591c4d4dd5cbb8a1d3318a868670896` 和 `45fe861d3b54610d7a5380de3cb6c8f8aadf401600a3b14041d6b453ce43de0c`。两端全量回归都未指定筛选或 Sanitizer，各自的 587 项工程自测均通过，退出码均为 0。该行为未登记历史缺陷，原有回放证据全部保留。
+
+[交接记录](deliveries/P5.4-T02/001.json)列出两项 Legacy 和六项 Target 测试。自检覆盖函数契约、同步借用、端口寿命、回调退出和设备排空。服务、厂商和设备输入来自 Host 替身，未接入产品或切换 Legacy 写权。独立 T4、真实 SA 66250、厂商库、vSIM、通信共享和真机联验仍待完成。

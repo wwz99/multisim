@@ -60,9 +60,9 @@ struct SimActivationEndSample {
  * @brief Account-local inputs and synchronous effects at the legacy activation boundary.
  *
  * Catalog and Store are borrowed from the topology graph. A null Store models
- * a missing legacy DB helper at the write node, after the first projection. The host supplies
- * card observations and proof of physical termination for the exact device request.
- * Optional monitor callbacks are installed as a pair. They run before waiter delivery.
+ * a missing legacy DB helper before satellite cache updates or after the first ordinary projection.
+ * The host supplies card observations and proof of physical termination for the exact device request.
+ * The satellite Manager only needs the account monitor. Ordinary activation uses both monitors.
  * @note Captured objects must survive drain. All calls run outside Account locks.
  */
 struct SimActivationEnvironment {
@@ -77,7 +77,7 @@ struct SimActivationEnvironment {
 };
 
 /**
- * @brief Owns ordinary activation requests, progress and ordered Account effects.
+ * @brief Owns ordinary and satellite activation requests, progress and ordered Account effects.
  *
  * Assignment owns the Primary conflict lease. The runtime serializes device commands
  * and retains its own capacity and transport obligations through actual termination.
@@ -132,15 +132,23 @@ public:
      */
     bool ConfirmStoreEnd(SimStepRef step, SimSubscriptionId subscription);
     /**
-     * @brief Seals ordinary ingress while allowing completion and reconciliation.
+     * @brief Seals both activation routes while allowing completion and reconciliation.
      * @return True once no activation start, callback or unresolved responsibility remains.
      * @note The host must also drain the execution ports and stop external calls before destruction.
      */
     bool StopAndDrain();
-    /** @brief Satellite ordering belongs to a separate, currently unimplemented route. */
+    /**
+     * @brief Starts a satellite update without a radio command or an ordinary completion hook.
+     * @param[in] command Satellite or internal satellite force request with its original completion plan.
+     * @return Correlation for the synchronous result and any unfinished Provider write.
+     * @warning Missing history preserves a successful write and Current while ending visible progress.
+     */
     SimRequestId StartSatelliteActivation(const SimActivateCommand &command);
 
 private:
+    /** @brief The selected entry limits the command kinds it may accept. */
+    enum class Route { ORDINARY, SATELLITE };
+
     /** @brief Captures the account before waiting. Missing Historical is checked only after Current changes. */
     struct Pending {
         SimActivationDeviceRequest simDevice_;
@@ -148,6 +156,7 @@ private:
         uint64_t simCurrentRevision_;
         std::optional<uint64_t> simHistoryRevision_;
         bool simForce_;
+        Route simRoute_;
         std::optional<SimActivationConflictLease> simLease_ {};
         // A returned Provider error need not be the end of the original write.
         bool simStorePending_ {false};
@@ -168,7 +177,11 @@ private:
         bool simReplyPending_ {false};
     };
 
-    int32_t Prepare(const SimActivateCommand &command, SimRequestId request);
+    SimRequestId Start(const SimActivateCommand &command, Route route);
+    int32_t Prepare(const SimActivateCommand &command, SimRequestId request, Route route);
+    bool BeginProgress(const Pending &pending);
+    void RunSatellite(Pending &pending);
+    int32_t ApplySatellite(Pending &pending);
     int32_t Dispatch(Pending &pending);
     bool Current(const Pending &pending) const;
     int32_t Project(Pending &pending);

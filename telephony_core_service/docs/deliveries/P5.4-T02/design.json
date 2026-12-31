@@ -1,0 +1,94 @@
+{
+  "format": "task_design/1",
+  "task": "P5.4-T02",
+  "stage": "T3",
+  "base": "cf1953b572f54eb5854967746ade65862f63874b",
+  "owner": "Card",
+  "goal": "按目录能力和 66250 回包确定两类文件的可用性，验证外部发起的切换与通知。",
+  "compatibility_basis": [
+    "SIM-057 可信契约与 EsimManager::OnInit、IsValidSlotId",
+    "SIM-051 SwitchToProfile 双结果与偏好节点",
+    "SIM-054 PublishEsimProfileChange、注册与注销"
+  ],
+  "single_writer": "宿主提供目录与厂商能力。Card 接纳文件与卡回执，Role 接收偏好。66250 唯一编排外仓任务和重试。vSIM、通信共享、主卡及激活 Hook 各归原 Owner。",
+  "files": [
+    {
+      "path": "services/multisim/card/esim/esim_file_routes.h",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/card/esim/esim_file_routes.cpp",
+      "gn_target": "runtime_contracts"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/legacy_esim_host_test.cpp",
+      "reason": "用户授权仅末尾追加本卡独立用例，旧用例不动。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "新增文件准入双端场景。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "新增对应准入变体，不更改已有断言。"
+    }
+  ],
+  "reuse": [
+    "SimSlotCatalog 枚举端点，SimEuiccAccess、SimEuiccProfile 复用原普通和低优先级路径",
+    "SimLocalCardRequests::CompleteProfileSwitch、AssignLocalProfileLegacyResult 和 SimEsimProfileEvents",
+    "Host 现有 EsimServiceClient 参数替身与 BehaviorTrace"
+  ],
+  "failure_and_concurrency": "初始化同步查询并保存按槽区分的能力快照，不持有外部端口。失败或非 eUICC 无设备命令且保留输出。切换失败按原时点送偏好，通知无补偿。沿用原会话、通道及事件排空机制。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "只在 Card 解析文件资格，不新增跨 Owner 业务。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "复用 runtime_contracts 到 sim_values 的原依赖，按端点能力判断。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P5.4-T02（task_board.py --task P5.4-T02 --focus contract）",
+      "how": "外部服务、厂商和共享由 Host 替身触发，真实接入留在产品门禁。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "函数头覆盖输入、输出、错误和同步借用。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "英文说明通知边界、回调生命周期和关闭。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "服务返回成功、普通与低优先级通道拒绝",
+      "外部 start、切换、end 和显式重试"
+    ],
+    "negative": [
+      "服务失败、虚拟、分布式和未知端点",
+      "旧回执、无效注销、停止后发布"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "只传原请求，不按槽推算订阅。",
+    "slot": "目录乱序和稀疏槽，超过四端点及两个 eUICC。",
+    "identity_generation": "复用原票、代次和会话。",
+    "card_swap": "换代拒收旧会话。",
+    "late_reply": "旧票不得完成新请求或重放任务。",
+    "stop_drain": "停止封口后等待原回调退出，核对排空。"
+  },
+  "objections": []
+}

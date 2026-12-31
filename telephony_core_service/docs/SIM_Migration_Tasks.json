@@ -5512,7 +5512,7 @@
       "label": "卡激活/停用、卫星激活与进度",
       "legacy_entry_inventory": "MultiSimController::SetActiveSim/SetActiveSimSatellite/SetActiveCommonSim",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "Manager 对非法槽或空对象返回 LOCAL_PTR_NULL，成功后先后通知账户变化和激活状态变化；卫星路径只通知账户变化。普通路径：无卡且非 eSIM 返回 NO_SIM_CARD，simId 不大于 0 返回 ARGUMENT_INVALID。主卡切换进行中时限时等待，超时后继续执行。RIL 失败写故障事件并返回 RIL_CMD_FAIL。设备成功后 force 仅调用一次 UpdateSubState 并清进度，不改 active 缓存或库，不复查主卡。普通路径先改 Current 再改 Historical，越界则保留 Current、清进度、终止。第一次 UpdateSubState 调钩子后清进度，再以 simId 写库，-1 返回 DATABASE_WRITE_FAIL 并保留缓存。写成功后再次按原顺序更新两视图与子状态，再复查主卡。两种路径成功后都调用可选 SetActiveSimFunc。卫星路径不发 RIL，先写数据库再改缓存，Historical 越界时保留此前效果。",
+      "confirmed_behavior": "Manager 对非法槽或空对象返回 LOCAL_PTR_NULL，成功后先后通知账户变化和激活状态变化；卫星路径只通知账户变化。普通路径：无卡且非 eSIM 返回 NO_SIM_CARD，simId 不大于 0 返回 ARGUMENT_INVALID。主卡切换进行中时限时等待，超时后继续执行。RIL 失败写故障事件并返回 RIL_CMD_FAIL。设备成功后 force 仅调用一次 UpdateSubState 并清进度，不改 active 缓存或库，不复查主卡。普通路径先改 Current 再改 Historical，越界则保留 Current、清进度、终止。第一次 UpdateSubState 调钩子后清进度，再以 simId 写库，-1 返回 DATABASE_WRITE_FAIL 并保留缓存。写成功后再次按原顺序更新两视图与子状态，再复查主卡。两种路径成功后都调用可选 SetActiveSimFunc。卫星路径不发 RIL，先写数据库再改缓存，Historical 越界时保留此前效果。 卫星不放行无卡 eSIM，force 只更新子状态并清进度，不调用 SetActiveSimFunc。写库返回 -1 清进度并报 DATABASE_WRITE_FAIL，Historical 缺行返回 ARRAY_OUT_OF_BOUNDS 且旧端进度仍为 1。成功写双视图后执行 UpdateSubState、复查主卡，仅 Manager 通知账户。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -5585,11 +5585,13 @@
       "approved_contracts": [],
       "design_owner": "T 激活主编排及事实；A 准入",
       "design_line": 433,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
+      "target_inventory_status": "HOST_COMPONENT",
       "target_source": [
         "account/activation/activation_progress.cpp",
         "account/topology_service.cpp",
-        "device/resource/activation_capacity_admission.cpp"
+        "device/resource/activation_capacity_admission.cpp",
+        "account/activation/ordinary_activation.cpp",
+        "account/activation/satellite_activation.cpp"
       ],
       "target_current_definitions": [
         {
@@ -5606,6 +5608,21 @@
           "path": "services/multisim/device/resource/activation_capacity_admission.cpp",
           "line": 210,
           "symbol": "SimActivationCapacityAdmission::Admit"
+        },
+        {
+          "path": "services/multisim/account/activation/ordinary_activation.cpp",
+          "line": 39,
+          "symbol": "SimActivateUseCase::StartOrdinaryActivation"
+        },
+        {
+          "path": "services/multisim/account/activation/ordinary_activation.cpp",
+          "line": 522,
+          "symbol": "SimActivateUseCase::ConfirmStoreEnd"
+        },
+        {
+          "path": "services/multisim/account/activation/satellite_activation.cpp",
+          "line": 20,
+          "symbol": "SimActivateUseCase::StartSatelliteActivation"
         }
       ],
       "evidence_label_historical": null,
@@ -5635,10 +5652,20 @@
         "MigrationP31T01.ReentrantEndSampling",
         "MigrationP31T01.EndWithUnchangedEffect",
         "MigrationP31T01.FinalInlineEnd",
-        "MigrationP31T01.ConcurrentEndEchoes"
+        "MigrationP31T01.ConcurrentEndEchoes",
+        "AccountProviderHost.MigrationP31T02SatelliteEffects",
+        "MigrationP31T02.PreservesCharacterizedBehavior",
+        "MigrationP31T02.SparseRecovery",
+        "MigrationP31T02.VendorHooks",
+        "MigrationP31T02.OptionalPorts",
+        "MigrationP31T02.MissingStore",
+        "MigrationP31T02.ReplacementDuringWrite",
+        "MigrationP31T02.UnfinishedWrite",
+        "MigrationP31T02.DeviceRecovery",
+        "MigrationP31T02.CapacityDrain"
       ],
       "existing_scenario": "SIM-ACTIVATION-ORDINARY-FORCE",
-      "current_capability": "Account Host 普通激活、停用及 force 组件已验证。产品仍走 Legacy。",
+      "current_capability": "Account Host 已验证普通、强制及卫星激活，含拒写、历史缺行、显式恢复和未决隔离。产品仍走 Legacy。",
       "task_packages": [
         "P3.1",
         "P3.4"
@@ -5649,7 +5676,7 @@
         "WU-07"
       ],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "P3.1-T02 补卫星和相关失败路径。设备接线、Provider、厂商、启动占用对账、冲突策略及端到端另验。",
+      "remaining": "产品 Provider、真实设备、厂商、启动占用对账、主卡冲突策略和模块未决排空联验。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -5662,16 +5689,6 @@
         "P7.4"
       ],
       "open_items": [
-        {
-          "kind": "test",
-          "aspect": "result",
-          "item": "卫星路径的写库失败与越界分支没有 Legacy 用例。",
-          "blocks": "T3",
-          "tasks": [
-            "P3.1-T02"
-          ],
-          "follow_up": "P3.1-T02"
-        },
         {
           "kind": "external",
           "aspect": "config",
@@ -5717,6 +5734,32 @@
           "historical_defects": [],
           "coverage_boundary": "Legacy Controller 和 Target Account Host 五行对照。钩子、冲突、生命周期和容量契约另作组件测试。真实设备、产品冲突决策、系统通知与卫星均未验。",
           "human_review": "复核真实 Controller 的写点、钩子顺序、部分失败和换卡时的原请求隔离。"
+        },
+        {
+          "behavior_id": "SIM-024.SATELLITE",
+          "task_id": "P3.1-T02",
+          "scenario_id": "SIM-ACTIVATION-SATELLITE",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/multi_sim_controller.cpp#MultiSimController::SetActiveSimSatellite",
+          "target_entry": "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::StartSatelliteActivation",
+          "target_trigger": [],
+          "observable_effects": [
+            "写入目标、使能值、写前双缓存与进行中标记",
+            "拒写保留原状态，真缺行保留库和 Current，原返回码",
+            "强制路径不写库，显式恢复后双视图更新，全程零激活 RIL"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f",
+          "mutations": [
+            "BV-TARGET-SATELLITE-DB-FAILURE",
+            "BV-TARGET-SATELLITE-FORCE-WRITES",
+            "BV-TARGET-SATELLITE-HISTORY"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "双端四行仅对照已定义共同效果。缺行退出的进度由两端独立断言，Legacy 为 1，Target 按 LD-23 为 0。钩子、通知、会话与容量另验。未接真实厂商与设备。",
+          "human_review": "核对缺行前已写效果、LD-23 进度差异与恢复是否重放。"
         }
       ]
     },
@@ -13592,7 +13635,7 @@
       "label": "EXT/VSIM/分布式/卫星策略与执行钩子",
       "legacy_entry_inventory": "TelephonyExtWrapper；MultiSimHelper；各 Manager Hook",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "EXT 能力全部来自动态库的函数指针。库或符号缺失时，各包装函数返回固定默认值：换槽返回 -1，真实槽数原样返回，重置激活标志和标签配置返回 false，通知类不做事；直接判断指针的调用点各自保留原逻辑。VSIM 判断影响卡状态合成、主卡切换拒绝和账户加载补发。本仓能确认的是缺省分支和调用位置，厂商实现不在本仓。 2026-12-31 仓库维护人确认 Host 契约：(1) SetActiveSimSatellite 无额外厂商 EXT 钩子调用；(2) SetActiveSimFunc 与 UpdateSubState 钩子不影响激活成败、不触发失败回滚且不反向重入 CoreService；(3) PublishEsimProfileChange 仅作通知（顺序：发布 start -> 调用本接口 -> 发布 end），不重试、不回滚、不自动补偿，重试由 SA 66250 外部决定；(4) 新架构按 SimSlotCatalog::SimEndpointKind 隔离 Virtual 与非 EuiccCapable 槽（现有双卡宿主将 slot 2 配为 Virtual），EuiccCapable 槽位正常放行，不因 vSIM/通信共享新增冲突拦截。真实厂商库与外仓联验留待 T4/P7.1/P7.3。",
+      "confirmed_behavior": "EXT 能力全部来自动态库的函数指针。库或符号缺失时，各包装函数返回固定默认值：换槽返回 -1，真实槽数原样返回，重置激活标志和标签配置返回 false，通知类不做事；直接判断指针的调用点各自保留原逻辑。VSIM 判断影响卡状态合成、主卡切换拒绝和账户加载补发。本仓能确认的是缺省分支和调用位置，厂商实现不在本仓。 2026-12-31 仓库维护人确认 Host 契约：(1) SetActiveSimSatellite 无额外厂商 EXT 钩子调用；(2) SetActiveSimFunc 与 UpdateSubState 钩子不影响激活成败、不触发失败回滚且不反向重入 CoreService；(3) PublishEsimProfileChange 仅作通知（顺序：发布 start -> 调用本接口 -> 发布 end），不重试、不回滚、不自动补偿，重试由 SA 66250 外部决定；(4) 新架构按 SimSlotCatalog::SimEndpointKind 隔离 Virtual 与非 EuiccCapable 槽（现有双卡宿主将 slot 2 配为 Virtual），EuiccCapable 槽位正常放行，不因 vSIM/通信共享新增冲突拦截。真实厂商库与外仓联验留待 T4/P7.1/P7.3。 EsimManager::OnInit 先逐槽查询 IsSupported，再为成功且非保留槽建立普通与低优先级文件。缺文件时切换和通知列表均保留出参。服务发起的 Profile 事件沿用独立的 Manager 槽检查。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -13623,6 +13666,31 @@
           "path": "services/telephony_ext_wrapper/src/telephony_ext_wrapper.cpp",
           "line": 429,
           "symbol": "TelephonyExtWrapper::GetResetActiveFlag"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 35,
+          "symbol": "EsimManager::OnInit"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 59,
+          "symbol": "EsimManager::IsValidSlotId"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 257,
+          "symbol": "EsimManager::ListNotifications"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 311,
+          "symbol": "EsimManager::SwitchToProfile"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 419,
+          "symbol": "EsimManager::PublishEsimProfileChange"
         }
       ],
       "legacy_reference_history": [
@@ -13659,13 +13727,69 @@
       "approved_contracts": [],
       "design_owner": "所属业务上下文",
       "design_line": 466,
-      "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_inventory_status": "HOST_COMPONENT",
+      "target_source": [
+        "account/activation/activation_hook_adapter.h",
+        "card/esim/esim_file_routes.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/account/activation/activation_hook_adapter.h",
+          "line": 47,
+          "symbol": "SimActivationHookAdapter::ApplyLegacySubStateHook"
+        },
+        {
+          "path": "services/multisim/account/activation/activation_hook_adapter.h",
+          "line": 55,
+          "symbol": "SimActivationHookAdapter::ApplyLegacyActiveCompleteHook"
+        },
+        {
+          "path": "services/multisim/card/esim/esim_file_routes.cpp",
+          "symbol": "SimEsimFileRoutes::SimEsimFileRoutes",
+          "line": 20
+        },
+        {
+          "path": "services/multisim/card/esim/esim_file_routes.cpp",
+          "symbol": "SimEsimFileRoutes::Discover",
+          "line": 24
+        },
+        {
+          "path": "services/multisim/card/esim/esim_file_routes.cpp",
+          "symbol": "SimEsimFileRoutes::CreateProfile",
+          "line": 40
+        }
+      ],
       "evidence_label_historical": null,
-      "existing_tests": [],
-      "existing_scenario": null,
-      "current_capability": null,
+      "existing_tests": [
+        "MigrationP31T02.VendorHooks",
+        "MigrationP31T02.OptionalPorts",
+        "MigrationP31T02.PreservesCharacterizedBehavior",
+        "LegacyEsimHost.ExternalServiceReplies",
+        "LegacyEsimHost.ExternalProfileNotifications",
+        "MigrationP54T02.PreservesCharacterizedBehavior",
+        "MigrationP54T02.ServiceOwnsRetry",
+        "MigrationP54T02.ExternalOwnersStayIndependent",
+        "MigrationP54T02.ServiceFailureAndReplacement",
+        "MigrationP54T02.LateGrantAfterRemoval",
+        "MigrationP54T02.StopDuringExternalPost"
+      ],
+      "existing_scenario": "SIM-ESIM-EXTERNAL",
+      "current_capability": {
+        "id": "SIM-ESIM-EXTERNAL",
+        "legacy": {
+          "test": "LegacyEsimHost.ExternalServiceReplies",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real service probe, ordinary and notification files, rejected channel and preference calls."
+        },
+        "target": {
+          "test": "MigrationP54T02.PreservesCharacterizedBehavior",
+          "host": "SUPPORTED",
+          "device": "BLOCKED",
+          "reason": "Real catalog selection, dual file paths, rejected opens and local preference continuation."
+        },
+        "differential": "SUPPORTED"
+      },
       "task_packages": [
         "P3.1",
         "P3.4",
@@ -13674,7 +13798,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "P3.1-T02（HOST_SLICE）Account Host 经 SimActivationHookAdapter 验证两个可选同步钩子的调用次数和顺序，卫星不调用普通激活完成钩子。真实 EXT 库及其装载、厂商设备与产品联验待完成。其他 VSIM、分布式和卫星策略按各自任务验证。 P5.4-T02（HOST_COMPONENT）已在 Host 验证 eSIM 文件准入、外部通知及厂商换槽回包与卡操作的隔离。真实 SA 66250、vSIM、通信共享、厂商库与设备联验保留给 T4、P7.1 和 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -13723,7 +13847,36 @@
           "follow_up": "P7.1、P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-057.ESIM-FILES",
+          "task_id": "P5.4-T02",
+          "scenario_id": "SIM-ESIM-EXTERNAL",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::OnInit",
+          "target_entry": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover",
+          "target_trigger": [
+            "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover"
+          ],
+          "observable_effects": [
+            "逐槽服务查询、普通切换和低优先级列表的返回与出参",
+            "通道拒绝、偏好调用顺序与次数"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "BOTH_PASS",
+          "evidence_commit": "d4b14127c397b407ff67386e82115c73cd062e91",
+          "mutations": [
+            "BV-ESIM-EXTERNAL-RESERVED",
+            "BV-TARGET-ESIM-EXTERNAL-SERVICE",
+            "BV-TARGET-ESIM-EXTERNAL-VIRTUAL"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 双卡配置与虚拟端点。稀疏目录、外部通知和厂商协作另测。真实服务与设备留待 T4、P7.1 和 P7.3。",
+          "human_review": "核对目录能力、外部服务失败、通知与实际重试权属，禁止按槽号推断端点。"
+        }
+      ]
     },
     "SIM-058": {
       "label": "serial/事件/同步等待/超时/进度关联",
@@ -24836,7 +24989,11 @@
       "target_existing_files": [
         "services/multisim/account/activation/activate_sim_use_case.cpp",
         "services/multisim/account/activation/activation_progress.cpp",
-        "services/multisim/device/resource/activation_capacity_admission.cpp"
+        "services/multisim/device/resource/activation_capacity_admission.cpp",
+        "services/multisim/account/activation/activate_sim_use_case.h",
+        "services/multisim/account/activation/ordinary_activation.cpp",
+        "services/multisim/account/activation/satellite_activation.cpp",
+        "services/multisim/account/activation/activation_hook_adapter.h"
       ],
       "permitted_scope": [
         "services/multisim/account/activation/",
@@ -24844,12 +25001,25 @@
       ],
       "mechanism": "`account/activation/`：SimActivateUseCase、SimActivationProgress、Runtime/Hook 契约",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "AccountProviderHost.MigrationP31T02SatelliteEffects",
+        "MigrationP31T02.PreservesCharacterizedBehavior",
+        "MigrationP31T02.SparseRecovery",
+        "MigrationP31T02.VendorHooks",
+        "MigrationP31T02.OptionalPorts",
+        "MigrationP31T02.MissingStore",
+        "MigrationP31T02.ReplacementDuringWrite",
+        "MigrationP31T02.UnfinishedWrite",
+        "MigrationP31T02.DeviceRecovery",
+        "MigrationP31T02.CapacityDrain"
+      ],
+      "existing_both": [
+        "SIM-ACTIVATION-SATELLITE"
+      ],
       "suggested_target_case": "MigrationP31T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p3_1_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Linux Host 一项 Legacy 与九项 Target 用例通过。双端四行一致，三项变体检出并恢复。TSan、ASan、两端全量及执行审计通过。",
       "product_gate": "真设备激活/卫星/厂商",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -24882,10 +25052,14 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --target sim_test_target_host --filter \"MigrationP31T02.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --target sim_test_target_host --filter \"MigrationP31T02.*\" --full-evidence"
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --target sim_primary_slot_real_test --filter AccountProviderHost.MigrationP31T02SatelliteEffects --full-evidence"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACTIVATION-SATELLITE --full-evidence",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
@@ -24906,7 +25080,52 @@
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP31T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
       },
-      "multi_card_contract": "卫星、厂商与失败恢复沿用同一容量预留：Unknown 结果保留为 unresolved，恢复证据确定效果后再转占用或归还。占用 fence 在占用建立时取得并随 Card Session 保存（本地去激活也可在发令前用 ReadCapacityOccupant 读取）；去激活成功或拔卡等设备确认非激活后，以所属 Session 的 fence 调用 ReleaseCapacityOccupancy，迟到报告不能结束新占用；Stop/Drain 时未结算准入报告 DeviceEffectsUnresolved，需补模块级用例。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)"
+      "multi_card_contract": "卫星、厂商与失败恢复沿用同一容量预留：Unknown 结果保留为 unresolved，恢复证据确定效果后再转占用或归还。占用 fence 在占用建立时取得并随 Card Session 保存（本地去激活也可在发令前用 ReadCapacityOccupant 读取）；去激活成功或拔卡等设备确认非激活后，以所属 Session 的 fence 调用 ReleaseCapacityOccupancy，迟到报告不能结束新占用；Stop/Drain 时未结算准入报告 DeviceEffectsUnresolved，需补模块级用例。 [契约](reference_archive/architecture/SIM_Target_Architecture_Design_v1.2.md#activation-capacity)",
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED_WITH_GAPS",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "claim_notes": "383dd828a 验证 Account 卫星先写库、再改双视图。历史缺行保留已写效果和越界错误，Legacy 进度仍为 1，Target 按 LD-23 清原步骤进度。未决写入和设备效果分别隔离。未接线产品，写权仍在 Legacy，待独立 T4。",
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-024.SATELLITE"
+        ],
+        "counterexamples": [
+          "拒写仍投影",
+          "强制路径写库",
+          "缺行错误被吞"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ACTIVATION-SATELLITE --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-TARGET-SATELLITE-DB-FAILURE:BV-TARGET-SATELLITE-FORCE-WRITES:BV-TARGET-SATELLITE-HISTORY",
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P3.1-T02 --report \"$BOTH_REPORT\" --report \"$MUTATION_REPORT\""
+        },
+        "missing_evidence": [],
+        "completion_rule": "同一干净 SHA 的双方四行、变体、并发检查、全量和执行审计通过后登记组件范围。"
+      },
+      "admission": {
+        "stage_evidence": {
+          "t2_commit": "f6bc6ba75f478796cea3d6a7ab149b23f832360e",
+          "t3_commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f"
+        },
+        "t3_evidence": [
+          "AccountProviderHost.MigrationP31T02SatelliteEffects",
+          "MigrationP31T02.PreservesCharacterizedBehavior",
+          "MigrationP31T02.SparseRecovery",
+          "MigrationP31T02.VendorHooks",
+          "MigrationP31T02.OptionalPorts",
+          "MigrationP31T02.MissingStore",
+          "MigrationP31T02.ReplacementDuringWrite",
+          "MigrationP31T02.UnfinishedWrite",
+          "MigrationP31T02.DeviceRecovery",
+          "MigrationP31T02.CapacityDrain"
+        ],
+        "t3_done_scope": "Account 在原请求和会话上处理卫星激活、强制更新和失败恢复。验证可选钩子顺序、未决隔离、旧回执及容量结算。"
+      }
     },
     "P3.2-T01": {
       "title": "逐键写域与初始化角色字段",
@@ -30669,19 +30888,33 @@
       ],
       "acceptance_assertions": "66250/vSIM/厂商 Hook 及通信共享触发时验证真实权属和外部回包",
       "target_directory": "services/multisim/card/esim",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/esim/esim_file_routes.cpp",
+        "services/multisim/card/esim/esim_file_routes.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/esim/",
         "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp"
       ],
       "mechanism": "`card/esim/` 根部，复用现有 SimLocalCardRequests/ProfileRequests/LegacyProfileResult；其他 Owner 修改归对应目录预算",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
-      "status": "PLANNED",
-      "existing_tests": [],
-      "existing_both": [],
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
+      "existing_tests": [
+        "LegacyEsimHost.ExternalServiceReplies",
+        "LegacyEsimHost.ExternalProfileNotifications",
+        "MigrationP54T02.PreservesCharacterizedBehavior",
+        "MigrationP54T02.ServiceOwnsRetry",
+        "MigrationP54T02.ExternalOwnersStayIndependent",
+        "MigrationP54T02.ServiceFailureAndReplacement",
+        "MigrationP54T02.LateGrantAfterRemoval",
+        "MigrationP54T02.StopDuringExternalPost"
+      ],
+      "existing_both": [
+        "SIM-ESIM-EXTERNAL"
+      ],
       "suggested_target_case": "MigrationP54T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Linux Host d4b14127c。SIM-ESIM-EXTERNAL 三行双端与 Oracle 一致，三个变体均检出且恢复通过。TSan 6 项、Legacy 全量 303 项、Target 全量 660 项及两端执行审计通过。",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -30713,11 +30946,16 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
-        "legacy": [],
-        "both": "",
-        "debug": "",
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T02.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T02.*\""
+        ],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.ExternalServiceReplies",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.ExternalProfileNotifications"
+        ],
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-EXTERNAL --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP54T02.PreservesCharacterizedBehavior --debug-build --breakpoint SimEsimFileRoutes::Discover",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -30736,7 +30974,50 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
-      }
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-057.ESIM-FILES"
+        ],
+        "counterexamples": [
+          "服务拒绝与声明支持的虚拟端点均无卡命令，输出不变",
+          "卡回包拒绝仍通知偏好，通知本身不重试或补偿"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-EXTERNAL --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-EXTERNAL-RESERVED:BV-TARGET-ESIM-EXTERNAL-SERVICE:BV-TARGET-ESIM-EXTERNAL-VIRTUAL",
+          "replay": null,
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T02 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [],
+        "completion_rule": "双端逐行一致，变体在指定业务断言检出并恢复。"
+      },
+      "admission": {
+        "t3_evidence": [
+          "LegacyEsimHost.ExternalServiceReplies",
+          "LegacyEsimHost.ExternalProfileNotifications",
+          "MigrationP54T02.PreservesCharacterizedBehavior",
+          "MigrationP54T02.ServiceOwnsRetry",
+          "MigrationP54T02.ExternalOwnersStayIndependent",
+          "MigrationP54T02.ServiceFailureAndReplacement",
+          "MigrationP54T02.LateGrantAfterRemoval",
+          "MigrationP54T02.StopDuringExternalPost"
+        ],
+        "t3_done_scope": "Card 在 Host 上按 66250 的逐槽回包和目录中的 eUICC 能力确定两类文件的可用性。验证了切换结果、偏好通知、服务重试归属、跨槽隔离和停止排空。",
+        "stage_evidence": {
+          "t2_commit": "03e40383e1e4116189c80f955a775e3746bd5c72",
+          "t3_commit": "d4b14127c397b407ff67386e82115c73cd062e91"
+        }
+      },
+      "claim_notes": "维护人确认 SIM-057 的通知与端点契约，并授权在 legacy_esim_host_test.cpp 末尾追加两项独立 Legacy 刻画。复用现有 Card、Role 及事件端口，未改共享接口和依赖。报告见 SIM_Migration_Change_Report.md。待独立 T4、生产接线和外仓联验，写权保留在 Legacy。"
     },
     "P6.1-T01": {
       "title": "启动发布、部分就绪与额外槽",
@@ -39057,7 +39338,7 @@
       "gn": [
         {
           "target": "topology_cases",
-          "line": 496
+          "line": 563
         }
       ],
       "owner": "Account",
@@ -39066,7 +39347,8 @@
         "SIM-057"
       ],
       "linked_tasks": [
-        "P3.1-T01"
+        "P3.1-T01",
+        "P3.1-T02"
       ],
       "candidate_packages": [
         "P3.1"
@@ -39085,56 +39367,68 @@
           "line": 39
         },
         {
+          "symbol": "SimActivateUseCase::Start",
+          "line": 50
+        },
+        {
           "symbol": "SimActivateUseCase::Prepare",
-          "line": 66
+          "line": 78
+        },
+        {
+          "symbol": "SimActivateUseCase::BeginProgress",
+          "line": 131
         },
         {
           "symbol": "SimActivateUseCase::Dispatch",
-          "line": 111
+          "line": 168
         },
         {
           "symbol": "SimActivateUseCase::Current",
-          "line": 171
+          "line": 213
         },
         {
           "symbol": "SimActivateUseCase::Project",
-          "line": 189
+          "line": 231
         },
         {
           "symbol": "SimActivateUseCase::PersistActive",
-          "line": 226
+          "line": 268
         },
         {
           "symbol": "SimActivateUseCase::ClearProgress",
-          "line": 248
+          "line": 290
         },
         {
           "symbol": "SimActivateUseCase::ApplyDeviceSuccess",
-          "line": 264
+          "line": 306
         },
         {
           "symbol": "SimActivateUseCase::SettleConflict",
-          "line": 310
+          "line": 352
         },
         {
           "symbol": "SimActivateUseCase::Complete",
-          "line": 328
+          "line": 370
+        },
+        {
+          "symbol": "SimActivateUseCase::ClaimResult",
+          "line": 406
         },
         {
           "symbol": "SimActivateUseCase::AcceptDeviceResult",
-          "line": 396
+          "line": 439
         },
         {
           "symbol": "SimActivateUseCase::Finish",
-          "line": 431
+          "line": 474
         },
         {
           "symbol": "SimActivateUseCase::ConfirmStoreEnd",
-          "line": 479
+          "line": 522
         },
         {
           "symbol": "SimActivateUseCase::StopAndDrain",
-          "line": 500
+          "line": 543
         }
       ],
       "status": "FILE_LINKED"
@@ -40289,6 +40583,122 @@
         }
       ],
       "status": "FILE_LINKED"
+    },
+    "services/multisim/account/activation/satellite_activation.cpp": {
+      "gn": [
+        {
+          "target": "topology_cases",
+          "line": 564
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-024",
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P3.1-T02"
+      ],
+      "candidate_packages": [
+        "P3.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimActivateUseCase::StartSatelliteActivation",
+          "line": 20
+        },
+        {
+          "symbol": "SimActivateUseCase::RunSatellite",
+          "line": 29
+        },
+        {
+          "symbol": "SimActivateUseCase::ApplySatellite",
+          "line": 56
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/account/activation/activation_hook_adapter.h": {
+      "gn": [
+        {
+          "target": "topology_adapters",
+          "line": 544
+        }
+      ],
+      "owner": "Account",
+      "linked_SIM": [
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P3.1-T02"
+      ],
+      "candidate_packages": [
+        "P3.1"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimActivationHookAdapter::ApplyLegacySubStateHook",
+          "line": 47
+        },
+        {
+          "symbol": "SimActivationHookAdapter::ApplyLegacyActiveCompleteHook",
+          "line": 55
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/esim_file_routes.cpp": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 343
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P5.4-T02"
+      ],
+      "candidate_packages": [
+        "P5.4"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimEsimFileRoutes::SimEsimFileRoutes",
+          "line": 20
+        },
+        {
+          "symbol": "SimEsimFileRoutes::Discover",
+          "line": 24
+        },
+        {
+          "symbol": "SimEsimFileRoutes::CreateProfile",
+          "line": 40
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/esim_file_routes.h": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 344
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P5.4-T02"
+      ],
+      "candidate_packages": [
+        "P5.4"
+      ],
+      "definitions": [],
+      "status": "FILE_LINKED"
     }
   },
   "validation": {
@@ -40926,13 +41336,11 @@
       "pending_tasks": [
         "P1.3-T01",
         "P1.3-T02",
-        "P3.1-T02",
         "P3.2-T01",
         "P3.3-T01",
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P5.4-T02",
         "P6.1-T01",
         "P6.1-T02",
         "P6.2-T01",
@@ -44531,6 +44939,63 @@
       "rollback": "撤回提交 b43048bdd 并把 handling 改回 DECISION_REQUIRED。",
       "evidence": "services/multisim/test/docs/evidence/ld10_overseas_forward_report.md",
       "commit": "b3fb4860b77bccf725999ed2664143c13b5aaea9"
+    },
+    {
+      "id": "P31T02-LD-23-01",
+      "previous": null,
+      "task": "P3.1-T02",
+      "rule": "LD-23",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-31",
+      "context": "卫星缺行后的可见进度与普通设备命令的真实结束",
+      "choice": "只在卫星终态清原步骤的可见进度。卫星不发 RIL，未结束的写入或普通设备效果继续阻止重试和排空，按原步骤和身份凭据结清",
+      "alternative": "保留越界后的忙标志，这会使后继请求持续受阻",
+      "basis": "LD-23 与 MultiSimController::SetActiveSimSatellite。PreservesCharacterizedBehavior 分端断言进度，DeviceRecovery、CapacityDrain 复验晚回与占用凭据。",
+      "risk": "错误关联晚回会清掉新请求或释放新卡的占用。真实搜网与模块排空还需产品接线验证。",
+      "counterexample": "在新卫星写入期间再送旧设备回执，若新进度消失、重复释放或旧 fence 可以释放新占用，则隔离失效。",
+      "rollback": "撤回卫星入口接入，保留未结原票和设备预留，核实真实结束后再排空。生产仍由 Legacy 处理。",
+      "evidence": "docs/deliveries/P3.1-T02/activation.md",
+      "commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f"
+    },
+    {
+      "id": "P31T02-LD-32-01",
+      "previous": null,
+      "task": "P3.1-T02",
+      "rule": "LD-32",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-31",
+      "context": "卫星写库后的稀疏订阅、历史缺行与重试",
+      "choice": "按订阅身份逐步提交。真缺行保留库和 Current，返回越界并停止通知。卫星强制只调子状态。未知写入不补写，重试须等原操作结束",
+      "alternative": "沿用 simId 减一索引，这会把稀疏身份当成缺行。自动回滚或补建历史行也会改变已发生的效果",
+      "basis": "LD-32、SIM-024 和已确认的 SIM-057 通知契约。SparseRecovery、ReplacementDuringWrite、UnfinishedWrite、VendorHooks 覆盖独立身份、持久化及通知顺序。",
+      "risk": "写入期间换卡可能污染新订阅。未结束时重复提交或执行普通完成钩子会增加外部效果。",
+      "counterexample": "拒写仍投影、强制发生写库、缺行返回成功三种变体都应被四行对照检出。换卡后新订阅两视图应保持原值。",
+      "rollback": "停止新接纳，按原订阅核对已写列并保留确认过的效果，撤回相应投影变更，不盲目重发或回滚库。",
+      "evidence": "docs/deliveries/P3.1-T02/activation.md",
+      "commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f"
+    },
+    {
+      "id": "P31T02-LD-33-01",
+      "previous": null,
+      "task": "P3.1-T02",
+      "rule": "LD-33",
+      "version": "2026-12-20.1",
+      "state": "VERIFIED",
+      "actor": "Codex",
+      "date": "2026-12-31",
+      "context": "在位卡尚未读出订阅时的卫星普通与强制请求",
+      "choice": "先验证卡在位，再核对订阅。无卡 eSIM 返回无卡，身份未读返回参数无效。恢复有效绑定和会话后由显式新调用更新对应订阅",
+      "alternative": "按槽位推断订阅或读取未初始化的 simId，可能误写同槽旧卡或相邻账户",
+      "basis": "LD-33 与 MultiSimController::IsValidData、GetTargetSimId。SparseRecovery 在槽 17 恢复订阅 102，并独立复查槽 0 的订阅 101。",
+      "risk": "无卡和缺身份的错误顺序混淆，或已恢复订阅仍被拒绝，会影响 Manager 的返回与通知。",
+      "counterexample": "缺身份时出现写入、钩子或通知，或恢复后未恰好写一次订阅 102、邻槽状态改变，均推翻本次选择。",
+      "rollback": "撤回对应准入路径，保持缺身份时禁止写入。重读原绑定和订阅再核对受影响账户，不根据槽位自动补写。",
+      "evidence": "docs/deliveries/P3.1-T02/activation.md",
+      "commit": "383dd828a0696c3b51cba7e4f44c1e1fa3f2a84f"
     }
   ],
   "legacy_test_claims": [
@@ -44749,6 +45214,14 @@
       "source": "DSH lead session on cookie@192.168.1.12, main, LD-12 L1, 2026-12-29",
       "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
       "case": "RealLinearRecords.ChainsFollowLegacyContract"
+    },
+    {
+      "task": "P3.1-T02",
+      "stage": "T2",
+      "actor": "Codex",
+      "source": "cospan sim-task P3.1-T02 T1–T3 delegation, MAINTAINER_CONFIRMED_SIM057_CONTRACT, feat/b-p3-1-t02, cf1953b572f5, 2026-12-31",
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "case": "AccountProviderHost.MigrationP31T02SatelliteEffects"
     }
   ],
   "fence_objections": {

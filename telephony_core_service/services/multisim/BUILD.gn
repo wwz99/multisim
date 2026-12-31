@@ -340,6 +340,8 @@ source_set("runtime_contracts") {
   sources = [
     "card/esim/channel/euicc_channel.cpp",
     "card/esim/channel/euicc_channel.h",
+    "card/esim/esim_file_routes.cpp",
+    "card/esim/esim_file_routes.h",
     "card/esim/profile/euicc_profile.cpp",
     "card/esim/profile/euicc_profile.h",
     "card/esim/profile/profile_codec.cpp",
@@ -561,6 +563,7 @@ source_set("topology_cases") {
   sources = [
     "account/activation/activate_sim_use_case.cpp",
     "account/activation/ordinary_activation.cpp",
+    "account/activation/satellite_activation.cpp",
     "account/activation/activate_sim_use_case.h",
     "account/number/set_show_number_use_case.cpp",
     "account/number/set_show_number_use_case.h",

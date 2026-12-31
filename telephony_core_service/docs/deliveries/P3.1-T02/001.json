@@ -1,0 +1,49 @@
+{
+  "format": "delivery_note/1",
+  "task": "P3.1-T02",
+  "stages": [
+    "T1",
+    "T2",
+    "T3"
+  ],
+  "done": [
+    "Account 在原请求和会话上处理卫星激活、强制更新和失败恢复。验证可选钩子顺序、未决隔离、旧回执及容量结算。",
+    "对照 Legacy 及 Target 四行共同效果，分别断言历史缺行时的进度差异，三项变体均能检出。"
+  ],
+  "scope": "COMPONENT",
+  "tests": [
+    "AccountProviderHost.MigrationP31T02SatelliteEffects",
+    "MigrationP31T02.PreservesCharacterizedBehavior",
+    "MigrationP31T02.SparseRecovery",
+    "MigrationP31T02.VendorHooks",
+    "MigrationP31T02.OptionalPorts",
+    "MigrationP31T02.MissingStore",
+    "MigrationP31T02.ReplacementDuringWrite",
+    "MigrationP31T02.UnfinishedWrite",
+    "MigrationP31T02.DeviceRecovery",
+    "MigrationP31T02.CapacityDrain"
+  ],
+  "wiring": {
+    "state": "NOT_WIRED",
+    "entry": null,
+    "next_task": "P7.1"
+  },
+  "product": "NOT_RUN",
+  "compatibility_claim": true,
+  "remaining": [
+    {
+      "kind": "wiring",
+      "item": "联接产品 Provider、宿主 EXT 符号、设备和主卡冲突端口，验证 SimModule 未决容量的 DeviceEffectsUnresolved 报告。",
+      "task": "P7.1",
+      "blocks": []
+    },
+    {
+      "kind": "product",
+      "item": "联验真机卫星激活、厂商库、搜网、激活上限与合法组合，验证重复和迟到回执。",
+      "task": "P7.3",
+      "blocks": []
+    }
+  ],
+  "dependency_changes": [],
+  "next_action": "由独立 T4 复核钩子顺序、进度差异、原请求结算和共享登记。产品验收前保留 Legacy 写权。"
+}
