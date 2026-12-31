@@ -13592,7 +13592,7 @@
       "label": "EXT/VSIM/分布式/卫星策略与执行钩子",
       "legacy_entry_inventory": "TelephonyExtWrapper；MultiSimHelper；各 Manager Hook",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "EXT 能力全部来自动态库的函数指针。库或符号缺失时，各包装函数返回固定默认值：换槽返回 -1，真实槽数原样返回，重置激活标志和标签配置返回 false，通知类不做事；直接判断指针的调用点各自保留原逻辑。VSIM 判断影响卡状态合成、主卡切换拒绝和账户加载补发。本仓能确认的是缺省分支和调用位置，厂商实现不在本仓。",
+      "confirmed_behavior": "EXT 能力全部来自动态库的函数指针。库或符号缺失时，各包装函数返回固定默认值：换槽返回 -1，真实槽数原样返回，重置激活标志和标签配置返回 false，通知类不做事；直接判断指针的调用点各自保留原逻辑。VSIM 判断影响卡状态合成、主卡切换拒绝和账户加载补发。本仓能确认的是缺省分支和调用位置，厂商实现不在本仓。 2026-12-31 仓库维护人确认 Host 契约：(1) SetActiveSimSatellite 无额外厂商 EXT 钩子调用；(2) SetActiveSimFunc 与 UpdateSubState 钩子不影响激活成败、不触发失败回滚且不反向重入 CoreService；(3) PublishEsimProfileChange 仅作通知（顺序：发布 start -> 调用本接口 -> 发布 end），不重试、不回滚、不自动补偿，重试由 SA 66250 外部决定；(4) 新架构按 SimSlotCatalog::SimEndpointKind 隔离 Virtual 与非 EuiccCapable 槽（现有双卡宿主将 slot 2 配为 Virtual），EuiccCapable 槽位正常放行，不因 vSIM/通信共享新增冲突拦截。真实厂商库与外仓联验留待 T4/P7.1/P7.3。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -13694,7 +13694,7 @@
           "kind": "external",
           "aspect": "config",
           "item": "厂商库的真实行为、返回值和调用时序不在本仓，卫星与厂商激活路径不能按推测实现。",
-          "blocks": "T3",
+          "blocks": "T4",
           "tasks": [
             "P3.1-T02"
           ],
@@ -13704,7 +13704,7 @@
           "kind": "external",
           "aspect": "config",
           "item": "VSIM、通信共享与厂商服务的真实协作不在本仓。",
-          "blocks": "T3",
+          "blocks": "T4",
           "tasks": [
             "P5.4-T02"
           ],

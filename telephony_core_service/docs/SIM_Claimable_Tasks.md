@@ -48,8 +48,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读）、Card Records 维护人（只读） |
-| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
-| [P5.4-T02](SIM_Development_Guide.md#p54-t02) | 外仓协作 | Card | 可以开始 | 可以开始 | 不能开始 | 外部输入 1 项 | — |
+| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人（只读） |
+| [P5.4-T02](SIM_Development_Guide.md#p54-t02) | 外仓协作 | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | 装配与 SO 接口维护人、公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
@@ -66,14 +66,12 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。
 
-**[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：不能开始
+**[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：先完成本卡 T2
 
-- SIM-057 厂商库的真实行为、返回值和调用时序不在本仓，卫星与厂商激活路径不能按推测实现。（厂商 EXT 提供方、P7.1 提供）
 - SIM-024 卫星路径的写库失败与越界分支没有 Legacy 用例。（本任务补齐）
 
-**[P5.4-T02](SIM_Development_Guide.md#p54-t02) 外仓协作**：不能开始
+**[P5.4-T02](SIM_Development_Guide.md#p54-t02) 外仓协作**：可以开始
 
-- SIM-057 VSIM、通信共享与厂商服务的真实协作不在本仓。（厂商 EXT 与外仓提供方、P7.1 提供）
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
@@ -231,8 +229,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
+| 可以开始 | 1 |
 | 部分可以开始 | 1 |
-| 不能开始 | 18 |
+| 先完成本卡 T2 | 1 |
+| 不能开始 | 16 |
 | Host 已实现 | 36 |
 | Host 部分实现 | 1 |
 | 组件已实现 | 3 |
