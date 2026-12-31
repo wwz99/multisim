@@ -1,0 +1,116 @@
+{
+  "format": "task_design/1",
+  "task": "P3.1-T02",
+  "stage": "T3",
+  "base": "cf1953b572f54eb5854967746ade65862f63874b",
+  "owner": "Account",
+  "goal": "在既有 Account 入口复现卫星和强制激活，按原步骤隔离未决写入和设备结果，接通私有 Hook 适配器。",
+  "compatibility_basis": [
+    "SIM-024 MultiSimController::SetActiveSimSatellite 1056–1102、SetActiveSim 1037–1054 和 SimManager 365–392",
+    "SIM-057 仓库维护人确认两个 void 函数指针仅作通知，卫星无额外 EXT 调用",
+    "LD-23 原步骤清进度，LD-32 按身份保留已写效果，LD-33 拒绝未读身份"
+  ],
+  "single_writer": "Account 在既有拓扑提交域更新 active 与进度，Device 保存物理容量和原会话 fence，Assignment 复查主卡。",
+  "files": [
+    {
+      "path": "services/multisim/account/activation/activate_sim_use_case.h",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/activation/ordinary_activation.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/activation/satellite_activation.cpp",
+      "gn_target": "topology_cases"
+    },
+    {
+      "path": "services/multisim/account/activation/activation_hook_adapter.h",
+      "gn_target": "topology_adapters"
+    },
+    {
+      "path": "services/multisim/test/cases/target/migration/p3_1_t02_test.cpp",
+      "gn_target": "sim_test_target_host"
+    }
+  ],
+  "new_dependencies": [],
+  "shared_files": [
+    {
+      "path": "services/multisim/test/cases/internal/shutdown_test.cpp",
+      "reason": "LD-28 仅追加独立卫星用例，验证拒写与历史越界，原夹具和断言不变。"
+    },
+    {
+      "path": "services/multisim/test/config/backend_capabilities.json",
+      "reason": "登记四行卫星行为差分，旧场景不变。"
+    },
+    {
+      "path": "services/multisim/test/config/behavior_mutations.json",
+      "reason": "只追加本卡生产错误变体，保留原有负控。"
+    },
+    {
+      "path": "services/multisim/BUILD.gn",
+      "reason": "在 topology_cases 添加卫星源文件，不变更依赖。"
+    },
+    {
+      "path": "sim_target_sources.gni",
+      "reason": "从 GN 源表重新生成。"
+    }
+  ],
+  "reuse": [
+    "SimActivateUseCase",
+    "SimActivationProgress",
+    "SimRuntimeOperationStore",
+    "SimTopologyService",
+    "SimActivationCapacityAdmission",
+    "SimResourceBarrier"
+  ],
+  "failure_and_concurrency": "普通与卫星共用原订阅及槽准入，锁外执行 Provider 和钩子。卫星无设备发令，先写库再投影。失败保留此前效果，未知写入等待原步骤确认，普通设备晚回只结算旧责任。",
+  "rules": [
+    {
+      "rule": "架构职责、依赖方向和唯一写者",
+      "source": "telephony_core_service/AGENTS.md",
+      "how": "Account 只写账户，沿用 Role 和 Device 边界。"
+    },
+    {
+      "rule": "源码分组、依赖边与多卡约束",
+      "source": "telephony_core_service/services/multisim/test/cases/architecture/check_structure.py",
+      "how": "既有 GN 分组，目录成员判槽，不以数量推导槽位。"
+    },
+    {
+      "rule": "任务范围、禁止项与验收",
+      "source": "telephony_core_service/docs/SIM_Migration_Tasks.json tasks.P3.1-T02（task_board.py --task P3.1-T02 --focus contract）",
+      "how": "只实现 Account Host，真实设备、EXT 加载、产品装配留待联验。"
+    },
+    {
+      "rule": "编码与函数注释",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#functions",
+      "how": "英文函数头列明参数、结果与失败效果。"
+    },
+    {
+      "rule": "AI 注释围栏",
+      "source": "telephony_core_service/docs/MultiSIM_CPP_Coding_Standard.md#ai-comments",
+      "how": "说明借用期限、回调、锁外重验、原请求进度和释放条件。"
+    }
+  ],
+  "cases": {
+    "positive": [
+      "AccountProviderHost.MigrationP31T02SatelliteEffects",
+      "MigrationP31T02.PreservesCharacterizedBehavior",
+      "MigrationP31T02.VendorHooks"
+    ],
+    "negative": [
+      "MigrationP31T02.UnfinishedWrite",
+      "MigrationP31T02.DeviceRecovery",
+      "MigrationP31T02.SparseRecovery"
+    ]
+  },
+  "multi_card": {
+    "sparse_sim_id": "按订阅键写库和双缓存，验证稀疏与真缺行。",
+    "slot": "稀疏槽 17 与邻槽独立。",
+    "identity_generation": "绑定与 Session 代次重验。",
+    "card_swap": "写库期间换卡不更新新账户。",
+    "late_reply": "晚回只结算旧租约，重复确认无效果。",
+    "stop_drain": "停止封新接纳，未决写入与真实设备结束分别排空，模块边界由 Host 模拟。"
+  },
+  "objections": []
+}

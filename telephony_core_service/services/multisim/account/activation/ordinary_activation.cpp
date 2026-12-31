@@ -38,6 +38,17 @@ SimRequestId SimActivateUseCase::StartForceActivation(const SimActivateCommand &
 
 SimRequestId SimActivateUseCase::StartOrdinaryActivation(const SimActivateCommand &command)
 {
+    return Start(command, Route::ORDINARY);
+}
+
+/**
+ * @brief Counts both routes through synchronous completion so Stop cannot drain a returning frame.
+ * @param[in] command Original slot, kind and completion route.
+ * @param[in] route Entry selected by the caller, independent of the command kind.
+ * @return Identity of this request, including synchronous rejection.
+ */
+SimRequestId SimActivateUseCase::Start(const SimActivateCommand &command, Route route)
+{
     SimRequestId request;
     bool stopped;
     {
@@ -48,7 +59,7 @@ SimRequestId SimActivateUseCase::StartOrdinaryActivation(const SimActivateComman
         // CoreManagerInner also goes through Manager. Its notification plan is independent of public entry.
         request = simRuntimeOperationStore_.Begin(command.simOrigin_, command.simCompletion_);
     }
-    const auto code = stopped ? simEnvironment_.simErrors_.simUnavailable_ : Prepare(command, request);
+    const auto code = stopped ? simEnvironment_.simErrors_.simUnavailable_ : Prepare(command, request, route);
     if (code != 0) {
         Complete(request, code, nullptr);
     }
@@ -58,32 +69,34 @@ SimRequestId SimActivateUseCase::StartOrdinaryActivation(const SimActivateComman
 }
 
 /**
- * @brief Checks eligibility, then obtains a separate Assignment lease after the legacy wait.
+ * @brief Qualifies the account and reserves progress before either route can publish effects.
  * @param[in] command Original entry facts, borrowed for the call.
  * @param[in] request Owner-issued correlation.
+ * @param[in] route Selects the ordinary device path or satellite account-only path.
  * @return Zero when the result path owns completion, otherwise the immediate legacy failure.
  */
-int32_t SimActivateUseCase::Prepare(const SimActivateCommand &command, SimRequestId request)
+int32_t SimActivateUseCase::Prepare(const SimActivateCommand &command, SimRequestId request, Route route)
 {
     const auto slot = command.simOrigin_.simSlot_;
     const auto &errors = simEnvironment_.simErrors_;
-    const bool force = command.simKind_ == SimActivationKind::Force;
-    if (!force && command.simKind_ != SimActivationKind::Ordinary) {
+    const bool satellite = route == Route::SATELLITE;
+    const bool force = command.simKind_ == (satellite ? SimActivationKind::SatelliteForce : SimActivationKind::Force);
+    if (!force && command.simKind_ != (satellite ? SimActivationKind::Satellite : SimActivationKind::Ordinary)) {
         return errors.simInvalidArgument_;
     }
     // Public callers have passed the Core capability gate. The preference precedes Manager slot validation.
-    if (command.simFromPublicEntry_ && !force) {
+    if (!satellite && command.simFromPublicEntry_ && !force) {
         simAssignmentService_.AcceptEntryPrimaryPreference(true);
     }
-    if (!simEnvironment_.simReadPresence_ || !simEnvironment_.simSampleDeviceEnd_) {
+    if (!simEnvironment_.simReadPresence_ || (!satellite && !simEnvironment_.simSampleDeviceEnd_)) {
         return errors.simUnavailable_;
     }
     if (!simEnvironment_.simCatalog_.Find(slot)) {
-        // Both ordinary routes validate in Manager. Only internal force enters Controller directly.
+        // Both public routes validate in Manager. Internal force enters Controller directly.
         return force ? errors.simNoCard_ : errors.simUnavailable_;
     }
     const auto presence = simEnvironment_.simReadPresence_(slot);
-    if (!presence.simHasCard_ && !presence.simIsEsim_) {
+    if (!presence.simHasCard_ && (satellite || !presence.simIsEsim_)) {
         return errors.simNoCard_;
     }
     const auto target = simTopologyService_.ReadPrimaryTarget(slot);
@@ -99,35 +112,64 @@ int32_t SimActivateUseCase::Prepare(const SimActivateCommand &command, SimReques
     }
     const SimStepRef step {request, 1, 1};
     Pending pending {{step, *session, command.simEnable_}, *target, current->simFields_.simActive_,
-        history ? std::make_optional(history->simFields_.simActive_) : std::nullopt, force};
-    return Dispatch(pending);
+        history ? std::make_optional(history->simFields_.simActive_) : std::nullopt, force, route};
+    if (!BeginProgress(pending)) {
+        return errors.simRefused_;
+    }
+    if (!satellite) {
+        return Dispatch(pending);
+    }
+    RunSatellite(pending);
+    return 0;
 }
 
 /**
- * @brief Reserves progress before waiting, with no Account lock held during Assignment or device calls.
- * @param[in,out] pending Snapshot that acquires the original conflict lease.
- * @return A legacy refusal or zero once the result path owns completion.
+ * @brief Excludes unfinished operations even after the user-visible progress flag clears.
+ * @param[in] pending Original step, subscription, session and slot.
+ * @return True when this step owns progress and may proceed outside the admission lock.
+ */
+bool SimActivateUseCase::BeginProgress(const Pending &pending)
+{
+    const auto &device = pending.simDevice_;
+    const auto &binding = pending.simTarget_.simBinding_;
+    // Serialize the conflict check with publication. Only local progress and request state are touched here.
+    std::lock_guard<std::mutex> guard(simRequestsMutex_);
+    for (const auto &entry : simOperations_) {
+        const auto &held = entry.second.simPending_.simTarget_.simBinding_;
+        if (held.simSlot_ == binding.simSlot_ || held.simSubscription_ == binding.simSubscription_) {
+            return false;
+        }
+    }
+    const auto transition = simTopologyService_.PrepareActivationProgress(
+        {device.simStep_, binding.simSlot_, device.simSession_, binding.simSubscription_, true});
+    if (!transition || !simTopologyService_.BeginActivationProgress(*transition)) {
+        return false;
+    }
+    if (pending.simRoute_ == Route::SATELLITE) {
+        // Reserve the original write through reentrant effects without registering a fictitious device step.
+        const auto &step = device.simStep_;
+        if (!simRuntimeOperationStore_.AdvanceStep({step.simRequest_, 0, 0}, step.simStep_, step.simAttempt_,
+            std::nullopt)) {
+            constexpr bool finished = false;
+            simTopologyService_.AcceptActivationProgress(step, device.simSession_, finished);
+            return false;
+        }
+        auto &operation = simOperations_.emplace(step.simRequest_, Operation {pending}).first->second;
+        operation.simProcessing_ = true;
+    }
+    return true;
+}
+
+/**
+ * @brief Waits for Primary and acquires the ordinary conflict lease before device submission.
+ * @param[in,out] pending Qualified account with visible progress reserved.
+ * @return Zero after handing off completion, otherwise the pre-dispatch failure.
  */
 int32_t SimActivateUseCase::Dispatch(Pending &pending)
 {
     const auto &device = pending.simDevice_;
     const auto &binding = pending.simTarget_.simBinding_;
     const auto refused = simEnvironment_.simErrors_.simRefused_;
-    {
-        // The first hook clears visible progress early. Keep unfinished writes isolated across that gap.
-        std::lock_guard<std::mutex> guard(simRequestsMutex_);
-        for (const auto &entry : simOperations_) {
-            const auto &held = entry.second.simPending_.simTarget_.simBinding_;
-            if (held.simSlot_ == binding.simSlot_ || held.simSubscription_ == binding.simSubscription_) {
-                return refused;
-            }
-        }
-        const auto transition = simTopologyService_.PrepareActivationProgress(
-            {device.simStep_, binding.simSlot_, device.simSession_, binding.simSubscription_, true});
-        if (!transition || !simTopologyService_.BeginActivationProgress(*transition)) {
-            return refused;
-        }
-    }
     const auto wait = simAssignmentService_.WaitForLegacyPrimaryBeforeActivation(binding.simSlot_);
     const auto &domain = simEnvironment_.simCatalog_.Find(binding.simSlot_)->simRadioDomain_;
     if (!domain || domain->simKey_.empty() || wait.simPrimaryStillInProgress_ || !Current(pending)) {
@@ -219,7 +261,7 @@ int32_t SimActivateUseCase::Project(Pending &pending)
 }
 
 /**
- * @brief Issues one active-only patch after the first hook and visible progress clear.
+ * @brief Writes only active, before satellite projection or after the first ordinary hook.
  * @param[in,out] pending Retains the account reservation if the original call is unfinished.
  * @return Zero for a confirmed write, or a legacy write or stale-target error.
  */
@@ -342,12 +384,13 @@ void SimActivateUseCase::Complete(SimRequestId request, int32_t code, const Pend
             simRuntimeOperationStore_.RetireAfterEvidenceRetention(request);
         }
     }
-    // Deliver both Manager effects here in order. Suppress the generic completion port's duplicate account event.
+    // Satellite success delivers only the account event. The completion port must never duplicate it.
     const bool notify = code == 0 && pending && !pending->simForce_ && plan.simAccountNotificationOnWholeSuccess_;
     plan.simAccountNotificationOnWholeSuccess_ = false;
-    if (notify && simEnvironment_.simNotifyAccounts_ && simEnvironment_.simNotifyActive_) {
+    const bool satellite = pending && pending->simRoute_ == Route::SATELLITE;
+    if (notify && simEnvironment_.simNotifyAccounts_ && (satellite || simEnvironment_.simNotifyActive_)) {
         simEnvironment_.simNotifyAccounts_();
-        if (Current(*pending)) {
+        if (!satellite && Current(*pending)) {
             simEnvironment_.simNotifyActive_(pending->simTarget_.simBinding_.simSlot_, pending->simDevice_.simEnable_);
         }
     }

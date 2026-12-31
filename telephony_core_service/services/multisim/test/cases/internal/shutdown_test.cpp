@@ -3809,4 +3809,97 @@ TEST(RealOverseasCarrier, ForwardFollowsLegacyContract)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+/**
+ * @brief Characterizes satellite DB rejection, partial cache changes, force and explicit recovery without RIL.
+ * @note Keep the four snapshots and their callbacks local to this single ordered Controller lifetime.
+ *       The second call changes Current and the Provider, determining the subsequent recovery inputs.
+ */
+TEST(AccountProviderHost, MigrationP31T02SatelliteEffects)
+{
+    using namespace OHOS::Telephony;
+    PrimaryEnvironment rig(true, nullptr, true);
+    rig.simAutoStatus_ = true;
+    rig.simCompanionRow_.reset();
+    rig.simRow_.simCells_[SimData::SLOT_INDEX] = int64_t(0);
+    auto state = std::make_shared<SimStateManager>(rig.simRil_);
+    state->Init(0);
+    state->RefreshSimState(0);
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    ASSERT_TRUE(state->HasSimCard());
+    auto controller = std::make_shared<MultiSimController>(rig.simRil_,
+        std::vector<std::shared_ptr<SimStateManager>> {state, nullptr},
+        std::vector<std::shared_ptr<SimFileManager>> {nullptr, nullptr});
+    controller->Init();
+    ASSERT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    EXPECT_EQ(controller->SetActiveSimSatellite(1, 1), TELEPHONY_ERR_NO_SIM_CARD);
+    EXPECT_EQ(controller->SetActiveSimSatellite(0, 1), TELEPHONY_ERR_ARGUMENT_INVALID);
+    ASSERT_TRUE(controller->GetListFromDataBase(false));
+
+    // Observe the pre-write caches and progress synchronously from the Provider callback.
+    std::string events;
+    int updateCount = -1;
+    auto snapshot = [&controller](bool includeProgress) {
+        std::vector<IccAccountInfo> history;
+        const auto code = controller->GetAllSimAccountInfoList(false, history);
+        EXPECT_EQ(code, history.empty() ? TELEPHONY_ERR_NO_SIM_CARD : TELEPHONY_ERR_SUCCESS);
+        return std::to_string(controller->IsSimActive(0)) +
+            (history.empty() ? "-" : std::to_string(history.front().isActive)) +
+            (includeProgress ? std::to_string(controller->IsSetActiveSimInProgress(0)) : "");
+    };
+    EXPECT_CALL(*rig.simRil_, SetActiveSim(_, _, _, _)).Times(0);
+    EXPECT_CALL(*rig.simProvider_, Update(_, _, _)).Times(3).WillRepeatedly(
+        [&rig, &events, &snapshot, &updateCount](auto &, const auto &where, const auto &values) {
+            EXPECT_TRUE(rig.simRow_.Matches(where));
+            EXPECT_EQ(where.Requests().size(), 1u);
+            if (!where.Requests().empty()) {
+                EXPECT_EQ(where.Requests().front().field, SimData::SIM_ID);
+            }
+            EXPECT_EQ(values.valuesMap.size(), 1u);
+            EXPECT_EQ(values.valuesMap.count(SimData::IS_ACTIVE), 1u);
+            if (values.valuesMap.count(SimData::IS_ACTIVE)) {
+                const auto &active = values.valuesMap.find(SimData::IS_ACTIVE)->second;
+                events += "W" + ProviderRow::Text(active) + snapshot(true);
+                if (updateCount > 0) {
+                    rig.simRow_.simCells_[SimData::IS_ACTIVE] = active;
+                }
+            }
+            return updateCount;
+        });
+
+    // Record the common contract separately from the known stale progress bit after a missing history row.
+    // All text fields below contain only fixed ASCII words, digits, spaces and hyphens.
+    std::string rows;
+    uint64_t digest = 0xCBF29CE484222325ULL;
+    auto run = [&](const std::string &id, const std::string &input, int code, const std::string &order) {
+        events.clear();
+        const auto result = controller->SetActiveSimSatellite(0, input.find("on") != std::string::npos,
+            input.find("force") != std::string::npos);
+        EXPECT_EQ(controller->IsSetActiveSimInProgress(0), id == "missing") << id;
+        const auto actual = std::to_string(result) + " " + events + "E" + snapshot(id != "missing") +
+            ProviderRow::Text(rig.simRow_.simCells_[SimData::IS_ACTIVE]);
+        const auto expected = std::to_string(code) + " " + order;
+        EXPECT_EQ(actual, expected) << "BEHAVIOR_MISMATCH row=" << id << " input=" << input;
+        for (const unsigned char byte : id + '\n' + input + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        rows += std::string(rows.empty() ? "" : ",") + "{\"id\":\"" + id + "\",\"input\":\"" + input +
+            "\",\"source\":\"SetActiveSimSatellite\",\"status\":\"DEFINED\",\"expected\":\"" + expected +
+            "\",\"output\":\"" + actual + "\"}";
+    };
+    run("provider", "off write-fails", TELEPHONY_ERR_DATABASE_WRITE_FAIL, "W01-1E1-01");
+    updateCount = 1;
+    run("missing", "off no-history", TELEPHONY_ERR_ARRAY_OUT_OF_BOUNDS, "W01-1E0-0");
+    run("force", "force on", TELEPHONY_ERR_SUCCESS, "E0-00");
+    ASSERT_TRUE(controller->GetAllListFromDataBase(false));
+    run("restored", "on restored", TELEPHONY_ERR_SUCCESS, "W1001E1101");
+    // Restoring active service can submit a Primary recheck. Join its owned thread before tearing down ports.
+    controller->Lifecycle()->JoinOwnedWork();
+    EXPECT_TRUE(controller->Shutdown());
+    EXPECT_TRUE(state->Shutdown());
+    EXPECT_TRUE(SimHost::AwaitSchedulerReadyIdle(3s));
+    ASSERT_EQ(digest, 10866509582215823913ULL);
+    testing::Test::RecordProperty("behavior_trace",
+        "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":true,\"rows\":[" + rows + "]}");
+}
 } // namespace
