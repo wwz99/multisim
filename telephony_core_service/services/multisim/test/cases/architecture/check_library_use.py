@@ -11,10 +11,11 @@ a file is compiled, because one build shows only one branch. Clang also confirms
 read the same words and directives as the compiler. Rules and reasons:
 docs/MultiSIM_CPP_Coding_Standard.md#standard-library
 
-Not found: a wait without any clock or library call (spinning on an atomic), a blocking call that another component
-hands in, a member of a clock or locale that is reached only through a template parameter in a branch that this
-machine does not compile, and a use that needs certain branches of two different files at once. Those stay with the
-review.
+The check stops ordinary code and the usual detours. Left to the review: a wait without any clock or library call
+(spinning on an atomic), a blocking call that another component hands in, a member of a clock or locale that is
+reached only through a template parameter in a branch that this machine does not compile, a use that needs certain
+branches of two different files at once, and any other code that is disguised on purpose
+(docs/deliveries/ENG-standard-library-governance/authorization.md).
 """
 
 import sys as _sys
@@ -161,6 +162,22 @@ FUNCTIONS = {
 }
 # The C++ library calls these itself, so they keep their other name until all of it has been read.
 CALLED_BY_LIBRARY = re.compile(r"(?:pthread|sched)_|(?:bindtextdomain|nanosleep|textdomain|uselocale)$")
+# The file function std::remove shares its name with an algorithm that everybody may use. That name becomes a marked object which
+# passes the calls of the algorithm on. The compiler reports each use, and the arguments at that place tell which one it is.
+# The two lists have a member of the same name, so they are read before.
+REMOVE = """
+#include <forward_list>
+#include <list>
+#define remove multisim_remove
+#include <algorithm>
+#undef remove
+struct multisim_remove_algorithm {
+    template <typename I, typename T> I operator()(I first, I last, const T &value) const
+    { return std::multisim_remove(first, last, value); }
+    template <typename P, typename I, typename T> I operator()(P &&, I first, I last, const T &value) const
+    { return std::multisim_remove(first, last, value); }
+};
+"""
 BUILTIN = "alloca"  # Clang knows the type of this function and accepts no variable of that name.
 # Naming a thread or a point in time neither starts a thread nor reads a clock, and the classic locale is a constant.
 # The compiler points at the name or, in front of a member, at the "::" behind it.
@@ -219,6 +236,21 @@ SILENCING_ATTRIBUTES = ("deprecated", "__deprecated__", "unavailable", "__unavai
 def allowed_headers():
     """Returns the text that includes every allowed header of the standard."""
     return "".join(f"#include <{name}>\n" for name in sorted(CPP17_HEADERS - set(RESTRICTED_HEADERS)))
+
+
+def is_algorithm(text):
+    """Returns whether a text starts with a call of the algorithm remove, which has at least three arguments."""
+    call = re.match(r"remove\s*\(", text)
+    if not call:
+        return False
+    depth, end = 1, call.end()
+    while depth and end < len(text):
+        depth += (text[end] in "([{") - (text[end] in ")]}")
+        end += 1
+    arguments, inner = text[call.end():end - 1].replace("->", "."), None
+    while inner != arguments:  # The commas inside other brackets separate something else.
+        inner, arguments = arguments, re.sub(r"\([^()]*\)|\[[^][]*\]|\{[^{}]*\}|<[^<>]*>", "", arguments)
+    return not depth and arguments.count(",") >= 2
 
 
 def surroundings(command):
@@ -288,14 +320,14 @@ def guard_text(functions, headers, stdio):
     lines += [f"namespace {space} {{ using ::{name}; }}" for name in stdio if name != "remove" for space in ("std", "__gnu_cxx")]
     lines += [f"#define {name} multisim_ignored" for name in SILENCING_ATTRIBUTES]
     lines += [f'#define {name} FUNCTION("{key}", "{name}") {name}' for name, key in MEMBERS.items()]
-    lines += [CLOCKS, NAMED_LOCALES, allowed_headers()]
+    lines += [CLOCKS, NAMED_LOCALES, REMOVE, allowed_headers()]
     lines += restore([*MEMBERS, *(name for _, _, name in classes), *hidden, *late])
     lines += ["#pragma push_macro(\"__deprecated__\")", "#undef __deprecated__", "namespace std { class multisim_jthread; }"]
     lines += [f'namespace std{space and "::" + space} {{ using {name} CLASS("{key}") = multisim_{name}; }}'
               for key, space, name in classes]
     lines += [f"namespace {space} {{ {variable(name, key)} }}" for space, names in HIDDEN.items() for name, key in names.items()]
     lines += ['extern "C" {', *(variable(name, functions[name]) for name in late), "}"]
-    lines += ["namespace std { int remove(const char *) = delete; }"]
+    lines += [f'namespace std {{ extern CLASS("{functions["remove"]}") const multisim_remove_algorithm remove; }}']
     lines += ["#pragma pop_macro(\"__deprecated__\")", "#undef CLASS", "#undef FUNCTION"]
     lines.append("#define _Pragma(text)")
     return "\n".join(lines) + "\n"
@@ -344,6 +376,11 @@ class Analyzer:
             text = content if content is not None and Path(path) == Path(replaced) else Path(path).read_text()
             return text.split("\n")
 
+        @lru_cache(maxsize=None)
+        def code_lines(path):
+            from check_structure import logical_code, without_strings
+            return without_strings(logical_code("\n".join(lines(path)))).split("\n")
+
         for path, line, column, symbol, key, function, macro in re.findall(
                 r"^(.+?):(\d+):(\d+): warning: (?:'([^']*)' is deprecated: )?multisim-library:(\w+)(?::(\w+))?[^\n]*"
                 r"(\n[^\n]*: note: expanded from macro)?", done.stderr, re.M):
@@ -351,18 +388,21 @@ class Analyzer:
                 continue
             rest = lines(path)[int(line) - 1].encode()[int(column) - 1:].decode(errors="replace")
             # The text at the place says nothing about a name that stands in the body of a macro.
+            # Without comments and strings, whose commas are no arguments. A place that moves with them counts as the file function.
+            if symbol == "remove" and is_algorithm("\n".join(code_lines(path)[int(line) - 1:])[int(column) - 1:]):
+                continue
             if function or macro or not HARMLESS_MEMBER.match(rest):
                 name = Path(path).resolve().relative_to(source.resolve()).as_posix()
                 found.add((name, int(line), function or re.sub(r"<.*", "", symbol), key))
         # Where only a type, a function or its address can stand, the compiler stops at the variable without a word about the mark.
         restricted_names = {**self.functions, **{name: key for names in HIDDEN.values() for name, key in names.items()}}
-        for path, line, error, place in re.findall(r"^(.+?):(\d+):\d+: error: ([^\n]*)(?:\n([^\n]*): note:)?", done.stderr, re.M):
+        for path, line, error in re.findall(r"^(.+?):(\d+):\d+: error: ([^\n]*)", done.stderr, re.M):
             if not Path(path).resolve().is_relative_to(source.resolve()):
                 continue
             words = re.findall(r"'(\w+)'", error)
             if "multisim_function" in error:
                 words += re.findall(r"\w+", lines(path)[int(line) - 1])
-            if "deleted function" in error and "library_guard.h:" in place:
+            if "multisim_remove_algorithm" in error:
                 words.append("remove")
             symbols = [word for word in words if word in restricted_names]
             if symbols:
@@ -461,13 +501,13 @@ def builds(code, taken=frozenset()):
         yield frozenset((starts[taken] + 1, taken) for starts, taken in zip(groups, choice) if taken < len(starts)), "\n".join(text)
 
 
-def silencers(name, code):
+def silencers(name, code, functions):
     """Finds directives and operators that would hide a use from the compiler report, rename it or move it to another place."""
     from check_structure import DIRECTIVE, without_strings
     text = without_strings(code)
     allowed = r"(?!(?:" + "|".join(sorted(DIRECTIVES)) + r")\b|pragma\s+once\s*$|$)"
     renamed = "|".join([HARMLESS_NAMES, *(entry.rpartition(":")[2] for entries in CLASSES.values() for entry in entries),
-                        *(name for names in HIDDEN.values() for name in names)])
+                        *(name for names in HIDDEN.values() for name in names), *functions])
     reserved = r"(?:define\s+(?:" + renamed + r")\b|[^\n]*\b(?:multisim_ignored|" + "|".join(SILENCING_ATTRIBUTES) + r")\b)"
     pattern = re.compile(DIRECTIVE + "(?:" + allowed + "|" + reserved + r")[^\n]*|\b_Pragma\b", re.M)
     return [problem("LIB-SUPPRESS", f"{name}:{text.count(chr(10), 0, match.start()) + 1}",
@@ -486,23 +526,11 @@ def reserved_names(name, code):
 
 
 def written_uses(name, code):
-    """
-    Finds what the marks cannot carry: assembly, functions that a file declares for C itself, and the file function std::remove.
-
-    The algorithms of the same name take three or four arguments, and a template with other arguments shows no error by itself.
-    """
+    """Finds what the marks cannot carry: assembly, and functions that a file declares for C itself."""
     from check_structure import without_strings
     text, found = without_strings(code), []
     for symbol, pattern, place in (("asm", r"\basm\b", text), ('extern "C"', r'\bextern[ \t]*(?="|\n|$)', code)):
         found += [(match.start(), symbol, "platform") for match in re.finditer(pattern, place)]
-    for match in re.finditer(r"\bstd\s*::\s*remove\b\s*(\()?", text):
-        depth, commas, place = 1, 0, match.end()
-        while match[1] and depth and place < len(text):
-            depth += (text[place] in "([{") - (text[place] in ")]}")
-            commas += depth == 1 and text[place] == ","
-            place += 1
-        if commas < 2:
-            found.append((match.start(), "remove", "file"))
     return {(name, code.count("\n", 0, start) + 1, symbol, key) for start, symbol, key in found}
 
 
@@ -564,7 +592,7 @@ def check_library_use(source, files, analyzer, only=None):
     found += [problem("LIB-BRANCHES", f"{name}:{line}", "这个条件分支在任何组合下都无法编译，没有检查到", BASIS,
                       "修正或删除该分支") for name, line, _ in sorted(branches)]
     for name, code in codes.items():
-        found += silencers(name, code) + reserved_names(name, code)
+        found += silencers(name, code, analyzer.functions) + reserved_names(name, code)
     found += [restricted(f"{name}:{line}", symbol, key) for name, line, symbol, key in sorted(seen)]
     if found:
         raise refusal(found)

@@ -50,6 +50,7 @@ ALLOWED = {
         #include <cstdlib>
         #include <cstring>
         #include <iomanip>
+        #include <list>
         #include <sstream>
         #include <string>
         #include <vector>
@@ -61,6 +62,9 @@ ALLOWED = {
         }
         void Clean(std::vector<int> &rows, char *text, std::size_t size) {
             rows.erase(std::remove(rows.begin(), rows.end(), std::abs(-1)), rows.end());
+            rows.erase(std::remove(
+                rows.begin(), rows.end(), std::pair<int, int>(1, 2).first), rows.end());
+            std::list<int> chain; chain.remove(1);
             std::snprintf(text, size, "%d", static_cast<int>(std::strtol("7", nullptr, 10)));
             errno = 0; assert(size != 0); std::memset(text, 0, size); std::isdigit(text[0]); std::free(std::malloc(1));
         }""",
@@ -318,6 +322,21 @@ FORBIDDEN = {
                       "#include <memory>\n"
                       "std::unique_ptr<const char, int (*)(const char *)> file(\"/data/sim\", std::remove);"),
     "remove_by_macro": ("LIB-FILE", "#include <cstdio>\n#define DROP remove\nint F() { return std::DROP(\"/data/sim\"); }"),
+    "remove_by_alias": ("LIB-FILE",
+                        "#include <cstdio>\n#include <type_traits>\nnamespace lib = std;\n"
+                        "template <typename T> void F(T t) { if constexpr (std::is_unsigned_v<char>) { lib::remove(t); } }"),
+    "remove_by_macro_of_std": ("LIB-FILE",
+                               "#include <cstdio>\n#include <type_traits>\n#define LIB std\n"
+                               "template <typename T> void F(T t) { if constexpr (std::is_unsigned_v<char>) { LIB::remove(t); } }"),
+    "remove_by_nested_namespace": ("LIB-FILE",
+                                   "#include <cstdio>\n#include <type_traits>\nnamespace sim { using namespace std; }\n"
+                                   "template <typename T> void F(T t) { if constexpr (std::is_unsigned_v<char>) { sim::remove(t); } }"),
+    "remove_with_commas_in_brackets": ("LIB-FILE",
+                                       "#include <cstdio>\ntemplate <typename A, typename, typename> using First = A;\n"
+                                       "template <typename T> void F(T t) { std::remove(static_cast<First<T, int, int>>(t)); }"),
+    "remove_with_commas_in_a_comment": ("LIB-FILE", "#include <cstdio>\ntemplate <typename T> void F(T t) { std::remove(t /* , , */); }"),
+    "remove_with_commas_in_a_string": ("LIB-FILE", "#include <cstdio>\ntemplate <typename T> void F(T t) { std::remove(t + \",,\"); }"),
+    "c_function_renamed": ("LIB-SUPPRESS", "#define putchar multisim_putchar\n#include <stdio.h>\nvoid F() { putchar(65); }"),
     "remove_cast": ("LIB-FILE", "#include <cstdio>\nint F() { return static_cast<int (*)(const char *)>(std::remove)(\"/data/sim\"); }"),
     "own_overload": ("LIB-PROCESS",
                       "#include <cstdlib>\n"
