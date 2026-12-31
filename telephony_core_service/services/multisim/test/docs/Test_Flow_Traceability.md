@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 206 |
+| `component_integration` | 212 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -4465,6 +4465,72 @@
 - 断言　Stale result cannot overwrite a replacement and accepted neighbor completes before final close
 - 边界　Card Host only. External service, loader and real device integration remain open.
 - 断点　[`SimEsimVerification::Run`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T02.ExternalOwnersStayIndependent`
+
+[测试源码](../cases/target/migration/p5_4_t02_test.cpp#L383) · [`SimEsimFileRoutes::Discover`](../../card/esim/esim_file_routes.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Vendor mapping and vSIM guards stay in primary selection during communication sharing。Sparse host catalog, active virtual endpoint and connected distributed peer
+- 生产路径　SimEsimFileRoutes::Discover ⇢ SimEsimFileRoutes::CreateProfile ⇢ SimEuiccProfile::BeginChange
+- 替身　FakeExternalServices supplies host endpoints and mapping replies, RecordingFileChannel rejects opens
+- 断言　Missing, failed and successful vendor replies stay with Role and never change Card eligibility
+- 边界　Real Card and Role decisions with synthetic host topology. No vendor ABI or Radio execution.
+- 断点　[`SimEsimFileRoutes::Discover`](../../card/esim/esim_file_routes.cpp)
+
+### `MigrationP54T02.LateGrantAfterRemoval`
+
+[测试源码](../cases/target/migration/p5_4_t02_test.cpp#L496) · [`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Removal retires the original channel without handing ownership to an external retry。Accepted modem open before card replacement and stop
+- 生产路径　SimEuiccProfile::BeginChange → SimEuiccChannel::OpenExclusive
+- 替身　RecordingFileChannel holds the original reply until after stop
+- 断言　Stale grant closes once and only the original device end can drain
+- 边界　Controlled modem callbacks and service requests on Host.
+- 断点　[`SimEuiccProfile::BeginChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p5_4_t02_test.cpp#L250) · [`SimEsimFileRoutes::Discover`](../../card/esim/esim_file_routes.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Service capability and the two manager file paths。One eligible, one unavailable and one advertised virtual endpoint
+- 生产路径　SimEsimFileRoutes::Discover ⇢ SimEsimFileRoutes::CreateProfile ⇢ SimEuiccProfile::BeginChange
+- 替身　Service probe, two RecordingFileChannel ports and RecordingProfileEffects
+- 断言　Exact probes, early output preservation, dual result and preference between rejected opens
+- 边界　Same Host inputs as Legacy, with external tasks and modem replies controlled by the test.
+- 断点　[`SimEsimFileRoutes::Discover`](../../card/esim/esim_file_routes.cpp)
+
+### `MigrationP54T02.ServiceFailureAndReplacement`
+
+[测试源码](../cases/target/migration/p5_4_t02_test.cpp#L448) · [`SimEsimFileRoutes::Discover`](../../card/esim/esim_file_routes.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　A failed service reply stays local to its slot and initialization。Missing, failing and recovered external capability probes
+- 生产路径　SimEsimFileRoutes::Discover ⇢ SimEsimFileRoutes::CreateProfile ⇢ SimEuiccProfile::GetEsimPortIndex
+- 替身　FakeExternalServices supplies product endpoints and a fallible capability probe
+- 断言　Feature-off, unavailable endpoint and replaced session preserve the output and issue no command
+- 边界　Host snapshot replacement without service discovery IPC or real profile download.
+- 断点　[`SimEsimFileRoutes::Discover`](../../card/esim/esim_file_routes.cpp)
+
+### `MigrationP54T02.ServiceOwnsRetry`
+
+[测试源码](../cases/target/migration/p5_4_t02_test.cpp#L291) · [`SimEsimProfileEvents::PublishEsimProfileChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Service emits both notifications and explicitly elects each attempt。One available Card route and a listener registered for both events
+- 生产路径　SimEsimProfileEvents::PublishEsimProfileChange → SimEsimProfileEvents::Dispatch
+- 替身　RecordingServiceEvents, RecordingFileChannel and RecordingProfileEffects
+- 断言　Each attempt has exactly one open and preference, no implicit retry or disable on end
+- 边界　Host models the initiating external service. IPC and device timing are excluded.
+- 断点　[`SimEsimProfileEvents::PublishEsimProfileChange`](../../card/esim/profile/euicc_profile.cpp)
+
+### `MigrationP54T02.StopDuringExternalPost`
+
+[测试源码](../cases/target/migration/p5_4_t02_test.cpp#L547) · [`SimEsimProfileEvents::PublishEsimProfileChange`](../../card/esim/profile/euicc_profile.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　Service removal while the external observer still owns a callback frame。Registered start and end observer with a paused start delivery
+- 生产路径　SimEsimProfileEvents::PublishEsimProfileChange → SimEsimProfileEvents::Dispatch
+- 替身　RecordingServiceEvents pauses only the first service callback
+- 断言　Stop discards the queued end, drain waits for callback exit, duplicate stop is safe
+- 边界　Host thread and service observer without IPC.
+- 断点　[`SimEsimProfileEvents::PublishEsimProfileChange`](../../card/esim/profile/euicc_profile.cpp)
 
 ### `MigrationP61T01.PreservesCharacterizedBehavior`
 

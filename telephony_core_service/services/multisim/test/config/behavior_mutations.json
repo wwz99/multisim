@@ -2466,6 +2466,34 @@
       "guards": [
         "SIM-ESIM-EXTERNAL"
       ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-EXTERNAL-SERVICE",
+      "risk": "Grant file access despite a failed service reply.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/esim_file_routes.cpp",
+      "original": "reply == 0 && endpoint.simKind_ == SimEndpointKind::EuiccCapable",
+      "variant": "reply <= 0 && endpoint.simKind_ == SimEndpointKind::EuiccCapable",
+      "case": "MigrationP54T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=unavailable ",
+      "guards": [
+        "SIM-ESIM-EXTERNAL"
+      ]
+    },
+    {
+      "id": "BV-TARGET-ESIM-EXTERNAL-VIRTUAL",
+      "risk": "Trust the external service on a virtual route.",
+      "backend": "target",
+      "target": "sim_test_target_host",
+      "file": "services/multisim/card/esim/esim_file_routes.cpp",
+      "original": "reply == 0 && endpoint.simKind_ == SimEndpointKind::EuiccCapable",
+      "variant": "reply == 0",
+      "case": "MigrationP54T02.PreservesCharacterizedBehavior",
+      "expected_failure": "BEHAVIOR_MISMATCH row=virtual ",
+      "guards": [
+        "SIM-ESIM-EXTERNAL"
+      ]
     }
   ]
 }

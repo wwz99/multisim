@@ -3640,6 +3640,13 @@
           "sites": {
             "BV-ESIM-EXTERNAL-RESERVED": "services/sim/src/esim_manager.cpp#EsimManager::OnInit"
           }
+        },
+        "target": {
+          "entry": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover",
+          "sites": {
+            "BV-TARGET-ESIM-EXTERNAL-SERVICE": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover",
+            "BV-TARGET-ESIM-EXTERNAL-VIRTUAL": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover"
+          }
         }
       },
       "row_sources": {
@@ -3654,13 +3661,12 @@
         "reason": "Real service probe, ordinary and notification files, rejected channel and preference calls."
       },
       "target": {
-        "test": null,
-        "host": "BLOCKED",
+        "test": "MigrationP54T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
         "device": "BLOCKED",
-        "reason": "Catalog-based file access pending."
+        "reason": "Real catalog selection, dual file paths, rejected opens and local preference continuation."
       },
-      "implementation": "TARGET_NOT_IMPLEMENTED",
-      "differential": "BLOCKED"
+      "differential": "SUPPORTED"
     }
   ]
 }

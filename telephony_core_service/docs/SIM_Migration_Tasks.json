@@ -13685,14 +13685,38 @@
       "design_owner": "所属业务上下文",
       "design_line": 466,
       "target_inventory_status": "NO_VERIFIED_TARGET_CASE",
-      "target_source": [],
-      "target_current_definitions": [],
+      "target_source": [
+        "card/esim/esim_file_routes.cpp"
+      ],
+      "target_current_definitions": [
+        {
+          "path": "services/multisim/card/esim/esim_file_routes.cpp",
+          "symbol": "SimEsimFileRoutes::SimEsimFileRoutes",
+          "line": 20
+        },
+        {
+          "path": "services/multisim/card/esim/esim_file_routes.cpp",
+          "symbol": "SimEsimFileRoutes::Discover",
+          "line": 24
+        },
+        {
+          "path": "services/multisim/card/esim/esim_file_routes.cpp",
+          "symbol": "SimEsimFileRoutes::CreateProfile",
+          "line": 40
+        }
+      ],
       "evidence_label_historical": null,
       "existing_tests": [
         "LegacyEsimHost.ExternalServiceReplies",
-        "LegacyEsimHost.ExternalProfileNotifications"
+        "LegacyEsimHost.ExternalProfileNotifications",
+        "MigrationP54T02.PreservesCharacterizedBehavior",
+        "MigrationP54T02.ServiceOwnsRetry",
+        "MigrationP54T02.ExternalOwnersStayIndependent",
+        "MigrationP54T02.ServiceFailureAndReplacement",
+        "MigrationP54T02.LateGrantAfterRemoval",
+        "MigrationP54T02.StopDuringExternalPost"
       ],
-      "existing_scenario": null,
+      "existing_scenario": "SIM-ESIM-EXTERNAL",
       "current_capability": null,
       "task_packages": [
         "P3.1",
@@ -13702,7 +13726,7 @@
       ],
       "writer_units": [],
       "product_owner_status": "LEGACY_ACTIVE",
-      "remaining": "Target 尚无对应业务用例。先按 open_items 补 Legacy 刻画，再由映射任务实现。",
+      "remaining": "Card 文件准入和外部通知已定向验证。完整双端与回归待取证，外仓、设备和厂商实库保留 T4、P7.1 和 P7.3。",
       "product_gate": "Use the linked package product evidence and enabled feature matrix",
       "cutover_gate": "Retain existing writer until all applicable WU predecessors, old callers and duties are verified",
       "task_ids": [
@@ -13759,7 +13783,7 @@
           "scenario_id": "SIM-ESIM-EXTERNAL",
           "verification_mode": "LEGACY_COMPATIBLE",
           "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::OnInit",
-          "target_entry": null,
+          "target_entry": "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover",
           "target_trigger": [
             "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover"
           ],
@@ -13772,7 +13796,9 @@
           "evidence_status": "NOT_RUN",
           "evidence_commit": null,
           "mutations": [
-            "BV-ESIM-EXTERNAL-RESERVED"
+            "BV-ESIM-EXTERNAL-RESERVED",
+            "BV-TARGET-ESIM-EXTERNAL-SERVICE",
+            "BV-TARGET-ESIM-EXTERNAL-VIRTUAL"
           ],
           "historical_defects": [],
           "coverage_boundary": "Host 双卡配置与虚拟端点。稀疏目录、外部通知和厂商协作另测。真实服务与设备留待 T4、P7.1 和 P7.3。",
@@ -30724,7 +30750,10 @@
       ],
       "acceptance_assertions": "66250/vSIM/厂商 Hook 及通信共享触发时验证真实权属和外部回包",
       "target_directory": "services/multisim/card/esim",
-      "target_existing_files": [],
+      "target_existing_files": [
+        "services/multisim/card/esim/esim_file_routes.cpp",
+        "services/multisim/card/esim/esim_file_routes.h"
+      ],
       "permitted_scope": [
         "services/multisim/card/esim/",
         "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp"
@@ -30734,12 +30763,20 @@
       "status": "PLANNED",
       "existing_tests": [
         "LegacyEsimHost.ExternalServiceReplies",
-        "LegacyEsimHost.ExternalProfileNotifications"
+        "LegacyEsimHost.ExternalProfileNotifications",
+        "MigrationP54T02.PreservesCharacterizedBehavior",
+        "MigrationP54T02.ServiceOwnsRetry",
+        "MigrationP54T02.ExternalOwnersStayIndependent",
+        "MigrationP54T02.ServiceFailureAndReplacement",
+        "MigrationP54T02.LateGrantAfterRemoval",
+        "MigrationP54T02.StopDuringExternalPost"
       ],
-      "existing_both": [],
+      "existing_both": [
+        "SIM-ESIM-EXTERNAL"
+      ],
       "suggested_target_case": "MigrationP54T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp",
-      "test_status": "Legacy Host 核对服务探测、保留槽、双文件拒绝、偏好失败、外部 start 与 end 和注销。双端及变体待 T3。",
+      "test_status": "Legacy 两项和 Target 六项定向通过，待干净提交双端和回归验证。",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -30771,14 +30808,16 @@
       ],
       "commands": {
         "setup": "TEST=telephony_core_service/services/multisim/test",
-        "list": "",
-        "target": [],
+        "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T02.*\"",
+        "target": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T02.*\""
+        ],
         "legacy": [
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.ExternalServiceReplies",
           "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.ExternalProfileNotifications"
         ],
-        "both": "",
-        "debug": "",
+        "both": "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-EXTERNAL --full-evidence",
+        "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter MigrationP54T02.PreservesCharacterizedBehavior --debug-build --breakpoint SimEsimFileRoutes::Discover",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
         "target_full": "python3 -B \"$TEST/scripts/test.py\" all --backend target",
         "guard": "python3 -B \"$TEST/scripts/run_architecture.py\" --with-gn --migration --output /tmp/sim-migration-arch",
@@ -30816,12 +30855,12 @@
           "both": [
             "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-EXTERNAL --full-evidence"
           ],
-          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-EXTERNAL-RESERVED",
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-EXTERNAL-RESERVED:BV-TARGET-ESIM-EXTERNAL-SERVICE:BV-TARGET-ESIM-EXTERNAL-VIRTUAL",
           "replay": null,
           "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T02 --report <Both result.json> --report <mutation result.json>"
         },
         "missing_evidence": [
-          "Target、双端和变体待验证"
+          "干净提交的双端、变体与完整回归报告"
         ],
         "completion_rule": "双端逐行一致，变体在指定业务断言检出并恢复。"
       }
@@ -40376,6 +40415,59 @@
           "line": 471
         }
       ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/esim_file_routes.cpp": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 343
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P5.4-T02"
+      ],
+      "candidate_packages": [
+        "P5.4"
+      ],
+      "definitions": [
+        {
+          "symbol": "SimEsimFileRoutes::SimEsimFileRoutes",
+          "line": 20
+        },
+        {
+          "symbol": "SimEsimFileRoutes::Discover",
+          "line": 24
+        },
+        {
+          "symbol": "SimEsimFileRoutes::CreateProfile",
+          "line": 40
+        }
+      ],
+      "status": "FILE_LINKED"
+    },
+    "services/multisim/card/esim/esim_file_routes.h": {
+      "gn": [
+        {
+          "target": "runtime_contracts",
+          "line": 344
+        }
+      ],
+      "owner": "Card",
+      "linked_SIM": [
+        "SIM-057"
+      ],
+      "linked_tasks": [
+        "P5.4-T02"
+      ],
+      "candidate_packages": [
+        "P5.4"
+      ],
+      "definitions": [],
       "status": "FILE_LINKED"
     }
   },
