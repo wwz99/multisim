@@ -18403,7 +18403,7 @@
       ],
       "mechanism": "`account/profile/`（按实际职责从现有根部实现迁出，根部预算为净值）",
       "shared_interface": "P5.2 的 ICCID/Port 与历史资料键；Profile 卡事实交 Card。",
-      "status": "T1_T2_READY",
+      "status": "REUSE_HOST_SAMPLE_PRODUCT_OPEN",
       "existing_tests": [
         "RealSimPrimary.UnknownIccidLabelCanSucceedWithoutChangingAccount",
         "RealSimPrimary.AccountMetadataUsesLegacyPredicatesAndFieldCaches",
@@ -18623,7 +18623,8 @@
       "stage_status": {
         "T1": "BASELINE_CAPTURED_WITH_GAPS",
         "T2": "HOST_EVIDENCE_CAPTURED",
-        "T3": "HOST_COMPONENT_VERIFIED"
+        "T3": "HOST_COMPONENT_VERIFIED",
+        "T4": "AWAIT_HUMAN_SIGNOFF_AFTER_AI_T4"
       },
       "claim_notes": "T2 在 Legacy Manager 和 Controller 上单跑、合跑建行与空历史用例。Account 在 Linux Host 验证未挂槽 eSIM 建行、按历史身份写标签、单独更新运营商名、按槽恢复标签及隐藏展示行。已有 eSIM 行与当前卡型不符时拒绝重插，角色列和邻卡保持原值。已知 ICCID 无 Binding 可写标签，未知 ICCID 按 CD-01 拒写。产品 Provider、参数服务及芯片仍待接入和联验，生产写权保留在 Legacy。待独立 T4。",
       "admission": {
