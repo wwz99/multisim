@@ -48,8 +48,8 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 | [P2.3-T01](SIM_Development_Guide.md#p23-t01) | PIN2/PUK2 与改 PIN/锁状态 | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.3-T02](SIM_Development_Guide.md#p23-t02) | 个性化锁、认证及 SIM IO | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读） |
 | [P2.5-T01](SIM_Development_Guide.md#p25-t01) | 卡型/AID 与透明 EF | Card | 可以开始 | 可以开始 | 组件已实现 | — | Card 运行时维护人（只读）、Card Records 维护人（只读） |
-| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 不能开始 | 本卡刻画 1 项；外部输入 1 项 | Device 资源维护人（只读） |
-| [P5.4-T02](SIM_Development_Guide.md#p54-t02) | 外仓协作 | Card | 可以开始 | 可以开始 | 不能开始 | 外部输入 1 项 | — |
+| [P3.1-T02](SIM_Development_Guide.md#p31-t02) | 卫星/厂商与失败恢复 | Account | 可以开始 | 可以开始 | 先完成本卡 T2 | 本卡刻画 1 项 | Device 资源维护人（只读） |
+| [P5.4-T02](SIM_Development_Guide.md#p54-t02) | 外仓协作 | Card | 可以开始 | 可以开始 | 可以开始 | — | — |
 | [P6.5-T01](SIM_Development_Guide.md#p65-t01) | FFRT/Binder 原等待和效果收据 | Infrastructure | 可以开始 | 可以开始 | 部分可以开始 | 本卡刻画 1 项 | 装配与 SO 接口维护人、公共框架维护人 |
 
 ### 可领取任务离 T3 还差什么
@@ -66,14 +66,12 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 - Card 透明文件路径运行时已实现：SimEfPathRouter 按 T2 实测四家族表解析与装载集复放（GSM 集 3F007F20、USIM ADF 集 3F007FFF、ISIM 仅 IMPI+IMSI、RUIM 加 3F007F25、未知文件空路径）；SimTransparentIoRunner 复刻 GetSimIO 契约（提交值返回、3 秒有界等待、缓存跨请求保留）。线性 EF、卡型真实切换与产品装配不在本卡。
 
-**[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：不能开始
+**[P3.1-T02](SIM_Development_Guide.md#p31-t02) 卫星/厂商与失败恢复**：先完成本卡 T2
 
-- SIM-057 厂商库的真实行为、返回值和调用时序不在本仓，卫星与厂商激活路径不能按推测实现。（厂商 EXT 提供方、P7.1 提供）
 - SIM-024 卫星路径的写库失败与越界分支没有 Legacy 用例。（本任务补齐）
 
-**[P5.4-T02](SIM_Development_Guide.md#p54-t02) 外仓协作**：不能开始
+**[P5.4-T02](SIM_Development_Guide.md#p54-t02) 外仓协作**：可以开始
 
-- SIM-057 VSIM、通信共享与厂商服务的真实协作不在本仓。（厂商 EXT 与外仓提供方、P7.1 提供）
 
 **[P6.5-T01](SIM_Development_Guide.md#p65-t01) FFRT/Binder 原等待和效果收据**：部分可以开始
 
@@ -174,16 +172,18 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 **仍需人工判断 0 项**。产品联验与任务验收另行取证。
 
-按当前台账分流，ENGINEERING 2 项，L1 7 项，L2 13 项。修改权限仍需用 --task 核实可信基线。
+按当前台账分流，ENGINEERING 2 项，L1 6 项，L2 13 项。修改权限仍需用 --task 核实可信基线。
 
 ### 已登记的人工裁决
 
 使用前以 `--decision` 核实可信基线。
 
 - [LD-05](SIM_Identity_and_Data_Decisions.md) P3.5-T02 · Host 空槽不发订阅广播，产品联验通过前禁止切写权。
+- [LD-10](SIM_Three_Decisions.md) P4.5-T01 · 修正判断：管理器缺失或为空时返回空键并记录错误，在位时下传到 SimAccountManager；Target 不承接该入口。
 - [LD-11](SIM_Identity_and_Data_Decisions.md) P2.5-T01 · 对外 IMPI 保持空串，IMPI 不覆盖 IMSI，外部差异另审。
 - [LD-15](SIM_Identity_and_Data_Decisions.md) P5.3-T01 · 产品显式映射 eUICC 与 IMEI，缺失或歧义时禁止猜槽发起认证。
-- [LD-35](SIM_Pin_Wait_Decision.md) P6.5-T01 · PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清。
+- [LD-16](SIM_Three_Decisions.md) P1.4-T01、P1.4-T02 · 修正 ProcessSetMsisdnDone 改取 DiallingNumbersHandlerResult，恢复原业务：写卡成功返回成功、失败返回失败。
+- [LD-35](SIM_Pin_Wait_Decision.md) P6.5-T01 · PIN 业务 Owner 为 UnlockPin 和 UnlockPuk 提供与 Legacy 相同的 20 秒等待预算，超时向原调用者交付失败并只结清原票据，设备命令仍可被晚回收据结清；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据；SIM-058.REQUEST-WAIT-RECEIPT-ISOLATION 按差异登记，不作双端兼容证据。
 
 <a id="shared-files"></a>
 
@@ -231,8 +231,10 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | T3 状态 | 任务数 |
 | --- | ---: |
+| 可以开始 | 1 |
 | 部分可以开始 | 1 |
-| 不能开始 | 18 |
+| 先完成本卡 T2 | 1 |
+| 不能开始 | 16 |
 | Host 已实现 | 36 |
 | Host 部分实现 | 1 |
 | 组件已实现 | 3 |
@@ -264,9 +266,9 @@ LD-28 在可信基线生效后，T2 已领取业务任务在共享登记的四�
 
 | 处理方式 | 条数 | 含义 |
 | --- | ---: | --- |
-| `DECISION_REQUIRED` | 26 | 原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。 |
-| `NEEDS_TEST` | 1 | 源码疑点，由任务在 T2 取证后改为其他处理方式 |
-| `PRESERVE_LEGACY` | 5 | 默认按旧行为实现，改变结果须先裁决 |
+| `DECISION_REQUIRED` | 24 | 原始分类。先匹配可信预授权，只有未覆盖的争议部分等待人工判断。 |
+| `NEEDS_TEST` | 0 | 源码疑点，由任务在 T2 取证后改为其他处理方式 |
+| `PRESERVE_LEGACY` | 8 | 默认按旧行为实现，改变结果须先裁决 |
 | `TARGET_CONTRACT` | 3 | 已有 Target 契约规定处理方式，不需要新裁决 |
 
 **共享文件责任。**

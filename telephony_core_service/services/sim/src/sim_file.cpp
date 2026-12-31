@@ -710,12 +710,14 @@ bool SimFile::ProcessSetMsisdnDone(const AppExecFwk::InnerEvent::Pointer &event)
         TELEPHONY_LOGE("update Msisdn event is nullptr!");
         return isFileProcessResponse;
     }
-    std::unique_ptr<ControllerToFileMsg> fd = event->GetUniqueObject<ControllerToFileMsg>();
+    // The dialling numbers handler answers the original caller with a DiallingNumbersHandlerResult;
+    // the file controller's ControllerToFileMsg is consumed one layer below. The exception alone
+    // decides the write result.
+    std::unique_ptr<DiallingNumbersHandlerResult> fd = event->GetUniqueObject<DiallingNumbersHandlerResult>();
     if (fd == nullptr) {
         TELEPHONY_LOGE("update Msisdn fd is nullptr!");
         return isFileProcessResponse;
     }
-    std::string iccData = fd->resultData;
     if (fd->exception == nullptr) {
         msisdn_ = lastMsisdn_;
         msisdnTag_ = lastMsisdnTag_;

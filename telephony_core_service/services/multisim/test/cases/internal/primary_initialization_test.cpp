@@ -3171,6 +3171,79 @@ TEST_F(RealSimPrimary, NumberFallbackFollowsLegacyOrder)
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
 
+
+// LD-16: the MSISDN write result. The dialling numbers handler answers the original caller with a
+// DiallingNumbersHandlerResult; the write succeeds only when that result carries no exception. The
+// row drives the real chain to a successful UPDATE (0xdc) on EF[MSISDN] and records the caller
+// result, which must be the success the Legacy caller got before the upstream sync changed the
+// file-controller message layout.
+TEST_F(RealSimPrimary, NumberWritebackSetSuccessFollowsLegacyResult)
+{
+    using namespace testing;
+    Sim028Host::PrimaryEnvironment rig(false);
+    rig.simRow_.simCells_[SimData::PHONE_NUMBER] = std::string(SimGuard::kStoredPhoneNumber);
+    ASSERT_TRUE(rig.StartLockedCard());
+    unsigned updateCommands = 0;
+    unsigned sizeQueries = 0;
+    std::string commands;
+    const std::string expected = "stage=set-success ret=0 update=1 size=1 cmds=192/220/";
+    EXPECT_CALL(*rig.simRil_, GetSimIO(1, Field(&SimIoRequestInfo::fileId, ELEMENTARY_FILE_MSISDN), _))
+        .WillRepeatedly([&](int slot, const auto &info, const auto &event) {
+            auto request = event->template GetUniqueObject<IccToRilMsg>();
+            if (!request) {
+                return 0;
+            }
+            commands += std::to_string(info.command) + "/";
+            auto owner = std::dynamic_pointer_cast<TelEventHandler>(event->GetOwner());
+            EXPECT_TRUE(owner);
+            if (info.command == 0xc0 || info.command == 0xdc) {
+                // Success: the production TelRilSim::ProcessIccIoInfo answers a unique_ptr
+                // IccFromRilMsg; IccFileController::ProcessErrorResponse only diverts the shared_ptr
+                // shape of ErrorIccIoResponse.
+                auto response = std::make_unique<IccFromRilMsg>(request->controlHolder);
+                response->fileData.sw1 = 0x90;
+                response->fileData.sw2 = 0x00;
+                if (info.command == 0xc0) {
+                    ++sizeQueries;
+                    // GET RESPONSE body: data[2..3] total size 0x001e, data[14] record length 0x1e,
+                    // so one 30-byte record; the remaining bytes are the descriptor.
+                    response->fileData.resultData = "0000001E000000000000000000001E0000";
+                } else {
+                    ++updateCommands;
+                    response->fileData.resultData = "";
+                }
+                OHOS::AppExecFwk::InnerEvent::Pointer done =
+                    OHOS::AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), std::move(response));
+                TelEventHandler::SendTelEvent(owner, done);
+                return 0;
+            }
+            auto response = std::make_shared<IccFromRilMsg>(request->controlHolder);
+            response->fileData.sw1 = 0x6a;
+            response->fileData.sw2 = 0x82;
+            auto error = std::make_shared<RadioResponseInfo>();
+            error->error = ErrType::ERR_GENERIC_FAILURE;
+            response->fileData.exception = error;
+            OHOS::AppExecFwk::InnerEvent::Pointer done =
+                OHOS::AppExecFwk::InnerEvent::Get(event->GetInnerEventId(), response);
+            TelEventHandler::SendTelEvent(owner, done);
+            return 0;
+        });
+    int quiet = 0;
+    std::u16string number2 = OHOS::Str8ToStr16("460012345678901");
+    const int setResult = rig.simManager_->SetShowNumber(1, number2);
+    for (int spin = 0; spin < 200 && quiet < 20; ++spin) {
+        const unsigned now = updateCommands;
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        quiet = updateCommands == now ? quiet + 1 : 0;
+    }
+    const std::string output = "stage=set-success ret=" + std::to_string(setResult) + " update=" +
+        std::to_string(updateCommands) + " size=" + std::to_string(sizeQueries) + " cmds=" + commands;
+    EXPECT_EQ(expected, output) << "BEHAVIOR_MISMATCH row=set-success";
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":true,"
+        "\"rows\":[{\"id\":\"set-success\",\"input\":\"set-success\",\"source\":\"ObserveNumberWriteback\",\"status\":\"DEFINED\","
+        "\"output\":\"" + output + "\",\"expected\":\"" + expected + "}]}");
+}
+
 TEST_F(RealSimPrimary, NumberWritebackSetPartialEffects)
 {
     using namespace testing;

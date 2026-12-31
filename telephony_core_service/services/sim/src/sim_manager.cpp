@@ -1752,7 +1752,9 @@ int32_t SimManager::SwapM0M2SimCards(int32_t slotId)
 std::string SimManager::GetOverseasCarrierBySimInfo(const SimCardInfo &simCardInfo)
 {
     TelLifecycle::Lease request(lifecycle_,TelLifecycle::Kind::Read);if(!request){return {};}
-    if (simAccountManager_[0] != nullptr) {
+    // Forward only through a present account manager; a missing one yields an empty key and is
+    // never dereferenced.
+    if (simAccountManager_.empty() || simAccountManager_[0] == nullptr) {
         TELEPHONY_LOGE("simAccountManager_[0] is null!");
         return "";
     }
