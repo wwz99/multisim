@@ -7,7 +7,7 @@
 | `component_integration` | 221 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
-| `service_integration` | 210 |
+| `service_integration` | 216 |
 
 结构化字段与断点映射见 [test_flow_catalog.json](test_flow_catalog.json)。
 
@@ -2408,6 +2408,72 @@
 - 断言　比较独立返回、标签与反查，失败保留原视图，发现、其他账户写和角色参数写均为零
 - 边界　Host 受控存储端口，不涵盖产品用户路由、同实例跨用户失效或真实 Provider
 - 断点　[`SimTopologyService::ReloadAccounts`](../../account/topology_service.cpp)
+
+### `MigrationP13T01.DisableSamplesBeforeAndAfterOpen`
+
+[测试源码](../cases/target/migration/p1_3_t01_test.cpp#L450) · [`WriteProfileDisableHint`](../../account/profile/profile_account.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.3-T01 停用前后订阅变化。MEP 开通道失败前改变物理在位状态
+- 生产路径　WriteProfileDisableHint → GetSimId → GetSimAccountInfo
+- 替身　FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制
+- 断言　槽键与无后缀输出分别取值，卡失败仍保留原标签
+- 边界　仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备
+- 断点　[`WriteProfileDisableHint`](../../account/profile/profile_account.cpp)
+
+### `MigrationP13T01.ProfileHistory`
+
+[测试源码](../cases/target/migration/p1_3_t01_test.cpp#L291) · [`SimTopologyService::InsertEsimData`](../../account/profile/profile_account.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.3-T01 未挂槽 eSIM 建行与历史资料。一条在用物理卡记录，插入返回与身份不同
+- 生产路径　SimTopologyService::InsertEsimData → ReloadAccounts → SetSimLabelIndex → UpdateEsimOpName
+- 替身　FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制
+- 断言　双端比较返回、通知、缓存、角色列与邻卡
+- 边界　仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备
+- 断点　[`SimTopologyService::InsertEsimData`](../../account/profile/profile_account.cpp)
+
+### `MigrationP13T01.RecoveryKeysAndSparseHistory`
+
+[测试源码](../cases/target/migration/p1_3_t01_test.cpp#L399) · [`SimTopologyService::GetSimLabel`](../../account/profile/profile_account.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.3-T01 双槽原标签键与稀疏身份。两条无当前绑定的历史记录与额外槽 17
+- 生产路径　SimTopologyService::GetSimLabel → ReadAccountAtSlot → ReadProjection
+- 替身　FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制
+- 断言　两个原键隔离，未知或非正标签回退，额外槽无拼接键
+- 边界　仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备
+- 断点　[`SimTopologyService::GetSimLabel`](../../account/profile/profile_account.cpp)
+
+### `MigrationP13T01.RejectsWrongSlotBeforeStore`
+
+[测试源码](../cases/target/migration/p1_3_t01_test.cpp#L506) · [`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.3-T01 已有 eSIM 行在非 eSIM 槽重插。邻卡有绑定，槽 17 与已保存卡型不符
+- 生产路径　SimTopologyService::DiscoverAccount → AcceptDiscoveryMatch → FinishWithoutWrite
+- 替身　FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制
+- 断言　拒绝时无写入与绑定，邻卡不变，正确卡型可重试
+- 边界　仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备
+- 断点　[`SimTopologyService::DiscoverAccount`](../../account/topology_service.cpp)
+
+### `MigrationP13T01.RoleColumnsAndReloadFailure`
+
+[测试源码](../cases/target/migration/p1_3_t01_test.cpp#L348) · [`SimTopologyService::InsertEsimData`](../../account/profile/profile_account.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.3-T01 单槽角色与失败刷新。单槽配置和稀疏身份 101
+- 生产路径　SimTopologyService::InsertEsimData → ReloadAccounts → UpdateEsimOpName → SetSimLabelIndex
+- 替身　FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制
+- 断言　插入成功刷新失败仍通知，拒绝改名后重载，角色不变，关闭后零写
+- 边界　仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备
+- 断点　[`SimTopologyService::InsertEsimData`](../../account/profile/profile_account.cpp)
+
+### `MigrationP13T01.StaleReloadCannotReplaceNewFields`
+
+[测试源码](../cases/target/migration/p1_3_t01_test.cpp#L548) · [`SimTopologyService::UpdateEsimOpName`](../../account/profile/profile_account.cpp) · service_integration · sim_test_target_host
+
+- 业务与输入　P1.3-T01 历史重载后到。旧查询在改标签和运营商名前已采样
+- 生产路径　SimTopologyService::UpdateEsimOpName → ReloadAccounts → AcceptAccountReload
+- 替身　FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制
+- 断言　旧重载不覆盖已接纳的标签和运营商名
+- 边界　仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备
+- 断点　[`SimTopologyService::UpdateEsimOpName`](../../account/profile/profile_account.cpp)
 
 ### `MigrationP14T01.FallbackBranchSemantics`
 

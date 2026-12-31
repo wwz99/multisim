@@ -65,6 +65,8 @@ struct SimAccountView {
     uint64_t simIdentityRevision_;
     SimAccountFieldRevisions simFields_;
     std::optional<int32_t> simLegacyLabel_ {};
+    bool simIsEsim_ {false};
+    std::string simOperatorName_ {};
 };
 /** @brief Independently writable Account metadata fields. */
 enum class SimAccountMetadataField { DisplayName, Label, ImsPreference, DisplayNumber };

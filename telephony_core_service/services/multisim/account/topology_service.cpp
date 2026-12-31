@@ -237,8 +237,17 @@ SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscover
         return rejected;
     }
 
-    // Let Role Assignment choose and reserve the role columns, because they are written with the account columns.
+    // Resolve device facts once before reserving any columns. A stored eSIM cannot move to a physical card.
     const auto slot = observation.simSession_.simApplication_.simSlot_;
+    const auto slotFacts = simReadLegacySlotFacts_ ? simReadLegacySlotFacts_(slot) : std::nullopt;
+    const bool isEsim = slotFacts ? slotFacts->simIsEsim_ : observation.simIsEsim_;
+    if ((simReadLegacySlotFacts_ && !slotFacts) ||
+        (matched.simExisting_ && matched.simExisting_->simIsEsim_ && !isEsim)) {
+        FinishWithoutWrite(call);
+        return rejected;
+    }
+
+    // Let Role Assignment choose and reserve the role columns, because they are written with the account columns.
     const auto existing = matched.simExisting_ ? std::make_optional(matched.simExisting_->simSubscription_) :
         std::nullopt;
     const auto role = simAccountRolePlanningPort_->PrepareAccountRoleFragment(
@@ -252,19 +261,13 @@ SimDiscoveryAcceptance SimTopologyService::DiscoverAccount(const SimCardDiscover
         simPendingDiscoveries_.at(call.simAdmission_).simRolePlan_ = role;
     }
     // Account selects the write mask. A mixed-layout reactivation can omit the label entirely.
-    const auto slotFacts = simReadLegacySlotFacts_ ? simReadLegacySlotFacts_(slot) : std::nullopt;
-    if (simReadLegacySlotFacts_ && !slotFacts) {
-        FinishWithoutWrite(call);
-        return rejected;
-    }
     auto label = observation.simLegacyLabel_;
     if (!label && slotFacts) {
         const auto write = existing ? SimLegacyDiscoveryWrite::UPDATE : SimLegacyDiscoveryWrite::INSERT;
         label = ResolveLegacyDiscoveryLabel(*slotFacts, observation.simIccid_, write);
     }
     const SimAccountDiscoveryWritePlan plan {observation, ticket->simBindingRevision_, existing,
-        {slot, observation.simIccid_, label, observation.simActive_,
-            slotFacts ? slotFacts->simIsEsim_ : observation.simIsEsim_},
+        {slot, observation.simIccid_, label, observation.simActive_, isEsim},
         *role, call};
 
     // Write the row once. The last check and the permission to write happen under the same lock as SealDiscovery.
@@ -539,6 +542,7 @@ bool SimTopologyService::PublishDiscoveredAccount(SimDiscoveryCallRef call, SimD
         projection.simDisplayName_ = pending.simMatched_->simName_;
         projection.simDisplayNumber_ = pending.simMatched_->simNumber_;
         projection.simImsPreference_ = pending.simMatched_->simImsPreference_;
+        projection.simOperatorName_ = pending.simMatched_->simOperatorName_;
         if (!fields.simLegacyLabel_) {
             // A recreated Current view prefers a known cached label and can use the matched row when it is unknown.
             const auto cached = simAccounts_.ReadProjection(identity, SimAccountReadView::Historical);
@@ -556,6 +560,7 @@ bool SimTopologyService::PublishDiscoveredAccount(SimDiscoveryCallRef call, SimD
     RevokeReloadRoles();
     if (binding) {
         simRemappedSlots_.erase(source.simApplication_.simSlot_);
+        simLastIccidBySlot_[source.simApplication_.simSlot_] = fields.simIccid_;
         simBindingIndex_.PublishBinding(*binding, source); // The binding and its source session appear together.
     }
     pending.simPublished_ = binding;
@@ -737,7 +742,8 @@ std::optional<SimAccountView> SimTopologyService::ReadAccount(SimSubscriptionId 
         return std::nullopt;
     }
     return SimAccountView {subscription, view, projection->simDisplayName_, projection->simDisplayNumber_,
-        projection->simActive_, record->simIdentityRevision_, projection->simRevisions_, projection->simLegacyLabel_};
+        projection->simActive_, record->simIdentityRevision_, projection->simRevisions_, projection->simLegacyLabel_,
+        projection->simIsEsim_, projection->simOperatorName_};
 }
 
 std::vector<SimHistoricalAccountSnapshot> SimTopologyService::ReadHistoricalAccounts() const
@@ -904,7 +910,7 @@ SimReloadResult SimTopologyService::AcceptAccountReload(const SimReloadRequest &
     std::vector<uint8_t> columns;
     for (const auto &row : loaded.simRows_) {
         const SimAccountProjection projection {row.simName_, row.simNumber_, row.simLegacyLabel_,
-            row.simImsPreference_, row.simActive_, {}, row.simLegacyPosition_, row.simIsEsim_};
+            row.simImsPreference_, row.simActive_, {}, row.simLegacyPosition_, row.simIsEsim_, row.simOperatorName_};
         records.push_back({row.simSubscription_, row.simIccid_, 1,
             historical ? std::nullopt : std::make_optional(projection),
             historical ? std::make_optional(projection) : std::nullopt});
@@ -978,6 +984,7 @@ std::optional<SimBindingRef> SimTopologyService::AcceptStoredDiscovery(const Sim
         stored.simPosition_);
     RevokeReloadRoles();
     simRemappedSlots_.erase(observation.simSession_.simApplication_.simSlot_);
+    simLastIccidBySlot_[observation.simSession_.simApplication_.simSlot_] = observation.simIccid_;
     simBindingIndex_.PublishBinding(*binding, observation.simSession_);
     return binding;
 }
@@ -999,6 +1006,8 @@ SimLegacyAccountInfo MakeLegacyAccountInfo(const SimAccountView &account, SimSlo
     info.simDisplayNumber_ = privacy == SimLegacyAccountPrivacy::INCLUDE_PRIVATE_FIELDS ?
         account.simDisplayNumber_ : std::u16string {};
     info.simLegacyLabel_ = account.simLegacyLabel_;
+    info.simIsEsim_ = account.simIsEsim_;
+    info.simOperatorName_ = account.simOperatorName_;
     return info;
 }
 } // namespace
@@ -1110,7 +1119,8 @@ SimLegacyAccountListResult SimLegacyAccountQuery::GetAllSimAccountInfoList(SimLe
         const auto slot = projection.simLegacyPosition_.value_or(SimSlotId {LEGACY_UNBOUND_SLOT});
         accounts.push_back({row.simSubscription_.simLegacySimId_, slot.simLegacySlotId_, projection.simActive_,
             projection.simDisplayName_, includePrivate ? projection.simDisplayNumber_ : std::u16string {},
-            projection.simLegacyLabel_, includePrivate ? row.simIccid_ : std::string {}});
+            projection.simLegacyLabel_, includePrivate ? row.simIccid_ : std::string {},
+            projection.simIsEsim_, projection.simOperatorName_});
     }
     return SimLegacyAccountListResult::SUCCESS;
 }

@@ -59,6 +59,8 @@ struct SimLegacyAccountInfo {
     std::optional<int32_t> simLegacyLabel_;
     /** Historical list ICCID, populated only for callers allowed to see private fields. */
     std::string simIccid_;
+    bool simIsEsim_ {false};
+    std::string simOperatorName_ {};
 };
 
 /** @brief Result of a legacy per-slot account lookup separating status from payload. */
@@ -91,6 +93,16 @@ struct SimLegacyAccountRemovalOptions {
 };
 
 inline constexpr int32_t LEGACY_NO_DEFAULT_LABEL = -1;
+
+/**
+ * @brief Validate the user-supplied index for both label setters.
+ * @param[in] label Requested display index.
+ * @return Whether the index is in the inclusive Legacy range.
+ */
+inline bool IsLegacyLabelIndex(int32_t label)
+{
+    return label >= 1 && label <= 10;
+}
 
 /** @brief Distinguishes new-row defaults from the column mask used when a known card returns. */
 enum class SimLegacyDiscoveryWrite { INSERT, UPDATE };

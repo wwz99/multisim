@@ -5444,6 +5444,144 @@
       "binary_target": "sim_test_target_host"
     },
     {
+      "test_id": "MigrationP13T01.DisableSamplesBeforeAndAfterOpen",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_3_t01_test.cpp",
+      "test_line": 450,
+      "breakpoints": [
+        {
+          "source": "account/profile/profile_account.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::WriteProfileDisableHint"
+        }
+      ],
+      "business": "P1.3-T01 停用前后订阅变化",
+      "preconditions": "MEP 开通道失败前改变物理在位状态",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "WriteProfileDisableHint",
+      "production_source": "account/profile/profile_account.cpp",
+      "call_chain": "WriteProfileDisableHint → GetSimId → GetSimAccountInfo",
+      "test_doubles": "FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制",
+      "assertions": "槽键与无后缀输出分别取值，卡失败仍保留原标签",
+      "coverage_boundary": "仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP13T01.ProfileHistory",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_3_t01_test.cpp",
+      "test_line": 291,
+      "breakpoints": [
+        {
+          "source": "account/profile/profile_account.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::InsertEsimData"
+        }
+      ],
+      "business": "P1.3-T01 未挂槽 eSIM 建行与历史资料",
+      "preconditions": "一条在用物理卡记录，插入返回与身份不同",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::InsertEsimData",
+      "production_source": "account/profile/profile_account.cpp",
+      "call_chain": "SimTopologyService::InsertEsimData → ReloadAccounts → SetSimLabelIndex → UpdateEsimOpName",
+      "test_doubles": "FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制",
+      "assertions": "双端比较返回、通知、缓存、角色列与邻卡",
+      "coverage_boundary": "仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP13T01.RecoveryKeysAndSparseHistory",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_3_t01_test.cpp",
+      "test_line": 399,
+      "breakpoints": [
+        {
+          "source": "account/profile/profile_account.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::GetSimLabel"
+        }
+      ],
+      "business": "P1.3-T01 双槽原标签键与稀疏身份",
+      "preconditions": "两条无当前绑定的历史记录与额外槽 17",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::GetSimLabel",
+      "production_source": "account/profile/profile_account.cpp",
+      "call_chain": "SimTopologyService::GetSimLabel → ReadAccountAtSlot → ReadProjection",
+      "test_doubles": "FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制",
+      "assertions": "两个原键隔离，未知或非正标签回退，额外槽无拼接键",
+      "coverage_boundary": "仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP13T01.RejectsWrongSlotBeforeStore",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_3_t01_test.cpp",
+      "test_line": 506,
+      "breakpoints": [
+        {
+          "source": "account/topology_service.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::DiscoverAccount"
+        }
+      ],
+      "business": "P1.3-T01 已有 eSIM 行在非 eSIM 槽重插",
+      "preconditions": "邻卡有绑定，槽 17 与已保存卡型不符",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::DiscoverAccount",
+      "production_source": "account/topology_service.cpp",
+      "call_chain": "SimTopologyService::DiscoverAccount → AcceptDiscoveryMatch → FinishWithoutWrite",
+      "test_doubles": "FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制",
+      "assertions": "拒绝时无写入与绑定，邻卡不变，正确卡型可重试",
+      "coverage_boundary": "仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP13T01.RoleColumnsAndReloadFailure",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_3_t01_test.cpp",
+      "test_line": 348,
+      "breakpoints": [
+        {
+          "source": "account/profile/profile_account.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::InsertEsimData"
+        }
+      ],
+      "business": "P1.3-T01 单槽角色与失败刷新",
+      "preconditions": "单槽配置和稀疏身份 101",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::InsertEsimData",
+      "production_source": "account/profile/profile_account.cpp",
+      "call_chain": "SimTopologyService::InsertEsimData → ReloadAccounts → UpdateEsimOpName → SetSimLabelIndex",
+      "test_doubles": "FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制",
+      "assertions": "插入成功刷新失败仍通知，拒绝改名后重载，角色不变，关闭后零写",
+      "coverage_boundary": "仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
+      "test_id": "MigrationP13T01.StaleReloadCannotReplaceNewFields",
+      "macro": "TEST",
+      "test_source": "cases/target/migration/p1_3_t01_test.cpp",
+      "test_line": 548,
+      "breakpoints": [
+        {
+          "source": "account/profile/profile_account.cpp",
+          "symbol": "OHOS::Telephony::MultiSim::SimTopologyService::UpdateEsimOpName"
+        }
+      ],
+      "business": "P1.3-T01 历史重载后到",
+      "preconditions": "旧查询在改标签和运营商名前已采样",
+      "level": "service_integration",
+      "entry_type": "direct_service",
+      "production_entry": "SimTopologyService::UpdateEsimOpName",
+      "production_source": "account/profile/profile_account.cpp",
+      "call_chain": "SimTopologyService::UpdateEsimOpName → ReloadAccounts → AcceptAccountReload",
+      "test_doubles": "FakeProfileProvider 提供独立存储快照，ProfileAccountTestFixture 记录通知及参数，设备端口由 Host 控制",
+      "assertions": "旧重载不覆盖已接纳的标签和运营商名",
+      "coverage_boundary": "仅 Host Account 与受控存储，不涵盖产品 Provider、参数服务及实际设备",
+      "binary_target": "sim_test_target_host"
+    },
+    {
       "test_id": "MigrationP14T01.FallbackBranchSemantics",
       "macro": "TEST",
       "test_source": "cases/target/migration/p1_4_t01_test.cpp",
