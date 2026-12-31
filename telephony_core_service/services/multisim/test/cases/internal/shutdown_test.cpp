@@ -3758,4 +3758,55 @@ TEST(RealSeamAudit, ConsumersRemain)
     testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
         std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
 }
+
+// LD-10: the overseas carrier query. SimManager forwards through the account manager when one is
+// present and returns an empty key when none is; it never dereferences a missing manager. The
+// present row runs the forwarded chain over the real graph (the OpKey provider is absent on the
+// host, so the loader yields the default empty key); the absent row constructs a SimManager that
+// was never initialized.
+TEST(RealOverseasCarrier, ForwardFollowsLegacyContract)
+{
+    using namespace testing;
+    struct Row {
+        const char *simName_;
+        bool simManagerPresent_;
+        const char *simExpected_;
+    };
+    constexpr Row rows[] = {
+        {"manager-present", true, "stage=manager-present carrier=[]"},
+        {"manager-absent", false, "stage=manager-absent carrier=[]"},
+    };
+    std::string operations;
+    std::string rowsJson;
+    unsigned long long digest = 0xCBF29CE484222325ULL;
+    for (const auto &row : rows) {
+        SCOPED_TRACE(row.simName_);
+        OHOS::Telephony::SimCardInfo info;
+        info.imsi = "460001234567890";
+        info.plmnLength = 5;
+        std::string carrier;
+        if (row.simManagerPresent_) {
+            Sim028Host::PrimaryEnvironment rig(false);
+            ASSERT_TRUE(rig.StartLockedCard());
+            carrier = rig.simManager_->GetOverseasCarrierBySimInfo(info);
+        } else {
+            Sim028Host::PrimaryEnvironment rig(false);
+            auto bare = std::make_shared<OHOS::Telephony::SimManager>(rig.simRil_);
+            carrier = bare->GetOverseasCarrierBySimInfo(info);
+            bare.reset();
+        }
+        const std::string output = "stage=" + std::string(row.simName_) + " carrier=[" + carrier + "]";
+        operations += std::string(operations.empty() ? "" : " > ") + row.simName_;
+        for (const unsigned char byte : std::string(row.simName_) + '\n' + operations + "\nDEFINED\n") {
+            digest = (digest ^ byte) * 0x100000001B3ULL;
+        }
+        EXPECT_EQ(output, row.simExpected_) << "BEHAVIOR_MISMATCH row=" << row.simName_ << " input=" << operations;
+        rowsJson += std::string(rowsJson.empty() ? "" : ",") + "{\"id\":\"" + row.simName_ + "\",\"input\":\"" +
+            operations + "\",\"source\":\"ObserveOverseasCarrier\",\"status\":\"DEFINED\",\"output\":\"" + output +
+            "\",\"expected\":\"" + row.simExpected_ + "\"}";
+    }
+    constexpr unsigned long long kReviewedInputs = 0x1FD0F430A6B23554ULL; // frozen corpus
+    testing::Test::RecordProperty("behavior_trace", "{\"format\":\"behavior_trace/1\",\"seed\":\"0\",\"reviewed_inputs\":" +
+        std::string(digest == kReviewedInputs ? "true" : "false") + ",\"rows\":[" + rowsJson + "]}");
+}
 } // namespace
