@@ -3631,6 +3631,36 @@
         "reason": "SimSeamAuditView replays the frozen inventory and the removal precondition over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ESIM-EXTERNAL",
+      "mutation_scope": {
+        "legacy": {
+          "entry": "services/sim/src/esim_manager.cpp#EsimManager::OnInit",
+          "sites": {
+            "BV-ESIM-EXTERNAL-RESERVED": "services/sim/src/esim_manager.cpp#EsimManager::OnInit"
+          }
+        }
+      },
+      "row_sources": {
+        "*": "EsimExternal"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "LegacyEsimHost.ExternalServiceReplies",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real service probe, ordinary and notification files, rejected channel and preference calls."
+      },
+      "target": {
+        "test": null,
+        "host": "BLOCKED",
+        "device": "BLOCKED",
+        "reason": "Catalog-based file access pending."
+      },
+      "implementation": "TARGET_NOT_IMPLEMENTED",
+      "differential": "BLOCKED"
     }
   ]
 }

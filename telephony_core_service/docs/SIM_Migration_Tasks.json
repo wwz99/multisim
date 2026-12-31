@@ -13592,7 +13592,7 @@
       "label": "EXT/VSIM/分布式/卫星策略与执行钩子",
       "legacy_entry_inventory": "TelephonyExtWrapper；MultiSimHelper；各 Manager Hook",
       "status": "SOURCE_CONFIRMED_PARTIAL",
-      "confirmed_behavior": "EXT 能力全部来自动态库的函数指针。库或符号缺失时，各包装函数返回固定默认值：换槽返回 -1，真实槽数原样返回，重置激活标志和标签配置返回 false，通知类不做事；直接判断指针的调用点各自保留原逻辑。VSIM 判断影响卡状态合成、主卡切换拒绝和账户加载补发。本仓能确认的是缺省分支和调用位置，厂商实现不在本仓。 2026-12-31 仓库维护人确认 Host 契约：(1) SetActiveSimSatellite 无额外厂商 EXT 钩子调用；(2) SetActiveSimFunc 与 UpdateSubState 钩子不影响激活成败、不触发失败回滚且不反向重入 CoreService；(3) PublishEsimProfileChange 仅作通知（顺序：发布 start -> 调用本接口 -> 发布 end），不重试、不回滚、不自动补偿，重试由 SA 66250 外部决定；(4) 新架构按 SimSlotCatalog::SimEndpointKind 隔离 Virtual 与非 EuiccCapable 槽（现有双卡宿主将 slot 2 配为 Virtual），EuiccCapable 槽位正常放行，不因 vSIM/通信共享新增冲突拦截。真实厂商库与外仓联验留待 T4/P7.1/P7.3。",
+      "confirmed_behavior": "EXT 能力全部来自动态库的函数指针。库或符号缺失时，各包装函数返回固定默认值：换槽返回 -1，真实槽数原样返回，重置激活标志和标签配置返回 false，通知类不做事；直接判断指针的调用点各自保留原逻辑。VSIM 判断影响卡状态合成、主卡切换拒绝和账户加载补发。本仓能确认的是缺省分支和调用位置，厂商实现不在本仓。 2026-12-31 仓库维护人确认 Host 契约：(1) SetActiveSimSatellite 无额外厂商 EXT 钩子调用；(2) SetActiveSimFunc 与 UpdateSubState 钩子不影响激活成败、不触发失败回滚且不反向重入 CoreService；(3) PublishEsimProfileChange 仅作通知（顺序：发布 start -> 调用本接口 -> 发布 end），不重试、不回滚、不自动补偿，重试由 SA 66250 外部决定；(4) 新架构按 SimSlotCatalog::SimEndpointKind 隔离 Virtual 与非 EuiccCapable 槽（现有双卡宿主将 slot 2 配为 Virtual），EuiccCapable 槽位正常放行，不因 vSIM/通信共享新增冲突拦截。真实厂商库与外仓联验留待 T4/P7.1/P7.3。 EsimManager::OnInit 先逐槽查询 IsSupported，再为成功且非保留槽建立普通与低优先级文件。缺文件时切换和通知列表均保留出参。服务发起的 Profile 事件沿用独立的 Manager 槽检查。",
       "legacy_current_definitions": [
         {
           "path": "services/sim/src/multi_sim_controller.cpp",
@@ -13623,6 +13623,31 @@
           "path": "services/telephony_ext_wrapper/src/telephony_ext_wrapper.cpp",
           "line": 429,
           "symbol": "TelephonyExtWrapper::GetResetActiveFlag"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 35,
+          "symbol": "EsimManager::OnInit"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 59,
+          "symbol": "EsimManager::IsValidSlotId"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 257,
+          "symbol": "EsimManager::ListNotifications"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 311,
+          "symbol": "EsimManager::SwitchToProfile"
+        },
+        {
+          "path": "services/sim/src/esim_manager.cpp",
+          "line": 419,
+          "symbol": "EsimManager::PublishEsimProfileChange"
         }
       ],
       "legacy_reference_history": [
@@ -13663,7 +13688,10 @@
       "target_source": [],
       "target_current_definitions": [],
       "evidence_label_historical": null,
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.ExternalServiceReplies",
+        "LegacyEsimHost.ExternalProfileNotifications"
+      ],
       "existing_scenario": null,
       "current_capability": null,
       "task_packages": [
@@ -13723,7 +13751,34 @@
           "follow_up": "P7.1、P7.3"
         }
       ],
-      "decisions": []
+      "decisions": [],
+      "compatibility_evidence": [
+        {
+          "behavior_id": "SIM-057.ESIM-FILES",
+          "task_id": "P5.4-T02",
+          "scenario_id": "SIM-ESIM-EXTERNAL",
+          "verification_mode": "LEGACY_COMPATIBLE",
+          "legacy_entry": "services/sim/src/esim_manager.cpp#EsimManager::OnInit",
+          "target_entry": null,
+          "target_trigger": [
+            "services/multisim/card/esim/esim_file_routes.cpp#SimEsimFileRoutes::Discover"
+          ],
+          "observable_effects": [
+            "逐槽服务查询、普通切换和低优先级列表的返回与出参",
+            "通道拒绝、偏好调用顺序与次数"
+          ],
+          "approved_decision": null,
+          "open_decision": null,
+          "evidence_status": "NOT_RUN",
+          "evidence_commit": null,
+          "mutations": [
+            "BV-ESIM-EXTERNAL-RESERVED"
+          ],
+          "historical_defects": [],
+          "coverage_boundary": "Host 双卡配置与虚拟端点。稀疏目录、外部通知和厂商协作另测。真实服务与设备留待 T4、P7.1 和 P7.3。",
+          "human_review": "核对目录能力、外部服务失败、通知与实际重试权属，禁止按槽号推断端点。"
+        }
+      ]
     },
     "SIM-058": {
       "label": "serial/事件/同步等待/超时/进度关联",
@@ -30677,11 +30732,14 @@
       "mechanism": "`card/esim/` 根部，复用现有 SimLocalCardRequests/ProfileRequests/LegacyProfileResult；其他 Owner 修改归对应目录预算",
       "shared_interface": "复用现有契约，新增共享接口先由相应维护者冻结。",
       "status": "PLANNED",
-      "existing_tests": [],
+      "existing_tests": [
+        "LegacyEsimHost.ExternalServiceReplies",
+        "LegacyEsimHost.ExternalProfileNotifications"
+      ],
       "existing_both": [],
       "suggested_target_case": "MigrationP54T02.PreservesCharacterizedBehavior",
       "suggested_test_file": "services/multisim/test/cases/target/migration/p5_4_t02_test.cpp",
-      "test_status": "PROPOSAL_OR_EXISTING_SOURCE; HEAD_NOT_EXECUTED",
+      "test_status": "Legacy Host 核对服务探测、保留槽、双文件拒绝、偏好失败、外部 start 与 end 和注销。双端及变体待 T3。",
       "product_gate": "eSIM/vSIM/通信共享/EXT 外部调用者",
       "forbidden": [
         "保护 Legacy 生产、冻结 Golden 和已批准 CD-01～CD-04。遇失败保留原始断言，未经批准不改 Oracle。",
@@ -30715,7 +30773,10 @@
         "setup": "TEST=telephony_core_service/services/multisim/test",
         "list": "",
         "target": [],
-        "legacy": [],
+        "legacy": [
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.ExternalServiceReplies",
+          "python3 -B \"$TEST/scripts/test.py\" run --backend legacy --filter LegacyEsimHost.ExternalProfileNotifications"
+        ],
         "both": "",
         "debug": "",
         "admission": "python3 -B \"$TEST/scripts/test.py\" all --backend legacy --ci",
@@ -30736,6 +30797,33 @@
         "list": "python3 -B \"$TEST/scripts/test.py\" list --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\"",
         "target": "python3 -B \"$TEST/scripts/test.py\" run --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\" --full-evidence",
         "debug": "python3 -B \"$TEST/scripts/test.py\" debug --backend target --filter \"MigrationP54T02.PreservesCharacterizedBehavior\" --debug-build --breakpoint \"{target_symbol}\""
+      },
+      "stage_status": {
+        "T1": "BASELINE_CAPTURED",
+        "T2": "HOST_EVIDENCE_CAPTURED",
+        "T3": "NOT_RUN",
+        "T4": "NOT_RUN"
+      },
+      "compatibility_testing": {
+        "required_behaviors": [
+          "SIM-057.ESIM-FILES"
+        ],
+        "counterexamples": [
+          "服务拒绝与声明支持的虚拟端点均无卡命令，输出不变",
+          "卡回包拒绝仍通知偏好，通知本身不重试或补偿"
+        ],
+        "commands": {
+          "both": [
+            "python3 -B \"$TEST/scripts/test.py\" run --backend both --filter SIM-ESIM-EXTERNAL --full-evidence"
+          ],
+          "mutation": "python3 -B \"$TEST/scripts/test.py\" mutation --filter BV-ESIM-EXTERNAL-RESERVED",
+          "replay": null,
+          "admit": "python3 -B \"$TEST/scripts/behavior_evidence.py\" admit --task P5.4-T02 --report <Both result.json> --report <mutation result.json>"
+        },
+        "missing_evidence": [
+          "Target、双端和变体待验证"
+        ],
+        "completion_rule": "双端逐行一致，变体在指定业务断言检出并恢复。"
       }
     },
     "P6.1-T01": {
@@ -40932,7 +41020,6 @@
         "P3.4-T02",
         "P3.5-T01",
         "P3.5-T02",
-        "P5.4-T02",
         "P6.1-T01",
         "P6.1-T02",
         "P6.2-T01",
