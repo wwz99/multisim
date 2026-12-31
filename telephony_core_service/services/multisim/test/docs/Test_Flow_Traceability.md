@@ -4,7 +4,7 @@
 
 | 测试层级 | 用例 |
 | --- | ---: |
-| `component_integration` | 206 |
+| `component_integration` | 215 |
 | `object_graph_integration` | 191 |
 | `production_function_unit` | 34 |
 | `service_integration` | 210 |
@@ -3321,6 +3321,105 @@
 - 断言　保持隔离并拒绝排空，异票无效，原票补证只结算租约
 - 边界　Account Host 端口，未接真实设备、Provider 或厂商库
 - 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::Finish`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T02.CapacityDrain`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L703) · [`SimActivateUseCase::StartForceActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 设备容量与排空。单容量池收到未知效果，恢复后分别确认成功或未生效
+- 生产路径　SimActivateUseCase::StartForceActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　未决期间保留容量，原会话确认后结算一次，旧凭据不释放新占用
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartForceActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T02.DeviceRecovery`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L626) · [`SimActivateUseCase::StartForceActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 设备超时后切换卫星路径。同一订阅普通强制结果未知，稍后确认结束
+- 生产路径　SimActivateUseCase::StartForceActivation ⇢ SimActivateUseCase::AcceptDeviceResult
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　阻止提前重试，晚回不重复钩子且不清后继进度，排空等待写入完成
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartForceActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::AcceptDeviceResult`](../../account/activation/ordinary_activation.cpp)
+
+### `MigrationP31T02.MissingStore`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L506) · [`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 空数据库端口。同一账户的普通卫星和强制卫星请求
+- 生产路径　SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　拒绝普通写入，强制仍更新子状态，无缓存修改
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) → [`SimActivateUseCase::ApplySatellite`](../../account/activation/satellite_activation.cpp)
+
+### `MigrationP31T02.OptionalPorts`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L468) · [`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 可选端口缺失。两个 EXT 符号和普通激活通知均缺失
+- 生产路径　SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　不改变结果，按各自通知计划交付一次
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) → [`SimActivateUseCase::ApplySatellite`](../../account/activation/satellite_activation.cpp)
+
+### `MigrationP31T02.PreservesCharacterizedBehavior`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L315) · [`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 卫星写入双端对照。活动账户起始缺少历史行
+- 生产路径　SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　拒写与缺行保留各自已写效果，force 不写库，恢复后双视图更新，卫星零发令
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) → [`SimActivateUseCase::ApplySatellite`](../../account/activation/satellite_activation.cpp)
+
+### `MigrationP31T02.ReplacementDuringWrite`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L536) · [`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 卫星写入时换卡。Provider 回调中同槽换入新代
+- 生产路径　SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　保留原订阅持久化结果，不投影至新卡，不通知
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) → [`SimActivateUseCase::ApplySatellite`](../../account/activation/satellite_activation.cpp)
+
+### `MigrationP31T02.SparseRecovery`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L366) · [`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 稀疏身份与邻槽。槽 17 在位但尚未读到订阅
+- 生产路径　SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　非法槽、无卡与身份未读分别拒绝，身份恢复后只修改原订阅
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) → [`SimActivateUseCase::ApplySatellite`](../../account/activation/satellite_activation.cpp)
+
+### `MigrationP31T02.UnfinishedWrite`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L571) · [`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 未决写入隔离。写入重入后返回未结束，两个线程并发结清
+- 生产路径　SimActivateUseCase::StartSatelliteActivation ⇢ SimActivateUseCase::ApplySatellite
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　拒绝重试和错误凭据，仅原步骤一次结清，无重复写入
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartSatelliteActivation`](../../account/activation/satellite_activation.cpp) → [`SimActivateUseCase::ApplySatellite`](../../account/activation/satellite_activation.cpp)
+
+### `MigrationP31T02.VendorHooks`
+
+[测试源码](../cases/target/migration/p3_1_t02_test.cpp#L420) · [`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) · component_integration · sim_test_target_host
+
+- 业务与输入　账户激活 / 厂商符号与通知顺序。普通、强制与 Provider 拒写依次到达
+- 生产路径　SimActivateUseCase::StartOrdinaryActivation ⇢ SimActivateUseCase::ApplyDeviceSuccess
+- 替身　RecordingSatellitePorts 隔离设备、角色和 EXT，FakeSatelliteStore 记录 Provider 补丁
+- 断言　普通两次子状态，强制一次，拒写无最终钩子，重复回执无重放
+- 边界　Account Host 组件，产品装配、真实设备与厂商动态库未验证
+- 断点　[`SimActivateUseCase::StartOrdinaryActivation`](../../account/activation/ordinary_activation.cpp) → [`SimActivateUseCase::ApplyDeviceSuccess`](../../account/activation/ordinary_activation.cpp)
 
 ### `MigrationP32T02.BorrowedTicketOutlivesPrimary`
 

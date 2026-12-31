@@ -3631,6 +3631,63 @@
         "reason": "SimSeamAuditView replays the frozen inventory and the removal precondition over the shared scenario."
       },
       "differential": "SUPPORTED"
+    },
+    {
+      "id": "SIM-ACTIVATION-SATELLITE",
+      "mutation_scope": {
+        "target": {
+          "entry": "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::StartSatelliteActivation",
+          "sites": {
+            "BV-TARGET-SATELLITE-DB-FAILURE": "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::ApplySatellite",
+            "BV-TARGET-SATELLITE-FORCE-WRITES": "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::ApplySatellite",
+            "BV-TARGET-SATELLITE-HISTORY": "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::ApplySatellite"
+          },
+          "paths": {
+            "BV-TARGET-SATELLITE-DB-FAILURE": {
+              "via": [
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::Start",
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::Prepare",
+                "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::RunSatellite"
+              ]
+            },
+            "BV-TARGET-SATELLITE-FORCE-WRITES": {
+              "via": [
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::Start",
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::Prepare",
+                "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::RunSatellite"
+              ]
+            },
+            "BV-TARGET-SATELLITE-HISTORY": {
+              "via": [
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::Start",
+                "services/multisim/account/activation/ordinary_activation.cpp#SimActivateUseCase::Prepare",
+                "services/multisim/account/activation/satellite_activation.cpp#SimActivateUseCase::RunSatellite"
+              ]
+            }
+          }
+        }
+      },
+      "row_sources": {
+        "provider": "SetActiveSimSatellite",
+        "missing": "SetActiveSimSatellite",
+        "force": "SetActiveSimSatellite",
+        "restored": "SetActiveSimSatellite"
+      },
+      "level": "L3",
+      "observation": "behavior_trace",
+      "legacy": {
+        "test": "AccountProviderHost.MigrationP31T02SatelliteEffects",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real satellite Controller with controlled Provider and card presence."
+      },
+      "target": {
+        "test": "MigrationP31T02.PreservesCharacterizedBehavior",
+        "host": "SUPPORTED",
+        "device": "BLOCKED",
+        "reason": "Real Account satellite route with controlled Store, device, role and EXT ports."
+      },
+      "differential": "SUPPORTED"
     }
   ]
 }
